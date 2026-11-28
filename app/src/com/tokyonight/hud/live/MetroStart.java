@@ -81,12 +81,18 @@ final class MetroStart {
         title.setLetterSpacing(-0.02f);
         title.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { startMenu(); return true; } });
         head.addView(title);
-        TextView pivot = l.ctv(" \u00b7 hud", 64, Metro.LINE, MetroShade.light);
-        pivot.setLetterSpacing(-0.02f);
-        pivot.setSingleLine(true);
-        pivot.setContentDescription("Show the HUD");
-        pivot.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { l.peekHud(true); } });
-        head.addView(pivot, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView sky = l.ctv(" \u00B7 sky", 64, Metro.LINE, MetroShade.light);
+        sky.setLetterSpacing(-0.02f);
+        sky.setSingleLine(true);
+        sky.setContentDescription("Sky: show the HUD");
+        sky.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { l.peekHud(true); } });
+        head.addView(sky);
+        TextView sys = l.ctv(" \u00B7 sys", 64, Metro.LINE, MetroShade.light);
+        sys.setLetterSpacing(-0.02f);
+        sys.setSingleLine(true); sys.setEllipsize(null); sys.setHorizontallyScrolling(true);   // panorama: runs off the edge
+        sys.setContentDescription("System: open the panel");
+        sys.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { l.openPanel(); } });
+        head.addView(sys, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hl.leftMargin = -px(2); hl.topMargin = px(6);
         col.addView(head, hl);

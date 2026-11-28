@@ -292,7 +292,7 @@ public class SetWallpaper extends Activity {
 
         // ---- app drawer
         LinearLayout cdr = card("App drawer", "Swipe up (by default). The search field is focused with the keyboard up; Enter opens the top match.");
-        cdr.addView(chipItem("Look", "Metro: a live-tile start screen over the HUD (tap \u00B7 hud or the aurora tile to see the HUD; home brings the tiles back), big light type and colour tiles in the drawer, a letter jump grid and a Metro notification panel. Style, columns and icon options below apply to the HUD look.", "lnLook", 0, new int[]{0, 1}, new String[]{"HUD", "Metro"}));
+        cdr.addView(chipItem("Look", "Metro: a live-tile start screen over the HUD (tap \u00B7 sky or the aurora tile to see the HUD, \u00B7 sys for the panel; home brings the tiles back), big light type and colour tiles in the drawer, a letter jump grid and a Metro notification panel. Style, columns and icon options below apply to the HUD look.", "lnLook", 0, new int[]{0, 1}, new String[]{"HUD", "Metro"}));
         cdr.addView(chipItem("Start tiles", "Metro look: tile colours on the start screen. Hold a tile to resize, move or unpin it; hold empty space to pin more.", "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
         cdr.addView(chipItem("Style", null, "lnStyle", 0, new int[]{0, 1, 2, 3}, new String[]{"Text", "Icon + text", "Grid", "Icons only"}));
         cdr.addView(chipItem("Grid columns", "Grid and Icons only.", "lnCols", 4, new int[]{4, 5, 6}, new String[]{"4", "5", "6"}));
@@ -422,7 +422,7 @@ public class SetWallpaper extends Activity {
             e.apply(); fillLockList(lockList); } }));
         ct.addView(rt);
         divider(ct);
-        ct.addView(chipItem("Lock screen look", "Metro: big light clock and date, one detailed-status line (motion, storm, aurora, pass overhead, next event, alarm or weather), live mini tiles, unread squares per app and the playing track; redrawn once a second. The options below apply to the HUD look.", "lkLook", 0, new int[]{0, 1}, new String[]{"HUD", "Metro"}));
+        ct.addView(chipItem("Lock screen look", "Metro: one detailed-status line (motion, storm, aurora, pass overhead, next event or weather), live mini tiles (weather, aurora, ISS, cloud), unread squares per app, a big light clock with the date and the playing track, laid out around One UI's notifications and shortcuts; redrawn once a second. The options below apply to the HUD look.", "lkLook", 0, new int[]{0, 1}, new String[]{"HUD", "Metro"}));
         ct.addView(switchItem("Clock & weather header", "The home-screen header on the lock screen. Hide Samsung's own clock with Good Lock ClockFace (blank clock).", "lkClock", true, null));
         ct.addView(switchItem("Tonight timeline", "Next 12 h: twilight depth, Moon above the horizon, cloud cover, visible passes.", "lkNight", true, null));
         ct.addView(switchItem("Kp trace", "6-hour Kp seismograph left of the ring.", "lkKp", true, null));

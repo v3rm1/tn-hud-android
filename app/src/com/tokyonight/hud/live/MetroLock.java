@@ -110,7 +110,6 @@ final class MetroLock implements HudRenderer.LockPainter {
                       + ((b - now) < 3600000L ? " · in " + Math.max(1, (b - now) / 60000) + " min" : "");
             return new Object[]{"CALENDAR · " + when.toUpperCase(Locale.getDefault()), d.calT[0].isEmpty() ? "(no title)" : d.calT[0], ORANGE};
         }
-        if (d.alarmAt > now) return new Object[]{"ALARM", hm(d, d.alarmAt) + (d.alarmAt - now < 86400000L ? "" : " " + new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(d.alarmAt)).toLowerCase(Locale.getDefault())), YELLOW};
         if (!Float.isNaN(d.wxTemp)) return new Object[]{"WEATHER" + (d.wxCity != null ? " · " + d.wxCity.toUpperCase(Locale.getDefault()) : ""),
                 MetroStart.wmo(d.wxCode) + (Float.isNaN(d.wxHi) ? "" : String.format(Locale.US, ", high %.0f° low %.0f°", d.wxHi, d.wxLo)), BLUE};
         return new Object[]{"LOCKED", "nothing new", DIM};
@@ -134,39 +133,41 @@ final class MetroLock implements HudRenderer.LockPainter {
         long now = d.wallMs;
         float H = h / k;                                          // screen height in design units
         float x = 16, wd = 358;
+        // One UI's keyguard owns the top (status bar, notification cards) and the bottom (shortcuts, charging
+        // text, unlock hint), so everything here is anchored to the clock at 70 % of the height and kept free
+        // of what the system already shows: no battery (status bar), no alarm (Samsung Clock registers its
+        // bedtime reminder as the "next alarm", which would show a wrong wake time), no unlock hint.
 
-        // ---- panorama word, bleeding off the left edge
+        // ---- panorama word, bleeding off the left edge (decoration; notification cards may cover it)
         text(c, "locked", -6, 132, 128, light, RULE, Paint.Align.LEFT, false);
 
-        // ---- top line: alarm (left), battery (right)
-        String al = d.alarmAt > now ? "⏰ " + hm(d, d.alarmAt) : "";
-        text(c, al, x, 44, 11, mono, SUB, Paint.Align.LEFT, false);
-        String bat = d.battery + "%" + (d.charging ? " · charging" + (Float.isNaN(d.pwrW) ? "" : String.format(Locale.US, " %.1f W", d.pwrW)) : "");
-        text(c, bat, x + wd, 44, 11, mono, d.charging ? GREEN : SUB, Paint.Align.RIGHT, false);
+        float base = H * 0.70f;                                   // clock baseline
+        float ts = (wd - 3 * 8) / 4f;
+        float sqTop = base - 132, tilesTop = sqTop - 14 - ts;
 
-        // ---- detailed status
+        // ---- detailed status, above the tiles
         Object[] st = status(d, clock);
-        float sy = 196;
-        text(c, fit((String) st[0], 11, mono, wd), x, sy, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
         ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
-        for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, sy + 34 + i * 34, 30, light, TEXT, Paint.Align.LEFT, false);
+        float lastBase = tilesTop - 16;
+        float labBase = lastBase - (L.size() - 1) * 34 - 34;
+        text(c, fit((String) st[0], 11, mono, wd), x, labBase, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
+        for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, labBase + 34 + i * 34, 30, light, TEXT, Paint.Align.LEFT, false);
 
-        // ---- live mini tiles
-        float ty = sy + 34 + L.size() * 34 + 10, ts = (wd - 3 * 8) / 4f;
-        String wx = Float.isNaN(d.wxTemp) ? "--°" : String.format(Locale.US, "%.0f°", d.wxTemp).replace('-', '−');
-        tile(c, x, ty, ts, wx, Float.isNaN(d.wxTemp) ? "WEATHER" : MetroStart.wmo(d.wxCode).toUpperCase(Locale.getDefault()), Float.isNaN(d.wxTemp) ? 0 : BLUE, false);
+        // ---- live mini tiles: weather, aurora, next ISS pass, cloud cover
+        String wx = Float.isNaN(d.wxTemp) ? "--\u00B0" : String.format(Locale.US, "%.0f\u00B0", d.wxTemp).replace('-', '\u2212');
+        tile(c, x, tilesTop, ts, wx, Float.isNaN(d.wxTemp) ? "WEATHER" : MetroStart.wmo(d.wxCode).toUpperCase(Locale.getDefault()), Float.isNaN(d.wxTemp) ? 0 : BLUE, false);
         String kp = Double.isNaN(d.kp) ? "--" : String.format(Locale.US, "%.1f", d.kp);
         String av = d.aur == 2 ? "GO" : d.aur == 1 ? "MAYBE" : d.aur == 0 ? "NO" : "--";
-        tile(c, x + ts + 8, ty, ts, kp, "AURORA · " + av, d.aur == 2 ? GREEN : Double.isNaN(d.kp) ? 0 : PURPLE, d.aur == 2);
+        tile(c, x + ts + 8, tilesTop, ts, kp, "AURORA \u00B7 " + av, d.aur == 2 ? GREEN : Double.isNaN(d.kp) ? 0 : PURPLE, d.aur == 2);
         Sat.Pass iss = d.pass[0];
         boolean issOk = iss != null && iss.visEnd > now;
-        tile(c, x + 2 * (ts + 8), ty, ts, issOk ? hm(d, iss.visStart) : "--", issOk ? String.format(Locale.US, "ISS · %.0f°", iss.maxEl) : "ISS", issOk ? ACCENT : 0, false);
-        tile(c, x + 3 * (ts + 8), ty, ts, d.battery + "%", d.charging ? "CHARGING" : "BATTERY", d.charging ? GREEN : d.battery <= 15 ? RED : 0, false);
+        tile(c, x + 2 * (ts + 8), tilesTop, ts, issOk ? hm(d, iss.visStart) : "--", issOk ? String.format(Locale.US, "ISS \u00B7 %.0f\u00B0", iss.maxEl) : "ISS", issOk ? ACCENT : 0, false);
+        boolean cl = !Double.isNaN(d.cloud);
+        tile(c, x + 3 * (ts + 8), tilesTop, ts, cl ? String.format(Locale.US, "%.0f%%", d.cloud) : "--", "CLOUD", cl ? (d.cloud < 30 ? GREEN : 0xFF565F89) : 0, false);
 
-        // ---- unread per app (TN-HUD Link): coloured squares with a count
-        float ny = ty + ts + 24;
+        // ---- unread per app (TN-HUD Link): coloured squares with a count; nothing when there is nothing
         if (Link.live()) {
-            ArrayList<String[]> apps = new ArrayList<String[]>();   // {pkg, symbol source, count}
+            ArrayList<String[]> apps = new ArrayList<String[]>();   // {pkg, name, count}
             synchronized (Link.badges) {
                 for (Map.Entry<String, Integer> e : Link.badges.entrySet()) if (e.getValue() != null && e.getValue() > 0)
                     apps.add(new String[]{e.getKey(), appName(e.getKey()), String.valueOf(e.getValue())});
@@ -175,28 +176,15 @@ final class MetroLock implements HudRenderer.LockPainter {
             for (int i = 0; i < apps.size() && bx + 30 <= x + wd; i++) {
                 String[] a = apps.get(i);
                 p.setStyle(Paint.Style.FILL); p.setColor(Metro.colourFor(a[0]));
-                c.drawRect(u(bx), u(ny), u(bx + 30), u(ny + 30), p);
-                text(c, Metro.sym(a[1]), bx + 15, ny + 19, 11, mono, 0xFF000000, Paint.Align.CENTER, true);
-                text(c, a[2], bx + 36, ny + 21, 15, regular, TEXT, Paint.Align.LEFT, false);
+                c.drawRect(u(bx), u(sqTop), u(bx + 30), u(sqTop + 30), p);
+                text(c, Metro.sym(a[1]), bx + 15, sqTop + 19, 11, mono, 0xFF000000, Paint.Align.CENTER, true);
+                text(c, a[2], bx + 36, sqTop + 21, 15, regular, TEXT, Paint.Align.LEFT, false);
                 p.setTypeface(regular); p.setTextSize(u(15));
                 bx += 36 + p.measureText(a[2]) / k + 14;
             }
-            if (apps.isEmpty()) text(c, "no new notifications", x, ny + 20, 13, light, DIM, Paint.Align.LEFT, false);
         }
 
-        // ---- bottom left: track, clock, date
-        float base = H - 92;
-        if (Link.mediaActive() && Link.mTitle != null) {
-            String tr = (Link.mState == 3 ? "▶ " : "‖ ") + Link.mTitle + (Link.mArtist != null ? " · " + Link.mArtist : "");
-            text(c, fit(tr, 13, regular, wd), x, base - 128, 13, regular, SUB, Paint.Align.LEFT, false);
-            if (Link.mDur > 0) {
-                long pos = Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
-                float f = Math.max(0, Math.min(1, pos / (float) Link.mDur));
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(LINE); c.drawRect(u(x), u(base - 120), u(x + wd), u(base - 118), p);
-                p.setColor(ACCENT); c.drawRect(u(x), u(base - 120), u(x + wd * f), u(base - 118), p);
-            }
-        }
+        // ---- clock, day and date, then the playing track
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
         String time = d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
                 : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
@@ -206,7 +194,17 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, day, x, base + 34, 28, light, TEXT, Paint.Align.LEFT, false);
         p.setTypeface(light); p.setTextSize(u(28));
         text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, DIM, Paint.Align.LEFT, false);
-        text(c, "swipe up to unlock", 195, H - 22, 10, mono, DIM, Paint.Align.CENTER, false);
+        if (Link.mediaActive() && Link.mTitle != null) {
+            String tr = (Link.mState == 3 ? "playing \u00B7 " : "paused \u00B7 ") + Link.mTitle + (Link.mArtist != null ? " \u00B7 " + Link.mArtist : "");
+            text(c, fit(tr, 13, regular, wd), x, base + 62, 13, regular, SUB, Paint.Align.LEFT, false);
+            if (Link.mDur > 0) {
+                long pos = Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
+                float f = Math.max(0, Math.min(1, pos / (float) Link.mDur));
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(LINE); c.drawRect(u(x), u(base + 70), u(x + wd), u(base + 72), p);
+                p.setColor(ACCENT); c.drawRect(u(x), u(base + 70), u(x + wd * f), u(base + 72), p);
+            }
+        }
         if (d.alertLeft > 0 && (clock / 300) % 2 == 0) {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(3)); p.setColor(RED);
             c.drawRect(u(2), u(2), w - u(2), h - u(2), p);
