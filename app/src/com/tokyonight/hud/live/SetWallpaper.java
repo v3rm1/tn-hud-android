@@ -422,6 +422,7 @@ public class SetWallpaper extends Activity {
         ct.addView(switchItem("Show titles", "Off: the app name only, no sender or subject on the lock screen. Message text is never shown.", "lkNoteTitle", true, null));
         ct.addView(switchItem("Messages only", "Only notifications you can reply to (chats, SMS).", "lkNoteMsgs", false, null));
         ct.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
+        ct.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the Metro lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
         ct.addView(switchItem("Touch the tiles", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock tiles takes taps, swipes and holds; the rest of the lock screen works as before.", "lkTouch", true, null));
         divider(ct);
         lockPrev = new PreviewView(this, true);

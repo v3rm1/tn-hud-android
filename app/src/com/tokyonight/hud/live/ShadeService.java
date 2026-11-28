@@ -123,7 +123,10 @@ public class ShadeService extends AccessibilityService {
         lp.x = Math.round(a.left); lp.y = Math.round(a.top);
         coverBars(lp);
         lockLp = lp;
+        int hold = sp.getInt("lkAwake", 30);                         // keep the lock screen on after it wakes (One UI's own timer is ~10 s)
+        if (hold > 0) lp.flags |= WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
         try { wm.addView(lockView, lp); } catch (Throwable t) { lockView = null; }
+        if (hold > 0) { hh.removeCallbacks(sleepOk); hh.postDelayed(sleepOk, hold * 1000L); }
     }
 
     // touches on this layer don't count as activity for One UI's lock screen, which then times out within seconds;
@@ -131,7 +134,11 @@ public class ShadeService extends AccessibilityService {
     WindowManager.LayoutParams lockLp;
     final Runnable sleepOk = new Runnable() { public void run() { setKeepOn(false); } };
 
-    void keepAwake() { setKeepOn(true); hh.removeCallbacks(sleepOk); hh.postDelayed(sleepOk, 10000); }
+    void keepAwake() {
+        setKeepOn(true);
+        hh.removeCallbacks(sleepOk);
+        hh.postDelayed(sleepOk, Math.max(10, sp.getInt("lkAwake", 30)) * 1000L);   // every touch restarts the hold
+    }
 
     void setKeepOn(boolean on) {
         if (lockView == null || lockLp == null) return;
