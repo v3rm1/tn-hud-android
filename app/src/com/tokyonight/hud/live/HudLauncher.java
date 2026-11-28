@@ -312,6 +312,7 @@ public class HudLauncher extends Activity {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
+        else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != 0) start.setPage(0);
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
     }
 
@@ -332,6 +333,7 @@ public class HudLauncher extends Activity {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
+        else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != 0) start.setPage(0);
     }
 
     @Override protected void onDestroy() {
@@ -2087,9 +2089,11 @@ public class HudLauncher extends Activity {
         }
         boolean hid = hidden(a);
         TextView tile = (TextView) r.getChildAt(0);
-        MetroIcons.Art art = metroArt(a);
-        if (art != null) { tile.setText(""); tile.setBackground(new MetroIcons.CutArt(art.art, px(9))); }
-        else { tile.setText(Metro.sym(a.label)); tile.setTextColor(FG); tile.setBackground(new Metro.Cut(Metro.TILE_BG, px(9), 0)); }   // icon still loading
+        MetroIcons.Art art = metroArt(a);                       // the app's icon colour; text, no icon
+        int tc = art != null ? art.colour : Metro.TILE_BG;
+        tile.setText(Metro.sym(a.label));
+        tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG);
+        tile.setBackground(new Metro.Cut(tc, px(9), 0));
         tile.setAlpha(hid ? 0.45f : 1f);
         LinearLayout col = (LinearLayout) r.getChildAt(1);
         TextView name = (TextView) col.getChildAt(0), sub = (TextView) col.getChildAt(1);
@@ -2278,7 +2282,7 @@ public class HudLauncher extends Activity {
     /** tells the wallpaper whether the opaque start screen hides it (it then stops redrawing the HUD) */
     void sendCovered() { command("tnhud.covered", 0, 0, look() == 1 && start != null && !hudPeek ? 1 : 0); }
 
-    // ---- Metro app artwork (icon square, glyph, colour), rendered once per app on the icon thread
+    // ---- Metro app colour (from the app icon), worked out once per app on the icon thread
     final HashMap<String, MetroIcons.Art> metroArts = new HashMap<String, MetroIcons.Art>();
     final java.util.HashSet<String> metroPending = new java.util.HashSet<String>();
 
@@ -2289,7 +2293,7 @@ public class HudLauncher extends Activity {
         final int dpi = getResources().getDisplayMetrics().densityDpi, size = px(88);
         iconExec.execute(new Runnable() { public void run() {
             MetroIcons.Art x = null;
-            try { x = MetroIcons.render(HudLauncher.this, info.getIcon(dpi), a.cn.getPackageName(), size); } catch (Throwable ignored) { }
+            try { x = new MetroIcons.Art(); x.colour = MetroIcons.colour(HudLauncher.this, a.cn.getPackageName()); } catch (Throwable ignored) { }
             final MetroIcons.Art fx = x;
             h.post(new Runnable() { public void run() {
                 metroPending.remove(a.key);

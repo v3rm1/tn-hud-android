@@ -1759,14 +1759,14 @@ public class HudWallpaper extends WallpaperService {
                 m = mode; u = now - unlockAt;
                 if (m == HudRenderer.STATIC || m == HudRenderer.LOCKED) sample();
                 delay = m == HudRenderer.LOCKED ? lockLive(now) : m == HudRenderer.UNLOCKING ? 16 : live(now);
-                if (m == HudRenderer.STATIC && covered()) { delay = -1; setSensors(false); setLab(false); setViz(false); }
+                if (m == HudRenderer.STATIC && covered()) { delay = 5000; setSensors(false); setLab(false); setViz(false); }   // keep sampling for the Metro tiles
             }
             d.pageAnim = Math.min(1f, (now - pageAt) / 450f);
             d.tapAnim = Math.min(1f, (now - tapAt) / 250f);
             if (m == HudRenderer.STATIC && (d.pageAnim < 1f || d.tapAnim < 1f)) delay = 16;        // 60 fps only during transitions
             if ((m != HudRenderer.STATIC && m != HudRenderer.LOCKED) || !visible) { setSensors(false); setViz(false); }
             if (m != HudRenderer.STATIC || !visible) setLab(false);
-            render(m, now - t0, u);
+            if (!(m == HudRenderer.STATIC && covered())) render(m, now - t0, u);   // hidden under the launcher: data only, no drawing
             if (visible && delay >= 0) h.postDelayed(tick, delay);
         }
 

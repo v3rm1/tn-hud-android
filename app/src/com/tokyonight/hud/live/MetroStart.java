@@ -37,6 +37,10 @@ import java.util.Locale;
 final class MetroStart {
     static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_ADD = 6;
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2;
+    // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
+    static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
+    static final int K_BATT = 30, K_POWER = 31, K_TEMP = 32, K_RAM = 33, K_DISK = 34, K_NET = 35, K_BT = 36, K_UP = 37, K_THERM = 38, K_STEPS = 39, K_OS = 40;
+    static final String[] PIVOTS = {"start", "sky", "sys"};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
     static final class Tile {
@@ -56,6 +60,33 @@ final class MetroStart {
     final TextView sub;
     LinearLayout head;
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
+    final ArrayList<Tile> skyTiles = new ArrayList<Tile>(), sysTiles = new ArrayList<Tile>();
+    int page;                                                     // 0 start, 1 sky, 2 sys
+    final TextView[] pivots = new TextView[3];
+
+    ArrayList<Tile> cur() { return page == 0 ? tiles : page == 1 ? skyTiles : sysTiles; }
+
+    static void add(ArrayList<Tile> L, int kind, int size) { L.add(new Tile(kind, size, null)); }
+
+    void buildPages() {
+        add(skyTiles, K_AURORA, S_WIDE); add(skyTiles, K_ISS, S_MEDIUM); add(skyTiles, K_WIND, S_SMALL); add(skyTiles, K_BZ, S_SMALL);
+        add(skyTiles, K_CLOUD, S_SMALL); add(skyTiles, K_XRAY, S_SMALL); add(skyTiles, K_DARK, S_MEDIUM); add(skyTiles, K_MOON, S_MEDIUM);
+        add(skyTiles, K_CSS, S_SMALL); add(skyTiles, K_TRAIN, S_SMALL); add(skyTiles, K_METEOR, S_MEDIUM); add(skyTiles, K_WX, S_WIDE);
+        add(sysTiles, K_BATT, S_MEDIUM); add(sysTiles, K_POWER, S_SMALL); add(sysTiles, K_TEMP, S_SMALL); add(sysTiles, K_RAM, S_SMALL);
+        add(sysTiles, K_DISK, S_SMALL); add(sysTiles, K_NET, S_WIDE); add(sysTiles, K_BT, S_MEDIUM); add(sysTiles, K_UP, S_SMALL);
+        add(sysTiles, K_THERM, S_SMALL); add(sysTiles, K_STEPS, S_SMALL); add(sysTiles, K_OS, S_SMALL); add(sysTiles, K_SYS, S_SMALL);
+    }
+
+    /** switch pivot: the header pivots light up, the tiles turnstile in */
+    void setPage(int pg) {
+        pg = Math.max(0, Math.min(2, pg));
+        if (pg == page) return;
+        page = pg;
+        for (int i = 0; i < 3; i++) if (pivots[i] != null) pivots[i].setTextColor(i == page ? Metro.TEXT : Metro.LINE);
+        scroll.scrollTo(0, 0);
+        refresh();
+        grid.turnstileIn();
+    }
     boolean loaded;
 
     MetroStart(HudLauncher launcher) {
@@ -78,28 +109,25 @@ final class MetroStart {
 
         head = new LinearLayout(l);
         head.setGravity(Gravity.BOTTOM);
-        TextView title = l.ctv("start", 64, Metro.TEXT, MetroShade.light);
-        title.setLetterSpacing(-0.02f);
-        title.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { startMenu(); return true; } });
-        head.addView(title);
-        TextView sky = l.ctv(" \u00B7 sky", 64, Metro.LINE, MetroShade.light);
-        sky.setLetterSpacing(-0.02f);
-        sky.setSingleLine(true);
-        sky.setContentDescription("Sky: show the HUD");
-        sky.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { l.peekHud(true); } });
-        head.addView(sky);
-        TextView sys = l.ctv(" \u00B7 sys", 64, Metro.LINE, MetroShade.light);
-        sys.setLetterSpacing(-0.02f);
-        sys.setSingleLine(true); sys.setEllipsize(null); sys.setHorizontallyScrolling(true);   // panorama: runs off the edge
-        sys.setContentDescription("System: open the panel");
-        sys.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { l.openPanel(); } });
-        head.addView(sys, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        for (int i = 0; i < 3; i++) {
+            final int pg = i;
+            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + PIVOTS[i], 64, i == 0 ? Metro.TEXT : Metro.LINE, MetroShade.light);
+            pv.setLetterSpacing(-0.02f);
+            pv.setSingleLine(true);
+            pv.setContentDescription(PIVOTS[i]);
+            pv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { setPage(pg); } });
+            pv.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { startMenu(); return true; } });
+            if (i == 2) { pv.setEllipsize(null); pv.setHorizontallyScrolling(true); }   // panorama: runs off the edge
+            pivots[i] = pv;
+            if (i == 2) head.addView(pv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)); else head.addView(pv);
+        }
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hl.leftMargin = -px(2); hl.topMargin = px(6);
         col.addView(head, hl);
         sub = l.tv("", 11, Metro.DIM);
         sub.setPadding(0, px(4), 0, px(12));
         col.addView(sub);
+        buildPages();
         grid = new Grid(l);
         col.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.addView(col);
@@ -224,7 +252,9 @@ final class MetroStart {
     void refresh() {
         if (!loaded || tiles.isEmpty() && sp.getString("msTiles", null) == null) load();
         int n = tiles.size();
-        sub.setText(Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-') + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + " \u00b7 pinned");
+        String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
+        sub.setText(page == 1 ? "aurora \u00B7 passes \u00B7 tonight \u00B7 weather" : page == 2 ? model + " \u00B7 live telemetry"
+                : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + " \u00b7 pinned");
         grid.requestLayout();
         grid.invalidate();
     }
@@ -302,14 +332,19 @@ final class MetroStart {
                 break;
             }
             case K_CLOCK: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
-            case K_AURORA: l.peekHud(true); break;                 // the HUD itself has the full sky picture
+            case K_AURORA: if (page == 0) setPage(1); break;        // the sky pivot has the full picture
             case K_CAL: startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); break;
             case K_MUSIC:
                 if (Link.mediaActive()) { Link.send(l, "media", "toggle", 0); grid.postDelayed(new Runnable() { public void run() { grid.invalidate(); } }, 400); }
                 else startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC));
                 break;
-            case K_SYS: startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); break;
-            default: addMenu(); break;
+            case K_SYS: case K_BATT: case K_POWER: case K_TEMP: startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); break;
+            case K_NET: startIntent(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")); break;
+            case K_BT: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
+            case K_DISK: startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
+            case K_RAM: case K_THERM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
+            case K_ADD: addMenu(); break;
+            default: break;                                       // sky tiles: information only
         }
     }
 
@@ -331,10 +366,12 @@ final class MetroStart {
                 String g = null;
                 if (atTop && dy > 120 * dp && dy > 1.4f * Math.abs(dx))
                     g = x0 > getResources().getDisplayMetrics().widthPixels * 0.6f ? Gestures.DOWN_RIGHT : Gestures.DOWN_LEFT;
-                boolean apps = dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
-                if (g != null || apps) {
+                boolean left = dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy), right = dx > 110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
+                if (g != null || left || (right && page > 0)) {
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
-                    if (apps) l.openDrawer(); else l.run(g);
+                    if (left) { if (page < 2) setPage(page + 1); else l.openDrawer(); }   // start -> sky -> sys -> apps
+                    else if (right) setPage(page - 1);
+                    else l.run(g);
                     return true;
                 }
             }
@@ -357,7 +394,7 @@ final class MetroStart {
         final Runnable longPress = new Runnable() { public void run() {
             longFired = true; performHapticFeedback(0);
             Tile t = pressed; pressed = null; invalidate();
-            if (t == null) startMenu(); else if (t.kind == K_ADD) addMenu(); else tileMenu(t);
+            if (t == null || page != 0) startMenu(); else if (t.kind == K_ADD) addMenu(); else tileMenu(t);
         } };
         final Runnable tick = new Runnable() { public void run() { invalidate(); } };
 
@@ -368,8 +405,8 @@ final class MetroStart {
             gap = 8 * dp;
             cell = (width - 3 * gap) / 4;
             ArrayList<boolean[]> occ = new ArrayList<boolean[]>();
-            ArrayList<Tile> all = new ArrayList<Tile>(tiles);
-            all.add(add);
+            ArrayList<Tile> all = new ArrayList<Tile>(cur());
+            if (page == 0) all.add(add);
             rowsN = 0;
             for (Tile t : all) {
                 int w = t.w(), h = t.h();
@@ -397,8 +434,8 @@ final class MetroStart {
         }
 
         Tile at(float x, float y) {
-            for (Tile t : tiles) if (t.r.contains(x, y)) return t;
-            return add.r.contains(x, y) ? add : null;
+            for (Tile t : cur()) if (t.r.contains(x, y)) return t;
+            return page == 0 && add.r.contains(x, y) ? add : null;
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -448,6 +485,12 @@ final class MetroStart {
                 case K_CAL: return 0xFFFF9E64;
                 case K_MUSIC: return 0xFF7DCFFF;
                 case K_SYS: return 0;
+                case K_WIND: return 0xFF7DCFFF; case K_BZ: return 0xFF9ECE6A; case K_CLOUD: return 0xFF565F89; case K_XRAY: return 0xFFFF9E64;
+                case K_DARK: return 0xFF3D59A1; case K_MOON: return 0xFFC0CAF5; case K_METEOR: return 0xFFE0AF68; case K_ISS: return 0xFF7DCFFF;
+                case K_CSS: return 0xFF7AA2F7; case K_TRAIN: return 0; case K_WX: return 0xFF7AA2F7;
+                case K_BATT: return 0xFF9ECE6A; case K_POWER: return 0xFF7DCFFF; case K_TEMP: return 0xFFFF9E64; case K_RAM: return 0xFF7AA2F7;
+                case K_DISK: return 0xFFBB9AF7; case K_NET: return 0xFF7DCFFF; case K_BT: return 0xFF7AA2F7; case K_UP: return 0;
+                case K_THERM: return 0; case K_STEPS: return 0xFF9ECE6A; case K_OS: return 0;
                 default: {
                     HudLauncher.App a = app(t.key);
                     if (a == null) return 0;
@@ -513,14 +556,16 @@ final class MetroStart {
             if (!loaded) { load(); if (loaded) post(new Runnable() { public void run() { refresh(); } }); }
             HudRenderer.Data d = HudBus.data;
             long up = SystemClock.uptimeMillis();
-            for (int i = 0; i < tiles.size(); i++) {
-                Tile t = tiles.get(i);
+            ArrayList<Tile> L = cur();
+            if (page == 2) nextWake = Math.min(nextWake, 2000);  // live telemetry
+            for (int i = 0; i < L.size(); i++) {
+                Tile t = L.get(i);
                 int k = c.save();
                 if (motion(c, t, up)) drawTile(c, t, i, d, now);
                 c.restoreToCount(k);
             }
             int k = c.save();
-            if (motion(c, add, up)) drawAdd(c);
+            if (page == 0 && motion(c, add, up)) drawAdd(c);
             c.restoreToCount(k);
             if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
             if (isShown()) {
@@ -556,7 +601,11 @@ final class MetroStart {
                 case K_CAL: calendar(c, t, d, fg, bg, idx, now); break;
                 case K_MUSIC: music(c, t, fg, now); break;
                 case K_SYS: sys(c, t, d, fg); break;
-                default: appTile(c, t, fg, bg, idx, now); break;
+                default:
+                    if (t.kind >= K_BATT) sysTile(c, t, d, fg);
+                    else if (t.kind >= K_WIND) skyTile(c, t, d, fg, now);
+                    else appTile(c, t, fg, bg, idx, now);
+                    break;
             }
             c.restoreToCount(n);
             if (pressed == t) { p.setColor(0x33FFFFFF); c.drawPath(sh, p); }
@@ -775,40 +824,231 @@ final class MetroStart {
             bold(c, "SYS", x, r.bottom - 8 * dp, 10, fg, Paint.Align.LEFT);
         }
 
-        final Paint gp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        final RectF gr = new RectF();
-
-        /** the app's glyph (adaptive foreground) tinted in the text colour, else its icon as is; centred on cx, cy */
-        boolean glyph(Canvas c, HudLauncher.App a, float cx, float cy, float size, int fg) {
-            MetroIcons.Art art = l.metroArt(a);
-            if (art == null) return false;
-            gr.set(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
-            if (art.glyph != null) {
-                gp.setColorFilter(new android.graphics.PorterDuffColorFilter(fg, android.graphics.PorterDuff.Mode.SRC_IN));
-                c.drawBitmap(art.glyph, null, gr, gp);
-            } else {
-                gp.setColorFilter(null);
-                c.drawBitmap(art.art, null, gr, gp);
+        // ================================================================== sky and sys pivots: the HUD as tiles
+        /** one value tile: label (mono caps, bottom left), big value (light, top left), up to three small lines */
+        void stat(Canvas c, Tile t, int fg, String big, String label, String... lines) {
+            RectF r = t.r;
+            float x = r.left + (t.size == S_SMALL ? 8 : 12) * dp, w = r.width() - (t.size == S_SMALL ? 16 : 24) * dp;
+            float bs = t.size == S_SMALL ? 30 : 54;
+            float z = fitSize(big, MetroShade.light, bs, 16, w);
+            text(c, big, x, r.top + (t.size == S_SMALL ? 8 : 10) * dp + z * 0.84f * sd, z, MetroShade.light, fg, Paint.Align.LEFT);
+            float y = r.bottom - (t.size == S_SMALL ? 8 : 10) * dp;
+            bold(c, fit(label, 10, l.mono, w), x, y, 10, fg, Paint.Align.LEFT);
+            int n = 0;
+            for (int i = lines.length - 1; i >= 0; i--) {
+                if (lines[i] == null || lines[i].length() == 0) continue;
+                if (t.size == S_SMALL && n >= 1) break;
+                y -= 14 * sd;
+                text(c, fit(lines[i], 11, l.mono, w), x, y, 11, l.mono, fg, Paint.Align.LEFT);
+                n++;
             }
-            return true;
         }
 
-        // ---- app: icon glyph and label, unread count in the corner; medium / wide tiles peek at the latest notification
+        String hmOr(long ms) { return ms > 0 ? hm(ms) : "--"; }
+
+        String dur(long ms) {
+            long m = Math.max(0, ms) / 60000;
+            return m >= 1440 ? (m / 1440) + "d " + (m / 60) % 24 + "h" : m >= 60 ? (m / 60) + "h " + (m % 60) + "m" : m + " min";
+        }
+
+        /** the darkness window (astronomical, else nautical) tonight: {big, label, line} */
+        String[] dark(HudRenderer.Data d) {
+            long now = d.wallMs;
+            String[] kinds = {"ASTRO DARK", "NAUTICAL DARK", "NAUT TWILIGHT"};
+            for (long[] tw : new long[][]{d.tw0, d.tw1}) {
+                if (tw == null) continue;
+                for (int k = 0; k < 3; k++) {
+                    long a = tw[3 - k], b = tw[4 + k];
+                    if (a <= 0 || b <= 0 || now >= b) continue;
+                    if (now >= a) return new String[]{"now", kinds[k], "until " + hm(b) + " \u00B7 " + dur(b - now) + " left"};
+                    return new String[]{hm(a), kinds[k], "until " + hm(b) + " \u00B7 in " + dur(a - now)};
+                }
+            }
+            return new String[]{"--", "DARKNESS", Double.isNaN(d.obsLat) ? "set a location" : "white night"};
+        }
+
+        void pass(Canvas c, Tile t, HudRenderer.Data d, int k, int fg) {
+            Sat.Pass ps = d == null ? null : d.pass[k];
+            String name = HudRenderer.PNAMES[k];
+            if (ps == null || ps.visEnd < d.wallMs) {
+                stat(c, t, fg, "--", name, d != null && d.satState != null ? d.satState.toLowerCase(Locale.getDefault()) : "none visible \u00B7 36 h");
+                return;
+            }
+            boolean now = d.wallMs >= ps.visStart;
+            String dir = Sat.compass(ps.azVisStart) + " \u2192 " + Sat.compass(ps.azVisEnd);
+            String line = String.format(Locale.US, "max %.0f\u00B0 \u00B7 %s", ps.maxEl, dir);
+            String l2 = now ? "visible now" : "in " + dur(ps.visStart - d.wallMs) + " \u00B7 " + Math.max(1, Math.round((ps.visEnd - ps.visStart) / 60000.0)) + " min";
+            if (k == 2) name = "STARLINK \u00B7 " + ps.count + " SATS";
+            stat(c, t, fg, now ? "now" : hm(ps.visStart), name, line, l2);
+        }
+
+        void skyTile(Canvas c, Tile t, HudRenderer.Data d, int fg, long now) {
+            if (d == null) { stat(c, t, fg, "--", "WAITING FOR THE HUD"); return; }
+            switch (t.kind) {
+                case K_WIND: stat(c, t, fg, Double.isNaN(d.swSpeed) ? "--" : String.format(Locale.US, "%.0f", d.swSpeed), "SOLAR WIND", "km/s"); break;
+                case K_BZ: stat(c, t, fg, Double.isNaN(d.bz) ? "--" : String.format(Locale.US, "%.1f", d.bz).replace('-', '\u2212'), "BZ",
+                        Double.isNaN(d.bz) ? "" : "nT \u00B7 " + (d.bz < 0 ? "south" : "north")); break;
+                case K_CLOUD: {
+                    String clear = "";
+                    if (d.cloudT != null && d.cloudV != null)
+                        for (int i = 0; i < d.cloudT.length && i < d.cloudV.length; i++)
+                            if (d.cloudT[i] > d.wallMs && d.cloudV[i] < 30) { clear = "clear " + hm(d.cloudT[i]); break; }
+                    stat(c, t, fg, Double.isNaN(d.cloud) ? "--" : String.format(Locale.US, "%.0f%%", d.cloud), "CLOUD", clear);
+                    break;
+                }
+                case K_XRAY: {
+                    String cls = "--";
+                    if (!Double.isNaN(d.xrFlux) && d.xrFlux > 0) {
+                        double f = d.xrFlux; String[] L = {"A", "B", "C", "M", "X"}; double base = 1e-8; int i = 0;
+                        while (i < 4 && f >= base * 10) { base *= 10; i++; }
+                        cls = L[i] + String.format(Locale.US, "%.1f", f / base);
+                    }
+                    stat(c, t, fg, cls, "X-RAY", (d.scR < 0 ? "" : "R" + d.scR + " S" + Math.max(0, d.scS) + " G" + Math.max(0, d.scG)));
+                    break;
+                }
+                case K_DARK: { String[] s = dark(d); stat(c, t, fg, s[0], s[1], s[2]); break; }
+                case K_MOON: {
+                    String[] nm = {"NEW MOON", "FIRST QUARTER", "FULL MOON", "LAST QUARTER"};
+                    if (d.phK < 0 || d.phT <= 0) { stat(c, t, fg, "--", "MOON"); break; }
+                    stat(c, t, fg, dur(d.phT - d.wallMs), nm[d.phK], new java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(new java.util.Date(d.phT)).toLowerCase(Locale.getDefault()));
+                    break;
+                }
+                case K_METEOR: {
+                    if (d.met == null) { stat(c, t, fg, "--", "METEORS", "no major shower"); break; }
+                    int i = (int) d.met[0];
+                    double dp0 = d.met[3];
+                    String pk = Math.abs(dp0) < 0.5 ? "peak now" : dp0 > 0 ? "peak in " + Math.round(dp0) + " d" : "peak +" + Math.round(-dp0) + " d";
+                    stat(c, t, fg, String.valueOf(Astro.SHOWER_ZHR(i)), Astro.SHOWER_NAME(i).toUpperCase(Locale.getDefault()), "zhr \u00B7 " + pk);
+                    break;
+                }
+                case K_ISS: pass(c, t, d, 0, fg); break;
+                case K_CSS: pass(c, t, d, 1, fg); break;
+                case K_TRAIN: pass(c, t, d, 2, fg); break;
+                case K_WX: {
+                    String big = Float.isNaN(d.wxTemp) ? "--\u00B0" : String.format(Locale.US, "%.0f\u00B0", d.wxTemp).replace('-', '\u2212');
+                    String l1 = Float.isNaN(d.wxTemp) ? "" : wmo(d.wxCode) + (Float.isNaN(d.wxHi) ? "" : String.format(Locale.US, " \u00B7 high %.0f\u00B0 low %.0f\u00B0", d.wxHi, d.wxLo));
+                    String l2 = (Float.isNaN(d.wxWind) ? "" : String.format(Locale.US, "wind %.0f m/s", d.wxWind)) + (d.wxRh < 0 ? "" : " \u00B7 humidity " + d.wxRh + "%");
+                    stat(c, t, fg, big, d.wxCity != null ? "WEATHER \u00B7 " + d.wxCity.toUpperCase(Locale.getDefault()) : "WEATHER", l1, l2);
+                    hourly(c, t, d, fg);
+                    break;
+                }
+                default: break;
+            }
+        }
+
+        /** wide weather tile: the next 12 hours as bars (temperature) on the right half, rain chance as a dim fill */
+        void hourly(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            if (d.hrT == null || d.hrTemp == null || t.size != S_WIDE) return;
+            RectF r = t.r;
+            float x0 = r.centerX() + 10 * dp, x1 = r.right - 12 * dp, y0 = r.top + 16 * dp, y1 = r.bottom - 34 * dp;
+            int start = 0;
+            while (start < d.hrT.length && d.hrT[start] < d.wallMs - 3600000L) start++;
+            int n = Math.min(12, d.hrT.length - start);
+            if (n < 2) return;
+            float lo = 99, hi = -99;
+            for (int i = 0; i < n; i++) { float v = d.hrTemp[start + i]; if (!Float.isNaN(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+            if (hi < lo) return;
+            float bw = (x1 - x0) / n;
+            for (int i = 0; i < n; i++) {
+                float v = d.hrTemp[start + i];
+                if (Float.isNaN(v)) continue;
+                float f = hi - lo < 0.5f ? 0.5f : (v - lo) / (hi - lo);
+                float top = y1 - (0.2f + 0.8f * f) * (y1 - y0);
+                if (d.hrPop != null && start + i < d.hrPop.length && d.hrPop[start + i] > 0) {
+                    p.setColor(dim(fg, 0.25f));
+                    c.drawRect(x0 + i * bw + 1, y1 - d.hrPop[start + i] / 100f * (y1 - y0), x0 + (i + 1) * bw - 2, y1, p);
+                }
+                p.setColor(fg);
+                c.drawRect(x0 + i * bw + bw * 0.3f, top, x0 + i * bw + bw * 0.7f, top + 3 * dp, p);
+            }
+            text(c, String.format(Locale.US, "%.0f\u00B0\u2013%.0f\u00B0 \u00B7 12 h", lo, hi), x1, r.bottom - 10 * dp, 10, l.mono, fg, Paint.Align.RIGHT);
+        }
+
+        /** sparkline of a ring buffer (newest at head - 1) across the tile's right half */
+        void spark(Canvas c, RectF r, float[] a, int len, int head, int fg) {
+            if (len < 2) return;
+            float x0 = r.centerX(), x1 = r.right - 12 * dp, y0 = r.top + 14 * dp, y1 = r.bottom - 30 * dp, mx = 1;
+            for (int i = 0; i < len; i++) mx = Math.max(mx, a[(head - len + i + a.length) % a.length]);
+            path.reset();
+            for (int i = 0; i < len; i++) {
+                float v = a[(head - len + i + a.length) % a.length];
+                float px = x0 + (x1 - x0) * i / (len - 1), py = y1 - v / mx * (y1 - y0);
+                if (i == 0) path.moveTo(px, py); else path.lineTo(px, py);
+            }
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(fg); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
+        }
+
+        String bytes(double b) { return b >= 1e9 ? String.format(Locale.US, "%.1f G", b / 1073741824.0) : b >= 1e6 ? String.format(Locale.US, "%.0f M", b / 1048576.0) : String.format(Locale.US, "%.0f K", b / 1024.0); }
+        String rate(float bps) { return bps >= 1e6f ? String.format(Locale.US, "%.1f MB/s", bps / 1e6f) : String.format(Locale.US, "%.0f kB/s", bps / 1e3f); }
+
+        void sysTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            if (d == null) { stat(c, t, fg, "--", "WAITING FOR THE HUD"); return; }
+            switch (t.kind) {
+                case K_BATT: {
+                    String l1 = d.charging ? "charging" + (d.plug != null ? " \u00B7 " + d.plug.toLowerCase(Locale.ROOT) : "") : "on battery";
+                    String l2 = d.fullInMs > 0 ? "full in " + dur(d.fullInMs) : d.health != null ? "health " + d.health.toLowerCase(Locale.ROOT) : "";
+                    String l3 = d.voltMv > 0 ? String.format(Locale.US, "%.2f V", d.voltMv / 1000f) : "";
+                    stat(c, t, fg, d.battery + "%", "BATTERY", l1, l2, l3);
+                    break;
+                }
+                case K_POWER: stat(c, t, fg, Float.isNaN(d.pwrW) ? "--" : String.format(Locale.US, "%.1f W", d.pwrW), "POWER", d.pwrIn ? "in" : "out"); break;
+                case K_TEMP: stat(c, t, fg, Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00B0", d.tempC), "BATT TEMP",
+                        Float.isNaN(d.headroom) ? "" : String.format(Locale.US, "headroom %.0f%%", (1 - Math.min(1, d.headroom)) * 100)); break;
+                case K_RAM: stat(c, t, fg, d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", "MEMORY", d.ramAvail >= 0 ? bytes(d.ramAvail) + " free" : ""); break;
+                case K_DISK: stat(c, t, fg, bytes(d.free), "STORAGE FREE", "of " + bytes(d.total)); break;
+                case K_NET: {
+                    String big = d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT);
+                    String l1 = (d.carrier != null ? d.carrier : "") + (d.wifiRssi != Integer.MIN_VALUE ? (d.carrier != null ? " \u00B7 " : "") + d.wifiRssi + " dBm" : "") + (d.vpn ? " \u00B7 vpn" : "");
+                    String l2 = "\u2193 " + rate(d.rxBps) + "  \u2191 " + rate(d.txBps);
+                    stat(c, t, fg, big, "NETWORK", l1, l2);
+                    spark(c, t.r, d.hRx, d.hLen, d.hHead, fg);
+                    break;
+                }
+                case K_BT: {
+                    if (d.btN <= 0) { stat(c, t, fg, "--", "BLUETOOTH", d.btState != null ? d.btState.toLowerCase(Locale.ROOT) : "nothing linked"); break; }
+                    String[] ls = new String[Math.min(3, d.btN)];
+                    for (int i = 0; i < ls.length; i++) ls[i] = (d.btName[i] == null ? "?" : d.btName[i].toLowerCase(Locale.getDefault())) + (d.btLvl[i] >= 0 ? " " + d.btLvl[i] + "%" : "");
+                    stat(c, t, fg, String.valueOf(d.btN), "BLUETOOTH", ls);
+                    break;
+                }
+                case K_UP: stat(c, t, fg, d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", "UPTIME", d.unlocks > 0 ? d.unlocks + " unlocks" : ""); break;
+                case K_THERM: {
+                    String[] nm = {"none", "light", "moderate", "severe", "critical", "emergency", "shutdown"};
+                    stat(c, t, fg, d.thermal < 0 ? "--" : nm[Math.min(6, d.thermal)], "THERMAL", d.saver ? "battery saver" : "");
+                    break;
+                }
+                case K_STEPS: stat(c, t, fg, d.steps < 0 ? "--" : String.format(Locale.US, "%,d", d.steps).replace(',', ' '), "STEPS", "today"); break;
+                case K_OS: stat(c, t, fg, d.os != null ? d.os.toLowerCase(Locale.ROOT).replace("android ", "") : "--", "ANDROID",
+                        d.patch != null ? "patch " + d.patch : "", d.cpu != null ? d.cpu.toLowerCase(Locale.ROOT) : ""); break;
+                default: break;
+            }
+        }
+
+        /** largest size (sp, from max down to min) at which s fits maxW on one line */
+        float fitSize(String s, Typeface tf, float max, float min, float maxW) {
+            p.setTypeface(tf);
+            for (float z = max; z > min; z -= 1) { p.setTextSize(z * sd); if (p.measureText(s) <= maxW) return z; }
+            return min;
+        }
+
+        // ---- app: text only, as Metro intended, on the app's own icon colour; the unread count in big light
+        //      type; medium / wide tiles peek at the latest notification
         void appTile(Canvas c, Tile t, int fg, int bg, int idx, long now) {
             RectF r = t.r;
             HudLauncher.App a = app(t.key);
             if (a == null) return;
             String pkg = a.cn.getPackageName();
-            String label = a.label.toUpperCase(Locale.getDefault());
+            String name = a.label.toLowerCase(Locale.getDefault());
             int badge = a.work ? 0 : Link.badge(pkg);
             boolean playing = !a.work && Link.mediaActive() && pkg.equals(Link.mPkg);
             if (t.size == S_SMALL) {
-                float w = r.width() - 16 * dp;
-                if (!glyph(c, a, r.centerX(), r.top + r.height() * 0.42f, r.height() * 0.42f, fg))
-                    text(c, fit(a.label.toLowerCase(Locale.getDefault()), 22, MetroShade.light, w), r.left + 8 * dp, r.top + 8 * dp + 19 * sd, 22, MetroShade.light, fg, Paint.Align.LEFT);
-                bold(c, fit(label, 10, l.mono, w - (badge > 0 ? 22 * dp : 0)), r.left + 8 * dp, r.bottom - 8 * dp, 10, fg, Paint.Align.LEFT);
-                if (badge > 0) bold(c, badge > 99 ? "99+" : String.valueOf(badge), r.right - 8 * dp, r.bottom - 8 * dp, 10, fg, Paint.Align.RIGHT);
-                else if (playing) bold(c, "\u25B8", r.right - 8 * dp, r.bottom - 8 * dp, 12, fg, Paint.Align.RIGHT);
+                float x = r.left + 8 * dp, w = r.width() - 16 * dp;
+                if (badge > 0) text(c, badge > 99 ? "99+" : String.valueOf(badge), x, r.top + 8 * dp + 25 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
+                else if (playing) text(c, "\u25B8", x, r.top + 8 * dp + 25 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
+                float z = fitSize(name, MetroShade.light, 17, 11, w);
+                ArrayList<String> L = z > 11 ? null : wrap(name, 11, MetroShade.light, w, 2);
+                if (L == null) text(c, name, x, r.bottom - 8 * dp, z, MetroShade.light, fg, Paint.Align.LEFT);
+                else for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, r.bottom - 8 * dp - (L.size() - 1 - i) * 13 * sd, 11, MetroShade.light, fg, Paint.Align.LEFT);
                 return;
             }
             int note = -1, count = 0;
@@ -817,14 +1057,12 @@ final class MetroStart {
             float x = r.left + 12 * dp, w = r.width() - 24 * dp, hgt = r.height();
             int k = c.save();
             c.translate(0, -v * hgt);
-            // face: glyph in the middle, label and unread count along the bottom
-            if (!glyph(c, a, r.centerX(), r.top + hgt * 0.44f, hgt * 0.40f, fg))
-                text(c, fit(a.label.toLowerCase(Locale.getDefault()), 30, MetroShade.light, w), x, r.top + 10 * dp + 26 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
+            // face: unread count top left, the name along the bottom
             int n = badge > 0 ? badge : count;
-            String num = n > 0 ? String.valueOf(Math.min(n, 999)) : null;
-            if (playing && Link.mTitle != null) text(c, fit("\u25B8 " + Link.mTitle, 11, l.mono, w), x, r.bottom - 28 * dp, 11, l.mono, fg, Paint.Align.LEFT);
-            bold(c, fit(label, 11, l.mono, w - (num != null ? 44 * dp : 0)), x, r.bottom - 10 * dp, 11, fg, Paint.Align.LEFT);
-            if (num != null) text(c, num, r.right - 12 * dp, r.bottom - 8 * dp, 30, MetroShade.light, fg, Paint.Align.RIGHT);
+            if (n > 0) text(c, String.valueOf(Math.min(n, 999)), x, r.top + 10 * dp + 52 * sd, 64, MetroShade.light, fg, Paint.Align.LEFT);
+            if (playing && Link.mTitle != null) text(c, fit("\u25B8 " + Link.mTitle, 11, l.mono, w), x, r.bottom - 38 * dp, 11, l.mono, fg, Paint.Align.LEFT);
+            float z = fitSize(name, MetroShade.light, 24, 14, w);
+            text(c, fit(name, z, MetroShade.light, w), x, r.bottom - 10 * dp, z, MetroShade.light, fg, Paint.Align.LEFT);
             // back: latest notification
             if (note >= 0) {
                 float y = r.top + hgt + 10 * dp;
@@ -833,18 +1071,12 @@ final class MetroStart {
                 if (title.length() > 0) { y += 13 * sd; text(c, fit(title, 13, MetroShade.semi, w), x, y, 13, MetroShade.semi, fg, Paint.Align.LEFT); }
                 for (String line : wrap(body, 13, MetroShade.light, w, 2)) { y += 16 * sd; text(c, line, x, y, 13, MetroShade.light, fg, Paint.Align.LEFT); }
                 long at = note < Link.nWhen.length ? Link.nWhen[note] : 0;
-                String foot = (count > 1 ? "+" + (count - 1) + " MORE" : label) + (at > 0 ? " \u00B7 " + hm(at) : "");
+                String foot = (count > 1 ? "+" + (count - 1) + " MORE" : a.label.toUpperCase(Locale.getDefault())) + (at > 0 ? " \u00B7 " + hm(at) : "");
                 bold(c, fit(foot, 10, l.mono, w), x, r.bottom + hgt - 10 * dp, 10, fg, Paint.Align.LEFT);
             }
             c.restoreToCount(k);
         }
 
-        /** short lowercase name for a small tile: first word, "phone" style names kept as the concept's "tel" */
-        String shortName(String label) {
-            String w = label.trim().split("\\s+")[0].toLowerCase(Locale.getDefault());
-            if (w.equals("phone") || w.equals("telefon") || w.equals("t\u00e9l\u00e9phone")) return "tel";
-            return w.length() > 6 ? w.substring(0, 5) : w;
-        }
     }
 
     static String wmo(int code) {
