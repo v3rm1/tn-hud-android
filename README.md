@@ -34,8 +34,12 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Swipe up: app drawer as an fzf-style table (flags, launches, age, name with matched letters underlined, shortcuts of the top match), icon + text list, or icon grid with or without labels (4–6 columns, original / mono / neon icons, or periodic-table "element" tiles as a separate switch), search field focused and the keyboard up; Enter opens the top match (or searches the web), A–Z rail, frequent apps (launches decayed over ~2 weeks), rename / hide / app info / uninstall, hidden apps behind a "show hidden" row, work-profile apps tagged
 - Command line in the drawer search: start with `>` for T-UI style commands (`> torch`, `> wifi`, `> timer 5`, `> alarm 7:30`, `> call <name|number>`, `> wa <name>`, `> tg <name>`, `> web <query>`, `> maps <place>`, `> hide <app>`, `> info <app>`, `> help` for the full list); names match by prefix, Enter runs the top match
 - App shortcuts (new chat, compose, …) at the top of an app's long-press menu
-- Optional *Metro* look (Launcher › Look, off by default): big light Chakra Petch type, cut-corner colour tiles with unread / now-playing lines, a ★ # a–z ⌘ letter jump grid, and a Metro notification panel (clock + uptime, Wi-Fi / BT / DND / red-mode squares, brightness bar that needs "modify system settings", notifications grouped by app)
-- Its own *Launcher* tab in the settings app: home app, drawer style, gestures and glyphs
+- Optional *Metro* look (Settings › Launcher › Look: HUD / Metro, HUD by default), in Tokyo Night with a cyan accent:
+  - Drawer: big light lowercase "apps" header in Chakra Petch, search as a filled light bar, letter headers as outlined accent squares, rows with a cut-corner colour tile (two-letter symbol), a light name and a mono status line (unread count, now playing, work, hidden)
+  - Tap a letter header for the jump grid: ★ # a–z ⌘ in four columns, letters with apps filled in the accent with a count, empty ones dimmed; tap one to jump there (⌘ stays dim for now)
+  - Notification panel (in the launcher and in the pull-down over other apps): big clock with date and uptime, battery and current, Wi-Fi / BT / DND / red-mode squares (active ones filled with a cut corner), a flat brightness bar (needs "Modify system settings"; tap ALLOW to grant), notifications grouped by app with a coloured tile and an APP · COUNT · TIME line, CLEAR ALL in red
+  - The drawer's style, column and icon settings apply to the HUD look only; a Metro live-tile start screen is planned
+- Its own *Launcher* tab in the settings app: home app, look (HUD / Metro), drawer style, gestures and glyphs
 - Glyphs: draw a letter on the home screen (W, M, V, N, Z, L, C, O, S, G, P, ✓, Λ, >) to open an app or run any gesture action; built-in shapes plus your own taught samples, neon trail with the recognised glyph
 - Rofi-style pop-up: `>` glyph opens a terminal-style `cmd://palette` prompt with live results (most-used apps, apps by name, `>` commands); the C glyph opens it as `> call` with contact suggestions. `> wa`, `> wav` and `> tg` start WhatsApp voice / video and Telegram calls through the call entries those apps add to the system contacts (needs their contact sync; unofficial, may change)
 - Pop-up extras: `= 2*pi*4` (or any arithmetic) calculates and copies the result; `$ command` runs in Termux and shows the output (Termux needs `allow-external-apps = true`); plain text also finds app shortcuts and Android settings pages; search tolerates initials ("gm") and one typo
@@ -67,7 +71,7 @@ More screenshots in [`docs/screenshots`](docs/screenshots).
 
 ## Install
 
-1. Download `TN-HUD-Live.apk` (and optionally `TN-HUD-Icons.apk`) from the releases, or build it (below).
+1. Download `TN-HUD-Live.apk` (and optionally `TN-HUD-Icons.apk` and `TN-HUD-Link.apk`) from the releases (the *nightly* pre-release follows `main`), or build it (below).
 2. Open it on the phone and allow installs from that app.
 3. **Long-press the home screen › Wallpaper and style › Change wallpapers › Live wallpapers** (or open *TN-HUD Live* and tap *Set wallpaper*). Apply to home **and** lock screen.
 4. Open *TN-HUD Live* for settings. Everything that needs a permission is optional; the **Permissions** tab explains and manages each one.
@@ -98,7 +102,7 @@ The pipeline is `javac → d8 (or dx) → aapt → zipalign → apksigner`. The 
 
 ### GitHub Actions
 
-`.github/workflows/build.yml` runs `test.sh` and builds both APKs on every push and pull request (download them from the run's *Artifacts*). Pushing a tag such as `v32` also publishes a release with the APKs attached, which Obtainium can follow.
+`.github/workflows/build.yml` runs `test.sh` and builds all three APKs (wallpaper app, icon pack, notification link) on every push and pull request; each is its own artifact on the run's *Artifacts*. Every push to `main` also refreshes the *nightly* pre-release with the plain APKs. Pushing a tag such as `v32` publishes a release with the APKs attached, which Obtainium can follow; a commit pushed with a `v*` tag is built once, by the tag run.
 
 To sign CI builds with your key, add three repository secrets (*Settings › Secrets and variables › Actions*):
 
@@ -138,7 +142,7 @@ app/
     HudWallpaper.java    wallpaper engine: lock/unlock/home state machine, sensors, data jobs, taps
     HudRenderer.java     everything drawn (pure android.graphics)
     HudDream.java        charging screen saver (GNSS + Voyager)
-    HudLauncher.java     optional home app: gesture shell over the wallpaper + text-only app drawer
+    HudLauncher.java     optional home app: gesture shell over the wallpaper + app drawer (fzf table, icon list, grid; Metro look)
     Commands.java        drawer command line table (">" prefix)
     Rofi.java            rofi-style launcher pop-up (glyphs > and C)
     Shade.java           HUD notification / toggle panel, shared by the launcher and ShadeService
@@ -160,7 +164,7 @@ app/
     HudBus.java          in-process hand-off between the wallpaper and the launcher (widget slot)
     Glyph.java, Gestures.java  glyph recogniser, gesture / action mapping
     Backup.java, Shortcuts.java
-  res/, assets/          resources, font, packed star catalogue
+  res/, assets/          resources, fonts (Share Tech Mono, Chakra Petch), packed star catalogue
   stubs/                 compile-only API stubs (not packaged)
   shim/                  AWT shim + preview mains
   test/                  pure-Java checks
@@ -176,4 +180,4 @@ No accounts, no analytics. Network use: Open-Meteo (weather; rounded coordinates
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). Bundled font and star data keep their own licenses, see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+MIT, see [`LICENSE`](LICENSE). Bundled fonts and star data keep their own licenses, see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
