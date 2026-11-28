@@ -312,6 +312,7 @@ public class HudLauncher extends Activity {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
+        else if (start != null && start.sysOpen) start.closeSys();
         else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != MetroStart.P_START) start.setPage(MetroStart.P_START);
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
     }
@@ -333,6 +334,7 @@ public class HudLauncher extends Activity {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
+        else if (start != null && start.sysOpen) start.closeSys();
         else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != MetroStart.P_START) start.setPage(MetroStart.P_START);
     }
 

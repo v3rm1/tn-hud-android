@@ -131,6 +131,8 @@ final class MetroStart {
      *  while the header moves the same way more slowly (parallax), so the active pivot ends up near the left edge */
     void setPage(int pg) {
         pg = Math.max(P_SYS, Math.min(P_SKY, pg));
+        if (pg == P_SYS) { openSys(); return; }                    // sys is a side sheet over start, not a page
+        if (sysOpen) closeSys();
         if (pg == page) return;
         final int dir = pg > page ? 1 : -1;
         page = pg;
@@ -510,6 +512,203 @@ final class MetroStart {
                 }
             }
             return super.dispatchTouchEvent(e);
+        }
+    }
+
+    // ================================================================== sys: a cyberpunk-meets-Metro side sheet
+    //  Slides in from the left over start (swipe right on start, or tap "sys"): a neon edge, a shell prompt, and live
+    //  readouts as rows with htop-style tick meters. Tap a row for its Android settings screen; tap outside, swipe
+    //  left, back or home to close.
+    FrameLayout sysLayer;
+    SysSheet sysSheet;
+    View sysScrim;
+    boolean sysOpen;
+
+    void buildSys() {
+        sysLayer = new FrameLayout(l);
+        sysLayer.setVisibility(View.GONE);
+        sysScrim = new View(l);
+        sysScrim.setBackgroundColor(0xB3000000);
+        sysScrim.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeSys(); } });
+        sysLayer.addView(sysScrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        sysSheet = new SysSheet(l);
+        int w = Math.round(l.getResources().getDisplayMetrics().widthPixels * 0.84f);
+        sysLayer.addView(sysSheet, new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
+        view.addView(sysLayer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    void openSys() {
+        if (sysLayer == null) buildSys();
+        if (sysOpen) return;
+        sysOpen = true;
+        float w = sysSheet.getLayoutParams().width;
+        sysLayer.setVisibility(View.VISIBLE);
+        sysScrim.setAlpha(0f); sysScrim.animate().alpha(1f).setDuration(220).start();
+        sysSheet.setTranslationX(-w);
+        sysSheet.animate().translationX(0).setDuration(300).setInterpolator(new android.view.animation.DecelerateInterpolator(2.2f)).start();
+        scroll.animate().translationX(w * 0.12f).setDuration(300).setInterpolator(new android.view.animation.DecelerateInterpolator(2.2f)).start();  // parallax
+        sysSheet.openedAt = SystemClock.uptimeMillis();
+        sysSheet.invalidate();
+        pivots[P_SYS].setTextColor(Metro.TEXT);
+    }
+
+    void closeSys() {
+        if (!sysOpen) return;
+        sysOpen = false;
+        float w = sysSheet.getLayoutParams().width;
+        sysScrim.animate().alpha(0f).setDuration(180).start();
+        sysSheet.animate().translationX(-w).setDuration(200).setInterpolator(new android.view.animation.AccelerateInterpolator(1.6f))
+                .withEndAction(new Runnable() { public void run() { sysLayer.setVisibility(View.GONE); } }).start();
+        scroll.animate().translationX(0).setDuration(220).start();
+        glowPivots();
+    }
+
+    final class SysSheet extends View {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint glowP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final java.util.ArrayList<float[]> rowY = new java.util.ArrayList<float[]>();   // {top, bottom, kind}
+        long openedAt;
+        float x0, y0;
+        final Runnable tick = new Runnable() { public void run() { invalidate(); } };
+
+        SysSheet(Context c) { super(c); setClickable(true); }
+
+        float sp(float v) { return v * sd; }
+
+        void txt(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold, boolean glow) {
+            p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(sp(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
+            if (glow && grid.cyber()) p.setShadowLayer(7 * dp, 0, 0, (col & 0xFFFFFF) | 0x77000000);
+            c.drawText(s, x, y, p);
+            p.clearShadowLayer(); p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
+        }
+
+        /** decode effect for the first moments after opening */
+        String dec(String s) {
+            long up = SystemClock.uptimeMillis();
+            if (!grid.cyber() || up - openedAt > 450) return s;
+            float q = (up - openedAt) / 450f;
+            java.util.Random r = new java.util.Random(up / 40 + s.length());
+            StringBuilder b = new StringBuilder(s);
+            for (int i = (int) (q * s.length()); i < s.length(); i++) if (Character.isLetterOrDigit(s.charAt(i))) b.setCharAt(i, "0123456789ABCDEF".charAt(r.nextInt(16)));
+            return b.toString();
+        }
+
+        /** htop-style meter: n ticks, the first frac of them lit */
+        void meter(Canvas c, float x, float y, float w, float frac, int col) {
+            int n = 18;
+            float g = 2 * dp, tw = (w - (n - 1) * g) / n;
+            int lit = Math.round(Math.max(0, Math.min(1, frac)) * n);
+            for (int i = 0; i < n; i++) {
+                p.setColor(i < lit ? col : 0xFF1F2335);
+                c.drawRect(x + i * (tw + g), y, x + i * (tw + g) + tw, y + 10 * dp, p);
+            }
+        }
+
+        void spark(Canvas c, float x, float y, float w, float h, float[] a, int len, int head, int col) {
+            if (len < 2) return;
+            float mx = 1;
+            for (int i = 0; i < len; i++) mx = Math.max(mx, a[(head - len + i + a.length) % a.length]);
+            android.graphics.Path path = new android.graphics.Path();
+            for (int i = 0; i < len; i++) {
+                float v = a[(head - len + i + a.length) % a.length];
+                float px = x + w * i / (len - 1), py = y + h - v / mx * h;
+                if (i == 0) path.moveTo(px, py); else path.lineTo(px, py);
+            }
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(col); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
+        }
+
+        String gb(double b) { return b >= 1e9 ? String.format(Locale.US, "%.1f G", b / 1073741824.0) : String.format(Locale.US, "%.0f M", b / 1048576.0); }
+        String rate(float bps) { return bps >= 1e6f ? String.format(Locale.US, "%.1f MB/s", bps / 1e6f) : String.format(Locale.US, "%.0f kB/s", bps / 1e3f); }
+        String dur(long ms) { long m = Math.max(0, ms) / 60000; return m >= 1440 ? (m / 1440) + "d " + (m / 60) % 24 + "h" : (m / 60) + "h " + (m % 60) + "m"; }
+
+        void row(Canvas c, float top, int kind, String label, String value, String sub, float frac, int col, float[] spk) {
+            float x = 20 * dp, w = getWidth() - 40 * dp, h = 66 * dp;
+            rowY.add(new float[]{top, top + h, kind});
+            txt(c, label, x, top + 16 * dp, 10, l.mono, Metro.DIM, Paint.Align.LEFT, true, false);
+            txt(c, dec(value), x, top + 16 * dp + sp(26), 24, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
+            if (sub != null && sub.length() > 0) txt(c, sub, x + w, top + 16 * dp, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
+            float mx = x + w * 0.52f, mw = w * 0.48f;
+            if (frac >= 0) meter(c, mx, top + 32 * dp, mw, frac, col);
+            p.setColor(0xFF15161E); c.drawRect(x, top + h - 1, x + w, top + h, p);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            removeCallbacks(tick);
+            float W = getWidth(), H = getHeight();
+            c.drawColor(0xF2050608);
+            // neon edge
+            if (grid.cyber()) {
+                glowP.setMaskFilter(new android.graphics.BlurMaskFilter(8 * dp, android.graphics.BlurMaskFilter.Blur.NORMAL));
+                glowP.setColor(0x997DCFFF); c.drawRect(W - 3 * dp, 0, W + 3 * dp, H, glowP);
+            }
+            p.setColor(Metro.ACCENT); c.drawRect(W - 1.5f * dp, 0, W, H, p);
+            // header: big light "sys" and a shell prompt
+            float top = 64 * dp;
+            txt(c, "sys", 18 * dp, top + sp(48), 60, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
+            String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
+            txt(c, "tn@" + model + ":~$ sys --live", 20 * dp, top + sp(48) + 24 * dp, 11, l.mono, Metro.ACCENT, Paint.Align.LEFT, false, false);
+            if ((SystemClock.uptimeMillis() / 530) % 2 == 0) {        // blinking block cursor
+                p.setTypeface(l.mono); p.setTextSize(sp(11));
+                float cx = 20 * dp + p.measureText("tn@" + model + ":~$ sys --live ");
+                p.setColor(Metro.ACCENT); c.drawRect(cx, top + sp(48) + 14 * dp, cx + 7 * dp, top + sp(48) + 26 * dp, p);
+            }
+            rowY.clear();
+            HudRenderer.Data d = HudBus.data;
+            float y = top + sp(48) + 44 * dp;
+            if (d == null) txt(c, "waiting for the HUD\u2026", 20 * dp, y + 20 * dp, 14, l.mono, Metro.DIM, Paint.Align.LEFT, false, false);
+            else {
+                int bc = d.charging ? Metro.GREEN : d.battery <= 15 ? Metro.RED : d.battery <= 30 ? Metro.ORANGE : Metro.GREEN;
+                row(c, y, K_BATT, "BATTERY", d.battery + "%" + (d.charging ? " +" : ""), (d.voltMv > 0 ? String.format(Locale.US, "%.2f V", d.voltMv / 1000f) : "")
+                        + (Float.isNaN(d.tempC) ? "" : String.format(Locale.US, " \u00B7 %.0f\u00B0", d.tempC)), d.battery / 100f, bc, null); y += 66 * dp;
+                row(c, y, K_POWER, "POWER", Float.isNaN(d.pwrW) ? "--" : String.format(Locale.US, "%.1f W", d.pwrW), d.pwrIn ? "in" : "out",
+                        Float.isNaN(d.pwrW) ? 0 : d.pwrW / 12f, Metro.ACCENT, null); y += 66 * dp;
+                row(c, y, K_RAM, "MEMORY", d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", d.ramAvail >= 0 ? gb(d.ramAvail) + " free" : "",
+                        d.ramPct / 100f, d.ramPct > 85 ? Metro.RED : 0xFF7AA2F7, null); y += 66 * dp;
+                row(c, y, K_DISK, "STORAGE", gb(d.free) + " free", "of " + gb(d.total), d.total > 0 ? 1f - d.free / (float) d.total : 0, Metro.PURPLE, null); y += 66 * dp;
+                // network: sparkline of download speed
+                String net = d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT) + (d.carrier != null ? " \u00B7 " + d.carrier.toLowerCase(Locale.getDefault()) : "") + (d.vpn ? " \u00B7 vpn" : "");
+                rowY.add(new float[]{y, y + 66 * dp, K_NET});
+                txt(c, "NETWORK", 20 * dp, y + 16 * dp, 10, l.mono, Metro.DIM, Paint.Align.LEFT, true, false);
+                txt(c, "\u2193 " + rate(d.rxBps) + "  \u2191 " + rate(d.txBps), getWidth() - 20 * dp, y + 16 * dp, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
+                txt(c, dec(net), 20 * dp, y + 16 * dp + sp(26), 20, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
+                spark(c, 20 * dp + (getWidth() - 40 * dp) * 0.52f, y + 26 * dp, (getWidth() - 40 * dp) * 0.48f, 22 * dp, d.hRx, d.hLen, d.hHead, Metro.ACCENT);
+                p.setColor(0xFF15161E); c.drawRect(20 * dp, y + 66 * dp - 1, getWidth() - 20 * dp, y + 66 * dp, p);
+                y += 66 * dp;
+                String bt = d.btN > 0 ? d.btN + (d.btN == 1 ? " device" : " devices") : (d.btState != null && d.btState.toLowerCase(Locale.ROOT).contains("off") ? "off" : "none");
+                String btSub = d.btN > 0 && d.btName[0] != null ? d.btName[0].toLowerCase(Locale.getDefault()) + (d.btLvl[0] >= 0 ? " " + d.btLvl[0] + "%" : "") : "";
+                row(c, y, K_BT, "BLUETOOTH", bt, btSub, d.btN > 0 && d.btLvl[0] >= 0 ? d.btLvl[0] / 100f : -1, 0xFF7AA2F7, null); y += 66 * dp;
+                String[] th = {"none", "light", "moderate", "severe", "critical", "emergency", "shutdown"};
+                row(c, y, K_THERM, "THERMAL", d.thermal < 0 ? "--" : th[Math.min(6, d.thermal)], d.saver ? "saver on" : "",
+                        d.thermal < 0 ? -1 : d.thermal / 6f, d.thermal >= 3 ? Metro.RED : Metro.ORANGE, null); y += 66 * dp;
+                row(c, y, K_UP, "UPTIME", d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", d.unlocks + " unlocks \u00B7 " + (d.steps < 0 ? "--" : d.steps) + " steps", -1, 0, null); y += 66 * dp;
+                String os = d.os == null ? "--" : d.os.toLowerCase(Locale.ROOT).replace("android ", "android ");
+                row(c, y, K_OS, "SYSTEM", os, d.patch != null ? "patch " + d.patch : "", -1, 0, null); y += 66 * dp;
+            }
+            // glitch flicker as it opens
+            long since = SystemClock.uptimeMillis() - openedAt;
+            if (grid.cyber() && since < 300) {
+                java.util.Random r = new java.util.Random(SystemClock.uptimeMillis() / 45);
+                for (int i = 0; i < 4; i++) {
+                    float gy = r.nextFloat() * H, gh = (2 + r.nextInt(30)) * dp;
+                    p.setColor(i % 2 == 0 ? 0x66F7768E : 0x667DCFFF);
+                    c.drawRect((r.nextFloat() - 0.5f) * 40 * dp, gy, W, gy + gh * 0.08f + 1.5f * dp, p);
+                }
+            }
+            if (isShown() && sysOpen) postDelayed(tick, since < 500 ? 16 : 1000);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); return true;
+                case MotionEvent.ACTION_UP: {
+                    float dx = e.getX() - x0, dy = e.getY() - y0;
+                    if (dx < -80 * dp && Math.abs(dx) > 1.4f * Math.abs(dy)) { closeSys(); return true; }
+                    if (Math.hypot(dx, dy) < 16 * dp)
+                        for (float[] r : rowY) if (y0 >= r[0] && y0 < r[1]) { playSoundEffect(android.view.SoundEffectConstants.CLICK); tap(new Tile((int) r[2], S_SMALL, null)); break; }
+                    return true;
+                }
+                default: return true;
+            }
         }
     }
 
