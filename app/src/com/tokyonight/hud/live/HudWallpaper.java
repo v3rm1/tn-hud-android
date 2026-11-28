@@ -351,7 +351,8 @@ public class HudWallpaper extends WallpaperService {
                 }
             }
             d.alertLeft = Math.max(0, alertUntil - now);
-            return 50;
+            if (d.metroLock) return d.alertLeft > 0 ? 150 : 1000;    // the Metro lock screen only animates its motion alert
+            return d.saver || (!d.charging && d.battery <= 20) ? 250 : 50;   // HUD lock: 20 fps, 4 fps on low battery
         }
 
         long iso(String s, int offSec) {
@@ -733,7 +734,8 @@ public class HudWallpaper extends WallpaperService {
         }
 
         // ---- location for weather: passive-first, cached, rare low-power one-shot
-        static final long FIX_MAX_AGE = 60 * 60000L, ACTIVE_MIN_GAP = 60 * 60000L, MOVE_REFRESH_GAP = 10 * 60000L;
+        // a fix up to 2 h old is good enough for weather and the sky; an active network fix at most every 3 h
+        static final long FIX_MAX_AGE = 120 * 60000L, ACTIVE_MIN_GAP = 180 * 60000L, MOVE_REFRESH_GAP = 10 * 60000L;
         static final float MOVE_M = 5000f;
         LocationManager lm;
         boolean passiveOn, geoBusy, liveLoc;
@@ -793,7 +795,8 @@ public class HudWallpaper extends WallpaperService {
                 catch (Throwable ignored) { }
             }
             if (fix != null && now - fix.getTime() < FIX_MAX_AGE) return fix;
-            if (visible && now - lastActiveReq > ACTIVE_MIN_GAP) {
+            boolean lowPower = d.saver || (!d.charging && d.battery <= 20);   // then live off passive fixes only
+            if (visible && !lowPower && now - lastActiveReq > ACTIVE_MIN_GAP) {
                 lastActiveReq = now;
                 try {
                     if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
@@ -845,6 +848,7 @@ public class HudWallpaper extends WallpaperService {
             d.lkOrder = HudRenderer.cleanOrder(ints(sp.getString("lkOrder", null)), HudRenderer.LK_DEF);
             for (int i = 0; i < d.lkOn.length; i++) d.lkOn[i] = sp.getBoolean("lkOn_" + i, HudRenderer.LK_ON_DEF[i]);
             d.lkClock = sp.getBoolean("lkClock", true); d.lkNight = sp.getBoolean("lkNight", true);
+            d.metroLock = sp.getInt("lkLook", 0) == 1;
             float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
                     getResources().getConfiguration().fontScale);
             r.setTextScales(tsc[0], tsc[1]);
@@ -1206,6 +1210,7 @@ public class HudWallpaper extends WallpaperService {
             } catch (Exception ignored) { }
             try { r.setClockTypeface(android.graphics.Typeface.createFromAsset(getAssets(), "ShareTechMono-Regular.ttf")); }
             catch (Exception ignored) { }
+            r.lockPainter = MetroLock.create(HudWallpaper.this);
             super.onCreate(sh);
             km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
             IntentFilter f = new IntentFilter();
@@ -1422,6 +1427,7 @@ public class HudWallpaper extends WallpaperService {
         @Override public void onVisibilityChanged(boolean v) {
             visible = v;
             if (!v && !isPreview()) HudBus.widget(null);
+            if (!v) setPassive(false);                            // re-registered by prefs() on the next refresh
             if (v && zoom < 0.02f) drawerOpen = false;            // back on home after an app (launched from the drawer or not)
             if (!v) {
                 h.removeCallbacks(tick);
@@ -1453,7 +1459,8 @@ public class HudWallpaper extends WallpaperService {
                 d.widgetLabel = lsp.getInt("wgId", -1) >= 0 ? lsp.getString("wgLabel", "WIDGET") : null;
                 if (visible && mode == HudRenderer.STATIC) frame();
             }
-            if ("tnhud.drawer".equals(action)) { launcherDrawer = z == 1; }
+            if ("tnhud.drawer".equals(action)) { boolean was = launcherDrawer; launcherDrawer = z == 1; if (was && !launcherDrawer && visible) frame(); }
+            if ("tnhud.covered".equals(action)) { boolean was = launcherCovered; launcherCovered = z == 1; if (was && !launcherCovered && visible) frame(); }
             if ("tnhud.tap".equals(action) && mode == HudRenderer.STATIC && !launcherDrawer) { launcherAt = System.currentTimeMillis(); onTap(x, y); }
             if ("tnhud.page".equals(action) && mode == HudRenderer.STATIC && d.virtualPages) {
                 int[] vt = new int[3]; int nt = d.visibleTabs(vt);
@@ -1472,7 +1479,10 @@ public class HudWallpaper extends WallpaperService {
 
         long pageAt = -100000, tapAt = -100000, lastTapUp, pendAt, pendArg;
         int lastTapX, lastTapY, pendAct = -1;
-        boolean cmdTap, launcherMode, launcherDrawer; long launcherAt;
+        boolean cmdTap, launcherMode, launcherDrawer, launcherCovered; long launcherAt;
+
+        /** home under an opaque launcher layer (drawer, panel, Metro start screen): draw once, then stop ticking */
+        boolean covered() { return launcherMode && (launcherDrawer || launcherCovered) && !isPreview(); }
         final boolean[][] DEF_MODS = {
             {true, true, true, true, true, false, false, false, false, false, false}, {true, true, true, false, false, false, true, false, false, true, false},
             {true, true, false, true, true, false, false, false, false, false, false}, {true, true, false, false, false, true, false, false, true, false, false}};
@@ -1749,6 +1759,7 @@ public class HudWallpaper extends WallpaperService {
                 m = mode; u = now - unlockAt;
                 if (m == HudRenderer.STATIC || m == HudRenderer.LOCKED) sample();
                 delay = m == HudRenderer.LOCKED ? lockLive(now) : m == HudRenderer.UNLOCKING ? 16 : live(now);
+                if (m == HudRenderer.STATIC && covered()) { delay = -1; setSensors(false); setLab(false); setViz(false); }
             }
             d.pageAnim = Math.min(1f, (now - pageAt) / 450f);
             d.tapAnim = Math.min(1f, (now - tapAt) / 250f);

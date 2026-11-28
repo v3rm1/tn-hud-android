@@ -43,6 +43,7 @@ public final class Alerts {
                     .setPeriodic(15 * 60000L)
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setPersisted(true);
+            try { JobInfo.Builder.class.getMethod("setRequiresBatteryNotLow", boolean.class).invoke(b, true); } catch (Throwable ignored) { }   // API 26
             js.schedule(b.build());
         } catch (Throwable ignored) { }
     }

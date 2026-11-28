@@ -422,6 +422,7 @@ public class SetWallpaper extends Activity {
             e.apply(); fillLockList(lockList); } }));
         ct.addView(rt);
         divider(ct);
+        ct.addView(chipItem("Lock screen look", "Metro: big light clock and date, one detailed-status line (motion, storm, aurora, pass overhead, next event, alarm or weather), live mini tiles, unread squares per app and the playing track; redrawn once a second. The options below apply to the HUD look.", "lkLook", 0, new int[]{0, 1}, new String[]{"HUD", "Metro"}));
         ct.addView(switchItem("Clock & weather header", "The home-screen header on the lock screen. Hide Samsung's own clock with Good Lock ClockFace (blank clock).", "lkClock", true, null));
         ct.addView(switchItem("Tonight timeline", "Next 12 h: twilight depth, Moon above the horizon, cloud cover, visible passes.", "lkNight", true, null));
         ct.addView(switchItem("Kp trace", "6-hour Kp seismograph left of the ring.", "lkKp", true, null));
@@ -792,6 +793,7 @@ public class SetWallpaper extends Activity {
             getWindowManager().getDefaultDisplay().getRealMetrics(m);
             ratio = Math.max(m.heightPixels, m.widthPixels) / (float) Math.min(m.heightPixels, m.widthPixels);
             try { r.setClockTypeface(Typeface.createFromAsset(c.getAssets(), "ShareTechMono-Regular.ttf")); } catch (Exception ignored) { }
+            r.lockPainter = MetroLock.create(c);
             try {
                 InputStream in = c.getAssets().open("stars.bin");
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
@@ -815,6 +817,7 @@ public class SetWallpaper extends Activity {
             d.lkOrder = HudRenderer.cleanOrder(ints(sp.getString("lkOrder", null)), HudRenderer.LK_DEF);
             for (int i = 0; i < d.lkOn.length; i++) d.lkOn[i] = sp.getBoolean("lkOn_" + i, HudRenderer.LK_ON_DEF[i]);
             d.lkClock = sp.getBoolean("lkClock", true); d.lkNight = sp.getBoolean("lkNight", true);
+            d.metroLock = sp.getInt("lkLook", 0) == 1;
             float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
                     getResources().getConfiguration().fontScale);
             r.setTextScales(tsc[0], tsc[1]);

@@ -41,6 +41,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
   - Start screen: a scrolling grid of live tiles over the HUD (small, medium and wide, four columns): clock with date, week and weather; apps with their unread count, medium / wide app tiles peeking at the latest notification; aurora (Kp, 6 h sparkline against the Kp you need, Bz, clouds, next ISS pass); calendar flipping between the next two events; music with play state and progress (tap to play / pause); system (battery, free memory); and a + tile. Tile colours: solid, outline or mono (Settings › Launcher › Start tiles)
   - Hold a tile to resize, move or unpin it; hold "start" or empty space to pin more, change colours or reset; *Pin to start* in an app's drawer menu. Swipe left (or the → button) for the app list, pull down for the panel; tap "· hud" or the aurora tile to see the HUD itself, home or back brings the tiles back
   - The drawer's style, column and icon settings apply to the HUD look only
+- Optional *Metro* lock screen (Settings › Lock screen look: HUD / Metro, HUD by default): a big light clock with the day and date at the bottom left, one detailed-status line (motion alert, geomagnetic storm, aurora GO, ISS / Tiangong overhead, next calendar event, alarm or weather), live mini tiles (weather, aurora Kp, next ISS pass, battery), unread squares per app (TN-HUD Link) and the playing track; it slides up like a curtain on unlock. Redrawn once a second instead of 20 times
 - Its own *Launcher* tab in the settings app: home app, look (HUD / Metro), drawer style, gestures and glyphs
 - Glyphs: draw a letter on the home screen (W, M, V, N, Z, L, C, O, S, G, P, ✓, Λ, >) to open an app or run any gesture action; built-in shapes plus your own taught samples, neon trail with the recognised glyph
 - Rofi-style pop-up: `>` glyph opens a terminal-style `cmd://palette` prompt with live results (most-used apps, apps by name, `>` commands); the C glyph opens it as `> call` with contact suggestions. `> wa`, `> wav` and `> tg` start WhatsApp voice / video and Telegram calls through the call entries those apps add to the system contacts (needs their contact sync; unofficial, may change)
@@ -68,6 +69,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Red night mode, night dimming (30–70 %), separate text sizes for home / lock / screen saver
 - Taps: off / tap / double tap for system shortcuts, ignored while the app drawer is open
 - Settings backup / restore / share, diagnostics page, Material 3 settings app with in-app permission management
+- Battery: live location uses passive fixes (other apps' requests) while the HUD is on screen, plus at most one network fix every 3 h when the last fix is over 2 h old, none in battery saver or below 20 %; the home HUD stops redrawing while the launcher's drawer, panel or Metro start screen covers it; the HUD lock screen drops to 4 fps in battery saver or below 20 %; alert checks wait until the battery isn't low
 
 More screenshots in [`docs/screenshots`](docs/screenshots).
 
@@ -158,6 +160,7 @@ app/
     Metro.java           pieces of the launcher's Metro look (tiles, cut corners, icons, brightness bar)
     MetroShade.java      Metro notification panel, built by Shade when the Metro look is on
     MetroStart.java      Metro live-tile start screen (tiles read the wallpaper's data through HudBus)
+    MetroLock.java       Metro lock screen, drawn by HudRenderer through its LockPainter hook
     SetWallpaper.java    Material 3 settings app
     Astro.java           Sun / Moon / planets, twilight, lunar events, meteors, Voyager model
     Sgp4.java, Sat.java  SGP4 propagator, look angles, visible-pass and Starlink-train detection

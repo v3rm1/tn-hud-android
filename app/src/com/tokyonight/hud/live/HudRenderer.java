@@ -159,6 +159,7 @@ public final class HudRenderer {
         public long[] hrT; public float[] hrTemp, hrPop;
         public long wxHourlyUntil;
         public int skySel = -1; public long skySelUntil;
+        public boolean metroLock;                             // lock screen in the Metro look (drawn by lockPainter)
         public boolean launcherMode; public String widgetLabel;                                // favourites bar removed: modules use its space, readouts at the bottom                      // overlay opacity at full night dimming, 0.3 .. 0.7
         public float pageAnim = 1f, tapAnim = 1f;
         public boolean virtualPages, labShown;
@@ -184,6 +185,10 @@ public final class HudRenderer {
         public final int[] evCol = new int[EVMAX];
         public final long[] evId = new long[EVMAX];
     }
+
+    /** draws the lock screen in another look (MetroLock); kept as an interface so this class stays pure graphics */
+    public interface LockPainter { void draw(Canvas c, long clock, Data d); }
+    public LockPainter lockPainter;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint g = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -240,7 +245,7 @@ public final class HudRenderer {
         if (mode == LOCKED && d.alertLeft > 0 && (clock / 120) % 3 == 0) a = Math.max(a, 0.6f);
         if (mode == STATIC && d.pageAnim < 0.3f) a = Math.max(a, 0.55f * (1 - d.pageAnim / 0.3f));
         if (mode == STATIC && d.tapAnim < 1f) a = Math.max(a, 0.3f * (1 - d.tapAnim));
-        if (a > 0) glitch(c, mode, clock, u, d, a);
+        if (a > 0 && !(metro(d) && mode != STATIC)) glitch(c, mode, clock, u, d, a);
         c.restore();
         float dim = nightDim(d);
         if (dim > 0) c.drawColor(Math.round(dim * 255) << 24);       // translucent black over everything; black stays black
@@ -350,8 +355,23 @@ public final class HudRenderer {
         } catch (Exception e) { stRa = null; stLines = null; }
     }
 
+    private boolean metro(Data d) { return d.metroLock && lockPainter != null; }
+
     private void scene(Canvas c, int mode, long clock, float u, Data d) {
-        if (mode == LOCKED) lockScene(c, clock, d);
+        if (mode == LOCKED && metro(d)) lockPainter.draw(c, clock, d);
+        else if (mode == UNLOCKING && metro(d)) {           // Metro unlock: the lock screen slides up like a curtain over home
+            dashboard(c, d, 1f, 0);
+            float off = ease(seg(u, 0, 450)) * ph;
+            if (off < ph) {
+                c.save();
+                c.clipRect(-20 * s, -20 * s, pw + 20 * s, ph - off);
+                c.translate(0, -off);
+                c.drawColor(BLACK);
+                lockPainter.draw(c, clock, d);
+                c.restore();
+            }
+        }
+        else if (mode == LOCKED) lockScene(c, clock, d);
         else if (mode == UNLOCKING) unlockScene(c, clock, u, d);
         else {
             dashboard(c, d, 1f, 0);

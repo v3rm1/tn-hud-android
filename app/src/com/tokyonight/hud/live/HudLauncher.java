@@ -295,7 +295,7 @@ public class HudLauncher extends Activity {
         resumed = true;
         command("tnhud.launcher", 0, 0, 1);
         applyLook();
-        h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); } }, 400);   // window token may not exist yet
+        h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); sendCovered(); } }, 400);   // window token may not exist yet
     }
 
     @Override protected void onPause() {
@@ -2216,11 +2216,13 @@ public class HudLauncher extends Activity {
             }
             start.view.setVisibility(hudPeek ? View.GONE : View.VISIBLE);
             start.refresh();
+            sendCovered();
             if (!hudPeek && wView != null) wView.setVisibility(View.GONE);
         } else {
             hudPeek = false;
             if (start != null) start.view.setVisibility(View.GONE);
             placeWidget(lastRect);
+            sendCovered();
         }
     }
 
@@ -2228,6 +2230,7 @@ public class HudLauncher extends Activity {
     void peekHud(boolean on) {
         if (start == null) return;
         hudPeek = on;
+        sendCovered();
         final View v = start.view;
         if (on) {
             v.animate().alpha(0f).setDuration(140).withEndAction(new Runnable() { public void run() { v.setVisibility(View.GONE); v.setAlpha(1f); placeWidget(lastRect); } }).start();
@@ -2238,6 +2241,9 @@ public class HudLauncher extends Activity {
             if (wView != null) wView.setVisibility(View.GONE);
         }
     }
+
+    /** tells the wallpaper whether the opaque start screen hides it (it then stops redrawing the HUD) */
+    void sendCovered() { command("tnhud.covered", 0, 0, look() == 1 && start != null && !hudPeek ? 1 : 0); }
 
     static float smooth(float v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
 }
