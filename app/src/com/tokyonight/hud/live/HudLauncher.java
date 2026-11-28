@@ -56,6 +56,7 @@ import android.widget.TextView;
 
 import java.text.Collator;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -535,8 +536,8 @@ public class HudLauncher extends Activity {
         drawerLook = look();
         final boolean m = drawerLook == 1;
         drawer.removeAllViews();
-        drawer.setBackgroundColor(m ? Metro.BG : BG);
-        if (m) drawer.setPadding(px(16), px(2), px(16), 0); else drawer.setPadding(px(20), px(12), px(8), 0);
+        drawer.setBackgroundColor(m ? 0xFF000000 : BG);
+        if (m) Metro.insetPadding(drawer, px(16), px(2), px(16), 0); else Metro.insetPadding(drawer, px(20), px(12), px(8), 0);
         if (m) buildMetroTop(); else buildHudTop();
 
         // shortcuts of the top match (fzf preview), then key hints / category chips
@@ -611,6 +612,15 @@ public class HudLauncher extends Activity {
         });
         body.addView(rail, new LinearLayout.LayoutParams(px(28), ViewGroup.LayoutParams.MATCH_PARENT));
         rail.setVisibility(m ? View.GONE : View.VISIBLE);          // Metro jumps through the letter grid instead
+        if (m) {                                                  // rows sweep in from the right, one after another
+            android.view.animation.AnimationSet in = new android.view.animation.AnimationSet(true);
+            in.addAnimation(new android.view.animation.AlphaAnimation(0f, 1f));
+            in.addAnimation(new android.view.animation.TranslateAnimation(px(70), 0, 0, 0));
+            in.setDuration(260);
+            in.setInterpolator(new android.view.animation.DecelerateInterpolator(2f));
+            android.view.animation.LayoutAnimationController lc = new android.view.animation.LayoutAnimationController(in, 0.06f);
+            list.setLayoutAnimation(lc);
+        }
         drawer.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
@@ -667,9 +677,19 @@ public class HudLauncher extends Activity {
         filter();
         checkIconSig();
         if (drawerLook == 0 && sp.getInt("lnStyle", 0) > 0) prefetchIcons();
-        drawer.setAlpha(0f); drawer.setTranslationY(80 * dp);
-        drawer.setVisibility(View.VISIBLE);
-        drawer.animate().alpha(1f).translationY(0).setDuration(160).start();
+        if (drawerLook == 1) {
+            float w = getResources().getDisplayMetrics().widthPixels;
+            drawer.setAlpha(0f); drawer.setTranslationY(0); drawer.setTranslationX(w * 0.35f);
+            drawer.setVisibility(View.VISIBLE);
+            drawer.animate().alpha(1f).translationX(0).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+            if (start != null && start.view.getVisibility() == View.VISIBLE)
+                start.view.animate().translationX(-w * 0.18f).alpha(0.3f).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+            list.scheduleLayoutAnimation();
+        } else {
+            drawer.setAlpha(0f); drawer.setTranslationX(0); drawer.setTranslationY(80 * dp);
+            drawer.setVisibility(View.VISIBLE);
+            drawer.animate().alpha(1f).translationY(0).setDuration(160).start();
+        }
         command("tnhud.drawer", 0, 0, 1);
         if (wView != null) wView.setVisibility(View.GONE);
         search.requestFocus();
@@ -683,7 +703,13 @@ public class HudLauncher extends Activity {
         hideKeyboard();
         if (jump != null) jump.setVisibility(View.GONE);
         if (drawer.getVisibility() != View.VISIBLE) return;     // pop-up commands run with the drawer closed
-        drawer.animate().alpha(0f).translationY(60 * dp).setDuration(120).withEndAction(new Runnable() {
+        if (drawerLook == 1) {
+            float w = getResources().getDisplayMetrics().widthPixels;
+            drawer.animate().alpha(0f).translationX(w * 0.35f).setDuration(180).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() {
+                public void run() { drawer.setVisibility(View.GONE); drawer.setTranslationX(0); placeWidget(lastRect); }
+            }).start();
+            if (start != null) start.view.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        } else drawer.animate().alpha(0f).translationY(60 * dp).setDuration(120).withEndAction(new Runnable() {
             public void run() { drawer.setVisibility(View.GONE); placeWidget(lastRect); }
         }).start();
         command("tnhud.drawer", 0, 0, 0);
@@ -729,6 +755,7 @@ public class HudLauncher extends Activity {
         final Collator col = Collator.getInstance();
         Collections.sort(apps, new Comparator<App>() { public int compare(App x, App y) { return col.compare(x.label, y.label); } });
         iconGen++; icons.evictAll(); iconPending.clear();          // package changes may come with new icons
+        synchronized (metroArts) { metroArts.clear(); }
         filter();
         if (start != null) { start.loaded = false; start.refresh(); }   // drops tiles of removed apps
     }
@@ -2060,8 +2087,9 @@ public class HudLauncher extends Activity {
         }
         boolean hid = hidden(a);
         TextView tile = (TextView) r.getChildAt(0);
-        tile.setText(Metro.sym(a.label));
-        tile.setBackground(new Metro.Cut(Metro.colourFor(a.cn.getPackageName()), px(9), 0));
+        MetroIcons.Art art = metroArt(a);
+        if (art != null) { tile.setText(""); tile.setBackground(new MetroIcons.CutArt(art.art, px(9))); }
+        else { tile.setText(Metro.sym(a.label)); tile.setTextColor(FG); tile.setBackground(new Metro.Cut(Metro.TILE_BG, px(9), 0)); }   // icon still loading
         tile.setAlpha(hid ? 0.45f : 1f);
         LinearLayout col = (LinearLayout) r.getChildAt(1);
         TextView name = (TextView) col.getChildAt(0), sub = (TextView) col.getChildAt(1);
@@ -2101,8 +2129,7 @@ public class HudLauncher extends Activity {
         jump.setOnClickListener(close);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setFitsSystemWindows(true);
-        col.setPadding(px(16), px(18), px(16), px(18));
+        Metro.insetPadding(col, px(16), px(18), px(16), px(18));
         col.setOnClickListener(close);
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.BOTTOM);
@@ -2176,6 +2203,8 @@ public class HudLauncher extends Activity {
                     cell.setClickable(true);                      // an empty letter swallows the tap instead of closing the grid
                     cell.setContentDescription(key + ", no apps");
                 }
+                cell.setAlpha(0f); cell.setScaleX(0.85f); cell.setScaleY(0.85f);       // cells pop in, left to right, top to bottom
+                cell.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(k * 12L).setDuration(160).start();
                 row.addView(cell, lp);
             }
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -2214,8 +2243,11 @@ public class HudLauncher extends Activity {
                 start = new MetroStart(this);
                 root.addView(start.view, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
+            boolean was = start.view.getVisibility() == View.VISIBLE;
+            if (drawer.getVisibility() != View.VISIBLE) { start.view.setTranslationX(0); start.view.setAlpha(1f); }   // after a launch from the drawer
             start.view.setVisibility(hudPeek ? View.GONE : View.VISIBLE);
             start.refresh();
+            if (!hudPeek && drawer.getVisibility() != View.VISIBLE && (!was || start.grid.exitAt > 0)) start.grid.turnstileIn();
             sendCovered();
             if (!hudPeek && wView != null) wView.setVisibility(View.GONE);
         } else {
@@ -2238,12 +2270,37 @@ public class HudLauncher extends Activity {
             v.setAlpha(0f); v.setVisibility(View.VISIBLE);
             v.animate().alpha(1f).setDuration(140).start();
             start.refresh();
+            start.grid.turnstileIn();
             if (wView != null) wView.setVisibility(View.GONE);
         }
     }
 
     /** tells the wallpaper whether the opaque start screen hides it (it then stops redrawing the HUD) */
     void sendCovered() { command("tnhud.covered", 0, 0, look() == 1 && start != null && !hudPeek ? 1 : 0); }
+
+    // ---- Metro app artwork (icon square, glyph, colour), rendered once per app on the icon thread
+    final HashMap<String, MetroIcons.Art> metroArts = new HashMap<String, MetroIcons.Art>();
+    final java.util.HashSet<String> metroPending = new java.util.HashSet<String>();
+
+    MetroIcons.Art metroArt(final App a) {
+        synchronized (metroArts) { MetroIcons.Art x = metroArts.get(a.key); if (x != null) return x; }
+        if (a.info == null || !metroPending.add(a.key)) return null;
+        final LauncherActivityInfo info = a.info;
+        final int dpi = getResources().getDisplayMetrics().densityDpi, size = px(88);
+        iconExec.execute(new Runnable() { public void run() {
+            MetroIcons.Art x = null;
+            try { x = MetroIcons.render(HudLauncher.this, info.getIcon(dpi), a.cn.getPackageName(), size); } catch (Throwable ignored) { }
+            final MetroIcons.Art fx = x;
+            h.post(new Runnable() { public void run() {
+                metroPending.remove(a.key);
+                if (fx == null) return;
+                synchronized (metroArts) { metroArts.put(a.key, fx); }
+                if (drawer.getVisibility() == View.VISIBLE) refreshSoon();
+                if (start != null) start.grid.invalidate();
+            } });
+        } });
+        return null;
+    }
 
     static float smooth(float v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
 }

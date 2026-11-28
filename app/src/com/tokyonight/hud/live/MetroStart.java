@@ -54,6 +54,7 @@ final class MetroStart {
     final StartScroll scroll;
     final Grid grid;
     final TextView sub;
+    LinearLayout head;
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
     boolean loaded;
 
@@ -75,7 +76,7 @@ final class MetroStart {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(px(16), 0, px(16), px(80));
 
-        LinearLayout head = new LinearLayout(l);
+        head = new LinearLayout(l);
         head.setGravity(Gravity.BOTTOM);
         TextView title = l.ctv("start", 64, Metro.TEXT, MetroShade.light);
         title.setLetterSpacing(-0.02f);
@@ -295,7 +296,11 @@ final class MetroStart {
 
     void tap(Tile t) {
         switch (t.kind) {
-            case K_APP: { HudLauncher.App a = app(t.key); if (a != null) l.launch(a); break; }
+            case K_APP: {
+                final HudLauncher.App a = app(t.key);
+                if (a != null) { grid.turnstileOut(); grid.postDelayed(new Runnable() { public void run() { l.launch(a); } }, 180); }
+                break;
+            }
             case K_CLOCK: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
             case K_AURORA: l.peekHud(true); break;                 // the HUD itself has the full sky picture
             case K_CAL: startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); break;
@@ -312,6 +317,13 @@ final class MetroStart {
     final class StartScroll extends ScrollView {
         float x0, y0; boolean atTop;
         StartScroll(Context c) { super(c); }
+        /** panorama motion: the big header and its sub line scroll at about half the speed of the tiles */
+        @Override protected void onScrollChanged(int x, int y, int ox, int oy) {
+            super.onScrollChanged(x, y, ox, oy);
+            float py = y * 0.45f;
+            if (head != null) head.setTranslationY(py);
+            sub.setTranslationY(py * 0.8f);
+        }
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); atTop = getScrollY() == 0; }
             else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
@@ -419,14 +431,14 @@ final class MetroStart {
 
         // ---- colours: solid (tile colour, black text), outline (coloured border and text), mono (accent on the big ones)
         int[] scheme(Tile t, int base) {
-            boolean dark = base == 0;
+            boolean dark = base == 0 || base == Metro.TILE_BG;
             int mode = sp.getInt("msTileMode", 0);
-            if (mode == 1) return dark ? new int[]{Metro.EMPTY_BG, Metro.TEXT, Metro.LINE} : new int[]{Metro.EMPTY_BG, base, base};
+            if (mode == 1) return dark ? new int[]{Metro.EMPTY_BG, Metro.TEXT, Metro.LINE} : new int[]{Metro.EMPTY_BG, MetroIcons.lum(base) > 0.3f ? base : Metro.TEXT, base};
             if (mode == 2) {
                 boolean hero = t.kind == K_CLOCK || t.kind == K_AURORA || (t.kind == K_APP && t.size != S_SMALL);
                 return hero ? new int[]{Metro.ACCENT, 0xFF000000, Metro.ACCENT} : new int[]{Metro.TILE_BG, Metro.TEXT, Metro.LINE};
             }
-            return dark ? new int[]{Metro.TILE_BG, Metro.TEXT, Metro.LINE} : new int[]{base, 0xFF000000, base};
+            return dark ? new int[]{Metro.TILE_BG, Metro.TEXT, Metro.LINE} : new int[]{base, t.kind == K_APP ? MetroIcons.on(base) : 0xFF000000, base};
         }
 
         int baseColour(Tile t) {
@@ -439,8 +451,8 @@ final class MetroStart {
                 default: {
                     HudLauncher.App a = app(t.key);
                     if (a == null) return 0;
-                    String pk = a.cn.getPackageName();
-                    return pk.equals("com.termux") ? 0 : Metro.colourFor(pk);
+                    MetroIcons.Art art = l.metroArt(a);
+                    return art != null ? art.colour : MetroIcons.colour(l, a.cn.getPackageName());   // the app's own icon colour
                 }
             }
         }
@@ -460,14 +472,57 @@ final class MetroStart {
 
         long nextWake;
 
+        // ---- motion: turnstile in (tiles swing in from a hinge on the left edge, column by column, row by row),
+        //      turnstile out before an app opens, and the press tilt
+        final android.graphics.Camera cam = new android.graphics.Camera();
+        final android.graphics.Matrix mtx = new android.graphics.Matrix();
+        long enterAt, exitAt;
+
+        void turnstileIn() { exitAt = 0; enterAt = SystemClock.uptimeMillis(); invalidate(); }
+        void turnstileOut() { exitAt = SystemClock.uptimeMillis(); invalidate(); }
+
+        /** applies the tile's motion transform; false when it is fully swung away (nothing to draw) */
+        boolean motion(Canvas c, Tile t, long up) {
+            int col = Math.round(t.r.left / (cell + gap)), row = Math.round(t.r.top / (cell + gap));
+            float deg = 0;
+            if (exitAt > 0) {
+                float q = HudLauncher.smooth((up - exitAt - (row * 18 + col * 28)) / 160f);
+                deg = 88 * q;
+                if (q < 1) nextWake = 0; else return false;
+                if (q <= 0) deg = 0;
+            } else if (enterAt > 0) {
+                float q = HudLauncher.smooth((up - enterAt - (row * 22 + col * 34)) / 300f);
+                if (q < 1) nextWake = 0;
+                if (q <= 0) return false;
+                deg = -80 * (1 - q);
+            }
+            if (deg != 0) {
+                cam.save(); cam.rotateY(deg); cam.getMatrix(mtx); cam.restore();
+                float cy = t.r.centerY();
+                mtx.preTranslate(0, -cy); mtx.postTranslate(0, cy);  // hinge: the screen's left edge
+                c.concat(mtx);
+            }
+            if (pressed == t) c.scale(0.96f, 0.96f, t.r.centerX(), t.r.centerY());   // tilt
+            return true;
+        }
+
         @Override protected void onDraw(Canvas c) {
             removeCallbacks(tick);
             long now = System.currentTimeMillis();
             nextWake = 60000 - now % 60000;                         // the clock tile changes on the minute
             if (!loaded) { load(); if (loaded) post(new Runnable() { public void run() { refresh(); } }); }
             HudRenderer.Data d = HudBus.data;
-            for (int i = 0; i < tiles.size(); i++) drawTile(c, tiles.get(i), i, d, now);
-            drawAdd(c);
+            long up = SystemClock.uptimeMillis();
+            for (int i = 0; i < tiles.size(); i++) {
+                Tile t = tiles.get(i);
+                int k = c.save();
+                if (motion(c, t, up)) drawTile(c, t, i, d, now);
+                c.restoreToCount(k);
+            }
+            int k = c.save();
+            if (motion(c, add, up)) drawAdd(c);
+            c.restoreToCount(k);
+            if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
             if (isShown()) {
                 if (nextWake <= 16) postInvalidateOnAnimation(); else postDelayed(tick, nextWake);
             }
@@ -660,7 +715,7 @@ final class MetroStart {
                 for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, r.top + 10 * dp + 15 * sd + i * 19 * sd, 15, MetroShade.semi, fg, Paint.Align.LEFT);
                 long b = d.calB[face];
                 String when, rel;
-                if (d.calAll[face]) { when = sameDay(b, now) ? "today" : dayName(b); rel = "all day"; }
+                if (d.calAll[face]) { when = b <= now || sameDay(b, now) ? "today" : sameDay(b, now + 86400000L) ? "tomorrow" : dayName(b); rel = "all day"; }
                 else {
                     when = (sameDay(b, now) ? "today " : sameDay(b, now + 86400000L) ? "tomorrow " : dayName(b) + " ") + hm(b);
                     long m = (b - now) / 60000;
@@ -720,7 +775,25 @@ final class MetroStart {
             bold(c, "SYS", x, r.bottom - 8 * dp, 10, fg, Paint.Align.LEFT);
         }
 
-        // ---- app: name or unread count; medium / wide tiles peek at the latest notification
+        final Paint gp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        final RectF gr = new RectF();
+
+        /** the app's glyph (adaptive foreground) tinted in the text colour, else its icon as is; centred on cx, cy */
+        boolean glyph(Canvas c, HudLauncher.App a, float cx, float cy, float size, int fg) {
+            MetroIcons.Art art = l.metroArt(a);
+            if (art == null) return false;
+            gr.set(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
+            if (art.glyph != null) {
+                gp.setColorFilter(new android.graphics.PorterDuffColorFilter(fg, android.graphics.PorterDuff.Mode.SRC_IN));
+                c.drawBitmap(art.glyph, null, gr, gp);
+            } else {
+                gp.setColorFilter(null);
+                c.drawBitmap(art.art, null, gr, gp);
+            }
+            return true;
+        }
+
+        // ---- app: icon glyph and label, unread count in the corner; medium / wide tiles peek at the latest notification
         void appTile(Canvas c, Tile t, int fg, int bg, int idx, long now) {
             RectF r = t.r;
             HudLauncher.App a = app(t.key);
@@ -730,10 +803,12 @@ final class MetroStart {
             int badge = a.work ? 0 : Link.badge(pkg);
             boolean playing = !a.work && Link.mediaActive() && pkg.equals(Link.mPkg);
             if (t.size == S_SMALL) {
-                float x = r.left + 8 * dp, w = r.width() - 16 * dp;
-                String big = badge > 0 ? (badge > 99 ? "99+" : String.valueOf(badge)) : playing ? "\u25b6" : shortName(a.label);
-                text(c, fit(big, 30, MetroShade.light, w), x, r.top + 8 * dp + 25 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
-                bold(c, fit(label, 10, l.mono, w), x, r.bottom - 8 * dp, 10, fg, Paint.Align.LEFT);
+                float w = r.width() - 16 * dp;
+                if (!glyph(c, a, r.centerX(), r.top + r.height() * 0.42f, r.height() * 0.42f, fg))
+                    text(c, fit(a.label.toLowerCase(Locale.getDefault()), 22, MetroShade.light, w), r.left + 8 * dp, r.top + 8 * dp + 19 * sd, 22, MetroShade.light, fg, Paint.Align.LEFT);
+                bold(c, fit(label, 10, l.mono, w - (badge > 0 ? 22 * dp : 0)), r.left + 8 * dp, r.bottom - 8 * dp, 10, fg, Paint.Align.LEFT);
+                if (badge > 0) bold(c, badge > 99 ? "99+" : String.valueOf(badge), r.right - 8 * dp, r.bottom - 8 * dp, 10, fg, Paint.Align.RIGHT);
+                else if (playing) bold(c, "\u25B8", r.right - 8 * dp, r.bottom - 8 * dp, 12, fg, Paint.Align.RIGHT);
                 return;
             }
             int note = -1, count = 0;
@@ -742,13 +817,14 @@ final class MetroStart {
             float x = r.left + 12 * dp, w = r.width() - 24 * dp, hgt = r.height();
             int k = c.save();
             c.translate(0, -v * hgt);
-            // face
-            String big = badge > 0 ? String.valueOf(Math.min(badge, 999)) : count > 0 ? String.valueOf(count) : null;
-            if (big != null) text(c, big, x, r.top + 10 * dp + 52 * sd, 64, MetroShade.light, fg, Paint.Align.LEFT);
-            else text(c, fit(a.label.toLowerCase(Locale.getDefault()), 30, MetroShade.light, w), x, r.top + 10 * dp + 26 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
-            if (playing && Link.mTitle != null) text(c, fit("\u25b6 " + Link.mTitle, 11, l.mono, w), x, r.bottom - 28 * dp, 11, l.mono, fg, Paint.Align.LEFT);
-            bold(c, fit(label, 11, l.mono, w - 16 * dp), x, r.bottom - 10 * dp, 11, fg, Paint.Align.LEFT);
-            bold(c, "\u25c6", r.right - 12 * dp, r.bottom - 10 * dp, 11, fg, Paint.Align.RIGHT);
+            // face: glyph in the middle, label and unread count along the bottom
+            if (!glyph(c, a, r.centerX(), r.top + hgt * 0.44f, hgt * 0.40f, fg))
+                text(c, fit(a.label.toLowerCase(Locale.getDefault()), 30, MetroShade.light, w), x, r.top + 10 * dp + 26 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
+            int n = badge > 0 ? badge : count;
+            String num = n > 0 ? String.valueOf(Math.min(n, 999)) : null;
+            if (playing && Link.mTitle != null) text(c, fit("\u25B8 " + Link.mTitle, 11, l.mono, w), x, r.bottom - 28 * dp, 11, l.mono, fg, Paint.Align.LEFT);
+            bold(c, fit(label, 11, l.mono, w - (num != null ? 44 * dp : 0)), x, r.bottom - 10 * dp, 11, fg, Paint.Align.LEFT);
+            if (num != null) text(c, num, r.right - 12 * dp, r.bottom - 8 * dp, 30, MetroShade.light, fg, Paint.Align.RIGHT);
             // back: latest notification
             if (note >= 0) {
                 float y = r.top + hgt + 10 * dp;
@@ -757,7 +833,7 @@ final class MetroStart {
                 if (title.length() > 0) { y += 13 * sd; text(c, fit(title, 13, MetroShade.semi, w), x, y, 13, MetroShade.semi, fg, Paint.Align.LEFT); }
                 for (String line : wrap(body, 13, MetroShade.light, w, 2)) { y += 16 * sd; text(c, line, x, y, 13, MetroShade.light, fg, Paint.Align.LEFT); }
                 long at = note < Link.nWhen.length ? Link.nWhen[note] : 0;
-                String foot = (count > 1 ? "+" + (count - 1) + " MORE" : label) + (at > 0 ? " \u00b7 " + hm(at) : "");
+                String foot = (count > 1 ? "+" + (count - 1) + " MORE" : label) + (at > 0 ? " \u00B7 " + hm(at) : "");
                 bold(c, fit(foot, 10, l.mono, w), x, r.bottom + hgt - 10 * dp, 10, fg, Paint.Align.LEFT);
             }
             c.restoreToCount(k);

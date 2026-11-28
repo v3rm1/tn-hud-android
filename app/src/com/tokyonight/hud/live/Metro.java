@@ -28,6 +28,19 @@ final class Metro {
 
     private Metro() { }
 
+    /** padding = base + system bar insets (fitsSystemWindows would replace the base padding with the insets) */
+    static void insetPadding(final View v, final int l, final int t, final int r, final int b) {
+        v.setFitsSystemWindows(false);
+        v.setPadding(l, t, r, b);
+        v.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            public android.view.WindowInsets onApplyWindowInsets(View x, android.view.WindowInsets in) {
+                x.setPadding(l + in.getSystemWindowInsetLeft(), t + in.getSystemWindowInsetTop(), r + in.getSystemWindowInsetRight(), b + in.getSystemWindowInsetBottom());
+                return in;
+            }
+        });
+        v.requestApplyInsets();
+    }
+
     static int colourFor(String pkg) {
         if (pkg == null) return PALETTE[0];
         return PALETTE[(pkg.hashCode() & 0x7FFFFFFF) % PALETTE.length];

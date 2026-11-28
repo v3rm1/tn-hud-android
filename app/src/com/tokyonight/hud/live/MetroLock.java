@@ -33,11 +33,15 @@ final class MetroLock implements HudRenderer.LockPainter {
     static MetroLock create(android.content.Context c) {
         MetroShade.fonts(c);
         MetroLock m = new MetroLock();
+        m.ctx = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         Typeface mono = null;
         try { mono = Typeface.createFromAsset(c.getAssets(), "ShareTechMono-Regular.ttf"); } catch (Exception ignored) { }
         m.setTypefaces(MetroShade.light, MetroShade.regular, MetroShade.semi, mono);
         return m;
     }
+
+    android.content.Context ctx;
+    int colourOf(String pkg) { return ctx == null ? Metro.colourFor(pkg) : MetroIcons.colour(ctx, pkg); }
 
     void setTypefaces(Typeface l, Typeface r0, Typeface s, Typeface m) {
         if (l != null) light = l; if (r0 != null) regular = r0; if (s != null) semi = s; if (m != null) mono = m;
@@ -104,7 +108,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         if (d.calN > 0 && d.calT[0] != null) {
             long b = d.calB[0];
-            String when = d.calAll[0] ? (sameDay(b, now) ? "today" : "tomorrow") + ", all day"
+            String when = d.calAll[0] ? (b <= now || sameDay(b, now) ? "today" : sameDay(b, now + 86400000L) ? "tomorrow" : new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(b)).toLowerCase(Locale.getDefault())) + ", all day"
                     : b <= now ? "now, until " + hm(d, d.calE[0])
                     : (sameDay(b, now) ? "today " : sameDay(b, now + 86400000L) ? "tomorrow " : "") + hm(d, b)
                       + ((b - now) < 3600000L ? " · in " + Math.max(1, (b - now) / 60000) + " min" : "");
@@ -175,9 +179,10 @@ final class MetroLock implements HudRenderer.LockPainter {
             float bx = x;
             for (int i = 0; i < apps.size() && bx + 30 <= x + wd; i++) {
                 String[] a = apps.get(i);
-                p.setStyle(Paint.Style.FILL); p.setColor(Metro.colourFor(a[0]));
+                int ac = colourOf(a[0]);
+                p.setStyle(Paint.Style.FILL); p.setColor(ac);
                 c.drawRect(u(bx), u(sqTop), u(bx + 30), u(sqTop + 30), p);
-                text(c, Metro.sym(a[1]), bx + 15, sqTop + 19, 11, mono, 0xFF000000, Paint.Align.CENTER, true);
+                text(c, Metro.sym(a[1]), bx + 15, sqTop + 19, 11, mono, MetroIcons.on(ac), Paint.Align.CENTER, true);
                 text(c, a[2], bx + 36, sqTop + 21, 15, regular, TEXT, Paint.Align.LEFT, false);
                 p.setTypeface(regular); p.setTextSize(u(15));
                 bx += 36 + p.measureText(a[2]) / k + 14;

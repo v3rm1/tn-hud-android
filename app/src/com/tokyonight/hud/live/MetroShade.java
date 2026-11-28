@@ -62,8 +62,7 @@ final class MetroShade {
         view = new LinearLayout(c);
         view.setOrientation(LinearLayout.VERTICAL);
         view.setBackgroundColor(Glass.blurAvailable(c) ? 0xD9000000 : Metro.BG);
-        if (!overlay) view.setFitsSystemWindows(true);
-        view.setPadding(px(16), topPad, px(16), 0);
+        if (!overlay) Metro.insetPadding(view, px(16), topPad, px(16), 0); else view.setPadding(px(16), topPad, px(16), 0);
         view.setClickable(true);
 
         // ---- clock, date and uptime (left), battery (right)
@@ -343,19 +342,19 @@ final class MetroShade {
             ArrayList<Integer> idx = e.getValue();
             int first = idx.get(0);
             String app = first < Link.nApp.length && Link.nApp[first].length() > 0 ? Link.nApp[first] : pkg;
-            int col = Metro.colourFor(pkg);
+            int col = MetroIcons.colour(c, pkg), head = MetroIcons.lum(col) > 0.3f ? col : SUB;   // the app's icon colour
             long latest = 0;
             for (int i : idx) if (i < Link.nWhen.length) latest = Math.max(latest, Link.nWhen[i]);
 
             LinearLayout g = new LinearLayout(c);
-            TextView tile = bold(Metro.sym(app), 11, 0xFF000000);
+            TextView tile = bold(Metro.sym(app), 11, MetroIcons.on(col));
             tile.setGravity(Gravity.CENTER);
             tile.setBackgroundColor(col);
             g.addView(tile, new LinearLayout.LayoutParams(px(30), px(30)));
             LinearLayout body = new LinearLayout(c);
             body.setOrientation(LinearLayout.VERTICAL);
             TextView hd = bold(app.toUpperCase(Locale.getDefault()) + (idx.size() > 1 ? " \u00b7 " + idx.size() : "")
-                    + (latest > 0 ? " \u00b7 " + tf.format(new java.util.Date(latest)) : ""), 10, col);
+                    + (latest > 0 ? " \u00b7 " + tf.format(new java.util.Date(latest)) : ""), 10, head);
             hd.setLetterSpacing(0.06f);
             hd.setSingleLine(true); hd.setEllipsize(TextUtils.TruncateAt.END);
             body.addView(hd);
