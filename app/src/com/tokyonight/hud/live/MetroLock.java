@@ -190,6 +190,12 @@ final class MetroLock implements HudRenderer.LockPainter {
             "Tiangong pass", "Moon", "Battery", "Steps", "Next event", "X-ray"};
     static final int[] AUTO_DAY = {T_WX, T_CLOUD, T_DARK, T_ISS}, AUTO_NIGHT = {T_AURORA, T_CLOUD, T_DARK, T_ISS};
 
+    /** aurora is rarely seen below about 55 degrees geomagnetic latitude (e.g. most of Germany): leave it out of "auto" */
+    static boolean lowAurora(HudRenderer.Data d) {
+        if (Double.isNaN(d.obsLat)) return false;
+        try { return Math.abs(SpaceWx.geomagLat(d.obsLat, d.obsLon)) < 55; } catch (Throwable t) { return Math.abs(d.obsLat) < 52; }
+    }
+
     static void kickNow() { Runnable r = kick; if (r != null) r.run(); }
 
     /** tap on tile i: flip it now */
@@ -351,6 +357,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         for (int i = 0; i < 4; i++) {
             int kind = prefs == null ? 0 : prefs.getInt("lkT" + i, 0);
             if (kind == 0) kind = daytime ? AUTO_DAY[i] : AUTO_NIGHT[i];
+            if (kind == T_AURORA && prefs != null && prefs.getInt("lkT" + i, 0) == 0 && lowAurora(d)) kind = T_MOON;   // auto: aurora only where it shows
             Object[] f = faces(d, kind, now);
             live(c, xs[i], tilesTop, ts, i, (String) f[0], (String) f[1], (String) f[2], (String) f[3], (Integer) f[4]);
             tileR[i] = new RectF(u(xs[i]), u(tilesTop), u(xs[i] + ts), u(tilesTop + ts));

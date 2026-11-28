@@ -67,6 +67,8 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Install with `adb install TN-HUD-Link.apk` or Shizuku. Installed from a browser / file manager, Android greys out notification access until you use *App info › ⋮ › Allow restricted settings*
 
 **Screen saver** (Settings › Display › Screen saver → "TN-HUD · GNSS", charging only)
+- Metro look by default (Settings › Dream › Screen saver look): one page in outlines only, so nothing solid burns in: an outlined light clock with the date, the satellite sky plot (dots by constellation, filled when used in the fix, bigger with a stronger signal) with the receiver's numbers, outline tiles that fold slowly between two faces (charging and time to full, weather and cloud, darkness and the Moon, next ISS and Tiangong pass), and the Voyagers; the page drifts a few pixels every minute
+- GNSS duty cycle (on by default): the receiver runs a minute every ten minutes and the plot says how old it is, instead of GPS all night
 - Sky plot of every GNSS satellite in view by constellation, C/N0 bars, dual-band flags, fix and TTFF
 - Voyager 1 / 2 distance and light-time
 - Burn-in protection (dim palette, offset jumps every minute)
@@ -76,6 +78,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Red night mode, night dimming (30–70 %), separate text sizes for home / lock / screen saver
 - Taps: off / tap / double tap for system shortcuts, ignored while the app drawer is open
 - Settings backup / restore / share, diagnostics page, Material 3 settings app with in-app permission management
+- Aurora: where it is rarely seen (below about 55° geomagnetic latitude, e.g. most of Germany) the lock screen's automatic night tiles show the Moon instead
 - Battery: live location uses passive fixes (other apps' requests) while the HUD is on screen, plus at most one network fix every 3 h when the last fix is over 2 h old, none in battery saver or below 20 %; the home HUD stops redrawing while the launcher's drawer, panel or Metro start screen covers it; the HUD lock screen drops to 4 fps in battery saver or below 20 %; alert checks wait until the battery isn't low
 
 More screenshots in [`docs/screenshots`](docs/screenshots).

@@ -486,6 +486,8 @@ public class SetWallpaper extends Activity {
         c4b.addView(r4b);
         c4b.addView(body("Then pick “TN-HUD · GNSS”. Samsung: Settings › Display › Screen saver."));
         divider(c4b);
+        c4b.addView(chipItem("Screen saver look", "Metro: one page in outlines only (nothing solid to burn in): an outlined clock, the satellite sky plot with the receiver's numbers, slowly flipping tiles (charging, weather, darkness and Moon, next ISS and Tiangong pass) and the Voyagers. HUD: the original screen.", "dmLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
+        c4b.addView(switchItem("GNSS every 10 minutes", "The receiver runs for a minute every ten minutes, and the sky plot shows how old it is; off: GPS stays on the whole time the screen saver shows.", "dmGpsCycle", true, null));
         c4b.addView(textSizeItem("textScaleDream", -1, new int[]{-1, 85, 100, 115, 125}, "Home"));
 
         // ================================================================ permissions

@@ -32,7 +32,38 @@ public class HudDream extends DreamService {
     boolean gpsOn;
     View view;
 
-    final Runnable tick = new Runnable() { public void run() { if (view != null) view.invalidate(); h.postDelayed(this, 1000 - System.currentTimeMillis() % 1000 + 5); } };
+    final Runnable tick = new Runnable() { public void run() {
+        if (view != null) view.invalidate();
+        long now = System.currentTimeMillis();
+        long delay = 1000 - now % 1000 + 5;
+        if (metro) { long ph = now % 5000; delay = ph >= 4350 ? 40 : Math.min(1000, 4350 - ph); }   // smooth only while a tile folds
+        h.postDelayed(this, delay);
+    } };
+
+    // ---- Metro look (pref dmLook, Metro by default) and GNSS duty cycle (pref dmGpsCycle, on by default):
+    //      the receiver runs about a minute every ten minutes instead of the whole night
+    final MetroDream md = new MetroDream();
+    boolean metro;
+    long gpsOffAt;
+    static final long GPS_ON_MS = 60000, GPS_EVERY_MS = 600000;
+    final Runnable gpsOff = new Runnable() { public void run() { stopGps(); gpsOffAt = System.currentTimeMillis(); h.postDelayed(gpsAgain, GPS_EVERY_MS - GPS_ON_MS); } };
+    final Runnable gpsAgain = new Runnable() { public void run() { startGps(); } };
+
+    boolean cycle() { return getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("dmGpsCycle", true); }
+
+    /** "49%" and "1h 20m" until full (or the charging power) for the charging tile */
+    String[] charge() {
+        String a = d.battery + "%", b = "--";
+        try {
+            BatteryManager bm = (BatteryManager) getSystemService(Context.BATTERY_SERVICE);
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                long t = (Long) BatteryManager.class.getMethod("computeChargeTimeRemaining").invoke(bm);
+                if (t > 0) { long mm = t / 60000; b = mm >= 60 ? (mm / 60) + "h " + (mm % 60) + "m" : mm + " min"; }
+                else if (d.battery >= 100) b = "full";
+            }
+        } catch (Throwable ignored) { }
+        return new String[]{a, b};
+    }
 
     @Override public void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -40,13 +71,20 @@ public class HudDream extends DreamService {
         setFullscreen(true);
         setScreenBright(false);
         try { r.setClockTypeface(android.graphics.Typeface.createFromAsset(getAssets(), "ShareTechMono-Regular.ttf")); } catch (Exception ignored) { }
+        MetroShade.fonts(this);
+        android.graphics.Typeface monoTf = null;
+        try { monoTf = android.graphics.Typeface.createFromAsset(getAssets(), "ShareTechMono-Regular.ttf"); } catch (Exception ignored) { }
+        md.setTypefaces(MetroShade.light, monoTf);
         view = new View(this) {
             @Override protected void onSizeChanged(int w, int hh, int ow, int oh) { r.setSize(w, hh); }
             @Override protected void onDraw(Canvas c) {
                 d.wallMs = System.currentTimeMillis();
                 boolean red = redNow();
                 if (red) c.saveLayer(null, redPaint());
-                r.drawAod(c, d);
+                if (metro) {
+                    String[] ch = charge();
+                    md.draw(c, d, HudBus.data, gpsOn ? 0 : gpsOffAt > 0 ? System.currentTimeMillis() - gpsOffAt : 0, ch[0], ch[1]);
+                } else r.drawAod(c, d);
                 if (red) c.restore();
             }
         };
@@ -57,6 +95,7 @@ public class HudDream extends DreamService {
     @Override public void onDreamingStarted() {
         super.onDreamingStarted();
         d.h24 = DateFormat.is24HourFormat(this);
+        metro = getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("dmLook", 1) == 1;
         SharedPreferences tp = getSharedPreferences("hud", Context.MODE_PRIVATE);
         r.setTextScale(HudRenderer.textScales(tp.getInt("textScale", 0), tp.getInt("textScaleLock", -1), tp.getInt("textScaleDream", -1),
                 getResources().getConfiguration().fontScale)[2]);
@@ -75,13 +114,13 @@ public class HudDream extends DreamService {
     }
 
     @Override public void onDreamingStopped() {
-        h.removeCallbacks(tick);
+        h.removeCallbacks(tick); h.removeCallbacks(gpsOff); h.removeCallbacks(gpsAgain);
         stopGps();
         super.onDreamingStopped();
     }
 
     @Override public void onDetachedFromWindow() {
-        h.removeCallbacks(tick);
+        h.removeCallbacks(tick); h.removeCallbacks(gpsOff); h.removeCallbacks(gpsAgain);
         stopGps();
         super.onDetachedFromWindow();
     }
@@ -135,6 +174,7 @@ public class HudDream extends DreamService {
             };
             LocationManager.class.getMethod("registerGnssStatusCallback", GnssStatus.Callback.class, Handler.class).invoke(lm, gnssCb, h);
             gpsOn = true;
+            if (cycle()) { h.removeCallbacks(gpsOff); h.postDelayed(gpsOff, GPS_ON_MS); }
         } catch (Throwable e) {
             d.gState = e instanceof SecurityException || e.getCause() instanceof SecurityException
                     ? "ALLOW LOCATION ALL THE TIME FOR THE SCREEN SAVER" : "GNSS UNAVAILABLE";
