@@ -301,6 +301,7 @@ public class HudLauncher extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        if (start != null) start.sensors(false);
         command("tnhud.launcher", 0, 0, 0);
         super.onPause();
     }
@@ -689,6 +690,7 @@ public class HudLauncher extends Activity {
             if (start != null && start.view.getVisibility() == View.VISIBLE)
                 start.view.animate().translationX(-w * 0.18f).alpha(0.3f).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
             list.scheduleLayoutAnimation();
+            if (start != null) start.sensors(false);
         } else {
             drawer.setAlpha(0f); drawer.setTranslationX(0); drawer.setTranslationY(80 * dp);
             drawer.setVisibility(View.VISIBLE);
@@ -712,7 +714,7 @@ public class HudLauncher extends Activity {
             drawer.animate().alpha(0f).translationX(w * 0.35f).setDuration(180).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() {
                 public void run() { drawer.setVisibility(View.GONE); drawer.setTranslationX(0); placeWidget(lastRect); }
             }).start();
-            if (start != null) start.view.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+            if (start != null) { start.view.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start(); start.sensors(true); }
         } else drawer.animate().alpha(0f).translationY(60 * dp).setDuration(120).withEndAction(new Runnable() {
             public void run() { drawer.setVisibility(View.GONE); placeWidget(lastRect); }
         }).start();
@@ -2063,7 +2065,10 @@ public class HudLauncher extends Activity {
             r.addView(rule, lp);
         }
         String shown = o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
-        ((TextView) r.getChildAt(0)).setText(shown);
+        TextView sq0 = (TextView) r.getChildAt(0);
+        sq0.setText(shown);
+        sq0.setTextColor(Metro.ACCENT);
+        GradientDrawable g0 = new GradientDrawable(); g0.setStroke(px(2), Metro.ACCENT); sq0.setBackground(g0);
         r.setContentDescription("Section " + shown + ", open the letter grid");
         return r;
     }
@@ -2099,8 +2104,9 @@ public class HudLauncher extends Activity {
         tile.setAlpha(hid ? 0.45f : 1f);
         LinearLayout col = (LinearLayout) r.getChildAt(1);
         TextView name = (TextView) col.getChildAt(0), sub = (TextView) col.getChildAt(1);
-        name.setText(a.label.toLowerCase(Locale.getDefault()));
+        name.setText(quickMatch(a.label.toLowerCase(Locale.getDefault()), top));
         name.setTextColor(top ? Metro.ACCENT : hid ? COMMENT : FG);
+        r.setBackground(top ? new Metro.Brackets(dp) : null);      // the top match sits in accent brackets
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
         String b = badgeText(a);
         if (b != null) addPart(sb, b + " new", Metro.ACCENT);
@@ -2112,6 +2118,23 @@ public class HudLauncher extends Activity {
         sub.setVisibility(sb.length() == 0 ? View.GONE : View.VISIBLE);
         r.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
         return r;
+    }
+
+    /** quick-access filter: the query's letters in the accent, bold and underlined (substring first, else in order) */
+    CharSequence quickMatch(String lab, boolean top) {
+        String q = lastQ, nl = norm(lab);
+        if (q == null || q.isEmpty() || nl.length() != lab.length()) return lab;
+        boolean[] hit = new boolean[lab.length()];
+        int at = nl.indexOf(q);
+        if (at >= 0) for (int i = at; i < at + q.length(); i++) hit[i] = true;
+        else { int k = 0; for (int i = 0; i < nl.length() && k < q.length(); i++) if (nl.charAt(i) == q.charAt(k)) { hit[i] = true; k++; } if (k < q.length()) return lab; }
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(lab);
+        for (int i = 0; i < hit.length; i++) if (hit[i]) {
+            b.setSpan(new android.text.style.ForegroundColorSpan(Metro.ACCENT), i, i + 1, 0);
+            b.setSpan(new android.text.style.UnderlineSpan(), i, i + 1, 0);
+            b.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), i, i + 1, 0);
+        }
+        return b;
     }
 
     static void addPart(android.text.SpannableStringBuilder sb, String s, int col) {
@@ -2244,6 +2267,7 @@ public class HudLauncher extends Activity {
 
     /** shows or hides the start screen for the current look; called on create and on every resume */
     void applyLook() {
+        Metro.loadAccent(sp);
         if (look() == 1) {
             if (start == null) {
                 start = new MetroStart(this);
@@ -2254,6 +2278,8 @@ public class HudLauncher extends Activity {
             start.view.setVisibility(hudPeek ? View.GONE : View.VISIBLE);
             start.refresh();
             if (!hudPeek && drawer.getVisibility() != View.VISIBLE && (!was || start.grid.exitAt > 0)) start.grid.turnstileIn();
+            start.glowPivots();
+            start.sensors(resumed && !hudPeek && drawer.getVisibility() != View.VISIBLE);
             sendCovered();
             if (!hudPeek && wView != null) wView.setVisibility(View.GONE);
         } else {
@@ -2269,6 +2295,7 @@ public class HudLauncher extends Activity {
         if (start == null) return;
         hudPeek = on;
         sendCovered();
+        start.sensors(!on);
         final View v = start.view;
         if (on) {
             v.animate().alpha(0f).setDuration(140).withEndAction(new Runnable() { public void run() { v.setVisibility(View.GONE); v.setAlpha(1f); placeWidget(lastRect); } }).start();

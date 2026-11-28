@@ -1760,7 +1760,7 @@ public class HudWallpaper extends WallpaperService {
                 m = mode; u = now - unlockAt;
                 if (m == HudRenderer.STATIC || m == HudRenderer.LOCKED) sample();
                 delay = m == HudRenderer.LOCKED ? lockLive(now) : m == HudRenderer.UNLOCKING ? 16 : live(now);
-                if (m == HudRenderer.STATIC && covered()) { delay = 5000; setSensors(false); setLab(false); setViz(false); }   // keep sampling for the Metro tiles
+                if (m == HudRenderer.STATIC && covered()) { delay = HudBus.fastSample ? 1000 : 5000; setSensors(false); setLab(false); setViz(false); }   // keep sampling for the Metro tiles
             }
             d.pageAnim = Math.min(1f, (now - pageAt) / 450f);
             d.tapAnim = Math.min(1f, (now - tapAt) / 250f);

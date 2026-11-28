@@ -20,8 +20,20 @@ import java.util.Locale;
  */
 final class Metro {
     static final int TEXT = 0xFFC0CAF5, DIM = 0xFF737AA2, SUB = 0xFFA9B1D6, LINE = 0xFF3B4261, RULE = 0xFF1F2335,
-            ACCENT = 0xFF7DCFFF, RED = 0xFFF7768E, GREEN = 0xFF9ECE6A, PURPLE = 0xFFBB9AF7, ORANGE = 0xFFE0AF68,
+            RED = 0xFFF7768E, GREEN = 0xFF9ECE6A, PURPLE = 0xFFBB9AF7, ORANGE = 0xFFE0AF68,
             TILE_BG = 0xFF0B0E17, EMPTY_BG = 0xFF05070D, BG = 0xF5000000;
+
+    /** the accent (Settings > Launcher > Metro > Accent): cyan, magenta or amber; read again on every resume / frame */
+    static volatile int ACCENT = 0xFF7DCFFF;
+    static final int[] ACCENTS = {0xFF7DCFFF, 0xFFBB9AF7, 0xFFE0AF68};
+
+    static void loadAccent(android.content.SharedPreferences sp) {
+        int i = sp == null ? 0 : sp.getInt("msAccent", 0);
+        ACCENT = ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, i))];
+    }
+
+    /** the accent with the given alpha (0..255) */
+    static int accent(int alpha) { return (alpha << 24) | (ACCENT & 0xFFFFFF); }
 
     /** Tokyo Night colours an app tile can take, chosen by package name so an app keeps its colour */
     static final int[] PALETTE = {0xFF9ECE6A, 0xFF7DCFFF, 0xFFBB9AF7, 0xFF7AA2F7, 0xFFE0AF68, 0xFFF7768E, 0xFFFF9E64, 0xFF2AC3DE, 0xFF73DACA};
@@ -154,6 +166,26 @@ final class Metro {
             c.restoreToCount(n);
         }
 
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /** quick-access frame: accent corner brackets around a row (the app list's top match) */
+    static final class Brackets extends Drawable {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float len, w;
+        Brackets(float dp) { len = 12 * dp; w = 2 * dp; p.setStyle(Paint.Style.FILL); }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds();
+            p.setColor(ACCENT);
+            float l = b.left, t = b.top, r = b.right, bt = b.bottom;
+            c.drawRect(l, t, l + len, t + w, p); c.drawRect(l, t, l + w, t + len, p);
+            c.drawRect(r - len, t, r, t + w, p); c.drawRect(r - w, t, r, t + len, p);
+            c.drawRect(l, bt - w, l + len, bt, p); c.drawRect(l, bt - len, l + w, bt, p);
+            c.drawRect(r - len, bt - w, r, bt, p); c.drawRect(r - w, bt - len, r, bt, p);
+            p.setColor((ACCENT & 0xFFFFFF) | 0x14000000); c.drawRect(l, t, r, bt, p);
+        }
         @Override public void setAlpha(int a) { p.setAlpha(a); }
         @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }

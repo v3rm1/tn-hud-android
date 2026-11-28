@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="49" android:versionName="49.0">
+    package="com.tokyonight.hud.live" android:versionCode="50" android:versionName="50.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -26,6 +26,8 @@
   <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
   <!-- quick toggles: WRITE_SETTINGS is a user switch; WRITE_SECURE_SETTINGS only via a one-time adb grant -->
   <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+  <!-- Metro sys sheet: today's busiest apps (Settings > Usage access; nothing is shown without it) -->
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
   <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
   <!-- "$ command" in the launcher pop-up runs it in Termux -->
   <uses-permission android:name="com.termux.permission.RUN_COMMAND"/>

@@ -277,6 +277,10 @@ public class SetWallpaper extends Activity {
         cm.addView(chipItem("Look", "HUD: the original text drawer and HUD panel; style, columns and icon options below apply to it.", "lnLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
+        cm.addView(chipItem("Accent", "The glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights.", "msAccent", 0, new int[]{0, 1, 2}, new String[]{"Cyan", "Magenta", "Amber"}));
+        cm.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
+        cm.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));
+        cm.addView(switchItem("Sounds", "Short synthesised UI sounds for taps and page changes; quiet in silent and vibrate mode.", "msSound", false, null));
         cm.addView(switchItem("Freeze start", "No pinning, dragging, resizing or unpinning on the start, sky and sys pages; tiles still open and show their menus.", "msFrozen", false, null));
         LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up opens the app drawer with search, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
         final TextView lnState = text("", 14, onSurfaceVar, true);

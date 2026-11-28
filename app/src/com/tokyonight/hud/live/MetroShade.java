@@ -30,7 +30,7 @@ import java.util.Map;
  * (Wi-Fi, BT, DND, red mode), a flat brightness bar and notifications grouped by app.
  */
 final class MetroShade {
-    static final int FG = Metro.TEXT, DIM = Metro.DIM, SUB = Metro.SUB, LINE = Metro.LINE, ACCENT = Metro.ACCENT, RED = Metro.RED;
+    static final int FG = Metro.TEXT, DIM = Metro.DIM, SUB = Metro.SUB, LINE = Metro.LINE, RED = Metro.RED;
 
     static Typeface light, regular, semi;
 
@@ -56,6 +56,7 @@ final class MetroShade {
     MetroShade(Context ctx, Shade.Host h, Typeface tf, boolean overlay, int topPad) {
         c = ctx; host = h; mono = tf;
         sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        Metro.loadAccent(sp);
         dp = c.getResources().getDisplayMetrics().density;
         fonts(c);
 
@@ -94,7 +95,7 @@ final class MetroShade {
         sys.setPadding(px(8), px(10), px(8), px(10));
         sys.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { host.closeShade(); Shade.statusBar(c, false); } });
         qh.addView(sys);
-        TextView all = bold("ALL SETTINGS \u203a", 11, ACCENT);
+        TextView all = bold("ALL SETTINGS \u203a", 11, Metro.ACCENT);
         all.setPadding(px(8), px(10), 0, px(10));
         all.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             try { c.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Exception ignored) { }
@@ -258,7 +259,7 @@ final class MetroShade {
         bar.invalidate();
         boolean w = Toggles.canWrite(c);
         barVal.setText(w ? Math.round(bar.value * 100) + "%" : "ALLOW");
-        barVal.setTextColor(w ? FG : ACCENT);
+        barVal.setTextColor(w ? FG : Metro.ACCENT);
     }
 
     View.OnClickListener panelIntent(final String action) {
@@ -273,7 +274,7 @@ final class MetroShade {
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(LinearLayout.VERTICAL);
         q.setPadding(px(8), px(8), px(8), px(8));
-        if (on) q.setBackground(new Metro.Cut(ACCENT, px(10), 0));
+        if (on) q.setBackground(new Metro.Cut(Metro.ACCENT, px(10), 0));
         else { GradientDrawable g = new GradientDrawable(); g.setColor(Metro.TILE_BG); g.setStroke(Math.max(1, px(1)), kind == Metro.I_RED ? RED : LINE); q.setBackground(g); }
         ImageView iv = new ImageView(c);
         iv.setImageDrawable(new Metro.Ico(kind, fg, px(24)));
@@ -318,7 +319,7 @@ final class MetroShade {
             m.setLineSpacing(0, 1.2f);
             m.setPadding(0, px(16), 0, px(12));
             notes.addView(m);
-            TextView open = bold("OPEN HUD SETTINGS \u203a", 11, ACCENT);
+            TextView open = bold("OPEN HUD SETTINGS \u203a", 11, Metro.ACCENT);
             open.setPadding(0, px(8), 0, px(8));
             open.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 host.closeShade();

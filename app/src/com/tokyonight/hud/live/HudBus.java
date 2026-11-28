@@ -15,6 +15,8 @@ final class HudBus {
     private static WidgetListener listener;
     /** the home-screen engine's live data, read (never written) by the launcher's Metro start screen */
     static volatile HudRenderer.Data data;
+    /** the launcher's sys sheet is open: the wallpaper samples every second instead of every 5 s while covered */
+    static volatile boolean fastSample;
 
     static synchronized void widget(int[] r) {
         if (r == null ? rect == null : rect != null && java.util.Arrays.equals(r, rect)) return;

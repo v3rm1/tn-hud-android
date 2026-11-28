@@ -20,7 +20,7 @@ import java.util.Map;
  */
 final class MetroLock implements HudRenderer.LockPainter {
     static final int TEXT = 0xFFC0CAF5, DIM = 0xFF737AA2, SUB = 0xFFA9B1D6, LINE = 0xFF3B4261, RULE = 0xFF1F2335,
-            ACCENT = 0xFF7DCFFF, RED = 0xFFF7768E, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, PURPLE = 0xFFBB9AF7,
+            RED = 0xFFF7768E, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, PURPLE = 0xFFBB9AF7,
             BLUE = 0xFF7AA2F7, ORANGE = 0xFFFF9E64, TILE_BG = 0xFF0B0E17, EMPTY_BG = 0xFF05070D;
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
@@ -54,7 +54,7 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     void text(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold) {
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(u(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
-        if (size >= 60 && col == TEXT) p.setShadowLayer(u(10), 0, 0, 0x597DCFFF);   // neon clock
+        if (size >= 60 && col == TEXT) p.setShadowLayer(u(10), 0, 0, Metro.accent(0x59));   // neon clock
         c.drawText(s, u(x), u(y), p);
         p.clearShadowLayer();
         p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
@@ -107,7 +107,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             Sat.Pass ps = d.pass[i];
             if (ps != null && now >= ps.visStart - 180000L && now <= ps.visEnd + 60000L)
                 return new Object[]{HudRenderer.PNAMES[i] + " \u00B7 OVERHEAD", String.format(Locale.US, "max %.0f\u00B0, %s to %s", ps.maxEl,
-                        Sat.compass(ps.azVisStart), Sat.compass(ps.azVisEnd)).toLowerCase(Locale.US), ACCENT};
+                        Sat.compass(ps.azVisStart), Sat.compass(ps.azVisEnd)).toLowerCase(Locale.US), Metro.ACCENT};
         }
         if (d.calN > 0 && d.calT[0] != null) {
             long b = d.calB[0];
@@ -172,7 +172,16 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile java.util.ArrayList<Integer> noteList = new java.util.ArrayList<Integer>();
     static final long[] flipOff = new long[4], tapAt = new long[4];
     static volatile Runnable kick;
-    static volatile long lastDraw;                                // uptime of the last lock-screen frame (the touch layer follows it)                                // set by the wallpaper: draw a frame now
+    static volatile long lastDraw;
+    long wakeAt;
+
+    /** wake reveal: elements fade in from the clock outward over ~0.7 s; 255 = fully shown */
+    int reveal(float yUnits, float clockY) {
+        long t = android.os.SystemClock.uptimeMillis() - wakeAt - (long) (Math.abs(clockY - yUnits) * 1.1f);
+        if (t >= 360) return 255;
+        schedule(30);
+        return t <= 0 ? 0 : Math.round(255 * (t / 360f) * (t / 360f) * (3 - 2 * t / 360f));
+    }                                // uptime of the last lock-screen frame (the touch layer follows it)                                // set by the wallpaper: draw a frame now
     android.content.SharedPreferences prefs;
 
     static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
@@ -222,7 +231,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 String nm = kind == T_ISS ? "ISS" : "TIANGONG";
                 boolean ok = ps != null && ps.visEnd > now;
                 return new Object[]{ok ? hm(d, ps.visStart) : "--", ok ? String.format(Locale.US, "%s \u00B7 %.0f\u00B0", nm, ps.maxEl) : nm,
-                        ok ? Sat.compass(ps.azVisStart) + "\u2192" + Sat.compass(ps.azVisEnd) : "--", nm + " PATH", ok ? (kind == T_ISS ? ACCENT : BLUE) : 0};
+                        ok ? Sat.compass(ps.azVisStart) + "\u2192" + Sat.compass(ps.azVisEnd) : "--", nm + " PATH", ok ? (kind == T_ISS ? Metro.ACCENT : BLUE) : 0};
             }
             case T_MOON: {
                 String[] nm = {"NEW MOON", "FIRST Q", "FULL MOON", "LAST Q"};
@@ -278,6 +287,15 @@ final class MetroLock implements HudRenderer.LockPainter {
         int col = colourOf(pkg), fg = MetroIcons.on(col);
         p.setStyle(Paint.Style.FILL); p.setColor(col);
         c.drawRect(u(x), u(y), u(x + w), u(y + h), p);
+        // ribbon: a bright segment that runs along the bottom edge, so an unread notification feels alive
+        long up = android.os.SystemClock.uptimeMillis();
+        float ph = (up % 2600) / 2600f, seg = w * 0.32f, sx = x - seg + (w + seg) * ph;
+        android.graphics.LinearGradient lg = new android.graphics.LinearGradient(u(sx), 0, u(sx + seg), 0,
+                new int[]{0x00FFFFFF, 0xCCFFFFFF, 0x00FFFFFF}, null, android.graphics.Shader.TileMode.CLAMP);
+        p.setShader(lg);
+        c.drawRect(u(Math.max(x, sx)), u(y + h - 2.5f), u(Math.min(x + w, sx + seg)), u(y + h), p);
+        p.setShader(null);
+        schedule(80);
         long at = i < Link.nWhen.length ? Link.nWhen[i] : 0;
         String head = app.toUpperCase(Locale.getDefault()) + (cnt > 1 ? " \u00B7 " + cnt : "") + (at > 0 ? " \u00B7 " + hmMs(at) : "");
         text(c, fit(head, 10, mono, w - 24), x + 12, y + 20, 10, mono, fg, Paint.Align.LEFT, true);
@@ -294,7 +312,10 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     public void draw(Canvas c, long clock, HudRenderer.Data d) {
         next = 1000;
-        lastDraw = android.os.SystemClock.uptimeMillis();
+        long up0 = android.os.SystemClock.uptimeMillis();
+        if (up0 - lastDraw > 3000) wakeAt = up0;                     // first frame after the screen came on
+        lastDraw = up0;
+        Metro.loadAccent(prefs);
         size(c.getWidth(), c.getHeight());
         long now = d.wallMs;
         float H = h / k;                                          // screen height in design units
@@ -311,6 +332,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         float ts = (wd - 3 * 8) / 4f;
         float tilesTop = base - 82 - 14 - 64 - 12 - ts;            // tiles, then the notification tile, then the clock
 
+        float clockY = base - 40;
+        int lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop - 60, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- detailed status, above the tiles
         Object[] st = status(d, clock);
         ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
@@ -319,6 +342,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, fit((String) st[0], 11, mono, wd), x, labBase, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
         for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, labBase + 34 + i * 34, 30, light, TEXT, Paint.Align.LEFT, false);
 
+        c.restoreToCount(lay);
+        lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop + ts / 2, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- live tiles: four slots (Settings > Lock > Metro tiles), "auto" follows the time of day; each tile flips
         //      between two faces on its own beat, or at once when tapped (TN-HUD pull-down service)
         boolean daytime = isDay(d);
@@ -332,6 +357,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             tileKind[i] = kind;
         }
 
+        c.restoreToCount(lay);
+        lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop + ts + 40, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- the newest notifications (TN-HUD Link), one at a time in a wide tile in the app's colour; slides to the
         //      next every 5 s; swipe it to step through, tap to open (after unlocking), hold to dismiss
         noteR = null;
@@ -364,10 +391,12 @@ final class MetroLock implements HudRenderer.LockPainter {
         } else noteShown = -1;
         areaR = new RectF(u(x), u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + 64));
 
+        c.restoreToCount(lay);
         // ---- clock, day and date, then the playing track
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
         String time = d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
                 : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
+        text(c, time, x - 4 + 1.4f, base + 0.9f, 104, light, alpha(PURPLE, 0.45f), Paint.Align.LEFT, false);   // holo: a faint offset copy
         text(c, time, x - 4, base, 104, light, TEXT, Paint.Align.LEFT, false);
         String day = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         String date = new java.text.SimpleDateFormat("d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
@@ -382,7 +411,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 float f = Math.max(0, Math.min(1, pos / (float) Link.mDur));
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(LINE); c.drawRect(u(x), u(base + 70), u(x + wd), u(base + 72), p);
-                p.setColor(ACCENT); c.drawRect(u(x), u(base + 70), u(x + wd * f), u(base + 72), p);
+                p.setColor(Metro.ACCENT); c.drawRect(u(x), u(base + 70), u(x + wd * f), u(base + 72), p);
             }
         }
         d.lockFrameMs = next;
