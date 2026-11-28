@@ -1211,6 +1211,7 @@ public class HudWallpaper extends WallpaperService {
             try { r.setClockTypeface(android.graphics.Typeface.createFromAsset(getAssets(), "ShareTechMono-Regular.ttf")); }
             catch (Exception ignored) { }
             r.lockPainter = MetroLock.create(HudWallpaper.this);
+            if (!isPreview()) MetroLock.kick = new Runnable() { public void run() { h.post(new Runnable() { public void run() { if (visible) { h.removeCallbacks(tick); h.post(tick); } } }); } };
             super.onCreate(sh);
             km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
             IntentFilter f = new IntentFilter();

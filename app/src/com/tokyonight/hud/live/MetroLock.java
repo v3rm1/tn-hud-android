@@ -34,6 +34,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         MetroShade.fonts(c);
         MetroLock m = new MetroLock();
         m.ctx = c.getApplicationContext() != null ? c.getApplicationContext() : c;
+        m.prefs = m.ctx.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE);
         Typeface mono = null;
         try { mono = Typeface.createFromAsset(c.getAssets(), "ShareTechMono-Regular.ttf"); } catch (Exception ignored) { }
         m.setTypefaces(MetroShade.light, MetroShade.regular, MetroShade.semi, mono);
@@ -53,7 +54,9 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     void text(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold) {
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(u(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
+        if (size >= 60 && col == TEXT) p.setShadowLayer(u(10), 0, 0, 0x597DCFFF);   // neon clock
         c.drawText(s, u(x), u(y), p);
+        p.clearShadowLayer();
         p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
     }
 
@@ -157,12 +160,101 @@ final class MetroLock implements HudRenderer.LockPainter {
         return new String[]{"--", "DARKNESS", "--", "DARKNESS"};
     }
 
-    /** a mini tile with two faces that flips about its middle every 8 s (its own phase) */
-    void live(Canvas c, float x, float y, float s, long clock, int i, String bigA, String labA, String bigB, String labB, int col) {
-        long period = 8000, t = (clock + i * 1700L) % period, flip = 420;
-        long half = period / 2;
+    // ---- lock-screen interaction (the TN-HUD pull-down accessibility service lays a touch layer over these rects)
+    static volatile RectF[] tileR = new RectF[4];
+    static final int[] tileKind = new int[4];
+    static volatile RectF noteR, areaR;
+    static volatile int noteShown = -1, noteSel = -1;
+    static volatile long noteSelUntil;
+    static volatile java.util.ArrayList<Integer> noteList = new java.util.ArrayList<Integer>();
+    static final long[] flipOff = new long[4], tapAt = new long[4];
+    static volatile Runnable kick;                                // set by the wallpaper: draw a frame now
+    android.content.SharedPreferences prefs;
+
+    static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
+            T_MOON = 9, T_BATT = 10, T_STEPS = 11, T_EVENT = 12, T_XRAY = 13;
+    static final String[] T_NAMES = {"Auto (day / night)", "Weather", "Cloud", "Wind", "Aurora", "Bz", "Darkness", "ISS pass",
+            "Tiangong pass", "Moon", "Battery", "Steps", "Next event", "X-ray"};
+    static final int[] AUTO_DAY = {T_WX, T_CLOUD, T_DARK, T_ISS}, AUTO_NIGHT = {T_AURORA, T_CLOUD, T_DARK, T_ISS};
+
+    static void kickNow() { Runnable r = kick; if (r != null) r.run(); }
+
+    /** tap on tile i: flip it now */
+    static void tapTile(int i) {
+        long up = android.os.SystemClock.uptimeMillis();
+        synchronized (flipOff) { flipOff[i] += 4000; tapAt[i] = up; }
+        kickNow();
+    }
+
+    /** swipe on the notification tile: dir +1 next, -1 previous */
+    static void stepNote(int dir) {
+        java.util.ArrayList<Integer> L = noteList;
+        if (L == null || L.isEmpty()) return;
+        int pos = Math.max(0, L.indexOf(noteShown));
+        noteSel = ((pos + dir) % L.size() + L.size()) % L.size();
+        noteSelUntil = android.os.SystemClock.uptimeMillis() + 15000;
+        kickNow();
+    }
+
+    /** two faces of a tile kind: {bigA, labA, bigB, labB, colour} */
+    Object[] faces(HudRenderer.Data d, int kind, long now) {
+        String wx = Float.isNaN(d.wxTemp) ? "--\u00B0" : String.format(Locale.US, "%.0f\u00B0", d.wxTemp).replace('-', '\u2212');
+        String sky = Float.isNaN(d.wxTemp) ? "WEATHER" : MetroStart.wmo(d.wxCode).toUpperCase(Locale.getDefault());
+        boolean cl = !Double.isNaN(d.cloud);
+        String cloud = cl ? String.format(Locale.US, "%.0f%%", d.cloud) : "--";
+        String kp = Double.isNaN(d.kp) ? "--" : String.format(Locale.US, "%.1f", d.kp);
+        String av = d.aur == 2 ? "GO" : d.aur == 1 ? "MAYBE" : d.aur == 0 ? "NO" : "--";
+        String bz = Double.isNaN(d.bz) ? "--" : String.format(Locale.US, "%.1f", d.bz).replace('-', '\u2212');
+        String wind = Float.isNaN(d.wxWind) ? "--" : String.format(Locale.US, "%.0f", d.wxWind);
+        switch (kind) {
+            case T_WX: return new Object[]{wx, sky, Float.isNaN(d.wxHi) ? wx : String.format(Locale.US, "%.0f\u00B0/%.0f\u00B0", d.wxHi, d.wxLo).replace('-', '\u2212'), "HIGH / LOW", Float.isNaN(d.wxTemp) ? 0 : BLUE};
+            case T_CLOUD: return new Object[]{cloud, "CLOUD", wx, sky, cl ? (d.cloud < 30 ? GREEN : 0xFF565F89) : 0};
+            case T_WIND: return new Object[]{wind, "WIND M/S", d.wxRh < 0 ? "--" : d.wxRh + "%", "HUMIDITY", Float.isNaN(d.wxWind) ? 0 : 0xFF7DCFFF};
+            case T_AURORA: return new Object[]{kp, "AURORA \u00B7 " + av, bz, "BZ NT", d.aur == 2 ? GREEN : Double.isNaN(d.kp) ? 0 : PURPLE};
+            case T_BZ: return new Object[]{bz, "BZ NT", Double.isNaN(d.swSpeed) ? "--" : String.format(Locale.US, "%.0f", d.swSpeed), "WIND KM/S", Double.isNaN(d.bz) ? 0 : d.bz < 0 ? GREEN : 0xFF565F89};
+            case T_DARK: { String[] k = darkness(d); return new Object[]{k[0], k[1], k[2], k[3], isDay(d) ? PURPLE : 0xFF3D59A1}; }
+            case T_ISS: case T_CSS: {
+                Sat.Pass ps = d.pass[kind == T_ISS ? 0 : 1];
+                String nm = kind == T_ISS ? "ISS" : "TIANGONG";
+                boolean ok = ps != null && ps.visEnd > now;
+                return new Object[]{ok ? hm(d, ps.visStart) : "--", ok ? String.format(Locale.US, "%s \u00B7 %.0f\u00B0", nm, ps.maxEl) : nm,
+                        ok ? Sat.compass(ps.azVisStart) + "\u2192" + Sat.compass(ps.azVisEnd) : "--", nm + " PATH", ok ? (kind == T_ISS ? ACCENT : BLUE) : 0};
+            }
+            case T_MOON: {
+                String[] nm = {"NEW MOON", "FIRST Q", "FULL MOON", "LAST Q"};
+                if (d.phK < 0) return new Object[]{"--", "MOON", "--", "MOON", 0};
+                long dd = Math.max(0, d.phT - now) / 86400000L;
+                return new Object[]{dd + "d", nm[d.phK], new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(d.phT)).toLowerCase(Locale.getDefault()), nm[d.phK], 0xFFC0CAF5};
+            }
+            case T_BATT: return new Object[]{d.battery + "%", d.charging ? "CHARGING" : "BATTERY", Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00B0", d.tempC), "BATT TEMP", d.charging ? GREEN : d.battery <= 15 ? RED : 0};
+            case T_STEPS: return new Object[]{d.steps < 0 ? "--" : String.valueOf(d.steps), "STEPS", String.valueOf(d.unlocks), "UNLOCKS", d.steps < 0 ? 0 : GREEN};
+            case T_EVENT: {
+                if (d.calN == 0 || d.calT[0] == null) return new Object[]{"--", "NO EVENTS", "--", "CALENDAR", 0};
+                long b = d.calB[0];
+                String t = d.calAll[0] ? "today" : hm(d, b);
+                return new Object[]{t, "NEXT EVENT", d.calT[0].length() > 6 ? d.calT[0].substring(0, 6) : d.calT[0], d.calT[0].toUpperCase(Locale.getDefault()), ORANGE};
+            }
+            case T_XRAY: {
+                String cls = "--";
+                if (!Double.isNaN(d.xrFlux) && d.xrFlux > 0) {
+                    double f = d.xrFlux; String[] L = {"A", "B", "C", "M", "X"}; double base = 1e-8; int i = 0;
+                    while (i < 4 && f >= base * 10) { base *= 10; i++; }
+                    cls = L[i] + String.format(Locale.US, "%.1f", f / base);
+                }
+                return new Object[]{cls, "X-RAY", d.scR < 0 ? "--" : "R" + d.scR, "RADIO", Double.isNaN(d.xrFlux) ? 0 : ORANGE};
+            }
+            default: return new Object[]{"--", "", "--", "", 0};
+        }
+    }
+
+    /** a mini tile with two faces that flips about its middle every 8 s on its own beat; a tap flips it at once */
+    void live(Canvas c, float x, float y, float s, int i, String bigA, String labA, String bigB, String labB, int col) {
+        long up = android.os.SystemClock.uptimeMillis(), off, tapped;
+        synchronized (flipOff) { off = flipOff[i]; tapped = tapAt[i]; }
+        long period = 8000, t = (up + i * 1700L + off) % period, flip = 420, half = period / 2;
         float v; boolean b;
-        if (t < half - flip) { v = 0; b = false; schedule(half - flip - t); }
+        if (up - tapped < flip) { v = (up - tapped) / (float) flip; b = !(t >= half); schedule(30); }   // tap: flip from the old face
+        else if (t < half - flip) { v = 0; b = false; schedule(half - flip - t); }
         else if (t < half) { v = (t - (half - flip)) / (float) flip; b = false; schedule(40); }
         else if (t < period - flip) { v = 0; b = true; schedule(period - flip - t); }
         else { v = (t - (period - flip)) / (float) flip; b = true; schedule(40); }
@@ -175,7 +267,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     }
 
     /** one notification as a wide tile in its app's colour */
-    void note(Canvas c, int i, float x, float y, float w, float h) {
+    void note(Canvas c, int i, float x, float y, float w, float h, String pager) {
         String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
         String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : appName(pkg);
         int cnt = 0; for (String p0 : Link.nPkg) if (pkg.equals(p0)) cnt++;
@@ -185,7 +277,9 @@ final class MetroLock implements HudRenderer.LockPainter {
         long at = i < Link.nWhen.length ? Link.nWhen[i] : 0;
         String head = app.toUpperCase(Locale.getDefault()) + (cnt > 1 ? " \u00B7 " + cnt : "") + (at > 0 ? " \u00B7 " + hmMs(at) : "");
         text(c, fit(head, 10, mono, w - 24), x + 12, y + 20, 10, mono, fg, Paint.Align.LEFT, true);
-        String title = i < Link.nTitle.length && Link.nTitle[i].length() > 0 ? Link.nTitle[i] : "new notification";
+        if (pager != null) text(c, pager, x + w - 12, y + 20, 10, mono, fg, Paint.Align.RIGHT, true);
+        boolean showTitle = prefs == null || prefs.getBoolean("lkNoteTitle", true);
+        String title = showTitle && i < Link.nTitle.length && Link.nTitle[i].length() > 0 ? Link.nTitle[i] : "new notification";
         text(c, fit(title, 20, light, w - 24), x + 12, y + 48, 20, light, fg, Paint.Align.LEFT, false);
     }
 
@@ -220,49 +314,50 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, fit((String) st[0], 11, mono, wd), x, labBase, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
         for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, labBase + 34 + i * 34, 30, light, TEXT, Paint.Align.LEFT, false);
 
-        // ---- live tiles: a day set (weather, cloud, darkness at, next pass) or a night set (aurora, cloud, darkness,
-        //      next pass); each tile flips between two faces on its own beat, so the row keeps moving
+        // ---- live tiles: four slots (Settings > Lock > Metro tiles), "auto" follows the time of day; each tile flips
+        //      between two faces on its own beat, or at once when tapped (TN-HUD pull-down service)
         boolean daytime = isDay(d);
-        String wx = Float.isNaN(d.wxTemp) ? "--\u00B0" : String.format(Locale.US, "%.0f\u00B0", d.wxTemp).replace('-', '\u2212');
-        String sky = Float.isNaN(d.wxTemp) ? "WEATHER" : MetroStart.wmo(d.wxCode).toUpperCase(Locale.getDefault());
-        String hilo = Float.isNaN(d.wxHi) ? wx : String.format(Locale.US, "%.0f\u00B0/%.0f\u00B0", d.wxHi, d.wxLo).replace('-', '\u2212');
-        String kp = Double.isNaN(d.kp) ? "--" : String.format(Locale.US, "%.1f", d.kp);
-        String av = d.aur == 2 ? "GO" : d.aur == 1 ? "MAYBE" : d.aur == 0 ? "NO" : "--";
-        String bz = Double.isNaN(d.bz) ? "--" : String.format(Locale.US, "%.1f", d.bz).replace('-', '\u2212');
-        boolean cl = !Double.isNaN(d.cloud);
-        String[] dk = darkness(d);
-        Sat.Pass iss = d.pass[0], css = d.pass[1];
-        boolean issOk = iss != null && iss.visEnd > now, cssOk = css != null && css.visEnd > now;
-        float x1 = x + ts + 8, x2 = x + 2 * (ts + 8), x3 = x + 3 * (ts + 8);
-        if (daytime) {
-            live(c, x, tilesTop, ts, clock, 0, wx, sky, hilo, "HIGH / LOW", Float.isNaN(d.wxTemp) ? 0 : BLUE);
-            live(c, x1, tilesTop, ts, clock, 1, cl ? String.format(Locale.US, "%.0f%%", d.cloud) : "--", "CLOUD",
-                    Float.isNaN(d.wxWind) ? "--" : String.format(Locale.US, "%.0f", d.wxWind), "WIND M/S", cl ? 0xFF565F89 : 0);
-            live(c, x2, tilesTop, ts, clock, 2, dk[0], dk[1], dk[2], dk[3], PURPLE);
-        } else {
-            live(c, x, tilesTop, ts, clock, 0, kp, "AURORA \u00B7 " + av, bz, "BZ NT", d.aur == 2 ? GREEN : Double.isNaN(d.kp) ? 0 : PURPLE);
-            live(c, x1, tilesTop, ts, clock, 1, cl ? String.format(Locale.US, "%.0f%%", d.cloud) : "--", "CLOUD", wx, sky, cl ? (d.cloud < 30 ? GREEN : 0xFF565F89) : 0);
-            live(c, x2, tilesTop, ts, clock, 2, dk[0], dk[1], dk[2], dk[3], 0xFF3D59A1);
+        float[] xs = {x, x + ts + 8, x + 2 * (ts + 8), x + 3 * (ts + 8)};
+        for (int i = 0; i < 4; i++) {
+            int kind = prefs == null ? 0 : prefs.getInt("lkT" + i, 0);
+            if (kind == 0) kind = daytime ? AUTO_DAY[i] : AUTO_NIGHT[i];
+            Object[] f = faces(d, kind, now);
+            live(c, xs[i], tilesTop, ts, i, (String) f[0], (String) f[1], (String) f[2], (String) f[3], (Integer) f[4]);
+            tileR[i] = new RectF(u(xs[i]), u(tilesTop), u(xs[i] + ts), u(tilesTop + ts));
+            tileKind[i] = kind;
         }
-        live(c, x3, tilesTop, ts, clock, 3, issOk ? hm(d, iss.visStart) : "--", issOk ? String.format(Locale.US, "ISS \u00B7 %.0f\u00B0", iss.maxEl) : "ISS",
-                cssOk ? hm(d, css.visStart) : "--", "TIANGONG", issOk ? ACCENT : 0);
 
-        // ---- the newest notifications (TN-HUD Link), one at a time in a wide tile in the app's colour: app, count, time
-        //      and title (no message text on the lock screen); slides to the next every 5 s
-        if (Link.live() && Link.nKey.length > 0) {
-            int n = Math.min(4, Link.nKey.length);
-            long slot = 5000, ph = clock % slot;
-            int idx = (int) ((clock / slot) % n), nxt = (idx + 1) % n;
-            float v = n > 1 && ph > slot - 400 ? (ph - (slot - 400)) / 400f : 0;
+        // ---- the newest notifications (TN-HUD Link), one at a time in a wide tile in the app's colour; slides to the
+        //      next every 5 s; swipe it to step through, tap to open (after unlocking), hold to dismiss
+        noteR = null;
+        boolean notesOn = prefs == null || prefs.getBoolean("lkNotes", true);
+        java.util.ArrayList<Integer> shown = new java.util.ArrayList<Integer>();
+        if (notesOn && Link.live()) {
+            boolean msgsOnly = prefs != null && prefs.getBoolean("lkNoteMsgs", false);
+            int max = prefs == null ? 4 : Math.max(1, prefs.getInt("lkNoteN", 4));
+            for (int i = 0; i < Link.nKey.length && shown.size() < max; i++)
+                if (!msgsOnly || (i < Link.nReply.length && Link.nReply[i])) shown.add(i);
+        }
+        noteList = shown;
+        if (!shown.isEmpty()) {
+            int n = shown.size();
+            long up = android.os.SystemClock.uptimeMillis(), slot = 5000, ph = up % slot;
+            int auto = (int) ((up / slot) % n);
+            boolean manual = up < noteSelUntil && noteSel >= 0;
+            int pos = manual ? noteSel % n : auto, nxt = (pos + 1) % n;
+            float v = !manual && n > 1 && ph > slot - 400 ? (ph - (slot - 400)) / 400f : 0;
             v = v * v * (3 - 2 * v);
-            schedule(n > 1 ? (v > 0 ? 40 : slot - 400 - ph) : 1000);
+            schedule(manual ? 1000 : n > 1 ? (v > 0 ? 40 : slot - 400 - ph) : 1000);
+            noteShown = shown.get(pos);
             float ny = tilesTop + ts + 12, nh = 64;
             int k = c.save();
             c.clipRect(u(x), u(ny), u(x + wd), u(ny + nh));
-            note(c, idx, x, ny - v * (nh + 8), wd, nh);
-            if (v > 0) note(c, nxt, x, ny + (1 - v) * (nh + 8), wd, nh);
+            note(c, shown.get(pos), x, ny - v * (nh + 8), wd, nh, n > 1 ? (pos + 1) + "/" + n : null);
+            if (v > 0) note(c, shown.get(nxt), x, ny + (1 - v) * (nh + 8), wd, nh, (nxt + 1) + "/" + n);
             c.restoreToCount(k);
-        }
+            noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + nh));
+        } else noteShown = -1;
+        areaR = new RectF(u(x), u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + 64));
 
         // ---- clock, day and date, then the playing track
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);

@@ -133,7 +133,7 @@ final class MetroStart {
         if (pg == page) return;
         final int dir = pg > page ? 1 : -1;
         page = pg;
-        for (int i = 0; i < 3; i++) if (pivots[i] != null) pivots[i].setTextColor(i == page ? Metro.TEXT : Metro.LINE);
+        glowPivots();
         placeHeader(true);
         final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
         final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2.2f);
@@ -146,7 +146,17 @@ final class MetroStart {
             refresh();
             grid.setTranslationX(dir * w * 0.6f);
             grid.animate().translationX(0).alpha(1f).setDuration(340).setInterpolator(dec).start();
+            grid.cyberIn();
         } }).start();
+    }
+
+    void glowPivots() {
+        boolean cy = sp.getBoolean("msCyber", true);
+        for (int i = 0; i < 3; i++) {
+            if (pivots[i] == null) continue;
+            pivots[i].setTextColor(i == page ? Metro.TEXT : Metro.LINE);
+            if (i == page && cy) pivots[i].setShadowLayer(18 * dp, 0, 0, 0x997DCFFF); else pivots[i].setShadowLayer(0, 0, 0, 0);
+        }
     }
 
     /** header position for the active pivot (the pivot before it peeks in from the left) */
@@ -200,6 +210,7 @@ final class MetroStart {
         sub.setPadding(0, px(4), 0, px(12));
         col.addView(sub);
         buildPages();
+        glowPivots();
         grid = new Grid(l);
         col.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.addView(col);
@@ -417,14 +428,16 @@ final class MetroStart {
         l.glass().list(PIVOTS[page], items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 
+    void openWeather() { openWeather(l); }
+
     /** the weather app: the one that's installed from a list of common ones, else a web search */
-    void openWeather() {
+    static void openWeather(Context c) {
         String[] pk = {"com.sec.android.daemonapp", "com.google.android.apps.weather", "com.accuweather.android", "com.weather.Weather",
                 "org.breezyweather", "com.yr.android", "no.nrk.yr", "com.windyty.android", "de.mdiener.rain.usa"};
         for (String p : pk) {
-            try { Intent i = l.getPackageManager().getLaunchIntentForPackage(p); if (i != null) { startIntent(i); return; } } catch (Exception ignored) { }
+            try { Intent i = c.getPackageManager().getLaunchIntentForPackage(p); if (i != null) { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } } catch (Exception ignored) { }
         }
-        startIntent(new Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, "weather"));
+        try { c.startActivity(new Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, "weather").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
     }
 
     void openPkg(String pkg) {
@@ -665,7 +678,7 @@ final class MetroStart {
         final android.graphics.Matrix mtx = new android.graphics.Matrix();
         long enterAt, exitAt;
 
-        void turnstileIn() { exitAt = 0; enterAt = SystemClock.uptimeMillis(); invalidate(); }
+        void turnstileIn() { exitAt = 0; enterAt = SystemClock.uptimeMillis(); cyberIn(); }
         void turnstileOut() { exitAt = SystemClock.uptimeMillis(); invalidate(); }
 
         /** applies the tile's motion transform; false when it is fully swung away (nothing to draw) */
@@ -702,6 +715,58 @@ final class MetroStart {
             long up = SystemClock.uptimeMillis();
             ArrayList<Tile> L = cur();
             if (page == P_SYS) nextWake = Math.min(nextWake, 2000);  // live telemetry
+            drawAll(c, L, d, now, up);
+            if (cyber() && up - glitchAt < GLITCH_MS) glitch(c, L, d, now, up);
+            if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
+            if (isShown()) {
+                if (nextWake <= 16) postInvalidateOnAnimation(); else postDelayed(tick, nextWake);
+            }
+        }
+
+        // ---- cyberpunk layer (pref msCyber, on by default): neon glow on tile edges and big type, a red / cyan glitch
+        //      tear when a page appears, and big numbers that decode into place
+        static final long GLITCH_MS = 280, DECODE_MS = 420;
+        long glitchAt, decodeAt;
+        final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        android.graphics.BlurMaskFilter glowF;
+
+        boolean cyber() { return sp.getBoolean("msCyber", true); }
+
+        void cyberIn() { long up = SystemClock.uptimeMillis(); glitchAt = up; decodeAt = up; invalidate(); }
+
+        /** a few horizontal bands of the page redrawn shifted sideways, edged with red and cyan lines */
+        void glitch(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
+            float amt = 1f - (up - glitchAt) / (float) GLITCH_MS;
+            java.util.Random rnd = new java.util.Random(up / 45);
+            int n = 3 + rnd.nextInt(3);
+            for (int i = 0; i < n; i++) {
+                float y = rnd.nextFloat() * getHeight(), hh = (6 + rnd.nextInt(56)) * dp, dx = (rnd.nextFloat() * 2 - 1) * 26 * dp * amt;
+                int k = c.save();
+                c.clipRect(0, y, getWidth(), y + hh);
+                c.drawColor(0xFF000000);
+                c.translate(dx, 0);
+                drawAll(c, L, d, now, up);
+                c.restoreToCount(k);
+                p.setColor(i % 2 == 0 ? 0xCCF7768E : 0xCC7DCFFF);
+                c.drawRect(0, y, getWidth(), y + 1.5f * dp, p);
+            }
+            nextWake = 0;
+        }
+
+        /** while decoding, letters and digits not yet "resolved" show as random hex */
+        String dec(String s) {
+            long up = SystemClock.uptimeMillis();
+            if (!cyber() || up - decodeAt >= DECODE_MS) return s;
+            nextWake = 0;
+            float q = (up - decodeAt) / (float) DECODE_MS;
+            java.util.Random rnd = new java.util.Random(up / 40 + s.length());
+            StringBuilder b = new StringBuilder(s);
+            for (int i = (int) (q * s.length()); i < s.length(); i++)
+                if (Character.isLetterOrDigit(s.charAt(i))) b.setCharAt(i, "0123456789ABCDEF".charAt(rnd.nextInt(16)));
+            return b.toString();
+        }
+
+        void drawAll(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
             for (int i = 0; i < L.size(); i++) {
                 Tile t = L.get(i);
                 if (t == dragging) continue;                       // drawn last, under the finger
@@ -719,10 +784,6 @@ final class MetroStart {
                 c.restoreToCount(kd);
             }
             c.restoreToCount(k);
-            if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
-            if (isShown()) {
-                if (nextWake <= 16) postInvalidateOnAnimation(); else postDelayed(tick, nextWake);
-            }
         }
 
         void drawAdd(Canvas c) {
@@ -742,6 +803,13 @@ final class MetroStart {
             int[] sc = scheme(t, baseColour(t));
             int bg = sc[0], fg = sc[1], bd = sc[2];
             Path sh = shape(t, r);
+            if (cyber()) {                                          // neon: the tile's colour glowing past its edge
+                if (glowF == null) glowF = new android.graphics.BlurMaskFilter(7 * dp, android.graphics.BlurMaskFilter.Blur.OUTER);
+                int gc = bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? (bd == Metro.LINE ? Metro.ACCENT : bd) : bg;
+                glow.setMaskFilter(glowF); glow.setStyle(Paint.Style.FILL);
+                glow.setColor((gc & 0xFFFFFF) | (bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? 0x40000000 : 0x8C000000));
+                c.drawPath(sh, glow);
+            }
             p.setStyle(Paint.Style.FILL); p.setColor(bg); c.drawPath(sh, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(bd); c.drawPath(sh, p);
             p.setStyle(Paint.Style.FILL);
@@ -767,7 +835,11 @@ final class MetroStart {
         void text(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a) {
             p.setStyle(Paint.Style.FILL);
             p.setTypeface(tf); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(false);
+            boolean big = size >= 28;
+            if (big) s = dec(s);
+            if (big && cyber() && MetroIcons.lum(col) > 0.5f) p.setShadowLayer(6 * dp, 0, 0, (col & 0xFFFFFF) | 0x66000000);   // neon type
             c.drawText(s, x, y, p);
+            p.clearShadowLayer();
             p.setTextAlign(Paint.Align.LEFT);
         }
 

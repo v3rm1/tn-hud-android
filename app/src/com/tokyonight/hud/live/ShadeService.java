@@ -2,6 +2,7 @@ package com.tokyonight.hud.live;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
@@ -53,6 +54,104 @@ public class ShadeService extends AccessibilityService {
         sp.registerOnSharedPreferenceChangeListener(prefL);
         Link.listen(linkL, true);
         addStrip();
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT);
+        registerReceiver(screenRx, f);
+        lockLayer();
+    }
+
+    // ---- Metro lock screen touch layer: a transparent window over the lock tiles (One UI doesn't pass lock-screen taps
+    //      to the wallpaper). Tap a tile to flip it; tap the notification tile to open it after unlocking, swipe it to step
+    //      through, hold it to dismiss; hold the weather tile to open the weather app. Everything else reaches the keyguard.
+    View lockView;
+    final android.os.Handler hh = new android.os.Handler(android.os.Looper.getMainLooper());
+    final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
+        public void onReceive(Context c, Intent i) { hh.removeCallbacks(retry); hh.postDelayed(retry, 300); }
+    };
+    final Runnable retry = new Runnable() { public void run() { lockLayer(); } };
+
+    boolean lockWanted() {
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        return km != null && km.isKeyguardLocked() && pm != null && pm.isInteractive()
+                && sp.getInt("lkLook", 1) == 1 && sp.getBoolean("lkTouch", true);
+    }
+
+    void lockLayer() {
+        if (!lockWanted()) { removeLock(); return; }
+        android.graphics.RectF a = MetroLock.areaR;
+        if (a == null) { hh.postDelayed(retry, 500); return; }    // the lock screen hasn't been drawn yet
+        if (lockView != null) return;
+        lockView = new View(this);
+        lockView.setOnTouchListener(new View.OnTouchListener() {
+            float x0, y0; boolean longed;
+            final Runnable hold = new Runnable() { public void run() { longed = true; lockView.performHapticFeedback(0); onHold(x0, y0); } };
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); longed = false; hh.postDelayed(hold, 550); break;
+                    case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) hh.removeCallbacks(hold); break;
+                    case MotionEvent.ACTION_UP: {
+                        hh.removeCallbacks(hold);
+                        if (longed) break;
+                        float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+                        if (Math.abs(dx) > 48 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { if (inNote(x0, y0)) MetroLock.stepNote(dx < 0 ? 1 : -1); }
+                        else if (Math.hypot(dx, dy) < 16 * dp) { v.performHapticFeedback(1); onTap(x0, y0); }
+                        break;
+                    }
+                    case MotionEvent.ACTION_CANCEL: hh.removeCallbacks(hold); break;
+                    default: break;
+                }
+                return true;
+            }
+        });
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(a.width()), Math.round(a.height()), TYPE_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = Math.round(a.left); lp.y = Math.round(a.top);
+        coverBars(lp);
+        try { wm.addView(lockView, lp); } catch (Throwable t) { lockView = null; }
+    }
+
+    void removeLock() { if (lockView != null) try { wm.removeView(lockView); } catch (Throwable ignored) { } lockView = null; }
+
+    boolean inNote(float x, float y) { android.graphics.RectF r = MetroLock.noteR; return r != null && r.contains(x, y); }
+
+    int tileAt(float x, float y) {
+        for (int i = 0; i < 4; i++) { android.graphics.RectF r = MetroLock.tileR[i]; if (r != null && r.contains(x, y)) return i; }
+        return -1;
+    }
+
+    void onTap(float x, float y) {
+        if (inNote(x, y)) {
+            final int i = MetroLock.noteShown;
+            if (i < 0) return;
+            final android.app.PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
+            final String pkg = i < Link.nPkg.length ? Link.nPkg[i] : null, key = i < Link.nKey.length ? Link.nKey[i] : null;
+            final boolean clear = i < Link.nClear.length && Link.nClear[i];
+            UnlockAct.run(this, new Runnable() { public void run() {
+                try {
+                    if (pi != null) Shade.sendPending(ShadeService.this, pi);
+                    else if (pkg != null) startActivity(getPackageManager().getLaunchIntentForPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    if (clear && key != null) Link.send(ShadeService.this, "dismiss", key, 0);
+                } catch (Throwable ignored) { }
+            } });
+            return;
+        }
+        int t = tileAt(x, y);
+        if (t >= 0) MetroLock.tapTile(t);
+    }
+
+    void onHold(float x, float y) {
+        if (inNote(x, y)) {
+            int i = MetroLock.noteShown;
+            if (i >= 0 && i < Link.nKey.length && i < Link.nClear.length && Link.nClear[i]) Link.send(this, "dismiss", Link.nKey[i], 0);
+            return;
+        }
+        int t = tileAt(x, y);
+        if (t >= 0 && (MetroLock.tileKind[t] == MetroLock.T_WX || MetroLock.tileKind[t] == MetroLock.T_WIND)) {
+            UnlockAct.run(this, new Runnable() { public void run() { MetroStart.openWeather(ShadeService.this); } });
+        }
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
@@ -63,6 +162,8 @@ public class ShadeService extends AccessibilityService {
         Link.listen(linkL, false);
         try { sp.unregisterOnSharedPreferenceChangeListener(prefL); } catch (Throwable ignored) { }
         removeStrip();
+        removeLock();
+        try { unregisterReceiver(screenRx); } catch (Throwable ignored) { }
         if (win != null) try { wm.removeView(win); } catch (Throwable ignored) { }
         win = null; shade = null;
         super.onDestroy();

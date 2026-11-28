@@ -276,6 +276,7 @@ public class SetWallpaper extends Activity {
         LinearLayout cm = card("Metro", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a Metro panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
         cm.addView(chipItem("Look", "HUD: the original text drawer and HUD panel; style, columns and icon options below apply to it.", "lnLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
+        cm.addView(switchItem("Neon & glitch", "The cyberpunk layer: neon glow on tile edges and big type, a red / cyan glitch tear when a page appears, numbers that decode into place.", "msCyber", true, null));
         cm.addView(switchItem("Freeze start", "No pinning, dragging, resizing or unpinning on the start, sky and sys pages; tiles still open and show their menus.", "msFrozen", false, null));
         LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up opens the app drawer with search, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
         final TextView lnState = text("", 14, onSurfaceVar, true);
@@ -412,6 +413,13 @@ public class SetWallpaper extends Activity {
 
         LinearLayout ct = card("Arrange tiles", "Switch tiles on or off and drag \u2261 to reorder; they flow two per row under the ring (HUD look).");
         ct.addView(chipItem("Lock screen look", "Metro: live tiles that change with the time of day (weather and sun by day, aurora, darkness and passes at night), the newest notifications flipping through a wide tile, unread squares per app and a big light clock. HUD: the animated ring and the options below.", "lkLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
+        for (int i = 0; i < 4; i++) ct.addView(pickItem("Metro tile " + (i + 1), "lkT" + i, 0, MetroLock.T_NAMES));
+        ct.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
+        ct.addView(switchItem("Show titles", "Off: the app name only, no sender or subject on the lock screen. Message text is never shown.", "lkNoteTitle", true, null));
+        ct.addView(switchItem("Messages only", "Only notifications you can reply to (chats, SMS).", "lkNoteMsgs", false, null));
+        ct.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
+        ct.addView(switchItem("Touch the tiles", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock tiles takes taps, swipes and holds; the rest of the lock screen works as before.", "lkTouch", true, null));
+        divider(ct);
         lockPrev = new PreviewView(this, true);
         ct.addView(previewFrame(lockPrev));
         final LinearLayout lockList = new LinearLayout(this);
@@ -1501,6 +1509,24 @@ public class SetWallpaper extends Activity {
     }
 
     Glass glass() { return new Glass(this, dark, null); }
+
+    /** a setting with many choices: shows the current one, a tap opens the list */
+    View pickItem(final String headline, final String key, final int def, final String[] names) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setPadding(0, px(10), 0, px(10));
+        r.addView(text(headline, 16, onSurface, false));
+        final TextView cur = text("", 14, primary, false);
+        r.addView(cur);
+        final Runnable paint = new Runnable() { public void run() { int v = sp.getInt(key, def); cur.setText(v >= 0 && v < names.length ? names[v] : names[0]); } };
+        paint.run();
+        r.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 0, onSurface));
+        r.setClickable(true);
+        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            glass().list(headline, names, sp.getInt(key, def), new Glass.Pick() { public void on(int w) { sp.edit().putInt(key, w).apply(); paint.run(); } }).show();
+        } });
+        return r;
+    }
 
     void appSettings() {
         try {
