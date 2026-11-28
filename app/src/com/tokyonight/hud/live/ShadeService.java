@@ -100,7 +100,7 @@ public class ShadeService extends AccessibilityService {
             final Runnable hold = new Runnable() { public void run() { longed = true; lockView.performHapticFeedback(0); onHold(x0, y0); } };
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); longed = false; hh.postDelayed(hold, 550); break;
+                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); longed = false; hh.postDelayed(hold, 550); keepAwake(); break;
                     case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) hh.removeCallbacks(hold); break;
                     case MotionEvent.ACTION_UP: {
                         hh.removeCallbacks(hold);
@@ -122,10 +122,26 @@ public class ShadeService extends AccessibilityService {
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = Math.round(a.left); lp.y = Math.round(a.top);
         coverBars(lp);
+        lockLp = lp;
         try { wm.addView(lockView, lp); } catch (Throwable t) { lockView = null; }
     }
 
-    void removeLock() { if (lockView != null) try { wm.removeView(lockView); } catch (Throwable ignored) { } lockView = null; }
+    // touches on this layer don't count as activity for One UI's lock screen, which then times out within seconds;
+    // a touch keeps the screen on for another 10 s (FLAG_KEEP_SCREEN_ON on the layer, dropped again after that)
+    WindowManager.LayoutParams lockLp;
+    final Runnable sleepOk = new Runnable() { public void run() { setKeepOn(false); } };
+
+    void keepAwake() { setKeepOn(true); hh.removeCallbacks(sleepOk); hh.postDelayed(sleepOk, 10000); }
+
+    void setKeepOn(boolean on) {
+        if (lockView == null || lockLp == null) return;
+        int f = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        if (on == ((lockLp.flags & f) != 0)) return;
+        if (on) lockLp.flags |= f; else lockLp.flags &= ~f;
+        try { wm.updateViewLayout(lockView, lockLp); } catch (Throwable ignored) { }
+    }
+
+    void removeLock() { hh.removeCallbacks(sleepOk); if (lockView != null) try { wm.removeView(lockView); } catch (Throwable ignored) { } lockView = null; }
 
     boolean inNote(float x, float y) { android.graphics.RectF r = MetroLock.noteR; return r != null && r.contains(x, y); }
 

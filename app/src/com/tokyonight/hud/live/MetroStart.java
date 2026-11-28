@@ -174,7 +174,8 @@ final class MetroStart {
 
     /** finger tracking: the content follows the drag; past the last page it only stretches a little */
     void drag(float dx) {
-        boolean edge = (dx < 0 && page == P_SKY) || (dx > 0 && page == P_START);
+        if (dx > 0 && page == P_START) { sysProgress(dx / sysWidth()); return; }   // the sys sheet follows the finger
+        boolean edge = dx < 0 && page == P_SKY;
         float d = edge ? dx * 0.3f : dx;
         grid.setTranslationX(d);
         sub.setTranslationX(d * 0.8f);
@@ -608,9 +609,13 @@ final class MetroStart {
                 float dx = e.getRawX() - x0, w = getWidth();
                 float v = dx / Math.max(1, e.getEventTime() - t0) * 1000f / dp;      // dp per second
                 boolean go = act == MotionEvent.ACTION_UP && (Math.abs(dx) > w * 0.22f || (Math.abs(v) > 700 && Math.abs(dx) > 24 * dp));
+                if (dx > 0 && page == P_START) {                    // sys: open from where the finger left it, or settle back
+                    if (go || sysFrac > 0.35f) openSys(); else closeSys();
+                    return true;
+                }
                 if (!go) { springBack(); return true; }
                 if (dx < 0) { if (page < P_SKY) setPage(page + 1, grid.getTranslationX()); else { springBack(); l.openDrawer(); } }   // start -> sky -> apps
-                else { if (page > P_START) setPage(page - 1, grid.getTranslationX()); else { springBack(); openSys(); } }            // sky -> start -> sys
+                else if (page > P_START) setPage(page - 1, grid.getTranslationX());                   // sky -> start
                 return true;
             }
             else if (act == MotionEvent.ACTION_UP) {
@@ -660,33 +665,51 @@ final class MetroStart {
         view.addView(sysLayer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
+    float sysFrac;                                                 // 0 closed .. 1 open (follows the finger while dragging)
+
+    float sysWidth() { return Math.round(l.getResources().getDisplayMetrics().widthPixels * 0.84f); }
+
+    /** place the sheet at f (0..1): it slides in from the left, the dimming fades in, start drifts aside */
+    void sysProgress(float f) {
+        if (sysLayer == null) buildSys();
+        f = Math.max(0, Math.min(1, f));
+        sysFrac = f;
+        float w = sysWidth();
+        sysLayer.setVisibility(View.VISIBLE);
+        sysWrap.animate().cancel(); sysScrim.animate().cancel(); scroll.animate().cancel();
+        sysWrap.setTranslationX(-w * (1 - f));
+        sysScrim.setAlpha(f);
+        scroll.setTranslationX(w * 0.12f * f);
+    }
+
+    void animSys(final float to, long dur) {
+        float w = sysWidth();
+        android.animation.TimeInterpolator ip = to > 0 ? new android.view.animation.DecelerateInterpolator(2f) : new android.view.animation.DecelerateInterpolator(1.4f);
+        sysWrap.animate().translationX(-w * (1 - to)).setDuration(dur).setInterpolator(ip).withEndAction(new Runnable() { public void run() {
+            if (to <= 0) sysLayer.setVisibility(View.GONE);
+        } }).start();
+        sysScrim.animate().alpha(to).setDuration(dur).setInterpolator(ip).start();
+        scroll.animate().translationX(w * 0.12f * to).setDuration(dur).setInterpolator(ip).start();
+        sysFrac = to;
+    }
+
     void openSys() {
         if (sysLayer == null) buildSys();
-        if (sysOpen) return;
+        boolean fresh = !sysOpen;
+        if (fresh && sysLayer.getVisibility() != View.VISIBLE) sysProgress(0);
         sysOpen = true;
-        float w = sysWrap.getLayoutParams().width;
         HudBus.fastSample = true;                                   // the wallpaper samples every second while it's open
-        MetroFx.both(grid, MetroFx.SWEEP);
-        sysWrap.scrollTo(0, 0);
-        sysLayer.setVisibility(View.VISIBLE);
-        sysScrim.setAlpha(0f); sysScrim.animate().alpha(1f).setDuration(220).start();
-        sysWrap.setTranslationX(-w);
-        sysWrap.animate().translationX(0).setDuration(300).setInterpolator(new android.view.animation.DecelerateInterpolator(2.2f)).start();
-        scroll.animate().translationX(w * 0.12f).setDuration(300).setInterpolator(new android.view.animation.DecelerateInterpolator(2.2f)).start();  // parallax
-        sysSheet.openedAt = SystemClock.uptimeMillis();
+        if (fresh) { MetroFx.both(grid, MetroFx.SWEEP); sysWrap.scrollTo(0, 0); sysSheet.openedAt = SystemClock.uptimeMillis(); }
+        animSys(1, Math.max(140, Math.round(300 * (1 - sysFrac))));
         sysSheet.invalidate();
         pivots[P_SYS].setTextColor(Metro.TEXT);
     }
 
     void closeSys() {
-        if (!sysOpen) return;
+        if (sysLayer == null) return;
         sysOpen = false;
-        float w = sysWrap.getLayoutParams().width;
         HudBus.fastSample = false;
-        sysScrim.animate().alpha(0f).setDuration(180).start();
-        sysWrap.animate().translationX(-w).setDuration(200).setInterpolator(new android.view.animation.AccelerateInterpolator(1.6f))
-                .withEndAction(new Runnable() { public void run() { sysLayer.setVisibility(View.GONE); } }).start();
-        scroll.animate().translationX(0).setDuration(220).start();
+        animSys(0, Math.max(120, Math.round(240 * sysFrac)));
         glowPivots();
     }
 
@@ -904,12 +927,28 @@ final class MetroStart {
             if (isShown() && sysOpen) postDelayed(tick, anim || since < 500 ? 16 : 1000);
         }
 
+        boolean closing; long downT;
+
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); return true;
+                case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getY(); downT = e.getEventTime(); closing = false; return true;
+                case MotionEvent.ACTION_MOVE: {                     // drag left: the sheet follows the finger out
+                    float dx = e.getRawX() - x0, dy = e.getY() - y0;
+                    if (!closing && dx < -ViewConfiguration.get(getContext()).getScaledTouchSlop() * 1.5f && Math.abs(dx) > 1.4f * Math.abs(dy)) {
+                        closing = true; getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    if (closing) sysProgress(1 + Math.min(0, dx) / sysWidth());
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL: if (closing) { closing = false; openSys(); } return true;
                 case MotionEvent.ACTION_UP: {
-                    float dx = e.getX() - x0, dy = e.getY() - y0;
-                    if (dx < -80 * dp && Math.abs(dx) > 1.4f * Math.abs(dy)) { closeSys(); return true; }
+                    float dx = e.getRawX() - x0, dy = e.getY() - y0;
+                    if (closing) {
+                        closing = false;
+                        float v = dx / Math.max(1, e.getEventTime() - downT) * 1000f / dp;
+                        if (sysFrac < 0.65f || v < -700) closeSys(); else openSys();
+                        return true;
+                    }
                     if (Math.hypot(dx, dy) < 16 * dp)
                         for (float[] r : rowY) if (y0 >= r[0] && y0 < r[1]) {
                             MetroFx.both(this, MetroFx.TICK);
