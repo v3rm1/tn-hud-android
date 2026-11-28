@@ -124,11 +124,13 @@ public class HudLauncher extends Activity {
         host = new android.appwidget.AppWidgetHost(this, 4711);
         awm = android.appwidget.AppWidgetManager.getInstance(this);
         handleOpen(getIntent());
+        applyLook();
     }
 
     final Link.Listener linkL = new Link.Listener() { public void onLink() {
         if (drawer.getVisibility() == View.VISIBLE) adapter.notifyDataSetChanged();
         if (panelOpen()) shade.fill();
+        if (start != null && start.view.getVisibility() == View.VISIBLE) start.refresh();
     } };
 
     @Override protected void onStart() {
@@ -206,7 +208,7 @@ public class HudLauncher extends Activity {
     void placeWidget(int[] r) {
         lastRect = r;
         int id = sp.getInt("wgId", -1);
-        if (r == null || id < 0 || drawer.getVisibility() == View.VISIBLE) { if (wView != null) wView.setVisibility(View.GONE); return; }
+        if (r == null || id < 0 || drawer.getVisibility() == View.VISIBLE || (look() == 1 && !hudPeek)) { if (wView != null) wView.setVisibility(View.GONE); return; }
         android.appwidget.AppWidgetProviderInfo info = awm.getAppWidgetInfo(id);
         if (info == null) { sp.edit().remove("wgId").remove("wgLabel").apply(); return; }
         if (wView == null || wView.getAppWidgetId() != id) {
@@ -292,6 +294,7 @@ public class HudLauncher extends Activity {
         super.onResume();
         resumed = true;
         command("tnhud.launcher", 0, 0, 1);
+        applyLook();
         h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); } }, 400);   // window token may not exist yet
     }
 
@@ -307,6 +310,7 @@ public class HudLauncher extends Activity {
         if (panelOpen()) closePanel();
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
+        else if (hudPeek) peekHud(false);
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
     }
 
@@ -326,6 +330,7 @@ public class HudLauncher extends Activity {
         if (panelOpen()) closePanel();
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
+        else if (hudPeek) peekHud(false);
     }
 
     @Override protected void onDestroy() {
@@ -725,6 +730,7 @@ public class HudLauncher extends Activity {
         Collections.sort(apps, new Comparator<App>() { public int compare(App x, App y) { return col.compare(x.label, y.label); } });
         iconGen++; icons.evictAll(); iconPending.clear();          // package changes may come with new icons
         filter();
+        if (start != null) { start.loaded = false; start.refresh(); }   // drops tiles of removed apps
     }
 
     static String norm(String s) {
@@ -1177,8 +1183,9 @@ public class HudLauncher extends Activity {
         final boolean hid = hidden(a);
         final List<Object[]> sc = shortcuts(a);
         final boolean orig = sp.getBoolean("lo_" + a.key, false);
-        String[] base = {"App info", "Rename", hid ? "Unhide" : "Hide from list", "Reset launch count", "Uninstall",
-                orig ? "Icon: use the drawer style" : "Icon: keep the original"};
+        String[] base0 = {"App info", "Rename", hid ? "Unhide" : "Hide from list", "Reset launch count", "Uninstall",
+                orig ? "Icon: use the drawer style" : "Icon: keep the original", "Pin to start"};
+        String[] base = look() == 1 ? base0 : java.util.Arrays.copyOf(base0, base0.length - 1);   // start screen: Metro look only
         String[] items = new String[sc.size() + base.length];
         for (int i = 0; i < sc.size(); i++) items[i] = "\u203A " + sc.get(i)[0];
         System.arraycopy(base, 0, items, sc.size(), base.length);
@@ -1191,6 +1198,7 @@ public class HudLauncher extends Activity {
                 else if (w == 2) { sp.edit().putBoolean("lh_" + a.key, !hid).apply(); filter(); }
                 else if (w == 3) { sp.edit().remove("lc_" + a.key).remove("lf_" + a.key).remove("lt_" + a.key).apply(); a.launches = 0; a.score = 0; a.last = 0; filter(); }
                 else if (w == 5) setOriginalIcon(a, !orig);
+                else if (w == 6) { applyLook(); if (start != null) start.pin(a.key); }
                 else {
                     try {
                         Intent i = new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.cn.getPackageName(), null));
@@ -2194,4 +2202,42 @@ public class HudLauncher extends Activity {
         if (p != null) list.setSelectionFromTop(p, 0);
         closeJump();
     }
+
+    // ---- Metro start screen: live tiles over the HUD (Metro look only); the HUD shows through on request ("peek")
+    MetroStart start;
+    boolean hudPeek;
+
+    /** shows or hides the start screen for the current look; called on create and on every resume */
+    void applyLook() {
+        if (look() == 1) {
+            if (start == null) {
+                start = new MetroStart(this);
+                root.addView(start.view, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            start.view.setVisibility(hudPeek ? View.GONE : View.VISIBLE);
+            start.refresh();
+            if (!hudPeek && wView != null) wView.setVisibility(View.GONE);
+        } else {
+            hudPeek = false;
+            if (start != null) start.view.setVisibility(View.GONE);
+            placeWidget(lastRect);
+        }
+    }
+
+    /** Metro look: hide the start screen so the HUD (and its gestures) is reachable; home or back brings it back */
+    void peekHud(boolean on) {
+        if (start == null) return;
+        hudPeek = on;
+        final View v = start.view;
+        if (on) {
+            v.animate().alpha(0f).setDuration(140).withEndAction(new Runnable() { public void run() { v.setVisibility(View.GONE); v.setAlpha(1f); placeWidget(lastRect); } }).start();
+        } else {
+            v.setAlpha(0f); v.setVisibility(View.VISIBLE);
+            v.animate().alpha(1f).setDuration(140).start();
+            start.refresh();
+            if (wView != null) wView.setVisibility(View.GONE);
+        }
+    }
+
+    static float smooth(float v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
 }

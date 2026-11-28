@@ -1447,6 +1447,7 @@ public class HudWallpaper extends WallpaperService {
             // TN-HUD launcher: it owns the touches and forwards them; while it is in front, raw touches are ignored
             if ("tnhud.launcher".equals(action)) {
                 launcherMode = z == 1; launcherAt = System.currentTimeMillis(); d.launcherMode = launcherMode;
+                if (launcherMode && !isPreview()) HudBus.data = d;      // the Metro start screen shows this engine's data
                 SharedPreferences lsp = getSharedPreferences("hud", Context.MODE_PRIVATE);
                 if (launcherMode) { drawerOpen = false; d.noDock = true; } else d.noDock = lsp.getBoolean("noDock", false);
                 d.widgetLabel = lsp.getInt("wgId", -1) >= 0 ? lsp.getString("wgLabel", "WIDGET") : null;

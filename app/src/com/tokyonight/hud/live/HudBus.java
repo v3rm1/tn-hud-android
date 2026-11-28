@@ -13,6 +13,8 @@ final class HudBus {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static int[] rect;
     private static WidgetListener listener;
+    /** the home-screen engine's live data, read (never written) by the launcher's Metro start screen */
+    static volatile HudRenderer.Data data;
 
     static synchronized void widget(int[] r) {
         if (r == null ? rect == null : rect != null && java.util.Arrays.equals(r, rect)) return;
