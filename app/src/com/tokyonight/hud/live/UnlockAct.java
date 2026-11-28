@@ -17,11 +17,12 @@ import android.os.Looper;
  */
 public class UnlockAct extends Activity {
     static Runnable pending;
+    static long pendingAt;
 
     static void run(Context c, Runnable r) {
         KeyguardManager km = (KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE);
         if (km == null || !km.isKeyguardLocked()) { r.run(); return; }
-        pending = r;
+        pending = r; pendingAt = android.os.SystemClock.uptimeMillis();
         try { c.startActivity(new Intent(c, UnlockAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); }
         catch (Throwable t) { pending = null; }
     }
@@ -51,7 +52,8 @@ public class UnlockAct extends Activity {
     void done(boolean run) {
         if (finished) return;
         finished = true;
-        Runnable r = pending; pending = null;
+        Runnable r = android.os.SystemClock.uptimeMillis() - pendingAt < 60000 ? pending : null;   // never a stale action
+        pending = null;
         try { unregisterReceiver(present); } catch (Throwable ignored) { }
         h.removeCallbacksAndMessages(null);
         finish();

@@ -73,14 +73,25 @@ public class ShadeService extends AccessibilityService {
     boolean lockWanted() {
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
-        return km != null && km.isKeyguardLocked() && pm != null && pm.isInteractive()
+        // face unlock can leave One UI's lock screen up while the keyguard already counts as unlocked: follow the
+        // wallpaper instead (it draws the Metro lock screen at least once a second while it is on screen)
+        boolean drawn = android.os.SystemClock.uptimeMillis() - MetroLock.lastDraw < 2500;
+        return km != null && (km.isKeyguardLocked() || drawn) && drawn && pm != null && pm.isInteractive()
                 && sp.getInt("lkLook", 1) == 1 && sp.getBoolean("lkTouch", true);
     }
 
     void lockLayer() {
-        if (!lockWanted()) { removeLock(); return; }
+        android.app.KeyguardManager km0 = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        android.os.PowerManager pm0 = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (!lockWanted()) {
+            removeLock();
+            // just woken: the wallpaper may not have drawn the lock screen yet, look again shortly
+            if (km0 != null && km0.isKeyguardLocked() && pm0 != null && pm0.isInteractive()) hh.postDelayed(retry, 500);
+            return;
+        }
         android.graphics.RectF a = MetroLock.areaR;
         if (a == null) { hh.postDelayed(retry, 500); return; }    // the lock screen hasn't been drawn yet
+        hh.removeCallbacks(retry); hh.postDelayed(retry, 1000);   // keep checking: gone with the lock screen
         if (lockView != null) return;
         lockView = new View(this);
         lockView.setOnTouchListener(new View.OnTouchListener() {

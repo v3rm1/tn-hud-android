@@ -131,7 +131,10 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setStyle(Paint.Style.FILL); p.setColor(on ? col : TILE_BG); c.drawPath(path, p);
         if (!on) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(LINE); c.drawPath(path, p); }
         int fg = on ? 0xFF000000 : TEXT;
-        text(c, fit(big, 30, light, s - 14), x + 8, y + 34, 30, light, fg, Paint.Align.LEFT, false);
+        float z = 30;
+        p.setTypeface(light);
+        while (z > 14) { p.setTextSize(u(z)); if (p.measureText(big) <= u(s - 14)) break; z -= 1; }   // shrink to fit
+        text(c, big, x + 8, y + 34, z, light, fg, Paint.Align.LEFT, false);
         text(c, fit(lab, 10, mono, s - 14), x + 8, y + s - 8, 10, mono, fg, Paint.Align.LEFT, true);
     }
 
@@ -168,7 +171,8 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile long noteSelUntil;
     static volatile java.util.ArrayList<Integer> noteList = new java.util.ArrayList<Integer>();
     static final long[] flipOff = new long[4], tapAt = new long[4];
-    static volatile Runnable kick;                                // set by the wallpaper: draw a frame now
+    static volatile Runnable kick;
+    static volatile long lastDraw;                                // uptime of the last lock-screen frame (the touch layer follows it)                                // set by the wallpaper: draw a frame now
     android.content.SharedPreferences prefs;
 
     static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
@@ -290,6 +294,7 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     public void draw(Canvas c, long clock, HudRenderer.Data d) {
         next = 1000;
+        lastDraw = android.os.SystemClock.uptimeMillis();
         size(c.getWidth(), c.getHeight());
         long now = d.wallMs;
         float H = h / k;                                          // screen height in design units

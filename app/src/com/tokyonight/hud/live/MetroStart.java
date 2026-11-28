@@ -75,6 +75,7 @@ final class MetroStart {
     final Grid grid;
     final TextView sub;
     LinearLayout head;
+    TextView hint;
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
     final ArrayList<Tile> skyTiles = new ArrayList<Tile>(), sysTiles = new ArrayList<Tile>();
     int page = P_START;                                           // sys | start | sky
@@ -134,6 +135,7 @@ final class MetroStart {
         final int dir = pg > page ? 1 : -1;
         page = pg;
         glowPivots();
+        hintText();
         placeHeader(true);
         final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
         final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2.2f);
@@ -150,12 +152,17 @@ final class MetroStart {
         } }).start();
     }
 
+    void hintText() {
+        if (hint == null) return;
+        hint.setText(page == P_SYS ? "\u2190 start   \u21e3 panel" : page == P_SKY ? "\u2190 apps   \u2192 start   \u21e3 panel" : "\u2190 sky \u00b7 apps   \u2192 sys   \u21e3 panel");
+    }
+
     void glowPivots() {
         boolean cy = sp.getBoolean("msCyber", true);
         for (int i = 0; i < 3; i++) {
             if (pivots[i] == null) continue;
             pivots[i].setTextColor(i == page ? Metro.TEXT : Metro.LINE);
-            if (i == page && cy) pivots[i].setShadowLayer(18 * dp, 0, 0, 0x997DCFFF); else pivots[i].setShadowLayer(0, 0, 0, 0);
+            if (i == page && cy) pivots[i].setShadowLayer(9 * dp, 0, 0, 0x887DCFFF); else pivots[i].setShadowLayer(0, 0, 0, 0);
         }
     }
 
@@ -221,9 +228,10 @@ final class MetroStart {
         foot.setGravity(Gravity.BOTTOM);
         foot.setPadding(px(16), 0, px(16), px(14));
         foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xFF000000, 0xFF000000}));
-        TextView hint = l.tv("\u2190 sky \u00b7 apps   \u2192 sys   \u21e3 panel", 11, Metro.DIM);
+        hint = l.tv("", 11, Metro.DIM);
         hint.setPadding(0, 0, 0, px(12));
         foot.addView(hint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        hintText();
         TextView arrow = l.tv("\u2192", 18, Metro.TEXT);
         arrow.setGravity(Gravity.CENTER);
         GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL); ring.setStroke(Math.max(1, px(1)), Metro.TEXT);
