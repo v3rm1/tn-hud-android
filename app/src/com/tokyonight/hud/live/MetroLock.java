@@ -201,7 +201,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     /** tap on tile i: flip it now */
     static void tapTile(int i) {
         long up = android.os.SystemClock.uptimeMillis();
-        synchronized (flipOff) { flipOff[i] += 4000; tapAt[i] = up; }
+        synchronized (flipOff) { flipOff[i] += 8000; tapAt[i] = up; }
         kickNow();
     }
 
@@ -270,7 +270,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     void live(Canvas c, float x, float y, float s, int i, String bigA, String labA, String bigB, String labB, int col) {
         long up = android.os.SystemClock.uptimeMillis(), off, tapped;
         synchronized (flipOff) { off = flipOff[i]; tapped = tapAt[i]; }
-        long period = 8000, t = (up + i * 1700L + off) % period, flip = 420, half = period / 2;
+        long period = 16000, t = (up + i * 3500L + off) % period, flip = 700, half = period / 2;   // a calm fold every 8 s
         float v; boolean b;
         if (up - tapped < flip) { v = (up - tapped) / (float) flip; b = !(t >= half); schedule(30); }   // tap: flip from the old face
         else if (t < half - flip) { v = 0; b = false; schedule(half - flip - t); }
@@ -380,7 +380,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         noteList = shown;
         if (!shown.isEmpty()) {
             int n = shown.size();
-            long up = android.os.SystemClock.uptimeMillis(), slot = 5000, ph = up % slot;
+            long up = android.os.SystemClock.uptimeMillis(), slot = 8000, ph = up % slot;
             int auto = (int) ((up / slot) % n);
             boolean manual = up < noteSelUntil && noteSel >= 0;
             int pos = manual ? noteSel % n : auto, nxt = (pos + 1) % n;

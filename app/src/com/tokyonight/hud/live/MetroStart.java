@@ -35,7 +35,7 @@ import java.util.Locale;
  * Pinned tiles live in pref msTiles as "kind,size,appKey;..."; the colour mode in msTileMode (0 solid, 1 outline, 2 mono).
  */
 final class MetroStart {
-    static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_ADD = 6;
+    static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_ADD = 6, K_PHOTOS = 9;
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
@@ -51,11 +51,12 @@ final class MetroStart {
             case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
             case K_DISK: return "Storage"; case K_NET: return "Network"; case K_BT: return "Bluetooth"; case K_UP: return "Uptime";
             case K_THERM: return "Thermal"; case K_STEPS: return "Steps"; case K_OS: return "Android";
+            case K_PHOTOS: return "Photos";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
 
-    static final int[] WIDGETS = {K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_PHOTOS, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -323,7 +324,7 @@ final class MetroStart {
                 int k = Integer.parseInt(f[0]), z = Integer.parseInt(f[1]);
                 String key = f.length > 2 && f[2].length() > 0 ? f[2] : null;
                 if (k == K_APP && (key == null || app(key) == null)) continue;      // uninstalled app: drop the tile
-                if ((k >= K_CLOCK && k < K_ADD) || k >= K_WIND) tiles.add(new Tile(k, z, key));
+                if ((k >= K_CLOCK && k < K_ADD) || k >= K_WIND || k == K_PHOTOS) tiles.add(new Tile(k, z, key));
             } catch (NumberFormatException ignored) { }
         }
         loaded = true;
@@ -491,7 +492,7 @@ final class MetroStart {
         if (t.kind == K_MUSIC && Link.mPkg != null) {
             items.add("Open player"); acts.add(new Runnable() { public void run() { openPkg(Link.mPkg); } });
         }
-        int[] allowed = t.kind == K_APP || t.kind >= K_WIND ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
+        int[] allowed = t.kind == K_APP || t.kind >= K_WIND || t.kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
                 : t.kind == K_CAL || t.kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE}
                 : t.kind == K_SYS ? new int[]{S_SMALL} : new int[]{S_WIDE};
         String[] nm = {"Size: small", "Size: medium", "Size: wide"};
@@ -572,6 +573,10 @@ final class MetroStart {
             case K_CLOCK: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
             case K_AURORA: if (page == P_START) setPage(P_SKY); break;   // the sky pivot has the full picture
             case K_WX: openWeather(); break;
+            case K_PHOTOS:
+                if (!photos.allowed()) photos.ask();
+                else startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY));
+                break;
             case K_CAL: startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); break;
             case K_MUSIC:
                 if (Link.mediaActive()) { Link.send(l, "media", "toggle", 0); grid.postDelayed(new Runnable() { public void run() { grid.invalidate(); } }, 400); }
@@ -972,6 +977,87 @@ final class MetroStart {
         }
     }
 
+    // ------------------------------------------------------------------ Photos tile feed: the 40 newest pictures (MediaStore),
+    //  thumbnails loaded off the main thread at the tile's size; one new picture every 9 s with a 900 ms cross-fade
+    final PhotoFeed photos = new PhotoFeed();
+
+    final class PhotoFeed {
+        static final long EVERY = 9000, FADE = 900;
+        final ArrayList<android.net.Uri> uris = new ArrayList<android.net.Uri>();
+        android.graphics.Bitmap cur, nxt;
+        int idx;
+        long listAt, fadeAt, shownAt;
+        boolean loading, none;
+
+        String perm() { return Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : "android.permission.READ_EXTERNAL_STORAGE"; }
+        boolean allowed() { return l.checkSelfPermission(perm()) == android.content.pm.PackageManager.PERMISSION_GRANTED; }
+        void ask() { try { l.requestPermissions(new String[]{perm()}, 77); } catch (Throwable ignored) { } }
+
+        float fade() {
+            if (fadeAt == 0) return 0;
+            float f = (SystemClock.uptimeMillis() - fadeAt) / (float) FADE;
+            if (f >= 1) { android.graphics.Bitmap old = cur; cur = nxt; nxt = null; fadeAt = 0; shownAt = SystemClock.uptimeMillis(); if (old != null && old != cur) old.recycle(); return 0; }
+            return f * f * (3 - 2 * f);
+        }
+
+        /** advances the feed; returns ms until it wants the next frame */
+        long tick(final int size) {
+            long up = SystemClock.uptimeMillis();
+            if (fadeAt != 0) return 16;
+            if (System.currentTimeMillis() - listAt > 600000) list();
+            if (!loading && uris.size() > 0 && (cur == null || up - shownAt >= EVERY)) {
+                loading = true;
+                final android.net.Uri u = uris.get(idx % uris.size());
+                idx++;
+                l.iconExec.execute(new Runnable() { public void run() {
+                    final android.graphics.Bitmap b = thumb(u, Math.min(640, Math.max(160, size)));
+                    l.h.post(new Runnable() { public void run() {
+                        loading = false;
+                        if (b == null) return;
+                        if (cur == null) { cur = b; shownAt = SystemClock.uptimeMillis(); }
+                        else { nxt = b; fadeAt = SystemClock.uptimeMillis(); }
+                        grid.invalidate();
+                    } });
+                } });
+            }
+            return cur == null ? 1000 : Math.max(16, EVERY - (up - shownAt));
+        }
+
+        void list() {
+            listAt = System.currentTimeMillis();
+            uris.clear();
+            android.database.Cursor q = null;
+            try {
+                android.net.Uri base = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                q = l.getContentResolver().query(base, new String[]{"_id"}, null, null, "date_added DESC");
+                while (q != null && q.moveToNext() && uris.size() < 40) uris.add(android.content.ContentUris.withAppendedId(base, q.getLong(0)));
+            } catch (Throwable ignored) { }
+            finally { if (q != null) q.close(); }
+            none = uris.isEmpty();
+            idx = 0;
+        }
+
+        /** a thumbnail at about size px (ContentResolver.loadThumbnail on API 29+, else a sampled decode) */
+        android.graphics.Bitmap thumb(android.net.Uri u, int size) {
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    Object sz = Class.forName("android.util.Size").getConstructor(int.class, int.class).newInstance(size, size);
+                    return (android.graphics.Bitmap) android.content.ContentResolver.class.getMethod("loadThumbnail", android.net.Uri.class, Class.forName("android.util.Size"), android.os.CancellationSignal.class)
+                            .invoke(l.getContentResolver(), u, sz, null);
+                }
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                java.io.InputStream in = l.getContentResolver().openInputStream(u);
+                android.graphics.BitmapFactory.decodeStream(in, null, o); in.close();
+                int smp = 1; while (Math.max(o.outWidth, o.outHeight) / (smp * 2) >= size) smp *= 2;
+                o = new android.graphics.BitmapFactory.Options(); o.inSampleSize = smp;
+                in = l.getContentResolver().openInputStream(u);
+                android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(in, null, o); in.close();
+                return b;
+            } catch (Throwable t) { return null; }
+        }
+    }
+
     // ------------------------------------------------------------------ the tile grid
     static final long PEEK_MS = 7000, FLIP_MS = 9000;
 
@@ -1108,6 +1194,7 @@ final class MetroStart {
                 case K_AURORA: return 0xFFBB9AF7;
                 case K_CAL: return 0xFFFF9E64;
                 case K_MUSIC: return 0xFF7DCFFF;
+                case K_PHOTOS: return 0;
                 case K_SYS: return 0;
                 case K_WIND: return 0xFF7DCFFF; case K_BZ: return 0xFF9ECE6A; case K_CLOUD: return 0xFF565F89; case K_XRAY: return 0xFFFF9E64;
                 case K_DARK: return 0xFF3D59A1; case K_MOON: return 0xFFC0CAF5; case K_METEOR: return 0xFFE0AF68; case K_ISS: return 0xFF7DCFFF;
@@ -1259,6 +1346,7 @@ final class MetroStart {
                 case K_AURORA: aurora(c, t, d, fg); break;
                 case K_CAL: calendar(c, t, d, fg, bg, idx, now); break;
                 case K_MUSIC: music(c, t, fg, now); break;
+                case K_PHOTOS: photo(c, t, fg); break;
                 case K_SYS: sys(c, t, d, fg); break;
                 default:
                     if (t.kind >= K_BATT) sysTile(c, t, d, fg);
@@ -1472,6 +1560,38 @@ final class MetroStart {
         // ---- music: play state, title, artist, progress
         final Paint ap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final android.graphics.Rect asrc = new android.graphics.Rect();
+
+        /** photos: the newest pictures in the gallery, one at a time, cross-fading to the next every 9 s */
+        void photo(Canvas c, Tile t, int fg) {
+            RectF r = t.r;
+            if (!photos.allowed()) {
+                text(c, "photos", r.left + 10 * dp, r.top + 10 * dp + 22 * sd, 26, MetroShade.light, fg, Paint.Align.LEFT);
+                text(c, fit("tap to allow", 10, l.mono, r.width() - 20 * dp), r.left + 10 * dp, r.bottom - 10 * dp, 10, l.mono, dim(fg, 0.7f), Paint.Align.LEFT);
+                return;
+            }
+            long wait = photos.tick(Math.round(Math.max(r.width(), r.height())));
+            nextWake = Math.min(nextWake, wait);
+            float f = photos.fade();
+            if (photos.cur != null) cover(c, photos.cur, r, 255);
+            if (photos.nxt != null && f > 0) cover(c, photos.nxt, r, Math.round(255 * f));
+            if (photos.cur == null && photos.nxt == null)
+                text(c, photos.none ? "no photos" : "\u2026", r.left + 10 * dp, r.top + 10 * dp + 22 * sd, 22, MetroShade.light, fg, Paint.Align.LEFT);
+            ap.setShader(new android.graphics.LinearGradient(0, r.bottom - 34 * dp, 0, r.bottom, 0x00000000, 0x99000000, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(r.left, r.bottom - 34 * dp, r.right, r.bottom, ap);
+            ap.setShader(null);
+            bold(c, "PHOTOS", r.left + 8 * dp, r.bottom - 8 * dp, 10, 0xFFFFFFFF, Paint.Align.LEFT);
+        }
+
+        /** centre-crop a bitmap into r at the given alpha */
+        void cover(Canvas c, android.graphics.Bitmap b, RectF r, int alpha) {
+            if (b.isRecycled()) return;
+            float s = Math.max(r.width() / b.getWidth(), r.height() / b.getHeight());
+            float sw = r.width() / s, sh = r.height() / s;
+            asrc.set(Math.round((b.getWidth() - sw) / 2), Math.round((b.getHeight() - sh) / 2), Math.round((b.getWidth() + sw) / 2), Math.round((b.getHeight() + sh) / 2));
+            ap.setAlpha(alpha);
+            c.drawBitmap(b, asrc, r, ap);
+            ap.setAlpha(255);
+        }
 
         /** music: album art (TN-HUD Link 3+) filling the tile under a dark fade, play state, title, artist, progress */
         void music(Canvas c, Tile t, int fg, long now) {

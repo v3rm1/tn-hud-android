@@ -1103,6 +1103,7 @@ public class HudLauncher extends Activity {
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
         if (rc == RC_TERMUX) { if (rofi != null) rofi.refresh(); return; }
+        if (rc == 77) { if (start != null) { start.photos.listAt = 0; start.grid.invalidate(); } return; }   // Photos tile
         if (rc != RC_CONTACTS) { super.onRequestPermissionsResult(rc, p, r); return; }
         Commands.Cmd c = pendingCmd; String a = pendingArg;
         pendingCmd = null; pendingArg = null;
