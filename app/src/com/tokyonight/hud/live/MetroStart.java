@@ -74,7 +74,7 @@ final class MetroStart {
         add(skyTiles, K_CSS, S_SMALL); add(skyTiles, K_TRAIN, S_SMALL); add(skyTiles, K_METEOR, S_MEDIUM); add(skyTiles, K_WX, S_WIDE);
         add(sysTiles, K_BATT, S_MEDIUM); add(sysTiles, K_POWER, S_SMALL); add(sysTiles, K_TEMP, S_SMALL); add(sysTiles, K_RAM, S_SMALL);
         add(sysTiles, K_DISK, S_SMALL); add(sysTiles, K_NET, S_WIDE); add(sysTiles, K_BT, S_MEDIUM); add(sysTiles, K_UP, S_SMALL);
-        add(sysTiles, K_THERM, S_SMALL); add(sysTiles, K_STEPS, S_SMALL); add(sysTiles, K_OS, S_SMALL); add(sysTiles, K_SYS, S_SMALL);
+        add(sysTiles, K_THERM, S_SMALL); add(sysTiles, K_STEPS, S_SMALL); add(sysTiles, K_OS, S_SMALL);
     }
 
     /** switch pivot: the header pivots light up, the tiles turnstile in */
@@ -83,6 +83,9 @@ final class MetroStart {
         if (pg == page) return;
         page = pg;
         for (int i = 0; i < 3; i++) if (pivots[i] != null) pivots[i].setTextColor(i == page ? Metro.TEXT : Metro.LINE);
+        // panorama: the header slides so the active pivot sits near the left edge, the one before it still peeking in
+        float tx = page == 0 ? 0 : -(pivots[page].getLeft() - px(40));
+        head.animate().translationX(tx).setDuration(320).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         scroll.scrollTo(0, 0);
         refresh();
         grid.turnstileIn();
@@ -117,12 +120,12 @@ final class MetroStart {
             pv.setContentDescription(PIVOTS[i]);
             pv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { setPage(pg); } });
             pv.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { startMenu(); return true; } });
-            if (i == 2) { pv.setEllipsize(null); pv.setHorizontallyScrolling(true); }   // panorama: runs off the edge
             pivots[i] = pv;
-            if (i == 2) head.addView(pv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)); else head.addView(pv);
+            head.addView(pv);                                      // header wider than the screen: a panorama
         }
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hl.leftMargin = -px(2); hl.topMargin = px(6);
+        hl.width = px(900); hl.rightMargin = -px(900);             // let the pivots run past the right edge
         col.addView(head, hl);
         sub = l.tv("", 11, Metro.DIM);
         sub.setPadding(0, px(4), 0, px(12));
@@ -871,7 +874,7 @@ final class MetroStart {
             Sat.Pass ps = d == null ? null : d.pass[k];
             String name = HudRenderer.PNAMES[k];
             if (ps == null || ps.visEnd < d.wallMs) {
-                stat(c, t, fg, "--", name, d != null && d.satState != null ? d.satState.toLowerCase(Locale.getDefault()) : "none visible \u00B7 36 h");
+                stat(c, t, fg, "--", name, d != null && d.satState != null ? d.satState.toLowerCase(Locale.getDefault()) : "none \u00B7 36 h");
                 return;
             }
             boolean now = d.wallMs >= ps.visStart;
@@ -992,8 +995,7 @@ final class MetroStart {
                     break;
                 }
                 case K_POWER: stat(c, t, fg, Float.isNaN(d.pwrW) ? "--" : String.format(Locale.US, "%.1f W", d.pwrW), "POWER", d.pwrIn ? "in" : "out"); break;
-                case K_TEMP: stat(c, t, fg, Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00B0", d.tempC), "BATT TEMP",
-                        Float.isNaN(d.headroom) ? "" : String.format(Locale.US, "headroom %.0f%%", (1 - Math.min(1, d.headroom)) * 100)); break;
+                case K_TEMP: stat(c, t, fg, Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00B0", d.tempC), "BATT TEMP", d.tempC >= 40 ? "hot" : ""); break;
                 case K_RAM: stat(c, t, fg, d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", "MEMORY", d.ramAvail >= 0 ? bytes(d.ramAvail) + " free" : ""); break;
                 case K_DISK: stat(c, t, fg, bytes(d.free), "STORAGE FREE", "of " + bytes(d.total)); break;
                 case K_NET: {
@@ -1005,7 +1007,8 @@ final class MetroStart {
                     break;
                 }
                 case K_BT: {
-                    if (d.btN <= 0) { stat(c, t, fg, "--", "BLUETOOTH", d.btState != null ? d.btState.toLowerCase(Locale.ROOT) : "nothing linked"); break; }
+                    if (d.btN <= 0) { String bs = d.btState != null ? d.btState.toLowerCase(Locale.ROOT) : "";
+                    stat(c, t, fg, bs.contains("off") ? "off" : "0", "BLUETOOTH", bs.contains("off") ? "" : "nothing linked"); break; }
                     String[] ls = new String[Math.min(3, d.btN)];
                     for (int i = 0; i < ls.length; i++) ls[i] = (d.btName[i] == null ? "?" : d.btName[i].toLowerCase(Locale.getDefault())) + (d.btLvl[i] >= 0 ? " " + d.btLvl[i] + "%" : "");
                     stat(c, t, fg, String.valueOf(d.btN), "BLUETOOTH", ls);
@@ -1014,12 +1017,17 @@ final class MetroStart {
                 case K_UP: stat(c, t, fg, d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", "UPTIME", d.unlocks > 0 ? d.unlocks + " unlocks" : ""); break;
                 case K_THERM: {
                     String[] nm = {"none", "light", "moderate", "severe", "critical", "emergency", "shutdown"};
-                    stat(c, t, fg, d.thermal < 0 ? "--" : nm[Math.min(6, d.thermal)], "THERMAL", d.saver ? "battery saver" : "");
+                    stat(c, t, fg, d.thermal < 0 ? "--" : nm[Math.min(6, d.thermal)], "THERMAL", d.saver ? "saver on" : "");
                     break;
                 }
                 case K_STEPS: stat(c, t, fg, d.steps < 0 ? "--" : String.format(Locale.US, "%,d", d.steps).replace(',', ' '), "STEPS", "today"); break;
-                case K_OS: stat(c, t, fg, d.os != null ? d.os.toLowerCase(Locale.ROOT).replace("android ", "") : "--", "ANDROID",
-                        d.patch != null ? "patch " + d.patch : "", d.cpu != null ? d.cpu.toLowerCase(Locale.ROOT) : ""); break;
+                case K_OS: {                                       // "ANDROID 17 · ONE UI 9.0" -> 17 / one ui 9.0
+                    String os = d.os == null ? "" : d.os.toLowerCase(Locale.ROOT);
+                    String[] parts = os.split(" \u00B7 ");
+                    String ver = parts.length > 0 ? parts[0].replace("android", "").trim() : "--";
+                    stat(c, t, fg, ver.length() == 0 ? "--" : ver, "ANDROID", parts.length > 1 ? parts[1] : "");
+                    break;
+                }
                 default: break;
             }
         }
