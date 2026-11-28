@@ -1,0 +1,433 @@
+package com.tokyonight.hud.live;
+
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The notification panel in the launcher's Metro look (pref lnLook = 1), built by Shade in place of its own view,
+ * so the launcher and ShadeService show the same thing: big clock + uptime, four quick-action squares
+ * (Wi-Fi, BT, DND, red mode), a flat brightness bar and notifications grouped by app.
+ */
+final class MetroShade {
+    static final int FG = Metro.TEXT, DIM = Metro.DIM, SUB = Metro.SUB, LINE = Metro.LINE, ACCENT = Metro.ACCENT, RED = Metro.RED;
+
+    static Typeface light, regular, semi;
+
+    final Context c;
+    final Shade.Host host;
+    final SharedPreferences sp;
+    final Typeface mono;
+    final float dp;
+    final LinearLayout view, quick, notes;
+    final TextView clock, date, bat1, bat2, barVal;
+    final Metro.Bar bar;
+    final HashSet<String> expanded = new HashSet<String>();
+
+    static Typeface font(Context c, String f) {
+        try { return Typeface.createFromAsset(c.getAssets(), f); } catch (Exception e) { return Typeface.DEFAULT; }
+    }
+
+    static void fonts(Context c) {
+        if (light != null) return;
+        light = font(c, "ChakraPetch-Light.ttf"); regular = font(c, "ChakraPetch-Regular.ttf"); semi = font(c, "ChakraPetch-SemiBold.ttf");
+    }
+
+    MetroShade(Context ctx, Shade.Host h, Typeface tf, boolean overlay, int topPad) {
+        c = ctx; host = h; mono = tf;
+        sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        dp = c.getResources().getDisplayMetrics().density;
+        fonts(c);
+
+        view = new LinearLayout(c);
+        view.setOrientation(LinearLayout.VERTICAL);
+        view.setBackgroundColor(Glass.blurAvailable(c) ? 0xD9000000 : Metro.BG);
+        if (!overlay) view.setFitsSystemWindows(true);
+        view.setPadding(px(16), topPad, px(16), 0);
+        view.setClickable(true);
+
+        // ---- clock, date and uptime (left), battery (right)
+        LinearLayout top = new LinearLayout(c);
+        top.setGravity(Gravity.BOTTOM);
+        LinearLayout left = new LinearLayout(c);
+        left.setOrientation(LinearLayout.VERTICAL);
+        clock = ctv("", 54, FG, light);
+        left.addView(clock);
+        date = tv("", 11, DIM);
+        date.setPadding(0, px(4), 0, 0);
+        left.addView(date);
+        top.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout right = new LinearLayout(c);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.END);
+        bat1 = tv("", 11, FG); bat2 = tv("", 11, DIM);
+        right.addView(bat1); right.addView(bat2);
+        top.addView(right);
+        view.addView(top);
+
+        // ---- QUICK ACTIONS .......... SYSTEM / ALL SETTINGS
+        LinearLayout qh = new LinearLayout(c);
+        qh.setGravity(Gravity.CENTER_VERTICAL);
+        TextView ql = bold("QUICK ACTIONS", 11, SUB);
+        ql.setLetterSpacing(0.08f);
+        qh.addView(ql, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView sys = bold("SYSTEM \u25be", 11, DIM);
+        sys.setPadding(px(8), px(10), px(8), px(10));
+        sys.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { host.closeShade(); Shade.statusBar(c, false); } });
+        qh.addView(sys);
+        TextView all = bold("ALL SETTINGS \u203a", 11, ACCENT);
+        all.setPadding(px(8), px(10), 0, px(10));
+        all.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            try { c.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Exception ignored) { }
+        } });
+        qh.addView(all);
+        view.addView(qh, lp(8));
+
+        quick = new LinearLayout(c);
+        view.addView(quick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(82)));
+
+        // ---- brightness
+        LinearLayout br = new LinearLayout(c);
+        br.setGravity(Gravity.CENTER_VERTICAL);
+        br.addView(tv("BRT", 10, DIM), new LinearLayout.LayoutParams(px(28), ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar = new Metro.Bar(c, dp);
+        bar.l = new Metro.BarListener() { public void onBar(float v, boolean done) { brightness(v, done); } };
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, px(28), 1f); bl.leftMargin = px(10); bl.rightMargin = px(10);
+        br.addView(bar, bl);
+        barVal = tv("", 11, FG);
+        barVal.setGravity(Gravity.END);
+        barVal.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (!Toggles.canWrite(c)) askWrite(); } });
+        br.addView(barVal, new LinearLayout.LayoutParams(px(48), ViewGroup.LayoutParams.WRAP_CONTENT));
+        view.addView(br, lp(14));
+
+        // ---- notifications ............ CLEAR ALL
+        LinearLayout nh = new LinearLayout(c);
+        nh.setGravity(Gravity.BOTTOM);
+        nh.addView(ctv("notifications", 30, FG, light), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView clear = bold("CLEAR ALL", 11, RED);
+        clear.setPadding(px(10), px(6), 0, px(2));
+        clear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Link.send(c, "clear", null, 0); } });
+        nh.addView(clear);
+        view.addView(nh, lp(20));
+
+        ScrollView sv = new ScrollView(c);
+        sv.setVerticalScrollBarEnabled(false);
+        notes = new LinearLayout(c);
+        notes.setOrientation(LinearLayout.VERTICAL);
+        notes.setPadding(0, 0, 0, px(16));
+        sv.addView(notes);
+        sv.setOnTouchListener(new View.OnTouchListener() {         // swipe up from the end of the list closes the panel
+            float y0;
+            public boolean onTouch(View v, MotionEvent e) {
+                ScrollView s = (ScrollView) v;
+                boolean atEnd = s.getChildCount() == 0 || s.getScrollY() + s.getHeight() >= s.getChildAt(0).getHeight() - 2;
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) y0 = e.getRawY();
+                else if (e.getActionMasked() == MotionEvent.ACTION_UP && atEnd && y0 - e.getRawY() > 140 * dp) { host.closeShade(); return true; }
+                return false;
+            }
+        });
+        LinearLayout.LayoutParams svl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        svl.topMargin = px(4);
+        view.addView(sv, svl);
+
+        TextView foot = tv("tap opens \u00b7 swipe sideways dismisses \u00b7 swipe up at the end closes", 10, DIM);
+        foot.setGravity(Gravity.CENTER);
+        foot.setBackgroundColor(Metro.TILE_BG);
+        view.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(36)));
+
+        final Runnable tick = new Runnable() { public void run() {
+            if (view.isAttachedToWindow() && view.getVisibility() == View.VISIBLE) status();
+            view.postDelayed(this, 20000);
+        } };
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            public void onViewAttachedToWindow(View v) { view.removeCallbacks(tick); view.postDelayed(tick, 20000); }
+            public void onViewDetachedFromWindow(View v) { view.removeCallbacks(tick); }
+        });
+    }
+
+    int px(float v) { return Math.round(v * dp); }
+
+    LinearLayout.LayoutParams lp(int topDp) {
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.topMargin = px(topDp);
+        return l;
+    }
+
+    TextView tv(String s, float sp_, int col) {
+        TextView t = new TextView(c);
+        t.setText(s); t.setTextColor(col); t.setTypeface(mono);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp_);
+        return t;
+    }
+
+    TextView bold(String s, float sp_, int col) {
+        TextView t = tv(s, sp_, col);
+        t.setTypeface(mono, Typeface.BOLD);
+        return t;
+    }
+
+    /** big light type sits tight: no extra font padding */
+    TextView ctv(String s, float sp_, int col, Typeface tf) {
+        TextView t = tv(s, sp_, col);
+        t.setTypeface(tf);
+        t.setIncludeFontPadding(false);
+        return t;
+    }
+
+    static String two(long v) { return v < 10 ? "0" + v : String.valueOf(v); }
+
+    void status() {
+        java.util.Date now = new java.util.Date();
+        boolean h24 = android.text.format.DateFormat.is24HourFormat(c);
+        clock.setText(new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(now));
+        long up = android.os.SystemClock.elapsedRealtime() / 60000, d = up / 1440, hh = (up / 60) % 24, mm = up % 60;
+        String u = d > 0 ? d + "d " + two(hh) + "h" : hh + "h " + two(mm) + "m";
+        date.setText(new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(now).toLowerCase(Locale.getDefault()) + " \u00b7 up " + u);
+        try {
+            Intent b = c.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b == null) return;
+            int lvl = b.getIntExtra("level", -1), sc = b.getIntExtra("scale", 100);
+            boolean plugged = b.getIntExtra("plugged", 0) != 0;
+            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(lvl < 0 ? "" : Math.round(100f * lvl / Math.max(1, sc)) + "%");
+            android.os.BatteryManager bm = (android.os.BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
+            int cur = bm == null ? Integer.MIN_VALUE : bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+            if (cur != Integer.MIN_VALUE && cur != 0) {
+                int ma = Math.abs(cur) > 20000 ? cur / 1000 : cur;  // most devices report microamps, some milliamps
+                int st = sb.length() + 1;
+                sb.append(" ").append((ma < 0 ? "\u2212" : "+") + Math.abs(ma) + " mA");
+                sb.setSpan(new android.text.style.ForegroundColorSpan(plugged ? Metro.GREEN : Metro.ORANGE), st, sb.length(), 0);
+            }
+            bat1.setText(sb);
+            bat2.setText(plugged ? "charging" : "on battery");
+        } catch (Throwable ignored) { }
+    }
+
+    boolean wifiOn() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    boolean btOn() {
+        try { android.bluetooth.BluetoothAdapter b = android.bluetooth.BluetoothAdapter.getDefaultAdapter(); return b != null && b.isEnabled(); }
+        catch (Throwable t) { return false; }
+    }
+
+    void askWrite() {
+        try {
+            c.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + c.getPackageName()))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            host.closeShade();
+        } catch (Exception ignored) { }
+    }
+
+    /** system brightness (needs "modify system settings"; without it a tap on the bar asks for it) */
+    void brightness(float v, boolean done) {
+        if (!Toggles.canWrite(c)) { if (done) askWrite(); fillBrightness(); return; }
+        Toggles.setBrightness(c, Math.round(v * 255));
+        barVal.setText(Math.round(v * 100) + "%");
+        barVal.setTextColor(FG);
+    }
+
+    void fillBrightness() {
+        bar.value = Math.max(0f, Math.min(1f, Toggles.brightness(c) / 255f));
+        bar.invalidate();
+        boolean w = Toggles.canWrite(c);
+        barVal.setText(w ? Math.round(bar.value * 100) + "%" : "ALLOW");
+        barVal.setTextColor(w ? FG : ACCENT);
+    }
+
+    View.OnClickListener panelIntent(final String action) {
+        return new View.OnClickListener() { public void onClick(View v) {
+            try { c.startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Exception e) { Shade.statusBar(c, true); }
+        } };
+    }
+
+    /** quick action square: active = filled with a cut corner, idle = dark with a hairline */
+    void square(int kind, String label, boolean on, View.OnClickListener l) {
+        int idleFg = kind == Metro.I_RED ? RED : FG, fg = on ? 0xFF000000 : idleFg;
+        LinearLayout q = new LinearLayout(c);
+        q.setOrientation(LinearLayout.VERTICAL);
+        q.setPadding(px(8), px(8), px(8), px(8));
+        if (on) q.setBackground(new Metro.Cut(ACCENT, px(10), 0));
+        else { GradientDrawable g = new GradientDrawable(); g.setColor(Metro.TILE_BG); g.setStroke(Math.max(1, px(1)), kind == Metro.I_RED ? RED : LINE); q.setBackground(g); }
+        ImageView iv = new ImageView(c);
+        iv.setImageDrawable(new Metro.Ico(kind, fg, px(24)));
+        q.addView(iv, new LinearLayout.LayoutParams(px(24), px(24)));
+        q.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
+        TextView t = bold(label, 10, fg);
+        t.setSingleLine(true);
+        q.addView(t);
+        q.setContentDescription(label + (on ? ", on" : ", off"));
+        q.setOnClickListener(l);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        if (quick.getChildCount() < 3) p.rightMargin = px(8);
+        p.topMargin = px(4);
+        quick.addView(q, p);
+    }
+
+    final Runnable refill = new Runnable() { public void run() { fill(); } };
+    void refillSoon() { view.removeCallbacks(refill); view.postDelayed(refill, 300); }
+
+    void fill() {
+        status();
+        fillBrightness();
+        quick.removeAllViews();
+        square(Metro.I_WIFI, "WI-FI", wifiOn(), panelIntent("android.settings.panel.action.WIFI"));
+        square(Metro.I_BT, "BT", btOn(), panelIntent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+        final boolean dndOn = Link.live() && Link.dnd > 1;
+        square(Metro.I_MOON, "DND", dndOn, new View.OnClickListener() { public void onClick(View v) {
+            if (Link.live()) { Link.send(c, "dnd", null, dndOn ? 1 : 2); refillSoon(); }
+            else android.widget.Toast.makeText(c, "DND needs TN-HUD Link with notification access", android.widget.Toast.LENGTH_SHORT).show();
+        } });
+        final int red = sp.getInt("redMode", 0);
+        square(Metro.I_RED, "RED MODE", red != 0, new View.OnClickListener() { public void onClick(View v) {
+            if (red != 0) sp.edit().putInt("redModeLast", red).putInt("redMode", 0).apply();     // off; remembers the mode
+            else sp.edit().putInt("redMode", sp.getInt("redModeLast", 3)).apply();               // back on (first time: always)
+            fill();
+        } });
+
+        notes.removeAllViews();
+        if (!Link.installed(c) || !Link.live()) {
+            TextView m = ctv(!Link.installed(c) ? "Install TN-HUD Link to see notifications here. It holds notification access so this app doesn't have to (HUD settings \u203a Permissions)."
+                    : "TN-HUD Link is installed but has no notification access, or hasn't reported yet.", 17, SUB, light);
+            m.setLineSpacing(0, 1.2f);
+            m.setPadding(0, px(16), 0, px(12));
+            notes.addView(m);
+            TextView open = bold("OPEN HUD SETTINGS \u203a", 11, ACCENT);
+            open.setPadding(0, px(8), 0, px(8));
+            open.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                host.closeShade();
+                try { c.startActivity(new Intent(c, SetWallpaper.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+            } });
+            notes.addView(open);
+            return;
+        }
+        int n = Link.nKey.length;
+        if (n == 0) { TextView m = ctv("all clear", 22, DIM, light); m.setPadding(0, px(16), 0, 0); notes.addView(m); return; }
+        LinkedHashMap<String, ArrayList<Integer>> groups = new LinkedHashMap<String, ArrayList<Integer>>();   // newest app first
+        for (int i = 0; i < n; i++) {
+            String p = i < Link.nPkg.length ? Link.nPkg[i] : "";
+            ArrayList<Integer> g = groups.get(p);
+            if (g == null) { g = new ArrayList<Integer>(); groups.put(p, g); }
+            g.add(i);
+        }
+        java.text.DateFormat tf = android.text.format.DateFormat.getTimeFormat(c);
+        for (Map.Entry<String, ArrayList<Integer>> e : groups.entrySet()) {
+            final String pkg = e.getKey();
+            ArrayList<Integer> idx = e.getValue();
+            int first = idx.get(0);
+            String app = first < Link.nApp.length && Link.nApp[first].length() > 0 ? Link.nApp[first] : pkg;
+            int col = Metro.colourFor(pkg);
+            long latest = 0;
+            for (int i : idx) if (i < Link.nWhen.length) latest = Math.max(latest, Link.nWhen[i]);
+
+            LinearLayout g = new LinearLayout(c);
+            TextView tile = bold(Metro.sym(app), 11, 0xFF000000);
+            tile.setGravity(Gravity.CENTER);
+            tile.setBackgroundColor(col);
+            g.addView(tile, new LinearLayout.LayoutParams(px(30), px(30)));
+            LinearLayout body = new LinearLayout(c);
+            body.setOrientation(LinearLayout.VERTICAL);
+            TextView hd = bold(app.toUpperCase(Locale.getDefault()) + (idx.size() > 1 ? " \u00b7 " + idx.size() : "")
+                    + (latest > 0 ? " \u00b7 " + tf.format(new java.util.Date(latest)) : ""), 10, col);
+            hd.setLetterSpacing(0.06f);
+            hd.setSingleLine(true); hd.setEllipsize(TextUtils.TruncateAt.END);
+            body.addView(hd);
+            int shown = expanded.contains(pkg) ? idx.size() : Math.min(3, idx.size());
+            for (int k = 0; k < shown; k++) body.addView(item(idx.get(k)));
+            if (shown < idx.size()) {
+                TextView more = bold("+" + (idx.size() - shown) + " MORE", 10, DIM);
+                more.setPadding(0, px(4), px(16), px(4));
+                more.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { expanded.add(pkg); fill(); } });
+                body.addView(more);
+            }
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); bl.leftMargin = px(10);
+            g.addView(body, bl);
+            notes.addView(g, lp(14));
+        }
+    }
+
+    /** one notification: semibold title, light text; tap opens, a sideways swipe dismisses */
+    View item(final int i) {
+        LinearLayout item = new LinearLayout(c);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setPadding(0, px(2), 0, px(4));
+        if (i < Link.nTitle.length && Link.nTitle[i].length() > 0) {
+            TextView tt = ctv(Link.nTitle[i], 17, FG, semi);
+            tt.setSingleLine(true); tt.setEllipsize(TextUtils.TruncateAt.END);
+            tt.setPadding(0, px(2), 0, px(1));
+            item.addView(tt);
+        }
+        if (i < Link.nText.length && Link.nText[i].length() > 0) {
+            TextView tx = ctv(Link.nText[i], 15, SUB, light);
+            tx.setMaxLines(2); tx.setEllipsize(TextUtils.TruncateAt.END);
+            tx.setLineSpacing(0, 1.15f);
+            item.addView(tx);
+        }
+        item.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
+            try {
+                if (pi != null) Shade.sendPending(c, pi);
+                else c.startActivity(c.getPackageManager().getLaunchIntentForPackage(Link.nPkg[i]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                if (i < Link.nClear.length && Link.nClear[i]) Link.send(c, "dismiss", Link.nKey[i], 0);
+                host.closeShade();
+            } catch (Throwable ignored) { }
+        } });
+        final boolean clearable = i < Link.nClear.length && Link.nClear[i];
+        item.setOnTouchListener(new View.OnTouchListener() {
+            float x0, y0; boolean drag;
+            final int slop = ViewConfiguration.get(c).getScaledTouchSlop();
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); drag = false; return false;
+                    case MotionEvent.ACTION_MOVE: {
+                        float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+                        if (!drag && clearable && Math.abs(dx) > slop && Math.abs(dx) > 1.5f * Math.abs(dy)) {
+                            drag = true; v.getParent().requestDisallowInterceptTouchEvent(true); v.setPressed(false);
+                        }
+                        if (drag) { v.setTranslationX(dx); v.setAlpha(1 - Math.min(1f, Math.abs(dx) / v.getWidth())); return true; }
+                        return false;
+                    }
+                    case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: {
+                        if (!drag) return false;
+                        float dx = e.getRawX() - x0;
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(dx) > v.getWidth() * 0.35f) {
+                            v.animate().translationX(Math.signum(dx) * v.getWidth()).alpha(0).setDuration(140).start();
+                            Link.send(c, "dismiss", Link.nKey[i], 0);
+                        } else v.animate().translationX(0).alpha(1).setDuration(140).start();
+                        drag = false;
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
+        return item;
+    }
+}

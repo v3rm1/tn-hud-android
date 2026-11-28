@@ -109,6 +109,7 @@ public class HudLauncher extends Activity {
         la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
         dp = getResources().getDisplayMetrics().density;
         try { mono = Typeface.createFromAsset(getAssets(), "ShareTechMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }
+        MetroShade.fonts(this);                                   // Chakra Petch for the Metro look
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -164,6 +165,7 @@ public class HudLauncher extends Activity {
     }
 
     void openPanel() {
+        if (shade != null && (shade.metro != null) != (look() == 1)) { root.removeView(shade.view); shade = null; }   // look changed
         if (shade == null) {
             shade = new Shade(this, new Shade.Host() { public void closeShade() { closePanel(); } }, mono, false);
             shade.view.setVisibility(View.GONE);
@@ -303,6 +305,7 @@ public class HudLauncher extends Activity {
         super.onNewIntent(i);
         if (handleOpen(i)) return;
         if (panelOpen()) closePanel();
+        else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
     }
@@ -321,6 +324,7 @@ public class HudLauncher extends Activity {
 
     @Override public void onBackPressed() {
         if (panelOpen()) closePanel();
+        else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
     }
 
@@ -515,11 +519,98 @@ public class HudLauncher extends Activity {
     void buildDrawer() {
         drawer = new LinearLayout(this);
         drawer.setOrientation(LinearLayout.VERTICAL);
-        drawer.setBackgroundColor(BG);
         drawer.setVisibility(View.GONE);
         drawer.setFitsSystemWindows(true);
-        drawer.setPadding(px(20), px(12), px(8), 0);
+        root.addView(drawer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        buildDrawerChrome();
+    }
 
+    /** (re)build the drawer's header, query field and list for the current look (lnLook: 0 HUD, 1 Metro) */
+    void buildDrawerChrome() {
+        drawerLook = look();
+        final boolean m = drawerLook == 1;
+        drawer.removeAllViews();
+        drawer.setBackgroundColor(m ? Metro.BG : BG);
+        if (m) drawer.setPadding(px(16), px(2), px(16), 0); else drawer.setPadding(px(20), px(12), px(8), 0);
+        if (m) buildMetroTop(); else buildHudTop();
+
+        // shortcuts of the top match (fzf preview), then key hints / category chips
+        scStrip = new LinearLayout(this);
+        scStrip.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable sb = new GradientDrawable(); sb.setColor(0); sb.setStroke(px(1), LINE);
+        scStrip.setBackground(sb);
+        scStrip.setPadding(px(10), px(6), px(10), px(6));
+        scStrip.setVisibility(View.GONE);
+        LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sclp.topMargin = px(8); sclp.rightMargin = px(12);
+        drawer.addView(scStrip, sclp);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        chips = new LinearLayout(this);
+        chips.setGravity(Gravity.CENTER_VERTICAL);
+        hs.addView(chips);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = px(8); clp.bottomMargin = px(4); clp.rightMargin = px(12);
+        drawer.addView(hs, clp);
+        if (m) hs.setVisibility(View.GONE);                       // Metro: no hint / category chips
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable s) { filter(); }
+        });
+        search.setOnEditorActionListener(openTop);
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        list = new DrawerList(this);
+        list.setDivider(null);
+        list.setSelector(new android.graphics.drawable.ColorDrawable(0x22_BB9AF7));
+        list.setVerticalScrollBarEnabled(false);
+        list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
+            public void onItemClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                Object o = rows.get(pos);
+                if (o instanceof App) launch((App) o);
+                else if (o instanceof Commands.Cmd) pickCommand((Commands.Cmd) o);
+                else if (o == SHOW_HIDDEN) { showHidden = !showHidden; filter(); }
+                else if (drawerLook == 1 && o instanceof String && Metro.isSection((String) o)) openJump();
+            }
+        });
+        list.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
+            public boolean onItemLongClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                Object o = rows.get(pos);
+                if (o instanceof App) appMenu((App) o);
+                return true;
+            }
+        });
+        list.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView v, int s) { if (s == SCROLL_STATE_TOUCH_SCROLL) hideKeyboard(); }
+            public void onScroll(AbsListView v, int a, int b, int c) { }
+        });
+        body.addView(list, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setGravity(Gravity.CENTER_HORIZONTAL);
+        rail.setOnTouchListener(new View.OnTouchListener() {
+            public boolean onTouch(View v, MotionEvent e) {
+                int n = rail.getChildCount();
+                if (n == 0) return true;
+                int i = Math.max(0, Math.min(n - 1, (int) (e.getY() / rail.getHeight() * n)));
+                String letter = ((TextView) rail.getChildAt(i)).getText().toString();
+                for (int k = 0; k < rows.size(); k++) if (letter.equals(rows.get(k))) { list.setSelectionFromTop(k, 0); break; }
+                for (int k = 0; k < n; k++) ((TextView) rail.getChildAt(k)).setTextColor(k == i && e.getActionMasked() != MotionEvent.ACTION_UP ? ACCENT : COMMENT);
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { hideKeyboard(); v.performHapticFeedback(1); }
+                return true;
+            }
+        });
+        body.addView(rail, new LinearLayout.LayoutParams(px(28), ViewGroup.LayoutParams.MATCH_PARENT));
+        rail.setVisibility(m ? View.GONE : View.VISIBLE);          // Metro jumps through the letter grid instead
+        drawer.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
+    /** HUD look: shell prompt + settings gear, fzf-style query line */
+    void buildHudTop() {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         prompt = tv("", 13, COMMENT);
@@ -557,78 +648,6 @@ public class HudLauncher extends Activity {
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(52));
         slp.topMargin = px(6); slp.rightMargin = px(12);
         drawer.addView(sbox, slp);
-
-        // shortcuts of the top match (fzf preview), then key hints / category chips
-        scStrip = new LinearLayout(this);
-        scStrip.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable sb = new GradientDrawable(); sb.setColor(0); sb.setStroke(px(1), LINE);
-        scStrip.setBackground(sb);
-        scStrip.setPadding(px(10), px(6), px(10), px(6));
-        scStrip.setVisibility(View.GONE);
-        LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sclp.topMargin = px(8); sclp.rightMargin = px(12);
-        drawer.addView(scStrip, sclp);
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        chips = new LinearLayout(this);
-        chips.setGravity(Gravity.CENTER_VERTICAL);
-        hs.addView(chips);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = px(8); clp.bottomMargin = px(4); clp.rightMargin = px(12);
-        drawer.addView(hs, clp);
-        search.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(Editable s) { filter(); }
-        });
-        search.setOnEditorActionListener(openTop);
-
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.HORIZONTAL);
-        list = new DrawerList(this);
-        list.setDivider(null);
-        list.setSelector(new android.graphics.drawable.ColorDrawable(0x22_BB9AF7));
-        list.setVerticalScrollBarEnabled(false);
-        list.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        list.setAdapter(adapter);
-        list.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
-            public void onItemClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
-                Object o = rows.get(pos);
-                if (o instanceof App) launch((App) o);
-                else if (o instanceof Commands.Cmd) pickCommand((Commands.Cmd) o);
-                else if (o == SHOW_HIDDEN) { showHidden = !showHidden; filter(); }
-            }
-        });
-        list.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
-            public boolean onItemLongClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
-                Object o = rows.get(pos);
-                if (o instanceof App) appMenu((App) o);
-                return true;
-            }
-        });
-        list.setOnScrollListener(new AbsListView.OnScrollListener() {
-            public void onScrollStateChanged(AbsListView v, int s) { if (s == SCROLL_STATE_TOUCH_SCROLL) hideKeyboard(); }
-            public void onScroll(AbsListView v, int a, int b, int c) { }
-        });
-        body.addView(list, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        rail = new LinearLayout(this);
-        rail.setOrientation(LinearLayout.VERTICAL);
-        rail.setGravity(Gravity.CENTER_HORIZONTAL);
-        rail.setOnTouchListener(new View.OnTouchListener() {
-            public boolean onTouch(View v, MotionEvent e) {
-                int n = rail.getChildCount();
-                if (n == 0) return true;
-                int i = Math.max(0, Math.min(n - 1, (int) (e.getY() / rail.getHeight() * n)));
-                String letter = ((TextView) rail.getChildAt(i)).getText().toString();
-                for (int k = 0; k < rows.size(); k++) if (letter.equals(rows.get(k))) { list.setSelectionFromTop(k, 0); break; }
-                for (int k = 0; k < n; k++) ((TextView) rail.getChildAt(k)).setTextColor(k == i && e.getActionMasked() != MotionEvent.ACTION_UP ? ACCENT : COMMENT);
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { hideKeyboard(); v.performHapticFeedback(1); }
-                return true;
-            }
-        });
-        body.addView(rail, new LinearLayout.LayoutParams(px(28), ViewGroup.LayoutParams.MATCH_PARENT));
-        drawer.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        root.addView(drawer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     boolean listAtTop() {
@@ -636,11 +655,13 @@ public class HudLauncher extends Activity {
     }
 
     void openDrawer() {
+        if (drawerLook != look()) buildDrawerChrome();
+        if (jump != null) jump.setVisibility(View.GONE);
         showHidden = false; catSel = 0;
         search.setText("");
         filter();
         checkIconSig();
-        if (sp.getInt("lnStyle", 0) > 0) prefetchIcons();
+        if (drawerLook == 0 && sp.getInt("lnStyle", 0) > 0) prefetchIcons();
         drawer.setAlpha(0f); drawer.setTranslationY(80 * dp);
         drawer.setVisibility(View.VISIBLE);
         drawer.animate().alpha(1f).translationY(0).setDuration(160).start();
@@ -655,6 +676,7 @@ public class HudLauncher extends Activity {
 
     void closeDrawer() {
         hideKeyboard();
+        if (jump != null) jump.setVisibility(View.GONE);
         if (drawer.getVisibility() != View.VISIBLE) return;     // pop-up commands run with the drawer closed
         drawer.animate().alpha(0f).translationY(60 * dp).setDuration(120).withEndAction(new Runnable() {
             public void run() { drawer.setVisibility(View.GONE); placeWidget(lastRect); }
@@ -753,10 +775,11 @@ public class HudLauncher extends Activity {
         lastQ = q;
         boolean showHidden = q.length() > 0 && sp.getBoolean("lnSearchHidden", true);
         int visible = 0;
-        style = Math.max(0, Math.min(3, sp.getInt("lnStyle", 0)));
-        boolean periodic = style >= 2 && sp.getBoolean("lnIconElement", false);
+        boolean metro = drawerLook == 1;
+        style = metro ? ST_TEXT : Math.max(0, Math.min(3, sp.getInt("lnStyle", 0)));
+        boolean periodic = !metro && style >= 2 && sp.getBoolean("lnIconElement", false);
         if (!periodic) catSel = 0;
-        if (style == ST_TEXT) rows.add(COLS);
+        if (style == ST_TEXT && !metro) rows.add(COLS);
         if (q.isEmpty() && catSel != 0) {                          // element grid filtered by a category chip
             ArrayList<App> m = new ArrayList<App>();
             final long now = System.currentTimeMillis();
@@ -815,7 +838,9 @@ public class HudLauncher extends Activity {
         }
         int total = 0;
         for (App a : apps) if (!hidden(a)) total++;
-        count.setText(visible + "/" + total);
+        lastVisible = visible;
+        if (metro) { count.setText(" \u00B7 " + visible); search.setHint("search " + total + " apps"); }
+        else count.setText(visible + "/" + total);
         setPrompt(periodic ? "periodic --apps" : style == ST_TEXT ? "ls -lt | fzf" : "ls --icons | fzf");
         buildChips(periodic && q.isEmpty());
         showShortcuts(q.isEmpty() ? null : topApp());
@@ -823,7 +848,7 @@ public class HudLauncher extends Activity {
         list.setSelection(0);
         // A-Z rail (only without a query)
         rail.removeAllViews();
-        if (q.isEmpty()) for (Object o : rows) if (o instanceof String && ((String) o).length() == 1) {
+        if (q.isEmpty() && !metro) for (Object o : rows) if (o instanceof String && ((String) o).length() == 1) {
             TextView t = tv((String) o, 11, COMMENT);
             t.setGravity(Gravity.CENTER);
             rail.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -1759,27 +1784,33 @@ public class HudLauncher extends Activity {
         return r;
     }
 
-    static final int T_TEXT = 0, T_HEAD = 1, T_ICON = 2, T_GRID = 3, T_HIDDEN = 4, T_CMD = 5, T_COLS = 6;
+    static final int T_TEXT = 0, T_HEAD = 1, T_ICON = 2, T_GRID = 3, T_HIDDEN = 4, T_CMD = 5, T_COLS = 6, T_MHEAD = 7, T_MAPP = 8;
 
     final class AppAdapter extends BaseAdapter {
         public int getCount() { return rows.size(); }
         public Object getItem(int i) { return rows.get(i); }
         public long getItemId(int i) { return i; }
-        public int getViewTypeCount() { return 7; }
+        public int getViewTypeCount() { return 9; }
         public int getItemViewType(int i) {
             Object o = rows.get(i);
             if (o == SHOW_HIDDEN) return T_HIDDEN;
+            if (drawerLook == 1) { if (o instanceof App) return T_MAPP; if (o instanceof String && Metro.isSection((String) o)) return T_MHEAD; }
             if (o == COLS) return T_COLS;
             if (o instanceof Commands.Cmd) return T_CMD;
             if (o instanceof App) return style == ST_LIST ? T_ICON : T_TEXT;
             if (o instanceof App[]) return T_GRID;
             return T_HEAD;
         }
-        public boolean isEnabled(int i) { Object o = rows.get(i); return o instanceof App || o instanceof Commands.Cmd || o == SHOW_HIDDEN; }
+        public boolean isEnabled(int i) {
+            Object o = rows.get(i);
+            return o instanceof App || o instanceof Commands.Cmd || o == SHOW_HIDDEN || (drawerLook == 1 && o instanceof String && Metro.isSection((String) o));
+        }
 
         public View getView(int i, View v, ViewGroup parent) {
             Object o = rows.get(i);
             boolean query = search.getText().length() > 0;
+            if (drawerLook == 1 && o instanceof App) return metroRow((App) o, (LinearLayout) v, query && i == firstApp());
+            if (drawerLook == 1 && o instanceof String && Metro.isSection((String) o)) return metroHeader((String) o, (LinearLayout) v);
             if (o == COLS) {
                 LinearLayout r = (LinearLayout) v;
                 if (r == null) {
@@ -1917,4 +1948,250 @@ public class HudLauncher extends Activity {
     }
 
     int firstApp() { for (int i = 0; i < rows.size(); i++) if (rows.get(i) instanceof App || rows.get(i) instanceof App[]) return i; return -1; }
+
+    // ------------------------------------------------------------------ Metro look (pref lnLook: 0 HUD, 1 Metro)
+    int drawerLook, lastVisible;
+
+    int look() { return sp.getInt("lnLook", 0) == 1 ? 1 : 0; }
+
+    /** text view in a given face, without the extra font padding (big light type sits tight) */
+    TextView ctv(String s, float sp_, int col, Typeface tf) {
+        TextView t = tv(s, sp_, col);
+        t.setTypeface(tf);
+        t.setIncludeFontPadding(false);
+        return t;
+    }
+
+    TextView monoBold(String s, float sp_, int col) {
+        TextView t = tv(s, sp_, col);
+        t.setTypeface(mono, Typeface.BOLD);
+        return t;
+    }
+
+    /** Metro look: big light "apps" + dim count + gear, then the search field as a filled light bar */
+    void buildMetroTop() {
+        prompt = tv("", 13, COMMENT);                             // kept for setPrompt, not shown
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.BOTTOM);
+        TextView title = ctv("apps", 64, FG, MetroShade.light);
+        title.setLetterSpacing(-0.02f);
+        top.addView(title);
+        count = ctv("", 64, LINE, MetroShade.light);
+        count.setLetterSpacing(-0.02f);
+        count.setSingleLine(true); count.setEllipsize(TextUtils.TruncateAt.END);
+        top.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView set = tv("\u2699", 22, COMMENT);
+        set.setContentDescription("HUD settings");
+        set.setGravity(Gravity.CENTER);
+        set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(px(44), px(44)); gl.bottomMargin = px(8);
+        top.addView(set, gl);
+        drawer.addView(top);
+
+        search = new EditText(this);
+        search.setSingleLine(true);
+        search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);
+        search.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        search.setTypeface(MetroShade.regular);
+        search.setTextColor(0xFF000000);
+        search.setHintTextColor(0xFF565F89);
+        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        GradientDrawable bd = new GradientDrawable(); bd.setColor(FG); bd.setCornerRadius(0);
+        search.setBackground(bd);
+        search.setCompoundDrawablesWithIntrinsicBounds(new Metro.Ico(Metro.I_GLASS, 0xFF000000, px(18)), null, null, null);
+        search.setCompoundDrawablePadding(px(10));
+        search.setPadding(px(10), 0, px(10), 0);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44));
+        slp.topMargin = px(14); slp.bottomMargin = px(4);
+        drawer.addView(search, slp);
+    }
+
+    /** letter header: outlined accent square with the letter at its foot, a hairline to the right; tap opens the jump grid */
+    View metroHeader(String o, LinearLayout r) {
+        if (r == null) {
+            r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setMinimumHeight(px(60));
+            TextView sq = ctv("", 30, Metro.ACCENT, MetroShade.regular);
+            sq.setGravity(Gravity.BOTTOM | Gravity.START);
+            sq.setPadding(px(5), 0, 0, px(3));
+            GradientDrawable g = new GradientDrawable(); g.setStroke(px(2), Metro.ACCENT);
+            sq.setBackground(g);
+            r.addView(sq, new LinearLayout.LayoutParams(px(44), px(44)));
+            View rule = new View(this);
+            rule.setBackgroundColor(Metro.RULE);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.max(1, px(1)), 1f); lp.leftMargin = px(10);
+            r.addView(rule, lp);
+        }
+        String shown = o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
+        ((TextView) r.getChildAt(0)).setText(shown);
+        r.setContentDescription("Section " + shown + ", open the letter grid");
+        return r;
+    }
+
+    /** app row: cut-corner colour square with a two-letter symbol, light name, optional mono status line */
+    View metroRow(App a, LinearLayout r, boolean top) {
+        if (r == null) {
+            r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setMinimumHeight(px(56));
+            TextView tile = monoBold("", 15, 0xFF000000);
+            tile.setGravity(Gravity.CENTER);
+            r.addView(tile, new LinearLayout.LayoutParams(px(44), px(44)));
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            TextView name = ctv("", 22, FG, MetroShade.light);
+            name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
+            col.addView(name);
+            TextView sub = tv("", 11, COMMENT);
+            sub.setSingleLine(true); sub.setEllipsize(TextUtils.TruncateAt.END);
+            sub.setPadding(0, px(2), 0, 0);
+            col.addView(sub);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); lp.leftMargin = px(12);
+            r.addView(col, lp);
+        }
+        boolean hid = hidden(a);
+        TextView tile = (TextView) r.getChildAt(0);
+        tile.setText(Metro.sym(a.label));
+        tile.setBackground(new Metro.Cut(Metro.colourFor(a.cn.getPackageName()), px(9), 0));
+        tile.setAlpha(hid ? 0.45f : 1f);
+        LinearLayout col = (LinearLayout) r.getChildAt(1);
+        TextView name = (TextView) col.getChildAt(0), sub = (TextView) col.getChildAt(1);
+        name.setText(a.label.toLowerCase(Locale.getDefault()));
+        name.setTextColor(top ? Metro.ACCENT : hid ? COMMENT : FG);
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        String b = badgeText(a);
+        if (b != null) addPart(sb, b + " new", Metro.ACCENT);
+        if (!a.work && Link.mediaActive() && a.cn.getPackageName().equals(Link.mPkg))
+            addPart(sb, (Link.mState == 3 ? "\u25b6 " : "\u2016 ") + Link.mTitle, Metro.PURPLE);
+        if (a.work) addPart(sb, "work", Metro.PURPLE);
+        if (hid) addPart(sb, "hidden", COMMENT);
+        sub.setText(sb);
+        sub.setVisibility(sb.length() == 0 ? View.GONE : View.VISIBLE);
+        r.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
+        return r;
+    }
+
+    static void addPart(android.text.SpannableStringBuilder sb, String s, int col) {
+        if (sb.length() > 0) sb.append("  \u00b7  ");
+        int st = sb.length();
+        sb.append(s);
+        sb.setSpan(new android.text.style.ForegroundColorSpan(col), st, sb.length(), 0);
+    }
+
+    // ---- letter jump grid: \u2605 # a-z \u2318, 4 columns; letters with apps filled in accent with a count, empty ones dimmed
+    FrameLayout jump;
+    LinearLayout jumpGrid;
+    TextView jumpInfo;
+    final java.util.HashMap<String, Integer> jumpPos = new java.util.HashMap<String, Integer>();
+
+    void buildJump() {
+        jump = new FrameLayout(this);
+        jump.setBackgroundColor(0xEB000000);
+        jump.setVisibility(View.GONE);
+        View.OnClickListener close = new View.OnClickListener() { public void onClick(View v) { closeJump(); } };
+        jump.setOnClickListener(close);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setFitsSystemWindows(true);
+        col.setPadding(px(16), px(18), px(16), px(18));
+        col.setOnClickListener(close);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.BOTTOM);
+        head.addView(ctv("jump to", 28, FG, MetroShade.light), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        jumpInfo = tv("", 11, COMMENT);
+        head.addView(jumpInfo);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hl.bottomMargin = px(14);
+        col.addView(head, hl);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        jumpGrid = new LinearLayout(this);
+        jumpGrid.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(jumpGrid);
+        col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        TextView foot = tv("\u2605 = frequent \u00b7 back or tap outside closes", 10, COMMENT);
+        foot.setPadding(0, px(10), 0, 0);
+        col.addView(foot);
+        jump.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(jump, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    void fillJump() {
+        java.util.HashMap<String, Integer> counts = new java.util.HashMap<String, Integer>();
+        jumpPos.clear();
+        String cur = null;
+        for (int i = 0; i < rows.size(); i++) {
+            Object o = rows.get(i);
+            if (o instanceof String && Metro.isSection((String) o)) {
+                cur = Metro.jumpKey((String) o);
+                if (!jumpPos.containsKey(cur)) jumpPos.put(cur, i);
+            } else if (o instanceof App && cur != null) {
+                Integer c = counts.get(cur);
+                counts.put(cur, c == null ? 1 : c + 1);
+            }
+        }
+        int letters = 0;
+        for (String k : counts.keySet()) if (!"\u2605".equals(k)) letters++;
+        jumpInfo.setText(lastVisible + " apps \u00b7 " + letters + " letters");
+        jumpGrid.removeAllViews();
+        int n = Metro.JUMP.length;
+        for (int r0 = 0; r0 < n; r0 += 4) {
+            LinearLayout row = new LinearLayout(this);
+            for (int c = 0; c < 4; c++) {
+                int k = r0 + c;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(82), 1f);
+                if (c < 3) lp.rightMargin = px(8);
+                if (k >= n) { row.addView(new View(this), lp); continue; }
+                final String key = Metro.JUMP[k];
+                Integer cnt = counts.get(key);
+                int num = cnt == null ? 0 : cnt;
+                boolean on = num > 0, special = "\u2605".equals(key) || "\u2318".equals(key);
+                int bg = !on ? Metro.EMPTY_BG : special ? Metro.TILE_BG : Metro.ACCENT;
+                int fg = !on ? LINE : special ? Metro.ACCENT : 0xFF000000;
+                int bd = !on ? Metro.RULE : Metro.ACCENT;
+                FrameLayout cell = new FrameLayout(this);
+                GradientDrawable g = new GradientDrawable(); g.setColor(bg); g.setStroke(Math.max(1, px(1)), bd);
+                cell.setBackground(g);
+                TextView ch = ctv(key, 44, fg, MetroShade.regular);
+                ch.setPadding(px(10), 0, 0, px(6));
+                cell.addView(ch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
+                if (on) {
+                    TextView nt = monoBold(String.valueOf(num), 10, fg);
+                    FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+                    nl.topMargin = px(6); nl.rightMargin = px(8);
+                    cell.addView(nt, nl);
+                    cell.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { jumpTo(key); } });
+                    cell.setContentDescription(key + ", " + num + " apps");
+                } else {
+                    cell.setClickable(true);                      // an empty letter swallows the tap instead of closing the grid
+                    cell.setContentDescription(key + ", no apps");
+                }
+                row.addView(cell, lp);
+            }
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rl.bottomMargin = px(8);
+            jumpGrid.addView(row, rl);
+        }
+    }
+
+    void openJump() {
+        hideKeyboard();
+        if (jump == null) buildJump();
+        fillJump();
+        jump.setAlpha(0f); jump.setScaleX(1.04f); jump.setScaleY(1.04f);
+        jump.setVisibility(View.VISIBLE);
+        jump.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(140).start();
+    }
+
+    void closeJump() {
+        jump.animate().alpha(0f).setDuration(100).withEndAction(new Runnable() { public void run() { jump.setVisibility(View.GONE); } }).start();
+    }
+
+    void jumpTo(String key) {
+        Integer p = jumpPos.get(key);
+        if (p != null) list.setSelectionFromTop(p, 0);
+        closeJump();
+    }
 }

@@ -53,6 +53,7 @@ final class Shade {
     final LinearLayout view, rowA, rowB, bright, notes;
     final TextView count, sysInfo, batInfo;
     final HashSet<String> expanded = new HashSet<String>();
+    final MetroShade metro;                                     // the launcher's Metro look (lnLook = 1) builds this instead
     String replyKey;                                            // notification whose reply box is open
     String replyDraft = "";                                      // survives the rebuild on every Link update
 
@@ -61,6 +62,14 @@ final class Shade {
         sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
         dp = c.getResources().getDisplayMetrics().density;
         blur = Glass.blurAvailable(c);
+        if (sp.getInt("lnLook", 0) == 1) {
+            metro = new MetroShade(ctx, h, tf, overlay, px(12) + (overlay ? statusBarHeight() : 0));
+            view = metro.view;
+            rowA = null; rowB = null; bright = null; notes = null;
+            count = null; sysInfo = null; batInfo = null;
+            return;
+        }
+        metro = null;
 
         view = new LinearLayout(c);
         view.setOrientation(LinearLayout.VERTICAL);
@@ -273,6 +282,7 @@ final class Shade {
     }
 
     void fill() {
+        if (metro != null) { metro.fill(); return; }
         status();
         // ---- toggles
         rowA.removeAllViews(); rowB.removeAllViews();

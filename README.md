@@ -34,6 +34,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Swipe up: app drawer as an fzf-style table (flags, launches, age, name with matched letters underlined, shortcuts of the top match), icon + text list, or icon grid with or without labels (4–6 columns, original / mono / neon icons, or periodic-table "element" tiles as a separate switch), search field focused and the keyboard up; Enter opens the top match (or searches the web), A–Z rail, frequent apps (launches decayed over ~2 weeks), rename / hide / app info / uninstall, hidden apps behind a "show hidden" row, work-profile apps tagged
 - Command line in the drawer search: start with `>` for T-UI style commands (`> torch`, `> wifi`, `> timer 5`, `> alarm 7:30`, `> call <name|number>`, `> wa <name>`, `> tg <name>`, `> web <query>`, `> maps <place>`, `> hide <app>`, `> info <app>`, `> help` for the full list); names match by prefix, Enter runs the top match
 - App shortcuts (new chat, compose, …) at the top of an app's long-press menu
+- Optional *Metro* look (Launcher › Look, off by default): big light Chakra Petch type, cut-corner colour tiles with unread / now-playing lines, a ★ # a–z ⌘ letter jump grid, and a Metro notification panel (clock + uptime, Wi-Fi / BT / DND / red-mode squares, brightness bar that needs "modify system settings", notifications grouped by app)
 - Its own *Launcher* tab in the settings app: home app, drawer style, gestures and glyphs
 - Glyphs: draw a letter on the home screen (W, M, V, N, Z, L, C, O, S, G, P, ✓, Λ, >) to open an app or run any gesture action; built-in shapes plus your own taught samples, neon trail with the recognised glyph
 - Rofi-style pop-up: `>` glyph opens a terminal-style `cmd://palette` prompt with live results (most-used apps, apps by name, `>` commands); the C glyph opens it as `> call` with contact suggestions. `> wa`, `> wav` and `> tg` start WhatsApp voice / video and Telegram calls through the call entries those apps add to the system contacts (needs their contact sync; unofficial, may change)
@@ -148,6 +149,8 @@ app/
     Termux.java          "$ command" through Termux RUN_COMMAND (TermuxRx gets the result)
     IconPacks.java       ADW / Nova icon pack loader
     Glass.java           terminal-style Tokyo Night dialogs (accent header strip, square buttons)
+    Metro.java           pieces of the launcher's Metro look (tiles, cut corners, icons, brightness bar)
+    MetroShade.java      Metro notification panel, built by Shade when the Metro look is on
     SetWallpaper.java    Material 3 settings app
     Astro.java           Sun / Moon / planets, twilight, lunar events, meteors, Voyager model
     Sgp4.java, Sat.java  SGP4 propagator, look angles, visible-pass and Starlink-train detection

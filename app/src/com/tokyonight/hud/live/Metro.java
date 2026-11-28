@@ -1,0 +1,178 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
+import android.view.MotionEvent;
+import android.view.View;
+
+import java.util.Locale;
+
+/**
+ * Pieces of the launcher's optional Metro look (pref lnLook = 1): colour tiles, cut-corner squares,
+ * the small stroke icons and the flat brightness bar. The activity logic stays in HudLauncher.
+ */
+final class Metro {
+    static final int TEXT = 0xFFC0CAF5, DIM = 0xFF737AA2, SUB = 0xFFA9B1D6, LINE = 0xFF3B4261, RULE = 0xFF1F2335,
+            ACCENT = 0xFF7DCFFF, RED = 0xFFF7768E, GREEN = 0xFF9ECE6A, PURPLE = 0xFFBB9AF7, ORANGE = 0xFFE0AF68,
+            TILE_BG = 0xFF0B0E17, EMPTY_BG = 0xFF05070D, BG = 0xF5000000;
+
+    /** Tokyo Night colours an app tile can take, chosen by package name so an app keeps its colour */
+    static final int[] PALETTE = {0xFF9ECE6A, 0xFF7DCFFF, 0xFFBB9AF7, 0xFF7AA2F7, 0xFFE0AF68, 0xFFF7768E, 0xFFFF9E64, 0xFF2AC3DE, 0xFF73DACA};
+
+    private Metro() { }
+
+    static int colourFor(String pkg) {
+        if (pkg == null) return PALETTE[0];
+        return PALETTE[(pkg.hashCode() & 0x7FFFFFFF) % PALETTE.length];
+    }
+
+    /** two-letter tile symbol from a label: first letter upper case, next letter lower case ("WhatsApp" -> "Wh") */
+    static String sym(String label) {
+        StringBuilder b = new StringBuilder(2);
+        if (label != null) {
+            for (int i = 0; i < label.length() && b.length() < 2; i++) {
+                char c = label.charAt(i);
+                if (Character.isLetterOrDigit(c)) b.append(b.length() == 0 ? Character.toUpperCase(c) : Character.toLowerCase(c));
+            }
+        }
+        return b.length() == 0 ? "?" : b.toString();
+    }
+
+    /** a drawer section header: the frequent row ("\u2605 FREQ") or a single letter / "#" */
+    static boolean isSection(String s) { return s.length() == 1 || s.startsWith("\u2605"); }
+
+    /** jump-grid key of a drawer section header: "\u2605 FREQ" -> "\u2605", a letter -> lower case, the rest -> "#" */
+    static String jumpKey(String header) {
+        if (header.startsWith("\u2605")) return "\u2605";
+        if (header.length() == 1 && Character.isLetter(header.charAt(0))) {
+            String l = header.toLowerCase(Locale.ROOT);
+            char c = l.charAt(0);
+            return c >= 'a' && c <= 'z' ? l : "#";
+        }
+        return "#";
+    }
+
+    static final String[] JUMP = {"\u2605", "#", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+            "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "\u2318"};
+
+    /** a square with its top-right corner cut off, filled or outlined */
+    static final class Cut extends Drawable {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path path = new Path();
+        final float cut;
+
+        Cut(int colour, float cutPx, float strokePx) {
+            p.setColor(colour);
+            if (strokePx > 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(strokePx); } else p.setStyle(Paint.Style.FILL);
+            cut = cutPx;
+        }
+
+        @Override protected void onBoundsChange(Rect b) {
+            float s = p.getStyle() == Paint.Style.STROKE ? p.getStrokeWidth() / 2 : 0;
+            float l = b.left + s, t = b.top + s, r = b.right - s, bt = b.bottom - s;
+            path.reset();
+            path.moveTo(l, t); path.lineTo(r - cut, t); path.lineTo(r, t + cut); path.lineTo(r, bt); path.lineTo(l, bt); path.close();
+        }
+
+        @Override public void draw(Canvas c) { c.drawPath(path, p); }
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    static final int I_WIFI = 0, I_BT = 1, I_MOON = 2, I_RED = 3, I_GLASS = 4;
+
+    /** small stroke icons drawn on a 24-unit grid */
+    static final class Ico extends Drawable {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final int kind;
+        final float size;
+
+        Ico(int kind, int colour, float sizePx) {
+            this.kind = kind; size = sizePx;
+            p.setColor(colour); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override public int getIntrinsicWidth() { return Math.round(size); }
+        @Override public int getIntrinsicHeight() { return Math.round(size); }
+
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds();
+            float k = Math.min(b.width(), b.height()) / 24f;
+            int n = c.save();
+            c.translate(b.left + (b.width() - 24 * k) / 2, b.top + (b.height() - 24 * k) / 2);
+            c.scale(k, k);
+            p.setStrokeWidth(kind == I_GLASS ? 2.2f : 2f);
+            switch (kind) {
+                case I_WIFI:
+                    for (int r = 4; r <= 12; r += 4) c.drawArc(new RectF(12 - r, 20 - r, 12 + r, 20 + r), 225, 90, false, p);
+                    c.drawCircle(12, 20, 0.6f, p);
+                    break;
+                case I_BT: {
+                    Path q = new Path();
+                    q.moveTo(7, 7); q.lineTo(17, 17); q.lineTo(12, 22); q.lineTo(12, 2); q.lineTo(17, 7); q.lineTo(7, 17);
+                    c.drawPath(q, p);
+                    break;
+                }
+                case I_MOON: {
+                    Path a = new Path(), m = new Path();
+                    a.addCircle(11, 13, 8, Path.Direction.CW);
+                    m.addCircle(16.5f, 8, 6.5f, Path.Direction.CW);
+                    a.op(m, Path.Op.DIFFERENCE);
+                    c.drawPath(a, p);
+                    break;
+                }
+                case I_RED:
+                    c.drawCircle(12, 12, 4, p);
+                    c.drawLine(12, 2, 12, 5, p); c.drawLine(12, 19, 12, 22, p); c.drawLine(2, 12, 5, 12, p); c.drawLine(19, 12, 22, 12, p);
+                    break;
+                default:
+                    c.drawCircle(10.5f, 10.5f, 6.5f, p);
+                    c.drawLine(15.5f, 15.5f, 21, 21, p);
+                    break;
+            }
+            c.restoreToCount(n);
+        }
+
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    interface BarListener { void onBar(float v, boolean done); }
+
+    /** flat bar: 2 dp track, accent fill up to the value, a light 10 x 20 dp thumb */
+    static final class Bar extends View {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp;
+        float value;
+        BarListener l;
+
+        Bar(Context c, float dp) { super(c); this.dp = dp; }
+
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), mid = getHeight() / 2f, x = Math.max(5 * dp, Math.min(w - 5 * dp, value * w));
+            p.setColor(LINE); c.drawRect(0, mid - dp, w, mid + dp, p);
+            p.setColor(ACCENT); c.drawRect(0, mid - dp, x, mid + dp, p);
+            p.setColor(TEXT); c.drawRect(x - 5 * dp, mid - 10 * dp, x + 5 * dp, mid + 10 * dp, p);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
+            if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_MOVE || a == MotionEvent.ACTION_UP) {
+                value = Math.max(0.01f, Math.min(1f, e.getX() / Math.max(1, getWidth())));
+                invalidate();
+                if (l != null) l.onBar(value, a == MotionEvent.ACTION_UP);
+            }
+            return true;
+        }
+    }
+}

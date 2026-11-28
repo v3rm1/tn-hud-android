@@ -292,6 +292,7 @@ public class SetWallpaper extends Activity {
 
         // ---- app drawer
         LinearLayout cdr = card("App drawer", "Swipe up (by default). The search field is focused with the keyboard up; Enter opens the top match.");
+        cdr.addView(chipItem("Look", "Metro: big light type, colour tiles, a letter jump grid and a Metro notification panel. Style, columns and icon options below apply to the HUD look.", "lnLook", 0, new int[]{0, 1}, new String[]{"HUD", "Metro"}));
         cdr.addView(chipItem("Style", null, "lnStyle", 0, new int[]{0, 1, 2, 3}, new String[]{"Text", "Icon + text", "Grid", "Icons only"}));
         cdr.addView(chipItem("Grid columns", "Grid and Icons only.", "lnCols", 4, new int[]{4, 5, 6}, new String[]{"4", "5", "6"}));
         cdr.addView(switchItem("Element icons", "Periodic-table tiles instead of app artwork: a two-letter symbol, coloured by app category. Per app, \"keep the original icon\" still wins.", "lnIconElement", false, null));
