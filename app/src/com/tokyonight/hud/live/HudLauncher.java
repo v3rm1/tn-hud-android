@@ -312,7 +312,7 @@ public class HudLauncher extends Activity {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
-        else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != 0) start.setPage(0);
+        else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != MetroStart.P_START) start.setPage(MetroStart.P_START);
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
     }
 
@@ -333,7 +333,7 @@ public class HudLauncher extends Activity {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
-        else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != 0) start.setPage(0);
+        else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != MetroStart.P_START) start.setPage(MetroStart.P_START);
     }
 
     @Override protected void onDestroy() {
@@ -1214,7 +1214,7 @@ public class HudLauncher extends Activity {
         final boolean orig = sp.getBoolean("lo_" + a.key, false);
         String[] base0 = {"App info", "Rename", hid ? "Unhide" : "Hide from list", "Reset launch count", "Uninstall",
                 orig ? "Icon: use the drawer style" : "Icon: keep the original", "Pin to start"};
-        String[] base = look() == 1 ? base0 : java.util.Arrays.copyOf(base0, base0.length - 1);   // start screen: Metro look only
+        String[] base = look() == 1 && !sp.getBoolean("msFrozen", false) ? base0 : java.util.Arrays.copyOf(base0, base0.length - 1);   // start screen: Metro look, not frozen
         String[] items = new String[sc.size() + base.length];
         for (int i = 0; i < sc.size(); i++) items[i] = "\u203A " + sc.get(i)[0];
         System.arraycopy(base, 0, items, sc.size(), base.length);
@@ -1989,7 +1989,7 @@ public class HudLauncher extends Activity {
     // ------------------------------------------------------------------ Metro look (pref lnLook: 0 HUD, 1 Metro)
     int drawerLook, lastVisible;
 
-    int look() { return sp.getInt("lnLook", 0) == 1 ? 1 : 0; }
+    int look() { return sp.getInt("lnLook", 1) == 1 ? 1 : 0; }
 
     /** text view in a given face, without the extra font padding (big light type sits tight) */
     TextView ctv(String s, float sp_, int col, Typeface tf) {

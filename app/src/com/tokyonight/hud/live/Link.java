@@ -29,6 +29,8 @@ final class Link {
     static String mPkg, mApp, mTitle, mArtist, mAlbum;
     static int mState;                       // PlaybackState constants: 3 playing, 2 paused
     static long mPos, mPosAt, mDur; static float mSpeed = 1f;
+    static volatile android.graphics.Bitmap mArt;     // album art of the active session (TN-HUD Link 3+), null if none
+    static byte[] mArtBytes;
     static int dnd;                          // NotificationListenerService interruption filter (1 = all)
 
     private static final java.util.List<Listener> listeners = new java.util.ArrayList<Listener>();
@@ -70,11 +72,17 @@ final class Link {
             mArtist = i.getStringExtra("mArtist"); mAlbum = i.getStringExtra("mAlbum");
             mState = i.getIntExtra("mState", 0); mPos = i.getLongExtra("mPos", 0); mPosAt = i.getLongExtra("mPosAt", 0);
             mDur = i.getLongExtra("mDur", 0); mSpeed = i.getFloatExtra("mSpeed", 1f);
+            byte[] art = i.getByteArrayExtra("mArt");              // TN-HUD Link 3+: album art as JPEG
+            if (art == null) { mArtBytes = null; mArt = null; }
+            else if (mArtBytes == null || !java.util.Arrays.equals(art, mArtBytes)) {
+                mArtBytes = art;
+                try { mArt = android.graphics.BitmapFactory.decodeByteArray(art, 0, art.length); } catch (Throwable t) { mArt = null; }
+            }
             dnd = i.getIntExtra("dnd", 1);
         } else {
             synchronized (badges) { badges.clear(); }
             nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nWhen = new long[0]; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
-            mTitle = null; mPkg = null;
+            mTitle = null; mPkg = null; mArt = null; mArtBytes = null;
         }
         Listener[] ls;
         synchronized (Link.class) { ls = listeners.toArray(new Listener[0]); }

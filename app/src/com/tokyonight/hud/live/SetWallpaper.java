@@ -272,7 +272,11 @@ public class SetWallpaper extends Activity {
         c4.addView(textSizeItem("textScale", 0, new int[]{0, 85, 100, 115, 125}, "System"));
 
         // ================================================================ launcher
-        page(host, "Launcher", "Home app, app drawer, gestures and glyphs");
+        page(host, "Launcher", "Metro start, home app, app drawer, gestures and glyphs");
+        LinearLayout cm = card("Metro", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a Metro panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
+        cm.addView(chipItem("Look", "HUD: the original text drawer and HUD panel; style, columns and icon options below apply to it.", "lnLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
+        cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
+        cm.addView(switchItem("Freeze start", "No pinning, dragging, resizing or unpinning on the start, sky and sys pages; tiles still open and show their menus.", "msFrozen", false, null));
         LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up opens the app drawer with search, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
         final TextView lnState = text("", 14, onSurfaceVar, true);
         cln.addView(lnState);
@@ -291,9 +295,7 @@ public class SetWallpaper extends Activity {
         cln.addView(rln);
 
         // ---- app drawer
-        LinearLayout cdr = card("App drawer", "Swipe up (by default). The search field is focused with the keyboard up; Enter opens the top match.");
-        cdr.addView(chipItem("Look", "Metro: a live-tile start screen over the HUD (tap \u00B7 sky or the aurora tile to see the HUD, \u00B7 sys for the panel; home brings the tiles back), big light type and colour tiles in the drawer, a letter jump grid and a Metro notification panel. Style, columns and icon options below apply to the HUD look.", "lnLook", 0, new int[]{0, 1}, new String[]{"HUD", "Metro"}));
-        cdr.addView(chipItem("Start tiles", "Metro look: tile colours on the start screen. Hold a tile to resize, move or unpin it; hold empty space to pin more.", "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
+        LinearLayout cdr = card("App drawer", "Swipe up (by default). The search field is focused with the keyboard up; Enter opens the top match. Style, columns and icons apply to the HUD look.");
         cdr.addView(chipItem("Style", null, "lnStyle", 0, new int[]{0, 1, 2, 3}, new String[]{"Text", "Icon + text", "Grid", "Icons only"}));
         cdr.addView(chipItem("Grid columns", "Grid and Icons only.", "lnCols", 4, new int[]{4, 5, 6}, new String[]{"4", "5", "6"}));
         cdr.addView(switchItem("Element icons", "Periodic-table tiles instead of app artwork: a two-letter symbol, coloured by app category. Per app, \"keep the original icon\" still wins.", "lnIconElement", false, null));
@@ -408,7 +410,8 @@ public class SetWallpaper extends Activity {
         cl.addView(dataStatus);
         onResumeHooks.add(new Runnable() { public void run() { dataStatus.setText(dataStatusText()); } });
 
-        LinearLayout ct = card("Arrange tiles", "Switch tiles on or off and drag \u2261 to reorder; they flow two per row under the ring.");
+        LinearLayout ct = card("Arrange tiles", "Switch tiles on or off and drag \u2261 to reorder; they flow two per row under the ring (HUD look).");
+        ct.addView(chipItem("Lock screen look", "Metro: live tiles that change with the time of day (weather and sun by day, aurora, darkness and passes at night), the newest notifications flipping through a wide tile, unread squares per app and a big light clock. HUD: the animated ring and the options below.", "lkLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
         lockPrev = new PreviewView(this, true);
         ct.addView(previewFrame(lockPrev));
         final LinearLayout lockList = new LinearLayout(this);
@@ -422,7 +425,6 @@ public class SetWallpaper extends Activity {
             e.apply(); fillLockList(lockList); } }));
         ct.addView(rt);
         divider(ct);
-        ct.addView(chipItem("Lock screen look", "Metro: one detailed-status line (motion, storm, aurora, pass overhead, next event or weather), live mini tiles (weather, aurora, ISS, cloud), unread squares per app, a big light clock with the date and the playing track, laid out around One UI's notifications and shortcuts; redrawn once a second. The options below apply to the HUD look.", "lkLook", 0, new int[]{0, 1}, new String[]{"HUD", "Metro"}));
         ct.addView(switchItem("Clock & weather header", "The home-screen header on the lock screen. Hide Samsung's own clock with Good Lock ClockFace (blank clock).", "lkClock", true, null));
         ct.addView(switchItem("Tonight timeline", "Next 12 h: twilight depth, Moon above the horizon, cloud cover, visible passes.", "lkNight", true, null));
         ct.addView(switchItem("Kp trace", "6-hour Kp seismograph left of the ring.", "lkKp", true, null));
@@ -629,7 +631,7 @@ public class SetWallpaper extends Activity {
             boolean on = v == editView;
             c[v].setText(on ? "✓ " + (v == 0 ? "Single" : "Tab " + v) : (v == 0 ? "Single" : "Tab " + v));
             c[v].setTextColor(on ? onSecC : onSurfaceVar);
-            c[v].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 8, outlineVar, on ? 0 : 1), 8, onSurface));
+            c[v].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 0, outlineVar, on ? 0 : 1), 0, onSurface));
         }
     }
 
@@ -817,7 +819,7 @@ public class SetWallpaper extends Activity {
             d.lkOrder = HudRenderer.cleanOrder(ints(sp.getString("lkOrder", null)), HudRenderer.LK_DEF);
             for (int i = 0; i < d.lkOn.length; i++) d.lkOn[i] = sp.getBoolean("lkOn_" + i, HudRenderer.LK_ON_DEF[i]);
             d.lkClock = sp.getBoolean("lkClock", true); d.lkNight = sp.getBoolean("lkNight", true);
-            d.metroLock = sp.getInt("lkLook", 0) == 1;
+            d.metroLock = sp.getInt("lkLook", 1) == 1;
             float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
                     getResources().getConfiguration().fontScale);
             r.setTextScales(tsc[0], tsc[1]);
@@ -871,8 +873,12 @@ public class SetWallpaper extends Activity {
         col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         sv.addView(col);
-        TextView h = text(title, 28, onSurface, false);
-        h.setPadding(px(4), px(40), 0, px(4));
+        MetroShade.fonts(this);                                   // Metro first: big light lowercase page titles
+        TextView h = text(title.toLowerCase(Locale.getDefault()), 52, onSurface, false);
+        h.setTypeface(MetroShade.light);
+        h.setIncludeFontPadding(false);
+        h.setLetterSpacing(-0.02f);
+        h.setPadding(px(0), px(40), 0, px(6));
         col.addView(h);
         TextView sub = text(subtitle, 14, onSurfaceVar, false);
         sub.setPadding(px(4), 0, 0, px(20));
@@ -1308,7 +1314,7 @@ public class SetWallpaper extends Activity {
                 boolean on = val[i] == cur;
                 ch[i].setText(on ? "✓ " + lab[i] : lab[i]);
                 ch[i].setTextColor(on ? onSecC : onSurfaceVar);
-                ch[i].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 8, outlineVar, on ? 0 : 1), 8, onSurface));
+                ch[i].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 0, outlineVar, on ? 0 : 1), 0, onSurface));
                 ch[i].setContentDescription(headline + ": " + lab[i] + (on ? ", selected" : ""));
             }
         } };
@@ -1344,7 +1350,7 @@ public class SetWallpaper extends Activity {
                 String l = i == 0 ? firstLabel : val[i] + "%";
                 ch[i].setText(on ? "✓ " + l : l);
                 ch[i].setTextColor(on ? onSecC : onSurfaceVar);
-                ch[i].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 8, outlineVar, on ? 0 : 1), 8, onSurface));
+                ch[i].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 0, outlineVar, on ? 0 : 1), 0, onSurface));
                 ch[i].setContentDescription("Text size " + l + (on ? ", selected" : ""));
             }
             float sys = getResources().getConfiguration().fontScale;
@@ -1551,12 +1557,14 @@ public class SetWallpaper extends Activity {
     LinearLayout card(String title, String supporting) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(shape(surf, 12, 0, 0));
+        c.setBackground(shape(surf, 0, 0, 0));                      // square, Metro style
         c.setPadding(px(16), px(16), px(16), px(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = px(12);
         col.addView(c, lp);
-        c.addView(text(title, 16, onSurface, true));
+        TextView ct0 = text(title.toLowerCase(Locale.getDefault()), 22, onSurface, false);
+        ct0.setTypeface(MetroShade.light);
+        c.addView(ct0);
         if (supporting != null) { TextView s2 = text(supporting, 14, onSurfaceVar, false); s2.setPadding(0, px(4), 0, px(8)); c.addView(s2); }
         return c;
     }

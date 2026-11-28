@@ -40,7 +40,23 @@ final class MetroStart {
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
     static final int K_BATT = 30, K_POWER = 31, K_TEMP = 32, K_RAM = 33, K_DISK = 34, K_NET = 35, K_BT = 36, K_UP = 37, K_THERM = 38, K_STEPS = 39, K_OS = 40;
-    static final String[] PIVOTS = {"start", "sky", "sys"};
+    static final String[] PIVOTS = {"sys", "start", "sky"};
+    static final int P_SYS = 0, P_START = 1, P_SKY = 2;
+
+    static String kindName(int k) {
+        switch (k) {
+            case K_WIND: return "Solar wind"; case K_BZ: return "Bz"; case K_CLOUD: return "Cloud cover"; case K_XRAY: return "X-ray flares";
+            case K_DARK: return "Darkness window"; case K_MOON: return "Moon phase"; case K_METEOR: return "Meteor shower";
+            case K_ISS: return "ISS pass"; case K_CSS: return "Tiangong pass"; case K_TRAIN: return "Starlink train"; case K_WX: return "Weather";
+            case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
+            case K_DISK: return "Storage"; case K_NET: return "Network"; case K_BT: return "Bluetooth"; case K_UP: return "Uptime";
+            case K_THERM: return "Thermal"; case K_STEPS: return "Steps"; case K_OS: return "Android";
+            default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
+        }
+    }
+
+    static final int[] WIDGETS = {K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+            K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
     static final class Tile {
@@ -61,14 +77,20 @@ final class MetroStart {
     LinearLayout head;
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
     final ArrayList<Tile> skyTiles = new ArrayList<Tile>(), sysTiles = new ArrayList<Tile>();
-    int page;                                                     // 0 start, 1 sky, 2 sys
+    int page = P_START;                                           // sys | start | sky
     final TextView[] pivots = new TextView[3];
 
-    ArrayList<Tile> cur() { return page == 0 ? tiles : page == 1 ? skyTiles : sysTiles; }
+    ArrayList<Tile> cur() { return page == P_START ? tiles : page == P_SKY ? skyTiles : sysTiles; }
+
+    boolean headPlaced;
+
+    boolean frozen() { return sp.getBoolean("msFrozen", false); }
 
     static void add(ArrayList<Tile> L, int kind, int size) { L.add(new Tile(kind, size, null)); }
 
     void buildPages() {
+        if (parse(sp.getString("msSky", null), skyTiles) && parse(sp.getString("msSys", null), sysTiles)) return;
+        skyTiles.clear(); sysTiles.clear();
         add(skyTiles, K_AURORA, S_WIDE); add(skyTiles, K_ISS, S_MEDIUM); add(skyTiles, K_WIND, S_SMALL); add(skyTiles, K_BZ, S_SMALL);
         add(skyTiles, K_CLOUD, S_SMALL); add(skyTiles, K_XRAY, S_SMALL); add(skyTiles, K_DARK, S_MEDIUM); add(skyTiles, K_MOON, S_MEDIUM);
         add(skyTiles, K_CSS, S_SMALL); add(skyTiles, K_TRAIN, S_SMALL); add(skyTiles, K_METEOR, S_MEDIUM); add(skyTiles, K_WX, S_WIDE);
@@ -77,18 +99,62 @@ final class MetroStart {
         add(sysTiles, K_THERM, S_SMALL); add(sysTiles, K_STEPS, S_SMALL); add(sysTiles, K_OS, S_SMALL);
     }
 
-    /** switch pivot: the header pivots light up, the tiles turnstile in */
+    /** "kind,size,key;..." into L; false if there is nothing stored */
+    boolean parse(String s, ArrayList<Tile> L) {
+        if (s == null || s.length() == 0) return false;
+        for (String e : s.split(";")) {
+            String[] f = e.split(",", 3);
+            if (f.length < 2) continue;
+            try { L.add(new Tile(Integer.parseInt(f[0]), Integer.parseInt(f[1]), f.length > 2 && f[2].length() > 0 ? f[2] : null)); }
+            catch (NumberFormatException ignored) { }
+        }
+        return !L.isEmpty();
+    }
+
+    static String flat(ArrayList<Tile> L) {
+        StringBuilder b = new StringBuilder();
+        for (Tile t : L) {
+            if (b.length() > 0) b.append(';');
+            b.append(t.kind).append(',').append(t.size).append(',').append(t.key == null ? "" : t.key);
+        }
+        return b.toString();
+    }
+
+    /** saves whichever page was edited */
+    void saveCur() {
+        if (page == P_START) save();
+        else sp.edit().putString(page == P_SKY ? "msSky" : "msSys", flat(cur())).apply();
+    }
+
+    /** switch pivot, panorama style: the content slides out and the next page slides in from the side of travel,
+     *  while the header moves the same way more slowly (parallax), so the active pivot ends up near the left edge */
     void setPage(int pg) {
-        pg = Math.max(0, Math.min(2, pg));
+        pg = Math.max(P_SYS, Math.min(P_SKY, pg));
         if (pg == page) return;
+        final int dir = pg > page ? 1 : -1;
         page = pg;
         for (int i = 0; i < 3; i++) if (pivots[i] != null) pivots[i].setTextColor(i == page ? Metro.TEXT : Metro.LINE);
-        // panorama: the header slides so the active pivot sits near the left edge, the one before it still peeking in
-        float tx = page == 0 ? 0 : -(pivots[page].getLeft() - px(40));
-        head.animate().translationX(tx).setDuration(320).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-        scroll.scrollTo(0, 0);
-        refresh();
-        grid.turnstileIn();
+        placeHeader(true);
+        final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
+        final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2.2f);
+        sub.animate().translationX(-dir * w * 0.25f).alpha(0f).setDuration(110).withEndAction(new Runnable() { public void run() {
+            sub.setTranslationX(dir * w * 0.25f);
+            sub.animate().translationX(0).alpha(1f).setDuration(300).setInterpolator(dec).start();
+        } }).start();
+        grid.animate().translationX(-dir * w * 0.4f).alpha(0f).setDuration(120).withEndAction(new Runnable() { public void run() {
+            scroll.scrollTo(0, 0);
+            refresh();
+            grid.setTranslationX(dir * w * 0.6f);
+            grid.animate().translationX(0).alpha(1f).setDuration(340).setInterpolator(dec).start();
+        } }).start();
+    }
+
+    /** header position for the active pivot (the pivot before it peeks in from the left) */
+    void placeHeader(boolean animate) {
+        if (pivots[page] == null) return;
+        float tx = page == P_SYS ? 0 : -(pivots[page].getLeft() - px(56));
+        if (animate) head.animate().translationX(tx).setDuration(460).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        else head.setTranslationX(tx);
     }
     boolean loaded;
 
@@ -114,7 +180,7 @@ final class MetroStart {
         head.setGravity(Gravity.BOTTOM);
         for (int i = 0; i < 3; i++) {
             final int pg = i;
-            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + PIVOTS[i], 64, i == 0 ? Metro.TEXT : Metro.LINE, MetroShade.light);
+            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + PIVOTS[i], 64, i == P_START ? Metro.TEXT : Metro.LINE, MetroShade.light);
             pv.setLetterSpacing(-0.02f);
             pv.setSingleLine(true);
             pv.setContentDescription(PIVOTS[i]);
@@ -127,6 +193,9 @@ final class MetroStart {
         hl.leftMargin = -px(2); hl.topMargin = px(6);
         hl.width = px(900); hl.rightMargin = -px(900);             // let the pivots run past the right edge
         col.addView(head, hl);
+        head.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) { if (!headPlaced && pivots[page].getLeft() > 0) { headPlaced = true; placeHeader(false); } }
+        });
         sub = l.tv("", 11, Metro.DIM);
         sub.setPadding(0, px(4), 0, px(12));
         col.addView(sub);
@@ -141,7 +210,7 @@ final class MetroStart {
         foot.setGravity(Gravity.BOTTOM);
         foot.setPadding(px(16), 0, px(16), px(14));
         foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xFF000000, 0xFF000000}));
-        TextView hint = l.tv("\u2190 apps \u00b7 \u21e3 panel \u00b7 hold to edit", 11, Metro.DIM);
+        TextView hint = l.tv("\u2190 sky \u00b7 apps   \u2192 sys   \u21e3 panel", 11, Metro.DIM);
         hint.setPadding(0, 0, 0, px(12));
         foot.addView(hint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView arrow = l.tv("\u2192", 18, Metro.TEXT);
@@ -168,7 +237,7 @@ final class MetroStart {
                 int k = Integer.parseInt(f[0]), z = Integer.parseInt(f[1]);
                 String key = f.length > 2 && f[2].length() > 0 ? f[2] : null;
                 if (k == K_APP && (key == null || app(key) == null)) continue;      // uninstalled app: drop the tile
-                if (k >= K_CLOCK && k < K_ADD) tiles.add(new Tile(k, z, key));
+                if ((k >= K_CLOCK && k < K_ADD) || k >= K_WIND) tiles.add(new Tile(k, z, key));
             } catch (NumberFormatException ignored) { }
         }
         loaded = true;
@@ -246,6 +315,7 @@ final class MetroStart {
     boolean has(int kind) { for (Tile t : tiles) if (t.kind == kind) return true; return false; }
 
     void pin(String key) {
+        if (frozen()) { android.widget.Toast.makeText(l, "Start is frozen: unfreeze it to pin", android.widget.Toast.LENGTH_SHORT).show(); return; }
         for (Tile t : tiles) if (t.kind == K_APP && key.equals(t.key)) return;
         tiles.add(new Tile(K_APP, S_SMALL, key));
         save(); refresh();
@@ -256,10 +326,18 @@ final class MetroStart {
         if (!loaded || tiles.isEmpty() && sp.getString("msTiles", null) == null) load();
         int n = tiles.size();
         String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
-        sub.setText(page == 1 ? "aurora \u00B7 passes \u00B7 tonight \u00B7 weather" : page == 2 ? model + " \u00B7 live telemetry"
-                : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + " \u00b7 pinned");
+        HudRenderer.Data d = HudBus.data;
+        String sky = d == null ? "waiting for the HUD" : (d.wxCity != null ? d.wxCity.replace(" \u00B7 LIVE", "").toLowerCase(Locale.getDefault()) : "no location")
+                + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
+        sub.setText(page == P_SKY ? sky : page == P_SYS ? model + " \u00B7 live"
+                : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
         grid.requestLayout();
         grid.invalidate();
+    }
+
+    static String ago(long ms) {
+        long m = Math.max(0, ms) / 60000;
+        return m < 1 ? "just now" : m < 60 ? m + " min ago" : (m / 60) + " h ago";
     }
 
     void tileMenu(final Tile t) {
@@ -267,23 +345,36 @@ final class MetroStart {
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
         final HudLauncher.App a = t.kind == K_APP ? app(t.key) : null;
         if (a != null) {
+            for (final Object[] sc : a.work ? new ArrayList<Object[]>() : l.shortcuts(a)) {   // the app's own short menu
+                items.add("\u203A " + sc[0]); acts.add(new Runnable() { public void run() { l.startShortcut(sc[1]); } });
+            }
             items.add("Open " + a.label); acts.add(new Runnable() { public void run() { l.launch(a); } });
+            items.add("App info"); acts.add(new Runnable() { public void run() { try { l.la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
+        }
+        final boolean ro = frozen();
+        if (ro) {
+            items.add("Unfreeze start"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("msFrozen", false).apply(); refresh(); } });
+            String head = a != null ? a.label : kindName(t.kind);
+            l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
+            return;
+        }
+        if (page != P_START && t.kind >= K_WIND) {
+            items.add("Pin to start"); acts.add(new Runnable() { public void run() {
+                tiles.add(new Tile(t.kind, t.size, null)); save(); android.widget.Toast.makeText(l, "Pinned to start", android.widget.Toast.LENGTH_SHORT).show();
+            } });
         }
         if (t.kind == K_MUSIC && Link.mPkg != null) {
             items.add("Open player"); acts.add(new Runnable() { public void run() { openPkg(Link.mPkg); } });
         }
-        int[] allowed = t.kind == K_APP ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
+        int[] allowed = t.kind == K_APP || t.kind >= K_WIND ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
                 : t.kind == K_CAL || t.kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE}
                 : t.kind == K_SYS ? new int[]{S_SMALL} : new int[]{S_WIDE};
         String[] nm = {"Size: small", "Size: medium", "Size: wide"};
         for (final int z : allowed) if (z != t.size) {
-            items.add(nm[z]); acts.add(new Runnable() { public void run() { t.size = z; save(); refresh(); } });
+            items.add(nm[z]); acts.add(new Runnable() { public void run() { t.size = z; saveCur(); refresh(); } });
         }
-        final int i = tiles.indexOf(t);
-        if (i > 0) { items.add("Move earlier"); acts.add(new Runnable() { public void run() { tiles.remove(i); tiles.add(i - 1, t); save(); refresh(); } }); }
-        if (i < tiles.size() - 1) { items.add("Move later"); acts.add(new Runnable() { public void run() { tiles.remove(i); tiles.add(i + 1, t); save(); refresh(); } }); }
-        items.add("Unpin"); acts.add(new Runnable() { public void run() { tiles.remove(t); save(); refresh(); } });
-        String head = a != null ? a.label : KIND_NAME[t.kind];
+        if (page == P_START) { items.add("Unpin"); acts.add(new Runnable() { public void run() { tiles.remove(t); save(); refresh(); } }); }
+        String head = a != null ? a.label : kindName(t.kind);
         l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 
@@ -292,10 +383,11 @@ final class MetroStart {
         final ArrayList<Integer> kinds = new ArrayList<Integer>();
         items.add("App\u2026"); kinds.add(K_APP);
         for (int k = K_CLOCK; k < K_ADD; k++) if (k != K_APP && !has(k)) { items.add(KIND_NAME[k]); kinds.add(k); }
+        for (int k : WIDGETS) if (!has(k)) { items.add(kindName(k)); kinds.add(k); }    // the sky and sys tiles, as widgets
         l.glass().list("Pin a tile", items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
             int k = kinds.get(w);
             if (k == K_APP) { pickApp(); return; }
-            tiles.add(new Tile(k, k == K_SYS ? S_SMALL : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
+            tiles.add(new Tile(k, k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
             save(); refresh();
         } }).show();
     }
@@ -309,14 +401,30 @@ final class MetroStart {
     }
 
     void startMenu() {
-        final String[] items = {"Pin a tile\u2026", "Tile colours: solid", "Tile colours: outline", "Tile colours: mono", "Reset tiles", "Show the HUD", "HUD settings"};
-        l.glass().list("start", items, sp.getInt("msTileMode", 0) + 1, new Glass.Pick() { public void on(int w) {
-            if (w == 0) addMenu();
-            else if (w <= 3) { sp.edit().putInt("msTileMode", w - 1).apply(); grid.invalidate(); }
-            else if (w == 4) { sp.edit().remove("msTiles").apply(); tiles.clear(); loaded = false; load(); refresh(); }
-            else if (w == 5) l.peekHud(true);
-            else l.openSettings();
-        } }).show();
+        final boolean ro = frozen();
+        final ArrayList<String> items = new ArrayList<String>();
+        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        if (!ro && page == P_START) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
+        String[] modes = {"Tile colours: solid", "Tile colours: outline", "Tile colours: mono"};
+        for (int m = 0; m < 3; m++) {
+            final int mm = m;
+            items.add((sp.getInt("msTileMode", 0) == m ? "\u2713 " : "") + modes[m]);
+            acts.add(new Runnable() { public void run() { sp.edit().putInt("msTileMode", mm).apply(); grid.invalidate(); } });
+        }
+        items.add(ro ? "Unfreeze start (allow edits)" : "Freeze start (no edits)");
+        acts.add(new Runnable() { public void run() { sp.edit().putBoolean("msFrozen", !ro).apply(); refresh(); } });
+        items.add("HUD settings"); acts.add(new Runnable() { public void run() { l.openSettings(); } });
+        l.glass().list(PIVOTS[page], items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
+    }
+
+    /** the weather app: the one that's installed from a list of common ones, else a web search */
+    void openWeather() {
+        String[] pk = {"com.sec.android.daemonapp", "com.google.android.apps.weather", "com.accuweather.android", "com.weather.Weather",
+                "org.breezyweather", "com.yr.android", "no.nrk.yr", "com.windyty.android", "de.mdiener.rain.usa"};
+        for (String p : pk) {
+            try { Intent i = l.getPackageManager().getLaunchIntentForPackage(p); if (i != null) { startIntent(i); return; } } catch (Exception ignored) { }
+        }
+        startIntent(new Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, "weather"));
     }
 
     void openPkg(String pkg) {
@@ -335,7 +443,8 @@ final class MetroStart {
                 break;
             }
             case K_CLOCK: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
-            case K_AURORA: if (page == 0) setPage(1); break;        // the sky pivot has the full picture
+            case K_AURORA: if (page == P_START) setPage(P_SKY); break;   // the sky pivot has the full picture
+            case K_WX: openWeather(); break;
             case K_CAL: startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); break;
             case K_MUSIC:
                 if (Link.mediaActive()) { Link.send(l, "media", "toggle", 0); grid.postDelayed(new Runnable() { public void run() { grid.invalidate(); } }, 400); }
@@ -370,9 +479,10 @@ final class MetroStart {
                 if (atTop && dy > 120 * dp && dy > 1.4f * Math.abs(dx))
                     g = x0 > getResources().getDisplayMetrics().widthPixels * 0.6f ? Gestures.DOWN_RIGHT : Gestures.DOWN_LEFT;
                 boolean left = dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy), right = dx > 110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
-                if (g != null || left || (right && page > 0)) {
+                if (grid.dragging != null) return super.dispatchTouchEvent(e);
+                if (g != null || left || (right && page > P_SYS)) {
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
-                    if (left) { if (page < 2) setPage(page + 1); else l.openDrawer(); }   // start -> sky -> sys -> apps
+                    if (left) { if (page < P_SKY) setPage(page + 1); else l.openDrawer(); }   // sys <- start -> sky -> apps
                     else if (right) setPage(page - 1);
                     else l.run(g);
                     return true;
@@ -394,11 +504,35 @@ final class MetroStart {
         final Tile add = new Tile(K_ADD, S_SMALL, null);
         Tile pressed;
         float dx0, dy0; boolean longFired;
+        // drag and drop: hold a tile to lift it, move it over another tile to take its place, let go to drop;
+        // let go without moving and the tile's menu opens instead. Frozen: hold opens the menu only.
+        Tile dragging; float gx, gy, fx, fy; boolean dragMoved;
         final Runnable longPress = new Runnable() { public void run() {
             longFired = true; performHapticFeedback(0);
-            Tile t = pressed; pressed = null; invalidate();
-            if (t == null || page != 0) startMenu(); else if (t.kind == K_ADD) addMenu(); else tileMenu(t);
+            Tile t = pressed; pressed = null;
+            if (t == null) { invalidate(); startMenu(); return; }
+            if (t.kind == K_ADD) { invalidate(); addMenu(); return; }
+            if (frozen()) { invalidate(); tileMenu(t); return; }
+            dragging = t; dragMoved = false;
+            gx = dx0 - t.r.left; gy = dy0 - t.r.top; fx = dx0; fy = dy0;
+            getParent().requestDisallowInterceptTouchEvent(true);
+            invalidate();
         } };
+
+        void dragTo(float x, float y) {
+            fx = x; fy = y;
+            if (Math.hypot(x - dx0, y - dy0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) dragMoved = true;
+            ArrayList<Tile> L = cur();
+            Tile over = null;
+            for (Tile t : L) if (t != dragging && t.r.contains(x, y)) { over = t; break; }
+            if (over != null) {
+                int from = L.indexOf(dragging), to = L.indexOf(over);
+                L.remove(from); L.add(to, dragging);
+                layout(getWidth());
+                requestLayout();
+            }
+            invalidate();
+        }
         final Runnable tick = new Runnable() { public void run() { invalidate(); } };
 
         Grid(Context c) { super(c); }
@@ -409,7 +543,7 @@ final class MetroStart {
             cell = (width - 3 * gap) / 4;
             ArrayList<boolean[]> occ = new ArrayList<boolean[]>();
             ArrayList<Tile> all = new ArrayList<Tile>(cur());
-            if (page == 0) all.add(add);
+            if (page == P_START && !frozen()) all.add(add);
             rowsN = 0;
             for (Tile t : all) {
                 int w = t.w(), h = t.h();
@@ -438,7 +572,7 @@ final class MetroStart {
 
         Tile at(float x, float y) {
             for (Tile t : cur()) if (t.r.contains(x, y)) return t;
-            return page == 0 && add.r.contains(x, y) ? add : null;
+            return page == P_START && !frozen() && add.r.contains(x, y) ? add : null;
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -450,6 +584,7 @@ final class MetroStart {
                     postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
                     return true;
                 case MotionEvent.ACTION_MOVE:
+                    if (dragging != null) { dragTo(e.getX(), e.getY()); return true; }
                     if (Math.hypot(e.getX() - dx0, e.getY() - dy0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
                         removeCallbacks(longPress);
                         if (pressed != null) { pressed = null; invalidate(); }
@@ -457,13 +592,19 @@ final class MetroStart {
                     return true;
                 case MotionEvent.ACTION_UP: {
                     removeCallbacks(longPress);
+                    if (dragging != null) {
+                        Tile dt = dragging; dragging = null; invalidate();
+                        if (dragMoved) saveCur(); else tileMenu(dt);
+                        return true;
+                    }
                     Tile t = pressed; pressed = null; invalidate();
                     if (!longFired && t != null) { playSoundEffect(android.view.SoundEffectConstants.CLICK); tap(t); }
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL:
                     removeCallbacks(longPress);
-                    pressed = null; invalidate();
+                    if (dragging != null && dragMoved) saveCur();
+                    dragging = null; pressed = null; invalidate();
                     return true;
             }
             return true;
@@ -560,15 +701,23 @@ final class MetroStart {
             HudRenderer.Data d = HudBus.data;
             long up = SystemClock.uptimeMillis();
             ArrayList<Tile> L = cur();
-            if (page == 2) nextWake = Math.min(nextWake, 2000);  // live telemetry
+            if (page == P_SYS) nextWake = Math.min(nextWake, 2000);  // live telemetry
             for (int i = 0; i < L.size(); i++) {
                 Tile t = L.get(i);
+                if (t == dragging) continue;                       // drawn last, under the finger
                 int k = c.save();
                 if (motion(c, t, up)) drawTile(c, t, i, d, now);
                 c.restoreToCount(k);
             }
             int k = c.save();
-            if (page == 0 && motion(c, add, up)) drawAdd(c);
+            if (page == P_START && !frozen() && motion(c, add, up)) drawAdd(c);
+            if (dragging != null) {                                 // the lifted tile follows the finger, slightly larger
+                int kd = c.save();
+                c.translate(fx - gx - dragging.r.left, fy - gy - dragging.r.top);
+                c.scale(1.06f, 1.06f, dragging.r.centerX(), dragging.r.centerY());
+                drawTile(c, dragging, L.indexOf(dragging), d, now);
+                c.restoreToCount(kd);
+            }
             c.restoreToCount(k);
             if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
             if (isShown()) {
@@ -790,17 +939,33 @@ final class MetroStart {
         String dayName(long ms) { return new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(ms)).toLowerCase(Locale.getDefault()); }
 
         // ---- music: play state, title, artist, progress
+        final Paint ap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        final android.graphics.Rect asrc = new android.graphics.Rect();
+
+        /** music: album art (TN-HUD Link 3+) filling the tile under a dark fade, play state, title, artist, progress */
         void music(Canvas c, Tile t, int fg, long now) {
             RectF r = t.r;
             float x = r.left + 12 * dp, w = r.width() - 24 * dp;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(dim(fg, 0.25f));
-            int k = c.save();
-            c.rotate(45, r.right, r.top);
-            c.drawRect(r.right - 55 * dp, r.top - 55 * dp, r.right + 55 * dp, r.top + 55 * dp, p);
-            c.restoreToCount(k);
-            p.setStyle(Paint.Style.FILL);
             boolean on = Link.mediaActive();
-            bold(c, on && Link.mState == 3 ? "\u275a\u275a" : "\u25b6", x, r.top + 10 * dp + 20 * sd, 22, fg, Paint.Align.LEFT);
+            android.graphics.Bitmap art = on ? Link.mArt : null;
+            if (art != null && !art.isRecycled()) {
+                float s = Math.max(r.width() / art.getWidth(), r.height() / art.getHeight());   // centre crop
+                float sw = r.width() / s, sh = r.height() / s;
+                asrc.set(Math.round((art.getWidth() - sw) / 2), Math.round((art.getHeight() - sh) / 2), Math.round((art.getWidth() + sw) / 2), Math.round((art.getHeight() + sh) / 2));
+                c.drawBitmap(art, asrc, r, ap);
+                ap.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.bottom, new int[]{0x33000000, 0x22000000, 0xCC000000}, new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRect(r, ap);
+                ap.setShader(null);
+                fg = 0xFFFFFFFF;
+            } else {
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(dim(fg, 0.25f));
+                int k = c.save();
+                c.rotate(45, r.right, r.top);
+                c.drawRect(r.right - 55 * dp, r.top - 55 * dp, r.right + 55 * dp, r.top + 55 * dp, p);
+                c.restoreToCount(k);
+                p.setStyle(Paint.Style.FILL);
+            }
+            bold(c, on && Link.mState == 3 ? "\u275A\u275A" : "\u25B6", x, r.top + 10 * dp + 20 * sd, 22, fg, Paint.Align.LEFT);
             String title = on ? Link.mTitle : "nothing playing";
             String artist = on ? (Link.mArtist != null ? Link.mArtist : Link.mApp != null ? Link.mApp : "") : "tap to open music";
             float by = r.bottom - 14 * dp;
@@ -1021,7 +1186,7 @@ final class MetroStart {
                     break;
                 }
                 case K_STEPS: stat(c, t, fg, d.steps < 0 ? "--" : String.format(Locale.US, "%,d", d.steps).replace(',', ' '), "STEPS", "today"); break;
-                case K_OS: {                                       // "ANDROID 17 · ONE UI 9.0" -> 17 / one ui 9.0
+                case K_OS: {                                       // "ANDROID 17 \u00B7 ONE UI 9.0" -> 17 / one ui 9.0
                     String os = d.os == null ? "" : d.os.toLowerCase(Locale.ROOT);
                     String[] parts = os.split(" \u00B7 ");
                     String ver = parts.length > 0 ? parts[0].replace("android", "").trim() : "--";

@@ -351,7 +351,7 @@ public class HudWallpaper extends WallpaperService {
                 }
             }
             d.alertLeft = Math.max(0, alertUntil - now);
-            if (d.metroLock) return d.alertLeft > 0 ? 150 : 1000;    // the Metro lock screen only animates its motion alert
+            if (d.metroLock) return d.alertLeft > 0 ? 150 : Math.max(33, Math.min(1000, d.lockFrameMs));   // Metro: live tiles flip now and then
             return d.saver || (!d.charging && d.battery <= 20) ? 250 : 50;   // HUD lock: 20 fps, 4 fps on low battery
         }
 
@@ -848,7 +848,7 @@ public class HudWallpaper extends WallpaperService {
             d.lkOrder = HudRenderer.cleanOrder(ints(sp.getString("lkOrder", null)), HudRenderer.LK_DEF);
             for (int i = 0; i < d.lkOn.length; i++) d.lkOn[i] = sp.getBoolean("lkOn_" + i, HudRenderer.LK_ON_DEF[i]);
             d.lkClock = sp.getBoolean("lkClock", true); d.lkNight = sp.getBoolean("lkNight", true);
-            d.metroLock = sp.getInt("lkLook", 0) == 1;
+            d.metroLock = sp.getInt("lkLook", 1) == 1;
             float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
                     getResources().getConfiguration().fontScale);
             r.setTextScales(tsc[0], tsc[1]);

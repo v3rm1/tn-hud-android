@@ -160,6 +160,7 @@ public final class HudRenderer {
         public long wxHourlyUntil;
         public int skySel = -1; public long skySelUntil;
         public boolean metroLock;                             // lock screen in the Metro look (drawn by lockPainter)
+        public long lockFrameMs = 1000;                       // frame time the Metro lock screen asks for (flips: ~40 ms)
         public boolean launcherMode; public String widgetLabel;                                // favourites bar removed: modules use its space, readouts at the bottom                      // overlay opacity at full night dimming, 0.3 .. 0.7
         public float pageAnim = 1f, tapAnim = 1f;
         public boolean virtualPages, labShown;

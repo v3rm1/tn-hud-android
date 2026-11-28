@@ -161,11 +161,33 @@ public class LinkListener extends NotificationListenerService {
             if (md != null) {
                 i.putExtra("mTitle", md.getString(MediaMetadata.METADATA_KEY_TITLE)).putExtra("mArtist", firstNonNull(md.getString(MediaMetadata.METADATA_KEY_ARTIST), md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)))
                         .putExtra("mAlbum", md.getString(MediaMetadata.METADATA_KEY_ALBUM)).putExtra("mDur", md.getLong(MediaMetadata.METADATA_KEY_DURATION));
+                byte[] art = art(md);
+                if (art != null) i.putExtra("mArt", art);
             }
             if (ps != null) i.putExtra("mState", ps.getState()).putExtra("mPos", ps.getPosition()).putExtra("mPosAt", ps.getLastPositionUpdateTime()).putExtra("mSpeed", ps.getPlaybackSpeed());
         }
         try { i.putExtra("dnd", getCurrentInterruptionFilter()); } catch (Throwable ignored) { }
         send(i);
+    }
+
+    // ---- album art: scaled to 320 px and sent as JPEG; recompressed only when the player's bitmap changes
+    android.graphics.Bitmap artSrc; byte[] artJpg;
+
+    byte[] art(MediaMetadata md) {
+        android.graphics.Bitmap b = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+        if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
+        if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+        if (b == null) { artSrc = null; artJpg = null; return null; }
+        if (b == artSrc && artJpg != null) return artJpg;
+        try {
+            int w = b.getWidth(), h = b.getHeight(), m = Math.max(w, h);
+            android.graphics.Bitmap s = m > 320 ? android.graphics.Bitmap.createScaledBitmap(b, Math.max(1, w * 320 / m), Math.max(1, h * 320 / m), true) : b;
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            s.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, o);
+            if (s != b) s.recycle();
+            artSrc = b; artJpg = o.toByteArray();
+            return artJpg;
+        } catch (Throwable t) { return null; }
     }
 
     static String firstNonNull(String a, String b) { return a != null ? a : b; }
