@@ -228,7 +228,7 @@ final class MetroStart {
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout col = new LinearLayout(l);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(px(16), 0, px(16), px(80));
+        col.setPadding(px(16), 0, px(16), px(128));                  // room for the footer: hint, search bar, apps arrow
 
         head = new LinearLayout(l);
         head.setGravity(Gravity.BOTTOM);
@@ -268,9 +268,7 @@ final class MetroStart {
         homeSearch.addView(l.tv("> cmd", 11, 0xFF000000));
         homeSearch.setContentDescription("Search apps");
         homeSearch.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawer(); } });
-        LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44));
-        shl.bottomMargin = px(12);
-        col.addView(homeSearch, shl);
+        // (placed in the footer, within thumb reach)
         buildPages();
         glowPivots();
         grid = new Grid(l);
@@ -286,22 +284,29 @@ final class MetroStart {
         view.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ---- bottom: hint and the round "all apps" arrow, over a fade to black
+        // ---- footer, within thumb reach: the hint, then the search bar and the round "all apps" arrow, over a fade to black
         LinearLayout foot = new LinearLayout(l);
+        foot.setOrientation(LinearLayout.VERTICAL);
         foot.setGravity(Gravity.BOTTOM);
-        foot.setPadding(px(16), 0, px(16), px(14));
-        foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xFF000000, 0xFF000000}));
+        foot.setPadding(px(16), px(18), px(16), px(14));
+        foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xE6000000, 0xFF000000}));
         hint = l.tv("", 11, Metro.DIM);
-        hint.setPadding(0, 0, 0, px(12));
-        foot.addView(hint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        hint.setPadding(0, 0, 0, px(8));
+        foot.addView(hint);
         hintText();
+        LinearLayout bar = new LinearLayout(l);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.addView(homeSearch, new LinearLayout.LayoutParams(0, px(44), 1f));
         TextView arrow = l.tv("\u2192", 18, Metro.TEXT);
         arrow.setGravity(Gravity.CENTER);
         GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL); ring.setStroke(Math.max(1, px(1)), Metro.TEXT);
         arrow.setBackground(ring);
         arrow.setContentDescription("All apps");
         arrow.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { l.openDrawer(); } });
-        foot.addView(arrow, new LinearLayout.LayoutParams(px(44), px(44)));
-        view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(72), Gravity.BOTTOM));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(px(44), px(44)); al.leftMargin = px(10);
+        bar.addView(arrow, al);
+        foot.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
     }
 
     int px(float v) { return Math.round(v * dp); }
@@ -413,7 +418,7 @@ final class MetroStart {
         sub.setText(page == P_SKY ? sky : page == P_SYS ? model + " \u00B7 live"
                 : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
         if (homeSearch != null) {
-            homeSearch.setVisibility(page == P_START ? View.VISIBLE : View.GONE);
+            homeSearch.setVisibility(View.VISIBLE);                 // on start and sky alike
             int all = 0; for (HudLauncher.App a : l.apps) if (!l.hidden(a)) all++;
             searchHint.setText("search " + all + " apps");
         }
