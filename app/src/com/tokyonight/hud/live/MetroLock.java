@@ -282,7 +282,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     /** one notification as a wide tile in its app's colour */
     void note(Canvas c, int i, float x, float y, float w, float h, String pager) {
         String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
-        String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : appName(pkg);
+        String app = i < Link.nApp.length && Link.nApp[i].length() > 0 && !Link.nApp[i].equals(pkg) ? Link.nApp[i] : label(pkg);
         int cnt = 0; for (String p0 : Link.nPkg) if (pkg.equals(p0)) cnt++;
         int col = colourOf(pkg), fg = MetroIcons.on(col);
         p.setStyle(Paint.Style.FILL); p.setColor(col);
@@ -420,6 +420,17 @@ final class MetroLock implements HudRenderer.LockPainter {
             c.drawRect(u(2), u(2), w - u(2), h - u(2), p);
             p.setStyle(Paint.Style.FILL);
         }
+    }
+
+    /** an app's label from the package manager (cached), else the last part of its package name */
+    final java.util.HashMap<String, String> labels = new java.util.HashMap<String, String>();
+    String label(String pkg) {
+        String l = labels.get(pkg);
+        if (l != null) return l;
+        try { l = String.valueOf(ctx.getPackageManager().getApplicationLabel(ctx.getPackageManager().getApplicationInfo(pkg, 0))); }
+        catch (Throwable t) { l = appName(pkg); }
+        labels.put(pkg, l);
+        return l;
     }
 
     /** an app's name for its square: the newest notification's app label, else the last package segment */

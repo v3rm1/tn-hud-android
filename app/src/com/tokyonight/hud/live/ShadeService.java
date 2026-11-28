@@ -86,7 +86,8 @@ public class ShadeService extends AccessibilityService {
         if (!lockWanted()) {
             removeLock();
             // just woken: the wallpaper may not have drawn the lock screen yet, look again shortly
-            if (km0 != null && km0.isKeyguardLocked() && pm0 != null && pm0.isInteractive()) hh.postDelayed(retry, 500);
+            // also covers a restart (app update) while the phone sits locked with the screen on: no SCREEN_ON comes then
+            if (km0 != null && km0.isKeyguardLocked()) hh.postDelayed(retry, pm0 != null && pm0.isInteractive() ? 500 : 2000);
             return;
         }
         android.graphics.RectF a = MetroLock.areaR;
