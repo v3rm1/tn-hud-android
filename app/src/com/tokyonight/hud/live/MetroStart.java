@@ -75,6 +75,7 @@ final class MetroStart {
     final Grid grid;
     final TextView sub;
     LinearLayout head;
+    android.widget.ImageView ghost;
     TextView hint;
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
     final ArrayList<Tile> skyTiles = new ArrayList<Tile>(), sysTiles = new ArrayList<Tile>();
@@ -127,31 +128,62 @@ final class MetroStart {
         else sp.edit().putString(page == P_SKY ? "msSky" : "msSys", flat(cur())).apply();
     }
 
-    /** switch pivot, panorama style: the content slides out and the next page slides in from the side of travel,
-     *  while the header moves the same way more slowly (parallax), so the active pivot ends up near the left edge */
-    void setPage(int pg) {
+    /** switch pivot (pivot tap, back / home): the panorama slide below, starting from rest */
+    void setPage(int pg) { setPage(pg, 0); }
+
+    /** switch pivot, panorama style: the page you leave slides off with the finger while the next one slides in beside
+     *  it, and the header follows more slowly (parallax). No fades, no flashes. offset: where a drag left the content. */
+    void setPage(int pg, float offset) {
         pg = Math.max(P_SYS, Math.min(P_SKY, pg));
-        if (pg == P_SYS) { openSys(); return; }                    // sys is a side sheet over start, not a page
+        if (pg == P_SYS) { springBack(); openSys(); return; }        // sys is a side sheet over start, not a page
         if (sysOpen) closeSys();
-        if (pg == page) return;
+        if (pg == page) { springBack(); return; }
         final int dir = pg > page ? 1 : -1;
+        final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
+        final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
+        long dur = Math.max(180, Math.round(320 * (1 - Math.abs(offset) / w)));
+        // the page being left: a still image of it that keeps sliding the way the finger went
+        if (grid.getWidth() > 0 && grid.getHeight() > 0) {
+            try {
+                final android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(grid.getWidth(), grid.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+                grid.draw(new Canvas(b));
+                ghost.setImageBitmap(b);
+                ghost.setVisibility(View.VISIBLE);
+                ghost.setTranslationX(offset);
+                ghost.animate().translationX(-dir * w).setDuration(dur).setInterpolator(dec).withEndAction(new Runnable() { public void run() {
+                    ghost.setVisibility(View.GONE); ghost.setImageBitmap(null); b.recycle();
+                } }).start();
+            } catch (Throwable ignored) { }
+        }
         page = pg;
         glowPivots();
         hintText();
         placeHeader(true);
-        final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
-        final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2.2f);
-        sub.animate().translationX(-dir * w * 0.25f).alpha(0f).setDuration(110).withEndAction(new Runnable() { public void run() {
-            sub.setTranslationX(dir * w * 0.25f);
-            sub.animate().translationX(0).alpha(1f).setDuration(300).setInterpolator(dec).start();
-        } }).start();
-        grid.animate().translationX(-dir * w * 0.4f).alpha(0f).setDuration(120).withEndAction(new Runnable() { public void run() {
-            scroll.scrollTo(0, 0);
-            refresh();
-            grid.setTranslationX(dir * w * 0.6f);
-            grid.animate().translationX(0).alpha(1f).setDuration(340).setInterpolator(dec).start();
-            grid.cyberIn();
-        } }).start();
+        refresh();
+        scroll.smoothScrollTo(0, 0);
+        grid.setTranslationX(dir * w + offset);
+        grid.animate().translationX(0).setDuration(dur).setInterpolator(dec).start();
+        sub.setTranslationX(dir * w * 0.5f + offset * 0.8f);
+        sub.animate().translationX(0).setDuration(dur + 60).setInterpolator(dec).start();
+    }
+
+    /** header position for a page */
+    float headTx(int pg) { return pivots[pg] == null || pg == P_SYS ? 0 : -(pivots[pg].getLeft() - px(56)); }
+
+    /** finger tracking: the content follows the drag; past the last page it only stretches a little */
+    void drag(float dx) {
+        boolean edge = (dx < 0 && page == P_SKY) || (dx > 0 && page == P_START);
+        float d = edge ? dx * 0.3f : dx;
+        grid.setTranslationX(d);
+        sub.setTranslationX(d * 0.8f);
+        head.setTranslationX(headTx(page) + d * 0.4f);
+    }
+
+    void springBack() {
+        android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2f);
+        grid.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
+        sub.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
+        head.animate().translationX(headTx(page)).setDuration(260).setInterpolator(dec).start();
     }
 
     void hintText() {
@@ -171,7 +203,7 @@ final class MetroStart {
     /** header position for the active pivot (the pivot before it peeks in from the left) */
     void placeHeader(boolean animate) {
         if (pivots[page] == null) return;
-        float tx = page == P_SYS ? 0 : -(pivots[page].getLeft() - px(56));
+        float tx = headTx(page);
         if (animate) head.animate().translationX(tx).setDuration(460).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
         else head.setTranslationX(tx);
     }
@@ -221,7 +253,14 @@ final class MetroStart {
         buildPages();
         glowPivots();
         grid = new Grid(l);
-        col.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout gridBox = new FrameLayout(l);                   // the grid, and the image of the page being left
+        gridBox.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ghost = new android.widget.ImageView(l);
+        ghost.setScaleType(android.widget.ImageView.ScaleType.MATRIX);
+        ghost.setVisibility(View.GONE);
+        gridBox.addView(ghost, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        gridBox.setClipChildren(false);
+        col.addView(gridBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.addView(col);
         view.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -485,7 +524,7 @@ final class MetroStart {
 
     // ------------------------------------------------------------------ scroll container: pull down at the top, swipe left
     final class StartScroll extends ScrollView {
-        float x0, y0; boolean atTop;
+        float x0, y0; boolean atTop, hTrack; long t0;
         StartScroll(Context c) { super(c); }
         /** panorama motion: the big header and its sub line scroll at about half the speed of the tiles */
         @Override protected void onScrollChanged(int x, int y, int ox, int oy) {
@@ -495,8 +534,27 @@ final class MetroStart {
             sub.setTranslationY(py * 0.8f);
         }
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); atTop = getScrollY() == 0; }
-            else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+            int act = e.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); atTop = getScrollY() == 0; hTrack = false; }
+            else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null) {
+                float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+                if (!hTrack && Math.abs(dx) > ViewConfiguration.get(getContext()).getScaledTouchSlop() * 1.5f && Math.abs(dx) > 1.6f * Math.abs(dy)) {
+                    hTrack = true;                                  // a sideways drag: the page follows the finger
+                    MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
+                }
+                if (hTrack) { drag(dx); return true; }
+            }
+            else if (hTrack && (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL)) {
+                hTrack = false;
+                float dx = e.getRawX() - x0, w = getWidth();
+                float v = dx / Math.max(1, e.getEventTime() - t0) * 1000f / dp;      // dp per second
+                boolean go = act == MotionEvent.ACTION_UP && (Math.abs(dx) > w * 0.22f || (Math.abs(v) > 700 && Math.abs(dx) > 24 * dp));
+                if (!go) { springBack(); return true; }
+                if (dx < 0) { if (page < P_SKY) setPage(page + 1, grid.getTranslationX()); else { springBack(); l.openDrawer(); } }   // start -> sky -> apps
+                else { if (page > P_START) setPage(page - 1, grid.getTranslationX()); else { springBack(); openSys(); } }            // sky -> start -> sys
+                return true;
+            }
+            else if (act == MotionEvent.ACTION_UP) {
                 float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                 String g = null;
                 if (atTop && dy > 120 * dp && dy > 1.4f * Math.abs(dx))
@@ -582,16 +640,7 @@ final class MetroStart {
             p.clearShadowLayer(); p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
         }
 
-        /** decode effect for the first moments after opening */
-        String dec(String s) {
-            long up = SystemClock.uptimeMillis();
-            if (!grid.cyber() || up - openedAt > 450) return s;
-            float q = (up - openedAt) / 450f;
-            java.util.Random r = new java.util.Random(up / 40 + s.length());
-            StringBuilder b = new StringBuilder(s);
-            for (int i = (int) (q * s.length()); i < s.length(); i++) if (Character.isLetterOrDigit(s.charAt(i))) b.setCharAt(i, "0123456789ABCDEF".charAt(r.nextInt(16)));
-            return b.toString();
-        }
+        String dec(String s) { return s; }
 
         /** htop-style meter: n ticks, the first frac of them lit */
         void meter(Canvas c, float x, float y, float w, float frac, int col) {
@@ -684,16 +733,7 @@ final class MetroStart {
                 String os = d.os == null ? "--" : d.os.toLowerCase(Locale.ROOT).replace("android ", "android ");
                 row(c, y, K_OS, "SYSTEM", os, d.patch != null ? "patch " + d.patch : "", -1, 0, null); y += 66 * dp;
             }
-            // glitch flicker as it opens
             long since = SystemClock.uptimeMillis() - openedAt;
-            if (grid.cyber() && since < 300) {
-                java.util.Random r = new java.util.Random(SystemClock.uptimeMillis() / 45);
-                for (int i = 0; i < 4; i++) {
-                    float gy = r.nextFloat() * H, gh = (2 + r.nextInt(30)) * dp;
-                    p.setColor(i % 2 == 0 ? 0x66F7768E : 0x667DCFFF);
-                    c.drawRect((r.nextFloat() - 0.5f) * 40 * dp, gy, W, gy + gh * 0.08f + 1.5f * dp, p);
-                }
-            }
             if (isShown() && sysOpen) postDelayed(tick, since < 500 ? 16 : 1000);
         }
 
@@ -923,55 +963,23 @@ final class MetroStart {
             ArrayList<Tile> L = cur();
             if (page == P_SYS) nextWake = Math.min(nextWake, 2000);  // live telemetry
             drawAll(c, L, d, now, up);
-            if (cyber() && up - glitchAt < GLITCH_MS) glitch(c, L, d, now, up);
+
             if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
             if (isShown()) {
                 if (nextWake <= 16) postInvalidateOnAnimation(); else postDelayed(tick, nextWake);
             }
         }
 
-        // ---- cyberpunk layer (pref msCyber, on by default): neon glow on tile edges and big type, a red / cyan glitch
-        //      tear when a page appears, and big numbers that decode into place
-        static final long GLITCH_MS = 280, DECODE_MS = 420;
-        long glitchAt, decodeAt;
+        // ---- cyberpunk layer (pref msCyber, on by default): neon glow on tile edges and big type
         final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         android.graphics.BlurMaskFilter glowF;
 
         boolean cyber() { return sp.getBoolean("msCyber", true); }
 
-        void cyberIn() { long up = SystemClock.uptimeMillis(); glitchAt = up; decodeAt = up; invalidate(); }
+        void cyberIn() { invalidate(); }                             // neon only: no glitch, no decode (smooth, futuristic)
 
-        /** a few horizontal bands of the page redrawn shifted sideways, edged with red and cyan lines */
-        void glitch(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
-            float amt = 1f - (up - glitchAt) / (float) GLITCH_MS;
-            java.util.Random rnd = new java.util.Random(up / 45);
-            int n = 3 + rnd.nextInt(3);
-            for (int i = 0; i < n; i++) {
-                float y = rnd.nextFloat() * getHeight(), hh = (6 + rnd.nextInt(56)) * dp, dx = (rnd.nextFloat() * 2 - 1) * 26 * dp * amt;
-                int k = c.save();
-                c.clipRect(0, y, getWidth(), y + hh);
-                c.drawColor(0xFF000000);
-                c.translate(dx, 0);
-                drawAll(c, L, d, now, up);
-                c.restoreToCount(k);
-                p.setColor(i % 2 == 0 ? 0xCCF7768E : 0xCC7DCFFF);
-                c.drawRect(0, y, getWidth(), y + 1.5f * dp, p);
-            }
-            nextWake = 0;
-        }
-
-        /** while decoding, letters and digits not yet "resolved" show as random hex */
-        String dec(String s) {
-            long up = SystemClock.uptimeMillis();
-            if (!cyber() || up - decodeAt >= DECODE_MS) return s;
-            nextWake = 0;
-            float q = (up - decodeAt) / (float) DECODE_MS;
-            java.util.Random rnd = new java.util.Random(up / 40 + s.length());
-            StringBuilder b = new StringBuilder(s);
-            for (int i = (int) (q * s.length()); i < s.length(); i++)
-                if (Character.isLetterOrDigit(s.charAt(i))) b.setCharAt(i, "0123456789ABCDEF".charAt(rnd.nextInt(16)));
-            return b.toString();
-        }
+        /** big type as is (the decode effect was dropped: smooth, not glitchy) */
+        String dec(String s) { return s; }
 
         void drawAll(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
             for (int i = 0; i < L.size(); i++) {

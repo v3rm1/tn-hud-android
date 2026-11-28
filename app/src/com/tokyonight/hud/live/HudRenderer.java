@@ -246,7 +246,7 @@ public final class HudRenderer {
         if (mode == LOCKED && d.alertLeft > 0 && (clock / 120) % 3 == 0) a = Math.max(a, 0.6f);
         if (mode == STATIC && d.pageAnim < 0.3f) a = Math.max(a, 0.55f * (1 - d.pageAnim / 0.3f));
         if (mode == STATIC && d.tapAnim < 1f) a = Math.max(a, 0.3f * (1 - d.tapAnim));
-        if (a > 0 && !(metro(d) && mode == LOCKED)) glitch(c, mode, clock, u, d, a);   // Metro: the unlock still breaks up
+        if (a > 0 && !(metro(d) && mode != STATIC)) glitch(c, mode, clock, u, d, a);   // Metro: no glitch, the curtain just slides
         c.restore();
         float dim = nightDim(d);
         if (dim > 0) c.drawColor(Math.round(dim * 255) << 24);       // translucent black over everything; black stays black
