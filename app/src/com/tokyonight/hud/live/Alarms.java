@@ -142,6 +142,9 @@ final class Alarms {
 
     /** boot, time and time-zone changes: schedule again */
     public static class Rx extends BroadcastReceiver {
-        @Override public void onReceive(Context c, Intent i) { schedule(c); }
+        @Override public void onReceive(Context c, Intent i) {
+            schedule(c);
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) ShadeService.rebind(c);
+        }
     }
 }

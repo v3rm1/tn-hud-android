@@ -143,6 +143,24 @@ public class ShadeService extends AccessibilityService {
     //      (Settings.Global heads_up_notifications_enabled = 0) and pref popShards is on. TN-HUD Link sends each
     //      notification that would have popped up (LINK_POP); the lock screen shows its own shard, and fullscreen
     //      apps are left alone unless popFull is on.
+    /**
+     * After an update Android may mark the pull-down service as crashed and leave it unbound (no panel, no status bar,
+     * no takeovers). With WRITE_SECURE_SETTINGS, switch it off and on again in the accessibility list so it binds anew.
+     */
+    static void rebind(final Context c) {
+        if (instance != null || c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != 0) return;
+        final android.content.ContentResolver cr = c.getContentResolver();
+        final String me = c.getPackageName() + "/" + ShadeService.class.getName();
+        final String list = android.provider.Settings.Secure.getString(cr, "enabled_accessibility_services");
+        if (list == null || !list.contains(me)) return;          // not switched on by the user: leave it
+        StringBuilder rest = new StringBuilder();
+        for (String s : list.split(":")) if (!s.isEmpty() && !s.equals(me)) { if (rest.length() > 0) rest.append(':'); rest.append(s); }
+        android.provider.Settings.Secure.putString(cr, "enabled_accessibility_services", rest.toString());
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() {
+            android.provider.Settings.Secure.putString(cr, "enabled_accessibility_services", list);
+        } }, 800);
+    }
+
     static boolean popsActive(Context c) {
         if (instance == null || !c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("popShards", true)) return false;
         try { return android.provider.Settings.Global.getInt(c.getContentResolver(), "heads_up_notifications_enabled", 1) == 0; }
