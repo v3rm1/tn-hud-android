@@ -272,19 +272,10 @@ final class MetroStart {
         final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
         final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
         long dur = Math.max(180, Math.round(320 * (1 - Math.abs(offset) / w)));
-        // the page being left: a still image of it that keeps sliding the way the finger went
-        if (grid.getWidth() > 0 && grid.getHeight() > 0) {
-            try {
-                final android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(grid.getWidth(), grid.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
-                grid.draw(new Canvas(b));
-                ghost.setImageBitmap(b);
-                ghost.setVisibility(View.VISIBLE);
-                ghost.setTranslationX(offset);
-                ghost.animate().translationX(-dir * w).setDuration(dur).setInterpolator(dec).withEndAction(new Runnable() { public void run() {
-                    ghost.setVisibility(View.GONE); ghost.setImageBitmap(null); b.recycle();
-                } }).start();
-            } catch (Throwable ignored) { }
-        }
+        // panorama: the page being left and the one arriving are both drawn live by the grid, side by side, moving as one
+        // strip from where the finger let go (no snapshot, no second view); the neon glow pauses while they move
+        grid.leaving = new ArrayList<Tile>(cur());
+        grid.slideDir = dir; grid.slideW = w; grid.slideFrom = offset; grid.slideP = 0;
         page = pg;
         MetroFx.both(grid, MetroFx.SWEEP);
         glowPivots();
@@ -292,11 +283,24 @@ final class MetroStart {
         placeHeader(true);
         refresh();
         scroll.smoothScrollTo(0, 0);
-        grid.setTranslationX(dir * w + offset);
-        grid.animate().translationX(0).setDuration(dur).setInterpolator(dec).start();
+        grid.animate().cancel();
+        grid.setTranslationX(0);
+        if (slideAnim != null) slideAnim.cancel();
+        slideAnim = android.animation.ValueAnimator.ofFloat(0, 1);
+        slideAnim.setDuration(dur);
+        slideAnim.setInterpolator(dec);
+        slideAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(android.animation.ValueAnimator a) { grid.slideP = (Float) a.getAnimatedValue(); grid.invalidate(); }
+        });
+        slideAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) { grid.leaving = null; grid.slideP = 1; grid.invalidate(); }
+        });
+        slideAnim.start();
         sub.setTranslationX(dir * w * 0.5f + offset * 0.8f);
         sub.animate().translationX(0).setDuration(dur + 60).setInterpolator(dec).start();
     }
+
+    android.animation.ValueAnimator slideAnim;
 
     /** header position for a page */
     float headTx(int pg) { return pivots[pg] == null || pg == P_SYS ? 0 : -(pivots[pg].getLeft() - px(56)); }
@@ -1972,10 +1976,55 @@ final class MetroStart {
             }
         }
 
+        /** Night City detail over a tile: scanlines, an edge strip in the text colour, and a data tag (class and an ID) */
+        final Paint scan = new Paint();
+        void ncDecor(Canvas c, Tile t, int fg, int bg) {
+            RectF r = t.r;
+            if (scan.getShader() == null) {                         // scanlines: one 1 px dark row every 3 dp, as a repeating shader
+                int hgt = Math.max(3, Math.round(3 * dp));
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(1, hgt, android.graphics.Bitmap.Config.ARGB_8888);
+                b.setPixel(0, 0, 0x14000000);
+                scan.setShader(new android.graphics.BitmapShader(b, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT));
+            }
+            c.drawRect(r, scan);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor((0xCC << 24) | (fg & 0xFFFFFF));            // edge strip: the left edge, upper third
+            c.drawRect(r.left, r.top + r.height() * 0.12f, r.left + 2.5f * dp, r.top + r.height() * 0.42f, p);
+            if (t.size == S_SMALL) return;
+            String cls = t.kind == K_APP ? "APP" : t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY"
+                    : t.kind >= K_HACK ? "NET" : "CORE";
+            int h = Math.abs((t.kind * 31 + (t.key == null ? 0 : t.key.hashCode())) % 0xFFFF);
+            String tag = cls + " " + String.format(Locale.US, "%04X", h);
+            p.setTypeface(l.mono); p.setTextSize(8 * sd);
+            float tw = p.measureText(tag), th = 12 * dp, x1 = r.right - 8 * dp, y1 = r.bottom - 8 * dp;
+            p.setColor((0xE6 << 24) | (fg & 0xFFFFFF));            // inverted chip: tile colour on the text colour
+            c.drawRect(x1 - tw - 8 * dp, y1 - th, x1, y1, p);
+            p.setColor(bg == 0 ? 0xFF000000 : (0xFF << 24) | (bg & 0xFFFFFF));
+            p.setTextAlign(Paint.Align.RIGHT);
+            c.drawText(tag, x1 - 4 * dp, y1 - 3 * dp, p);
+            p.setTextAlign(Paint.Align.LEFT);
+            for (int i = 0; i < 7; i++) {                          // a short barcode above the chip
+                float bx = x1 - tw - 8 * dp + i * 3 * dp;
+                p.setColor((0x99 << 24) | (fg & 0xFFFFFF));
+                c.drawRect(bx, y1 - th - 6 * dp, bx + ((h >> i) & 1) * dp + dp, y1 - th - 2 * dp, p);
+            }
+        }
+
         /** tile outline; the wide clock has its top-right corner cut, the wide aurora its bottom-left */
+        /** pref msTileStyle: 0 Metro (square), 1 Night City (chamfered corner and a notch, data tag, edge strip, scanlines) */
+        boolean nc() { return sp.getInt("msTileStyle", 1) == 1; }
+
         Path shape(Tile t, RectF r) {
             path.reset();
             float c = 22 * dp;
+            if (nc() && t != add) {                                // Night City: top-right corner cut, a small notch bottom-left
+                float k = t.size == S_SMALL ? 10 * dp : 16 * dp, nt = 6 * dp, nl = Math.min(r.width() * 0.3f, 28 * dp);
+                path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k);
+                path.lineTo(r.right, r.bottom); path.lineTo(r.left + nl + nt, r.bottom); path.lineTo(r.left + nl, r.bottom - nt);
+                path.lineTo(r.left + 4 * dp, r.bottom - nt); path.lineTo(r.left, r.bottom - nt - 4 * dp);
+                path.close();
+                return path;
+            }
             if (t.kind == K_CLOCK && t.size == S_WIDE) {
                 path.moveTo(r.left, r.top); path.lineTo(r.right - c, r.top); path.lineTo(r.right, r.top + c); path.lineTo(r.right, r.bottom); path.lineTo(r.left, r.bottom);
             } else if (t.kind == K_AURORA && t.size == S_WIDE) {
@@ -2030,7 +2079,16 @@ final class MetroStart {
             long up = SystemClock.uptimeMillis();
             ArrayList<Tile> L = cur();
             if (page == P_SYS) nextWake = Math.min(nextWake, 2000);  // live telemetry
+            if (leaving != null) {                                 // mid-slide: the page being left, beside the new one
+                int k = c.save();
+                c.translate(oldX(), 0);
+                drawAll(c, leaving, d, now, up);
+                c.restoreToCount(k);
+            }
+            int k0 = c.save();
+            c.translate(newX(), 0);
             drawAll(c, L, d, now, up);
+            c.restoreToCount(k0);
 
             if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
             if (isShown()) {
@@ -2043,6 +2101,12 @@ final class MetroStart {
         android.graphics.BlurMaskFilter glowF;
 
         boolean cyber() { return sp.getBoolean("msCyber", true); }
+
+        // ---- pivot slide: progress 0..1 of the strip [leaving | arriving] moving from where the finger let go
+        ArrayList<Tile> leaving;
+        int slideDir; float slideW, slideFrom, slideP = 1;
+        float newX() { return leaving == null ? 0 : (slideDir * slideW + slideFrom) * (1 - slideP); }
+        float oldX() { return slideFrom + (-slideDir * slideW - slideFrom) * slideP; }
         float tiltX, tiltY;                                          // -1..1, smoothed device tilt (depth parallax)
 
         void cyberIn() { invalidate(); }                             // neon only: no glitch, no decode (smooth, futuristic)
@@ -2087,7 +2151,7 @@ final class MetroStart {
             int[] sc = scheme(t, baseColour(t));
             int bg = sc[0], fg = sc[1], bd = sc[2];
             Path sh = shape(t, r);
-            if (cyber()) {                                          // neon: the tile's colour glowing past its edge
+            if (cyber() && leaving == null) {                       // neon: the tile's colour glowing past its edge (paused mid-slide)
                 if (glowF == null) glowF = new android.graphics.BlurMaskFilter(7 * dp, android.graphics.BlurMaskFilter.Blur.OUTER);
                 int gc = bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? (bd == Metro.LINE ? Metro.ACCENT : bd) : bg;
                 glow.setMaskFilter(glowF); glow.setStyle(Paint.Style.FILL);
@@ -2122,6 +2186,7 @@ final class MetroStart {
                     else appTile(c, t, fg, bg, idx, now);
                     break;
             }
+            if (nc() && t != add) ncDecor(c, t, fg, bg);
             c.restoreToCount(n);
             rail(c, t, d, fg);
             if (scanning && t != add) scan(c, t, d);

@@ -285,6 +285,7 @@ public class SetWallpaper extends Activity {
         page(host, "Launcher", "Metro start, home app, app drawer, panel and gestures");
         LinearLayout cm = card("Metro", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a Metro panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
+        cm.addView(chipItem("Tile shape", "Night City: a cut corner and a notch, scanlines, an edge strip and a data tag. Metro: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Night City", "Metro"}));
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
         cm.addView(chipItem("Accent", "Faction colours for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Arasaka glows hardest, Militech softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Netwatch", "Voodoo", "Militech", "Arasaka"}));
         cm.addView(switchItem("Netwatch alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));

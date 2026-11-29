@@ -45,7 +45,8 @@ final class MetroWidgets {
         gridBox.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         s.grid.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             public boolean onPreDraw() {                           // the layer slides and fades with the grid
-                if (layer.getTranslationX() != s.grid.getTranslationX()) layer.setTranslationX(s.grid.getTranslationX());
+                float tx = s.grid.getTranslationX() + s.grid.newX();   // finger drag, then the pivot slide
+                if (layer.getTranslationX() != tx) layer.setTranslationX(tx);
                 if (layer.getAlpha() != s.grid.getAlpha()) layer.setAlpha(s.grid.getAlpha());
                 return true;
             }
