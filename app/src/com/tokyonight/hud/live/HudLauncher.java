@@ -111,7 +111,12 @@ public class HudLauncher extends Activity {
         dp = getResources().getDisplayMetrics().density;
         try { mono = Typeface.createFromAsset(getAssets(), "ShareTechMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }
         MetroShade.fonts(this);                                   // Chakra Petch for the Metro look
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        // Opaque and black: the Metro start screen is home, and the wallpaper (which only draws the lock screen now) is never
+        // behind it, so no transition (app launch, recents, a paused launcher) can show it. The data that used to come from
+        // the wallpaper comes from HudSampler, which start acquires while it's on screen.
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.BLACK));
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         root = new FrameLayout(this);

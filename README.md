@@ -154,7 +154,8 @@ The renderer (`HudRenderer`) only uses `android.graphics`, so `app/shim` provide
 app/
   AndroidManifest.xml
   src/com/tokyonight/hud/live/
-    HudWallpaper.java    wallpaper engine: lock/unlock/home state machine, sensors, data jobs, taps
+    HudWallpaper.java    wallpaper engine: draws the lock screen and unlock (home is the opaque Metro start)
+    HudSampler.java      all the data (phone, sensors, location, weather, space weather, orbits), run while something shows it
     HudRenderer.java     everything drawn (pure android.graphics)
     HudDream.java        charging screen saver (GNSS + Voyager)
     HudLauncher.java     optional home app: gesture shell over the wallpaper + app drawer (fzf table, icon list, grid; Metro look)

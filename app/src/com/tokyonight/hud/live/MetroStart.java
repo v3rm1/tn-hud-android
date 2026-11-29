@@ -774,7 +774,12 @@ final class MetroStart {
     Cyber.Netwatch netwatch;
     Cyber.Cred cred;
 
+    /** start's share of the data: the sampler runs while start is on screen; new data redraws the tiles */
+    final Runnable dataIn = new Runnable() { public void run() { if (grid != null) grid.postInvalidate(); } };
+
     void sensors(boolean on) {
+        HudSampler hs = HudSampler.get(l);
+        if (on) { hs.listen(dataIn, true); hs.acquire("start"); } else { hs.release("start"); hs.listen(dataIn, false); }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
         if (cred != null) { cred.setVisibility(sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
         on = on && sp.getBoolean("msParallax", true) && sp.getBoolean("msCyber", true) && view.getVisibility() == View.VISIBLE;
