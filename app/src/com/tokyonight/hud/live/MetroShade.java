@@ -378,6 +378,14 @@ final class MetroShade {
         LinearLayout item = new LinearLayout(c);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setPadding(0, px(2), 0, px(4));
+        final boolean fixer = sp.getBoolean("msFixer", true);
+        if (fixer) {                                               // fixer feed: every notification is a gig
+            String who = i < Link.nPkg.length ? Link.nPkg[i] : "";
+            try { who = c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(who, 0)).toString(); } catch (Throwable ignored) { }
+            TextView gig = ctv("GIG \u00b7 " + who.toUpperCase(java.util.Locale.ROOT), 10, Metro.ACCENT, mono);
+            gig.setSingleLine(true); gig.setEllipsize(TextUtils.TruncateAt.END);
+            item.addView(gig);
+        }
         if (i < Link.nTitle.length && Link.nTitle[i].length() > 0) {
             TextView tt = ctv(Link.nTitle[i], 17, FG, semi);
             tt.setSingleLine(true); tt.setEllipsize(TextUtils.TruncateAt.END);
@@ -390,6 +398,8 @@ final class MetroShade {
             tx.setLineSpacing(0, 1.15f);
             item.addView(tx);
         }
+        final TextView hint = fixer ? ctv("\u2192 take the job" + (i < Link.nClear.length && Link.nClear[i] ? "   \u2190 decline" : ""), 9, DIM, mono) : null;
+        if (hint != null) { hint.setPadding(0, px(3), 0, 0); item.addView(hint); }
         item.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
             try {
@@ -408,19 +418,36 @@ final class MetroShade {
                     case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); drag = false; return false;
                     case MotionEvent.ACTION_MOVE: {
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
-                        if (!drag && clearable && Math.abs(dx) > slop && Math.abs(dx) > 1.5f * Math.abs(dy)) {
+                        if (!drag && (clearable || (fixer && dx > 0)) && Math.abs(dx) > slop && Math.abs(dx) > 1.5f * Math.abs(dy)) {
                             drag = true; v.getParent().requestDisallowInterceptTouchEvent(true); v.setPressed(false);
                         }
-                        if (drag) { v.setTranslationX(dx); v.setAlpha(1 - Math.min(1f, Math.abs(dx) / v.getWidth())); return true; }
+                        if (drag) {
+                            if (fixer && !clearable) dx = Math.max(0, dx);
+                            v.setTranslationX(dx); v.setAlpha(1 - Math.min(1f, Math.abs(dx) / v.getWidth()) * (fixer ? 0.5f : 1f));
+                            if (fixer) {                            // green for taking the gig, red for turning it down
+                                int a = Math.min(0x40, Math.round(Math.abs(dx) / v.getWidth() * 0x80));
+                                v.setBackgroundColor((a << 24) | (dx > 0 ? 0x9ECE6A : 0xF7768E));
+                                hint.setText(dx > 0 ? "\u2192 TAKE THE JOB" : "\u2190 DECLINE");
+                                hint.setTextColor(dx > 0 ? 0xFF9ECE6A : 0xFFF7768E);
+                            }
+                            return true;
+                        }
                         return false;
                     }
                     case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: {
                         if (!drag) return false;
                         float dx = e.getRawX() - x0;
-                        if (e.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(dx) > v.getWidth() * 0.35f) {
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP && fixer && dx > v.getWidth() * 0.35f) {
+                            v.animate().translationX(v.getWidth()).alpha(0).setDuration(140).start();
+                            MetroFx.both(v, MetroFx.TICK);
+                            v.performClick();                       // take the job: open it
+                        } else if (e.getActionMasked() == MotionEvent.ACTION_UP && clearable && Math.abs(dx) > v.getWidth() * 0.35f) {
                             v.animate().translationX(Math.signum(dx) * v.getWidth()).alpha(0).setDuration(140).start();
                             Link.send(c, "dismiss", Link.nKey[i], 0);
-                        } else v.animate().translationX(0).alpha(1).setDuration(140).start();
+                        } else {
+                            v.animate().translationX(0).alpha(1).setDuration(140).start();
+                            if (fixer) { v.setBackgroundColor(0); hint.setText("\u2192 take the job" + (clearable ? "   \u2190 decline" : "")); hint.setTextColor(DIM); }
+                        }
                         drag = false;
                         return true;
                     }

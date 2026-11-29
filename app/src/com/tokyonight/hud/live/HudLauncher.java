@@ -313,6 +313,7 @@ public class HudLauncher extends Activity {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
+        else if (Cyber.closeTop()) { }
         else if (start != null && start.sysOpen) start.closeSys();
         else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != MetroStart.P_START) start.setPage(MetroStart.P_START);
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
@@ -335,6 +336,7 @@ public class HudLauncher extends Activity {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
+        else if (Cyber.closeTop()) { }
         else if (start != null && start.sysOpen) start.closeSys();
         else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != MetroStart.P_START) start.setPage(MetroStart.P_START);
     }
@@ -810,6 +812,15 @@ public class HudLauncher extends Activity {
         rows.clear();
         String raw = search == null ? "" : search.getText().toString().trim();
         if (Commands.isCommandLine(raw)) { filterCommands(raw); return; }
+        if (raw.startsWith("$")) {                                  // "$ command": enter runs it in Termux (pop-up shows the output)
+            rows.add("// ENTER RUNS IN TERMUX");
+            count.setText("$");
+            buildChips(false); showShortcuts(null);
+            adapter.notifyDataSetChanged();
+            rail.removeAllViews();
+            search.setOnEditorActionListener(runTerm);
+            return;
+        }
         String q = norm(raw);
         lastQ = q;
         boolean showHidden = q.length() > 0 && sp.getBoolean("lnSearchHidden", true);
@@ -1127,6 +1138,16 @@ public class HudLauncher extends Activity {
         public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
             App a = topApp();
             if (a != null) launch(a);
+            return true;
+        }
+    };
+    final TextView.OnEditorActionListener runTerm = new TextView.OnEditorActionListener() {
+        public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
+            String line = search.getText().toString().trim();
+            closeDrawer();
+            Rofi r = new Rofi(HudLauncher.this, line);
+            r.show();
+            r.runTerm();
             return true;
         }
     };

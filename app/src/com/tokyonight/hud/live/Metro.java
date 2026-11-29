@@ -25,11 +25,15 @@ final class Metro {
 
     /** the accent (Settings > Launcher > Metro > Accent): cyan, magenta or amber; read again on every resume / frame */
     static volatile int ACCENT = 0xFF7DCFFF;
-    static final int[] ACCENTS = {0xFF7DCFFF, 0xFFBB9AF7, 0xFFE0AF68};
+    /** faction accents: Netwatch cyan, Voodoo Boys magenta, Militech amber, Arasaka red; each with its own glow strength */
+    static final int[] ACCENTS = {0xFF7DCFFF, 0xFFBB9AF7, 0xFFE0AF68, 0xFFF7768E};
+    static final float[] GLOWS = {1f, 1.15f, 0.85f, 1.3f};
+    static volatile float GLOW = 1f;
 
     static void loadAccent(android.content.SharedPreferences sp) {
         int i = sp == null ? 0 : sp.getInt("msAccent", 0);
-        ACCENT = ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, i))];
+        i = Math.max(0, Math.min(ACCENTS.length - 1, i));
+        ACCENT = ACCENTS[i]; GLOW = GLOWS[i];
     }
 
     /** the accent with the given alpha (0..255) */

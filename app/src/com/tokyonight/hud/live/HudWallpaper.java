@@ -1373,6 +1373,7 @@ public class HudWallpaper extends WallpaperService {
         void sample() {
             long now = SystemClock.elapsedRealtime();
             if (lastSample != 0 && now - lastSample < 900) return;
+            try { Cyber.record(HudWallpaper.this, d); } catch (Throwable ignored) { }   // braindance + street cred, every 10 min
             float dt = lastSample == 0 ? 0f : (now - lastSample) / 1000f;
             if (dt > 5f) { d.clearHistory(); dt = 0f; }
             long rx = TrafficStats.getTotalRxBytes(), tx = TrafficStats.getTotalTxBytes();

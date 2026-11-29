@@ -279,7 +279,10 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
         cm.addView(chipItem("Sys sheet edge", "Where the sys sheet slides in from. Swipe right on start or tap \u201csys\u201d to open it; drag it back towards its edge to close.", "msSysEdge", 0, new int[]{0, 1, 2, 3}, new String[]{"Left", "Right", "Top", "Bottom"}));
         cm.addView(chipItem("Sys sheet size", "Half the screen, most of it, or all of it.", "msSysSize", 1, new int[]{0, 1, 2}, new String[]{"Half", "Wide", "Full"}));
-        cm.addView(chipItem("Accent", "The glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights.", "msAccent", 0, new int[]{0, 1, 2}, new String[]{"Cyan", "Magenta", "Amber"}));
+        cm.addView(chipItem("Accent", "Faction colours for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Arasaka glows hardest, Militech softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Netwatch", "Voodoo", "Militech", "Arasaka"}));
+        cm.addView(switchItem("Netwatch alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
+        cm.addView(switchItem("Street cred", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
+        cm.addView(switchItem("Fixer feed", "Notifications in the Metro panel as gigs: swipe right to take the job (open), left to turn it down (dismiss).", "msFixer", true, null));
         cm.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
         cm.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));
         cm.addView(switchItem("Sounds", "Short synthesised UI sounds for taps and page changes; quiet in silent and vibrate mode.", "msSound", false, null));

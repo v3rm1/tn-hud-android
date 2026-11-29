@@ -143,6 +143,11 @@ final class Rofi {
 
     String raw() { return in.getText().toString(); }
 
+    /** run the "$ command" line straight away (from the drawer's search field) */
+    void runTerm() {
+        for (Object o : rows) if (o instanceof Row && ((Row) o).kind == Row.TERM) { pickRow((Row) o); return; }
+    }
+
     void refresh() {
         rows.clear();
         String raw = raw().trim();

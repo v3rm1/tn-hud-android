@@ -36,6 +36,7 @@ import java.util.Locale;
  */
 final class MetroStart {
     static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_ADD = 6, K_PHOTOS = 9;
+    static final int K_HACK = 50, K_DOC = 51, K_BD = 52;          // Night City tiles (Cyber.java)
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
@@ -47,6 +48,7 @@ final class MetroStart {
         switch (k) {
             case K_WIND: return "Solar wind"; case K_BZ: return "Bz"; case K_CLOUD: return "Cloud cover"; case K_XRAY: return "X-ray flares";
             case K_DARK: return "Darkness window"; case K_MOON: return "Moon phase"; case K_METEOR: return "Meteor shower";
+            case K_HACK: return "Quickhacks"; case K_DOC: return "Ripperdoc"; case K_BD: return "Braindance";
             case K_ISS: return "ISS pass"; case K_CSS: return "Tiangong pass"; case K_TRAIN: return "Starlink train"; case K_WX: return "Weather";
             case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
             case K_DISK: return "Storage"; case K_NET: return "Network"; case K_BT: return "Bluetooth"; case K_UP: return "Uptime";
@@ -56,7 +58,7 @@ final class MetroStart {
         }
     }
 
-    static final int[] WIDGETS = {K_PHOTOS, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_PHOTOS, K_HACK, K_DOC, K_BD, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -308,6 +310,12 @@ final class MetroStart {
         bar.addView(arrow, al);
         foot.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        netwatch = new Cyber.Netwatch(l);
+        view.addView(netwatch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        cred = new Cyber.Cred(l);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(px(120), px(18), Gravity.TOP | Gravity.END);
+        clp.rightMargin = px(16); clp.topMargin = px(2);
+        view.addView(cred, clp);
     }
 
     int px(float v) { return Math.round(v * dp); }
@@ -448,7 +456,12 @@ final class MetroStart {
         public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
     };
 
+    Cyber.Netwatch netwatch;
+    Cyber.Cred cred;
+
     void sensors(boolean on) {
+        if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
+        if (cred != null) { cred.setVisibility(sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
         on = on && sp.getBoolean("msParallax", true) && sp.getBoolean("msCyber", true) && view.getVisibility() == View.VISIBLE;
         if (on == sensing) return;
         if (sm == null) sm = (android.hardware.SensorManager) l.getSystemService(Context.SENSOR_SERVICE);
@@ -588,6 +601,9 @@ final class MetroStart {
             case K_DISK: startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
             case K_RAM: case K_THERM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
             case K_ADD: addMenu(); break;
+            case K_HACK: Cyber.quickhacks(this); break;
+            case K_DOC: Cyber.ripperdoc(this); break;
+            case K_BD: Cyber.braindance(this); break;
             default: break;                                       // sky tiles: information only
         }
     }
@@ -1388,7 +1404,7 @@ final class MetroStart {
                 if (glowF == null) glowF = new android.graphics.BlurMaskFilter(7 * dp, android.graphics.BlurMaskFilter.Blur.OUTER);
                 int gc = bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? (bd == Metro.LINE ? Metro.ACCENT : bd) : bg;
                 glow.setMaskFilter(glowF); glow.setStyle(Paint.Style.FILL);
-                glow.setColor((gc & 0xFFFFFF) | (bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? 0x40000000 : 0x8C000000));
+                glow.setColor((gc & 0xFFFFFF) | (Math.min(255, Math.round((bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? 0x40 : 0x8C) * Metro.GLOW)) << 24));
                 int kg = c.save();
                 c.translate(tiltX * 5 * dp, tiltY * 5 * dp);           // depth parallax: the glow shifts as the phone tilts
                 c.drawPath(sh, glow);
@@ -1407,7 +1423,8 @@ final class MetroStart {
                 case K_PHOTOS: photo(c, t, fg); break;
                 case K_SYS: sys(c, t, d, fg); break;
                 default:
-                    if (t.kind >= K_BATT) sysTile(c, t, d, fg);
+                    if (t.kind >= K_HACK) cyberTile(c, t, d, fg);
+                    else if (t.kind >= K_BATT) sysTile(c, t, d, fg);
                     else if (t.kind >= K_WIND) skyTile(c, t, d, fg, now);
                     else appTile(c, t, fg, bg, idx, now);
                     break;
@@ -1703,6 +1720,15 @@ final class MetroStart {
 
         // ================================================================== sky and sys pivots: the HUD as tiles
         /** one value tile: label (mono caps, bottom left), big value (light, top left), up to three small lines */
+        void cyberTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            if (t.kind == K_HACK) stat(c, t, fg, String.valueOf(Cyber.HACKS.length), "QUICKHACKS", "ram 8 / 8");
+            else if (t.kind == K_DOC) stat(c, t, fg, d != null && !Float.isNaN(d.tempC) ? String.format(Locale.US, "%.0f\u00b0", d.tempC) : "OK", "RIPPERDOC", "cyberware");
+            else {
+                float x = Cyber.xp(l);
+                stat(c, t, fg, "" + Cyber.level(x), "BRAINDANCE", "24 h replay");
+            }
+        }
+
         void stat(Canvas c, Tile t, int fg, String big, String label, String... lines) {
             RectF r = t.r;
             float x = r.left + (t.size == S_SMALL ? 8 : 12) * dp, w = r.width() - (t.size == S_SMALL ? 16 : 24) * dp;
