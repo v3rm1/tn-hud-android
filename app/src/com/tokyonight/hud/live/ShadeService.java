@@ -47,7 +47,7 @@ public class ShadeService extends AccessibilityService {
         public void onSharedPreferenceChanged(SharedPreferences s, String k) {
             if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "shSide".equals(k)) { addStrip(); addBar(); }
             if ("sbOn".equals(k)) addBar();
-            if (k != null && (k.startsWith("tk") || "shOn".equals(k))) { Priv.takeovers(ShadeService.this); if ("tkShade".equals(k)) addStrip(); }
+            if (k != null && (k.startsWith("tk") || "shOn".equals(k))) { Priv.takeovers(ShadeService.this); edgeSwipe(); if ("tkShade".equals(k)) addStrip(); }
         }
     };
 
@@ -74,9 +74,20 @@ public class ShadeService extends AccessibilityService {
         Priv.app = getApplicationContext();
         Priv.listeners.add(privL);
         Priv.takeovers(this);
+        edgeSwipe();
     }
 
-    final Runnable privL = new Runnable() { public void run() { hh.post(new Runnable() { public void run() { Priv.takeovers(ShadeService.this); } }); } };
+    final Runnable privL = new Runnable() { public void run() { hh.post(new Runnable() { public void run() { Priv.takeovers(ShadeService.this); edgeSwipe(); } }); } };
+
+    // ---- swipe up and hold from the bottom: TN-HUD's switcher (takeover tkSwipe, Shizuku)
+    EdgeSwipe swipe;
+
+    void edgeSwipe() {
+        boolean want = sp.getBoolean("tkSwipe", false) && Priv.ready();
+        if (swipe == null) swipe = new EdgeSwipe(this);
+        if (want && !swipe.running()) swipe.start();
+        else if (!want && swipe.running()) swipe.stop();
+    }
 
     // ---- HUD status bar (pref sbOn): HudBar over One UI's status bar, above the pull-down strip, taking no touches
     HudBar bar;
@@ -395,6 +406,7 @@ public class ShadeService extends AccessibilityService {
     @Override public void onDestroy() {
         instance = null;
         Priv.listeners.remove(privL);
+        if (swipe != null) swipe.stop();
         Priv.takeovers(this);                                      // without the panel, the shade goes back to One UI
         Link.listen(linkL, false);
         try { sp.unregisterOnSharedPreferenceChangeListener(prefL); } catch (Throwable ignored) { }

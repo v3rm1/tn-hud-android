@@ -303,8 +303,9 @@ public class SetWallpaper extends Activity {
         tk.addView(switchItem("Shade and quick settings", "Pulling down opens TN-HUD's panel only (needs the pull-down service on; if it stops, One UI's shade comes back).", "tkShade", false, null));
         tk.addView(switchItem("Notification pop-ups", "One UI's pop-ups off at the source; data shards take their place.", "tkPeek", false, null));
         tk.addView(switchItem("Recents screen", "Swipe up and hold does nothing; use TN-HUD's switcher (edge swipe or along the status bar).", "tkRecents", false, null));
+        tk.addView(switchItem("Swipe up and hold \u2192 TN-HUD switcher", "Replaces One UI's recents gesture (recents is switched off with it). TN-HUD reads the touchscreen's raw coordinates through Shizuku to spot the gesture; nothing else. A quick swipe up still goes home.", "tkSwipe", false, null));
         tk.addView(button("Give everything back to One UI", 0, new View.OnClickListener() { public void onClick(View v) {
-            sp.edit().putBoolean("tkBar", false).putBoolean("tkShade", false).putBoolean("tkPeek", false).putBoolean("tkRecents", false).apply();
+            sp.edit().putBoolean("tkBar", false).putBoolean("tkShade", false).putBoolean("tkPeek", false).putBoolean("tkRecents", false).putBoolean("tkSwipe", false).apply();
             Priv.release();
             recreate();
         } }));

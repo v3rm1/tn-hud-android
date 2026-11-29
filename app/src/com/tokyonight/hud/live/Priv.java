@@ -122,6 +122,49 @@ final class Priv {
         return out.toString();
     }
 
+    interface Line { void on(String line); }
+
+    /** a long-running shell command whose output arrives line by line on a worker thread; destroy() the returned handle */
+    static final class Stream {
+        volatile IBinder proc; volatile boolean stopped;
+        void destroy() {
+            stopped = true;
+            IBinder p = proc;
+            if (p == null) return;
+            Parcel d = Parcel.obtain(), r = Parcel.obtain();
+            try { d.writeInterfaceToken(PROC_DESC); p.transact(P_DESTROY, d, r, 0); } catch (Throwable ignored) { } finally { d.recycle(); r.recycle(); }
+        }
+    }
+
+    static Stream stream(final String cmd, final Line cb) {
+        final Stream st = new Stream();
+        new Thread(new Runnable() { public void run() {
+            IBinder b = binder;
+            if (b == null) return;
+            Parcel d = Parcel.obtain(), r = Parcel.obtain();
+            try {
+                d.writeInterfaceToken(DESC);
+                d.writeStringArray(new String[]{"sh", "-c", cmd}); d.writeStringArray(null); d.writeString(null);
+                b.transact(T_NEW_PROCESS, d, r, 0);
+                r.readException();
+                st.proc = r.readStrongBinder();
+            } catch (Throwable t) { return; } finally { d.recycle(); r.recycle(); }
+            if (st.proc == null || st.stopped) { st.destroy(); return; }
+            Parcel d2 = Parcel.obtain(), r2 = Parcel.obtain();
+            try {
+                d2.writeInterfaceToken(PROC_DESC);
+                st.proc.transact(P_IN, d2, r2, 0);
+                r2.readException();
+                if (r2.readInt() == 0) return;
+                java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.CREATOR.createFromParcel(r2))));
+                String ln;
+                while (!st.stopped && (ln = in.readLine()) != null) cb.on(ln);
+                in.close();
+            } catch (Throwable ignored) { } finally { d2.recycle(); r2.recycle(); }
+        } }).start();
+        return st;
+    }
+
     /** fire and forget, on a worker thread */
     static void runAsync(final String cmd, final Runnable done) {
         new Thread(new Runnable() { public void run() { Priv.run(cmd); if (done != null) done.run(); } }).start();
@@ -136,7 +179,7 @@ final class Priv {
         if (sp.getBoolean("tkBar", false)) f.append(" system-icons clock notification-icons");
         if (sp.getBoolean("tkShade", false) && ShadeService.instance != null && sp.getBoolean("shOn", true)) f.append(" statusbar-expansion quick-settings");
         if (sp.getBoolean("tkPeek", false)) f.append(" notification-peek");
-        if (sp.getBoolean("tkRecents", false)) f.append(" recents");
+        if (sp.getBoolean("tkRecents", false) || sp.getBoolean("tkSwipe", false)) f.append(" recents");   // the swipe opens TN-HUD's switcher instead
         return f.length() == 0 ? "none" : f.toString().trim();
     }
 
