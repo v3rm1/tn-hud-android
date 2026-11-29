@@ -285,7 +285,6 @@ public class SetWallpaper extends Activity {
         // ================================================================ launcher
         page(host, "Launcher", "Metro start, home app, app drawer, gestures and glyphs");
         LinearLayout cm = card("Metro", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a Metro panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
-        cm.addView(chipItem("Look", "HUD: the original text drawer and HUD panel; style, columns and icon options below apply to it.", "lnLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
         cm.addView(chipItem("Sys sheet edge", "Where the sys sheet slides in from. Swipe right on start or tap \u201csys\u201d to open it; drag it back towards its edge to close.", "msSysEdge", 0, new int[]{0, 1, 2, 3}, new String[]{"Left", "Right", "Top", "Bottom"}));
@@ -951,7 +950,7 @@ public class SetWallpaper extends Activity {
         LinearLayout it = new LinearLayout(this);
         it.setOrientation(LinearLayout.VERTICAL);
         it.setGravity(Gravity.CENTER);
-        it.setPadding(0, px(12), 0, px(16));
+        it.setPadding(0, px(10), 0, px(10));
         FrameLayout ind = new FrameLayout(this);
         NavIcon ic = new NavIcon(this, icon);
         FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(px(24), px(24), Gravity.CENTER);
@@ -965,6 +964,8 @@ public class SetWallpaper extends Activity {
         float w = t.getPaint().measureText(label);
         if (w > avail) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * avail / w);
         t.setPadding(0, px(4), 0, 0);
+        t.setVisibility(View.GONE);                                // icons only; the page title names the tab
+        it.setContentDescription(label);
         it.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         it.setOnClickListener(l);
         it.setContentDescription(label);

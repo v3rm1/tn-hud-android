@@ -103,8 +103,14 @@ final class MetroShade {
         qh.addView(all);
         view.addView(qh, lp(8));
 
-        quick = new LinearLayout(c);
-        view.addView(quick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(82)));
+        quick = new LinearLayout(c) {                              // four squares: never taller than they are wide (narrow side panels)
+            @Override protected void onMeasure(int w, int h) {
+                int wd = MeasureSpec.getSize(w);
+                int sq = Math.min(px(82), Math.max(px(48), (wd - px(24)) / 4 + px(4)));
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(sq, MeasureSpec.EXACTLY));
+            }
+        };
+        view.addView(quick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // ---- brightness
         LinearLayout br = new LinearLayout(c);
@@ -268,25 +274,30 @@ final class MetroShade {
         } };
     }
 
+    /** the panel sits at half size on the left or right (PanelBox): smaller icons in the squares */
+    boolean quickNarrow() { return sp.getInt("shSize", 1) == 0 && sp.getInt("shSide", 0) >= 2; }
+
     /** quick action square: active = filled with a cut corner, idle = dark with a hairline */
     void square(int kind, String label, boolean on, View.OnClickListener l) {
         int idleFg = kind == Metro.I_RED ? RED : FG, fg = on ? 0xFF000000 : idleFg;
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(LinearLayout.VERTICAL);
-        q.setPadding(px(8), px(8), px(8), px(8));
+        boolean narrow = quickNarrow();
+        q.setPadding(px(narrow ? 6 : 8), px(narrow ? 6 : 8), px(narrow ? 6 : 8), px(narrow ? 6 : 8));
         if (on) q.setBackground(new Metro.Cut(Metro.ACCENT, px(10), 0));
         else { GradientDrawable g = new GradientDrawable(); g.setColor(Metro.TILE_BG); g.setStroke(Math.max(1, px(1)), kind == Metro.I_RED ? RED : LINE); q.setBackground(g); }
         ImageView iv = new ImageView(c);
-        iv.setImageDrawable(new Metro.Ico(kind, fg, px(24)));
-        q.addView(iv, new LinearLayout.LayoutParams(px(24), px(24)));
+        int is = px(narrow ? 18 : 24);
+        iv.setImageDrawable(new Metro.Ico(kind, fg, is));
+        q.addView(iv, new LinearLayout.LayoutParams(is, is));
         q.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
         TextView t = bold(label, 10, fg);
-        t.setSingleLine(true);
+        t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
         q.addView(t);
         q.setContentDescription(label + (on ? ", on" : ", off"));
         q.setOnClickListener(l);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        if (quick.getChildCount() < 3) p.rightMargin = px(8);
+        if (quick.getChildCount() < 3) p.rightMargin = px(narrow ? 6 : 8);
         p.topMargin = px(4);
         quick.addView(q, p);
     }

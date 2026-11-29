@@ -2026,7 +2026,7 @@ public class HudLauncher extends Activity {
     // ------------------------------------------------------------------ Metro look (pref lnLook: 0 HUD, 1 Metro)
     int drawerLook, lastVisible;
 
-    int look() { return sp.getInt("lnLook", 1) == 1 ? 1 : 0; }
+    int look() { return 1; }                                     // Metro only now; the HUD look code stays for reference (pref lnLook ignored)
 
     /** text view in a given face, without the extra font padding (big light type sits tight) */
     TextView ctv(String s, float sp_, int col, Typeface tf) {

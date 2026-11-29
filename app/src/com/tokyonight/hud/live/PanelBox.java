@@ -42,7 +42,7 @@ final class PanelBox {
         size = Math.max(0, Math.min(1, sp.getInt("shSize", 1)));
         android.util.DisplayMetrics m = box.getResources().getDisplayMetrics();
         int full = vertical() ? m.heightPixels : m.widthPixels;
-        int ext = size == 1 ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(full * (vertical() ? 0.55f : 0.62f));
+        int ext = size == 1 ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(full * (vertical() ? 0.55f : 0.75f));
         int g = side == 0 ? Gravity.TOP : side == 1 ? Gravity.BOTTOM : side == 2 ? Gravity.START : Gravity.END;
         FrameLayout.LayoutParams lp = vertical()
                 ? new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ext, g)
@@ -61,7 +61,7 @@ final class PanelBox {
     /** how far off-screen the panel starts: its whole size for a half panel, a short slide for a full one */
     float offset() {
         android.util.DisplayMetrics m = box.getResources().getDisplayMetrics();
-        float d = size == 1 ? 80 * dp : (vertical() ? m.heightPixels * 0.55f : m.widthPixels * 0.62f);
+        float d = size == 1 ? 80 * dp : (vertical() ? m.heightPixels * 0.55f : m.widthPixels * 0.75f);
         return side == 0 || side == 2 ? -d : d;
     }
 
