@@ -90,6 +90,11 @@ final class Cyber {
         return out;
     }
 
+    static void addXp(Context c, float n) {
+        SharedPreferences sp = c.getSharedPreferences("cyber", Context.MODE_PRIVATE);
+        sp.edit().putFloat("xp", sp.getFloat("xp", 0) + n).apply();
+    }
+
     static float xp(Context c) { return c.getSharedPreferences("cyber", Context.MODE_PRIVATE).getFloat("xp", 0); }
     static int level(float xp) { return (int) Math.floor(Math.sqrt(xp / 40f)) + 1; }
     static float levelFrac(float xp) {

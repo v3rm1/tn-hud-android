@@ -37,7 +37,7 @@ import java.util.Locale;
 final class MetroStart {
     static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_ADD = 6, K_PHOTOS = 9;
     static final int K_HACK = 50, K_DOC = 51, K_BD = 52;
-    static final int K_WIDGET = 60, K_FEED = 61, K_SHELL = 62;   // K_SHELL: a Termux command's output (key: the URL-encoded command)                // K_FEED: the newest notifications as gig cards                                // an Android app widget (MetroWidgets), key "id:look"          // Night City tiles (Cyber.java)
+    static final int K_WIDGET = 60, K_FEED = 61, K_SHELL = 62, K_THREAT = 63, K_GIGS = 64, K_PLACE = 65;   // K_SHELL: a Termux command's output (key: the URL-encoded command)                // K_FEED: the newest notifications as gig cards                                // an Android app widget (MetroWidgets), key "id:look"          // Night City tiles (Cyber.java)
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
@@ -50,6 +50,7 @@ final class MetroStart {
             case K_WIND: return "Solar wind"; case K_BZ: return "Bz"; case K_CLOUD: return "Cloud cover"; case K_XRAY: return "X-ray flares";
             case K_DARK: return "Darkness window"; case K_MOON: return "Moon phase"; case K_METEOR: return "Meteor shower";
             case K_WIDGET: return "Widget"; case K_FEED: return "Notification feed"; case K_SHELL: return "Termux shell";
+            case K_THREAT: return "Threat level"; case K_GIGS: return "Gig board"; case K_PLACE: return "Fast travel";
             case K_HACK: return "Quickhacks"; case K_DOC: return "Ripperdoc"; case K_BD: return "Braindance";
             case K_ISS: return "ISS pass"; case K_CSS: return "Tiangong pass"; case K_TRAIN: return "Starlink train"; case K_WX: return "Weather";
             case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
@@ -60,7 +61,7 @@ final class MetroStart {
         }
     }
 
-    static final int[] WIDGETS = {K_PHOTOS, K_FEED, K_SHELL, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -161,10 +162,10 @@ final class MetroStart {
             add(L, K_BATT, S_MEDIUM); add(L, K_POWER, S_SMALL); add(L, K_TEMP, S_SMALL); add(L, K_THERM, S_SMALL); add(L, K_RAM, S_SMALL); add(L, K_DISK, S_WIDE);
         }
         else if (n.contains("fit") || n.contains("health") || n.contains("walk")) { add(L, K_STEPS, S_WIDE); add(L, K_WX, S_WIDE); add(L, K_DARK, S_MEDIUM); add(L, K_MOON, S_MEDIUM); }
-        else if (n.contains("focus") || n.contains("work")) { add(L, K_CLOCK, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_HACK, S_MEDIUM); }
+        else if (n.contains("focus") || n.contains("work")) { add(L, K_CLOCK, S_WIDE); add(L, K_GIGS, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_HACK, S_MEDIUM); }
         else if (n.contains("cyber")) { add(L, K_HACK, S_MEDIUM); add(L, K_DOC, S_MEDIUM); add(L, K_BD, S_WIDE); }
         else if (n.contains("travel") || n.contains("go") || n.contains("trip")) {
-            add(L, K_WX, S_WIDE);
+            add(L, K_WX, S_WIDE); add(L, K_PLACE, S_MEDIUM); add(L, K_THREAT, S_MEDIUM);
             appTiles(L, "com.google.android.apps.maps", "com.waze", "net.osmand", "app.organicmaps", "com.ubercab", "com.bolt.client",
                     "no.ruter.app", "no.entur", "de.hafas.android.db", "de.db.navigator", "com.citymapper.app.release", "com.booking", "com.airbnb.android");
         }
@@ -823,6 +824,13 @@ final class MetroStart {
             items.add("Command\u2026"); acts.add(new Runnable() { public void run() { shellMenu(t); } });
             items.add("Open full output"); acts.add(new Runnable() { public void run() { TermuxKit.show(l, "$ shell", TermuxKit.out.containsKey(shellCmd(t)) ? TermuxKit.out.get(shellCmd(t)) : "nothing yet"); } });
         }
+        if (t.kind == K_GIGS) {
+            items.add("Post a gig\u2026"); acts.add(new Runnable() { public void run() { addGig(); } });
+            items.add("Clear completed gigs"); acts.add(new Runnable() { public void run() {
+                ArrayList<String[]> G = gigs(), K = new ArrayList<String[]>(); for (String[] g : G) if (!"1".equals(g[0])) K.add(g); saveGigs(K); grid.invalidate();
+            } });
+        }
+        if (t.kind == K_PLACE) { items.add("Set place\u2026"); acts.add(new Runnable() { public void run() { setPlace(t); } }); }
         if (t.kind == K_FEED) { items.add("Clear all notifications"); acts.add(new Runnable() { public void run() { Link.send(l, "clear", null, 0); grid.invalidate(); } }); }
         if (t.kind == K_WIDGET) {                                   // the widget's look, and moving it (it can't be dragged)
             final int lk = MetroWidgets.look(t);
@@ -835,7 +843,7 @@ final class MetroStart {
             if (at > 0) { items.add("Move earlier"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at - 1, t); saveCur(); refresh(); } }); }
             if (at >= 0 && at < L.size() - 1) { items.add("Move later"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at + 1, t); saveCur(); refresh(); } }); }
         }
-        int[] allowed = t.kind == K_WIDGET || t.kind == K_FEED || t.kind == K_SHELL ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
+        int[] allowed = t.kind == K_WIDGET || t.kind == K_FEED || t.kind == K_SHELL || t.kind == K_GIGS ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
                 : t.kind == K_APP || t.kind >= K_WIND || t.kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
                 : t.kind == K_CAL || t.kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE}
                 : t.kind == K_SYS ? new int[]{S_SMALL} : new int[]{S_WIDE};
@@ -859,7 +867,7 @@ final class MetroStart {
             int k = kinds.get(w);
             if (k == K_APP) { pickApp(); return; }
             if (k == K_WIDGET) { l.pickWidget(true); return; }
-            cur().add(new Tile(k, k == K_SHELL || k == K_FEED ? S_WIDE : k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
+            cur().add(new Tile(k, k == K_SHELL || k == K_FEED || k == K_GIGS || k == K_THREAT || k == K_PLACE ? (k == K_THREAT || k == K_PLACE ? S_MEDIUM : S_WIDE) : k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
             saveCur(); refresh();
         } }).show();
     }
@@ -1014,6 +1022,65 @@ final class MetroStart {
         } }).show();
     }
 
+    /** gigs: lines "done<TAB>deadline ms<TAB>text" in pref msGigs */
+    ArrayList<String[]> gigs() {
+        ArrayList<String[]> G = new ArrayList<String[]>();
+        for (String ln : sp.getString("msGigs", "").split("\n")) { String[] f = ln.split("\t", 3); if (f.length == 3) G.add(f); }
+        return G;
+    }
+
+    void saveGigs(ArrayList<String[]> G) {
+        StringBuilder b = new StringBuilder();
+        for (String[] g : G) { if (b.length() > 0) b.append('\n'); b.append(g[0]).append('\t').append(g[1]).append('\t').append(g[2].replace('\n', ' ').replace('\t', ' ')); }
+        sp.edit().putString("msGigs", b.toString()).apply();
+    }
+
+    void addGig() {
+        askText("post a gig", "", new NameCb() { public void on(final String text) {
+            final String[] when = {"no deadline", "today 17:00", "tonight 21:00", "tomorrow 12:00", "in 1 hour"};
+            l.glass().list("deadline", when, -1, new Glass.Pick() { public void on(int w) {
+                Calendar k = Calendar.getInstance(); k.set(Calendar.SECOND, 0);
+                long dl = 0;
+                if (w == 1) { k.set(Calendar.HOUR_OF_DAY, 17); k.set(Calendar.MINUTE, 0); dl = k.getTimeInMillis(); }
+                else if (w == 2) { k.set(Calendar.HOUR_OF_DAY, 21); k.set(Calendar.MINUTE, 0); dl = k.getTimeInMillis(); }
+                else if (w == 3) { k.add(Calendar.DAY_OF_YEAR, 1); k.set(Calendar.HOUR_OF_DAY, 12); k.set(Calendar.MINUTE, 0); dl = k.getTimeInMillis(); }
+                else if (w == 4) dl = System.currentTimeMillis() + 3600000L;
+                ArrayList<String[]> G = gigs(); G.add(0, new String[]{"0", String.valueOf(dl), text}); saveGigs(G);
+                MetroFx.pattern(l, MetroFx.GIG); grid.invalidate();
+            } }).show();
+        } });
+    }
+
+    /** "name | address or lat,lon" in a place tile's key (URL-encoded) */
+    String[] place(Tile t) {
+        String v = "home|";
+        try { if (t.key != null) v = java.net.URLDecoder.decode(t.key, "UTF-8"); } catch (Exception ignored) { }
+        String[] f = v.split("\\|", 2);
+        return new String[]{f[0].trim(), f.length > 1 ? f[1].trim() : ""};
+    }
+
+    void setPlace(final Tile t) {
+        String[] pl = place(t);
+        askText("name | address or lat,lon", pl[0] + " | " + pl[1], new NameCb() { public void on(String v) {
+            try { t.key = java.net.URLEncoder.encode(v, "UTF-8"); } catch (Exception ignored) { }
+            saveCur(); refresh();
+        } });
+    }
+
+    /** like askName, but keeps the case (commands, addresses, gigs) */
+    void askText(String head, String start, final NameCb cb) {
+        Glass g = l.glass();
+        final android.widget.EditText e = g.field(start);
+        e.setSingleLine(true);
+        android.app.Dialog dlg = g.sheet(head, g.padded(e), new String[]{"cancel", "ok"}, new Glass.Pick() { public void on(int w) {
+            String v = e.getText().toString().trim();
+            if (w == 1 && !v.isEmpty()) cb.on(v);
+        } });
+        if (dlg.getWindow() != null) dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        e.requestFocus();
+        dlg.show();
+    }
+
     void openNote(int i) {
         try {
             android.app.PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
@@ -1115,6 +1182,31 @@ final class MetroStart {
             case K_DISK: startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
             case K_RAM: case K_THERM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
             case K_ADD: addMenu(); break;
+            case K_THREAT: openSys(); break;                       // the details are in the sys sheet
+            case K_GIGS: {
+                float y = grid.dy0;
+                for (float[] row : grid.gigRows) if (y >= row[0] && y < row[1]) {
+                    int i = (int) row[2];
+                    if (i < 0) { startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); return; }
+                    ArrayList<String[]> G = gigs();
+                    if (i < G.size()) {
+                        boolean was = "1".equals(G.get(i)[0]);
+                        G.get(i)[0] = was ? "0" : "1"; saveGigs(G);
+                        if (!was) { Cyber.addXp(l, 25); MetroFx.pattern(l, MetroFx.GIG); Metro.toast(l, "Gig complete \u00b7 +25 street cred"); }
+                        grid.invalidate();
+                    }
+                    return;
+                }
+                addGig();
+                break;
+            }
+            case K_PLACE: {
+                String q = place(t)[1];
+                if (q.isEmpty()) { setPlace(t); break; }
+                try { startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(q)))); }
+                catch (Throwable e) { startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(q)))); }
+                break;
+            }
             case K_SHELL:
                 if (!Termux.allowed(l)) { l.requestPermissions(new String[]{Termux.PERM}, HudLauncher.RC_TERMUX); break; }
                 TermuxKit.at.remove(shellCmd(t));
@@ -1134,6 +1226,8 @@ final class MetroStart {
     }
 
     // ------------------------------------------------------------------ scroll container: pull down at the top, swipe left
+    boolean scanning, scanTouch;
+
     final class StartScroll extends ScrollView {
         float x0, y0; boolean atTop, hTrack; long t0;
         StartScroll(Context c) { super(c); }
@@ -1144,8 +1238,19 @@ final class MetroStart {
             if (head != null) head.setTranslationY(py);
             sub.setTranslationY(py * 0.8f);
         }
+        final Runnable scanOn = new Runnable() { public void run() { scanning = true; MetroFx.both(grid, MetroFx.SHEET); grid.invalidate(); } };
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
             int act = e.getActionMasked();
+            // scanner: hold two fingers on start for a moment; lift to end
+            if (act == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2 && grid.dragging == null) {
+                MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
+                hTrack = false; scanTouch = true; postDelayed(scanOn, 350);
+                return true;
+            }
+            if (scanTouch) {
+                if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) { scanTouch = false; removeCallbacks(scanOn); if (scanning) { scanning = false; grid.invalidate(); } }
+                return true;
+            }
             if (act == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); atTop = getScrollY() == 0; hTrack = false; }
             else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null) {
                 float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
@@ -1961,6 +2066,9 @@ final class MetroStart {
                     if (t.kind == K_WIDGET) stat(c, t, fg, "", "WIDGET", "loading");   // under the widget's own view
                     else if (t.kind == K_FEED) feedTile(c, t, fg);
                     else if (t.kind == K_SHELL) shellTile(c, t, fg);
+                    else if (t.kind == K_THREAT) threatTile(c, t, d, fg);
+                    else if (t.kind == K_GIGS) gigsTile(c, t, d, fg);
+                    else if (t.kind == K_PLACE) placeTile(c, t, d, fg);
                     else if (t.kind >= K_HACK) cyberTile(c, t, d, fg);
                     else if (t.kind >= K_BATT) sysTile(c, t, d, fg);
                     else if (t.kind >= K_WIND) skyTile(c, t, d, fg, now);
@@ -1969,6 +2077,7 @@ final class MetroStart {
             }
             c.restoreToCount(n);
             rail(c, t, d, fg);
+            if (scanning && t != add) scan(c, t, d);
             if (pressed == t) { p.setColor(0x33FFFFFF); c.drawPath(sh, p); }
         }
 
@@ -2064,6 +2173,13 @@ final class MetroStart {
             p.setTypeface(MetroShade.light); p.setTextSize(ts * sd);
             Paint.FontMetrics fm = p.getFontMetrics();
             float base = y - fm.ascent * 0.78f;
+            float rl = relic(now);
+            if (rl > 0) {                                          // relic: a brief chromatic split when a call or alarm arrives
+                float off = 3 * dp * rl;
+                text(c, time, x - off, base, ts, MetroShade.light, (Math.round(0x99 * rl) << 24) | 0xF7768E, Paint.Align.LEFT);
+                text(c, time, x + off, base + off * 0.3f, ts, MetroShade.light, (Math.round(0x99 * rl) << 24) | 0x7DCFFF, Paint.Align.LEFT);
+                postInvalidateOnAnimation();
+            }
             text(c, time, x, base, ts, MetroShade.light, fg, Paint.Align.LEFT);
             String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault())
                     + " \u00b7 w" + k.get(Calendar.WEEK_OF_YEAR);
@@ -2313,6 +2429,143 @@ final class MetroStart {
             if (at != null && t.size != S_SMALL) text(c, hm(at), r.right - 10 * dp, r.top + 8 * dp + 10 * sd, 9, l.mono, Metro.SUB, Paint.Align.RIGHT);
         }
         final Runnable redrawSoon = new Runnable() { public void run() { post(new Runnable() { public void run() { invalidate(); } }); } };
+
+        // ---- scanner overlay: dim the tile, bracket it, and print what's known about it
+        java.util.HashMap<String, long[]> usage;                    // pkg -> {ms in front today, last used}
+        long usageAt;
+        void scan(Canvas c, Tile t, HudRenderer.Data d) {
+            RectF r = t.r;
+            p.setStyle(Paint.Style.FILL); p.setColor(0xB3000000); c.drawRect(r, p);
+            float s = Math.min(14 * dp, r.width() / 4);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(Metro.ACCENT);
+            float[][] q = {{r.left, r.top, 1, 1}, {r.right, r.top, -1, 1}, {r.left, r.bottom, 1, -1}, {r.right, r.bottom, -1, -1}};
+            for (float[] k : q) { c.drawLine(k[0], k[1], k[0] + k[2] * s, k[1], p); c.drawLine(k[0], k[1], k[0], k[1] + k[3] * s, p); }
+            p.setStyle(Paint.Style.FILL);
+            ArrayList<String> L = new ArrayList<String>();
+            HudLauncher.App a = t.kind == K_APP ? app(t.key) : null;
+            if (a != null) {
+                String pkg = a.cn.getPackageName();
+                L.add(a.label.toUpperCase(Locale.getDefault()));
+                long[] u = usageOf(pkg);
+                L.add(u == null ? "USE  --" : "USE  " + (u[0] / 3600000) + "H " + (u[0] / 60000 % 60) + "M TODAY");
+                if (u != null && u[1] > 0) L.add("LAST " + hm(u[1]));
+                int n = 0; for (String pk : Link.nPkg) if (pkg.equals(pk)) n++;
+                L.add("NOTIF " + n);
+                L.add(pkg.length() > 22 ? pkg.substring(0, 22) : pkg);
+            } else {
+                L.add(kindName(t.kind).toUpperCase(Locale.getDefault()));
+                L.add("CLASS " + (t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY" : t.kind >= K_HACK ? "NET" : "CORE"));
+                L.add("SIZE  " + t.w() + "\u00d7" + t.h());
+                if (d != null) L.add("SYNC  " + (d.swUpd > 0 ? hm(d.swUpd) : "--"));
+            }
+            float y = r.top + 8 * dp;
+            for (int i = 0; i < L.size(); i++) {
+                y += 11 * sd;
+                if (y > r.bottom - 4 * dp) break;
+                text(c, fit(L.get(i), 9, l.mono, r.width() - 16 * dp), r.left + 8 * dp, y, 9, l.mono, i == 0 ? Metro.ACCENT : Metro.TEXT, Paint.Align.LEFT);
+            }
+        }
+
+        long[] usageOf(String pkg) {
+            long now = System.currentTimeMillis();
+            if (usage == null || now - usageAt > 60000) {
+                usageAt = now; usage = new java.util.HashMap<String, long[]>();
+                try {
+                    android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) l.getSystemService("usagestats");
+                    Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0);
+                    for (android.app.usage.UsageStats u : um.queryAndAggregateUsageStats(k.getTimeInMillis(), now).values())
+                        usage.put(u.getPackageName(), new long[]{u.getTotalTimeInForeground(), u.getLastTimeUsed()});
+                } catch (Throwable ignored) { }
+            }
+            return usage.get(pkg);
+        }
+
+        // ---- threat level: 0-5 from what's wrong with the phone right now
+        void threatTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            ArrayList<String> why = new ArrayList<String>();
+            if (d != null) {
+                if (d.battery <= 20 && !d.charging) why.add("LOW CELL " + d.battery + "%");
+                if (!Float.isNaN(d.tempC) && d.tempC >= 40) why.add(String.format(Locale.US, "HEAT %.0f\u00b0", d.tempC));
+                if (d.total > 0 && d.free < d.total * 0.1) why.add("STORAGE " + Math.round(100.0 * d.free / d.total) + "% FREE");
+                if ("OFFLINE".equals(d.net)) why.add("NO NET");
+            }
+            int unread = Link.nKey.length;
+            if (unread >= 10) why.add(unread + " UNREAD");
+            int lvl = why.size();
+            int col = lvl >= 3 ? 0xFFF7768E : lvl == 2 ? 0xFFE0AF68 : fg;
+            RectF r = t.r;
+            stat(c, t, col, lvl + "/5", "THREAT", lvl == 0 ? "all clear" : why.get(0), why.size() > 1 ? why.get(1) : "");
+            float bw = (r.width() - 24 * dp) / 5f;
+            for (int i = 0; i < 5; i++) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(i < lvl ? (lvl >= 3 ? 0xFFF7768E : Metro.ACCENT) : 0x33FFFFFF);
+                c.drawRect(r.left + 12 * dp + i * bw, r.top + 8 * dp, r.left + 12 * dp + (i + 1) * bw - 3 * dp, r.top + 11 * dp, p);
+            }
+        }
+
+        // ---- gig board: your to-dos (pref msGigs) and the next calendar events, as fixer contracts
+        final ArrayList<float[]> gigRows = new ArrayList<float[]>();   // {top, bottom, index (-1, -2 = calendar)}
+        void gigsTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            RectF r = t.r;
+            float x = r.left + 12 * dp, w = r.width() - 24 * dp, y = r.top + 10 * dp, rowH = 38 * dp;
+            gigRows.clear();
+            ArrayList<String[]> G = gigs();
+            int open = 0; for (String[] g : G) if (!"1".equals(g[0])) open++;
+            bold(c, "GIGS \u00b7 " + open + " OPEN", x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
+            y += 16 * dp;
+            for (int i = 0; i < G.size() && y + rowH <= r.bottom - 2 * dp; i++) {
+                String[] g = G.get(i);
+                boolean done = "1".equals(g[0]);
+                long dl = 0; try { dl = Long.parseLong(g[1]); } catch (Exception ignored) { }
+                String head = done ? "COMPLETED \u00b7 +25 CRED" : dl > 0 ? "DEADLINE " + hm(dl) + (dl < System.currentTimeMillis() ? " \u00b7 OVERDUE" : "") : "OPEN CONTRACT";
+                bold(c, fit(head, 9, l.mono, w), x, y + 12 * dp, 9, done ? Metro.SUB : dl > 0 && dl < System.currentTimeMillis() ? 0xFFF7768E : Metro.SUB, Paint.Align.LEFT);
+                text(c, fit(g[2], 14, MetroShade.regular, w), x, y + 29 * dp, 14, MetroShade.regular, done ? Metro.DIM : fg, Paint.Align.LEFT);
+                if (done) { p.setColor(Metro.DIM); c.drawRect(x, y + 24 * dp, x + Math.min(w, p.measureText(g[2]) + 0), y + 25 * dp, p); }
+                gigRows.add(new float[]{y, y + rowH, i});
+                y += rowH;
+            }
+            if (d != null) for (int k = 0; k < Math.min(2, d.calN) && y + rowH <= r.bottom - 2 * dp; k++) {
+                bold(c, fit("CALENDAR \u00b7 " + (d.calAll[k] ? "ALL DAY" : hm(d.calB[k])), 9, l.mono, w), x, y + 12 * dp, 9, Metro.SUB, Paint.Align.LEFT);
+                text(c, fit(d.calT[k] == null ? "" : d.calT[k], 14, MetroShade.regular, w), x, y + 29 * dp, 14, MetroShade.regular, fg, Paint.Align.LEFT);
+                gigRows.add(new float[]{y, y + rowH, -1 - k});
+                y += rowH;
+            }
+            if (G.isEmpty() && (d == null || d.calN == 0)) text(c, "hold to post a gig", x, y + 20 * dp, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+        }
+
+        // ---- fast travel: a saved place, its distance, tap to navigate
+        void placeTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            String[] pl = place(t);
+            String dist = "";
+            try {
+                String[] ll = pl[1].split(",");
+                if (ll.length == 2 && d != null && !Double.isNaN(d.obsLat)) {
+                    double la = Double.parseDouble(ll[0].trim()), lo = Double.parseDouble(ll[1].trim());
+                    float[] res = new float[1];
+                    android.location.Location.distanceBetween(d.obsLat, d.obsLon, la, lo, res);
+                    dist = res[0] >= 1000 ? String.format(Locale.US, "%.1f KM", res[0] / 1000) : Math.round(res[0]) + " M";
+                }
+            } catch (Exception ignored) { }
+            stat(c, t, fg, dist.isEmpty() ? "\u2192" : dist, "FAST TRAVEL", pl[0], pl[1].length() > 28 ? pl[1].substring(0, 28) : pl[1]);
+        }
+
+        /** 0..1 during the 1.4 s after a call or alarm notification arrived; fires the relic haptic once */
+        long relicWhen; String relicKey;
+        float relic(long now) {
+            String[] P = {"com.samsung.android.incallui", "com.android.server.telecom", "com.samsung.android.dialer", "com.google.android.dialer",
+                    "com.android.dialer", "com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock"};
+            for (int i = 0; i < Link.nPkg.length; i++) {
+                for (String pk : P) if (pk.equals(Link.nPkg[i])) {
+                    long at = i < Link.nWhen.length ? Link.nWhen[i] : 0;
+                    String key = i < Link.nKey.length ? Link.nKey[i] : "";
+                    if (at > 0 && System.currentTimeMillis() - at < 10000 && !key.equals(relicKey)) {
+                        relicKey = key; relicWhen = android.os.SystemClock.uptimeMillis(); MetroFx.pattern(l, MetroFx.RELIC);
+                    }
+                }
+            }
+            long e = android.os.SystemClock.uptimeMillis() - relicWhen;
+            return relicWhen == 0 || e > 1400 ? 0 : (float) (1 - e / 1400.0) * (((e / 70) % 3 == 0) ? 0.4f : 1f);
+        }
 
         void stat(Canvas c, Tile t, int fg, String big, String label, String... lines) {
             RectF r = t.r;
