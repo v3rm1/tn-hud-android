@@ -878,11 +878,15 @@ final class MetroStart {
                 askName("rename tab", tabNames.get(tab), new NameCb() { public void on(String n) { tabNames.set(tab, n); savePivots(); paintTabs(); } });
             } });
             if (tabNames.size() > 1) { items.add("Remove tab \u201c" + tabNames.get(tab) + "\u201d"); acts.add(new Runnable() { public void run() { removeTab(); } }); }
+            if (tab > 0) { items.add("Move tab left"); acts.add(new Runnable() { public void run() { moveTab(-1); } }); }
+            if (tab < tabNames.size() - 1) { items.add("Move tab right"); acts.add(new Runnable() { public void run() { moveTab(1); } }); }
             items.add("Tab colours\u2026"); acts.add(new Runnable() { public void run() { tabTheme(); } });
             items.add("Tab rules\u2026 (opens by itself, focus)"); acts.add(new Runnable() { public void run() { tabRules(); } });
         }
         {                                                          // pivots of your own, after sky (allowed while frozen too)
             items.add("Add a pivot\u2026"); acts.add(new Runnable() { public void run() { addPivot(); } });
+            if (page > P_SKY + 1) { items.add("Move pivot left"); acts.add(new Runnable() { public void run() { movePivot(-1); } }); }
+            if (page > P_SKY && page < lastPage()) { items.add("Move pivot right"); acts.add(new Runnable() { public void run() { movePivot(1); } }); }
             if (page > P_SKY) { items.add("Remove pivot \u201c" + pivotName(page) + "\u201d"); acts.add(new Runnable() { public void run() {
                 String n = pivotName(page);
                 int k = page - 3;
@@ -915,6 +919,41 @@ final class MetroStart {
             if (w < 5) sp.edit().putInt("msTabAcc_" + tab, w - 1).apply(); else sp.edit().putInt("msTabMode_" + tab, w - 6).apply();
             refresh(); glowPivots(); paintTabs(); grid.invalidate();
         } }).show();
+    }
+
+    /** swap your pivot with its neighbour (sys, start and sky stay where they are) */
+    void movePivot(int dir) {
+        int a = page, b = page + dir;
+        if (a <= P_SKY || b <= P_SKY || b >= pivotNames.size()) return;
+        java.util.Collections.swap(pivotNames, a, b);
+        java.util.Collections.swap(extraTiles, a - 3, b - 3);
+        page = b;
+        savePivots(); fillHeader(); glowPivots(); hintText();
+        headPlaced = false; head.requestLayout();
+        view.post(new Runnable() { public void run() { placeHeader(true); } });
+    }
+
+    /** swap the open tab with its neighbour, with its tiles, colours and rules */
+    void moveTab(int dir) {
+        int a = tab, b = tab + dir;
+        if (b < 0 || b >= tabNames.size()) return;
+        SharedPreferences.Editor e = sp.edit();
+        String ka = a == 0 ? "msTiles" : "msTiles_" + a, kb = b == 0 ? "msTiles" : "msTiles_" + b;
+        String ta = sp.getString(ka, null), tb = sp.getString(kb, null);
+        if (tb == null) e.remove(ka); else e.putString(ka, tb);
+        if (ta == null) e.remove(kb); else e.putString(kb, ta);
+        for (String k : new String[]{"msTabAcc_", "msTabMode_", "msTabAuto_"}) {
+            int def = k.equals("msTabAuto_") ? 0 : -1;
+            int va = sp.getInt(k + a, def), vb = sp.getInt(k + b, def);
+            e.putInt(k + a, vb).putInt(k + b, va);
+        }
+        boolean fa = sp.getBoolean("msTabFocus_" + a, false), fb = sp.getBoolean("msTabFocus_" + b, false);
+        e.putBoolean("msTabFocus_" + a, fb).putBoolean("msTabFocus_" + b, fa).apply();
+        java.util.Collections.swap(tabNames, a, b);
+        tab = b;
+        manualAt = System.currentTimeMillis();
+        savePivots();
+        paintTabs();
     }
 
     /** drop the open tab; later tabs move down one key */
