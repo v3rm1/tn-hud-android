@@ -216,6 +216,9 @@ final class MetroStart {
 
     boolean frozen() { return sp.getBoolean("msFrozen", false); }
 
+    /** every pivot on the grid (start, sky, your own) takes new tiles through the + tile, unless start is frozen */
+    boolean editable() { return page != P_SYS && !frozen(); }
+
     static void add(ArrayList<Tile> L, int kind, int size) { L.add(new Tile(kind, size, null)); }
 
     void buildPages() {
@@ -768,7 +771,7 @@ final class MetroStart {
         if (homeSearch != null) {
             homeSearch.setVisibility(View.VISIBLE);                 // on start and sky alike
             int all = 0; for (HudLauncher.App a : l.apps) if (!l.hidden(a)) all++;
-            searchHint.setHint("ping tiles \u00b7 search " + all + " apps");
+            searchHint.setHint("ping \u00b7 " + all + " apps");
         }
         grid.requestLayout();
         grid.invalidate();
@@ -909,7 +912,7 @@ final class MetroStart {
         for (final int z : allowed) if (z != t.size) {
             items.add(nm[z]); acts.add(new Runnable() { public void run() { t.size = z; saveCur(); refresh(); } });
         }
-        if (page == P_START || isOwn(page)) { items.add("Unpin"); acts.add(new Runnable() { public void run() { if (t.kind == K_WIDGET) widgets.remove(t); cur().remove(t); saveCur(); refresh(); } }); }
+        if (page != P_SYS) { items.add("Unpin"); acts.add(new Runnable() { public void run() { if (t.kind == K_WIDGET) widgets.remove(t); cur().remove(t); saveCur(); refresh(); } }); }
         String head = a != null ? a.label : kindName(t.kind);
         l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
@@ -935,14 +938,19 @@ final class MetroStart {
         for (HudLauncher.App a : l.apps) if (!l.hidden(a)) L.add(a);
         String[] names = new String[L.size()];
         for (int i = 0; i < names.length; i++) names[i] = L.get(i).label + (L.get(i).work ? " (work)" : "");
-        l.glass().list("Pin an app", names, -1, new Glass.Pick() { public void on(int w) { pin(L.get(w).key); } }).show();
+        l.glass().list("Pin an app", names, -1, new Glass.Pick() { public void on(int w) {
+            String key = L.get(w).key;
+            if (page == P_START) { pin(key); return; }
+            for (Tile t : cur()) if (t.kind == K_APP && key.equals(t.key)) return;   // on sky or your own pivot: pin it there
+            cur().add(new Tile(K_APP, S_SMALL, key)); saveCur(); refresh();
+        } }).show();
     }
 
     void startMenu() {
         final boolean ro = frozen();
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
-        if (!ro && (page == P_START || isOwn(page))) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
+        if (editable()) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
         if (page == P_START) {                                     // start's tabs (deliberate menu actions: allowed while frozen)
             items.add("New tab\u2026"); acts.add(new Runnable() { public void run() {
                 askName("new tab", "", new NameCb() { public void on(String n) { tabNames.add(n); savePivots(); switchTab(tabNames.size() - 1); } });
@@ -1927,7 +1935,7 @@ final class MetroStart {
             cell = (width - 3 * gap) / 4;
             ArrayList<boolean[]> occ = new ArrayList<boolean[]>();
             ArrayList<Tile> all = new ArrayList<Tile>(cur());
-            if (page == P_START && !frozen()) all.add(add);
+            if (editable()) all.add(add);
             rowsN = 0;
             for (Tile t : all) {
                 int w = t.w(), h = t.h();
@@ -1957,7 +1965,7 @@ final class MetroStart {
 
         Tile at(float x, float y) {
             for (Tile t : cur()) if (t.r.contains(x, y)) return t;
-            return page == P_START && !frozen() && add.r.contains(x, y) ? add : null;
+            return editable() && add.r.contains(x, y) ? add : null;
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -2439,7 +2447,7 @@ final class MetroStart {
                 c.restoreToCount(k);
             }
             int k = c.save();
-            if (page == P_START && !frozen() && motion(c, add, up)) drawAdd(c);
+            if (editable() && motion(c, add, up)) drawAdd(c);
             if (dragging != null) {                                 // the lifted tile follows the finger, slightly larger
                 int kd = c.save();
                 c.translate(fx - gx - dragging.r.left, fy - gy - dragging.r.top);

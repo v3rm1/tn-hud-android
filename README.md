@@ -35,7 +35,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Command line in the drawer search: start with `>` for T-UI style commands (`> torch`, `> wifi`, `> timer 5`, `> alarm 7:30`, `> call <name|number>`, `> wa <name>`, `> tg <name>`, `> web <query>`, `> maps <place>`, `> hide <app>`, `> info <app>`, `> help` for the full list); names match by prefix, Enter runs the top match
 - App shortcuts (new chat, compose, …) at the top of an app's long-press menu
 - *Metro* look, the default (Settings › Launcher › Metro › Look: Metro / HUD), in Tokyo Night with a cyan accent:
-  - Drawer: big light lowercase "apps" header in Chakra Petch, search as a filled light bar, letter headers as outlined accent squares, rows with a cut-corner colour tile (two-letter symbol), a light name and a mono status line (unread count, now playing, work, hidden)
+  - Drawer: big light lowercase "apps" header in Rajdhani, search as a filled light bar, letter headers as hex chips, rows tinted by item rarity, rows with a cut-corner colour tile (two-letter symbol), a light name and a mono status line (unread count, now playing, work, hidden)
   - Tap a letter header for the jump grid: ★ # a–z ⌘ in four columns, letters with apps filled in the accent with a count, empty ones dimmed; tap one to jump there (⌘ stays dim for now)
   - Notification panel (in the launcher and in the pull-down over other apps): big clock with date and uptime, battery and current, Wi-Fi / BT / DND / red-mode squares (active ones filled with a cut corner), a flat brightness bar (needs "Modify system settings"; tap ALLOW to grant), notifications grouped by app with a coloured tile and an APP · COUNT · TIME line, CLEAR ALL in red
   - Start screen: a scrolling grid of live tiles over the HUD (small, medium and wide, four columns): clock with date, week and weather; apps with their unread count, medium / wide app tiles peeking at the latest notification; aurora (Kp, 6 h sparkline against the Kp you need, Bz, clouds, next ISS pass); calendar flipping between the next two events; music with play state and progress (tap to play / pause); system (battery, free memory); and a + tile. Tile colours: solid, outline or mono (Settings › Launcher › Start tiles)
@@ -182,7 +182,7 @@ app/
     HudBus.java          in-process hand-off between the wallpaper and the launcher (widget slot)
     Glyph.java, Gestures.java  glyph recogniser, gesture / action mapping
     Backup.java, Shortcuts.java
-  res/, assets/          resources, fonts (Share Tech Mono, Chakra Petch, Rajdhani), packed star catalogue
+  res/, assets/          resources, fonts (Rajdhani, Share Tech Mono), packed star catalogue
   stubs/                 compile-only API stubs (not packaged)
   shim/                  AWT shim + preview mains
   test/                  pure-Java checks

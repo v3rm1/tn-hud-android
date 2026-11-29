@@ -1612,7 +1612,8 @@ public class SetWallpaper extends Activity {
     TextView text(String t, float spSize, int color, boolean medium) {
         TextView v = new TextView(this);
         v.setText(t); v.setTextColor(color); v.setTextSize(TypedValue.COMPLEX_UNIT_SP, spSize);
-        v.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        MetroShade.fonts(this);                                      // the launcher's family, not the system's
+        v.setTypeface(medium ? MetroShade.semi : MetroShade.regular);
         v.setLineSpacing(0, 1.15f);
         return v;
     }

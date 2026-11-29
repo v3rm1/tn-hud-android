@@ -32,9 +32,9 @@ import java.util.Map;
 final class MetroShade {
     static final int FG = Metro.TEXT, DIM = Metro.DIM, SUB = Metro.SUB, LINE = Metro.LINE, RED = Metro.RED;
 
+    /** one family everywhere TN-HUD draws text (start, panel, sys sheet, lock, sheets, settings): Rajdhani; data in Share Tech Mono */
     static Typeface light, regular, semi;
-    /** Rajdhani, a condensed face for data tags, pivot headers and big numbers */
-    static Typeface condL, condM, condS;
+    static Typeface condL, condM, condS;                     // the same Rajdhani faces, by weight (Light, Medium, SemiBold)
 
     final Context c;
     final Shade.Host host;
@@ -52,7 +52,7 @@ final class MetroShade {
 
     static void fonts(Context c) {
         if (light != null) return;
-        light = font(c, "ChakraPetch-Light.ttf"); regular = font(c, "ChakraPetch-Regular.ttf"); semi = font(c, "ChakraPetch-SemiBold.ttf");
+        light = font(c, "Rajdhani-Light.ttf"); regular = font(c, "Rajdhani-Regular.ttf"); semi = font(c, "Rajdhani-SemiBold.ttf");
         condL = font(c, "Rajdhani-Light.ttf"); condM = font(c, "Rajdhani-Medium.ttf"); condS = font(c, "Rajdhani-SemiBold.ttf");
     }
 
