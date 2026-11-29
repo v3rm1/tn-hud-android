@@ -89,6 +89,7 @@ final class MetroWidgets {
                     metroColours(c.w);
                 } catch (Throwable e) { continue; }
                 c.addView(c.w, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                c.face(info);
                 cells.put(id, c);
                 layer.addView(c);
             }
@@ -197,6 +198,48 @@ final class MetroWidgets {
         MetroStart.Tile t;
         int wd, hd, look = -1, mode = -1, acc, frameAcc;
         float x0, y0; boolean held;
+        android.widget.TextView face;                              // the back of the live tile: the app's name on its colour
+        long touchedAt;
+        final Runnable flip = new Runnable() { public void run() { flipOnce(); } };
+
+        void face(AppWidgetProviderInfo info) {
+            String pkg = info.provider.getPackageName(), name;
+            try { name = String.valueOf(l.getPackageManager().getApplicationLabel(l.getPackageManager().getApplicationInfo(pkg, 0))); } catch (Throwable e) { name = pkg; }
+            int col = MetroIcons.colour(l, pkg);
+            face = new android.widget.TextView(l);
+            face.setText(name.toLowerCase(java.util.Locale.getDefault()));
+            face.setTextColor(MetroIcons.on(col));
+            face.setTypeface(MetroShade.light);
+            face.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22);
+            face.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.START);
+            face.setPadding(Math.round(12 * s.dp), 0, 0, Math.round(10 * s.dp));
+            face.setBackgroundColor(col);
+            face.setVisibility(View.GONE);
+            addView(face, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            setCameraDistance(8000 * s.dp);
+            postDelayed(flip, 18000 + (Math.abs(info.provider.hashCode()) % 9000));
+        }
+
+        /** pref msWidgetFlip (on): every half minute or so the widget turns over to its name for 3 s, like a live tile;
+         *  never while you're using it */
+        void flipOnce() {
+            removeCallbacks(flip);
+            postDelayed(flip, 28000 + (long) (Math.random() * 8000));
+            if (face == null || !isShown() || !s.sp.getBoolean("msWidgetFlip", true) || SystemClock.uptimeMillis() - touchedAt < 15000) return;
+            animate().rotationX(90).setDuration(160).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() { public void run() {
+                w.setVisibility(View.INVISIBLE); face.setVisibility(View.VISIBLE);
+                setRotationX(-90);
+                animate().rotationX(0).setDuration(200).setInterpolator(new android.view.animation.DecelerateInterpolator()).withEndAction(new Runnable() { public void run() {
+                    postDelayed(new Runnable() { public void run() {
+                        animate().rotationX(90).setDuration(160).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() { public void run() {
+                            face.setVisibility(View.GONE); w.setVisibility(View.VISIBLE);
+                            setRotationX(-90);
+                            animate().rotationX(0).setDuration(200).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                        } }).start();
+                    } }, 3000);
+                } }).start();
+            } }).start();
+        }
         final Runnable hold = new Runnable() { public void run() {
             held = true;
             MetroFx.both(Cell.this, MetroFx.TICK);
@@ -207,7 +250,7 @@ final class MetroWidgets {
 
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); held = false; postDelayed(hold, ViewConfiguration.getLongPressTimeout() + 100); break;
+                case MotionEvent.ACTION_DOWN: touchedAt = SystemClock.uptimeMillis(); x0 = e.getX(); y0 = e.getY(); held = false; postDelayed(hold, ViewConfiguration.getLongPressTimeout() + 100); break;
                 case MotionEvent.ACTION_MOVE:
                     if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(hold);
                     break;
