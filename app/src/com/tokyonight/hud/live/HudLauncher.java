@@ -782,6 +782,7 @@ public class HudLauncher extends Activity {
             try { L = la.getActivityList(null, u); } catch (Throwable t) { continue; }
             for (LauncherActivityInfo i : L) {
                 if (i.getComponentName().getClassName().endsWith(".SwitcherAct") && getPackageName().equals(i.getComponentName().getPackageName())) continue;   // only for gesture tools
+                if (Link.PKG.equals(i.getComponentName().getPackageName())) continue;   // TN-HUD Link: opened from TN-HUD settings › Permissions
                 App a = new App();
                 a.cn = i.getComponentName(); a.user = u; a.work = !u.equals(me); a.info = i;
                 a.key = a.cn.flattenToShortString() + "#" + (um != null ? um.getSerialNumberForUser(u) : 0);
