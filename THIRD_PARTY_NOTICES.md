@@ -22,3 +22,7 @@ The app fetches public data; no account or API key is involved and only the devi
 | Android geocoder | place names for live location | Platform service |
 
 Voyager distances are computed from a linear model calibrated to NASA/JPL published figures.
+
+## VSCO-2 Community Edition (cello samples in tones/TN-HUD Breach.ogg)
+
+The ringtone is rendered from the Cello Section spiccato and sustain samples of VSCO-2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE), released under CC0 1.0. The samples themselves are not in this repository; tones/tidal/render.sh expects them in tones/tidal/samples.
