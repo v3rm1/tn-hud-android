@@ -84,9 +84,56 @@ final class MetroStart {
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
     final ArrayList<Tile> skyTiles = new ArrayList<Tile>(), sysTiles = new ArrayList<Tile>();
     int page = P_START;                                           // sys | start | sky
-    final TextView[] pivots = new TextView[3];
+    final TextView[] pivots = new TextView[12];
+    // pivots: sys (a sheet), start, sky, then the user's own pivots (pref msPivots, "name,name"; tiles in msPv_<name>)
+    final ArrayList<String> pivotNames = new ArrayList<String>();
+    final ArrayList<ArrayList<Tile>> extraTiles = new ArrayList<ArrayList<Tile>>();
+    // start's tabs (pref msTabs, "home|work"; tab 0's tiles in msTiles, tab k's in msTiles_k; msTab = the open one)
+    final ArrayList<String> tabNames = new ArrayList<String>();
+    int tab;
+    LinearLayout tabStrip;
 
-    ArrayList<Tile> cur() { return page == P_START ? tiles : page == P_SKY ? skyTiles : sysTiles; }
+    int lastPage() { return Math.max(P_SKY, pivotNames.size() - 1); }
+    String pivotName(int p) { return p >= 0 && p < pivotNames.size() ? pivotNames.get(p) : PIVOTS[Math.max(0, Math.min(2, p))]; }
+    String tabKey() { return tab == 0 ? "msTiles" : "msTiles_" + tab; }
+
+    ArrayList<Tile> cur() {
+        if (page > P_SKY && page - 3 < extraTiles.size()) return extraTiles.get(page - 3);
+        return page == P_START ? tiles : page == P_SKY ? skyTiles : sysTiles;
+    }
+
+    void loadPivots() {
+        pivotNames.clear(); extraTiles.clear();
+        for (String n : PIVOTS) pivotNames.add(n);
+        for (String n : sp.getString("msPivots", "").split(",")) {
+            n = n.trim().toLowerCase(Locale.getDefault());
+            if (n.isEmpty() || pivotNames.contains(n) || pivotNames.size() >= pivots.length) continue;
+            pivotNames.add(n);
+            ArrayList<Tile> L = new ArrayList<Tile>();
+            if (!parse(sp.getString("msPv_" + n, null), L)) template(n, L);
+            extraTiles.add(L);
+        }
+        tabNames.clear();
+        for (String n : sp.getString("msTabs", "home").split("\\|")) if (!n.trim().isEmpty()) tabNames.add(n.trim());
+        if (tabNames.isEmpty()) tabNames.add("home");
+        tab = Math.max(0, Math.min(tabNames.size() - 1, sp.getInt("msTab", 0)));
+    }
+
+    /** a new pivot's first tiles, by name */
+    static void template(String n, ArrayList<Tile> L) {
+        if (n.contains("media") || n.contains("music") || n.contains("play")) { add(L, K_MUSIC, S_WIDE); add(L, K_PHOTOS, S_WIDE); }
+        else if (n.contains("time") || n.contains("day") || n.contains("cal") || n.contains("agenda")) { add(L, K_CLOCK, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_WX, S_WIDE); }
+        else if (n.contains("net") || n.contains("hack") || n.contains("cyber")) { add(L, K_HACK, S_MEDIUM); add(L, K_NET, S_WIDE); add(L, K_BT, S_MEDIUM); }
+        else add(L, K_CLOCK, S_MEDIUM);
+    }
+
+    void savePivots() {
+        StringBuilder b = new StringBuilder();
+        for (int i = 3; i < pivotNames.size(); i++) { if (b.length() > 0) b.append(','); b.append(pivotNames.get(i)); }
+        StringBuilder t = new StringBuilder();
+        for (String n : tabNames) { if (t.length() > 0) t.append('|'); t.append(n.replace("|", "/")); }
+        sp.edit().putString("msPivots", b.toString()).putString("msTabs", t.toString()).putInt("msTab", tab).apply();
+    }
 
     boolean headPlaced;
 
@@ -95,6 +142,7 @@ final class MetroStart {
     static void add(ArrayList<Tile> L, int kind, int size) { L.add(new Tile(kind, size, null)); }
 
     void buildPages() {
+        loadPivots();
         if (parse(sp.getString("msSky", null), skyTiles) && parse(sp.getString("msSys", null), sysTiles)) return;
         skyTiles.clear(); sysTiles.clear();
         add(skyTiles, K_AURORA, S_WIDE); add(skyTiles, K_ISS, S_MEDIUM); add(skyTiles, K_WIND, S_SMALL); add(skyTiles, K_BZ, S_SMALL);
@@ -129,6 +177,7 @@ final class MetroStart {
     /** saves whichever page was edited */
     void saveCur() {
         if (page == P_START) save();
+        else if (page > P_SKY) sp.edit().putString("msPv_" + pivotName(page), flat(cur())).apply();
         else sp.edit().putString(page == P_SKY ? "msSky" : "msSys", flat(cur())).apply();
     }
 
@@ -138,7 +187,7 @@ final class MetroStart {
     /** switch pivot, panorama style: the page you leave slides off with the finger while the next one slides in beside
      *  it, and the header follows more slowly (parallax). No fades, no flashes. offset: where a drag left the content. */
     void setPage(int pg, float offset) {
-        pg = Math.max(P_SYS, Math.min(P_SKY, pg));
+        pg = Math.max(P_SYS, Math.min(lastPage(), pg));
         if (pg == P_SYS) { springBack(); openSys(); return; }        // sys is a side sheet over start, not a page
         if (sysOpen) closeSys();
         if (pg == page) { springBack(); return; }
@@ -178,7 +227,7 @@ final class MetroStart {
     /** finger tracking: the content follows the drag; past the last page it only stretches a little */
     void drag(float dx) {
         if (dx > 0 && page == P_START) { sysProgress(dx / sysWidth()); return; }   // the sys sheet follows the finger
-        boolean edge = dx < 0 && page == P_SKY;
+        boolean edge = dx < 0 && page == lastPage();
         float d = edge ? dx * 0.3f : dx;
         grid.setTranslationX(d);
         sub.setTranslationX(d * 0.8f);
@@ -194,12 +243,14 @@ final class MetroStart {
 
     void hintText() {
         if (hint == null) return;
-        hint.setText(page == P_SYS ? "\u2190 start   \u21e3 panel" : page == P_SKY ? "\u2190 apps   \u2192 start   \u21e3 panel" : "\u2190 sky \u00b7 apps   \u2192 sys   \u21e3 panel");
+        if (page == P_SYS) hint.setText("\u2190 start   \u21e3 panel");
+        else hint.setText("\u2190 " + (page < lastPage() ? pivotName(page + 1) : "apps") + "   \u2192 " + (page == P_START ? "sys" : pivotName(page - 1)) + "   \u21e3 panel");
+        paintTabs();
     }
 
     void glowPivots() {
         boolean cy = sp.getBoolean("msCyber", true);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < pivots.length; i++) {
             if (pivots[i] == null) continue;
             pivots[i].setTextColor(i == page ? Metro.TEXT : Metro.LINE);
             if (i == page && cy) pivots[i].setShadowLayer(9 * dp, 0, 0, Metro.accent(0x88)); else pivots[i].setShadowLayer(0, 0, 0, 0);
@@ -207,6 +258,71 @@ final class MetroStart {
     }
 
     /** header position for the active pivot (the pivot before it peeks in from the left) */
+    /** the pivot titles: sys · start · sky · the user's own */
+    void fillHeader() {
+        head.removeAllViews();
+        for (int i = 0; i < pivots.length; i++) pivots[i] = null;
+        for (int i = 0; i < pivotNames.size(); i++) {
+            final int pg = i;
+            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + pivotNames.get(i), 64, i == page ? Metro.TEXT : Metro.LINE, MetroShade.light);
+            pv.setLetterSpacing(-0.02f);
+            pv.setSingleLine(true);
+            pv.setContentDescription(pivotNames.get(i));
+            pv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { setPage(pg); } });
+            pv.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { startMenu(); return true; } });
+            pivots[i] = pv;
+            head.addView(pv);                                      // header wider than the screen: a panorama
+        }
+    }
+
+    /** start's tab strip: lowercase names, the open one bright with an accent underline */
+    void paintTabs() {
+        if (tabStrip == null) return;
+        tabStrip.removeAllViews();
+        boolean show = page == P_START && tabNames.size() > 1;
+        ((View) tabStrip.getParent()).setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        for (int i = 0; i < tabNames.size(); i++) {
+            final int k = i;
+            TextView t = l.ctv(tabNames.get(i).toLowerCase(Locale.getDefault()), 18, i == tab ? Metro.TEXT : Metro.LINE, MetroShade.regular);
+            t.setPadding(0, px(2), 0, px(4));
+            if (i == tab) {
+                android.graphics.drawable.GradientDrawable u = new android.graphics.drawable.GradientDrawable(); u.setColor(Metro.ACCENT);
+                android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{u});
+                ld.setLayerInset(0, 0, px(26), 0, 0);
+                t.setBackground(ld);
+            }
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { switchTab(k); } });
+            t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { switchTab(k); startMenu(); return true; } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(34));
+            lp.rightMargin = px(20);
+            tabStrip.addView(t, lp);
+        }
+    }
+
+    void switchTab(int k) {
+        if (k == tab) return;
+        tab = k;
+        sp.edit().putInt("msTab", k).apply();
+        load();
+        MetroFx.both(grid, MetroFx.SWEEP);
+        refresh();
+        grid.turnstileIn();
+        paintTabs();
+    }
+
+    /** a name from the keyboard, in a Metro sheet */
+    void askName(String head, String start, final NameCb cb) {
+        Glass g = l.glass();
+        final android.widget.EditText e = g.field(start);
+        e.setSingleLine(true);
+        g.sheet(head, g.padded(e), new String[]{"cancel", "ok"}, new Glass.Pick() { public void on(int w) {
+            String n = e.getText().toString().trim().toLowerCase(Locale.getDefault()).replace(",", " ").replace("|", " ");
+            if (w == 1 && !n.isEmpty()) cb.on(n);
+        } }).show();
+    }
+    interface NameCb { void on(String name); }
+
     void placeHeader(boolean animate) {
         if (pivots[page] == null) return;
         float tx = headTx(page);
@@ -235,20 +351,11 @@ final class MetroStart {
 
         head = new LinearLayout(l);
         head.setGravity(Gravity.BOTTOM);
-        for (int i = 0; i < 3; i++) {
-            final int pg = i;
-            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + PIVOTS[i], 64, i == P_START ? Metro.TEXT : Metro.LINE, MetroShade.light);
-            pv.setLetterSpacing(-0.02f);
-            pv.setSingleLine(true);
-            pv.setContentDescription(PIVOTS[i]);
-            pv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { setPage(pg); } });
-            pv.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { startMenu(); return true; } });
-            pivots[i] = pv;
-            head.addView(pv);                                      // header wider than the screen: a panorama
-        }
+        if (pivotNames.isEmpty()) loadPivots();
+        fillHeader();
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hl.leftMargin = -px(2); hl.topMargin = px(6);
-        hl.width = px(900); hl.rightMargin = -px(900);             // let the pivots run past the right edge
+        hl.width = px(3000); hl.rightMargin = -px(3000);           // let the pivots run past the right edge
         col.addView(head, hl);
         head.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) { if (!headPlaced && pivots[page].getLeft() > 0) { headPlaced = true; placeHeader(false); } }
@@ -256,6 +363,12 @@ final class MetroStart {
         sub = l.tv("", 11, Metro.DIM);
         sub.setPadding(0, px(4), 0, px(12));
         col.addView(sub);
+        tabStrip = new LinearLayout(l);                            // start's tabs, when there is more than one
+        tabStrip.setPadding(0, 0, 0, px(10));
+        android.widget.HorizontalScrollView ts = new android.widget.HorizontalScrollView(l);
+        ts.setHorizontalScrollBarEnabled(false);
+        ts.addView(tabStrip);
+        col.addView(ts);
         // ---- search bar on start: works like the app list's search (fzf-style matching, "> command", Enter opens the
         //      top match or searches the web); tapping it opens the app list with the keyboard up
         homeSearch = new LinearLayout(l);
@@ -333,8 +446,8 @@ final class MetroStart {
     // ------------------------------------------------------------------ tiles: load, defaults, save, edit
     void load() {
         tiles.clear();
-        String s = sp.getString("msTiles", null);
-        if (s == null) { defaults(); return; }
+        String s = sp.getString(tabKey(), null);
+        if (s == null) { if (tab == 0) defaults(); else loaded = true; return; }
         for (String e : s.split(";")) {
             String[] f = e.split(",", 3);
             if (f.length < 2) continue;
@@ -354,7 +467,7 @@ final class MetroStart {
             if (b.length() > 0) b.append(';');
             b.append(t.kind).append(',').append(t.size).append(',').append(t.key == null ? "" : t.key);
         }
-        sp.edit().putString("msTiles", b.toString()).apply();
+        sp.edit().putString(tabKey(), b.toString()).apply();
     }
 
     /** first start: the concept's layout, with apps that are installed (small app slots fall back to frequent apps) */
@@ -417,7 +530,7 @@ final class MetroStart {
         return null;
     }
 
-    boolean has(int kind) { for (Tile t : tiles) if (t.kind == kind) return true; return false; }
+    boolean has(int kind) { for (Tile t : cur()) if (t.kind == kind) return true; return false; }
 
     void pin(String key) {
         if (frozen()) { Metro.toast(l, "Start is frozen: unfreeze it to pin"); return; }
@@ -428,13 +541,13 @@ final class MetroStart {
 
     /** apps, refreshed by the launcher whenever its list or Link changes */
     void refresh() {
-        if (!loaded || tiles.isEmpty() && sp.getString("msTiles", null) == null) load();
+        if (!loaded || tiles.isEmpty() && tab == 0 && sp.getString("msTiles", null) == null) load();
         int n = tiles.size();
         String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
         HudRenderer.Data d = HudBus.data;
         String sky = d == null ? "waiting for the HUD" : (d.wxCity != null ? d.wxCity.replace(" \u00B7 LIVE", "").toLowerCase(Locale.getDefault()) : "no location")
                 + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
-        sub.setText(page == P_SKY ? sky : page == P_SYS ? model + " \u00B7 live"
+        sub.setText(page > P_SKY ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : page == P_SKY ? sky : page == P_SYS ? model + " \u00B7 live"
                 : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
         if (homeSearch != null) {
             homeSearch.setVisibility(View.VISIBLE);                 // on start and sky alike
@@ -522,7 +635,7 @@ final class MetroStart {
         for (final int z : allowed) if (z != t.size) {
             items.add(nm[z]); acts.add(new Runnable() { public void run() { t.size = z; saveCur(); refresh(); } });
         }
-        if (page == P_START) { items.add("Unpin"); acts.add(new Runnable() { public void run() { tiles.remove(t); save(); refresh(); } }); }
+        if (page == P_START || page > P_SKY) { items.add("Unpin"); acts.add(new Runnable() { public void run() { cur().remove(t); saveCur(); refresh(); } }); }
         String head = a != null ? a.label : kindName(t.kind);
         l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
@@ -536,8 +649,8 @@ final class MetroStart {
         l.glass().list("Pin a tile", items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
             int k = kinds.get(w);
             if (k == K_APP) { pickApp(); return; }
-            tiles.add(new Tile(k, k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
-            save(); refresh();
+            cur().add(new Tile(k, k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
+            saveCur(); refresh();
         } }).show();
     }
 
@@ -553,7 +666,34 @@ final class MetroStart {
         final boolean ro = frozen();
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
-        if (!ro && page == P_START) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
+        if (!ro && (page == P_START || page > P_SKY)) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
+        if (!ro && page == P_START) {                              // start's tabs
+            items.add("New tab\u2026"); acts.add(new Runnable() { public void run() {
+                askName("new tab", "", new NameCb() { public void on(String n) { tabNames.add(n); savePivots(); switchTab(tabNames.size() - 1); } });
+            } });
+            items.add("Rename tab \u201c" + tabNames.get(tab) + "\u201d\u2026"); acts.add(new Runnable() { public void run() {
+                askName("rename tab", tabNames.get(tab), new NameCb() { public void on(String n) { tabNames.set(tab, n); savePivots(); paintTabs(); } });
+            } });
+            if (tabNames.size() > 1) { items.add("Remove tab \u201c" + tabNames.get(tab) + "\u201d"); acts.add(new Runnable() { public void run() { removeTab(); } }); }
+        }
+        if (!ro) {                                                 // pivots of your own, after sky
+            items.add("Add a pivot\u2026 (media, time, net or any name)"); acts.add(new Runnable() { public void run() {
+                askName("new pivot", "", new NameCb() { public void on(String n) {
+                    if (pivotNames.contains(n) || pivotNames.size() >= pivots.length) return;
+                    pivotNames.add(n); ArrayList<Tile> L = new ArrayList<Tile>(); template(n, L); extraTiles.add(L);
+                    sp.edit().putString("msPv_" + n, flat(L)).apply();
+                    savePivots(); fillHeader(); setPage(pivotNames.size() - 1);
+                } });
+            } });
+            if (page > P_SKY) { items.add("Remove pivot \u201c" + pivotName(page) + "\u201d"); acts.add(new Runnable() { public void run() {
+                String n = pivotName(page);
+                int k = page - 3;
+                setPage(P_START);
+                pivotNames.remove(n); if (k < extraTiles.size()) extraTiles.remove(k);
+                sp.edit().remove("msPv_" + n).apply();
+                savePivots(); fillHeader(); glowPivots(); hintText();
+            } }); }
+        }
         String[] modes = {"Tile colours: solid", "Tile colours: outline", "Tile colours: mono"};
         for (int m = 0; m < 3; m++) {
             final int mm = m;
@@ -563,7 +703,23 @@ final class MetroStart {
         items.add(ro ? "Unfreeze start (allow edits)" : "Freeze start (no edits)");
         acts.add(new Runnable() { public void run() { sp.edit().putBoolean("msFrozen", !ro).apply(); refresh(); } });
         items.add("HUD settings"); acts.add(new Runnable() { public void run() { l.openSettings(); } });
-        l.glass().list(PIVOTS[page], items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
+        l.glass().list(pivotName(page), items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
+    }
+
+    /** drop the open tab; later tabs move down one key */
+    void removeTab() {
+        if (tabNames.size() <= 1) return;
+        SharedPreferences.Editor e = sp.edit();
+        for (int k = tab; k < tabNames.size() - 1; k++) {
+            String next = sp.getString("msTiles_" + (k + 1), null);
+            String key = k == 0 ? "msTiles" : "msTiles_" + k;
+            if (next == null) e.remove(key); else e.putString(key, next);
+        }
+        e.remove("msTiles_" + (tabNames.size() - 1)).apply();
+        tabNames.remove(tab);
+        tab = Math.max(0, tab - 1);
+        savePivots();
+        load(); refresh(); paintTabs();
     }
 
     void openWeather() { openWeather(l); }
@@ -697,7 +853,7 @@ final class MetroStart {
                     return true;
                 }
                 if (!go) { springBack(); return true; }
-                if (dx < 0) { if (page < P_SKY) setPage(page + 1, grid.getTranslationX()); else { springBack(); l.openDrawer(); } }   // start -> sky -> apps
+                if (dx < 0) { if (page < lastPage()) setPage(page + 1, grid.getTranslationX()); else { springBack(); l.openDrawer(); } }   // start -> sky -> yours -> apps
                 else if (page > P_START) setPage(page - 1, grid.getTranslationX());                   // sky -> start
                 return true;
             }
@@ -710,7 +866,7 @@ final class MetroStart {
                 if (grid.dragging != null) return super.dispatchTouchEvent(e);
                 if (g != null || left || (right && page > P_SYS)) {
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
-                    if (left) { if (page < P_SKY) setPage(page + 1); else l.openDrawer(); }   // sys <- start -> sky -> apps
+                    if (left) { if (page < lastPage()) setPage(page + 1); else l.openDrawer(); }   // sys <- start -> sky -> yours -> apps
                     else if (right) setPage(page - 1);
                     else l.run(g);
                     return true;
