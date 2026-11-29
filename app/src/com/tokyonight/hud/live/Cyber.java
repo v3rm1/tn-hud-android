@@ -222,7 +222,7 @@ final class Cyber {
         s.view.addView(f, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         f.setAlpha(0); f.setTranslationY(24 * dp);
         f.animate().alpha(1).translationY(0).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-        MetroFx.both(f, MetroFx.SWEEP);
+        MetroFx.both(f, MetroFx.SHEET);
         top = f;
         return col;
     }

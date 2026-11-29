@@ -796,7 +796,7 @@ final class MetroStart {
         if (fresh && sysLayer.getVisibility() != View.VISIBLE) sysProgress(0);
         sysOpen = true;
         HudBus.fastSample = true;                                   // the wallpaper samples every second while it's open
-        if (fresh) { MetroFx.both(grid, MetroFx.SWEEP); sysWrap.scrollTo(0, 0); sysSheet.openedAt = SystemClock.uptimeMillis(); }
+        if (fresh) { MetroFx.both(grid, MetroFx.SHEET); sysWrap.scrollTo(0, 0); sysSheet.openedAt = SystemClock.uptimeMillis(); }
         animSys(1, Math.max(140, Math.round(300 * (1 - sysFrac))));
         sysSheet.invalidate();
         pivots[P_SYS].setTextColor(Metro.TEXT);

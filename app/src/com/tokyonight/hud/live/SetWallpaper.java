@@ -84,6 +84,8 @@ public class SetWallpaper extends Activity {
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) { for (Runnable x : onResumeHooks) x.run(); }
 
     // ------------------------------------------------------------------ colour scheme
+    SharedPreferences.OnSharedPreferenceChangeListener sndPreview;   // plays a sound when it is picked
+
     void scheme() {
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (dark) {   // tonal-spot scheme generated from seed #7AA2F7 (Tokyo Night blue)
@@ -294,7 +296,20 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Fixer feed", "Notifications in the Metro panel as gigs: swipe right to take the job (open), left to turn it down (dismiss).", "msFixer", true, null));
         cm.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
         cm.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));
-        cm.addView(switchItem("Sounds", "Short synthesised UI sounds for taps and page changes; quiet in silent and vibrate mode.", "msSound", false, null));
+        cm.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
+        int[] sndVals = new int[MetroFx.SOUNDS.length];
+        for (int i = 0; i < sndVals.length; i++) sndVals[i] = i;
+        String[] sndHelp = {"A tile, row or button press.", "Swiping between sys, start and sky.", "The sys sheet, quickhacks, ripperdoc or braindance opening."};
+        for (int e = 0; e < MetroFx.EVENTS.length; e++)             // each event: its own sound or off; picking one plays it
+            cm.addView(chipItem("Sound: " + MetroFx.EVENTS[e].toLowerCase(Locale.getDefault()), sndHelp[e], "msSnd" + e, MetroFx.DEFAULTS[e], sndVals, MetroFx.SOUNDS));
+        if (sndPreview == null) {
+            sndPreview = new SharedPreferences.OnSharedPreferenceChangeListener() {
+                public void onSharedPreferenceChanged(SharedPreferences p, String k) {
+                    if (k != null && k.startsWith("msSnd")) MetroFx.play(SetWallpaper.this, p.getInt(k, 0));
+                }
+            };
+            sp.registerOnSharedPreferenceChangeListener(sndPreview);
+        }
         cm.addView(switchItem("Freeze start", "No pinning, dragging, resizing or unpinning on the start, sky and sys pages; tiles still open and show their menus.", "msFrozen", false, null));
         LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up opens the app drawer with search, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
         final TextView lnState = text("", 14, onSurfaceVar, true);
