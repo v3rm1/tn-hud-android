@@ -6,7 +6,7 @@
   signed with the same key.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.link" android:versionCode="5" android:versionName="5.0">
+    package="com.tokyonight.hud.link" android:versionCode="6" android:versionName="6.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <permission android:name="com.tokyonight.hud.permission.LINK" android:protectionLevel="signature"
       android:label="TN-HUD link"/>

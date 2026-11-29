@@ -67,7 +67,51 @@ public class LinkListener extends NotificationListenerService {
         send(i);
     }
 
-    @Override public void onNotificationPosted(StatusBarNotification sbn) { schedule(); }
+    @Override public void onNotificationPosted(StatusBarNotification sbn, RankingMap rm) { schedule(); pop(sbn, rm); }
+
+    // ---- pop: a notification the system would show as a pop-up (heads-up) goes to TN-HUD at once, which shows it as
+    //      a data shard. Same rules as heads-up: importance high, passes Do Not Disturb, not ongoing or a group summary,
+    //      and an update marked "alert once" doesn't pop again.
+    static final String POP = "com.tokyonight.hud.LINK_POP";
+    final java.util.LinkedHashSet<String> alerted = new java.util.LinkedHashSet<String>();
+
+    static int importance(Ranking r) {                      // Ranking.getImportance is API 24: not in the API 23 compile jar
+        try { return (Integer) Ranking.class.getMethod("getImportance").invoke(r); } catch (Throwable t) { return -1; }
+    }
+
+    void pop(StatusBarNotification sbn, RankingMap rm) {
+        try {
+            Notification n = sbn.getNotification();
+            String key = sbn.getKey(), pk = sbn.getPackageName();
+            if (HUD.equals(pk) || getPackageName().equals(pk)) return;
+            if ((n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) return;
+            if (Notification.CATEGORY_CALL.equals(n.category) || Notification.CATEGORY_ALARM.equals(n.category)) return;   // full-screen screens of their own
+            boolean seen = alerted.contains(key);
+            if (seen && (n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0) return;
+            Ranking r = new Ranking();
+            if (rm != null && rm.getRanking(key, r)) {
+                if (!r.matchesInterruptionFilter()) return;          // Do Not Disturb holds it back
+                int imp = importance(r);
+                if (imp >= 0 && imp < 4) return;                    // below IMPORTANCE_HIGH: no pop-up
+            } else if (n.priority < Notification.PRIORITY_HIGH) return;
+            if (System.currentTimeMillis() - sbn.getPostTime() > 15000) return;
+            Bundle x = n.extras;
+            CharSequence t = x == null ? null : x.getCharSequence(Notification.EXTRA_TITLE);
+            CharSequence b = x == null ? null : x.getCharSequence(Notification.EXTRA_BIG_TEXT);
+            if (b == null && x != null) b = x.getCharSequence(Notification.EXTRA_TEXT);
+            if (t == null && b == null) return;
+            alerted.remove(key); alerted.add(key);
+            while (alerted.size() > 300) { java.util.Iterator<String> it = alerted.iterator(); it.next(); it.remove(); }
+            Notification.Action ra = replyAction(n);
+            if (ra != null) replies.put(key, ra);
+            Intent i = new Intent(POP).setComponent(new ComponentName(HUD, HUD + ".LinkRx"));
+            i.putExtra("v", 1).putExtra("key", key).putExtra("pkg", pk).putExtra("app", label(pk, new HashMap<String, String>()))
+                    .putExtra("title", t == null ? "" : clip(t.toString(), 120)).putExtra("text", b == null ? "" : clip(b.toString(), 300))
+                    .putExtra("when", n.when > 0 ? n.when : sbn.getPostTime()).putExtra("clear", sbn.isClearable()).putExtra("reply", ra != null)
+                    .putExtra("intent", n.contentIntent);
+            send(i);
+        } catch (Throwable ignored) { }
+    }
     @Override public void onNotificationRemoved(StatusBarNotification sbn) { schedule(); }
     @Override public void onInterruptionFilterChanged(int f) { schedule(); }
 

@@ -65,6 +65,80 @@ public class ShadeService extends AccessibilityService {
         g.addAction(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED);   // holo call
         registerReceiver(daemonRx, g);
         daemonH.postDelayed(daemonTick, 60000);
+        addFullDetector();
+    }
+
+    // ---- shards over every app, in place of the system pop-up: on while system pop-ups are off
+    //      (Settings.Global heads_up_notifications_enabled = 0) and pref popShards is on. TN-HUD Link sends each
+    //      notification that would have popped up (LINK_POP); the lock screen shows its own shard, and fullscreen
+    //      apps are left alone unless popFull is on.
+    static boolean popsActive(Context c) {
+        if (instance == null || !c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("popShards", true)) return false;
+        try { return android.provider.Settings.Global.getInt(c.getContentResolver(), "heads_up_notifications_enabled", 1) == 0; }
+        catch (Throwable t) { return false; }
+    }
+
+    ShardView popView;
+    final java.util.HashMap<String, Object[]> popData = new java.util.HashMap<String, Object[]>();   // key -> {PendingIntent, clearable}
+
+    void pop(Intent i) {
+        if (!popsActive(this)) return;
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        if ((km != null && km.isKeyguardLocked()) || (pm != null && !pm.isInteractive())) return;   // the lock screen has its own shard
+        if (fullscreen && !sp.getBoolean("popFull", false)) return;
+        String key = i.getStringExtra("key");
+        if (key == null) return;
+        popData.clear();
+        popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true)});
+        if (popView != null) { try { wm.removeView(popView); } catch (Throwable ignored) { } popView = null; }
+        ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), i.getStringExtra("title"), i.getStringExtra("text"),
+                i.getLongExtra("when", System.currentTimeMillis()), i.getBooleanExtra("reply", false));
+        int sw = getResources().getDisplayMetrics().widthPixels;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(sw - Math.round(24 * dp), s.heightPx(), TYPE_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = Math.round(12 * dp); lp.y = statusBarHeight() + Math.round(4 * dp);
+        coverBars(lp);
+        try { wm.addView(s, lp); popView = s; s.drop(); } catch (Throwable ignored) { }
+    }
+
+    final ShardView.Host popHost = new ShardView.Host() {
+        public void open(ShardView s) {
+            Object[] o = popData.get(s.key);
+            try {
+                android.app.PendingIntent pi = o == null ? null : (android.app.PendingIntent) o[0];
+                if (pi != null) Shade.sendPending(ShadeService.this, pi);
+                if (o != null && (Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0);
+            } catch (Throwable ignored) { }
+        }
+        public void clear(ShardView s) { Link.send(ShadeService.this, "dismiss", s.key, 0); }
+        public void reply(ShardView s, String text) { Link.reply(ShadeService.this, s.key, text); MetroFx.pattern(ShadeService.this, MetroFx.SENT); }
+        public void gone(ShardView s) { try { wm.removeView(s); } catch (Throwable ignored) { } if (popView == s) popView = null; }
+    };
+
+    // fullscreen detector: an invisible 1 px column laid out under the system bars; when an app hides the status bar its
+    // top inset drops to 0. Trusted only after it has once reported a real inset.
+    View fullDet; boolean fullscreen, insetSeen;
+
+    void addFullDetector() {
+        try {
+            fullDet = new View(this);
+            fullDet.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
+                    int top = in.getSystemWindowInsetTop();
+                    if (top > 0) insetSeen = true;
+                    fullscreen = insetSeen && top == 0;
+                    return in;
+                }
+            });
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(1, WindowManager.LayoutParams.MATCH_PARENT, TYPE_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR, PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.TOP | Gravity.START;
+            wm.addView(fullDet, lp);
+        } catch (Throwable t) { fullDet = null; }
     }
 
     // ---- Termux daemons (TermuxKit scheduler): a minute timer, plus charging and Wi-Fi events
@@ -263,6 +337,8 @@ public class ShadeService extends AccessibilityService {
         daemonH.removeCallbacks(daemonTick);
         if (win != null) try { wm.removeView(win); } catch (Throwable ignored) { }
         win = null; shade = null;
+        if (fullDet != null) try { wm.removeView(fullDet); } catch (Throwable ignored) { }
+        if (popView != null) try { wm.removeView(popView); } catch (Throwable ignored) { }
         super.onDestroy();
     }
 

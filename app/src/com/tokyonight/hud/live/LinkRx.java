@@ -8,6 +8,7 @@ import android.content.Intent;
 public class LinkRx extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         if (i.getIntExtra("v", 0) < 1) return;
+        if ("com.tokyonight.hud.LINK_POP".equals(i.getAction())) { ShadeService s = ShadeService.instance; if (s != null) s.pop(i); return; }   // a pop-up, as a shard
         Link.update(i);
     }
 }

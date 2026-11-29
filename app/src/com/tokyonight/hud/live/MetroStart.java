@@ -3421,26 +3421,40 @@ final class MetroStart {
     // ================================================================== data shards: new notifications drop in at the top
     //  Typewriter text in a chamfered black card; tap opens it, swipe up collects it (it stays in the feed), swipe sideways
     //  clears it. Leaves by itself after 6 s. Only while start is on screen (pref msShards).
-    Shard shard;
+    ShardView shard;
     long shardSeen = -1;
 
+    /** start's shards come from the state pushes; when the pull-down service shows shards over every app (system
+     *  pop-ups off), it shows them here too, so start stays out of it */
     void shards() {
         long newest = 0; int pick = -1;
         for (int i = 0; i < Link.nWhen.length && i < Link.nKey.length; i++) if (Link.nWhen[i] > newest) { newest = Link.nWhen[i]; pick = i; }
         boolean fresh = shardSeen >= 0 && newest > shardSeen;
         shardSeen = Math.max(shardSeen, newest);
         if (!fresh || pick < 0 || !sp.getBoolean("msShards", true) || view.getVisibility() != View.VISIBLE || !l.hasWindowFocus()) return;
+        if (ShadeService.popsActive(l)) return;
         if (System.currentTimeMillis() - newest > 120000) return;  // an old one posted again
         String title = pick < Link.nTitle.length ? Link.nTitle[pick] : "", body = pick < Link.nText.length ? Link.nText[pick] : "";
         if (title.isEmpty() && body.isEmpty()) return;
-        String app = pick < Link.nApp.length ? Link.nApp[pick] : "";
-        if (shard != null) view.removeView(shard);
-        shard = new Shard(l, Link.nKey[pick], app, title, body, newest);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(100), Gravity.TOP);
-        lp.leftMargin = px(12); lp.rightMargin = px(12); lp.topMargin = px(6);
-        view.addView(shard, lp);
-        shard.drop();
+        showShard(new ShardView(l, shardHost, Link.nKey[pick], pick < Link.nApp.length ? Link.nApp[pick] : "", title, body, newest,
+                pick < Link.nReply.length && Link.nReply[pick]));
     }
+
+    void showShard(ShardView s) {
+        if (shard != null) view.removeView(shard);
+        shard = s;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.heightPx(), Gravity.TOP);
+        lp.leftMargin = px(12); lp.rightMargin = px(12); lp.topMargin = px(6);
+        view.addView(s, lp);
+        s.drop();
+    }
+
+    final ShardView.Host shardHost = new ShardView.Host() {
+        public void open(ShardView s) { for (int i = 0; i < Link.nKey.length; i++) if (s.key.equals(Link.nKey[i])) { openNote(i); break; } }
+        public void clear(ShardView s) { if (!"breach".equals(s.key)) Link.send(l, "dismiss", s.key, 0); }
+        public void reply(ShardView s, String text) { Link.reply(l, s.key, text); MetroFx.pattern(l, MetroFx.SENT); }
+        public void gone(ShardView s) { view.removeView(s); if (shard == s) shard = null; }
+    };
 
     /** breach log (BreachAdmin): failed unlock attempts since the last unlock, once, as a red shard */
     void breach() {
@@ -3448,119 +3462,11 @@ final class MetroStart {
         if (n == 0) return;
         long at = sp.getLong("brPendAt", 0);
         sp.edit().remove("brPendN").remove("brPendAt").apply();
-        if (shard != null) view.removeView(shard);
-        shard = new Shard(l, "breach", "BREACH LOG", n + " failed unlock attempt" + (n == 1 ? "" : "s"),
-                "Last at " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)) + ". PIN, pattern or password only; fingerprint and face misses aren't counted.", at);
-        shard.col = Metro.RED;
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(100), Gravity.TOP);
-        lp.leftMargin = px(12); lp.rightMargin = px(12); lp.topMargin = px(6);
-        view.addView(shard, lp);
-        shard.drop();
+        ShardView s = new ShardView(l, shardHost, "breach", "BREACH LOG", n + " failed unlock attempt" + (n == 1 ? "" : "s"),
+                "Last at " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)) + ". PIN, pattern or password only; fingerprint and face misses aren't counted.", at, false);
+        s.col = Metro.RED;
+        showShard(s);
         MetroFx.pattern(l, MetroFx.BREACH);
-    }
-
-    final class Shard extends View {
-        final String key, app, title, body; final long at;
-        int col = Metro.ACCENT;
-        final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Path pth = new Path();
-        long shownAt;
-        float x0, y0; boolean moved, gone;
-        final Runnable auto = new Runnable() { public void run() { leave(0, -1, false); } };
-
-        Shard(Context c, String key, String app, String title, String body, long at) {
-            super(c); this.key = key; this.app = app; this.title = title; this.body = body; this.at = at;
-            setContentDescription("New notification from " + app + ": " + title + ". " + body);
-        }
-
-        void drop() {
-            shownAt = SystemClock.uptimeMillis();
-            setTranslationY(-px(130)); setAlpha(0f);
-            animate().translationY(0).alpha(1f).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-            postDelayed(auto, 6000);
-        }
-
-        /** dx, dy: direction to fly off; clear dismisses the notification */
-        void leave(int dx, int dy, boolean clear) {
-            if (gone) return;
-            gone = true;
-            removeCallbacks(auto);
-            if (clear) Link.send(l, "dismiss", key, 0);
-            final View me = this;
-            animate().translationX(dx * getWidth()).translationY(dy < 0 ? -getHeight() * 1.3f : getTranslationY()).scaleX(dy < 0 ? 0.7f : 1f).alpha(0f)
-                    .setDuration(200).withEndAction(new Runnable() { public void run() { view.removeView(me); if (shard == me) shard = null; } }).start();
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), cut = 16 * dp, nt = 6 * dp;
-            pth.reset();
-            pth.moveTo(0, 0); pth.lineTo(w - cut, 0); pth.lineTo(w, cut); pth.lineTo(w, h);
-            pth.lineTo(44 * dp, h); pth.lineTo(38 * dp, h - nt); pth.lineTo(0, h - nt); pth.close();
-            q.setStyle(Paint.Style.FILL); q.setColor(0xF2000000); c.drawPath(pth, q);
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(col);
-            q.setShadowLayer(8 * dp, 0, 0, (0x88 << 24) | (col & 0xFFFFFF)); c.drawPath(pth, q); q.clearShadowLayer();
-            q.setStyle(Paint.Style.FILL);
-            c.drawRect(0, 12 * dp, 3 * dp, h - 18 * dp, q);          // edge strip
-            float x = 16 * dp, tw = w - 32 * dp;
-            q.setTypeface(MetroShade.condS); q.setTextSize(11 * sd); q.setColor(col);
-            String head = "breach".equals(key) ? app : "DATA SHARD \u00b7 " + app.toUpperCase(Locale.getDefault());
-            c.drawText(head, x, 20 * dp, q);
-            q.setTypeface(l.mono); q.setTextSize(9 * sd); q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " \u00b7 " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)), w - cut - 4 * dp, 20 * dp, q);
-            q.setTextAlign(Paint.Align.LEFT);
-            q.setTypeface(MetroShade.semi); q.setTextSize(15 * sd); q.setColor(Metro.TEXT);
-            c.drawText(clip(title, tw, q), x, 42 * dp, q);
-            long age = SystemClock.uptimeMillis() - shownAt;           // typewriter: 22 ms a character
-            int n = (int) Math.min(body.length(), Math.max(0, (age - 200) / 22));
-            q.setTypeface(MetroShade.regular); q.setTextSize(13 * sd); q.setColor(Metro.SUB);
-            String typed = body.substring(0, n);
-            float y = 62 * dp;
-            int lines = 0;
-            while (typed.length() > 0 && lines < 2) {
-                int k = q.breakText(typed, true, tw, null);
-                if (lines == 1 && k < typed.length()) { c.drawText(clip(typed, tw, q), x, y, q); break; }
-                int cutAt = k < typed.length() && typed.lastIndexOf(' ', k) > 0 ? typed.lastIndexOf(' ', k) : k;
-                c.drawText(typed.substring(0, cutAt), x, y, q);
-                typed = typed.substring(Math.min(typed.length(), cutAt)).trim();
-                y += 17 * sd; lines++;
-            }
-            if (n < body.length()) {                                // the cursor while it types
-                q.setColor(col); c.drawRect(x + tw - 6 * dp, 54 * dp, x + tw, 64 * dp, q);
-                postInvalidateOnAnimation();
-            }
-            q.setTypeface(l.mono); q.setTextSize(8.5f * sd); q.setColor(Metro.LINE); q.setTextAlign(Paint.Align.RIGHT);
-            c.drawText("tap open \u00b7 \u2191 collect \u00b7 \u2194 clear", w - 10 * dp, h - 10 * dp, q);
-            q.setTextAlign(Paint.Align.LEFT);
-        }
-
-        String clip(String s, float w, Paint pt) {
-            if (pt.measureText(s) <= w) return s;
-            int k = pt.breakText(s, true, w - pt.measureText("\u2026"), null);
-            return s.substring(0, Math.max(0, k)) + "\u2026";
-        }
-
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); moved = false; removeCallbacks(auto); return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (Math.hypot(dx, dy) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true;
-                    if (moved) { setTranslationX(Math.abs(dx) > Math.abs(dy) ? dx : 0); setTranslationY(Math.min(0, dy)); }
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    if (!moved) {
-                        for (int i = 0; i < Link.nKey.length; i++) if (key.equals(Link.nKey[i])) { openNote(i); break; }
-                        leave(0, -1, false);
-                    } else if (Math.abs(dx) > getWidth() * 0.3f && Math.abs(dx) > Math.abs(dy)) { MetroFx.both(this, MetroFx.TICK); leave(dx > 0 ? 1 : -1, 0, true); }
-                    else if (dy < -28 * dp) { MetroFx.both(this, MetroFx.TICK); leave(0, -1, false); }
-                    else { animate().translationX(0).translationY(0).setDuration(160).start(); postDelayed(auto, 4000); }
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    animate().translationX(0).translationY(0).setDuration(160).start(); postDelayed(auto, 4000);
-                    return true;
-            }
-            return true;
-        }
     }
 
     // ================================================================== minimap data: compass and nearby places

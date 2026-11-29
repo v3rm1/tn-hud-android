@@ -293,6 +293,8 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Heat glitch", "Tiles tear now and then once the battery passes 39 \u00b0C, more as it heats up; at 15 % or less (not charging) they flicker.", "msHeat", true, null));
         cm.addView(switchItem("Rain on tiles", "Rain streaks (or snow) run down the tiles while it rains where you are. Acid rain and smog chips come from the air quality index.", "msRain", true, null));
         cm.addView(switchItem("Data shards", "New notifications drop in at the top of start as data shards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
+        cm.addView(switchItem("Shards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a data shard over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
+        cm.addView(switchItem("Shards over fullscreen apps", "Off: games and videos that hide the status bar aren't interrupted.", "popFull", false, null));
         cm.addView(switchItem("Item rarity", "The app list tints apps by how much you use them: common, uncommon, rare, epic, legendary.", "lnRarity", true, null));
         cm.addView(switchItem("Netwatch alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
         cm.addView(switchItem("Street cred", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
