@@ -822,6 +822,7 @@ final class MetroStart {
         }
         if (t.kind == K_SHELL) {
             items.add("Command\u2026"); acts.add(new Runnable() { public void run() { shellMenu(t); } });
+            items.add("Schedule\u2026 (" + TermuxKit.TRIGGERS[TermuxKit.trigger(sp, shellCmd(t))] + ")"); acts.add(new Runnable() { public void run() { scheduleMenu(t); } });
             items.add("Open full output"); acts.add(new Runnable() { public void run() { TermuxKit.show(l, "$ shell", TermuxKit.out.containsKey(shellCmd(t)) ? TermuxKit.out.get(shellCmd(t)) : "nothing yet"); } });
         }
         if (t.kind == K_GIGS) {
@@ -998,6 +999,46 @@ final class MetroStart {
         try { t.key = java.net.URLEncoder.encode(cmd, "UTF-8"); } catch (Exception ignored) { }
         TermuxKit.at.remove(cmd);
         saveCur(); refresh();
+    }
+
+    /** a prompt typed straight into a shell tile's top line; Enter runs it and it stays the tile's command */
+    void inlineShell(final Tile t) {
+        final android.widget.EditText e = new android.widget.EditText(l);
+        e.setSingleLine(true);
+        e.setTypeface(l.mono);
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        e.setTextColor(Metro.ACCENT); e.setHintTextColor(Metro.DIM); e.setHint("$ command");
+        e.setBackgroundColor(0xF2000000);
+        e.setPadding(px(10), 0, px(10), 0);
+        e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(t.r.width()), px(40));
+        lp.leftMargin = Math.round(t.r.left); lp.topMargin = Math.round(t.r.top);
+        widgets.layer.addView(e, lp);
+        e.requestFocus();
+        final android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) l.getSystemService(Context.INPUT_METHOD_SERVICE);
+        e.post(new Runnable() { public void run() { if (im != null) im.showSoftInput(e, 0); } });
+        e.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            public boolean onEditorAction(TextView v, int id, android.view.KeyEvent ev) {
+                String cmd = e.getText().toString().trim();
+                if (im != null) im.hideSoftInputFromWindow(e.getWindowToken(), 0);
+                widgets.layer.removeView(e);
+                if (!cmd.isEmpty()) { setShellCmd(t, cmd); TermuxKit.refresh(l, cmd, 0, grid.redrawSoon); MetroFx.pattern(l, MetroFx.HACK); }
+                return true;
+            }
+        });
+        e.setOnFocusChangeListener(new View.OnFocusChangeListener() { public void onFocusChange(View v, boolean has) { if (!has) widgets.layer.removeView(e); } });
+    }
+
+    /** when a shell tile's command runs by itself (TermuxKit scheduler, run by the pull-down service) */
+    void scheduleMenu(final Tile t) {
+        final String cmd = shellCmd(t);
+        int cur = TermuxKit.trigger(sp, cmd);
+        String[] rows = new String[TermuxKit.TRIGGERS.length];
+        for (int i = 0; i < rows.length; i++) rows[i] = (i == cur ? "\u2713 " : "") + "Runs " + TermuxKit.TRIGGERS[i];
+        l.glass().list("daemon schedule", rows, -1, new Glass.Pick() { public void on(int w) {
+            if (w == 0) sp.edit().remove(TermuxKit.key(cmd)).apply(); else sp.edit().putInt(TermuxKit.key(cmd), w).apply();
+            if (w > 0) Metro.toast(l, "Daemon armed: runs " + TermuxKit.TRIGGERS[w] + " (needs the TN-HUD pull-down service)");
+        } }).show();
     }
 
     /** a shell tile's command: a snippet, or your own line */
@@ -1209,6 +1250,7 @@ final class MetroStart {
             }
             case K_SHELL:
                 if (!Termux.allowed(l)) { l.requestPermissions(new String[]{Termux.PERM}, HudLauncher.RC_TERMUX); break; }
+                if (grid.dy0 < t.r.top + 28 * dp) { inlineShell(t); break; }   // the "$" line: type a command right there
                 TermuxKit.at.remove(shellCmd(t));
                 TermuxKit.refresh(l, shellCmd(t), 0, grid.redrawSoon);
                 grid.invalidate();

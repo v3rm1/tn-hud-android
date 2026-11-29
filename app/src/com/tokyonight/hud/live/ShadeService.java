@@ -60,7 +60,29 @@ public class ShadeService extends AccessibilityService {
         f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(screenRx, f);
         lockLayer();
+        android.content.IntentFilter g = new android.content.IntentFilter();   // daemon triggers
+        g.addAction(Intent.ACTION_POWER_CONNECTED); g.addAction("android.net.conn.CONNECTIVITY_CHANGE");
+        registerReceiver(daemonRx, g);
+        daemonH.postDelayed(daemonTick, 60000);
     }
+
+    // ---- Termux daemons (TermuxKit scheduler): a minute timer, plus charging and Wi-Fi events
+    final android.os.Handler daemonH = new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable daemonTick = new Runnable() { public void run() { TermuxKit.tick(ShadeService.this, 0); daemonH.postDelayed(this, 60000); } };
+    boolean wifiWas;
+    final android.content.BroadcastReceiver daemonRx = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_POWER_CONNECTED.equals(i.getAction())) { TermuxKit.tick(c, 4); return; }
+            boolean wifi = false;
+            try {
+                android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+                wifi = ni != null && ni.isConnected() && ni.getType() == android.net.ConnectivityManager.TYPE_WIFI;
+            } catch (Throwable ignored) { }
+            if (wifi && !wifiWas) TermuxKit.tick(c, 5);
+            wifiWas = wifi;
+        }
+    };
 
     // ---- Metro lock screen touch layer: a transparent window over the lock tiles (One UI doesn't pass lock-screen taps
     //      to the wallpaper). Tap a tile to flip it; tap the notification tile to open it after unlocking, swipe it to step
@@ -228,6 +250,8 @@ public class ShadeService extends AccessibilityService {
         removeStrip();
         removeLock();
         try { unregisterReceiver(screenRx); } catch (Throwable ignored) { }
+        try { unregisterReceiver(daemonRx); } catch (Throwable ignored) { }
+        daemonH.removeCallbacks(daemonTick);
         if (win != null) try { wm.removeView(win); } catch (Throwable ignored) { }
         win = null; shade = null;
         super.onDestroy();

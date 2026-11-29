@@ -98,6 +98,30 @@ final class TermuxKit {
         } catch (Throwable e) { busy.remove(cmd); out.put(cmd, "! Termux refused (allow-external-apps)"); at.put(cmd, System.currentTimeMillis()); }
     }
 
+    // ---- daemon scheduler: a shell tile's command can run by itself (pref msDmn_<url-encoded command> = trigger)
+    static final String[] TRIGGERS = {"never", "every 15 minutes", "every hour", "every 6 hours", "when charging starts", "when Wi-Fi connects"};
+    static final long[] EVERY = {0, 15 * 60000L, 3600000L, 6 * 3600000L, 0, 0};
+
+    static String key(String cmd) { try { return "msDmn_" + java.net.URLEncoder.encode(cmd, "UTF-8"); } catch (Exception e) { return "msDmn_" + cmd.hashCode(); } }
+    static int trigger(android.content.SharedPreferences sp, String cmd) { return sp.getInt(key(cmd), 0); }
+
+    /** called every minute (timers) and on events (4 charging, 5 Wi-Fi) by ShadeService; runs what's due in the background */
+    static void tick(Context c, int event) {
+        android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+            if (!e.getKey().startsWith("msDmn_") || !(e.getValue() instanceof Integer)) continue;
+            int tr = (Integer) e.getValue();
+            String cmd;
+            try { cmd = java.net.URLDecoder.decode(e.getKey().substring(6), "UTF-8"); } catch (Exception x) { continue; }
+            boolean due = event > 0 ? tr == event : tr >= 1 && tr <= 3 && now - sp.getLong("msDmnAt_" + e.getKey().substring(6), 0) >= EVERY[tr];
+            if (!due) continue;
+            sp.edit().putLong("msDmnAt_" + e.getKey().substring(6), now).apply();
+            at.remove(cmd);
+            refresh(c, cmd, 0, null);
+        }
+    }
+
     /** output in a Metro sheet (mono, scrolls) */
     static void show(HudLauncher l, String title, String text) {
         TextView t = new TextView(l);
