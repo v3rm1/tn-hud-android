@@ -17,7 +17,8 @@ import java.util.HashMap;
 import java.util.Locale;
 
 /**
- * App switcher: the apps open now (rebuilt from the usage log: resumed and not destroyed since boot), newest first, as Night City cards in each app's colour (no thumbnails:
+ * App switcher: the apps open now, newest first: the system's own recents list when TN-HUD holds DUMP (granted over
+ * adb), else rebuilt from the usage log (resumed and not destroyed since boot), as Night City cards in each app's colour (no thumbnails:
  * Android shows other apps' screens only to the system). Tap a card to jump back, swipe it sideways to terminate
  * its background processes, tap outside or press back to close. Shown over any app by the TN-HUD pull-down service;
  * the list comes from Usage access (the same permission the sys sheet's "top" list uses).
@@ -86,6 +87,8 @@ final class Switcher extends View {
             }
         } catch (Throwable ignored) { }
         android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        HashMap<String, Long> real = recents(c);                  // the system's own recents list, when TN-HUD may read it
+        if (real != null) { last = real; alive.clear(); for (String pk : real.keySet()) { java.util.HashSet<String> a = new java.util.HashSet<String>(); a.add(""); alive.put(pk, a); } }
         for (java.util.Map.Entry<String, java.util.HashSet<String>> en : alive.entrySet())
             if (en.getValue().isEmpty() || sp.getLong("swKill_" + en.getKey(), 0) >= (last.containsKey(en.getKey()) ? last.get(en.getKey()) : 0)) last.remove(en.getKey());
         HashMap<String, Long> today = new HashMap<String, Long>();
@@ -115,6 +118,37 @@ final class Switcher extends View {
             items.add(it);
             if (items.size() >= 10) break;
         }
+    }
+
+    /**
+     * The same task list One UI's recents screen shows, from "dumpsys activity recents" (needs the DUMP permission,
+     * granted once over adb: pm grant com.tokyonight.hud.live android.permission.DUMP). Package -> last active (wall
+     * time); null when TN-HUD can't read it. Home, recents and other system task types are left out.
+     */
+    static HashMap<String, Long> recents(Context c) {
+        if (c.checkSelfPermission("android.permission.DUMP") != 0) return null;
+        HashMap<String, Long> out = new HashMap<String, Long>();
+        Process pr = null;
+        try {
+            pr = Runtime.getRuntime().exec(new String[]{"dumpsys", "activity", "recents"});
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(pr.getInputStream()));
+            String ln; boolean standard = false; String pkg = null; long now = System.currentTimeMillis();
+            java.util.regex.Pattern cmp = java.util.regex.Pattern.compile("cmp=([^/ }]+)/"), inact = java.util.regex.Pattern.compile("inactive for (\\d+)s");
+            while ((ln = r.readLine()) != null) {
+                String t = ln.trim();
+                if (t.startsWith("* Recent #")) { standard = t.contains("type=standard"); pkg = null; continue; }
+                if (!standard) continue;
+                if (pkg == null && t.startsWith("intent={")) { java.util.regex.Matcher m = cmp.matcher(t); if (m.find()) pkg = m.group(1); }
+                if (pkg != null && t.startsWith("lastActiveTime=")) {
+                    java.util.regex.Matcher m = inact.matcher(t);
+                    long at = m.find() ? now - Long.parseLong(m.group(1)) * 1000L : now;
+                    if (!out.containsKey(pkg) || out.get(pkg) < at) out.put(pkg, at);
+                    standard = false;                             // one entry per task
+                }
+            }
+            return out;
+        } catch (Throwable t) { return null; }
+        finally { if (pr != null) pr.destroy(); }
     }
 
     static String ago(long ms) {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="101" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="102" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -45,6 +45,7 @@
   <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
   <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>          <!-- TN-HUD alarms and timer -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+  <uses-permission android:name="android.permission.DUMP"/>                       <!-- app switcher: the recents list (pm grant over adb) -->
   <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>  <!-- app switcher: terminate -->
   <uses-permission android:name="android.permission.CALL_PHONE"/>                 <!-- TN-HUD phone app -->
   <uses-permission android:name="android.permission.WAKE_LOCK"/>                  <!-- proximity: screen off at the ear -->
