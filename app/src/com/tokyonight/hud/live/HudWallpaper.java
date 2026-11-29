@@ -1733,10 +1733,11 @@ public class HudWallpaper extends WallpaperService {
 
         @Override public void onSurfaceChanged(SurfaceHolder sh, int format, int w, int hgt) {
             super.onSurfaceChanged(sh, format, w, hgt);
+            blanked = false;
             r.setSize(w, hgt); ready = true; frame();
         }
 
-        @Override public void onSurfaceRedrawNeeded(SurfaceHolder sh) { frame(); }
+        @Override public void onSurfaceRedrawNeeded(SurfaceHolder sh) { blanked = false; frame(); }
 
         @Override public void onSurfaceDestroyed(SurfaceHolder sh) {
             ready = false; h.removeCallbacks(tick);
@@ -1767,7 +1768,9 @@ public class HudWallpaper extends WallpaperService {
             if (m == HudRenderer.STATIC && (d.pageAnim < 1f || d.tapAnim < 1f)) delay = 16;        // 60 fps only during transitions
             if ((m != HudRenderer.STATIC && m != HudRenderer.LOCKED) || !visible) { setSensors(false); setViz(false); }
             if (m != HudRenderer.STATIC || !visible) setLab(false);
-            if (!(m == HudRenderer.STATIC && covered())) render(m, now - t0, u);   // hidden under the launcher: data only, no drawing
+            boolean cov = m == HudRenderer.STATIC && covered();
+            if (!cov) { blanked = false; render(m, now - t0, u); }
+            else if (!blanked) blank();   // hidden under the launcher: one black frame, then data only
             if (visible && delay >= 0) h.postDelayed(tick, delay);
         }
 
@@ -1783,6 +1786,22 @@ public class HudWallpaper extends WallpaperService {
             boolean playing = d.mActive && d.mPlaying;
             d.mPos = playing && mPosAt > 0 ? mPosBase + (long) ((SystemClock.elapsedRealtime() - mPosAt) * mSpeed) : mPosBase;
             return sensorsOn ? 250 : 1000;
+        }
+
+        boolean blanked;
+
+        /** Under the Metro start screen: replace the last HUD frame with black, so app-exit and recents
+         *  animations (which briefly show the wallpaper) never flash the HUD. */
+        void blank() {
+            SurfaceHolder sh = getSurfaceHolder();
+            Surface sf = sh.getSurface();
+            Canvas c = null;
+            boolean usedHw = false;
+            if (hw) { try { c = sf.lockHardwareCanvas(); usedHw = c != null; } catch (Throwable e) { c = null; } }
+            if (c == null) { try { c = sh.lockCanvas(); } catch (Throwable e) { c = null; } }
+            if (c == null) return;
+            try { c.drawColor(0xFF000000); blanked = true; HudBus.widget(null); }
+            finally { try { if (usedHw) sf.unlockCanvasAndPost(c); else sh.unlockCanvasAndPost(c); } catch (Throwable ignored) { } }
         }
 
         void render(int m, long clock, float u) {
