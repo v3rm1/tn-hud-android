@@ -1996,10 +1996,7 @@ final class MetroStart {
         void ncTag(Canvas c, Tile t, int fg, int bg) {
             if (t.size == S_SMALL || t == add) return;
             RectF r = t.r;
-            String cls = t.kind == K_APP ? "APP" : t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY"
-                    : t.kind >= K_HACK ? "NET" : "CORE";
-            int h = Math.abs((t.kind * 31 + (t.key == null ? 0 : t.key.hashCode())) % 0xFFFF);
-            String tag = cls + " " + String.format(Locale.US, "%04X", h);
+            String tag = tagText(t);
             p.setStyle(Paint.Style.FILL);
             p.setTypeface(l.mono); p.setTextSize(8 * sd);
             float tw = p.measureText(tag), th = 11 * dp, x1 = r.right - 14 * dp, y1 = r.bottom + th / 2;
@@ -2017,11 +2014,27 @@ final class MetroStart {
         /** pref msTileStyle: 0 Metro (square), 1 Night City (chamfered corner and a notch, data tag, edge strip, scanlines) */
         boolean nc() { return sp.getInt("msTileStyle", 1) == 1; }
 
+        /** where the bottom-left notch ends, from the tile's left edge */
+        float notchEnd(Tile t, RectF r) { return Math.min(r.width() * 0.3f, 28 * dp) + 6 * dp; }
+
+        String tagText(Tile t) {
+            String cls = t.kind == K_APP ? "APP" : t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY"
+                    : t.kind >= K_HACK ? "NET" : "CORE";
+            int h = Math.abs((t.kind * 31 + (t.key == null ? 0 : t.key.hashCode())) % 0xFFFF);
+            return cls + " " + String.format(Locale.US, "%04X", h);
+        }
+
+        /** the data tag's left edge (it ends 14 dp from the tile's right edge) */
+        float tagLeft(Tile t) {
+            p.setTypeface(l.mono); p.setTextSize(8 * sd);
+            return t.r.right - 14 * dp - p.measureText(tagText(t)) - 10 * dp;
+        }
+
         Path shape(Tile t, RectF r) {
             path.reset();
             float c = 22 * dp;
             if (nc() && t != add) {                                // Night City: top-right corner cut, a small notch bottom-left
-                float k = t.size == S_SMALL ? 10 * dp : 16 * dp, nt = 6 * dp, nl = Math.min(r.width() * 0.3f, 28 * dp);
+                float k = t.size == S_SMALL ? 10 * dp : 16 * dp, nt = 6 * dp, nl = notchEnd(t, r) - nt;
                 path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k);
                 path.lineTo(r.right, r.bottom); path.lineTo(r.left + nl + nt, r.bottom); path.lineTo(r.left + nl, r.bottom - nt);
                 path.lineTo(r.left + 4 * dp, r.bottom - nt); path.lineTo(r.left, r.bottom - nt - 4 * dp);
@@ -2210,10 +2223,15 @@ final class MetroStart {
             if (at <= 0) return;
             float age = (d.wallMs - at) / (float) max;
             RectF r = t.r;
+            // Night City: the rail runs between the notch and the data tag, so the three never cross
+            float x0 = nc() ? r.left + notchEnd(t, r) + 4 * dp : r.left;
+            float x1 = nc() && t.size != S_SMALL ? tagLeft(t) - 4 * dp : r.right;
+            if (x1 <= x0) return;
             float y0 = r.bottom - 2.5f * dp;
-            p.setColor(dim(fg, 0.18f)); c.drawRect(r.left, y0, r.right, r.bottom, p);
-            if (age >= 1) { p.setColor(Metro.ORANGE); c.drawRect(r.left, y0, r.right, r.bottom, p); }
-            else { p.setColor(dim(fg, 0.85f)); c.drawRect(r.left, y0, r.left + r.width() * (1 - age), r.bottom, p); }
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(dim(fg, 0.18f)); c.drawRect(x0, y0, x1, r.bottom, p);
+            if (age >= 1) { p.setColor(Metro.ORANGE); c.drawRect(x0, y0, x1, r.bottom, p); }
+            else { p.setColor(dim(fg, 0.85f)); c.drawRect(x0, y0, x0 + (x1 - x0) * (1 - age), r.bottom, p); }
         }
 
         // ---- text helpers (sizes in sp)
