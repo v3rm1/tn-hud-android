@@ -553,7 +553,8 @@ public class HudWallpaper extends WallpaperService {
                 if (mode == HudRenderer.UNLOCKING && now - unlockAt >= HudRenderer.UNLOCK_MS) mode = HudRenderer.STATIC;
                 m = mode; u = now - unlockAt; s.mode = mode;
                 if (m == HudRenderer.STATIC || m == HudRenderer.LOCKED) s.sample();
-                delay = m == HudRenderer.LOCKED ? lockLive(now) : m == HudRenderer.UNLOCKING ? 16 : live(now);
+                if (m == HudRenderer.UNLOCKING) { mode = HudRenderer.STATIC; m = mode; s.mode = mode; }   // no HUD unlock reveal: straight to the backdrop
+                delay = m == HudRenderer.LOCKED ? lockLive(now) : -1;   // the backdrop is one still frame
             }
             d.pageAnim = Math.min(1f, (now - pageAt) / 450f);
             d.tapAnim = Math.min(1f, (now - tapAt) / 250f);
@@ -578,6 +579,16 @@ public class HudWallpaper extends WallpaperService {
             return s.sensorsOn ? 250 : 1000;
         }
 
+        /** what the wallpaper shows when it's seen without the lock screen (One UI's app switcher draws it behind the cards,
+         *  and the keyguard reveals it while unlocking): the Metro start's own black, with the accent glowing from the top */
+        final Paint bp = new Paint();
+        void backdrop(Canvas c) {
+            int w = c.getWidth(), h0 = c.getHeight();
+            c.drawColor(0xFF000000);
+            bp.setShader(new android.graphics.LinearGradient(0, 0, 0, h0 * 0.45f, (0x26 << 24) | (Metro.ACCENT & 0xFFFFFF), 0, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h0 * 0.45f, bp);
+        }
+
         void render(int m, long clock, float u) {
             SurfaceHolder sh = getSurfaceHolder();
             Surface sf = sh.getSurface();
@@ -593,7 +604,8 @@ public class HudWallpaper extends WallpaperService {
             boolean red = redNow();
             try {
                 if (red) c.saveLayer(null, redPaint());
-                r.draw(c, m, clock, u, d);
+                if (m == HudRenderer.LOCKED || isPreview()) r.draw(c, m, clock, u, d);
+                else backdrop(c);                                  // unlocked: home is the Metro start; the HUD dashboard is retired
                 if (red) c.restore();
                 boolean show = m == HudRenderer.STATIC && r.wgShown && launcherMode && !isPreview();
                 HudBus.widget(show ? new int[]{r.wgL, r.wgT, r.wgR, r.wgB} : null);
