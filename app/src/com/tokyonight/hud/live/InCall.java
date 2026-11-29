@@ -1,0 +1,92 @@
+package com.tokyonight.hud.live;
+
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.telecom.Call;
+import android.telecom.CallAudioState;
+import android.telecom.InCallService;
+
+import java.util.ArrayList;
+
+/**
+ * TN-HUD as the phone app's in-call service (active while TN-HUD is the default phone app): keeps the list of calls,
+ * opens the call screen (CallAct) for every new call, and keeps an ongoing notification so you can get back to a call.
+ * Telecom rings and vibrates for incoming calls itself (no IN_CALL_SERVICE_RINGING), so a crash here never silences a call.
+ */
+public class InCall extends InCallService {
+    static InCall instance;
+    static final ArrayList<Call> calls = new ArrayList<Call>();
+    static Runnable ui;                                          // the call screen, told about every change
+    static final String CH = "tnCalls";
+    static final int NOTE = 7201;
+
+    static void changed() { Runnable r = ui; if (r != null) r.run(); }
+
+    final Call.Callback cb = new Call.Callback() {
+        @Override public void onStateChanged(Call c, int state) { changed(); note(); }
+        @Override public void onDetailsChanged(Call c, Call.Details d) { changed(); }
+    };
+
+    @Override public void onCallAdded(Call c) {
+        instance = this;
+        calls.add(c);
+        c.registerCallback(cb);
+        changed(); note();
+        try { startActivity(new Intent(this, CallAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+    }
+
+    @Override public void onCallRemoved(Call c) {
+        calls.remove(c);
+        try { c.unregisterCallback(cb); } catch (Throwable ignored) { }
+        changed(); note();
+    }
+
+    @Override public void onCallAudioStateChanged(CallAudioState s) { changed(); }
+
+    @Override public void onDestroy() { if (instance == this) instance = null; super.onDestroy(); }
+
+    /** the call shown first: ringing beats active beats the rest */
+    static Call primary() {
+        Call best = null;
+        for (Call c : calls) {
+            int s = c.getState();
+            if (s == Call.STATE_RINGING) return c;
+            if (best == null || s == Call.STATE_ACTIVE || (s == Call.STATE_DIALING && best.getState() != Call.STATE_ACTIVE)) best = c;
+        }
+        return best;
+    }
+
+    static String number(Call c) {
+        try { android.net.Uri u = c.getDetails().getHandle(); return u == null ? "" : u.getSchemeSpecificPart(); } catch (Throwable t) { return ""; }
+    }
+
+    static String name(Context ctx, Call c) {
+        String num = number(c);
+        String n = HoloCall.lookup(ctx, num);
+        if (n == null) try { n = c.getDetails().getCallerDisplayName(); } catch (Throwable ignored) { }
+        return n != null && !n.isEmpty() ? n : num.isEmpty() ? "private number" : num;
+    }
+
+    void note() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        Call c = primary();
+        if (c == null) { nm.cancel(NOTE); return; }
+        try {
+            Class<?> ncl = Class.forName("android.app.NotificationChannel");
+            Object ch = ncl.getConstructor(String.class, CharSequence.class, int.class).newInstance(CH, "Calls", 2 /* IMPORTANCE_LOW */);
+            NotificationManager.class.getMethod("createNotificationChannel", ncl).invoke(nm, ch);
+        } catch (Throwable ignored) { }
+        Notification.Builder b;
+        try { b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(this, CH); } catch (Throwable t) { b = new Notification.Builder(this); }
+        PendingIntent pi = PendingIntent.getActivity(this, NOTE, new Intent(this, CallAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        int st = c.getState();
+        String what = st == Call.STATE_RINGING ? "Incoming call" : st == Call.STATE_DIALING || st == Call.STATE_CONNECTING ? "Dialling" : st == Call.STATE_HOLDING ? "On hold" : "In call";
+        b.setSmallIcon(getResources().getIdentifier("ic_stat", "drawable", getPackageName())).setContentTitle(name(this, c)).setContentText(what)
+                .setContentIntent(pi).setOngoing(true).setCategory(Notification.CATEGORY_CALL).setShowWhen(st == Call.STATE_ACTIVE);
+        try { if (st == Call.STATE_ACTIVE) b.setUsesChronometer(true).setWhen(c.getDetails().getConnectTimeMillis()); } catch (Throwable ignored) { }
+        try { nm.notify(NOTE, b.build()); } catch (Throwable ignored) { }
+    }
+}

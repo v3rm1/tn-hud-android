@@ -1,0 +1,283 @@
+package com.tokyonight.hud.live;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.provider.CallLog;
+import android.provider.ContactsContract;
+import android.telecom.TelecomManager;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * TN-HUD's phone app (when it is the default phone app; Settings › Launcher, or Android's Default apps): Metro pivots
+ * keypad · recent · contacts, in black. The keypad suggests contacts as you type (number or T9 name), recent shows the
+ * call log, contacts searches everyone with a number. Calls go through Telecom, so emergency numbers, Wi-Fi calling and
+ * dual SIM work as the system sets them up.
+ */
+public class DialerAct extends Activity {
+    static final int RC_CALL = 41;
+    float dp;
+    LinearLayout head;
+    FrameLayout body;
+    TextView number;
+    LinearLayout sugg;
+    String pending;
+    int page;
+
+    static boolean isDefault(Context c) {
+        try { return c.getPackageName().equals(((TelecomManager) c.getSystemService(Context.TELECOM_SERVICE)).getDefaultDialerPackage()); } catch (Throwable t) { return false; }
+    }
+
+    /** RoleManager's request (API 29) for the phone role */
+    static Intent roleIntent(Context c) {
+        try {
+            Object rm = c.getSystemService("role");
+            return (Intent) rm.getClass().getMethod("createRequestRoleIntent", String.class).invoke(rm, "android.app.role.DIALER");
+        } catch (Throwable t) { return new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER).putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, c.getPackageName()); }
+    }
+
+    void call(String num) {
+        num = num == null ? "" : num.trim();
+        if (num.isEmpty()) return;
+        if (checkSelfPermission("android.permission.CALL_PHONE") != 0) { pending = num; requestPermissions(new String[]{"android.permission.CALL_PHONE"}, RC_CALL); return; }
+        try { ((TelecomManager) getSystemService(Context.TELECOM_SERVICE)).placeCall(android.net.Uri.fromParts("tel", num, null), new Bundle()); }
+        catch (Throwable t) { Metro.toast(this, "Couldn't place the call"); }
+    }
+
+    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] g) {
+        if (rc == RC_CALL && g.length > 0 && g[0] == 0 && pending != null) call(pending);
+        pending = null;
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        dp = getResources().getDisplayMetrics().density;
+        MetroShade.fonts(this);
+        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF000000);
+        root.setPadding(px(16), px(28), px(16), px(12));
+        head = new LinearLayout(this);
+        root.addView(head);
+        body = new FrameLayout(this);
+        root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(root);
+        String pre = null;
+        Intent i = getIntent();
+        if (i != null && i.getData() != null && "tel".equals(i.getData().getScheme())) pre = i.getData().getSchemeSpecificPart();
+        show(0);
+        if (pre != null) number.setText(pre);
+    }
+
+    int px(float v) { return Math.round(v * dp); }
+
+    TextView tv(String s, float sp, int col, android.graphics.Typeface tf) {
+        TextView t = new TextView(this);
+        t.setText(s); t.setTextColor(col); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); t.setTypeface(tf); t.setIncludeFontPadding(false);
+        return t;
+    }
+
+    void show(int pg) {
+        page = pg;
+        head.removeAllViews();
+        String[] names = {"keypad", "recent", "contacts"};
+        for (int k = 0; k < names.length; k++) {
+            final int kk = k;
+            TextView t = tv((k == 0 ? "" : " · ") + names[k], 40, k == pg ? Metro.TEXT : Metro.LINE, MetroShade.light);
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { show(kk); } });
+            head.addView(t);
+        }
+        body.removeAllViews();
+        if (pg == 0) keypad(); else if (pg == 1) recent(); else contacts("");
+    }
+
+    // ---- keypad
+    void keypad() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.BOTTOM);
+        sugg = new LinearLayout(this);
+        sugg.setOrientation(LinearLayout.VERTICAL);
+        col.addView(sugg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        number = tv("", 40, Metro.TEXT, MetroShade.light);
+        number.setGravity(Gravity.CENTER);
+        number.setSingleLine(true);
+        number.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable e) { suggest(e.toString()); }
+        });
+        col.addView(number, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(64)));
+        String[][] K = {{"1", ""}, {"2", "ABC"}, {"3", "DEF"}, {"4", "GHI"}, {"5", "JKL"}, {"6", "MNO"}, {"7", "PQRS"}, {"8", "TUV"}, {"9", "WXYZ"}, {"*", ""}, {"0", "+"}, {"#", ""}};
+        for (int r = 0; r < 4; r++) {
+            LinearLayout row = new LinearLayout(this);
+            for (int c = 0; c < 3; c++) {
+                final String[] k = K[r * 3 + c];
+                LinearLayout key = new LinearLayout(this);
+                key.setOrientation(LinearLayout.VERTICAL);
+                key.setGravity(Gravity.CENTER);
+                key.setBackground(new Metro.Cut(Metro.TILE_BG, px(10), 0));
+                key.addView(tv(k[0], 30, Metro.TEXT, MetroShade.light));
+                if (!k[1].isEmpty()) key.addView(tv(k[1], 9, Metro.DIM, MetroShade.mono(this)));
+                key.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); number.append(k[0]); } });
+                if (k[0].equals("0")) key.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { number.append("+"); return true; } });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(64), 1f);
+                lp.setMargins(px(4), px(4), px(4), px(4));
+                row.addView(key, lp);
+            }
+            col.addView(row);
+        }
+        LinearLayout act = new LinearLayout(this);
+        act.setGravity(Gravity.CENTER_VERTICAL);
+        TextView callB = tv("CALL", 24, 0xFF000000, MetroShade.semi);
+        callB.setGravity(Gravity.CENTER);
+        callB.setBackground(new Metro.Cut(Metro.GREEN, px(14), 0));
+        callB.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { call(number.getText().toString()); } });
+        TextView del = tv("⌫", 26, Metro.TEXT, MetroShade.light);
+        del.setGravity(Gravity.CENTER);
+        del.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { CharSequence s = number.getText(); if (s.length() > 0) number.setText(s.subSequence(0, s.length() - 1)); } });
+        del.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { number.setText(""); return true; } });
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, px(64), 3f); cl.setMargins(px(4), px(10), px(4), px(4));
+        act.addView(callB, cl);
+        act.addView(del, new LinearLayout.LayoutParams(0, px(64), 1f));
+        col.addView(act);
+        body.addView(col);
+        suggest("");
+    }
+
+    static String t9(String name) {
+        String m = "22233344455566677778889999";
+        StringBuilder b = new StringBuilder();
+        for (char ch : name.toLowerCase(Locale.ROOT).toCharArray()) if (ch >= 'a' && ch <= 'z') b.append(m.charAt(ch - 'a')); else if (ch == ' ') b.append(' ');
+        return b.toString();
+    }
+
+    void suggest(String q) {
+        if (sugg == null) return;
+        sugg.removeAllViews();
+        String digits = q.replaceAll("[^0-9]", "");
+        if (digits.length() < 2 || checkSelfPermission("android.permission.READ_CONTACTS") != 0) return;
+        int n = 0;
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null,
+                    ContactsContract.CommonDataKinds.Phone.TIMES_CONTACTED + " DESC");
+            while (c != null && c.moveToNext() && n < 4) {
+                String nm = c.getString(0), num = c.getString(1);
+                if (nm == null || num == null) continue;
+                String nd = num.replaceAll("[^0-9]", ""), t = t9(nm);
+                boolean hit = nd.contains(digits) || t.startsWith(digits) || t.contains(" " + digits);
+                if (!hit) continue;
+                sugg.addView(row(nm, num, Metro.ACCENT, num), 0);
+                n++;
+            }
+        } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
+    }
+
+    /** a list row: name, mono sub line; tap calls */
+    View row(String name, String sub, int subCol, final String num) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setPadding(px(4), px(10), px(4), px(10));
+        r.addView(tv(name.toLowerCase(Locale.getDefault()), 22, Metro.TEXT, MetroShade.light));
+        TextView s = tv(sub, 10, subCol, MetroShade.mono(this));
+        s.setPadding(0, px(4), 0, 0);
+        r.addView(s);
+        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); call(num); } });
+        r.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+            ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("number", num));
+            Metro.toast(DialerAct.this, "Number copied"); return true; } });
+        return r;
+    }
+
+    // ---- recent
+    void recent() {
+        ScrollView sv = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(list);
+        body.addView(sv);
+        if (checkSelfPermission("android.permission.READ_CALL_LOG") != 0) { requestPermissions(new String[]{"android.permission.READ_CALL_LOG"}, 42); return; }
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION},
+                    null, null, CallLog.Calls.DATE + " DESC");
+            int n = 0;
+            while (c != null && c.moveToNext() && n < 120) {
+                String num = c.getString(0), nm = c.getString(1);
+                int type = c.getInt(2); long date = c.getLong(3), dur = c.getLong(4);
+                String kind = type == CallLog.Calls.INCOMING_TYPE ? "IN" : type == CallLog.Calls.OUTGOING_TYPE ? "OUT" : type == CallLog.Calls.MISSED_TYPE ? "MISSED" : type == 5 /* REJECTED_TYPE */ ? "REJECTED" : "CALL";
+                int kc = type == CallLog.Calls.MISSED_TYPE || type == 5 /* REJECTED_TYPE */ ? Metro.RED : type == CallLog.Calls.OUTGOING_TYPE ? Metro.ACCENT : Metro.GREEN;
+                String when = android.text.format.DateUtils.getRelativeTimeSpanString(date, System.currentTimeMillis(), 60000).toString().toUpperCase(Locale.getDefault());
+                String sub = kind + " · " + when + (dur > 0 ? " · " + (dur / 60) + ":" + String.format(Locale.US, "%02d", dur % 60) : "") + (nm != null && !nm.isEmpty() ? " · " + num : "");
+                list.addView(row(nm != null && !nm.isEmpty() ? nm : num == null || num.isEmpty() ? "private number" : num, sub, kc, num));
+                n++;
+            }
+        } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
+    }
+
+    @Override protected void onResume() { super.onResume(); if (page == 1) show(1); }
+
+    // ---- contacts
+    void contacts(String q0) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        final EditText f = new EditText(this);
+        f.setHint("search contacts"); f.setTextColor(0xFF000000); f.setHintTextColor(0xFF565F89); f.setSingleLine(true);
+        f.setTypeface(MetroShade.regular); f.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(Metro.TEXT); f.setBackground(bg); f.setPadding(px(12), px(10), px(12), px(10));
+        col.addView(f);
+        ScrollView sv = new ScrollView(this);
+        final LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(list);
+        col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        body.addView(col);
+        f.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable e) { fillContacts(list, e.toString().trim()); }
+        });
+        fillContacts(list, q0);
+    }
+
+    void fillContacts(LinearLayout list, String q) {
+        list.removeAllViews();
+        if (checkSelfPermission("android.permission.READ_CONTACTS") != 0) { requestPermissions(new String[]{"android.permission.READ_CONTACTS"}, 43); return; }
+        Cursor c = null;
+        try {
+            String sel = q.isEmpty() ? null : ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ? OR " + ContactsContract.CommonDataKinds.Phone.NUMBER + " LIKE ?";
+            String[] args = q.isEmpty() ? null : new String[]{"%" + q + "%", "%" + q + "%"};
+            c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.TYPE},
+                    sel, args, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC");
+            int n = 0;
+            while (c != null && c.moveToNext() && n < 300) {
+                String nm = c.getString(0), num = c.getString(1);
+                if (nm == null || num == null) continue;
+                CharSequence tl = ContactsContract.CommonDataKinds.Phone.getTypeLabel(getResources(), c.getInt(2), "");
+                list.addView(row(nm, tl.toString().toUpperCase(Locale.getDefault()) + " · " + num, Metro.DIM, num));
+                n++;
+            }
+        } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
+    }
+}

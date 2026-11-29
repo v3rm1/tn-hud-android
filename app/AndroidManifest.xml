@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="92" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="93" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -46,6 +46,8 @@
   <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>          <!-- TN-HUD alarms and timer -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
   <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>  <!-- app switcher: terminate -->
+  <uses-permission android:name="android.permission.CALL_PHONE"/>                 <!-- TN-HUD phone app -->
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>                  <!-- proximity: screen off at the ear -->
   <queries>
     <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     <package android:name="com.tokyonight.hud.link"/>
@@ -100,6 +102,21 @@
       <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
     </service>
     <receiver android:name=".TermuxRx" android:exported="false"/>
+    <!-- TN-HUD phone app (default phone app role): dialler, in-call service and call screen -->
+    <activity android:name=".DialerAct" android:exported="true" android:label="TN-HUD Phone" android:icon="@drawable/ic_live"
+        android:taskAffinity="com.tokyonight.hud.live.phone" android:theme="@android:style/Theme.Material.NoActionBar"
+        android:windowSoftInputMode="adjustResize|stateHidden">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.DIAL"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="tel"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.DIAL"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="tel"/></intent-filter>
+    </activity>
+    <activity android:name=".CallAct" android:exported="false" android:launchMode="singleInstance" android:excludeFromRecents="true"
+        android:taskAffinity="com.tokyonight.hud.live.call" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"/>
+    <service android:name=".InCall" android:permission="android.permission.BIND_INCALL_SERVICE" android:exported="true">
+      <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true"/>
+      <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
+    </service>
     <!-- TN-HUD alarms: the wake-up screen, and scheduling again after boot or a clock change -->
     <activity android:name=".WakeAct" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleInstance"
         android:taskAffinity="com.tokyonight.hud.live.wake" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"/>

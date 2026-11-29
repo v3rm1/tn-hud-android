@@ -296,6 +296,13 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Shards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a data shard over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
         cm.addView(switchItem("HUD status bar", "TN-HUD's own status bar over One UI's (clock, notification squares in each app's colour, call / DND / ringer / VPN flags, network, battery cells). Takes no touches; hides while an app is fullscreen. Needs the TN-HUD pull-down service.", "sbOn", true, null));
         cm.addView(text("App switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture or glyph. Alarms and the timer: tap the clock tile, or \u201c> alarm 7:30\u201d and \u201c> timer 5\u201d.", 13, onSurfaceVar, false));
+        cm.addView(switchItem("TN-HUD as the phone app", "Dialler (keypad with contact suggestions, recent calls, contacts) and the full call screen in the holo look: hold to accept or reject, mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off. Samsung's call recording, spam check and Bixby text call stay with Samsung's Phone. Off: Android asks which app; pick Phone to go back.", "tnDialer", false,
+                new Runnable() { public void run() {
+                    if (sp.getBoolean("tnDialer", false) && !DialerAct.isDefault(SetWallpaper.this)) { try { startActivityForResult(DialerAct.roleIntent(SetWallpaper.this), 44); } catch (Throwable ignored) { } }
+                    else if (!sp.getBoolean("tnDialer", false) && DialerAct.isDefault(SetWallpaper.this)) {
+                        try { startActivity(new Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS")); } catch (Throwable t) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Throwable ignored) { } }
+                    }
+                } }));
         cm.addView(switchItem("Shards over fullscreen apps", "Off: games and videos that hide the status bar aren't interrupted.", "popFull", false, null));
         cm.addView(switchItem("Item rarity", "The app list tints apps by how much you use them: common, uncommon, rare, epic, legendary.", "lnRarity", true, null));
         cm.addView(switchItem("Netwatch alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
