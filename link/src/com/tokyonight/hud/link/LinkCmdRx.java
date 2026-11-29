@@ -19,6 +19,7 @@ public class LinkCmdRx extends BroadcastReceiver {
         else if ("dismiss".equals(cmd)) l.dismiss(i.getStringExtra("key"));
         else if ("clear".equals(cmd)) l.dismiss(null);
         else if ("dnd".equals(cmd)) l.dnd(i.getIntExtra("mode", 1));
+        else if ("snooze".equals(cmd)) l.snooze(i.getStringExtra("key"), i.getIntExtra("mode", 60));
         else if ("reply".equals(cmd)) l.reply(i.getStringExtra("key"), i.getStringExtra("text"));
         else l.schedule();
     }

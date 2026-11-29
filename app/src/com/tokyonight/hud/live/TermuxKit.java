@@ -69,6 +69,7 @@ final class TermuxKit {
     /** run a snippet: output into done (bg), or a session in front */
     static void run(Context c, String[] s, Termux.Result done) {
         String cmd = "scripts".equals(s[0]) ? installScripts() : s[2];
+        if ("breach".equals(s[0])) MetroFx.pattern(c, MetroFx.BREACH);
         if ("session".equals(s[3])) Termux.session(c, cmd);
         else Termux.run(c, cmd, done);
     }

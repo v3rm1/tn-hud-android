@@ -386,6 +386,7 @@ final class Cyber {
                 case 6: s.startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
                 case 7: closeTop(); new Rofi(l, "$ ").show(); return;
             }
+            MetroFx.pattern(l, MetroFx.HACK);
         } catch (Throwable e) { l.toast("hack failed: " + e.getClass().getSimpleName()); }
         closeTop();
         s.refresh();

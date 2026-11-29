@@ -59,6 +59,31 @@ final class MetroFx {
         } catch (Throwable ignored) { }
     }
 
+    // ---- haptic signatures: each event has its own pattern (ms on/off with strengths), so the phone in a pocket says what happened
+    static final int SENT = 10, HACK = 11, CALL = 12, RELIC = 13, BREACH = 14, GIG = 15;
+
+    static void pattern(Context c, int kind) {
+        if (c == null || !c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("msHaptics", true)) return;
+        long[] t; int[] a;
+        switch (kind) {
+            case SENT:   t = new long[]{0, 18, 60, 18};                     a = new int[]{0, 160, 0, 220}; break;            // two light taps
+            case HACK:   t = new long[]{0, 12, 30, 12, 30, 40};             a = new int[]{0, 120, 0, 160, 0, 255}; break;    // upload: rising
+            case CALL:   t = new long[]{0, 90, 80, 90, 80, 220};            a = new int[]{0, 255, 0, 255, 0, 200}; break;    // short short long
+            case RELIC:  t = new long[]{0, 30, 20, 8, 20, 8, 20, 30};       a = new int[]{0, 255, 0, 90, 0, 90, 0, 255}; break;   // a glitch stutter
+            case BREACH: t = new long[]{0, 10, 25, 10, 25, 10, 25, 10, 80, 120}; a = new int[]{0, 90, 0, 120, 0, 150, 0, 180, 0, 255}; break;
+            default:     t = new long[]{0, 25, 90, 25};                     a = new int[]{0, 200, 0, 120}; break;            // GIG: a soft double
+        }
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null || !v.hasVibrator()) return;
+            try {                                                   // API 26: shaped amplitudes
+                Class<?> ve = Class.forName("android.os.VibrationEffect");
+                Object eff = ve.getMethod("createWaveform", long[].class, int[].class, int.class).invoke(null, t, a, -1);
+                android.os.Vibrator.class.getMethod("vibrate", ve).invoke(v, eff);
+            } catch (Throwable e) { v.vibrate(t, -1); }
+        } catch (Throwable ignored) { }
+    }
+
     /** both feedbacks at once */
     static void both(View v, int kind) { haptic(v, kind); if (v != null) sound(v.getContext(), kind); }
 

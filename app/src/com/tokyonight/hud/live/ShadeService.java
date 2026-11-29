@@ -164,8 +164,19 @@ public class ShadeService extends AccessibilityService {
         if (ch >= 0 && inNote(x, y)) {                             // quick reply, straight from the lock screen
             int i = MetroLock.noteShown;
             String[] t = MetroLock.replyTxt;
+            if (i >= 0 && i < Link.nKey.length && MetroLock.hacking(Link.nKey[i])) {   // a notification quickhack
+                String key = Link.nKey[i], pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
+                if (ch == 0) getSharedPreferences("hud", MODE_PRIVATE).edit().putLong("lkMute_" + pkg, System.currentTimeMillis() + 3600000L).apply();
+                else if (ch == 1) Link.send(this, "snooze", key, 60);
+                else Link.send(this, "dismiss", key, 0);
+                MetroLock.hackKey = null;
+                MetroFx.pattern(this, MetroFx.HACK);
+                MetroLock.kickNow();
+                return;
+            }
             if (i >= 0 && i < Link.nKey.length && ch < t.length) {
                 Link.reply(this, Link.nKey[i], t[ch]);
+                MetroFx.pattern(this, MetroFx.SENT);
                 MetroLock.sentTo = Link.nKey[i]; MetroLock.sentAt = android.os.SystemClock.uptimeMillis();
                 MetroLock.kickNow();
             }
@@ -191,9 +202,14 @@ public class ShadeService extends AccessibilityService {
     }
 
     void onHold(float x, float y) {
-        if (inNote(x, y)) {
+        if (inNote(x, y)) {                                        // hold: quickhack chips for this notification (8 s)
             int i = MetroLock.noteShown;
-            if (i >= 0 && i < Link.nKey.length && i < Link.nClear.length && Link.nClear[i]) Link.send(this, "dismiss", Link.nKey[i], 0);
+            if (i >= 0 && i < Link.nKey.length) {
+                MetroLock.hackKey = Link.nKey[i]; MetroLock.hackUntil = android.os.SystemClock.uptimeMillis() + 8000;
+                MetroLock.noteSel = MetroLock.noteList != null ? Math.max(0, MetroLock.noteList.indexOf(i)) : 0;
+                MetroLock.noteSelUntil = MetroLock.hackUntil;        // hold the tile still while the chips are up
+                MetroLock.kickNow();
+            }
             return;
         }
         int t = tileAt(x, y);

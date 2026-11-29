@@ -229,6 +229,13 @@ public class LinkListener extends NotificationListenerService {
         schedule();
     }
 
+    /** snooze for minutes (API 26 snoozeNotification, by reflection: this jar is API 23) */
+    void snooze(String key, int minutes) {
+        try { getClass().getMethod("snoozeNotification", String.class, long.class).invoke(this, key, minutes * 60000L); }
+        catch (Throwable t) { dismiss(key); return; }
+        schedule();
+    }
+
     void dismiss(String key) { try { if (key == null) cancelAllNotifications(); else cancelNotification(key); } catch (Throwable ignored) { } schedule(); }
 
     void dnd(int mode) { try { requestInterruptionFilter(mode); } catch (Throwable ignored) { } schedule(); }

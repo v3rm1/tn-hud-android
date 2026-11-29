@@ -172,6 +172,10 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile RectF[] replyR = new RectF[0];
     static volatile String[] replyTxt = new String[0];
     static volatile long sentAt; static volatile String sentTo;
+    // hold the notification tile: quickhack chips for it (mute the app on the lock screen 1 h, snooze 1 h, mark read)
+    static volatile String hackKey; static volatile long hackUntil;
+    static final String[] HACKS = {"MUTE 1H", "SNOOZE 1H", "READ"};
+    static boolean hacking(String key) { return key != null && key.equals(hackKey) && android.os.SystemClock.uptimeMillis() < hackUntil; }
     static volatile long noteSelUntil;
     static volatile java.util.ArrayList<Integer> noteList = new java.util.ArrayList<Integer>();
     static final long[] flipOff = new long[4], tapAt = new long[4];
@@ -319,6 +323,45 @@ final class MetroLock implements HudRenderer.LockPainter {
         for (int k = 0; k < L.size(); k++) text(c, L.get(k), x + 12, y + 64 + k * 18, 14, light, fg, Paint.Align.LEFT, false);
     }
 
+    /** Kiroshi optics: corner brackets and a range scale round the clock; "optics online" for the first seconds after wake */
+    void kiroshi(Canvas c, String time, float x, float base) {
+        p.setTypeface(light); p.setTextSize(u(104));
+        float tw = p.measureText(time) / k, top = base - 80, bot = base + 8, l = x - 10, r = x + tw + 6, s = 10;
+        int acc = alpha(Metro.ACCENT, 0.7f);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.2f)); p.setColor(acc);
+        float[][] corners = {{l, top, 1, 1}, {r, top, -1, 1}, {l, bot, 1, -1}, {r, bot, -1, -1}};
+        for (float[] q : corners) {
+            c.drawLine(u(q[0]), u(q[1]), u(q[0] + q[2] * s), u(q[1]), p);
+            c.drawLine(u(q[0]), u(q[1]), u(q[0]), u(q[1] + q[3] * s), p);
+        }
+        p.setStrokeWidth(u(1));
+        for (int i = 0; i <= 24; i++) {                            // range scale under the time
+            float tx = l + (r - l) * i / 24f, th = i % 6 == 0 ? 5 : 2.5f;
+            c.drawLine(u(tx), u(bot + 4), u(tx), u(bot + 4 + th), p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        long since = android.os.SystemClock.uptimeMillis() - wakeAt;
+        String tag = since < 2600 ? "KIROSHI \u00b7 OPTICS ONLINE" : "KIROSHI MK.3 \u00b7 RNG " + String.format(Locale.US, "%.2f", 0.31 + (since / 1000 % 9) / 100.0) + " M";
+        text(c, tag, r, top - 4, 8, mono, since < 2600 ? Metro.ACCENT : DIM, Paint.Align.RIGHT, true);
+        if (since < 2600) schedule(120);
+    }
+
+    /** charging: the battery as cyberware cells refilling, and the time to full */
+    void recharge(Canvas c, HudRenderer.Data d, float x, float wd, float y) {
+        int cells = 12, lit = Math.round(d.battery / 100f * cells);
+        float gap = 3, cw = (wd * 0.55f - gap * (cells - 1)) / cells;
+        long t = android.os.SystemClock.uptimeMillis();
+        int pulse = (int) ((t / 220) % cells);                    // the next cell to fill flickers softly
+        for (int i = 0; i < cells; i++) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(i < lit ? Metro.ACCENT : i == lit && pulse % 2 == 0 ? alpha(Metro.ACCENT, 0.35f) : LINE);
+            c.drawRect(u(x + i * (cw + gap)), u(y - 9), u(x + i * (cw + gap) + cw), u(y), p);
+        }
+        String full = d.fullInMs > 0 ? String.format(Locale.US, " \u00b7 FULL %d:%02d", d.fullInMs / 3600000, (d.fullInMs / 60000) % 60) : "";
+        text(c, "RECHARGE " + d.battery + "%" + full, x + wd * 0.55f + 10, y, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
+        schedule(440);
+    }
+
     boolean replyOn() { return prefs == null || prefs.getBoolean("lkReply", true); }
 
     /** quick-reply chips along the bottom of a message the app lets you answer (sent by TN-HUD Link, no unlock) */
@@ -328,8 +371,9 @@ final class MetroLock implements HudRenderer.LockPainter {
             text(c, "\u21a9 SENT", x + 12, y + h - 10, 11, mono, fg, Paint.Align.LEFT, true);
             return;
         }
-        if (!(i < Link.nReply.length && Link.nReply[i])) return;
-        String[] t = (prefs == null ? "On my way|Call you later|OK" : prefs.getString("lkReplies", "On my way|Call you later|OK")).split("\\|");
+        boolean hk = hacking(key);
+        if (!hk && !(i < Link.nReply.length && Link.nReply[i])) return;
+        String[] t = hk ? HACKS : (prefs == null ? "On my way|Call you later|OK" : prefs.getString("lkReplies", "On my way|Call you later|OK")).split("\\|");
         RectF[] R = new RectF[t.length];
         float cx = x + 12, cy = y + h - 26;
         p.setTypeface(regular); p.setTextSize(u(12));
@@ -359,6 +403,8 @@ final class MetroLock implements HudRenderer.LockPainter {
     boolean noteText() { return (prefs == null || prefs.getBoolean("lkNoteText", true)) && (prefs == null || prefs.getBoolean("lkNoteTitle", true)); }
 
     static String i0(int i) { return i < Link.nPkg.length ? Link.nPkg[i] : ""; }
+
+    boolean muted(int i) { return prefs != null && prefs.getLong("lkMute_" + i0(i), 0) > System.currentTimeMillis(); }
 
     String hmMs(long ms) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(ms);
@@ -425,7 +471,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             boolean msgsOnly = prefs != null && prefs.getBoolean("lkNoteMsgs", false);
             int max = prefs == null ? 4 : Math.max(1, prefs.getInt("lkNoteN", 4));
             for (int i = 0; i < Link.nKey.length && shown.size() < max; i++)
-                if (!msgsOnly || (i < Link.nReply.length && Link.nReply[i])) shown.add(i);
+                if ((!msgsOnly || (i < Link.nReply.length && Link.nReply[i])) && !muted(i)) shown.add(i);
         }
         noteList = shown;
         if (!shown.isEmpty()) {
@@ -457,6 +503,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
         text(c, time, x - 4 + 1.4f, base + 0.9f, 104, light, alpha(PURPLE, 0.45f), Paint.Align.LEFT, false);   // holo: a faint offset copy
         text(c, time, x - 4, base, 104, light, TEXT, Paint.Align.LEFT, false);
+        kiroshi(c, time, x, base);
         String day = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         String date = new java.text.SimpleDateFormat("d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         text(c, day, x, base + 34, 28, light, TEXT, Paint.Align.LEFT, false);
@@ -473,6 +520,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 p.setColor(Metro.ACCENT); c.drawRect(u(x), u(base + 70), u(x + wd * f), u(base + 72), p);
             }
         }
+        if (d.charging) recharge(c, d, x, wd, base + (Link.mediaActive() && Link.mTitle != null ? 86 : 62));
         d.lockFrameMs = next;
         if (d.alertLeft > 0 && (clock / 300) % 2 == 0) {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(3)); p.setColor(RED);
