@@ -44,6 +44,10 @@ final class HudBar extends View {
             android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
             wifi = nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
             vpn = nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN);
+            if (vpn && !wifi) for (android.net.Network n : cm.getAllNetworks()) {   // through a VPN: what carries it
+                android.net.NetworkCapabilities u = cm.getNetworkCapabilities(n);
+                if (u != null && !u.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) && u.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) { wifi = true; break; }
+            }
             if (wifi) {
                 android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
                 bars = android.net.wifi.WifiManager.calculateSignalLevel(wm.getConnectionInfo().getRssi(), 5);

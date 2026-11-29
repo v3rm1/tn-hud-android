@@ -76,7 +76,10 @@ public class DialerAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         root.setPadding(px(16), px(28), px(16), px(12));
         head = new LinearLayout(this);
-        root.addView(head);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);   // a panorama header, one line
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(head);
+        root.addView(hs);
         body = new FrameLayout(this);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
@@ -102,6 +105,7 @@ public class DialerAct extends Activity {
         for (int k = 0; k < names.length; k++) {
             final int kk = k;
             TextView t = tv((k == 0 ? "" : " · ") + names[k], 40, k == pg ? Metro.TEXT : Metro.LINE, MetroShade.light);
+            t.setSingleLine(true);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { show(kk); } });
             head.addView(t);
         }
@@ -135,8 +139,14 @@ public class DialerAct extends Activity {
                 key.setOrientation(LinearLayout.VERTICAL);
                 key.setGravity(Gravity.CENTER);
                 key.setBackground(new Metro.Cut(Metro.TILE_BG, px(10), 0));
-                key.addView(tv(k[0], 30, Metro.TEXT, MetroShade.light));
-                if (!k[1].isEmpty()) key.addView(tv(k[1], 9, Metro.DIM, MetroShade.mono(this)));
+                TextView dg = tv(k[0], 30, Metro.TEXT, MetroShade.light);
+                dg.setGravity(Gravity.CENTER);
+                key.addView(dg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                if (!k[1].isEmpty()) {
+                    TextView lt = tv(k[1], 9, Metro.DIM, MetroShade.mono(this));
+                    lt.setGravity(Gravity.CENTER);
+                    key.addView(lt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                }
                 key.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); number.append(k[0]); } });
                 if (k[0].equals("0")) key.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { number.append("+"); return true; } });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(64), 1f);
