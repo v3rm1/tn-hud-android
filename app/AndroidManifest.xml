@@ -26,6 +26,7 @@
   <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
   <!-- quick toggles: WRITE_SETTINGS is a user switch; WRITE_SECURE_SETTINGS only via a one-time adb grant -->
   <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+  <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>  <!-- focus tabs and the do-not-disturb quickhack -->
   <!-- Metro sys sheet: today's busiest apps (Settings > Usage access; nothing is shown without it) -->
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
   <!-- Metro Photos tile: the newest pictures in the gallery (asked for when the tile is tapped) -->

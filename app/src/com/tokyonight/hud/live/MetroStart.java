@@ -365,6 +365,7 @@ final class MetroStart {
 
     void switchTab(int k) {
         if (k == tab) return;
+        manualAt = System.currentTimeMillis();
         tab = k;
         sp.edit().putInt("msTab", k).apply();
         load();
@@ -613,9 +614,93 @@ final class MetroStart {
     void applyTheme() {
         int a = tabAcc();
         if (a < 0 || a >= Metro.ACCENTS.length) Metro.loadAccent(sp); else { Metro.ACCENT = Metro.ACCENTS[a]; Metro.GLOW = Metro.GLOWS[a]; }
+        // a tab with its own accent tints the black behind its tiles, faintly, from the top
+        if (a >= 0 && a < Metro.ACCENTS.length) view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{(0x2E << 24) | (Metro.ACCENT & 0xFFFFFF), 0xFF000000, 0xFF000000}));
+        else view.setBackgroundColor(0xFF000000);
+        focus();
+    }
+
+    // ---- smart tabs: a tab can open by itself (msTabAuto_<k>) and can turn on Do Not Disturb while it's open (msTabFocus_<k>)
+    static final String[] AUTO = {"Opens by itself: never", "Opens on weekdays 09\u201317", "Opens when headphones connect", "Opens while charging",
+            "Opens in the evening 19\u201306", "Opens in the morning 05\u201310"};
+    long manualAt;                                                 // a tab picked by hand wins for 30 minutes
+
+    boolean autoMatch(int rule) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        int h = k.get(java.util.Calendar.HOUR_OF_DAY), dow = k.get(java.util.Calendar.DAY_OF_WEEK);
+        switch (rule) {
+            case 1: return dow != java.util.Calendar.SATURDAY && dow != java.util.Calendar.SUNDAY && h >= 9 && h < 17;
+            case 2: {
+                try {
+                    android.media.AudioManager am = (android.media.AudioManager) l.getSystemService(Context.AUDIO_SERVICE);
+                    for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                        int t = d.getType();
+                        if (t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
+                                || t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == 22 /* USB headset */) return true;
+                    }
+                } catch (Throwable ignored) { }
+                return false;
+            }
+            case 3: { HudRenderer.Data d = HudBus.data; return d != null && d.charging; }
+            case 4: return h >= 19 || h < 6;
+            case 5: return h >= 5 && h < 10;
+        }
+        return false;
+    }
+
+    /** on refresh: open the first tab whose rule matches (home when none does), unless a tab was picked by hand lately */
+    void autoTab() {
+        if (page != P_START || tabNames.size() < 2 || System.currentTimeMillis() - manualAt < 30 * 60000L) return;
+        boolean any = false; int want = 0;
+        for (int k = 0; k < tabNames.size(); k++) {
+            int r = sp.getInt("msTabAuto_" + k, 0);
+            if (r == 0) continue;
+            any = true;
+            if (autoMatch(r)) { want = k; break; }
+        }
+        if (any && want != tab) {
+            tab = want; sp.edit().putInt("msTab", want).apply(); load(); paintTabs();
+        }
+    }
+
+    /** focus: Do Not Disturb (priority only) while a focus tab is the open one; switched back only if TN-HUD switched it on */
+    void focus() {
+        boolean want = sp.getBoolean("msTabFocus_" + tab, false);
+        boolean ours = sp.getBoolean("msFocusOn", false);
+        if (want == ours) return;
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) l.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (!nm.isNotificationPolicyAccessGranted()) return;
+            if (want) {
+                if (nm.getCurrentInterruptionFilter() != android.app.NotificationManager.INTERRUPTION_FILTER_ALL) return;   // already quiet: leave it
+                nm.setInterruptionFilter(android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+            } else nm.setInterruptionFilter(android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
+            sp.edit().putBoolean("msFocusOn", want).apply();
+        } catch (Throwable ignored) { }
+    }
+
+    void tabRules() {
+        final int cur = sp.getInt("msTabAuto_" + tab, 0);
+        final boolean f = sp.getBoolean("msTabFocus_" + tab, false);
+        String[] rows = new String[AUTO.length + 1];
+        for (int i = 0; i < AUTO.length; i++) rows[i] = (i == cur ? "\u2713 " : "") + AUTO[i];
+        rows[AUTO.length] = (f ? "\u2713 " : "") + "Focus: Do Not Disturb while this tab is open";
+        l.glass().list(tabNames.get(tab) + " rules", rows, -1, new Glass.Pick() { public void on(int w) {
+            if (w < AUTO.length) { sp.edit().putInt("msTabAuto_" + tab, w).apply(); return; }
+            android.app.NotificationManager nm = (android.app.NotificationManager) l.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (!f && !nm.isNotificationPolicyAccessGranted()) {
+                Metro.toast(l, "Allow Do Not Disturb access for TN-HUD, then turn focus on again");
+                startIntent(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                return;
+            }
+            sp.edit().putBoolean("msTabFocus_" + tab, !f).apply();
+            focus();
+        } }).show();
     }
 
     void refresh() {
+        autoTab();
         applyTheme();
         if (!loaded || tiles.isEmpty() && tab == 0 && sp.getString("msTiles", null) == null) load();
         int n = tiles.size();
@@ -784,6 +869,7 @@ final class MetroStart {
             } });
             if (tabNames.size() > 1) { items.add("Remove tab \u201c" + tabNames.get(tab) + "\u201d"); acts.add(new Runnable() { public void run() { removeTab(); } }); }
             items.add("Tab colours\u2026"); acts.add(new Runnable() { public void run() { tabTheme(); } });
+            items.add("Tab rules\u2026 (opens by itself, focus)"); acts.add(new Runnable() { public void run() { tabRules(); } });
         }
         {                                                          // pivots of your own, after sky (allowed while frozen too)
             items.add("Add a pivot\u2026"); acts.add(new Runnable() { public void run() { addPivot(); } });
@@ -829,10 +915,11 @@ final class MetroStart {
             String next = sp.getString("msTiles_" + (k + 1), null);
             String key = k == 0 ? "msTiles" : "msTiles_" + k;
             if (next == null) e.remove(key); else e.putString(key, next);
-            e.putInt("msTabAcc_" + k, sp.getInt("msTabAcc_" + (k + 1), -1)).putInt("msTabMode_" + k, sp.getInt("msTabMode_" + (k + 1), -1));
+            e.putInt("msTabAcc_" + k, sp.getInt("msTabAcc_" + (k + 1), -1)).putInt("msTabMode_" + k, sp.getInt("msTabMode_" + (k + 1), -1))
+             .putInt("msTabAuto_" + k, sp.getInt("msTabAuto_" + (k + 1), 0)).putBoolean("msTabFocus_" + k, sp.getBoolean("msTabFocus_" + (k + 1), false));
         }
         int last = tabNames.size() - 1;
-        e.remove("msTiles_" + last).remove("msTabAcc_" + last).remove("msTabMode_" + last).apply();
+        e.remove("msTiles_" + last).remove("msTabAcc_" + last).remove("msTabMode_" + last).remove("msTabAuto_" + last).remove("msTabFocus_" + last).apply();
         tabNames.remove(tab);
         tab = Math.max(0, tab - 1);
         savePivots();
