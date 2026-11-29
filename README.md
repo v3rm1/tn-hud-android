@@ -30,6 +30,13 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - With the system's pop-ups switched off (below), shards replace them over every app, except fullscreen ones; TN-HUD Link sends exactly the notifications the system would have popped up
 - Holo call screen: the caller's name decodes in, and the answer and reject plates act on a short hold (an upload bar fills), so a pocket brush can't take or drop a call
 
+**Phone, alarms, switcher, status bar**
+- TN-HUD as the phone app (optional): dialler with contact suggestions, recent calls and contacts, and the whole call in the holo look (mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off); Telecom still rings, so nothing is lost if TN-HUD stumbles
+- Alarms and a timer that wake to a Night City screen (rising alarm sound, snooze and dismiss on a hold); the clock tile, `> alarm 7:30` and `> timer 5` set them
+- App switcher over any app: the last-used apps as cards in their colours, tap to return, swipe to terminate; swipe sideways along the status bar
+- HUD status bar over One UI's: clock, a square per app with notifications, call / DND / ringer / VPN flags, network, battery cells; steps aside for fullscreen apps
+- Gboard theme images in `extras/gboard`
+
 **Lock screen** (Metro look by default)
 - Detailed-status line, four live tiles that flip on their own beat (weather, aurora, darkness, passes, next job countdown, moon, battery, …), notifications with the message, quick replies and quickhacks (mute, snooze, read)
 - Kiroshi optics round the clock, recharge cells while charging, low-cells warning, shard drop for new notifications, the day name behind the clock drifting with the tilt, rain, a daemon line (focus tab, Do Not Disturb, armed Termux daemons)
@@ -149,6 +156,11 @@ app/
     ShardView.java       data shard (start, over apps through ShadeService)
     HoloCall.java        holo call screen
     TermuxKit.java       Termux shell tiles and daemon scheduler
+    DialerAct.java, InCall.java, CallAct.java  phone app: dialler, in-call service, call screen
+    Alarms.java, WakeAct.java  alarms and timer, wake-up screen
+    Switcher.java        app switcher
+    HudBar.java          HUD status bar
+    NcPlate.java         Night City action plate (call, wake-up)
     BreachAdmin.java     breach log: device admin (login watch only) counting failed unlock attempts
     SetWallpaper.java    Material 3 settings app
     Astro.java           Sun / Moon / planets, twilight, lunar events, meteors, Voyager model
@@ -167,6 +179,7 @@ link/                    TN-HUD Link: notification-listener companion (badges, m
 icons/                   icon pack (code-free APK: chamfered tile frame back / mask / upon at scale 0.92; gen-frames.py redraws them)
 docs/screenshots/
 third_party/             licenses of bundled third-party material
+extras/gboard/           Gboard theme images and their generator
 ```
 
 ## Privacy
