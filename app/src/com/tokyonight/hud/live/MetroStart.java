@@ -1990,24 +1990,27 @@ final class MetroStart {
             p.setStyle(Paint.Style.FILL);
             p.setColor((0xCC << 24) | (fg & 0xFFFFFF));            // edge strip: the left edge, upper third
             c.drawRect(r.left, r.top + r.height() * 0.12f, r.left + 2.5f * dp, r.top + r.height() * 0.42f, p);
-            if (t.size == S_SMALL) return;
+        }
+
+        /** the data tag, sitting on the tile's bottom edge (half in the gap below) so it never covers what the tile says */
+        void ncTag(Canvas c, Tile t, int fg, int bg) {
+            if (t.size == S_SMALL || t == add) return;
+            RectF r = t.r;
             String cls = t.kind == K_APP ? "APP" : t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY"
                     : t.kind >= K_HACK ? "NET" : "CORE";
             int h = Math.abs((t.kind * 31 + (t.key == null ? 0 : t.key.hashCode())) % 0xFFFF);
             String tag = cls + " " + String.format(Locale.US, "%04X", h);
+            p.setStyle(Paint.Style.FILL);
             p.setTypeface(l.mono); p.setTextSize(8 * sd);
-            float tw = p.measureText(tag), th = 12 * dp, x1 = r.right - 8 * dp, y1 = r.bottom - 8 * dp;
-            p.setColor((0xE6 << 24) | (fg & 0xFFFFFF));            // inverted chip: tile colour on the text colour
-            c.drawRect(x1 - tw - 8 * dp, y1 - th, x1, y1, p);
-            p.setColor(bg == 0 ? 0xFF000000 : (0xFF << 24) | (bg & 0xFFFFFF));
+            float tw = p.measureText(tag), th = 11 * dp, x1 = r.right - 14 * dp, y1 = r.bottom + th / 2;
+            int chip = bg == Metro.TILE_BG || bg == Metro.EMPTY_BG || bg == 0 ? Metro.ACCENT : bg;
+            p.setColor(0xFF000000); c.drawRect(x1 - tw - 10 * dp, y1 - th, x1, y1, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(chip);
+            c.drawRect(x1 - tw - 10 * dp, y1 - th, x1, y1, p);
+            p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(tag, x1 - 4 * dp, y1 - 3 * dp, p);
+            c.drawText(tag, x1 - 5 * dp, y1 - 3 * dp, p);
             p.setTextAlign(Paint.Align.LEFT);
-            for (int i = 0; i < 7; i++) {                          // a short barcode above the chip
-                float bx = x1 - tw - 8 * dp + i * 3 * dp;
-                p.setColor((0x99 << 24) | (fg & 0xFFFFFF));
-                c.drawRect(bx, y1 - th - 6 * dp, bx + ((h >> i) & 1) * dp + dp, y1 - th - 2 * dp, p);
-            }
         }
 
         /** tile outline; the wide clock has its top-right corner cut, the wide aurora its bottom-left */
@@ -2188,6 +2191,7 @@ final class MetroStart {
             }
             if (nc() && t != add) ncDecor(c, t, fg, bg);
             c.restoreToCount(n);
+            if (nc()) ncTag(c, t, fg, bg);
             rail(c, t, d, fg);
             if (scanning && t != add) scan(c, t, d);
             if (pressed == t) { p.setColor(0x33FFFFFF); c.drawPath(sh, p); }
