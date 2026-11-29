@@ -582,6 +582,53 @@ final class MetroStart {
         try { Intent i = l.getPackageManager().getLaunchIntentForPackage(pkg); if (i != null) l.startActivity(i); } catch (Exception ignored) { }
     }
 
+    HudRenderer textHud;
+
+    /** a sky tile's tap: the old text HUD's lines for that subject, in a Metro sheet */
+    void skyText(Tile t) {
+        HudRenderer.Data d = HudBus.data;
+        if (d == null) return;
+        if (textHud == null) textHud = new HudRenderer();
+        java.util.ArrayList<Object[]> rows = new java.util.ArrayList<Object[]>();
+        int[] ids;
+        switch (t.kind) {
+            case K_AURORA: ids = new int[]{2}; break;
+            case K_DARK: ids = new int[]{3, 4}; break;
+            case K_MOON: ids = new int[]{5}; break;
+            case K_ISS: ids = new int[]{6}; break;
+            case K_CSS: ids = new int[]{7}; break;
+            case K_METEOR: ids = new int[]{8}; break;
+            case K_TRAIN: ids = new int[]{9}; break;
+            case K_CLOUD: ids = new int[]{1, 3}; break;
+            default: ids = new int[]{2}; break;                    // wind, Bz, X-ray: the aurora line, plus the raw space weather
+        }
+        for (int id : ids) rows.addAll(textHud.textLines(id, d));
+        int cy = 0xFF7DCFFF, fg = 0xFFC0CAF5;
+        if (t.kind == K_WIND || t.kind == K_BZ || t.kind == K_XRAY || t.kind == K_AURORA) {
+            rows.add(new Object[]{"KP", Double.isNaN(d.kp) ? "--" : String.format(Locale.US, "%.1f", d.kp) + (Double.isNaN(d.kpNeed) ? "" : String.format(Locale.US, " \u00b7 NEED %.0f HERE", d.kpNeed)), cy});
+            rows.add(new Object[]{"SOLAR WIND", Double.isNaN(d.swSpeed) ? "--" : String.format(Locale.US, "%.0f KM/S", d.swSpeed), fg});
+            rows.add(new Object[]{"BZ", Double.isNaN(d.bz) ? "--" : String.format(Locale.US, "%.1f NT \u00b7 %s", d.bz, d.bz < 0 ? "SOUTH (GOOD)" : "NORTH"), d.bz < 0 ? 0xFF9ECE6A : fg});
+            if (!Double.isNaN(d.xrFlux)) rows.add(new Object[]{"X-RAY FLUX", String.format(Locale.US, "%.1e W/M\u00b2", d.xrFlux), fg});
+            if (d.scR >= 0) rows.add(new Object[]{"NOAA SCALES", "R" + d.scR + " \u00b7 S" + Math.max(0, d.scS) + " \u00b7 G" + Math.max(0, d.scG), fg});
+        }
+        if (t.kind == K_CLOUD && !Double.isNaN(d.cloud)) rows.add(0, new Object[]{"CLOUD NOW", String.format(Locale.US, "%.0f%%", d.cloud), fg});
+        if (rows.isEmpty()) rows.add(new Object[]{kindName(t.kind).toUpperCase(Locale.ROOT), "NO DATA YET", 0xFF565F89});
+        LinearLayout body = new LinearLayout(l);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(px(16), px(4), px(16), px(12));
+        for (Object[] r : rows) {
+            TextView lab = l.tv(String.valueOf(r[0]), 11, Metro.SUB);
+            lab.setTypeface(l.mono);
+            lab.setPadding(0, px(8), 0, 0);
+            body.addView(lab);
+            TextView val = l.tv(String.valueOf(r[1]), 17, (Integer) r[2]);
+            val.setTypeface(l.mono);
+            body.addView(val);
+        }
+        MetroFx.both(grid, MetroFx.TICK);
+        l.glass().sheet(kindName(t.kind), body, new String[]{"close"}, new Glass.Pick() { public void on(int w) { } }).show();
+    }
+
     void startIntent(Intent i) {
         try { l.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
     }
@@ -594,7 +641,7 @@ final class MetroStart {
                 break;
             }
             case K_CLOCK: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
-            case K_AURORA: if (page == P_START) setPage(P_SKY); break;   // the sky pivot has the full picture
+            case K_AURORA: if (page == P_START) setPage(P_SKY); else skyText(t); break;   // start: go to sky; on sky: the readout
             case K_WX: openWeather(); break;
             case K_PHOTOS:
                 if (!photos.allowed()) photos.ask();
@@ -614,7 +661,7 @@ final class MetroStart {
             case K_HACK: Cyber.quickhacks(this); break;
             case K_DOC: if (sysOpen) closeSys(); Cyber.ripperdoc(this); break;
             case K_BD: if (sysOpen) closeSys(); Cyber.braindance(this); break;
-            default: break;                                       // sky tiles: information only
+            default: if (t.kind >= K_WIND && t.kind < K_BATT) skyText(t); break;   // sky tiles: the old text HUD readout
         }
     }
 

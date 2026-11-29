@@ -464,28 +464,7 @@ public final class HudRenderer {
         lt.clear();
         for (int id : cleanOrder(d.lkOrder, LK_DEF)) {
             if (!d.lkOn[id]) continue;
-            switch (id) {
-                case 0: addT("WX" + (d.wxCity != null ? " · " + d.wxCity : ""), Float.isNaN(d.wxTemp) ? "--" : String.format(Locale.US, "%.0f° %s", d.wxTemp, wmo(d.wxCode)), FG); break;
-                case 1: addT("PRECIP · NEXT 2H", d.lkRain != null ? d.lkRain : "--", d.lkRain != null && !d.lkRain.startsWith("DRY") ? CYAN : FG); break;
-                case 2: auroraTile(d); break;
-                case 3: darkTile(d); break;
-                case 4: addT(d.lkSunLabel != null ? d.lkSunLabel : "DAYLIGHT", d.lkSun != null ? d.lkSun : "--", YELLOW); break;
-                case 5: moonTile(d); break;
-                case 6: passTile(d, 0); break;
-                case 7: passTile(d, 1); break;
-                case 8: meteorTile(d); break;
-                case 9: if (d.pass[2] != null) passTile(d, 2); break;
-                case 10: calTile(d); break;
-                case 11:
-                    if (d.btN > 0) {
-                        int lo = d.btLvl2[0] >= 0 ? Math.min(d.btLvl[0], d.btLvl2[0]) : d.btLvl[0];
-                        addT("LINKED" + (d.btN > 1 ? " · +" + (d.btN - 1) + " MORE" : ""), btLine(d, 0), lo < 0 ? FG : lo > 50 ? GREEN : lo > 20 ? YELLOW : RED);
-                    } else addT("LINKED", d.btState != null ? d.btState : "NONE", COMMENT);
-                    break;
-                default:
-                    String stp = d.steps >= 0 ? String.format(Locale.US, "%,d", d.steps).replace(',', ' ') : "--";
-                    addT("STEPS · UNLOCKS" + (d.lastUnlock > 0 ? " · LAST " + ago(d.wallMs - d.lastUnlock) : ""), stp + " · " + d.unlocks, d.steps >= 0 ? GREEN : COMMENT);
-            }
+            lockTile(id, d);
         }
         float xa = M + 80, xb = 780, y = ty + 30, gy0 = ty - 12;
         for (int i = 0; i < lt.size(); i++) {
@@ -584,6 +563,39 @@ public final class HudRenderer {
 
     private final ArrayList<Object[]> lt = new ArrayList<Object[]>();
     private void addT(String label, String value, int col) { lt.add(new Object[]{label, value, col}); }
+
+    /** one text tile of the HUD lock screen (ids as in LK_DEF) into lt */
+    private void lockTile(int id, Data d) {
+        switch (id) {
+            case 0: addT("WX" + (d.wxCity != null ? " · " + d.wxCity : ""), Float.isNaN(d.wxTemp) ? "--" : String.format(Locale.US, "%.0f° %s", d.wxTemp, wmo(d.wxCode)), FG); break;
+            case 1: addT("PRECIP · NEXT 2H", d.lkRain != null ? d.lkRain : "--", d.lkRain != null && !d.lkRain.startsWith("DRY") ? CYAN : FG); break;
+            case 2: auroraTile(d); break;
+            case 3: darkTile(d); break;
+            case 4: addT(d.lkSunLabel != null ? d.lkSunLabel : "DAYLIGHT", d.lkSun != null ? d.lkSun : "--", YELLOW); break;
+            case 5: moonTile(d); break;
+            case 6: passTile(d, 0); break;
+            case 7: passTile(d, 1); break;
+            case 8: meteorTile(d); break;
+            case 9: if (d.pass[2] != null) passTile(d, 2); break;
+            case 10: calTile(d); break;
+            case 11:
+                if (d.btN > 0) {
+                    int lo = d.btLvl2[0] >= 0 ? Math.min(d.btLvl[0], d.btLvl2[0]) : d.btLvl[0];
+                    addT("LINKED" + (d.btN > 1 ? " · +" + (d.btN - 1) + " MORE" : ""), btLine(d, 0), lo < 0 ? FG : lo > 50 ? GREEN : lo > 20 ? YELLOW : RED);
+                } else addT("LINKED", d.btState != null ? d.btState : "NONE", COMMENT);
+                break;
+            default:
+                String stp = d.steps >= 0 ? String.format(Locale.US, "%,d", d.steps).replace(',', ' ') : "--";
+                addT("STEPS · UNLOCKS" + (d.lastUnlock > 0 ? " · LAST " + ago(d.wallMs - d.lastUnlock) : ""), stp + " · " + d.unlocks, d.steps >= 0 ? GREEN : COMMENT);
+        }
+    }
+
+    /** the old text HUD's lines for one lock-tile id, as {label, value, colour}; the Metro sky popups use this */
+    public java.util.List<Object[]> textLines(int id, Data d) {
+        lt.clear();
+        try { lockTile(id, d); } catch (Throwable ignored) { }
+        return new ArrayList<Object[]>(lt);
+    }
 
     private void tile2(Canvas c, String label, String value, int col, float x, float y) {
         text(c, fit(label, 22, 520), x, y, COMMENT, 22);
