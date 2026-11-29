@@ -493,29 +493,24 @@ final class MetroStart {
             LinearLayout col2 = new LinearLayout(l);
             col2.setOrientation(LinearLayout.VERTICAL);
             col2.setGravity(Gravity.CENTER_HORIZONTAL);
-            View ic;
+            View ic;                                               // no labels: a chamfered Night City outline with the glyph
             if (a[1].isEmpty()) {
                 android.widget.ImageView g = new android.widget.ImageView(l);
                 g.setImageDrawable(new Metro.Ico(Metro.I_GLASS, Metro.TEXT, px(20)));
                 g.setScaleType(android.widget.ImageView.ScaleType.CENTER);
                 ic = g;
             } else {
-                TextView g = l.tv(a[1].trim(), 20, Metro.TEXT);
+                TextView g = l.tv(a[1].trim() + "_", 17, Metro.TEXT);
                 g.setTypeface(l.mono);
                 g.setGravity(Gravity.CENTER);
                 ic = g;
             }
-            GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL); ring.setStroke(Math.max(2, px(2)), Metro.TEXT);
-            ic.setBackground(ring);
-            col2.addView(ic, new LinearLayout.LayoutParams(px(48), px(48)));
-            TextView lab = l.tv(a[0], 10, Metro.DIM);
-            lab.setTypeface(MetroShade.condM);
-            lab.setPadding(0, px(4), 0, 0);
-            col2.addView(lab);
+            ic.setBackground(new Metro.Chamfer(Metro.TEXT, Math.max(2, px(1.5f))));
+            col2.addView(ic, new LinearLayout.LayoutParams(px(54), px(54)));
             col2.setContentDescription(a[2]);
             col2.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(a[1]); } });
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            bl.leftMargin = px(18); bl.rightMargin = px(18);
+            bl.leftMargin = px(14); bl.rightMargin = px(14);
             bar.addView(col2, bl);
         }
         foot.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

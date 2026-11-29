@@ -23,17 +23,28 @@ final class EdgeSwipe {
     void start() {
         if (st != null) return;
         new Thread(new Runnable() { public void run() {
-            String dev = null;
-            String info = Priv.run("getevent -pl");               // the touchscreen: the device with multi-touch positions
+            // the touchscreen: a multi-touch device, preferring one named "touchscreen" (Samsung also lists a "sec_touchpad"
+            // with the same axes, which isn't the screen)
+            String dev = null; float bx = 4095, by = 4095; boolean named = false;
+            String info = Priv.run("getevent -pl");
             if (info != null) {
-                String cur = null;
-                for (String ln : info.split("\n")) {
+                String cur = null, name = ""; float cx = -1, cy = -1;
+                for (String ln : (info + "\nadd device /end").split("\n")) {
                     String t = ln.trim();
-                    if (t.startsWith("add device")) { cur = t.substring(t.indexOf('/')).trim(); continue; }
-                    if (cur != null && t.startsWith("ABS_MT_POSITION_X")) { dev = cur; maxX = max(t); }
-                    if (cur != null && cur.equals(dev) && t.startsWith("ABS_MT_POSITION_Y")) { maxY = max(t); break; }
+                    if (t.startsWith("add device")) {
+                        if (cur != null && cx > 0 && cy > 0) {
+                            boolean isScreen = name.contains("touchscreen");
+                            if (dev == null || (isScreen && !named)) { dev = cur; bx = cx; by = cy; named = isScreen; }
+                        }
+                        cur = t.substring(t.indexOf('/')).trim(); name = ""; cx = -1; cy = -1;
+                        continue;
+                    }
+                    if (t.startsWith("name:")) name = t.toLowerCase(Locale.ROOT);
+                    else if (t.startsWith("ABS_MT_POSITION_X")) cx = max(t);
+                    else if (t.startsWith("ABS_MT_POSITION_Y")) cy = max(t);
                 }
             }
+            maxX = bx; maxY = by;
             if (dev == null) return;
             final String d = dev;
             s.hh.post(new Runnable() { public void run() {

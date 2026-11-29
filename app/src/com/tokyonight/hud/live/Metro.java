@@ -262,6 +262,33 @@ final class Metro {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
+    /** Night City button outline: a square with the top-right and bottom-left corners cut, an accent tick in the cut */
+    static final class Chamfer extends Drawable {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), a = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path path = new Path();
+        final float sw;
+        Chamfer(int col, float strokePx) {
+            sw = strokePx;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(strokePx); p.setColor(col);
+            a.setStyle(Paint.Style.STROKE); a.setStrokeWidth(strokePx); a.setColor(ACCENT);
+            a.setShadowLayer(strokePx * 3, 0, 0, accent(0xAA));
+        }
+        @Override protected void onBoundsChange(Rect b) {
+            float s = sw / 2 + sw * 2, l = b.left + s, t = b.top + s, r = b.right - s, bt = b.bottom - s, c = (r - l) * 0.24f;
+            path.reset();
+            path.moveTo(l, t); path.lineTo(r - c, t); path.lineTo(r, t + c); path.lineTo(r, bt); path.lineTo(l + c, bt); path.lineTo(l, bt - c); path.close();
+        }
+        @Override public void draw(Canvas cv) {
+            cv.drawPath(path, p);
+            Rect b = getBounds();
+            float s = sw / 2 + sw * 2, r = b.right - s, t = b.top + s, c = (b.width() - 2 * s) * 0.24f, g = sw * 2.2f;
+            cv.drawLine(r - c + g, t - g * 0.2f, r + g * 0.2f, t + c - g, a);   // the accent tick, just outside the cut
+        }
+        @Override public void setAlpha(int al) { p.setAlpha(al); }
+        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
     static final int I_WIFI = 0, I_BT = 1, I_MOON = 2, I_RED = 3, I_GLASS = 4;
 
     /** small stroke icons drawn on a 24-unit grid */
