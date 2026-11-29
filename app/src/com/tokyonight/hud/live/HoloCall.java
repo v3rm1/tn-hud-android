@@ -18,15 +18,21 @@ import android.view.WindowManager;
  * Holo call: an incoming call drawn full screen in the Metro look over Android's own call screen (pref hcOn, off by default).
  * The pull-down service (an accessibility overlay, above everything) shows it while the phone rings: the caller's name or
  * number big and light, a slow scan band in the caller colour, and two wide answer / decline bars. Answering hands over
- * to Android's call screen; declining ends the call. Needs READ_PHONE_STATE (+ READ_CALL_LOG for the number) and
- * ANSWER_PHONE_CALLS, asked for in Settings when it's switched on.
+ * to Android's call screen; declining ends the call. Needs READ_PHONE_STATE and ANSWER_PHONE_CALLS, asked for in Settings
+ * when it's switched on. Who is calling comes from two places, whichever answers first: the phone-state broadcast's number
+ * (only with READ_CALL_LOG, which Android may refuse to sideloaded apps) looked up in the contacts, and the dialer's own
+ * incoming-call notification, passed on by TN-HUD Link (name and number as the dialer shows them).
  */
 final class HoloCall extends View {
     static HoloCall shown;
 
     final ShadeService s;
-    final String who, number;
-    final int col;
+    String who, number;
+    int col;
+    String noteName;
+
+    // the dialer notification's caller, kept for a few seconds in case it comes in before the ringing broadcast
+    static String pendName, pendNum; static long pendAt;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float dp;
     final long t0 = SystemClock.uptimeMillis();
@@ -35,11 +41,29 @@ final class HoloCall extends View {
         super(s);
         this.s = s; this.number = number == null ? "" : number;
         dp = s.getResources().getDisplayMetrics().density;
-        String name = lookup(s, this.number);
-        who = name != null ? name : this.number.isEmpty() ? "unknown caller" : this.number;
+        MetroShade.fonts(s);
+        if (SystemClock.uptimeMillis() - pendAt < 15000) { noteName = pendName; if (this.number.isEmpty() && pendNum != null) this.number = pendNum; }
+        resolve();
+    }
+
+    /** name: the contact for the number, else what the dialer's notification calls them, else the number */
+    void resolve() {
+        String name = lookup(s, number);
+        if (name == null && noteName != null && !noteName.equals(number)) name = noteName;
+        who = name != null ? name : number.isEmpty() ? "unknown caller" : number;
         int[] cols = Metro.ACCENTS;
         col = cols[Math.abs(who.hashCode()) % cols.length];
-        MetroShade.fonts(s);
+        invalidate();
+    }
+
+    /** from TN-HUD Link: the incoming-call notification's caller */
+    static void fromNote(Context c, String name, String num) {
+        pendName = name; pendNum = num; pendAt = SystemClock.uptimeMillis();
+        HoloCall v = shown;
+        if (v == null) return;
+        if (name != null) v.noteName = name;
+        if (v.number.isEmpty() && num != null) v.number = num;
+        v.resolve();
     }
 
     static String lookup(Context c, String number) {
@@ -59,9 +83,10 @@ final class HoloCall extends View {
         if (TelephonyManager.EXTRA_STATE_RINGING.equals(st)) {
             String num = i.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER);
             if (shown != null && (num == null || num.equals(shown.number))) return;   // the second broadcast carries the number
+            if (shown != null && shown.number.isEmpty()) { shown.number = num; shown.resolve(); return; }
             hide();
             show(s, num);
-        } else hide();
+        } else { hide(); pendAt = 0; }
     }
 
     static void show(ShadeService s, String num) {
@@ -111,7 +136,7 @@ final class HoloCall extends View {
 
     void text(Canvas c, String s0, float x, float y, float sp, android.graphics.Typeface tf, int colour) {
         p.setShader(null); p.setStyle(Paint.Style.FILL);
-        p.setTypeface(tf != null ? tf : android.graphics.Typeface.MONOSPACE);
+        p.setTypeface(tf != null ? tf : MetroShade.mono(s));
         p.setTextSize(sp * getResources().getDisplayMetrics().scaledDensity);
         p.setColor(colour);
         c.drawText(s0, x, y, p);

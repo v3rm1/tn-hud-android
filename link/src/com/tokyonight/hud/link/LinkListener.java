@@ -67,7 +67,37 @@ public class LinkListener extends NotificationListenerService {
         send(i);
     }
 
-    @Override public void onNotificationPosted(StatusBarNotification sbn, RankingMap rm) { schedule(); pop(sbn, rm); }
+    @Override public void onNotificationPosted(StatusBarNotification sbn, RankingMap rm) { schedule(); pop(sbn, rm); call(sbn); }
+
+    // ---- caller: the dialer's incoming-call notification names the caller the way the dialer does (contact name or
+    //      number), whatever TN-HUD's own phone permissions are; sent to the holo call screen as LINK_CALL
+    static final String CALL = "com.tokyonight.hud.LINK_CALL";
+
+    static String person(Object pr, String what) {           // android.app.Person is API 28: read it by reflection
+        try { Object v = pr.getClass().getMethod(what).invoke(pr); return v == null ? null : v.toString(); } catch (Throwable t) { return null; }
+    }
+
+    void call(StatusBarNotification sbn) {
+        try {
+            Notification n = sbn.getNotification();
+            if (!Notification.CATEGORY_CALL.equals(n.category) || n.extras == null) return;
+            Bundle x = n.extras;
+            String name = null, num = null;
+            Object pr = x.get("android.callPerson");             // CallStyle (Android 12+)
+            if (pr == null) { Object l = x.get("android.people.list"); if (l instanceof java.util.List && !((java.util.List) l).isEmpty()) pr = ((java.util.List) l).get(0); }
+            if (pr != null) { name = person(pr, "getName"); num = person(pr, "getUri"); }
+            if (num == null) { String[] pp = x.getStringArray(Notification.EXTRA_PEOPLE); if (pp != null && pp.length > 0) num = pp[0]; }
+            CharSequence t = x.getCharSequence(Notification.EXTRA_TITLE), b = x.getCharSequence(Notification.EXTRA_TEXT);
+            if (name == null && t != null && (b == null || !t.toString().equalsIgnoreCase(b.toString()))) name = t.toString();
+            if (num != null && num.startsWith("tel:")) num = android.net.Uri.decode(num.substring(4));
+            else if (num != null && !num.matches("[+0-9 ()\\-]{4,}")) num = null;    // a contact URI, not a number
+            if (num == null && name != null && name.matches("[+0-9 ()\\-]{4,}")) num = name;
+            if (name == null && num == null) return;
+            Intent i = new Intent(CALL).setComponent(new ComponentName(HUD, HUD + ".LinkRx"));
+            i.putExtra("v", 1).putExtra("name", name).putExtra("number", num);
+            send(i);
+        } catch (Throwable ignored) { }
+    }
 
     // ---- pop: a notification the system would show as a pop-up (heads-up) goes to TN-HUD at once, which shows it as
     //      a data shard. Same rules as heads-up: importance high, passes Do Not Disturb, not ongoing or a group summary,
