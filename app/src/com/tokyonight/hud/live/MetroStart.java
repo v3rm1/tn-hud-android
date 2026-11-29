@@ -89,31 +89,38 @@ final class MetroStart {
     final TextView[] pivots = new TextView[12];
     // pivots: sys (a sheet), start, sky, then the user's own pivots (pref msPivots, "name,name"; tiles in msPv_<name>)
     final ArrayList<String> pivotNames = new ArrayList<String>();
-    final ArrayList<ArrayList<Tile>> extraTiles = new ArrayList<ArrayList<Tile>>();
+    final java.util.HashMap<String, ArrayList<Tile>> extraTiles = new java.util.HashMap<String, ArrayList<Tile>>();   // your pivots' tiles, by name
     // start's tabs (pref msTabs, "home|work"; tab 0's tiles in msTiles, tab k's in msTiles_k; msTab = the open one)
     final ArrayList<String> tabNames = new ArrayList<String>();
     int tab;
     LinearLayout tabStrip;
 
-    int lastPage() { return Math.max(P_SKY, pivotNames.size() - 1); }
+    int lastPage() { return Math.max(P_START, pivotNames.size() - 1); }
+    /** sky can sit anywhere after start, like your own pivots */
+    int skyPage() { int i = pivotNames.indexOf("sky"); return i < 0 ? P_SKY : i; }
+    boolean isSky(int p) { return p == skyPage(); }
+    boolean isOwn(int p) { return p > P_START && !isSky(p); }
     String pivotName(int p) { return p >= 0 && p < pivotNames.size() ? pivotNames.get(p) : PIVOTS[Math.max(0, Math.min(2, p))]; }
     String tabKey() { return tab == 0 ? "msTiles" : "msTiles_" + tab; }
 
     ArrayList<Tile> cur() {
-        if (page > P_SKY && page - 3 < extraTiles.size()) return extraTiles.get(page - 3);
-        return page == P_START ? tiles : page == P_SKY ? skyTiles : sysTiles;
+        if (isOwn(page) && extraTiles.containsKey(pivotName(page))) return extraTiles.get(pivotName(page));
+        return page == P_START ? tiles : isSky(page) ? skyTiles : sysTiles;
     }
 
     void loadPivots() {
         pivotNames.clear(); extraTiles.clear();
-        for (String n : PIVOTS) pivotNames.add(n);
-        for (String n : sp.getString("msPivots", "").split(",")) {
+        pivotNames.add("sys"); pivotNames.add("start");
+        String order = sp.getString("msPivots", "");               // everything after start, in order; "sky" is one of them
+        if (!(("," + order + ",").contains(",sky,"))) order = "sky" + (order.isEmpty() ? "" : "," + order);
+        for (String n : order.split(",")) {
             n = n.trim().toLowerCase(Locale.getDefault());
             if (n.isEmpty() || pivotNames.contains(n) || pivotNames.size() >= pivots.length) continue;
             pivotNames.add(n);
+            if (n.equals("sky")) continue;
             ArrayList<Tile> L = new ArrayList<Tile>();
             if (!parse(sp.getString("msPv_" + n, null), L)) template(n, L);
-            extraTiles.add(L);
+            extraTiles.put(n, L);
         }
         tabNames.clear();
         for (String n : sp.getString("msTabs", "home").split("\\|")) if (!n.trim().isEmpty()) tabNames.add(n.trim());
@@ -189,7 +196,7 @@ final class MetroStart {
 
     void newPivot(String n) {
         if (pivotNames.contains(n) || pivotNames.size() >= pivots.length) return;
-        pivotNames.add(n); ArrayList<Tile> L = new ArrayList<Tile>(); template(n, L); extraTiles.add(L);
+        pivotNames.add(n); ArrayList<Tile> L = new ArrayList<Tile>(); template(n, L); extraTiles.put(n, L);
         sp.edit().putString("msPv_" + n, flat(L)).apply();
         savePivots(); fillHeader(); glowPivots();
         final int np = pivotNames.size() - 1;
@@ -198,7 +205,7 @@ final class MetroStart {
 
     void savePivots() {
         StringBuilder b = new StringBuilder();
-        for (int i = 3; i < pivotNames.size(); i++) { if (b.length() > 0) b.append(','); b.append(pivotNames.get(i)); }
+        for (int i = 2; i < pivotNames.size(); i++) { if (b.length() > 0) b.append(','); b.append(pivotNames.get(i)); }
         StringBuilder t = new StringBuilder();
         for (String n : tabNames) { if (t.length() > 0) t.append('|'); t.append(n.replace("|", "/")); }
         sp.edit().putString("msPivots", b.toString()).putString("msTabs", t.toString()).putInt("msTab", tab).apply();
@@ -246,8 +253,8 @@ final class MetroStart {
     /** saves whichever page was edited */
     void saveCur() {
         if (page == P_START) save();
-        else if (page > P_SKY) sp.edit().putString("msPv_" + pivotName(page), flat(cur())).apply();
-        else sp.edit().putString(page == P_SKY ? "msSky" : "msSys", flat(cur())).apply();
+        else if (isOwn(page)) sp.edit().putString("msPv_" + pivotName(page), flat(cur())).apply();
+        else sp.edit().putString(isSky(page) ? "msSky" : "msSys", flat(cur())).apply();
     }
 
     /** switch pivot (pivot tap, back / home): the panorama slide below, starting from rest */
@@ -714,7 +721,7 @@ final class MetroStart {
         HudRenderer.Data d = HudBus.data;
         String sky = d == null ? "waiting for the HUD" : (d.wxCity != null ? d.wxCity.replace(" \u00B7 LIVE", "").toLowerCase(Locale.getDefault()) : "no location")
                 + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
-        sub.setText(page > P_SKY ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : page == P_SKY ? sky : page == P_SYS ? model + " \u00B7 live"
+        sub.setText(isOwn(page) ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : isSky(page) ? sky : page == P_SYS ? model + " \u00B7 live"
                 : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
         if (homeSearch != null) {
             homeSearch.setVisibility(View.VISIBLE);                 // on start and sky alike
@@ -836,7 +843,7 @@ final class MetroStart {
         for (final int z : allowed) if (z != t.size) {
             items.add(nm[z]); acts.add(new Runnable() { public void run() { t.size = z; saveCur(); refresh(); } });
         }
-        if (page == P_START || page > P_SKY) { items.add("Unpin"); acts.add(new Runnable() { public void run() { if (t.kind == K_WIDGET) widgets.remove(t); cur().remove(t); saveCur(); refresh(); } }); }
+        if (page == P_START || isOwn(page)) { items.add("Unpin"); acts.add(new Runnable() { public void run() { if (t.kind == K_WIDGET) widgets.remove(t); cur().remove(t); saveCur(); refresh(); } }); }
         String head = a != null ? a.label : kindName(t.kind);
         l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
@@ -869,7 +876,7 @@ final class MetroStart {
         final boolean ro = frozen();
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
-        if (!ro && (page == P_START || page > P_SKY)) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
+        if (!ro && (page == P_START || isOwn(page))) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
         if (page == P_START) {                                     // start's tabs (deliberate menu actions: allowed while frozen)
             items.add("New tab\u2026"); acts.add(new Runnable() { public void run() {
                 askName("new tab", "", new NameCb() { public void on(String n) { tabNames.add(n); savePivots(); switchTab(tabNames.size() - 1); } });
@@ -885,13 +892,12 @@ final class MetroStart {
         }
         {                                                          // pivots of your own, after sky (allowed while frozen too)
             items.add("Add a pivot\u2026"); acts.add(new Runnable() { public void run() { addPivot(); } });
-            if (page > P_SKY + 1) { items.add("Move pivot left"); acts.add(new Runnable() { public void run() { movePivot(-1); } }); }
-            if (page > P_SKY && page < lastPage()) { items.add("Move pivot right"); acts.add(new Runnable() { public void run() { movePivot(1); } }); }
-            if (page > P_SKY) { items.add("Remove pivot \u201c" + pivotName(page) + "\u201d"); acts.add(new Runnable() { public void run() {
+            if (page > P_START + 1) { items.add("Move pivot left"); acts.add(new Runnable() { public void run() { movePivot(-1); } }); }
+            if (page > P_START && page < lastPage()) { items.add("Move pivot right"); acts.add(new Runnable() { public void run() { movePivot(1); } }); }
+            if (isOwn(page)) { items.add("Remove pivot \u201c" + pivotName(page) + "\u201d"); acts.add(new Runnable() { public void run() {
                 String n = pivotName(page);
-                int k = page - 3;
                 setPage(P_START);
-                pivotNames.remove(n); if (k < extraTiles.size()) extraTiles.remove(k);
+                pivotNames.remove(n); extraTiles.remove(n);
                 sp.edit().remove("msPv_" + n).apply();
                 savePivots(); fillHeader(); glowPivots(); hintText();
             } }); }
@@ -921,12 +927,11 @@ final class MetroStart {
         } }).show();
     }
 
-    /** swap your pivot with its neighbour (sys, start and sky stay where they are) */
+    /** swap a pivot after start (sky or one of yours) with its neighbour; sys and start stay where they are */
     void movePivot(int dir) {
         int a = page, b = page + dir;
-        if (a <= P_SKY || b <= P_SKY || b >= pivotNames.size()) return;
+        if (a <= P_START || b <= P_START || b >= pivotNames.size()) return;
         java.util.Collections.swap(pivotNames, a, b);
-        java.util.Collections.swap(extraTiles, a - 3, b - 3);
         page = b;
         savePivots(); fillHeader(); glowPivots(); hintText();
         headPlaced = false; head.requestLayout();
@@ -1093,7 +1098,7 @@ final class MetroStart {
                 break;
             }
             case K_CLOCK: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
-            case K_AURORA: if (page == P_START) setPage(P_SKY); else skyText(t); break;   // start: go to sky; on sky: the readout
+            case K_AURORA: if (page == P_START) setPage(skyPage()); else skyText(t); break;   // start: go to sky; on sky: the readout
             case K_WX: openWeather(); break;
             case K_PHOTOS:
                 if (!photos.allowed()) photos.ask();
