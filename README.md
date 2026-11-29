@@ -182,7 +182,7 @@ app/
     HudBus.java          in-process hand-off between the wallpaper and the launcher (widget slot)
     Glyph.java, Gestures.java  glyph recogniser, gesture / action mapping
     Backup.java, Shortcuts.java
-  res/, assets/          resources, fonts (Share Tech Mono, Chakra Petch), packed star catalogue
+  res/, assets/          resources, fonts (Share Tech Mono, Chakra Petch, Rajdhani), packed star catalogue
   stubs/                 compile-only API stubs (not packaged)
   shim/                  AWT shim + preview mains
   test/                  pure-Java checks

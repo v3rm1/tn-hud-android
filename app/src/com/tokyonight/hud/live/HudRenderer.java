@@ -66,6 +66,7 @@ public final class HudRenderer {
         public String wxCity;
         public float wxTemp = Float.NaN, wxHi = Float.NaN, wxLo = Float.NaN, wxWind = Float.NaN;
         public int wxCode = -1, wxRh = -1;
+        public int aqi = -1;                       // European air quality index now (open-meteo air quality), -1 unknown
         public long wxUpd;
         public boolean wxErr;
         // bluetooth

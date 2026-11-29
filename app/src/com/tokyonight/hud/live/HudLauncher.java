@@ -137,6 +137,7 @@ public class HudLauncher extends Activity {
         if (drawer.getVisibility() == View.VISIBLE) adapter.notifyDataSetChanged();
         if (panelOpen()) shade.fill();
         if (start != null && start.view.getVisibility() == View.VISIBLE) start.refresh();
+        if (start != null) start.shards();                         // new notification: a data shard on start
     } };
 
     @Override protected void onStart() {
@@ -2101,12 +2102,10 @@ public class HudLauncher extends Activity {
             r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setMinimumHeight(px(60));
-            TextView sq = ctv("", 30, Metro.ACCENT, MetroShade.regular);
-            sq.setGravity(Gravity.BOTTOM | Gravity.START);
-            sq.setPadding(px(5), 0, 0, px(3));
-            GradientDrawable g = new GradientDrawable(); g.setStroke(px(2), Metro.ACCENT);
-            sq.setBackground(g);
-            r.addView(sq, new LinearLayout.LayoutParams(px(44), px(44)));
+            TextView sq = ctv("", 26, Metro.ACCENT, MetroShade.condM);
+            sq.setGravity(Gravity.CENTER);
+            sq.setIncludeFontPadding(false);
+            r.addView(sq, new LinearLayout.LayoutParams(px(52), px(40)));
             View rule = new View(this);
             rule.setBackgroundColor(Metro.RULE);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.max(1, px(1)), 1f); lp.leftMargin = px(10);
@@ -2116,7 +2115,7 @@ public class HudLauncher extends Activity {
         TextView sq0 = (TextView) r.getChildAt(0);
         sq0.setText(shown);
         sq0.setTextColor(Metro.ACCENT);
-        GradientDrawable g0 = new GradientDrawable(); g0.setStroke(px(2), Metro.ACCENT); sq0.setBackground(g0);
+        sq0.setBackground(new Metro.Hex(Metro.accent(0x1A), Metro.ACCENT, px(2), 0.5f));   // a hex chip
         r.setContentDescription("Section " + shown + ", open the letter grid");
         return r;
     }
@@ -2153,9 +2152,11 @@ public class HudLauncher extends Activity {
         LinearLayout col = (LinearLayout) r.getChildAt(1);
         TextView name = (TextView) col.getChildAt(0), sub = (TextView) col.getChildAt(1);
         name.setText(quickMatch(a.label.toLowerCase(Locale.getDefault()), top));
-        name.setTextColor(top ? Metro.ACCENT : hid ? COMMENT : FG);
-        r.setBackground(top ? new Metro.Brackets(dp) : null);      // the top match sits in accent brackets
+        int tier = sp.getBoolean("lnRarity", true) && !hid ? rarity(a) : -1;
+        name.setTextColor(top ? Metro.ACCENT : hid ? COMMENT : tier >= 3 ? RARITY[tier] : FG);
+        r.setBackground(top ? new Metro.Brackets(dp) : tier >= 0 ? new Rarity(RARITY[tier], tier, dp) : null);   // the top match sits in accent brackets
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        if (tier >= 3) addPart(sb, RARITY_NAME[tier], RARITY[tier]);
         String b = badgeText(a);
         if (b != null) addPart(sb, b + " new", Metro.ACCENT);
         if (!a.work && Link.mediaActive() && a.cn.getPackageName().equals(Link.mPkg))
@@ -2166,6 +2167,54 @@ public class HudLauncher extends Activity {
         sub.setVisibility(sb.length() == 0 ? View.GONE : View.VISIBLE);
         r.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
         return r;
+    }
+
+    // ---- inventory: each app gets an item rarity from how much it is used (frecency rank among the apps in use)
+    static final int[] RARITY = {0xFF737AA2, 0xFF9ECE6A, 0xFF7AA2F7, 0xFFBB9AF7, 0xFFFF9E64};
+    static final String[] RARITY_NAME = {"common", "uncommon", "rare", "epic", "legendary"};
+    final java.util.HashMap<String, Integer> rarityOf = new java.util.HashMap<String, Integer>();
+    long rarityAt;
+
+    /** 0 common (unused) .. 4 legendary: top 3 apps (at most 5 % of those in use), epic top 15 %, rare top 40 %, the rest uncommon */
+    int rarity(App a) {
+        long now = System.currentTimeMillis();
+        if (now - rarityAt > 60000 || rarityOf.isEmpty()) {
+            rarityAt = now;
+            rarityOf.clear();
+            final long t = now;
+            ArrayList<App> used = new ArrayList<App>();
+            for (App x : apps) if (x.now(t) > 0.05f) used.add(x);
+            java.util.Collections.sort(used, new java.util.Comparator<App>() {
+                public int compare(App x, App y) { return Float.compare(y.now(t), x.now(t)); }
+            });
+            int n = used.size(), leg = Math.max(1, Math.min(3, Math.round(n * 0.05f)));
+            for (int i = 0; i < n; i++)
+                rarityOf.put(used.get(i).key, i < leg ? 4 : i < Math.round(n * 0.15f) ? 3 : i < Math.round(n * 0.40f) ? 2 : 1);
+        }
+        Integer v = rarityOf.get(a.key);
+        return v == null ? 0 : v;
+    }
+
+    /** row background for a rarity: a glow from the left that fades out, and an edge strip at the right end (common: a dim strip only) */
+    static final class Rarity extends android.graphics.drawable.Drawable {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final int col, tier; final float dp;
+        Rarity(int col, int tier, float dp) { this.col = col; this.tier = tier; this.dp = dp; }
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float top = b.top + 6 * dp, bot = b.bottom - 6 * dp;
+            if (tier > 0) {
+                int a = tier == 4 ? 0x30 : tier == 3 ? 0x24 : 0x16;
+                p.setShader(new android.graphics.LinearGradient(b.left, 0, b.left + b.width() * 0.6f, 0, (a << 24) | (col & 0xFFFFFF), col & 0xFFFFFF, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRect(b.left, top, b.left + b.width() * 0.6f, bot, p);
+                p.setShader(null);
+            }
+            p.setColor(tier == 0 ? (0x66 << 24) | (col & 0xFFFFFF) : col);
+            c.drawRect(b.right - 3 * dp, top, b.right, bot, p);           // the edge strip, at the row's right end
+        }
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     /** quick-access filter: the query's letters in the accent, bold and underlined (substring first, else in order) */
@@ -2264,15 +2313,14 @@ public class HudLauncher extends Activity {
                 int fg = !on ? LINE : special ? Metro.ACCENT : 0xFF000000;
                 int bd = !on ? Metro.RULE : Metro.ACCENT;
                 FrameLayout cell = new FrameLayout(this);
-                GradientDrawable g = new GradientDrawable(); g.setColor(bg); g.setStroke(Math.max(1, px(1)), bd);
-                cell.setBackground(g);
-                TextView ch = ctv(key, 44, fg, MetroShade.regular);
-                ch.setPadding(px(10), 0, 0, px(6));
-                cell.addView(ch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
+                cell.setBackground(new Metro.Hex(bg, bd, Math.max(1, px(1)), 0.3f));   // hex chips
+                TextView ch = ctv(key, 44, fg, MetroShade.condM);
+                ch.setGravity(Gravity.CENTER);
+                cell.addView(ch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
                 if (on) {
                     TextView nt = monoBold(String.valueOf(num), 10, fg);
-                    FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-                    nl.topMargin = px(6); nl.rightMargin = px(8);
+                    FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                    nl.topMargin = px(5);
                     cell.addView(nt, nl);
                     cell.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { jumpTo(key); } });
                     cell.setContentDescription(key + ", " + num + " apps");

@@ -288,6 +288,12 @@ public class SetWallpaper extends Activity {
         cm.addView(chipItem("Tile shape", "Night City: a cut corner and a notch, scanlines, an edge strip and a data tag. Metro: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Night City", "Metro"}));
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
         cm.addView(chipItem("Accent", "Faction colours for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Arasaka glows hardest, Militech softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Netwatch", "Voodoo", "Militech", "Arasaka"}));
+        cm.addView(switchItem("Corpo / street cycle", "The accent follows the sun: corpo cyan by day with faint scanlines and a softer glow, your faction's street neon after dark (Netwatch turns Voodoo magenta), blended through dusk and dawn.", "msCycle", true, null));
+        cm.addView(switchItem("Glitch FX", "Tiles tear into slices with a cyan and magenta split as they turn in and out, blink on release, and changing text decodes through glyphs.", "msGlitch", true, null));
+        cm.addView(switchItem("Heat glitch", "Tiles tear now and then once the battery passes 39 \u00b0C, more as it heats up; at 15 % or less (not charging) they flicker.", "msHeat", true, null));
+        cm.addView(switchItem("Rain on tiles", "Rain streaks (or snow) run down the tiles while it rains where you are. Acid rain and smog chips come from the air quality index.", "msRain", true, null));
+        cm.addView(switchItem("Data shards", "New notifications drop in at the top of start as data shards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
+        cm.addView(switchItem("Item rarity", "The app list tints apps by how much you use them: common, uncommon, rare, epic, legendary.", "lnRarity", true, null));
         cm.addView(switchItem("Netwatch alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
         cm.addView(switchItem("Street cred", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
         cm.addView(switchItem("Fixer feed", "Notifications in the Metro panel as gigs: swipe right to take the job (open), left to turn it down (dismiss).", "msFixer", true, null));

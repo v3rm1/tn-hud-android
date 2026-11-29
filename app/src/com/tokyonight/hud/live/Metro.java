@@ -2,6 +2,7 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -34,6 +35,40 @@ final class Metro {
         int i = sp == null ? 0 : sp.getInt("msAccent", 0);
         i = Math.max(0, Math.min(ACCENTS.length - 1, i));
         ACCENT = ACCENTS[i]; GLOW = GLOWS[i];
+        STREET = 1f;
+        if (sp == null || !sp.getBoolean("msCycle", true)) return;
+        // corpo / street cycle: by day the corpo cyan with a softer glow and sparse decor, after dark the faction's
+        // street neon (Netwatch's own cyan turns Voodoo magenta at night); dusk and dawn blend between the two
+        float s = street();
+        int night = i == 0 ? ACCENTS[1] : ACCENTS[i];
+        STREET = s;
+        ACCENT = blend(CORPO, night, s);
+        GLOW = 0.75f + (GLOWS[i] * 1.1f - 0.75f) * s;
+    }
+
+    /** the corpo (daytime) accent */
+    static final int CORPO = 0xFF7DCFFF;
+    /** 0 = corpo day (sun 6 degrees or more up) .. 1 = street night (sun 6 degrees or more down) */
+    static volatile float STREET = 1f;
+
+    static float street() {
+        double alt;
+        HudRenderer.Data d = HudBus.data;
+        long now = System.currentTimeMillis();
+        if (d != null && !Double.isNaN(d.obsLat)) alt = Astro.pos(Astro.SUN, now, d.obsLat, d.obsLon)[0];
+        else {                                                    // no location yet: a sun that rises at 06 and sets at 18
+            java.util.Calendar k = java.util.Calendar.getInstance();
+            double h = k.get(java.util.Calendar.HOUR_OF_DAY) + k.get(java.util.Calendar.MINUTE) / 60.0;
+            alt = 45 * Math.sin((h - 6) / 12 * Math.PI);
+        }
+        return (float) Math.max(0, Math.min(1, (6 - alt) / 12));
+    }
+
+    static int blend(int a, int b, float t) {
+        int r = Math.round(((a >> 16) & 0xFF) + (((b >> 16) & 0xFF) - ((a >> 16) & 0xFF)) * t);
+        int g = Math.round(((a >> 8) & 0xFF) + (((b >> 8) & 0xFF) - ((a >> 8) & 0xFF)) * t);
+        int bl = Math.round((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | bl;
     }
 
     /** Metro toast: a full-width black band with an accent edge that drops in from the top of the activity
@@ -146,6 +181,35 @@ final class Metro {
         @Override public void draw(Canvas c) { c.drawPath(path, p); }
         @Override public void setAlpha(int a) { p.setAlpha(a); }
         @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /** hex chip: flat top and bottom, pointed left and right ends; fill and / or outline */
+    static final class Hex extends Drawable {
+        final Paint f = new Paint(Paint.ANTI_ALIAS_FLAG), st = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path path = new Path();
+        final float frac;
+
+        Hex(int fill, int stroke, float strokePx, float cutFrac) {
+            f.setColor(fill); f.setStyle(Paint.Style.FILL);
+            st.setColor(stroke); st.setStyle(Paint.Style.STROKE); st.setStrokeWidth(strokePx);
+            frac = cutFrac;
+        }
+
+        @Override protected void onBoundsChange(Rect b) {
+            float s = st.getStrokeWidth() / 2;
+            float l = b.left + s, t = b.top + s, r = b.right - s, bt = b.bottom - s, cy = (t + bt) / 2;
+            float cut = Math.min((bt - t) * frac, (r - l) * 0.3f);
+            path.reset();
+            path.moveTo(l + cut, t); path.lineTo(r - cut, t); path.lineTo(r, cy); path.lineTo(r - cut, bt); path.lineTo(l + cut, bt); path.lineTo(l, cy); path.close();
+        }
+
+        @Override public void draw(Canvas c) {
+            if (Color.alpha(f.getColor()) > 0) c.drawPath(path, f);
+            if (st.getStrokeWidth() > 0 && Color.alpha(st.getColor()) > 0) c.drawPath(path, st);
+        }
+        @Override public void setAlpha(int a) { f.setAlpha(a); st.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter cf) { f.setColorFilter(cf); st.setColorFilter(cf); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 

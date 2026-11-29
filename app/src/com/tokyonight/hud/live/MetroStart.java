@@ -37,7 +37,7 @@ import java.util.Locale;
 final class MetroStart {
     static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_ADD = 6, K_PHOTOS = 9;
     static final int K_HACK = 50, K_DOC = 51, K_BD = 52;
-    static final int K_WIDGET = 60, K_FEED = 61, K_SHELL = 62, K_THREAT = 63, K_GIGS = 64, K_PLACE = 65;   // K_SHELL: a Termux command's output (key: the URL-encoded command)                // K_FEED: the newest notifications as gig cards                                // an Android app widget (MetroWidgets), key "id:look"          // Night City tiles (Cyber.java)
+    static final int K_WIDGET = 60, K_FEED = 61, K_SHELL = 62, K_THREAT = 63, K_GIGS = 64, K_PLACE = 65, K_MAP = 66;   // K_SHELL: a Termux command's output (key: the URL-encoded command)                // K_FEED: the newest notifications as gig cards                                // an Android app widget (MetroWidgets), key "id:look"          // Night City tiles (Cyber.java)
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
@@ -50,7 +50,7 @@ final class MetroStart {
             case K_WIND: return "Solar wind"; case K_BZ: return "Bz"; case K_CLOUD: return "Cloud cover"; case K_XRAY: return "X-ray flares";
             case K_DARK: return "Darkness window"; case K_MOON: return "Moon phase"; case K_METEOR: return "Meteor shower";
             case K_WIDGET: return "Widget"; case K_FEED: return "Notification feed"; case K_SHELL: return "Termux shell";
-            case K_THREAT: return "Threat level"; case K_GIGS: return "Gig board"; case K_PLACE: return "Fast travel";
+            case K_THREAT: return "Threat level"; case K_GIGS: return "Gig board"; case K_PLACE: return "Fast travel"; case K_MAP: return "Minimap";
             case K_HACK: return "Quickhacks"; case K_DOC: return "Ripperdoc"; case K_BD: return "Braindance";
             case K_ISS: return "ISS pass"; case K_CSS: return "Tiangong pass"; case K_TRAIN: return "Starlink train"; case K_WX: return "Weather";
             case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
@@ -61,7 +61,7 @@ final class MetroStart {
         }
     }
 
-    static final int[] WIDGETS = {K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -81,7 +81,7 @@ final class MetroStart {
     final Grid grid;
     final TextView sub;
     LinearLayout head, homeSearch;
-    TextView searchHint;
+    android.widget.EditText searchHint;                          // start's search field: typing pings the tiles
     android.widget.ImageView ghost;
     TextView hint;
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
@@ -165,7 +165,7 @@ final class MetroStart {
         else if (n.contains("focus") || n.contains("work")) { add(L, K_CLOCK, S_WIDE); add(L, K_GIGS, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_HACK, S_MEDIUM); }
         else if (n.contains("cyber")) { add(L, K_HACK, S_MEDIUM); add(L, K_DOC, S_MEDIUM); add(L, K_BD, S_WIDE); }
         else if (n.contains("travel") || n.contains("go") || n.contains("trip")) {
-            add(L, K_WX, S_WIDE); add(L, K_PLACE, S_MEDIUM); add(L, K_THREAT, S_MEDIUM);
+            add(L, K_WX, S_WIDE); add(L, K_MAP, S_MEDIUM); add(L, K_PLACE, S_MEDIUM); add(L, K_THREAT, S_MEDIUM);
             appTiles(L, "com.google.android.apps.maps", "com.waze", "net.osmand", "app.organicmaps", "com.ubercab", "com.bolt.client",
                     "no.ruter.app", "no.entur", "de.hafas.android.db", "de.db.navigator", "com.citymapper.app.release", "com.booking", "com.airbnb.android");
         }
@@ -298,6 +298,8 @@ final class MetroStart {
         slideAnim.start();
         sub.setTranslationX(dir * w * 0.5f + offset * 0.8f);
         sub.animate().translationX(0).setDuration(dur + 60).setInterpolator(dec).start();
+        pano.to(pg, dur + 200);
+        compass(startOn && has(K_MAP));
     }
 
     android.animation.ValueAnimator slideAnim;
@@ -313,6 +315,8 @@ final class MetroStart {
         grid.setTranslationX(d);
         sub.setTranslationX(d * 0.8f);
         head.setTranslationX(headTx(page) + d * 0.4f);
+        float w = view.getWidth() > 0 ? view.getWidth() : 1;
+        pano.set(page - d / w);
     }
 
     void springBack() {
@@ -320,6 +324,7 @@ final class MetroStart {
         grid.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
         sub.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
         head.animate().translationX(headTx(page)).setDuration(260).setInterpolator(dec).start();
+        pano.to(page, 260);
     }
 
     void hintText() {
@@ -345,7 +350,7 @@ final class MetroStart {
         for (int i = 0; i < pivots.length; i++) pivots[i] = null;
         for (int i = 0; i < pivotNames.size(); i++) {
             final int pg = i;
-            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + pivotNames.get(i), 64, i == page ? Metro.TEXT : Metro.LINE, MetroShade.light);
+            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + pivotNames.get(i), 66, i == page ? Metro.TEXT : Metro.LINE, MetroShade.condL);
             pv.setLetterSpacing(-0.02f);
             pv.setSingleLine(true);
             pv.setContentDescription(pivotNames.get(i));
@@ -438,6 +443,7 @@ final class MetroStart {
         head.setGravity(Gravity.BOTTOM);
         if (pivotNames.isEmpty()) loadPivots();
         fillHeader();
+        if (pano != null) pano.invalidate();
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hl.leftMargin = -px(2); hl.topMargin = px(6);
         hl.width = px(3000); hl.rightMargin = -px(3000);           // let the pivots run past the right edge
@@ -463,11 +469,40 @@ final class MetroStart {
         android.widget.ImageView glass = new android.widget.ImageView(l);
         glass.setImageDrawable(new Metro.Ico(Metro.I_GLASS, 0xFF000000, px(18)));
         homeSearch.addView(glass, new LinearLayout.LayoutParams(px(18), px(18)));
-        searchHint = l.ctv("", 16, 0xFF565F89, MetroShade.regular);
+        searchHint = new android.widget.EditText(l);
+        searchHint.setBackground(null);
+        searchHint.setTypeface(MetroShade.regular);
+        searchHint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        searchHint.setTextColor(0xFF000000);
+        searchHint.setHintTextColor(0xFF565F89);
+        searchHint.setSingleLine(true);
+        searchHint.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         searchHint.setPadding(px(10), 0, 0, 0);
-        homeSearch.addView(searchHint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        homeSearch.setContentDescription("Search apps");
-        homeSearch.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawer(); } });
+        searchHint.setContentDescription("Search: ping the tiles, Enter opens the match or searches all apps");
+        searchHint.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(android.text.Editable e) {
+                String raw = e.toString();
+                if (raw.startsWith(">") || raw.startsWith("$")) {     // commands belong to the app list
+                    searchHint.setText(""); hideKeys(); l.openDrawerWith(raw.startsWith("$") && !raw.startsWith("$ ") ? "$ " + raw.substring(1) : raw); return;
+                }
+                grid.ping(raw.trim().toLowerCase(Locale.getDefault()));
+            }
+        });
+        searchHint.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            public boolean onEditorAction(TextView v, int id, android.view.KeyEvent ev) {
+                String q = searchHint.getText().toString().trim();
+                if (q.isEmpty()) return true;
+                Tile hit = grid.pingBest();
+                searchHint.setText(""); hideKeys();
+                if (hit != null) tap(hit); else l.openDrawerWith(q);   // no tile matches: search all apps
+                return true;
+            }
+        });
+        homeSearch.addView(searchHint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        homeSearch.setContentDescription("Search");
+        glass.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); hideKeys(); l.openDrawer(); } });
         // (placed in the footer, within thumb reach)
         buildPages();
         glowPivots();
@@ -482,6 +517,8 @@ final class MetroStart {
         widgets = new MetroWidgets(this, gridBox);                 // Android widgets over their tiles
         col.addView(gridBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.addView(col);
+        pano = new Pano(l);
+        view.addView(pano, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ---- bottom: hint and the round "all apps" arrow, over a fade to black
@@ -731,10 +768,17 @@ final class MetroStart {
         if (homeSearch != null) {
             homeSearch.setVisibility(View.VISIBLE);                 // on start and sky alike
             int all = 0; for (HudLauncher.App a : l.apps) if (!l.hidden(a)) all++;
-            searchHint.setText("search " + all + " apps");
+            searchHint.setHint("ping tiles \u00b7 search " + all + " apps");
         }
         grid.requestLayout();
         grid.invalidate();
+        compass(startOn && has(K_MAP));
+    }
+
+    void hideKeys() {
+        searchHint.clearFocus();
+        android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) l.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(searchHint.getWindowToken(), 0);
     }
 
     // ---- depth parallax (pref msParallax, on by default): the game rotation vector, only while start is on screen
@@ -784,6 +828,10 @@ final class MetroStart {
     void sensors(boolean on) {
         HudSampler hs = HudSampler.get(l);
         if (on) { hs.listen(dataIn, true); hs.acquire("start"); } else { hs.release("start"); hs.listen(dataIn, false); }
+        startOn = on;
+        compass(on && has(K_MAP));
+        if (!on && searchHint != null && searchHint.length() > 0) searchHint.setText("");
+        if (!on && shard != null) { view.removeView(shard); shard = null; }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
         if (cred != null) { cred.setVisibility(sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
         on = on && sp.getBoolean("msParallax", true) && sp.getBoolean("msCyber", true) && view.getVisibility() == View.VISIBLE;
@@ -877,7 +925,7 @@ final class MetroStart {
             int k = kinds.get(w);
             if (k == K_APP) { pickApp(); return; }
             if (k == K_WIDGET) { l.pickWidget(true); return; }
-            cur().add(new Tile(k, k == K_SHELL || k == K_FEED || k == K_GIGS || k == K_THREAT || k == K_PLACE ? (k == K_THREAT || k == K_PLACE ? S_MEDIUM : S_WIDE) : k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
+            cur().add(new Tile(k, k == K_MAP ? S_MEDIUM : k == K_SHELL || k == K_FEED || k == K_GIGS || k == K_THREAT || k == K_PLACE ? (k == K_THREAT || k == K_PLACE ? S_MEDIUM : S_WIDE) : k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
             saveCur(); refresh();
         } }).show();
     }
@@ -1233,6 +1281,12 @@ final class MetroStart {
             case K_RAM: case K_THERM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
             case K_ADD: addMenu(); break;
             case K_THREAT: openSys(); break;                       // the details are in the sys sheet
+            case K_MAP: {
+                HudRenderer.Data d = HudBus.data;
+                if (d != null && !Double.isNaN(d.obsLat)) startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?z=17", d.obsLat, d.obsLon))));
+                else openPkg("com.google.android.apps.maps");
+                break;
+            }
             case K_GIGS: {
                 float y = grid.dy0;
                 for (float[] row : grid.gigRows) if (y >= row[0] && y < row[1]) {
@@ -1929,7 +1983,7 @@ final class MetroStart {
                         return true;
                     }
                     Tile t = pressed; pressed = null; invalidate();
-                    if (!longFired && t != null) { MetroFx.both(this, MetroFx.TICK); tap(t); }
+                    if (!longFired && t != null) { releasedT = t; releasedAt = SystemClock.uptimeMillis(); MetroFx.both(this, MetroFx.TICK); tap(t); }
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL:
@@ -1983,12 +2037,13 @@ final class MetroStart {
             if (scan.getShader() == null) {                         // scanlines: one 1 px dark row every 3 dp, as a repeating shader
                 int hgt = Math.max(3, Math.round(3 * dp));
                 android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(1, hgt, android.graphics.Bitmap.Config.ARGB_8888);
-                b.setPixel(0, 0, 0x14000000);
+                b.setPixel(0, 0, 0x30000000);
                 scan.setShader(new android.graphics.BitmapShader(b, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT));
             }
+            scan.setAlpha(Math.round(255 * (0.25f + 0.75f * Metro.STREET)));   // corpo day: faint; street night: heavy
             c.drawRect(r, scan);
             p.setStyle(Paint.Style.FILL);
-            p.setColor((0xCC << 24) | (fg & 0xFFFFFF));            // edge strip: the left edge, upper third
+            p.setColor((Math.round(0xCC * (0.5f + 0.5f * Metro.STREET)) << 24) | (fg & 0xFFFFFF));   // edge strip: the left edge, upper third
             c.drawRect(r.left, r.top + r.height() * 0.12f, r.left + 2.5f * dp, r.top + r.height() * 0.42f, p);
         }
 
@@ -1998,7 +2053,7 @@ final class MetroStart {
             RectF r = t.r;
             String tag = tagText(t);
             p.setStyle(Paint.Style.FILL);
-            p.setTypeface(l.mono); p.setTextSize(8 * sd);
+            p.setTypeface(MetroShade.condS); p.setTextSize(9.5f * sd);
             float tw = p.measureText(tag), th = 11 * dp, x1 = r.right - 14 * dp, y1 = r.bottom + th / 2;
             int chip = bg == Metro.TILE_BG || bg == Metro.EMPTY_BG || bg == 0 ? Metro.ACCENT : bg;
             p.setColor(0xFF000000); c.drawRect(x1 - tw - 10 * dp, y1 - th, x1, y1, p);
@@ -2006,7 +2061,7 @@ final class MetroStart {
             c.drawRect(x1 - tw - 10 * dp, y1 - th, x1, y1, p);
             p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(tag, x1 - 5 * dp, y1 - 3 * dp, p);
+            c.drawText(tag, x1 - 5 * dp, y1 - 2.5f * dp, p);
             p.setTextAlign(Paint.Align.LEFT);
         }
 
@@ -2018,7 +2073,7 @@ final class MetroStart {
         float notchEnd(Tile t, RectF r) { return Math.min(r.width() * 0.3f, 28 * dp) + 6 * dp; }
 
         String tagText(Tile t) {
-            String cls = t.kind == K_APP ? "APP" : t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY"
+            String cls = t.kind == K_APP ? "APP" : t.kind == K_MAP ? "NAV" : t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY"
                     : t.kind >= K_HACK ? "NET" : "CORE";
             int h = Math.abs((t.kind * 31 + (t.key == null ? 0 : t.key.hashCode())) % 0xFFFF);
             return cls + " " + String.format(Locale.US, "%04X", h);
@@ -2026,7 +2081,7 @@ final class MetroStart {
 
         /** the data tag's left edge (it ends 14 dp from the tile's right edge) */
         float tagLeft(Tile t) {
-            p.setTypeface(l.mono); p.setTextSize(8 * sd);
+            p.setTypeface(MetroShade.condS); p.setTextSize(9.5f * sd);
             return t.r.right - 14 * dp - p.measureText(tagText(t)) - 10 * dp;
         }
 
@@ -2056,34 +2111,229 @@ final class MetroStart {
         //      turnstile out before an app opens, and the press tilt
         final android.graphics.Camera cam = new android.graphics.Camera();
         final android.graphics.Matrix mtx = new android.graphics.Matrix();
-        long enterAt, exitAt;
+        long enterAt, exitAt, cycleAt;
 
-        void turnstileIn() { exitAt = 0; enterAt = SystemClock.uptimeMillis(); cyberIn(); }
+        void turnstileIn() { exitAt = 0; enterAt = SystemClock.uptimeMillis(); decFrom = enterAt; cyberIn(); }
         void turnstileOut() { exitAt = SystemClock.uptimeMillis(); invalidate(); }
 
         /** applies the tile's motion transform; false when it is fully swung away (nothing to draw) */
         boolean motion(Canvas c, Tile t, long up) {
             int col = Math.round(t.r.left / (cell + gap)), row = Math.round(t.r.top / (cell + gap));
             float deg = 0;
+            gAmt = 0;
             if (exitAt > 0) {
                 float q = HudLauncher.smooth((up - exitAt - (row * 18 + col * 28)) / 160f);
                 deg = 88 * q;
                 if (q < 1) nextWake = 0; else return false;
                 if (q <= 0) deg = 0;
+                else if (q < 0.75f) gAmt = (float) Math.sin(Math.PI * q / 0.75f);   // glitch turnstile: slices tear mid-flip
             } else if (enterAt > 0) {
                 float q = HudLauncher.smooth((up - enterAt - (row * 22 + col * 34)) / 300f);
                 if (q < 1) nextWake = 0;
                 if (q <= 0) return false;
                 deg = -80 * (1 - q);
+                if (q < 0.6f) gAmt = 1 - q / 0.6f;                 // ... and snap shut as it lands
             }
+            if (!glitchFx()) gAmt = 0;
             if (deg != 0) {
                 cam.save(); cam.rotateY(deg); cam.getMatrix(mtx); cam.restore();
                 float cy = t.r.centerY();
                 mtx.preTranslate(0, -cy); mtx.postTranslate(0, cy);  // hinge: the screen's left edge
                 c.concat(mtx);
             }
-            if (pressed == t) c.scale(0.96f, 0.96f, t.r.centerX(), t.r.centerY());   // tilt
+            if (pressed == t && dragging == null) tilt(c, t);
             return true;
+        }
+
+        /** Metro press tilt: the corner nearest the finger sinks, the far one rises (a perspective quad, no 3D camera) */
+        final android.graphics.Matrix tiltM = new android.graphics.Matrix();
+        final float[] tSrc = new float[8], tDst = new float[8];
+        void tilt(Canvas c, Tile t) {
+            RectF r = t.r;
+            float cx = r.centerX(), cy = r.centerY();
+            float nx = Math.max(-1, Math.min(1, (dx0 - cx) / (r.width() / 2))), ny = Math.max(-1, Math.min(1, (dy0 - cy) / (r.height() / 2)));
+            float k = t.size == S_SMALL ? 0.07f : t.size == S_LARGE ? 0.03f : 0.045f;
+            float[] sx = {-1, 1, 1, -1}, sy = {-1, -1, 1, 1};
+            for (int i = 0; i < 4; i++) {
+                float x = sx[i] < 0 ? r.left : r.right, y = sy[i] < 0 ? r.top : r.bottom;
+                float sc = 0.97f - (sx[i] * nx + sy[i] * ny) * 0.5f * k;
+                tSrc[2 * i] = x; tSrc[2 * i + 1] = y;
+                tDst[2 * i] = cx + (x - cx) * sc; tDst[2 * i + 1] = cy + (y - cy) * sc;
+            }
+            tiltM.setPolyToPoly(tSrc, 0, tDst, 0, 4);
+            c.concat(tiltM);
+        }
+
+        // ---- glitch FX (pref msGlitch): torn slices and a cyan / magenta split on the turnstile, a blink on release
+        float gAmt;
+        boolean noGlow;
+        Tile releasedT; long releasedAt;
+        boolean glitchFx() { return sp.getBoolean("msGlitch", true); }
+
+        /** the tile in horizontal slices pushed sideways by up to 16 dp, over a cyan and a magenta copy of its outline */
+        void glitched(Canvas c, Tile t, int idx, HudRenderer.Data d, long now, long up, float g) {
+            RectF r = t.r;
+            java.util.Random rnd = new java.util.Random((up / 45) * 31 + System.identityHashCode(t));
+            Path sh = shape(t, r);
+            float off = 4 * dp * g;
+            int a = Math.round(0x70 * g) << 24;
+            p.setStyle(Paint.Style.FILL);
+            int k = c.save(); c.translate(-off, 0); p.setColor(a | 0x00E5FF); c.drawPath(sh, p); c.restoreToCount(k);
+            k = c.save(); c.translate(off, 0); p.setColor(a | 0xFF2A6D); c.drawPath(sh, p); c.restoreToCount(k);
+            int n = 5;
+            float bh = (r.height() + 14 * dp) / n;
+            noGlow = true;
+            for (int i = 0; i < n; i++) {
+                int kb = c.save();
+                float top = r.top - 2 * dp + i * bh;
+                c.clipRect(r.left - 60 * dp, top, r.right + 60 * dp, top + bh);
+                float dx = rnd.nextFloat() < 0.35f ? 0 : (rnd.nextFloat() * 2 - 1) * 16 * dp * g;
+                c.translate(dx, 0);
+                drawTile(c, t, idx, d, now);
+                c.restoreToCount(kb);
+            }
+            noGlow = false;
+            nextWake = 0;
+        }
+
+        // ---- heat glitch (pref msHeat): as the battery passes 39 C tiles tear now and then, more often and harder as it climbs
+        //      to 46 C; low cells (15 % or less, not charging): tiles flicker dark for a moment
+        float heatNow; boolean lowCells;
+
+        /** a stable random 0..1 for a tile in a time slot */
+        float slotRnd(Tile t, long slot, int salt) {
+            long h = slot * 2654435761L + System.identityHashCode(t) * 40503L + salt * 69069L;
+            h ^= h >>> 13; h *= 0x5bd1e995L; h ^= h >>> 15;
+            return (h & 0xFFFF) / 65535f;
+        }
+
+        float heatAmt(Tile t, long up) {
+            if (heatNow <= 0 || leaving != null || t == dragging) return 0;
+            long slot = up / 1700, into = up % 1700;
+            boolean burst = slotRnd(t, slot, 1) < heatNow * 0.35f;
+            if (burst && into < 140) { nextWake = 0; return 0.35f + 0.65f * heatNow; }
+            nextWake = Math.min(nextWake, 1700 - into);
+            return 0;
+        }
+
+        // ---- rain on the tiles (pref msRain): streaks (or drifting snow) while the weather says so; 20 frames a second
+        float rainNow; boolean rainSnow;
+
+        void weatherFx(HudRenderer.Data d) {
+            rainNow = 0; rainSnow = false;
+            if (d == null || d.wxCode < 0 || d.wallMs - d.wxUpd > 3 * 3600000L || !sp.getBoolean("msRain", true)) return;
+            int w = d.wxCode;
+            if (w >= 51 && w <= 57) rainNow = 0.4f;
+            else if (w == 61 || w == 80) rainNow = 0.6f;
+            else if (w == 63 || w == 81) rainNow = 0.8f;
+            else if (w == 65 || w == 66 || w == 67 || w == 82 || w >= 95) rainNow = 1f;
+            else if ((w >= 71 && w <= 77) || w == 85 || w == 86) { rainNow = w == 75 || w == 86 ? 1f : 0.6f; rainSnow = true; }
+        }
+
+        void rain(Canvas c, Tile t, int idx) {
+            RectF r = t.r;
+            long up = SystemClock.uptimeMillis() % 100000000L;
+            int n = Math.max(3, Math.round(r.width() * r.height() / (dp * dp) / (rainSnow ? 1100 : 700) * (0.5f + 0.5f * rainNow)));
+            float len = rainSnow ? 0 : 11 * dp;
+            double speed = (rainSnow ? 0.025 : 0.45) * dp;
+            p.setStrokeWidth(Math.max(1, dp));
+            p.setColor(rainSnow ? 0x55FFFFFF : 0x30C0CAF5);
+            for (int i = 0; i < n; i++) {
+                float f1 = slotRnd(t, i, 7), f2 = slotRnd(t, i, 11), f3 = slotRnd(t, i, 13);
+                double span = r.height() + len;
+                float y = (float) (r.top - len + (f2 * span + up * speed * (0.75 + 0.5 * f3)) % span);
+                float x = r.left + f1 * (r.width() + len * 0.3f);
+                if (rainSnow) {
+                    x += (float) Math.sin(up / 900.0 + i) * 3 * dp;
+                    p.setStyle(Paint.Style.FILL); c.drawCircle(x, y, 1.3f * dp, p);
+                } else { p.setStyle(Paint.Style.STROKE); c.drawLine(x, y, x - len * 0.25f, y + len, p); }
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
+
+        /** air quality chip, right-aligned: acid rain (raining, AQI 40+) or smog (AQI 60+) */
+        void airChip(Canvas c, HudRenderer.Data d, float xr, float y0) {
+            if (d == null || d.aqi < 0 || d.wallMs - d.wxUpd > 3 * 3600000L) return;
+            String s; int col;
+            if (rainNow > 0 && !rainSnow && d.aqi >= 40) { s = "ACID RAIN \u00b7 AQI " + d.aqi; col = 0xFFE0AF68; }
+            else if (d.aqi >= 60) { s = "SMOG \u00b7 AQI " + d.aqi; col = 0xFFFF9E64; }
+            else return;
+            p.setTypeface(MetroShade.condS); p.setTextSize(10 * sd); p.setTextAlign(Paint.Align.LEFT);
+            float tw = p.measureText(s), th = 14 * dp, x0 = xr - tw - 12 * dp;
+            p.setStyle(Paint.Style.FILL); p.setColor(col);
+            c.drawRect(x0, y0, xr, y0 + th, p);
+            p.setColor(0xFF000000);
+            c.drawText(s, x0 + 6 * dp, y0 + th - 4 * dp, p);
+        }
+
+        // ---- ping search: typing in start's search field sends a pulse up the grid from the search bar; tiles that
+        //      match light up in the accent as it passes them, the rest dim
+        String pingQ; long pingAt; float pingX, pingY;
+
+        void ping(String q) {
+            pingQ = q == null || q.isEmpty() ? null : q;
+            pingAt = SystemClock.uptimeMillis();
+            View box = (View) getParent();
+            pingX = getWidth() / 2f;
+            pingY = scroll.getScrollY() + scroll.getHeight() - (box == null ? 0 : box.getTop()) - 64 * dp;
+            invalidate();
+        }
+
+        String tileName(Tile t) {
+            if (t.kind == K_APP) { HudLauncher.App a = app(t.key); return a == null ? "" : a.label; }
+            if (t.kind == K_SHELL) return "shell termux " + shellCmd(t);
+            if (t.kind == K_PLACE) return "fast travel " + place(t)[0];
+            if (t.kind == K_WIDGET) {
+                try { android.appwidget.AppWidgetProviderInfo i = l.awm.getAppWidgetInfo(MetroWidgets.id(t)); if (i != null) return "widget " + i.loadLabel(l.getPackageManager()); } catch (Throwable ignored) { }
+                return "widget";
+            }
+            return kindName(t.kind) + (t.kind == K_CLOCK ? " time alarm" : t.kind == K_MUSIC ? " media player" : "");
+        }
+
+        /** 0 none, 1 substring, 2 word start, 3 prefix */
+        int pingScore(Tile t) {
+            if (pingQ == null || t == add) return 0;
+            String n = tileName(t).toLowerCase(Locale.getDefault());
+            if (n.startsWith(pingQ)) return 3;
+            if (n.contains(" " + pingQ)) return 2;
+            return n.contains(pingQ) ? 1 : 0;
+        }
+
+        Tile pingBest() {
+            Tile best = null; int bs = 0;
+            for (Tile t : cur()) { int sc = pingScore(t); if (sc > bs) { bs = sc; best = t; } }
+            return best;
+        }
+
+        /** after a tile is drawn: dim it, or light it once the pulse has reached it */
+        void pingOver(Canvas c, Tile t, long up) {
+            if (pingQ == null || t == add) return;
+            float rad = (up - pingAt) * 2.4f * dp;
+            boolean reached = Math.hypot(t.r.centerX() - pingX, t.r.centerY() - pingY) < rad;
+            Path sh = shape(t, t.r);
+            if (pingScore(t) == 0) { p.setStyle(Paint.Style.FILL); p.setColor(reached ? 0xB4000000 : 0x50000000); c.drawPath(sh, p); return; }
+            if (!reached) return;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f * dp); p.setColor(Metro.ACCENT);
+            p.setShadowLayer(8 * dp, 0, 0, Metro.accent(0xCC));
+            c.drawPath(sh, p);
+            p.clearShadowLayer();
+            p.setStyle(Paint.Style.FILL);
+        }
+
+        /** the pulse: an accent ring spreading from the search bar, fading as it goes */
+        void pingRing(Canvas c, long up) {
+            if (pingQ == null) return;
+            float age = up - pingAt, rad = age * 2.4f * dp, max = (float) Math.hypot(getWidth(), getHeight());
+            if (rad > max) return;
+            float a = Math.max(0, 1 - age / 900f);
+            if (a > 0) {
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp); p.setColor((Math.round(0xAA * a) << 24) | (Metro.ACCENT & 0xFFFFFF));
+                c.drawCircle(pingX, pingY, rad, p);
+                p.setStrokeWidth(dp); p.setColor((Math.round(0x55 * a) << 24) | (Metro.ACCENT & 0xFFFFFF));
+                c.drawCircle(pingX, pingY, rad * 0.8f, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+            nextWake = 0;
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -2095,6 +2345,18 @@ final class MetroStart {
             long up = SystemClock.uptimeMillis();
             ArrayList<Tile> L = cur();
             if (page == P_SYS) nextWake = Math.min(nextWake, 2000);  // live telemetry
+            boolean heatOn = sp.getBoolean("msHeat", true) && d != null;
+            heatNow = heatOn && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
+            lowCells = heatOn && d.battery >= 0 && d.battery <= 15 && !d.charging;
+            weatherFx(d);
+            if (up - cycleAt > 60000) {                             // corpo / street: the accent follows the sun
+                cycleAt = up;
+                if (tabAcc() < 0) {
+                    int was = Metro.ACCENT;
+                    Metro.loadAccent(sp);
+                    if (was != Metro.ACCENT) post(new Runnable() { public void run() { glowPivots(); paintTabs(); if (pano != null) pano.invalidate(); } });
+                }
+            }
             if (leaving != null) {                                 // mid-slide: the page being left, beside the new one
                 int k = c.save();
                 c.translate(oldX(), 0);
@@ -2105,6 +2367,9 @@ final class MetroStart {
             c.translate(newX(), 0);
             drawAll(c, L, d, now, up);
             c.restoreToCount(k0);
+            pingRing(c, up);
+            if (rainNow > 0 && leaving == null) nextWake = Math.min(nextWake, 50);
+            if (lowCells) nextWake = Math.min(nextWake, 2300 - up % 2300);
 
             if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
             if (isShown()) {
@@ -2127,15 +2392,50 @@ final class MetroStart {
 
         void cyberIn() { invalidate(); }                             // neon only: no glitch, no decode (smooth, futuristic)
 
-        /** big type as is (the decode effect was dropped: smooth, not glitchy) */
-        String dec(String s) { return s; }
+        // ---- decode (with glitch FX): when a tile's text changes, and as tiles turn in, the new text scrambles
+        //      through glyphs and resolves left to right (Kiroshi decrypt); each string is known by tile, place and size
+        static final String GLYPHS = "01<>/\\[]{}#$%&*+=?ABCDEF";
+        final java.util.HashMap<Long, Object[]> decMap = new java.util.HashMap<Long, Object[]>();
+        Tile curTile; long decFrom;
+
+        String dec(String s, float x, float y, float size) {
+            if (curTile == null || s == null || s.isEmpty() || s.length() > 48 || !glitchFx()) return s;
+            long key = ((long) System.identityHashCode(curTile) << 32) ^ (Math.round(x) * 73856093L) ^ (Math.round(y) * 19349663L) ^ Math.round(size * 10);
+            long up = SystemClock.uptimeMillis();
+            Object[] e = decMap.get(key);
+            long at;
+            if (e == null) {                                        // first sight: only the turn-in wave decodes it
+                if (decMap.size() > 600) decMap.clear();
+                decMap.put(key, new Object[]{s, 0L});
+                at = decFrom;
+            } else {
+                if (!s.equals(e[0])) { e[0] = s; e[1] = up; }
+                at = Math.max((Long) e[1], decFrom);
+            }
+            float dur = Math.min(560, 180 + s.length() * 24);
+            float q = (up - at) / dur;
+            if (q >= 1 || q < 0 || at == 0) return s;
+            nextWake = 0;
+            int shown = (int) (q * s.length());
+            StringBuilder b = new StringBuilder(s.length());
+            long f = up / 45;
+            for (int i = 0; i < s.length(); i++) {
+                char ch = s.charAt(i);
+                if (i < shown || ch == ' ' || ch == '\u00b7') b.append(ch);
+                else b.append(GLYPHS.charAt((int) (((f * 31 + i * 17 + key) & 0x7FFFFFFF) % GLYPHS.length())));
+            }
+            return b.toString();
+        }
 
         void drawAll(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
             for (int i = 0; i < L.size(); i++) {
                 Tile t = L.get(i);
                 if (t == dragging) continue;                       // drawn last, under the finger
                 int k = c.save();
-                if (motion(c, t, up)) drawTile(c, t, i, d, now);
+                if (motion(c, t, up)) {
+                    float g = Math.max(gAmt, heatAmt(t, up));
+                    if (g > 0.02f) glitched(c, t, i, d, now, up, g); else drawTile(c, t, i, d, now);
+                }
                 c.restoreToCount(k);
             }
             int k = c.save();
@@ -2167,7 +2467,8 @@ final class MetroStart {
             int[] sc = scheme(t, baseColour(t));
             int bg = sc[0], fg = sc[1], bd = sc[2];
             Path sh = shape(t, r);
-            if (cyber() && leaving == null) {                       // neon: the tile's colour glowing past its edge (paused mid-slide)
+            curTile = t;
+            if (cyber() && leaving == null && !noGlow) {                       // neon: the tile's colour glowing past its edge (paused mid-slide)
                 if (glowF == null) glowF = new android.graphics.BlurMaskFilter(7 * dp, android.graphics.BlurMaskFilter.Blur.OUTER);
                 int gc = bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? (bd == Metro.LINE ? Metro.ACCENT : bd) : bg;
                 glow.setMaskFilter(glowF); glow.setStyle(Paint.Style.FILL);
@@ -2196,18 +2497,37 @@ final class MetroStart {
                     else if (t.kind == K_THREAT) threatTile(c, t, d, fg);
                     else if (t.kind == K_GIGS) gigsTile(c, t, d, fg);
                     else if (t.kind == K_PLACE) placeTile(c, t, d, fg);
+                    else if (t.kind == K_MAP) mapTile(c, t, d, fg);
                     else if (t.kind >= K_HACK) cyberTile(c, t, d, fg);
                     else if (t.kind >= K_BATT) sysTile(c, t, d, fg);
                     else if (t.kind >= K_WIND) skyTile(c, t, d, fg, now);
                     else appTile(c, t, fg, bg, idx, now);
                     break;
             }
+            if (rainNow > 0 && t != add && t.kind != K_WIDGET) rain(c, t, idx);
             if (nc() && t != add) ncDecor(c, t, fg, bg);
+            if (t.kind == K_WX && t.size != S_SMALL) airChip(c, d, r.right - 22 * dp, r.top + 8 * dp);
             c.restoreToCount(n);
             if (nc()) ncTag(c, t, fg, bg);
             rail(c, t, d, fg);
             if (scanning && t != add) scan(c, t, d);
-            if (pressed == t) { p.setColor(0x33FFFFFF); c.drawPath(sh, p); }
+            long up = SystemClock.uptimeMillis();
+            sh = shape(t, r);
+            if (pressed == t) { p.setStyle(Paint.Style.FILL); p.setColor(0x33FFFFFF); c.drawPath(sh, p); }
+            if (t == releasedT && glitchFx()) {                     // release: a one-frame cyan / magenta blink
+                if (up - releasedAt < 70) {
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp);
+                    int k = c.save(); c.translate(-3 * dp, 0); p.setColor(0xCC00E5FF); c.drawPath(sh, p); c.restoreToCount(k);
+                    k = c.save(); c.translate(3 * dp, 0); p.setColor(0xCCFF2A6D); c.drawPath(sh, p); c.restoreToCount(k);
+                    p.setStyle(Paint.Style.FILL);
+                    nextWake = 0;
+                } else releasedT = null;
+            }
+            if (lowCells && t != add && slotRnd(t, up / 2300, 3) < 0.22f && up % 2300 < 90) {   // low cells: a dark flicker
+                p.setStyle(Paint.Style.FILL); p.setColor(0xB0000000); c.drawPath(sh, p); nextWake = 0;
+            }
+            pingOver(c, t, up);
+            curTile = null;
         }
 
         /** data rail: a 2 dp strip along the bottom of a live tile, full when its data is fresh, draining as it ages,
@@ -2237,9 +2557,10 @@ final class MetroStart {
         // ---- text helpers (sizes in sp)
         void text(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a) {
             p.setStyle(Paint.Style.FILL);
-            p.setTypeface(tf); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(false);
             boolean big = size >= 28;
-            if (big) s = dec(s);
+            if (big && tf == MetroShade.light) tf = MetroShade.condL;   // big numbers and type: the condensed face
+            p.setTypeface(tf); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(false);
+            s = dec(s, x, y, size);
             if (big && cyber() && MetroIcons.lum(col) > 0.5f) p.setShadowLayer(6 * dp, 0, 0, (col & 0xFFFFFF) | 0x66000000);   // neon type
             c.drawText(s, x, y, p);
             p.clearShadowLayer();
@@ -2249,7 +2570,7 @@ final class MetroStart {
         void bold(Canvas c, String s, float x, float y, float size, int col, Paint.Align a) {
             p.setStyle(Paint.Style.FILL);
             p.setTypeface(l.mono); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(true);
-            c.drawText(s, x, y, p);
+            c.drawText(dec(s, x, y, size), x, y, p);
             p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
         }
 
@@ -2304,7 +2625,7 @@ final class MetroStart {
             String time = new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(k.getTime());
             boolean wide = t.size == S_WIDE;
             float ts = wide ? 76 : 44;
-            p.setTypeface(MetroShade.light); p.setTextSize(ts * sd);
+            p.setTypeface(MetroShade.condL); p.setTextSize(ts * sd);
             Paint.FontMetrics fm = p.getFontMetrics();
             float base = y - fm.ascent * 0.78f;
             float rl = relic(now);
@@ -2323,6 +2644,7 @@ final class MetroStart {
             float xr = r.right - 14 * dp;
             String temp = Float.isNaN(d.wxTemp) ? "--\u00b0" : String.format(Locale.US, "%.0f\u00b0", d.wxTemp).replace('-', '\u2212');
             text(c, temp, xr, r.top + 12 * dp + 36 * sd, 40, MetroShade.light, fg, Paint.Align.RIGHT);
+            airChip(c, d, xr, r.top + 22 * dp + 36 * sd);
             String l1 = Float.isNaN(d.wxTemp) ? (d.wxCity == null ? "set a city" : "acquiring") : wmo(d.wxCode) + (d.wxRh < 0 ? "" : " " + d.wxRh + "%");
             String l2 = Float.isNaN(d.wxWind) ? (d.wxCity == null ? "" : d.wxCity.toLowerCase(Locale.getDefault())) : String.format(Locale.US, "wind %.0f m/s", d.wxWind);
             text(c, l1, xr, r.bottom - 26 * dp, 11, l.mono, dim(fg, 0.85f), Paint.Align.RIGHT);
@@ -2911,6 +3233,82 @@ final class MetroStart {
             return min;
         }
 
+        // ---- minimap: heading-up radar of the places around you (OpenStreetMap), a view cone when the compass is live
+        void mapTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            RectF r = t.r;
+            boolean wide = t.size == S_WIDE;
+            float side = wide ? r.height() : Math.min(r.width(), r.height());
+            float cx = wide ? r.left + side / 2 : r.centerX(), cy = r.centerY();
+            float R = side / 2 - (t.size == S_SMALL ? 8 : 14) * dp;
+            double range = t.size == S_SMALL ? 300 : 500;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp));
+            p.setColor(dim(fg, 0.22f)); c.drawCircle(cx, cy, R, p);
+            p.setColor(dim(fg, 0.12f)); c.drawCircle(cx, cy, R * 0.5f, p);
+            c.drawLine(cx - R, cy, cx + R, cy, p); c.drawLine(cx, cy - R, cx, cy + R, p);
+            p.setStyle(Paint.Style.FILL);
+            String label = "MINIMAP \u00b7 " + Math.round(range) + " M \u00b7 \u00a9 OSM";   // OpenStreetMap attribution (ODbL)
+            if (d == null || Double.isNaN(d.obsLat)) {
+                text(c, "NO FIX", cx, cy + 4 * sd, 12, MetroShade.condS, dim(fg, 0.7f), Paint.Align.CENTER);
+                if (t.size != S_SMALL) bold(c, label, r.left + 12 * dp, r.bottom - 8 * dp, 10, dim(fg, 0.7f), Paint.Align.LEFT);
+                return;
+            }
+            pois(d);
+            boolean live = !Float.isNaN(mapHead);
+            double h = Math.toRadians(live ? mapHead : 0);
+            double kx = Math.cos(Math.toRadians(d.obsLat)) * 111320, ky = 110540, ch = Math.cos(h), shh = Math.sin(h);
+            float sc = (float) (R / range);
+            if (live) {                                            // view cone, straight up (heading up)
+                path.reset(); path.moveTo(cx, cy);
+                path.arcTo(new RectF(cx - R * 0.95f, cy - R * 0.95f, cx + R * 0.95f, cy + R * 0.95f), -120, 60);
+                path.close();
+                p.setShader(new android.graphics.RadialGradient(cx, cy, R, Metro.accent(0x70), Metro.accent(0), android.graphics.Shader.TileMode.CLAMP));
+                c.drawPath(path, p);
+                p.setShader(null);
+            }
+            float nx = cx - (float) shh * R, ny = cy - (float) ch * R;  // north on the ring
+            p.setColor(0xFF000000); c.drawCircle(nx, ny, 6 * dp, p);
+            text(c, "N", nx, ny + 4 * sd, 11, MetroShade.condS, live ? Metro.ACCENT : dim(fg, 0.6f), Paint.Align.CENTER);
+            int[] near = new int[3]; double[] nd = {1e9, 1e9, 1e9};
+            for (int i = 0; i < poiLL.size(); i++) {
+                double[] ll = poiLL.get(i);
+                double ex = (ll[1] - d.obsLon) * kx, ey = (ll[0] - d.obsLat) * ky, dist = Math.hypot(ex, ey);
+                for (int j = 0; j < 3; j++) if (dist < nd[j]) {
+                    for (int m = 2; m > j; m--) { nd[m] = nd[m - 1]; near[m] = near[m - 1]; }
+                    nd[j] = dist; near[j] = i; break;
+                }
+                if (dist > range * 1.04) continue;
+                float px0 = cx + (float) ((ex * ch - ey * shh) * sc), py0 = cy - (float) ((ex * shh + ey * ch) * sc);
+                p.setColor(poiColour(poiTN.get(i)[0]));
+                c.drawCircle(px0, py0, (t.size == S_SMALL ? 2 : 2.6f) * dp, p);
+            }
+            p.setColor(Metro.ACCENT);                               // you
+            path.reset(); path.moveTo(cx, cy - 6 * dp); path.lineTo(cx + 4.5f * dp, cy + 4.5f * dp); path.lineTo(cx, cy + 2 * dp); path.lineTo(cx - 4.5f * dp, cy + 4.5f * dp); path.close();
+            c.drawPath(path, p);
+            if (t.size == S_SMALL) return;
+            if (wide) {                                            // the three nearest, beside the radar
+                float x = r.left + side + 4 * dp, w = r.right - x - 14 * dp, y = r.top + 22 * dp;
+                for (int j = 0; j < 3; j++) {
+                    if (nd[j] > 5e8) break;
+                    String[] tn = poiTN.get(near[j]);
+                    p.setColor(poiColour(tn[0])); c.drawRect(x, y - 9 * dp, x + 4 * dp, y + 2 * dp, p);
+                    String nm = tn[1].isEmpty() ? tn[0] : tn[1].toLowerCase(Locale.getDefault());
+                    text(c, fit(nm, 14, MetroShade.regular, w - 10 * dp), x + 10 * dp, y, 14, MetroShade.regular, fg, Paint.Align.LEFT);
+                    text(c, tn[0].toUpperCase(Locale.US) + " \u00b7 " + Math.round(nd[j]) + " M", x + 10 * dp, y + 14 * sd, 10, MetroShade.condS, dim(fg, 0.7f), Paint.Align.LEFT);
+                    y += 36 * sd;
+                }
+                if (poiLL.isEmpty()) text(c, poiBusy ? "scanning\u2026" : "no places yet", x, y, 12, l.mono, dim(fg, 0.7f), Paint.Align.LEFT);
+                bold(c, label, x, r.bottom - 8 * dp, 10, dim(fg, 0.7f), Paint.Align.LEFT);
+            } else bold(c, label, r.left + 12 * dp, r.bottom - 8 * dp, 10, dim(fg, 0.7f), Paint.Align.LEFT);
+        }
+
+        int poiColour(String type) {
+            switch (type) {
+                case "food": return 0xFFFF9E64; case "shop": return 0xFF9ECE6A; case "med": return 0xFFF7768E;
+                case "fuel": return 0xFFE0AF68; case "cash": return 0xFFBB9AF7; case "transit": return 0xFF7DCFFF;
+                default: return Metro.DIM;
+            }
+        }
+
         // ---- app: text only, as Metro intended, on the app's own icon colour; the unread count in big light
         //      type; medium / wide tiles peek at the latest notification
         void appTile(Canvas c, Tile t, int fg, int bg, int idx, long now) {
@@ -2970,6 +3368,276 @@ final class MetroStart {
             c.restoreToCount(k);
         }
 
+    }
+
+    // ================================================================== pano: the pivot names, huge and faint, behind the tiles
+    //  The third panorama layer: tiles move a full screen per pivot, the header its own pivot width, this 0.62 of a screen.
+    Pano pano;
+    boolean startOn;
+
+    final class Pano extends View {
+        float pos = P_START;
+        android.animation.ValueAnimator anim;
+        final Paint pp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Pano(Context c) { super(c); }
+
+        void set(float v) { if (anim != null) anim.cancel(); pos = v; invalidate(); }
+
+        void to(float target, long dur) {
+            if (anim != null) anim.cancel();
+            anim = android.animation.ValueAnimator.ofFloat(pos, target);
+            anim.setDuration(dur);
+            anim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+            anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                public void onAnimationUpdate(android.animation.ValueAnimator a) { pos = (Float) a.getAnimatedValue(); invalidate(); }
+            });
+            anim.start();
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float W = getWidth();
+            if (W <= 0) return;
+            pp.setTypeface(MetroShade.condL); pp.setTextSize(170 * sd);
+            float y = getHeight() * 0.64f;
+            for (int i = P_START; i < pivotNames.size(); i++) {
+                String n = pivotNames.get(i);
+                float x = 8 * dp + (i - pos) * W * 0.62f, tw = pp.measureText(n);
+                if (x > W || x + tw < 0) continue;
+                pp.setStyle(Paint.Style.FILL); pp.setColor(Metro.accent(0x0B)); c.drawText(n, x, y, pp);
+                pp.setStyle(Paint.Style.STROKE); pp.setStrokeWidth(Math.max(1, dp)); pp.setColor(Metro.accent(0x24)); c.drawText(n, x, y, pp);
+            }
+        }
+    }
+
+    // ================================================================== data shards: new notifications drop in at the top
+    //  Typewriter text in a chamfered black card; tap opens it, swipe up collects it (it stays in the feed), swipe sideways
+    //  clears it. Leaves by itself after 6 s. Only while start is on screen (pref msShards).
+    Shard shard;
+    long shardSeen = -1;
+
+    void shards() {
+        long newest = 0; int pick = -1;
+        for (int i = 0; i < Link.nWhen.length && i < Link.nKey.length; i++) if (Link.nWhen[i] > newest) { newest = Link.nWhen[i]; pick = i; }
+        boolean fresh = shardSeen >= 0 && newest > shardSeen;
+        shardSeen = Math.max(shardSeen, newest);
+        if (!fresh || pick < 0 || !sp.getBoolean("msShards", true) || view.getVisibility() != View.VISIBLE || !l.hasWindowFocus()) return;
+        if (System.currentTimeMillis() - newest > 120000) return;  // an old one posted again
+        String title = pick < Link.nTitle.length ? Link.nTitle[pick] : "", body = pick < Link.nText.length ? Link.nText[pick] : "";
+        if (title.isEmpty() && body.isEmpty()) return;
+        String app = pick < Link.nApp.length ? Link.nApp[pick] : "";
+        if (shard != null) view.removeView(shard);
+        shard = new Shard(l, Link.nKey[pick], app, title, body, newest);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(100), Gravity.TOP);
+        lp.leftMargin = px(12); lp.rightMargin = px(12); lp.topMargin = px(6);
+        view.addView(shard, lp);
+        shard.drop();
+    }
+
+    final class Shard extends View {
+        final String key, app, title, body; final long at;
+        final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path pth = new Path();
+        long shownAt;
+        float x0, y0; boolean moved, gone;
+        final Runnable auto = new Runnable() { public void run() { leave(0, -1, false); } };
+
+        Shard(Context c, String key, String app, String title, String body, long at) {
+            super(c); this.key = key; this.app = app; this.title = title; this.body = body; this.at = at;
+            setContentDescription("New notification from " + app + ": " + title + ". " + body);
+        }
+
+        void drop() {
+            shownAt = SystemClock.uptimeMillis();
+            setTranslationY(-px(130)); setAlpha(0f);
+            animate().translationY(0).alpha(1f).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+            postDelayed(auto, 6000);
+        }
+
+        /** dx, dy: direction to fly off; clear dismisses the notification */
+        void leave(int dx, int dy, boolean clear) {
+            if (gone) return;
+            gone = true;
+            removeCallbacks(auto);
+            if (clear) Link.send(l, "dismiss", key, 0);
+            final View me = this;
+            animate().translationX(dx * getWidth()).translationY(dy < 0 ? -getHeight() * 1.3f : getTranslationY()).scaleX(dy < 0 ? 0.7f : 1f).alpha(0f)
+                    .setDuration(200).withEndAction(new Runnable() { public void run() { view.removeView(me); if (shard == me) shard = null; } }).start();
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), cut = 16 * dp, nt = 6 * dp;
+            pth.reset();
+            pth.moveTo(0, 0); pth.lineTo(w - cut, 0); pth.lineTo(w, cut); pth.lineTo(w, h);
+            pth.lineTo(44 * dp, h); pth.lineTo(38 * dp, h - nt); pth.lineTo(0, h - nt); pth.close();
+            q.setStyle(Paint.Style.FILL); q.setColor(0xF2000000); c.drawPath(pth, q);
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.ACCENT);
+            q.setShadowLayer(8 * dp, 0, 0, Metro.accent(0x88)); c.drawPath(pth, q); q.clearShadowLayer();
+            q.setStyle(Paint.Style.FILL);
+            c.drawRect(0, 12 * dp, 3 * dp, h - 18 * dp, q);          // edge strip
+            float x = 16 * dp, tw = w - 32 * dp;
+            q.setTypeface(MetroShade.condS); q.setTextSize(11 * sd); q.setColor(Metro.ACCENT);
+            String head = "DATA SHARD \u00b7 " + app.toUpperCase(Locale.getDefault());
+            c.drawText(head, x, 20 * dp, q);
+            q.setTypeface(l.mono); q.setTextSize(9 * sd); q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.RIGHT);
+            c.drawText(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " \u00b7 " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)), w - cut - 4 * dp, 20 * dp, q);
+            q.setTextAlign(Paint.Align.LEFT);
+            q.setTypeface(MetroShade.semi); q.setTextSize(15 * sd); q.setColor(Metro.TEXT);
+            c.drawText(clip(title, tw, q), x, 42 * dp, q);
+            long age = SystemClock.uptimeMillis() - shownAt;           // typewriter: 22 ms a character
+            int n = (int) Math.min(body.length(), Math.max(0, (age - 200) / 22));
+            q.setTypeface(MetroShade.regular); q.setTextSize(13 * sd); q.setColor(Metro.SUB);
+            String typed = body.substring(0, n);
+            float y = 62 * dp;
+            int lines = 0;
+            while (typed.length() > 0 && lines < 2) {
+                int k = q.breakText(typed, true, tw, null);
+                if (lines == 1 && k < typed.length()) { c.drawText(clip(typed, tw, q), x, y, q); break; }
+                int cutAt = k < typed.length() && typed.lastIndexOf(' ', k) > 0 ? typed.lastIndexOf(' ', k) : k;
+                c.drawText(typed.substring(0, cutAt), x, y, q);
+                typed = typed.substring(Math.min(typed.length(), cutAt)).trim();
+                y += 17 * sd; lines++;
+            }
+            if (n < body.length()) {                                // the cursor while it types
+                q.setColor(Metro.ACCENT); c.drawRect(x + tw - 6 * dp, 54 * dp, x + tw, 64 * dp, q);
+                postInvalidateOnAnimation();
+            }
+            q.setTypeface(l.mono); q.setTextSize(8.5f * sd); q.setColor(Metro.LINE); q.setTextAlign(Paint.Align.RIGHT);
+            c.drawText("tap open \u00b7 \u2191 collect \u00b7 \u2194 clear", w - 10 * dp, h - 10 * dp, q);
+            q.setTextAlign(Paint.Align.LEFT);
+        }
+
+        String clip(String s, float w, Paint pt) {
+            if (pt.measureText(s) <= w) return s;
+            int k = pt.breakText(s, true, w - pt.measureText("\u2026"), null);
+            return s.substring(0, Math.max(0, k)) + "\u2026";
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); moved = false; removeCallbacks(auto); return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (Math.hypot(dx, dy) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true;
+                    if (moved) { setTranslationX(Math.abs(dx) > Math.abs(dy) ? dx : 0); setTranslationY(Math.min(0, dy)); }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if (!moved) {
+                        for (int i = 0; i < Link.nKey.length; i++) if (key.equals(Link.nKey[i])) { openNote(i); break; }
+                        leave(0, -1, false);
+                    } else if (Math.abs(dx) > getWidth() * 0.3f && Math.abs(dx) > Math.abs(dy)) { MetroFx.both(this, MetroFx.TICK); leave(dx > 0 ? 1 : -1, 0, true); }
+                    else if (dy < -28 * dp) { MetroFx.both(this, MetroFx.TICK); leave(0, -1, false); }
+                    else { animate().translationX(0).translationY(0).setDuration(160).start(); postDelayed(auto, 4000); }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    animate().translationX(0).translationY(0).setDuration(160).start(); postDelayed(auto, 4000);
+                    return true;
+            }
+            return true;
+        }
+    }
+
+    // ================================================================== minimap data: compass and nearby places
+    float mapHead = Float.NaN;                                     // degrees from true north, smoothed
+    float mapHx, mapHy, mapDecl; boolean compassOn, declSet;
+    final float[] cRot = new float[9], cOri = new float[3];
+    final android.hardware.SensorEventListener compassL = new android.hardware.SensorEventListener() {
+        public void onSensorChanged(android.hardware.SensorEvent e) {
+            try { android.hardware.SensorManager.getRotationMatrixFromVector(cRot, e.values); android.hardware.SensorManager.getOrientation(cRot, cOri); }
+            catch (Throwable t) { return; }
+            HudRenderer.Data d = HudBus.data;
+            if (!declSet && d != null && !Double.isNaN(d.obsLat)) {
+                try { mapDecl = new android.hardware.GeomagneticField((float) d.obsLat, (float) d.obsLon, 0f, System.currentTimeMillis()).getDeclination(); declSet = true; } catch (Throwable ignored) { }
+            }
+            double a = cOri[0] + Math.toRadians(mapDecl);
+            mapHx = mapHx * 0.8f + 0.2f * (float) Math.cos(a); mapHy = mapHy * 0.8f + 0.2f * (float) Math.sin(a);
+            float hd = (float) ((Math.toDegrees(Math.atan2(mapHy, mapHx)) + 360) % 360);
+            if (Float.isNaN(mapHead) || Math.abs(((hd - mapHead + 540) % 360) - 180) > 1.5f) { mapHead = hd; grid.invalidate(); }
+        }
+        public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
+    };
+
+    /** the rotation vector (with north), only while a minimap is on the page on screen */
+    void compass(boolean on) {
+        if (on == compassOn) return;
+        if (sm == null) sm = (android.hardware.SensorManager) l.getSystemService(Context.SENSOR_SERVICE);
+        if (sm == null) return;
+        if (on) {
+            android.hardware.Sensor rv = sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR);
+            if (rv == null) return;
+            mapHx = 0; mapHy = 0; mapHead = Float.NaN; declSet = false;
+            compassOn = sm.registerListener(compassL, rv, 66000);
+        } else { sm.unregisterListener(compassL); compassOn = false; mapHead = Float.NaN; }
+    }
+
+    // places from OpenStreetMap (Overpass API), within 600 m; fetched again after moving 300 m or after a day,
+    // tried at most every 10 minutes; kept in pref mapPoi as "type|name|lat|lon" lines
+    final ArrayList<double[]> poiLL = new ArrayList<double[]>();
+    final ArrayList<String[]> poiTN = new ArrayList<String[]>();
+    boolean poiBusy, poiLoaded; long poiTry;
+
+    void pois(HudRenderer.Data d) {
+        if (!poiLoaded) { poiLoaded = true; parsePois(sp.getString("mapPoi", "")); }
+        if (poiBusy || SystemClock.uptimeMillis() - poiTry < 600000L && poiTry > 0) return;
+        double la = Double.longBitsToDouble(sp.getLong("mapPoiLat", Double.doubleToLongBits(Double.NaN))), lo = Double.longBitsToDouble(sp.getLong("mapPoiLon", 0));
+        long age = System.currentTimeMillis() - sp.getLong("mapPoiAt", 0);
+        double moved = Double.isNaN(la) ? 1e9 : Math.hypot((d.obsLat - la) * 110540, (d.obsLon - lo) * 111320 * Math.cos(Math.toRadians(la)));
+        if (moved < 300 && age < 86400000L) return;
+        poiBusy = true; poiTry = SystemClock.uptimeMillis();
+        final double lat = d.obsLat, lon = d.obsLon;
+        new Thread(new Runnable() { public void run() {
+            String out = null;
+            try {
+                String a = String.format(Locale.US, "(around:600,%.5f,%.5f)", lat, lon);
+                String q = "[out:json][timeout:20];("
+                        + "node" + a + "[amenity~\"^(cafe|restaurant|fast_food|bar|pub|pharmacy|hospital|clinic|fuel|charging_station|atm|bank)$\"];"
+                        + "node" + a + "[shop~\"^(supermarket|convenience)$\"];"
+                        + "node" + a + "[highway=bus_stop];"
+                        + "node" + a + "[railway~\"^(station|halt|tram_stop)$\"];);out 80;";
+                org.json.JSONArray el = new org.json.JSONObject(SetWallpaper.get(new java.net.URL("https://overpass-api.de/api/interpreter?data=" + java.net.URLEncoder.encode(q, "UTF-8")))).getJSONArray("elements");
+                StringBuilder b = new StringBuilder();
+                for (int i = 0; i < el.length(); i++) {
+                    org.json.JSONObject o = el.getJSONObject(i), tg = o.optJSONObject("tags");
+                    if (tg == null) continue;
+                    String ty = poiType(tg);
+                    if (ty == null) continue;
+                    if (b.length() > 0) b.append('\n');
+                    b.append(ty).append('|').append(tg.optString("name", "").replace('|', ' ').replace('\n', ' ')).append('|')
+                            .append(o.getDouble("lat")).append('|').append(o.getDouble("lon"));
+                }
+                out = b.toString();
+            } catch (Throwable ignored) { }
+            final String res = out;
+            grid.post(new Runnable() { public void run() {
+                poiBusy = false;
+                if (res == null) return;
+                sp.edit().putString("mapPoi", res).putLong("mapPoiAt", System.currentTimeMillis())
+                        .putLong("mapPoiLat", Double.doubleToLongBits(lat)).putLong("mapPoiLon", Double.doubleToLongBits(lon)).apply();
+                parsePois(res);
+                grid.invalidate();
+            } });
+        } }).start();
+    }
+
+    static String poiType(org.json.JSONObject tg) {
+        String a = tg.optString("amenity", ""), sh = tg.optString("shop", ""), hw = tg.optString("highway", ""), rw = tg.optString("railway", "");
+        if (a.matches("cafe|restaurant|fast_food|bar|pub")) return "food";
+        if (a.matches("pharmacy|hospital|clinic")) return "med";
+        if (a.matches("fuel|charging_station")) return "fuel";
+        if (a.matches("atm|bank")) return "cash";
+        if (!sh.isEmpty()) return "shop";
+        if (hw.equals("bus_stop") || !rw.isEmpty()) return "transit";
+        return null;
+    }
+
+    void parsePois(String s) {
+        poiLL.clear(); poiTN.clear();
+        if (s == null || s.isEmpty()) return;
+        for (String line : s.split("\n")) {
+            String[] f = line.split("\\|", -1);
+            if (f.length < 4) continue;
+            try { poiLL.add(new double[]{Double.parseDouble(f[2]), Double.parseDouble(f[3])}); poiTN.add(new String[]{f[0], f[1]}); }
+            catch (NumberFormatException ignored) { }
+        }
     }
 
     static String wmo(int code) {

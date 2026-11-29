@@ -1064,6 +1064,13 @@ final class HudSampler {
                     + "&wind_speed_unit=ms&timezone=auto&forecast_days=2", lat, lon))));
             } catch (Throwable t) { err = errText(t); }
             diag("wx", err);
+            int aq = -1;                                          // air quality, for the acid rain and smog chips on start
+            try {
+                JSONObject a = new JSONObject(SetWallpaper.get(new URL(String.format(Locale.US,
+                    "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.4f&longitude=%.4f&current=european_aqi", lat, lon))));
+                aq = a.getJSONObject("current").optInt("european_aqi", -1);
+            } catch (Throwable ignored) { }
+            final int aqi = aq;
             final JSONObject fj = js;
             h.post(new Runnable() { public void run() {
                 wxBusy = false;
@@ -1080,6 +1087,7 @@ final class HudSampler {
                         d.wxHi = (float) dl.getJSONArray("temperature_2m_max").getDouble(0);
                         d.wxLo = (float) dl.getJSONArray("temperature_2m_min").getDouble(0);
                     }
+                    d.aqi = aqi;
                     d.wxUpd = System.currentTimeMillis(); d.wxErr = false; wxFor = city;
                     parseExtras(fj); computeLock();
                 } catch (Exception e) { d.wxErr = true; wxFor = city; }
