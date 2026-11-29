@@ -58,7 +58,7 @@ final class MetroStart {
         }
     }
 
-    static final int[] WIDGETS = {K_PHOTOS, K_HACK, K_DOC, K_BD, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_PHOTOS, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -612,8 +612,8 @@ final class MetroStart {
             case K_RAM: case K_THERM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
             case K_ADD: addMenu(); break;
             case K_HACK: Cyber.quickhacks(this); break;
-            case K_DOC: Cyber.ripperdoc(this); break;
-            case K_BD: Cyber.braindance(this); break;
+            case K_DOC: if (sysOpen) closeSys(); Cyber.ripperdoc(this); break;
+            case K_BD: if (sysOpen) closeSys(); Cyber.braindance(this); break;
             default: break;                                       // sky tiles: information only
         }
     }
@@ -984,6 +984,15 @@ final class MetroStart {
                 row(c, y, K_UP, "UPTIME", d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", d.unlocks + " unlocks \u00B7 " + (d.steps < 0 ? "--" : d.steps) + " steps", -1, 0, null); y += 66 * dp;
                 String os = d.os == null ? "--" : d.os.toLowerCase(Locale.ROOT).replace("android ", "android ");
                 row(c, y, K_OS, "SYSTEM", os, d.patch != null ? "patch " + d.patch : "", -1, 0, null); y += 66 * dp;
+            }
+            // ---- deeper views: hardware health and the 24 h replay (the readouts above are the live state)
+            y += 14 * dp;
+            String[][] deep = {{"ripperdoc \u203A", "battery wear \u00b7 optics \u00b7 sensors \u00b7 display"}, {"braindance \u203A", "replay the last 24 h"}};
+            for (int k = 0; k < 2; k++) {
+                rowY.add(new float[]{y - 22 * dp, y + 22 * dp, k == 0 ? K_DOC : K_BD});
+                txt(c, deep[k][0], 20 * dp, y, 20, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, false);
+                txt(c, deep[k][1], 20 * dp, y + 17 * dp, 11, l.mono, Metro.SUB, Paint.Align.LEFT, false, false);
+                y += 52 * dp;
             }
             // ---- ps-style list of today's busiest apps
             loadTop();
@@ -1732,7 +1741,7 @@ final class MetroStart {
         /** one value tile: label (mono caps, bottom left), big value (light, top left), up to three small lines */
         void cyberTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
             if (t.kind == K_HACK) stat(c, t, fg, String.valueOf(Cyber.HACKS.length), "QUICKHACKS", "ram 8 / 8");
-            else if (t.kind == K_DOC) stat(c, t, fg, d != null && !Float.isNaN(d.tempC) ? String.format(Locale.US, "%.0f\u00b0", d.tempC) : "OK", "RIPPERDOC", "cyberware");
+            else if (t.kind == K_DOC) stat(c, t, fg, "OK", "RIPPERDOC", "cyberware");
             else {
                 float x = Cyber.xp(l);
                 stat(c, t, fg, "" + Cyber.level(x), "BRAINDANCE", "24 h replay");

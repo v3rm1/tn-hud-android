@@ -27,7 +27,7 @@ import java.util.Locale;
 /**
  * The Night City layer of the Metro start screen, kept out of MetroStart:
  *   quickhacks  - a grid of one-tap system actions with an upload bar (torch, ringer, do not disturb, ...)
- *   ripperdoc   - hardware health as cyberware slots (battery, cooling, memory, storage, optics, sensors)
+ *   ripperdoc   - hardware health the sys sheet does not show live: battery wear, capacity, optics, sensors, display
  *   braindance  - a 24 h replay of battery, temperature and network, recorded every 10 min; drag to scrub
  *   netwatch    - a red edge pulse on start while any app has the camera or the microphone open
  *   street cred - a level and XP bar on start, earned from steps and time away from the screen
@@ -243,8 +243,6 @@ final class Cyber {
         {"ping", "wi-fi networks", "1"},
         {"contagion", "bluetooth devices", "1"},
         {"breach protocol", "termux command line", "4"},
-        {"ripperdoc", "cyberware health", "1"},
-        {"braindance", "replay the last 24 h", "1"},
     };
 
     static boolean torchOn;
@@ -359,8 +357,6 @@ final class Cyber {
                 case 5: s.startIntent(new Intent("android.settings.panel.action.WIFI")); break;
                 case 6: s.startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
                 case 7: closeTop(); new Rofi(l, "$ ").show(); return;
-                case 8: ripperdoc(s); return;
-                case 9: braindance(s); return;
             }
         } catch (Throwable e) { l.toast("hack failed: " + e.getClass().getSimpleName()); }
         closeTop();
@@ -384,23 +380,12 @@ final class Cyber {
             float wear = cyc > 0 ? Math.min(1, cyc / 800f) : 0;
             slot(l, col, dp, "power cell", "battery · " + hs + (cyc > 0 ? " · " + cyc + " cycles" : "") + " · " + (lv * 100 / Math.max(1, sc)) + "%",
                     1 - wear, h == android.os.BatteryManager.BATTERY_HEALTH_GOOD && wear < 0.6f ? "OK" : "WORN");
-            float t = b.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
-            int ts = -1;
-            try { ts = (Integer) android.os.PowerManager.class.getMethod("getCurrentThermalStatus").invoke(l.getSystemService(Context.POWER_SERVICE)); } catch (Throwable ignored) { }
-            slot(l, col, dp, "cooling", String.format(Locale.US, "battery %.1f°C", t) + (ts >= 0 ? " · thermal " + ts + "/6" : ""),
-                    1 - Math.max(0, Math.min(1, (t - 25) / 20f)), t < 40 && ts < 3 ? "OK" : "HOT");
+            try {                                              // charge counter scaled to a full charge
+                android.os.BatteryManager bm = (android.os.BatteryManager) l.getSystemService(Context.BATTERY_SERVICE);
+                long cc = bm.getLongProperty(android.os.BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+                if (cc > 0 && lv > 0) slot(l, col, dp, "cell capacity", String.format(Locale.US, "about %d mAh when full", cc / 10 / lv), 1 - wear, "OK");
+            } catch (Throwable ignored) { }
         }
-        try {
-            android.app.ActivityManager am = (android.app.ActivityManager) l.getSystemService(Context.ACTIVITY_SERVICE);
-            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
-            float free = mi.availMem / (float) mi.totalMem;
-            slot(l, col, dp, "neural memory", String.format(Locale.US, "ram %.1f / %.1f GB", (mi.totalMem - mi.availMem) / 1073741824f, mi.totalMem / 1073741824f), free, mi.lowMemory ? "LOW" : "OK");
-        } catch (Throwable ignored) { }
-        try {
-            android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
-            float tot = fs.getTotalBytes(), av = fs.getAvailableBytes();
-            slot(l, col, dp, "shard storage", String.format(Locale.US, "%.0f / %.0f GB used", (tot - av) / 1073741824f, tot / 1073741824f), av / tot, av / tot > 0.1f ? "OK" : "FULL");
-        } catch (Throwable ignored) { }
         try {
             android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) l.getSystemService(Context.CAMERA_SERVICE);
             slot(l, col, dp, "kiroshi optics", cm.getCameraIdList().length + " cameras online", 1, "OK");
@@ -409,9 +394,12 @@ final class Cyber {
             android.hardware.SensorManager sm = (android.hardware.SensorManager) l.getSystemService(Context.SENSOR_SERVICE);
             slot(l, col, dp, "sensory array", sm.getSensorList(android.hardware.Sensor.TYPE_ALL).size() + " sensors", 1, "OK");
         } catch (Throwable ignored) { }
-        long up = SystemClock.elapsedRealtime() / 60000;
-        slot(l, col, dp, "operating system", "android " + Build.VERSION.RELEASE + " · up " + (up / 1440) + "d " + (up / 60 % 24) + "h", 1, "OK");
-        if (d != null && d.steps >= 0) slot(l, col, dp, "kinetic frame", d.steps + " steps today", Math.min(1, d.steps / 8000f), d.steps >= 8000 ? "PEAK" : "OK");
+        try {                                                       // the display: resolution and refresh rate
+            android.view.Display dsp = ((android.view.WindowManager) l.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay();
+            android.util.DisplayMetrics m = new android.util.DisplayMetrics(); dsp.getRealMetrics(m);
+            slot(l, col, dp, "optic nerve", m.widthPixels + " \u00d7 " + m.heightPixels + " \u00b7 " + Math.round(dsp.getRefreshRate()) + " Hz \u00b7 " + m.densityDpi + " dpi", 1, "OK");
+        } catch (Throwable ignored) { }
+        col.addView(text(l, "live readouts (power, memory, storage, thermal, uptime) are in the sys sheet", 11, DIM, l.mono));
     }
 
     static void slot(HudLauncher l, LinearLayout col, float dp, String name, String info, float cond, String tag) {
