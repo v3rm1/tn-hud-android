@@ -190,6 +190,9 @@ public class LinkListener extends NotificationListenerService {
         ArrayList<String> key = new ArrayList<String>(), pkg = new ArrayList<String>(), app = new ArrayList<String>(), title = new ArrayList<String>(), text = new ArrayList<String>();
         ArrayList<Long> when = new ArrayList<Long>();
         ArrayList<Boolean> clear = new ArrayList<Boolean>(), reply = new ArrayList<Boolean>();
+        ArrayList<Integer> imp = new ArrayList<Integer>();          // importance (1 min .. 4 high), for the HUD status bar's severity block
+        RankingMap rmap = null;
+        try { rmap = getCurrentRanking(); } catch (Throwable ignored) { }
         replies.clear();
         ArrayList<PendingIntent> intent = new ArrayList<PendingIntent>();
         if (all != null) {
@@ -212,6 +215,11 @@ public class LinkListener extends NotificationListenerService {
                 key.add(s.getKey()); pkg.add(s.getPackageName()); app.add(label(s.getPackageName(), labels));
                 title.add(t == null ? "" : clip(t.toString(), 120)); text.add(b == null ? "" : clip(b.toString(), 300));
                 when.add(n.when > 0 ? n.when : s.getPostTime()); clear.add(s.isClearable()); intent.add(n.contentIntent);
+                int im = -1;
+                Ranking rk = new Ranking();
+                if (rmap != null && rmap.getRanking(s.getKey(), rk)) im = importance(rk);
+                if (im < 0) im = n.priority >= Notification.PRIORITY_HIGH ? 4 : n.priority == Notification.PRIORITY_DEFAULT ? 3 : n.priority == Notification.PRIORITY_LOW ? 2 : 1;
+                imp.add(Math.min(4, im));
                 Notification.Action ra = replyAction(n);
                 reply.add(ra != null);
                 if (ra != null) replies.put(s.getKey(), ra);
@@ -223,8 +231,9 @@ public class LinkListener extends NotificationListenerService {
         i.putExtra("bPkg", bp).putExtra("bN", bn);
         i.putExtra("nKey", key.toArray(new String[0])).putExtra("nPkg", pkg.toArray(new String[0])).putExtra("nApp", app.toArray(new String[0]))
                 .putExtra("nTitle", title.toArray(new String[0])).putExtra("nText", text.toArray(new String[0]));
-        long[] w = new long[when.size()]; boolean[] cl = new boolean[clear.size()], rp = new boolean[reply.size()];
-        for (int k = 0; k < w.length; k++) { w[k] = when.get(k); cl[k] = clear.get(k); rp[k] = reply.get(k); }
+        long[] w = new long[when.size()]; boolean[] cl = new boolean[clear.size()], rp = new boolean[reply.size()]; int[] ip = new int[imp.size()];
+        for (int k = 0; k < w.length; k++) { w[k] = when.get(k); cl[k] = clear.get(k); rp[k] = reply.get(k); ip[k] = imp.get(k); }
+        i.putExtra("nImp", ip);
         i.putExtra("nWhen", w).putExtra("nClear", cl).putExtra("nReply", rp).putExtra("nIntent", intent.toArray(new Parcelable[0]));
         // media
         MediaController m = media;

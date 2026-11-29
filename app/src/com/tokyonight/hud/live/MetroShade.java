@@ -45,6 +45,7 @@ final class MetroShade {
     final Typeface mono;
     final float dp;
     final LinearLayout view, quick, notes;
+    android.widget.HorizontalScrollView quickScroll;
     final TextView clock, date, bat1, bat2, barVal;
     final Metro.Bar bar;
     final HashSet<String> expanded = new HashSet<String>();
@@ -109,14 +110,13 @@ final class MetroShade {
         qh.addView(all);
         view.addView(qh, lp(8));
 
-        quick = new LinearLayout(c) {                              // four squares: never taller than they are wide (narrow side panels)
-            @Override protected void onMeasure(int w, int h) {
-                int wd = MeasureSpec.getSize(w);
-                int sq = Math.min(px(82), Math.max(px(48), (wd - px(24)) / 4 + px(4)));
-                super.onMeasure(w, MeasureSpec.makeMeasureSpec(sq, MeasureSpec.EXACTLY));
-            }
-        };
-        view.addView(quick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // quick actions: a row of squares that scrolls sideways (four and a bit in view, so the next one peeks in)
+        quick = new LinearLayout(c);
+        quickScroll = new android.widget.HorizontalScrollView(c);
+        quickScroll.setHorizontalScrollBarEnabled(false);
+        quickScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        quickScroll.addView(quick);
+        view.addView(quickScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // ---- brightness
         LinearLayout br = new LinearLayout(c);
@@ -290,7 +290,16 @@ final class MetroShade {
     boolean quickNarrow() { return sp.getInt("shSize", 1) == 0 && sp.getInt("shSide", 0) >= 2; }
 
     /** quick action square: active = filled with a cut corner, idle = dark with a hairline */
-    void square(int kind, String label, boolean on, View.OnClickListener l) {
+    void square(int kind, String label, boolean on, View.OnClickListener l) { square(kind, null, label, on, l); }
+
+    /** side of a quick square: the panel's width shows four and a bit */
+    int sqSize() {
+        int w = view.getWidth() > 0 ? view.getWidth() - view.getPaddingLeft() - view.getPaddingRight() : c.getResources().getDisplayMetrics().widthPixels - px(32);
+        return Math.min(px(82), Math.max(px(56), Math.round((w - px(8) * 4) / 4.4f)));
+    }
+
+    /** kind < 0: a text glyph instead of an icon */
+    void square(int kind, String glyph, String label, boolean on, View.OnClickListener l) {
         int idleFg = kind == Metro.I_RED ? RED : FG, fg = on ? 0xFF000000 : idleFg;
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(LinearLayout.VERTICAL);
@@ -298,20 +307,37 @@ final class MetroShade {
         q.setPadding(px(narrow ? 6 : 8), px(narrow ? 6 : 8), px(narrow ? 6 : 8), px(narrow ? 6 : 8));
         if (on) q.setBackground(new Metro.Cut(Metro.ACCENT, px(10), 0));
         else { GradientDrawable g = new GradientDrawable(); g.setColor(Metro.TILE_BG); g.setStroke(Math.max(1, px(1)), kind == Metro.I_RED ? RED : LINE); q.setBackground(g); }
-        ImageView iv = new ImageView(c);
         int is = px(narrow ? 18 : 24);
-        iv.setImageDrawable(new Metro.Ico(kind, fg, is));
-        q.addView(iv, new LinearLayout.LayoutParams(is, is));
+        if (kind >= 0) {
+            ImageView iv = new ImageView(c);
+            iv.setImageDrawable(new Metro.Ico(kind, fg, is));
+            q.addView(iv, new LinearLayout.LayoutParams(is, is));
+        } else {
+            TextView g = new TextView(c);
+            g.setText(glyph); g.setTextColor(fg); g.setTypeface(semi); g.setTextSize(TypedValue.COMPLEX_UNIT_SP, narrow ? 16 : 20); g.setIncludeFontPadding(false);
+            q.addView(g);
+        }
         q.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
         TextView t = bold(label, 10, fg);
         t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
         q.addView(t);
         q.setContentDescription(label + (on ? ", on" : ", off"));
         q.setOnClickListener(l);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        if (quick.getChildCount() < 3) p.rightMargin = px(narrow ? 6 : 8);
+        int sz = sqSize();
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(sz, sz);
+        p.rightMargin = px(narrow ? 6 : 8);
         p.topMargin = px(4);
         quick.addView(q, p);
+    }
+
+    /** an action of the pull-down service after the panel has closed: -1 the app switcher, else a global action */
+    View.OnClickListener global(final int action) {
+        return new View.OnClickListener() { public void onClick(View v) {
+            final ShadeService s = ShadeService.instance;
+            if (s == null) { Metro.toast(c, "Needs the TN-HUD pull-down service (HUD settings \u203a Permissions)"); return; }
+            host.closeShade();
+            v.postDelayed(new Runnable() { public void run() { if (action < 0) s.showSwitcher(); else s.performGlobalAction(action); } }, 450);
+        } };
     }
 
     final Runnable refill = new Runnable() { public void run() { fill(); } };
@@ -328,12 +354,47 @@ final class MetroShade {
             if (Link.live()) { Link.send(c, "dnd", null, dndOn ? 1 : 2); refillSoon(); }
             else Metro.toast(c, "DND needs TN-HUD Link with notification access");
         } });
+        // ringer: sound -> vibrate -> silent (silent needs Do Not Disturb access, as Android asks)
+        final android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        final int rm = am == null ? 2 : am.getRingerMode();
+        square(-1, rm == 2 ? "\u266a" : rm == 1 ? "\u224b" : "\u00d8", rm == 2 ? "SOUND" : rm == 1 ? "VIBRATE" : "SILENT", rm != 2, new View.OnClickListener() { public void onClick(View v) {
+            int next = rm == 2 ? 1 : rm == 1 ? 0 : 2;
+            try { am.setRingerMode(next); }
+            catch (SecurityException e) {
+                Metro.toast(c, "Silent needs Do Not Disturb access for TN-HUD");
+                try { c.startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Throwable ignored) { }
+            }
+            refillSoon();
+        } });
+        square(-1, "\u03df", "TORCH", Toggles.torchOn, new View.OnClickListener() { public void onClick(View v) { Toggles.torch(c); refillSoon(); } });
+        final boolean rot = Toggles.autoRotate(c);
+        square(-1, "\u21bb", "ROTATE", rot, new View.OnClickListener() { public void onClick(View v) {
+            if (Toggles.canWrite(c)) { Toggles.setAutoRotate(c, !rot); refillSoon(); }
+            else try { c.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Throwable ignored) { }
+        } });
+        final boolean saver = Toggles.saver(c);
+        square(-1, "\u25ae", "SAVER", saver, new View.OnClickListener() { public void onClick(View v) {
+            if (Toggles.canSecure(c) && Toggles.setSaver(c, !saver)) refillSoon(); else panelIntent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).onClick(v);
+        } });
+        final boolean loc = Toggles.location(c);
+        square(-1, "\u2316", "LOCATION", loc, new View.OnClickListener() { public void onClick(View v) {
+            if (Toggles.canSecure(c) && Toggles.setLocation(c, !loc)) refillSoon(); else panelIntent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).onClick(v);
+        } });
+        square(-1, "\u21c5", "DATA", false, panelIntent("android.settings.panel.action.INTERNET_CONNECTIVITY"));
+        square(-1, "\u25ce", "HOTSPOT", false, new View.OnClickListener() { public void onClick(View v) {
+            try { c.startActivity(new Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); }
+            catch (Throwable t) { panelIntent(android.provider.Settings.ACTION_WIRELESS_SETTINGS).onClick(v); }
+        } });
+        square(-1, "\u2261", "NFC", false, panelIntent("android.settings.panel.action.NFC"));
         final int red = sp.getInt("redMode", 0);
         square(Metro.I_RED, "RED MODE", red != 0, new View.OnClickListener() { public void onClick(View v) {
             if (red != 0) sp.edit().putInt("redModeLast", red).putInt("redMode", 0).apply();     // off; remembers the mode
             else sp.edit().putInt("redMode", sp.getInt("redModeLast", 3)).apply();               // back on (first time: always)
             fill();
         } });
+        square(-1, "\u25a3", "SWITCHER", false, global(-1));
+        square(-1, "\u25a2", "SCREENSHOT", false, global(9));      // GLOBAL_ACTION_TAKE_SCREENSHOT (the panel closes first)
+        square(-1, "\u25a0", "LOCK", false, global(8));            // GLOBAL_ACTION_LOCK_SCREEN
 
         notes.removeAllViews();
         if (!Link.installed(c) || !Link.live()) {

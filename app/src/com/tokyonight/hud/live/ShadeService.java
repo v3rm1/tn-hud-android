@@ -77,7 +77,12 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver barRx = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { if (bar != null) bar.refresh(); }
     };
-    final Runnable barTick = new Runnable() { public void run() { if (bar != null) { bar.refresh(); hh.postDelayed(this, 15000); } } };
+    final Runnable barTick = new Runnable() { public void run() {   // every 3 s while the screen is on (the data rate)
+        if (bar == null) return;
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm == null || pm.isInteractive()) bar.refresh();
+        hh.postDelayed(this, pm != null && !pm.isInteractive() ? 30000 : 3000);
+    } };
 
     void addBar() {
         if (bar != null) { try { wm.removeView(bar); } catch (Throwable ignored) { } try { unregisterReceiver(barRx); } catch (Throwable ignored) { } hh.removeCallbacks(barTick); bar = null; }
@@ -96,7 +101,7 @@ public class ShadeService extends AccessibilityService {
         registerReceiver(barRx, f);
         bar.refresh();
         barVis();
-        hh.postDelayed(barTick, 15000);
+        hh.postDelayed(barTick, 3000);
     }
 
     /** the bar steps aside while an app is fullscreen */

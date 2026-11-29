@@ -25,6 +25,7 @@ final class Link {
     static String[] nKey = new String[0], nPkg = new String[0], nApp = new String[0], nTitle = new String[0], nText = new String[0];
     static long[] nWhen = new long[0];
     static boolean[] nClear = new boolean[0], nReply = new boolean[0];   // nReply: has an inline-reply action
+    static int[] nImp = new int[0];                                       // importance 1 min .. 4 high (TN-HUD Link 8+)
     static PendingIntent[] nIntent = new PendingIntent[0];
     static String mPkg, mApp, mTitle, mArtist, mAlbum;
     static int mState;                       // PlaybackState constants: 3 playing, 2 paused
@@ -65,6 +66,7 @@ final class Link {
             long[] w = i.getLongArrayExtra("nWhen"); nWhen = w == null ? new long[0] : w;
             boolean[] cl = i.getBooleanArrayExtra("nClear"); nClear = cl == null ? new boolean[0] : cl;
             boolean[] rp = i.getBooleanArrayExtra("nReply"); nReply = rp == null ? new boolean[0] : rp;   // absent from Link v1
+            int[] ip = i.getIntArrayExtra("nImp"); nImp = ip == null ? new int[0] : ip;
             Parcelable[] pi = i.getParcelableArrayExtra("nIntent");
             nIntent = new PendingIntent[pi == null ? 0 : pi.length];
             for (int k = 0; k < nIntent.length; k++) nIntent[k] = pi[k] instanceof PendingIntent ? (PendingIntent) pi[k] : null;

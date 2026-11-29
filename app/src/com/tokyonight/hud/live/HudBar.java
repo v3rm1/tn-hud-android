@@ -10,15 +10,15 @@ import java.util.Locale;
 
 /**
  * HUD status bar (pref sbOn): a black bar drawn over One UI's status bar by the TN-HUD pull-down service, in the
- * launcher's look: the clock on the left, then one coloured square per app with notifications (TN-HUD Link), and on
- * the right the call, Do Not Disturb, ringer and VPN flags, the network and its bars, and the battery as cells.
+ * launcher's look: on the left a severity block and the number of notifications (TN-HUD Link), on the right the call,
+ * Do Not Disturb, ringer and VPN flags, the network, the live data rate and the battery percentage.
  * It takes no touches (they reach the system and the pull-down strip below it) and steps aside while an app is
  * fullscreen. The camera hole sits in the gap in the middle.
  */
 final class HudBar extends View {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float dp, sd;
-    int battery = -1; boolean charging; String net = ""; int bars = -1; boolean wifi, vpn, call, dnd; int ringer = 2;
+    int battery = -1; boolean charging; String net = ""; boolean wifi, vpn, call, dnd; int ringer = 2;
 
     HudBar(Context c) {
         super(c);
@@ -48,20 +48,12 @@ final class HudBar extends View {
                 android.net.NetworkCapabilities u = cm.getNetworkCapabilities(n);
                 if (u != null && !u.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) && u.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) { wifi = true; break; }
             }
-            if (wifi) {
-                android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-                bars = android.net.wifi.WifiManager.calculateSignalLevel(wm.getConnectionInfo().getRssi(), 5);
-                net = "WIFI";
-            } else {
-                android.telephony.TelephonyManager tc = (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
-                net = nc == null ? "NO NET" : netName(tc);
-                try { Object ss = tc.getClass().getMethod("getSignalStrength").invoke(tc); bars = ss == null ? -1 : (Integer) ss.getClass().getMethod("getLevel").invoke(ss); }
-                catch (Throwable t) { bars = -1; }
-            }
+            net = wifi ? "WIFI" : nc == null ? "OFFLINE" : netName((android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE));
             android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
             call = tm.getCallState() != android.telephony.TelephonyManager.CALL_STATE_IDLE;
         } catch (Throwable ignored) { }
         try { ringer = ((android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).getRingerMode(); } catch (Throwable ignored) { }
+        rate();
         try { dnd = ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL; }
         catch (Throwable ignored) { }
         invalidate();
@@ -87,44 +79,52 @@ final class HudBar extends View {
         return w;
     }
 
+    // data rate since the last refresh (TrafficStats, all interfaces)
+    long rx0 = -1, tx0, at0; float rxBps, txBps;
+
+    void rate() {
+        long rx = android.net.TrafficStats.getTotalRxBytes(), tx = android.net.TrafficStats.getTotalTxBytes(), now = android.os.SystemClock.elapsedRealtime();
+        if (rx0 >= 0 && now > at0) { rxBps = (rx - rx0) * 1000f / (now - at0); txBps = (tx - tx0) * 1000f / (now - at0); }
+        rx0 = rx; tx0 = tx; at0 = now;
+    }
+
+    static String bytes(float b) {
+        if (b < 1024) return Math.round(b) + "B";
+        if (b < 1024 * 1024) return Math.round(b / 1024) + "K";
+        return String.format(Locale.US, b < 10 * 1024 * 1024 ? "%.1fM" : "%.0fM", b / 1048576f);
+    }
+
+    /** notifications you can clear, and the most urgent one's importance (Link 8+; 3 when unknown) */
+    int[] notes() {
+        int n = 0, top = 0;
+        for (int i = 0; i < Link.nKey.length; i++) {
+            if (i < Link.nClear.length && !Link.nClear[i]) continue;      // ongoing (music, VPN, downloads) doesn't count
+            n++;
+            top = Math.max(top, i < Link.nImp.length ? Link.nImp[i] : 3);
+        }
+        return new int[]{n, top};
+    }
+
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), base = H / 2 + 5 * sd, pad = 18 * dp;
         android.graphics.Typeface mono = MetroShade.mono(getContext());
-        boolean h24 = android.text.format.DateFormat.is24HourFormat(getContext());
-        String time = new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(new java.util.Date());
-        float x = pad + text(c, time, pad, base + 1 * sd, 16, MetroShade.semi, Metro.TEXT, false) + 10 * dp;
-        // notification squares, one per app, newest first (at most 5, then +n), up to the camera gap
-        java.util.LinkedHashMap<String, Integer> apps = new java.util.LinkedHashMap<String, Integer>();
-        for (int i = 0; i < Link.nPkg.length; i++) { Integer n = apps.get(Link.nPkg[i]); apps.put(Link.nPkg[i], n == null ? 1 : n + 1); }
-        float sq = 12 * dp, gap = 4 * dp, maxX = W / 2 - 26 * dp;
-        int shown = 0;
-        for (String pk : apps.keySet()) {
-            if (shown >= 5 || x + sq > maxX) { text(c, "+" + (apps.size() - shown), x, base, 10, mono, Metro.DIM, false); break; }
-            p.setColor(ShardView.appColour(getContext(), pk));
-            c.drawRect(x, H / 2 - sq / 2, x + sq, H / 2 + sq / 2, p);
-            x += sq + gap; shown++;
-        }
-        // right side, from the edge inwards: battery cells, network, flags
+        // left: a severity block (red: something urgent, amber: normal, dim: quiet only) and the count
+        int[] nt = notes();
+        int sev = nt[0] == 0 ? Metro.LINE : nt[1] >= 4 ? Metro.RED : nt[1] == 3 ? Metro.ORANGE : Metro.DIM;
+        float bw = 16 * dp, bh = 10 * dp, cut = 4 * dp, by = H / 2 - bh / 2;
+        android.graphics.Path pth = new android.graphics.Path();
+        pth.moveTo(pad, by); pth.lineTo(pad + bw - cut, by); pth.lineTo(pad + bw, by + cut); pth.lineTo(pad + bw, by + bh); pth.lineTo(pad, by + bh); pth.close();
+        p.setStyle(Paint.Style.FILL); p.setColor(sev);
+        if (nt[0] > 0 && nt[1] >= 4) p.setShadowLayer(6 * dp, 0, 0, (0xAA << 24) | (sev & 0xFFFFFF));
+        c.drawPath(pth, p); p.clearShadowLayer();
+        text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 7 * dp, base + 1 * sd, 15, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
+        // right, from the edge inwards: battery %, network type and data rate, flags
         float r = W - pad;
-        int cells = 5, lit = battery < 0 ? 0 : Math.max(1, Math.round(battery / 100f * cells));
         int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED : Metro.TEXT;
-        r -= text(c, battery < 0 ? "--" : battery + "", r, base, 12, MetroShade.semi, bc, true) + 5 * dp;
-        float cw = 3.2f * dp, cg = 1.6f * dp, ch = 9 * dp;
-        for (int i = cells - 1; i >= 0; i--) {
-            p.setColor(i < lit ? bc : Metro.LINE);
-            c.drawRect(r - cw, H / 2 - ch / 2, r, H / 2 + ch / 2, p);
-            r -= cw + cg;
-        }
-        if (charging) { r -= text(c, "⚡", r, base, 10, mono, Metro.ACCENT, true); }
-        r -= 9 * dp;
-        for (int i = 3; i >= 0; i--) {                             // four signal bars
-            float bh = (3 + i * 2.2f) * dp;
-            p.setColor(bars >= 0 && i < bars ? Metro.TEXT : Metro.LINE);
-            c.drawRect(r - 2.6f * dp, H / 2 + 5 * dp - bh, r, H / 2 + 5 * dp, p);
-            r -= 4.2f * dp;
-        }
-        r -= 3 * dp;
-        r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 8 * dp;
+        r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + "%" + (charging ? "+" : ""), r, base + 1 * sd, 15, MetroShade.semi, bc, true) + 12 * dp;
+        String rate = "\u2193" + bytes(rxBps) + " \u2191" + bytes(txBps);
+        r -= text(c, rate, r, base, 10, mono, rxBps + txBps > 512 * 1024 ? Metro.ACCENT : Metro.SUB, true) + 7 * dp;
+        r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 9 * dp;
         String[] flags = {vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};
         int[] fc = {Metro.PURPLE, Metro.ORANGE, Metro.DIM, Metro.GREEN};
         for (int i = 0; i < flags.length; i++) {
