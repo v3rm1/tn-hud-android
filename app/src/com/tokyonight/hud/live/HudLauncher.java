@@ -152,7 +152,8 @@ public class HudLauncher extends Activity {
     // ------------------------------------------------------------------ HUD notification panel (Shade; needs TN-HUD Link)
     Shade shade;
 
-    boolean panelOpen() { return shade != null && shade.view.getVisibility() == View.VISIBLE; }
+    boolean panelOpen() { return shade != null && shadeBox != null && shadeBox.box.getVisibility() == View.VISIBLE; }
+    PanelBox shadeBox;
 
 
     /** frosts the HUD wallpaper behind the launcher window while the panel is open (Android 12+, blur enabled) */
@@ -168,18 +169,16 @@ public class HudLauncher extends Activity {
     }
 
     void openPanel() {
-        if (shade != null && (shade.metro != null) != (look() == 1)) { root.removeView(shade.view); shade = null; }   // look changed
+        if (shade != null && (shade.metro != null) != (look() == 1)) { root.removeView(shadeBox.box); shade = null; }   // look changed
         if (shade == null) {
             shade = new Shade(this, new Shade.Host() { public void closeShade() { closePanel(); } }, mono, false);
-            shade.view.setVisibility(View.GONE);
-            root.addView(shade.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            shadeBox = new PanelBox(this, shade.view, new Runnable() { public void run() { closePanel(); } }, false);
+            shadeBox.box.setVisibility(View.GONE);
+            root.addView(shadeBox.box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         if (Link.installed(this)) Link.send(this, "refresh", null, 0);
         shade.fill();
-        View panel = shade.view;
-        panel.setAlpha(0f); panel.setTranslationY(-80 * dp);
-        panel.setVisibility(View.VISIBLE);
-        panel.animate().alpha(1f).translationY(0).setDuration(160).start();
+        shadeBox.slideIn();
         windowBlur(true);
         command("tnhud.drawer", 0, 0, 1);
         if (wView != null) wView.setVisibility(View.GONE);
@@ -187,11 +186,11 @@ public class HudLauncher extends Activity {
 
     void closePanel() {
         if (!panelOpen()) return;
-        final View panel = shade.view;
-        shade.hideKeyboard(panel);
-        panel.animate().alpha(0f).translationY(-60 * dp).setDuration(120).withEndAction(new Runnable() {
-            public void run() { panel.setVisibility(View.GONE); placeWidget(lastRect); }
-        }).start();
+        final View box = shadeBox.box;
+        shade.hideKeyboard(shade.view);
+        shadeBox.slideOut(new Runnable() {
+            public void run() { box.setVisibility(View.GONE); placeWidget(lastRect); }
+        });
         windowBlur(false);
         command("tnhud.drawer", 0, 0, 0);
     }

@@ -38,11 +38,13 @@ public class ShadeService extends AccessibilityService {
     View strip;
     FrameLayout win;
     Shade shade;
+    PanelBox box;
+    View sideStrip;                                                // swipe in from the left or right edge (shSide 2 / 3)
     float dp;
 
     final Link.Listener linkL = new Link.Listener() { public void onLink() { if (shade != null) shade.fill(); } };
     final SharedPreferences.OnSharedPreferenceChangeListener prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
-        public void onSharedPreferenceChanged(SharedPreferences s, String k) { if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k)) addStrip(); }
+        public void onSharedPreferenceChanged(SharedPreferences s, String k) { if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "shSide".equals(k)) addStrip(); }
     };
 
     @Override protected void onServiceConnected() {
@@ -209,7 +211,37 @@ public class ShadeService extends AccessibilityService {
         return id > 0 ? getResources().getDimensionPixelSize(id) : Math.round(24 * dp);
     }
 
-    void removeStrip() { if (strip != null) try { wm.removeView(strip); } catch (Throwable ignored) { } strip = null; }
+    void removeStrip() {
+        if (strip != null) try { wm.removeView(strip); } catch (Throwable ignored) { }
+        if (sideStrip != null) try { wm.removeView(sideStrip); } catch (Throwable ignored) { }
+        strip = null; sideStrip = null;
+    }
+
+    /** a panel on the left or right also opens with a swipe in from that edge, on a short stretch of it
+     *  (22-47% of the height), so Android's back gesture keeps the rest of the edge */
+    void addSideStrip(final int side) {
+        sideStrip = new View(this);
+        if (sp.getBoolean("shShow", false)) sideStrip.setBackgroundColor(0x667DCFFF);
+        sideStrip.setOnTouchListener(new View.OnTouchListener() {
+            float x0; boolean fired;
+            public boolean onTouch(View v, MotionEvent e) {
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); fired = false; }
+                else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && !fired) {
+                    float dx = e.getRawX() - x0;
+                    if (side == 2 ? dx > 28 * dp : dx < -28 * dp) { fired = true; v.performHapticFeedback(1); open(); }
+                }
+                return true;
+            }
+        });
+        int h = getResources().getDisplayMetrics().heightPixels;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(14 * dp), Math.round(h * 0.25f), TYPE_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | (side == 2 ? Gravity.START : Gravity.END);
+        lp.y = Math.round(h * 0.22f);
+        coverBars(lp);
+        try { wm.addView(sideStrip, lp); } catch (Throwable t) { sideStrip = null; }
+    }
 
     void addStrip() {
         removeStrip();
@@ -243,6 +275,8 @@ public class ShadeService extends AccessibilityService {
         lp.gravity = Gravity.TOP | (edge == 2 ? Gravity.END : Gravity.START);
         coverBars(lp);
         try { wm.addView(strip, lp); } catch (Throwable t) { strip = null; }
+        int side = sp.getInt("shSide", 0);
+        if (side >= 2) addSideStrip(side);
     }
 
     /** lay the window out over the status bar and the camera cutout (API 28 / 30 fields, reached by reflection) */
@@ -267,7 +301,8 @@ public class ShadeService extends AccessibilityService {
         };
         Context themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_Material);
         shade = new Shade(themed, new Shade.Host() { public void closeShade() { close(); } }, mono, true);
-        win.addView(shade.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        box = new PanelBox(themed, shade.view, new Runnable() { public void run() { close(); } }, true);
+        win.addView(box.box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
@@ -281,8 +316,7 @@ public class ShadeService extends AccessibilityService {
         try { wm.addView(win, lp); } catch (Throwable t) { win = null; shade = null; return; }
         if (Link.installed(this)) Link.send(this, "refresh", null, 0);
         shade.fill();
-        shade.view.setAlpha(0f); shade.view.setTranslationY(-80 * dp);
-        shade.view.animate().alpha(1f).translationY(0).setDuration(160).start();
+        box.slideIn();
     }
 
     void close() {
@@ -290,10 +324,11 @@ public class ShadeService extends AccessibilityService {
         if (w == null) return;
         win = null;
         if (shade != null) shade.hideKeyboard(shade.view);
-        final Shade s = shade;
         shade = null;
-        s.view.animate().alpha(0f).translationY(-60 * dp).setDuration(120).withEndAction(new Runnable() {
+        final PanelBox b = box;
+        box = null;
+        b.slideOut(new Runnable() {
             public void run() { try { wm.removeView(w); } catch (Throwable ignored) { } }
-        }).start();
+        });
     }
 }
