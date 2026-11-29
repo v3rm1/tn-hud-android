@@ -139,6 +139,8 @@ public final class HudRenderer {
         public boolean headTrue, altQnh, hasMag;
         // calendar
         public final String[] calT = new String[2];
+        public final String[] calLoc = new String[2];          // event location, "" if none
+        public float tiltX, tiltY;                             // -1..1, lock-screen depth (accelerometer, smoothed, relative to how it is held)
         public final long[] calB = new long[2], calE = new long[2];
         public final boolean[] calAll = new boolean[2];
         public int calN;

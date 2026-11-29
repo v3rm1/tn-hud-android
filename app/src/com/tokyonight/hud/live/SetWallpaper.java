@@ -467,6 +467,33 @@ public class SetWallpaper extends Activity {
             public void onTextChanged(CharSequence a, int b, int c2, int d) { }
             public void afterTextChanged(android.text.Editable e) { String v = e.toString().trim(); if (!v.isEmpty()) sp.edit().putString("lkReplies", v).apply(); }
         });
+        mBox.addView(switchItem("Data shards", "A notification that comes in while the lock screen is up drops in as a data shard, types itself out, then settles into the notification tile.", "lkShard", true, null));
+        mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
+        mBox.addView(switchItem("Daemon line", "Focus tab, Do Not Disturb and armed Termux daemons, in one line under the date. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
+        mBox.addView(text("Rain on the lock screen and the low-cells warning follow \u201cRain on tiles\u201d and \u201cHeat glitch\u201d under Launcher \u203a Metro. \u201cNext job\u201d is a tile above: the next timed event as a countdown that flips to where it is, else an open gig.", 13, onSurfaceVar, false));
+        mBox.addView(switchItem("Breach log", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
+                new Runnable() { public void run() {
+                    boolean on = sp.getBoolean("lkBreach", false), act = BreachAdmin.active(SetWallpaper.this);
+                    if (on && !act) {
+                        try { startActivity(new android.content.Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                                .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, BreachAdmin.name(SetWallpaper.this))
+                                .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Breach log: TN-HUD counts failed unlock attempts. It can't see or change your PIN, and does nothing else.")); }
+                        catch (Throwable ignored) { }
+                    } else if (!on && act) {
+                        try { ((android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE)).removeActiveAdmin(BreachAdmin.name(SetWallpaper.this)); } catch (Throwable ignored) { }
+                        sp.edit().remove("brN").remove("brPendN").apply();
+                    }
+                } }));
+        mBox.addView(text("Owner card: hold the status line above the lock tiles to show it; any tap closes it.", 13, onSurfaceVar, false));
+        String[][] owner = {{"lkOwnerName", "Owner name"}, {"lkOwnerIce", "Emergency contact (name and number)"}, {"lkOwnerNote", "If found (e.g. reward, email)"}};
+        for (final String[] of : owner) {
+            final EditText oe = outlinedField(mBox, of[1], sp.getString(of[0], ""));
+            oe.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence a, int b, int c2, int d) { }
+                public void onTextChanged(CharSequence a, int b, int c2, int d) { }
+                public void afterTextChanged(android.text.Editable e) { sp.edit().putString(of[0], e.toString().trim()).apply(); }
+            });
+        }
         mBox.addView(switchItem("Messages only", "Only notifications you can reply to (chats, SMS).", "lkNoteMsgs", false, null));
         mBox.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
         mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the Metro lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));

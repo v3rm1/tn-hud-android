@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breach log: device admin with the login-watch policy only (failed and successful unlocks, nothing else) -->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-policies>
+    <watch-login/>
+  </uses-policies>
+</device-admin>

@@ -173,6 +173,7 @@ app/
     MetroShade.java      Metro notification panel, built by Shade when the Metro look is on
     MetroStart.java      Metro live-tile start screen (tiles read the wallpaper's data through HudBus)
     MetroLock.java       Metro lock screen, drawn by HudRenderer through its LockPainter hook
+    BreachAdmin.java     breach log: device admin (login watch only) counting failed unlock attempts
     SetWallpaper.java    Material 3 settings app
     Astro.java           Sun / Moon / planets, twilight, lunar events, meteors, Voyager model
     Sgp4.java, Sat.java  SGP4 propagator, look angles, visible-pass and Starlink-train detection

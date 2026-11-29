@@ -184,6 +184,7 @@ public class ShadeService extends AccessibilityService {
     }
 
     void onTap(float x, float y) {
+        if (android.os.SystemClock.uptimeMillis() < MetroLock.cardUntil) { MetroLock.cardUntil = 0; MetroLock.kickNow(); return; }   // owner card: any tap closes it
         int ch = MetroLock.chipAt(x, y);
         if (ch >= 0 && inNote(x, y)) {                             // quick reply, straight from the lock screen
             int i = MetroLock.noteShown;
@@ -226,6 +227,12 @@ public class ShadeService extends AccessibilityService {
     }
 
     void onHold(float x, float y) {
+        android.graphics.RectF st = MetroLock.statusR;
+        if (st != null && st.contains(x, y)) {                     // hold the status line: the owner card for 20 s
+            MetroLock.cardUntil = android.os.SystemClock.uptimeMillis() + 20000;
+            MetroLock.kickNow();
+            return;
+        }
         if (inNote(x, y)) {                                        // hold: quickhack chips for this notification (8 s)
             int i = MetroLock.noteShown;
             if (i >= 0 && i < Link.nKey.length) {

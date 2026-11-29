@@ -100,6 +100,9 @@ final class MetroLock implements HudRenderer.LockPainter {
     /** "detailed status": the one thing worth knowing now; {label, text, colour} */
     Object[] status(HudRenderer.Data d, long clock) {
         long now = d.wallMs;
+        int br = prefs == null ? 0 : prefs.getInt("brN", 0);
+        if (br > 0 && prefs.getBoolean("lkBreach", true))
+            return new Object[]{"BREACH LOG \u00B7 " + br + " FAILED ATTEMPT" + (br == 1 ? "" : "S"), "last at " + hmMs(prefs.getLong("brAt", 0)) + ", logged", (clock / 500) % 2 == 0 ? RED : ORANGE};
         if (d.alertLeft > 0) return new Object[]{"MOTION", "picked up after lying still", (clock / 300) % 2 == 0 ? RED : YELLOW};
         if (d.scG >= 1) return new Object[]{"SPACE WEATHER \u00B7 G" + d.scG, "geomagnetic storm in progress", d.scG >= 3 ? PURPLE : YELLOW};
         if (d.aur == 2) return new Object[]{"AURORA \u00B7 GO", "look north" + (Double.isNaN(d.kp) ? "" : String.format(Locale.US, ", kp %.1f", d.kp)), GREEN};
@@ -193,10 +196,10 @@ final class MetroLock implements HudRenderer.LockPainter {
     android.content.SharedPreferences prefs;
 
     static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
-            T_MOON = 9, T_BATT = 10, T_STEPS = 11, T_EVENT = 12, T_XRAY = 13;
+            T_MOON = 9, T_BATT = 10, T_STEPS = 11, T_EVENT = 12, T_XRAY = 13, T_JOB = 14;
     static final String[] T_NAMES = {"Auto (day / night)", "Weather", "Cloud", "Wind", "Aurora", "Bz", "Darkness", "ISS pass",
-            "Tiangong pass", "Moon", "Battery", "Steps", "Next event", "X-ray"};
-    static final int[] AUTO_DAY = {T_WX, T_CLOUD, T_DARK, T_ISS}, AUTO_NIGHT = {T_AURORA, T_CLOUD, T_DARK, T_ISS};
+            "Tiangong pass", "Moon", "Battery", "Steps", "Next event", "X-ray", "Next job"};
+    static final int[] AUTO_DAY = {T_WX, T_JOB, T_DARK, T_ISS}, AUTO_NIGHT = {T_AURORA, T_CLOUD, T_DARK, T_ISS};
 
     /** aurora is rarely seen below about 55 degrees geomagnetic latitude (e.g. most of Germany): leave it out of "auto" */
     static boolean lowAurora(HudRenderer.Data d) {
@@ -260,6 +263,19 @@ final class MetroLock implements HudRenderer.LockPainter {
                 long b = d.calB[0];
                 String t = d.calAll[0] ? "today" : hm(d, b);
                 return new Object[]{t, "NEXT EVENT", d.calT[0].length() > 6 ? d.calT[0].substring(0, 6) : d.calT[0], d.calT[0].toUpperCase(Locale.getDefault()), ORANGE};
+            }
+            case T_JOB: {                                         // next timed event as a countdown; flips to where; else an open gig
+                int e = -1;
+                for (int j = 0; j < d.calN && j < 2; j++) if (d.calT[j] != null && !d.calAll[j] && d.calE[j] > now) { e = j; break; }
+                if (e < 0) {
+                    String gig = openGig();
+                    return gig == null ? new Object[]{"--", "NO JOBS", "--", "GIG BOARD", 0} : new Object[]{"GIG", "OPEN \u00B7 " + gig.toUpperCase(Locale.getDefault()), "GIG", gig.toUpperCase(Locale.getDefault()), YELLOW};
+                }
+                long b = d.calB[e], m = (b - now) / 60000;
+                String big = b <= now ? "NOW" : m < 60 ? Math.max(1, m) + "m" : m < 600 ? String.format(Locale.US, "%dh%02d", m / 60, m % 60) : hm(d, b);
+                String what = d.calT[e].isEmpty() ? "(NO TITLE)" : d.calT[e].toUpperCase(Locale.getDefault());
+                String where = d.calLoc[e] == null || d.calLoc[e].isEmpty() ? "NO LOCATION" : d.calLoc[e].toUpperCase(Locale.getDefault());
+                return new Object[]{big, "NEXT JOB \u00B7 " + what, hm(d, b), where, b > now && m < 15 ? RED : ORANGE};
             }
             case T_XRAY: {
                 String cls = "--";
@@ -411,6 +427,168 @@ final class MetroLock implements HudRenderer.LockPainter {
         return String.format(Locale.US, "%02d:%02d", k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE));
     }
 
+    /** the first open gig on the gig board (pref msGigs: done \t deadline \t text per line) */
+    String openGig() {
+        if (prefs == null) return null;
+        for (String ln : prefs.getString("msGigs", "").split("\n")) { String[] f = ln.split("\t", 3); if (f.length == 3 && !"1".equals(f[0]) && !f[2].trim().isEmpty()) return f[2].trim(); }
+        return null;
+    }
+
+    // ---- shard drop: a notification that comes in while the lock screen is up (or wakes it) drops in as a data shard,
+    //      types itself out, then settles into the notification tile
+    static long lockSeen = -1;
+    String shardKey; long shardAt;
+
+    void shard(Canvas c, int i, float x, float y, float w, float h, long age) {
+        float drop = Math.min(1, age / 260f), out = age > 1900 ? Math.min(1, (age - 1900) / 400f) : 0;
+        float dy = (1 - drop * drop * (3 - 2 * drop)) * -90;
+        int a = Math.round(255 * Math.min(drop * 1.5f, 1) * (1 - out));
+        int lay = c.saveLayerAlpha(0, 0, this.w, this.h, a, Canvas.ALL_SAVE_FLAG);
+        float t = y + dy, cut = 14;
+        path.reset();
+        path.moveTo(u(x), u(t)); path.lineTo(u(x + w - cut), u(t)); path.lineTo(u(x + w), u(t + cut)); path.lineTo(u(x + w), u(t + h)); path.lineTo(u(x), u(t + h)); path.close();
+        p.setStyle(Paint.Style.FILL); p.setColor(0xF5000000); c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.2f)); p.setColor(Metro.ACCENT); p.setShadowLayer(u(8), 0, 0, Metro.accent(0x88)); c.drawPath(path, p); p.clearShadowLayer();
+        p.setStyle(Paint.Style.FILL); c.drawRect(u(x), u(t + 10), u(x + 3), u(t + h - 10), p);
+        String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
+        String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : label(pkg);
+        text(c, fit("DATA SHARD \u00B7 " + app.toUpperCase(Locale.getDefault()), 11, semi, w - 24), x + 14, t + 20, 11, semi, Metro.ACCENT, Paint.Align.LEFT, false);
+        String title = prefs == null || prefs.getBoolean("lkNoteTitle", true) ? (i < Link.nTitle.length ? Link.nTitle[i] : "") : "new notification";
+        text(c, fit(title, 18, regular, w - 28), x + 14, t + 44, 18, regular, TEXT, Paint.Align.LEFT, false);
+        String body = noteText() && i < Link.nText.length ? Link.nText[i].replace('\n', ' ').trim() : "";
+        int n = (int) Math.min(body.length(), Math.max(0, (age - 300) / 20));
+        ArrayList<String> L = wrap(body.substring(0, n), 14, light, w - 28, 2);
+        for (int k = 0; k < L.size(); k++) text(c, L.get(k), x + 14, t + 66 + k * 18, 14, light, SUB, Paint.Align.LEFT, false);
+        if (n < body.length()) { p.setColor(Metro.ACCENT); c.drawRect(u(x + w - 20), u(t + h - 18), u(x + w - 12), u(t + h - 8), p); }
+        c.restoreToCount(lay);
+        schedule(30);
+    }
+
+    // ---- rain on the lock screen (pref msRain): streaks or snow through the band around the clock
+    float rainNow; boolean rainSnow;
+
+    void weather(HudRenderer.Data d) {
+        rainNow = 0; rainSnow = false;
+        if (d.wxCode < 0 || d.wallMs - d.wxUpd > 3 * 3600000L || (prefs != null && !prefs.getBoolean("msRain", true))) return;
+        int w0 = d.wxCode;
+        if (w0 >= 51 && w0 <= 57) rainNow = 0.4f;
+        else if (w0 == 61 || w0 == 80) rainNow = 0.6f;
+        else if (w0 == 63 || w0 == 81) rainNow = 0.8f;
+        else if (w0 == 65 || w0 == 66 || w0 == 67 || w0 == 82 || w0 >= 95) rainNow = 1f;
+        else if ((w0 >= 71 && w0 <= 77) || w0 == 85 || w0 == 86) { rainNow = w0 == 75 || w0 == 86 ? 1f : 0.6f; rainSnow = true; }
+    }
+
+    static float rnd(int i, int salt) { long h = i * 2654435761L + salt * 40503L; h ^= h >>> 13; h *= 0x5bd1e995L; h ^= h >>> 15; return (h & 0xFFFF) / 65535f; }
+
+    void rain(Canvas c, float top, float bot) {
+        long up = android.os.SystemClock.uptimeMillis() % 100000000L;
+        int n = Math.round((rainSnow ? 26 : 44) * (0.5f + 0.5f * rainNow));
+        float len = rainSnow ? 0 : 16;
+        double speed = rainSnow ? 0.02 : 0.42;                    // design units per ms
+        p.setStrokeWidth(Math.max(1, u(1)));
+        p.setColor(rainSnow ? 0x55FFFFFF : 0x2EC0CAF5);
+        for (int i = 0; i < n; i++) {
+            double span = bot - top + len;
+            float y = (float) (top - len + (rnd(i, 2) * span + up * speed * (0.75 + 0.5 * rnd(i, 3))) % span);
+            float x0 = rnd(i, 1) * 400;
+            if (rainSnow) { x0 += (float) Math.sin(up / 900.0 + i) * 3; p.setStyle(Paint.Style.FILL); c.drawCircle(u(x0), u(y), u(1.4f), p); }
+            else { p.setStyle(Paint.Style.STROKE); c.drawLine(u(x0), u(y), u(x0 - len * 0.25f), u(y + len), p); }
+        }
+        p.setStyle(Paint.Style.FILL);
+        schedule(50);
+    }
+
+    /** acid rain (raining, AQI 40+) or smog (AQI 60+), right-aligned at xr on baseline y */
+    void airChip(Canvas c, HudRenderer.Data d, float xr, float y) {
+        if (d.aqi < 0 || d.wallMs - d.wxUpd > 3 * 3600000L) return;
+        String s; int col;
+        if (rainNow > 0 && !rainSnow && d.aqi >= 40) { s = "ACID RAIN \u00B7 AQI " + d.aqi; col = YELLOW; }
+        else if (d.aqi >= 60) { s = "SMOG \u00B7 AQI " + d.aqi; col = ORANGE; }
+        else return;
+        p.setTypeface(semi); p.setTextSize(u(10));
+        float tw = p.measureText(s) / k;
+        p.setStyle(Paint.Style.FILL); p.setColor(col);
+        c.drawRect(u(xr - tw - 12), u(y - 11), u(xr), u(y + 3), p);
+        text(c, s, xr - 6, y, 10, semi, 0xFF000000, Paint.Align.RIGHT, false);
+    }
+
+    // ---- low cells (pref msHeat): at 15 % or less, not charging, the cells flash red; tiles flicker when it runs hot
+    float heat;
+
+    void lowCells(Canvas c, HudRenderer.Data d, float x, float wd, float y) {
+        int cells = 12, lit = Math.max(1, Math.round(d.battery / 100f * cells));
+        boolean on = (android.os.SystemClock.uptimeMillis() / 600) % 2 == 0;
+        float gap = 3, cw = (wd * 0.55f - gap * (cells - 1)) / cells;
+        for (int i = 0; i < cells; i++) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(i < lit ? (on ? RED : alpha(RED, 0.35f)) : LINE);
+            c.drawRect(u(x + i * (cw + gap)), u(y - 9), u(x + i * (cw + gap) + cw), u(y), p);
+        }
+        text(c, "LOW CELLS " + d.battery + "%", x + wd * 0.55f + 10, y, 10, mono, on ? RED : alpha(RED, 0.6f), Paint.Align.LEFT, true);
+        schedule(300);
+    }
+
+    // ---- owner card (SIN card): hold the status line; any tap closes it. Text from lkOwnerName, lkOwnerIce, lkOwnerNote
+    static volatile long cardUntil;
+    static volatile RectF statusR;
+
+    void card(Canvas c, float x, float top, float wd) {
+        String name = prefs == null ? "" : prefs.getString("lkOwnerName", "").trim();
+        String ice = prefs == null ? "" : prefs.getString("lkOwnerIce", "").trim();
+        String note = prefs == null ? "" : prefs.getString("lkOwnerNote", "").trim();
+        float hgt = 220, cut = 18;
+        path.reset();
+        path.moveTo(u(x), u(top)); path.lineTo(u(x + wd - cut), u(top)); path.lineTo(u(x + wd), u(top + cut)); path.lineTo(u(x + wd), u(top + hgt));
+        path.lineTo(u(x + 60), u(top + hgt)); path.lineTo(u(x + 52), u(top + hgt - 8)); path.lineTo(u(x), u(top + hgt - 8)); path.close();
+        p.setStyle(Paint.Style.FILL); p.setColor(0xF7000000); c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.4f)); p.setColor(Metro.ACCENT); p.setShadowLayer(u(10), 0, 0, Metro.accent(0x99)); c.drawPath(path, p); p.clearShadowLayer();
+        p.setStyle(Paint.Style.FILL);
+        String id = String.format(Locale.US, "SIN %04X-%04X", (name.hashCode() >>> 16) & 0xFFFF, name.hashCode() & 0xFFFF);
+        text(c, "CITIZEN ID \u00B7 NIGHT CITY", x + 16, top + 22, 11, semi, Metro.ACCENT, Paint.Align.LEFT, false);
+        text(c, id, x + wd - 24, top + 22, 10, mono, DIM, Paint.Align.RIGHT, true);
+        if (name.isEmpty() && ice.isEmpty() && note.isEmpty()) {
+            text(c, "no owner card yet", x + 16, top + 70, 26, light, TEXT, Paint.Align.LEFT, false);
+            text(c, "SETTINGS \u203A LOCK SCREEN \u203A OWNER CARD", x + 16, top + 96, 10, mono, DIM, Paint.Align.LEFT, true);
+        } else {
+            text(c, fit(name.isEmpty() ? "owner" : name, 34, light, wd - 32), x + 16, top + 68, 34, light, TEXT, Paint.Align.LEFT, false);
+            text(c, "ICE CONTACT", x + 16, top + 94, 10, mono, DIM, Paint.Align.LEFT, true);
+            text(c, fit(ice.isEmpty() ? "--" : ice, 20, regular, wd - 32), x + 16, top + 116, 20, regular, Metro.ACCENT, Paint.Align.LEFT, false);
+            ArrayList<String> L = wrap(note, 14, light, wd - 32, 2);
+            for (int i = 0; i < L.size(); i++) text(c, L.get(i), x + 16, top + 142 + i * 18, 14, light, SUB, Paint.Align.LEFT, false);
+        }
+        p.setColor(alpha(TEXT, 0.5f));                               // barcode from the ID
+        int hsh = (name + ice).hashCode();
+        float bx = x + 16;
+        for (int i = 0; i < 40 && bx < x + wd * 0.55f; i++) { float bw = 1 + ((hsh >>> (i % 30)) & 3); c.drawRect(u(bx), u(top + hgt - 40), u(bx + bw), u(top + hgt - 20), p); bx += bw + 1.6f; }
+        text(c, "TAP TO CLOSE", x + wd - 16, top + hgt - 22, 9, mono, DIM, Paint.Align.RIGHT, true);
+    }
+
+    // ---- daemon status (pref lkDaemon): focus tab, Do Not Disturb and armed Termux daemons, one mono line under the date.
+    //      No alarm time: Samsung Clock registers its bedtime reminder as the next alarm, which would show a wrong wake time.
+    String daemonCache; long daemonAt;
+
+    String daemons() {
+        long up = android.os.SystemClock.uptimeMillis();
+        if (daemonCache != null && up - daemonAt < 5000) return daemonCache;
+        daemonAt = up;
+        StringBuilder b = new StringBuilder();
+        if (prefs != null && prefs.getBoolean("msFocusOn", false)) {
+            String[] tabs = prefs.getString("msTabs", "home").split("\\|");
+            int t = prefs.getInt("msTab", 0);
+            b.append("FOCUS ").append(t >= 0 && t < tabs.length ? tabs[t].trim().toUpperCase(Locale.getDefault()) : "ON");
+        }
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+            if (nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL) { if (b.length() > 0) b.append(" \u00B7 "); b.append("DND"); }
+        } catch (Throwable ignored) { }
+        int dm = 0;
+        if (prefs != null) for (Map.Entry<String, ?> e : prefs.getAll().entrySet())
+            if (e.getKey().startsWith("msDmn_") && e.getValue() instanceof Integer && (Integer) e.getValue() != 0) dm++;
+        if (dm > 0) { if (b.length() > 0) b.append(" \u00B7 "); b.append(dm).append(dm == 1 ? " DAEMON ARMED" : " DAEMONS ARMED"); }
+        daemonCache = b.toString();
+        return daemonCache;
+    }
+
     public void draw(Canvas c, long clock, HudRenderer.Data d) {
         next = 1000;
         long up0 = android.os.SystemClock.uptimeMillis();
@@ -426,10 +604,20 @@ final class MetroLock implements HudRenderer.LockPainter {
         // of what the system already shows: no battery (status bar), no alarm (Samsung Clock registers its
         // bedtime reminder as the "next alarm", which would show a wrong wake time), no unlock hint.
 
-        // ---- panorama word, bleeding off the left edge (decoration; notification cards may cover it)
-        text(c, "locked", -6, 132, 128, light, RULE, Paint.Align.LEFT, false);
+        boolean depth = prefs == null || prefs.getBoolean("lkDepth", true);
+        float tx = depth ? d.tiltX : 0, ty = depth ? d.tiltY : 0;
+        weather(d);
+        heat = (prefs == null || prefs.getBoolean("msHeat", true)) && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
+        // ---- panorama word, bleeding off the left edge (decoration; notification cards may cover it); it drifts
+        //      against the tilt, the day name behind the clock with it: two depths
+        text(c, "locked", -6 - tx * 6, 132 - ty * 4, 128, light, RULE, Paint.Align.LEFT, false);
 
         float base = H * 0.70f;                                   // clock baseline
+        if (depth) {
+            String dn = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(now)).toLowerCase(Locale.getDefault());
+            text(c, dn, x - 14 + tx * 18, base - 12 + ty * 12, 150, light, alpha(Metro.ACCENT, 0.07f), Paint.Align.LEFT, false);
+        }
+        if (rainNow > 0) rain(c, base - 190, base + 50);
         float ts = (wd - 3 * 8) / 4f;
         float noteH = (noteText() ? 100 : 64) + (replyOn() ? 30 : 0);   // taller with the message itself and the reply chips
         float tilesTop = base - 82 - 14 - noteH - 12 - ts;         // tiles, then the notification tile, then the clock
@@ -442,6 +630,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         float lastBase = tilesTop - 16;
         float labBase = lastBase - (L.size() - 1) * 34 - 34;
         text(c, fit((String) st[0], 11, mono, wd), x, labBase, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
+        airChip(c, d, x + wd, labBase);
+        statusR = new RectF(u(x), u(labBase - 30), u(x + wd), u(tilesTop - 4));
         for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, labBase + 34 + i * 34, 30, light, TEXT, Paint.Align.LEFT, false);
 
         c.restoreToCount(lay);
@@ -456,6 +646,10 @@ final class MetroLock implements HudRenderer.LockPainter {
             if (kind == T_AURORA && prefs != null && prefs.getInt("lkT" + i, 0) == 0 && lowAurora(d)) kind = T_MOON;   // auto: aurora only where it shows
             Object[] f = faces(d, kind, now);
             live(c, xs[i], tilesTop, ts, i, (String) f[0], (String) f[1], (String) f[2], (String) f[3], (Integer) f[4]);
+            long up = android.os.SystemClock.uptimeMillis();
+            if (heat > 0 && rnd((int) (up / 1700) * 7 + i, 5) < heat * 0.4f && up % 1700 < 110) {   // running hot: a dark flicker
+                p.setStyle(Paint.Style.FILL); p.setColor(0xA8000000); c.drawRect(u(xs[i]), u(tilesTop), u(xs[i] + ts), u(tilesTop + ts), p); schedule(30);
+            } else if (heat > 0) schedule(1700 - up % 1700);
             tileR[i] = new RectF(u(xs[i]), u(tilesTop), u(xs[i] + ts), u(tilesTop + ts));
             tileKind[i] = kind;
         }
@@ -474,6 +668,16 @@ final class MetroLock implements HudRenderer.LockPainter {
                 if ((!msgsOnly || (i < Link.nReply.length && Link.nReply[i])) && !muted(i)) shown.add(i);
         }
         noteList = shown;
+        long newest = 0; int ni = -1;                              // shard drop: the newest notification, if it just came in
+        for (int i = 0; i < Link.nWhen.length && i < Link.nKey.length; i++) if (Link.nWhen[i] > newest) { newest = Link.nWhen[i]; ni = i; }
+        if (lockSeen < 0) lockSeen = newest;
+        else if (newest > lockSeen) {
+            lockSeen = newest;
+            if (System.currentTimeMillis() - newest < 20000 && shown.contains(ni) && (prefs == null || prefs.getBoolean("lkShard", true))) {
+                shardKey = Link.nKey[ni]; shardAt = up0;
+                noteSel = shown.indexOf(ni); noteSelUntil = up0 + 15000;   // the tile then shows this one
+            }
+        }
         if (!shown.isEmpty()) {
             int n = shown.size();
             long up = android.os.SystemClock.uptimeMillis(), slot = 8000, ph = up % slot;
@@ -492,9 +696,14 @@ final class MetroLock implements HudRenderer.LockPainter {
             if (replyOn() && v == 0) { int ci = shown.get(pos); chips(c, ci, x, ny, wd, nh, MetroIcons.on(colourOf(i0(ci)))); }
             if (v > 0) note(c, shown.get(nxt), x, ny + (1 - v) * (nh + 8), wd, nh, (nxt + 1) + "/" + n);
             c.restoreToCount(k);
+            long sa = up0 - shardAt;
+            if (shardKey != null && sa < 2300) {
+                int si = -1; for (int i = 0; i < Link.nKey.length; i++) if (shardKey.equals(Link.nKey[i])) { si = i; break; }
+                if (si >= 0) shard(c, si, x, ny, wd, nh, sa);
+            } else shardKey = null;
             noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + nh));
         } else noteShown = -1;
-        areaR = new RectF(u(x), u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));
+        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));   // the status line too: hold it for the owner card
 
         c.restoreToCount(lay);
         // ---- clock, day and date, then the playing track
@@ -509,6 +718,12 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, day, x, base + 34, 28, light, TEXT, Paint.Align.LEFT, false);
         p.setTypeface(light); p.setTextSize(u(28));
         text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, DIM, Paint.Align.LEFT, false);
+        float yo = 0;                                             // the daemon line pushes the track and the cells down
+        if (prefs == null || prefs.getBoolean("lkDaemon", true)) {
+            String dl = daemons();
+            if (!dl.isEmpty()) { text(c, fit(dl, 10, mono, wd), x, base + 54, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true); yo = 16; }
+        }
+        base += yo;
         if (Link.mediaActive() && Link.mTitle != null) {
             String tr = (Link.mState == 3 ? "playing \u00B7 " : "paused \u00B7 ") + Link.mTitle + (Link.mArtist != null ? " \u00B7 " + Link.mArtist : "");
             text(c, fit(tr, 13, regular, wd), x, base + 62, 13, regular, SUB, Paint.Align.LEFT, false);
@@ -520,7 +735,14 @@ final class MetroLock implements HudRenderer.LockPainter {
                 p.setColor(Metro.ACCENT); c.drawRect(u(x), u(base + 70), u(x + wd * f), u(base + 72), p);
             }
         }
-        if (d.charging) recharge(c, d, x, wd, base + (Link.mediaActive() && Link.mTitle != null ? 86 : 62));
+        float cellsY = base + (Link.mediaActive() && Link.mTitle != null ? 86 : 62);
+        if (d.charging) recharge(c, d, x, wd, cellsY);
+        else if (d.battery >= 0 && d.battery <= 15 && (prefs == null || prefs.getBoolean("msHeat", true))) lowCells(c, d, x, wd, cellsY);
+        base -= yo;
+        if (android.os.SystemClock.uptimeMillis() < cardUntil) {     // owner card, over the tiles and notifications
+            card(c, x, Math.max(40, tilesTop - 60), wd);
+            schedule(cardUntil - android.os.SystemClock.uptimeMillis());
+        }
         d.lockFrameMs = next;
         if (d.alertLeft > 0 && (clock / 300) % 2 == 0) {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(3)); p.setColor(RED);

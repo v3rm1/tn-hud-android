@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="85" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="86" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -97,6 +97,12 @@
       <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
     </service>
     <receiver android:name=".TermuxRx" android:exported="false"/>
+    <!-- Breach log: counts failed unlock attempts (device admin, login watch only) -->
+    <receiver android:name=".BreachAdmin" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN"
+        android:label="TN-HUD breach log">
+      <meta-data android:name="android.app.device_admin" android:resource="@xml/breach_admin"/>
+      <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter>
+    </receiver>
     <!-- Metro lock screen: shows over the keyguard, asks for the unlock, then opens what was tapped -->
     <activity android:name=".UnlockAct" android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
         android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>

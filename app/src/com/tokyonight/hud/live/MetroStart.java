@@ -833,6 +833,7 @@ final class MetroStart {
         if (on) { hs.listen(dataIn, true); hs.acquire("start"); } else { hs.release("start"); hs.listen(dataIn, false); }
         startOn = on;
         compass(on && has(K_MAP));
+        if (on) breach();
         if (!on && searchHint != null && searchHint.length() > 0) searchHint.setText("");
         if (!on && shard != null) { view.removeView(shard); shard = null; }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
@@ -3441,8 +3442,26 @@ final class MetroStart {
         shard.drop();
     }
 
+    /** breach log (BreachAdmin): failed unlock attempts since the last unlock, once, as a red shard */
+    void breach() {
+        int n = sp.getInt("brPendN", 0);
+        if (n == 0) return;
+        long at = sp.getLong("brPendAt", 0);
+        sp.edit().remove("brPendN").remove("brPendAt").apply();
+        if (shard != null) view.removeView(shard);
+        shard = new Shard(l, "breach", "BREACH LOG", n + " failed unlock attempt" + (n == 1 ? "" : "s"),
+                "Last at " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)) + ". PIN, pattern or password only; fingerprint and face misses aren't counted.", at);
+        shard.col = Metro.RED;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(100), Gravity.TOP);
+        lp.leftMargin = px(12); lp.rightMargin = px(12); lp.topMargin = px(6);
+        view.addView(shard, lp);
+        shard.drop();
+        MetroFx.pattern(l, MetroFx.BREACH);
+    }
+
     final class Shard extends View {
         final String key, app, title, body; final long at;
+        int col = Metro.ACCENT;
         final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path pth = new Path();
         long shownAt;
@@ -3478,13 +3497,13 @@ final class MetroStart {
             pth.moveTo(0, 0); pth.lineTo(w - cut, 0); pth.lineTo(w, cut); pth.lineTo(w, h);
             pth.lineTo(44 * dp, h); pth.lineTo(38 * dp, h - nt); pth.lineTo(0, h - nt); pth.close();
             q.setStyle(Paint.Style.FILL); q.setColor(0xF2000000); c.drawPath(pth, q);
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.ACCENT);
-            q.setShadowLayer(8 * dp, 0, 0, Metro.accent(0x88)); c.drawPath(pth, q); q.clearShadowLayer();
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(col);
+            q.setShadowLayer(8 * dp, 0, 0, (0x88 << 24) | (col & 0xFFFFFF)); c.drawPath(pth, q); q.clearShadowLayer();
             q.setStyle(Paint.Style.FILL);
             c.drawRect(0, 12 * dp, 3 * dp, h - 18 * dp, q);          // edge strip
             float x = 16 * dp, tw = w - 32 * dp;
-            q.setTypeface(MetroShade.condS); q.setTextSize(11 * sd); q.setColor(Metro.ACCENT);
-            String head = "DATA SHARD \u00b7 " + app.toUpperCase(Locale.getDefault());
+            q.setTypeface(MetroShade.condS); q.setTextSize(11 * sd); q.setColor(col);
+            String head = "breach".equals(key) ? app : "DATA SHARD \u00b7 " + app.toUpperCase(Locale.getDefault());
             c.drawText(head, x, 20 * dp, q);
             q.setTypeface(l.mono); q.setTextSize(9 * sd); q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.RIGHT);
             c.drawText(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " \u00b7 " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)), w - cut - 4 * dp, 20 * dp, q);
@@ -3506,7 +3525,7 @@ final class MetroStart {
                 y += 17 * sd; lines++;
             }
             if (n < body.length()) {                                // the cursor while it types
-                q.setColor(Metro.ACCENT); c.drawRect(x + tw - 6 * dp, 54 * dp, x + tw, 64 * dp, q);
+                q.setColor(col); c.drawRect(x + tw - 6 * dp, 54 * dp, x + tw, 64 * dp, q);
                 postInvalidateOnAnimation();
             }
             q.setTypeface(l.mono); q.setTextSize(8.5f * sd); q.setColor(Metro.LINE); q.setTextAlign(Paint.Align.RIGHT);

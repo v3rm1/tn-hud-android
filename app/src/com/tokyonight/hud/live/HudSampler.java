@@ -175,9 +175,25 @@ final class HudSampler {
         public void onSensorChanged(SensorEvent e) {
             float[] t = e.sensor.getType() == Sensor.TYPE_GYROSCOPE ? lastG : lastA;
             t[0] = e.values[0]; t[1] = e.values[1]; t[2] = e.values[2];
+            if (t == lastA) tilt(e.values[0], e.values[1]);
         }
         public void onAccuracyChanged(Sensor sn, int a) { }
     };
+
+    // ---- lock-screen depth: gravity, smoothed, against a baseline that slowly follows how the phone is held;
+    //      a clear change asks the lock screen for a frame (at most 25 a second)
+    float gx = Float.NaN, gy, bx, by; long tiltKick;
+
+    void tilt(float ax, float ay) {
+        if (Float.isNaN(gx)) { gx = ax; gy = ay; bx = ax; by = ay; }
+        gx += (ax - gx) * 0.2f; gy += (ay - gy) * 0.2f;
+        bx += (gx - bx) * 0.01f; by += (gy - by) * 0.01f;
+        float tx = Math.max(-1, Math.min(1, -(gx - bx) / 3f)), ty = Math.max(-1, Math.min(1, (gy - by) / 3f));
+        if (Math.abs(tx - d.tiltX) + Math.abs(ty - d.tiltY) < 0.02f) return;
+        d.tiltX = tx; d.tiltY = ty;
+        long up = android.os.SystemClock.uptimeMillis();
+        if (up - tiltKick > 40 && up - MetroLock.lastDraw < 2000) { tiltKick = up; MetroLock.kickNow(); }   // only while the lock screen is up
+    }
 
     // ---- sensor lab: magnetometer, barometer, light (home screen only)
     final float[] lastM = new float[3];
@@ -1107,7 +1123,7 @@ final class HudSampler {
             android.net.Uri.Builder b = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
             android.content.ContentUris.appendId(b, now - 24 * 3600000L);
             android.content.ContentUris.appendId(b, now + 48 * 3600000L);
-            String[] proj = {"title", "begin", "end", "allDay"};
+            String[] proj = {"title", "begin", "end", "allDay", "eventLocation"};
             cur = ctx.getContentResolver().query(b.build(), proj, "visible=1 AND selfAttendeeStatus!=2", null, "begin ASC");
             java.util.ArrayList<Object[]> timed = new java.util.ArrayList<Object[]>(), allDay = new java.util.ArrayList<Object[]>();
             while (cur != null && cur.moveToNext()) {
@@ -1118,13 +1134,13 @@ final class HudSampler {
                     bg -= tz.getOffset(bg); en -= tz.getOffset(en);
                 }
                 if (en <= now) continue;
-                Object[] o = {cur.getString(0), bg, en, ad};
+                Object[] o = {cur.getString(0), bg, en, ad, cur.getString(4)};
                 if (ad) allDay.add(o); else timed.add(o);
             }
             timed.addAll(allDay);
             for (int i = 0; i < timed.size() && d.calN < 2; i++) {
                 Object[] o = timed.get(i);
-                d.calT[d.calN] = (String) o[0]; d.calB[d.calN] = (Long) o[1]; d.calE[d.calN] = (Long) o[2]; d.calAll[d.calN] = (Boolean) o[3];
+                d.calT[d.calN] = (String) o[0]; d.calLoc[d.calN] = o[4] == null ? "" : ((String) o[4]).trim(); d.calB[d.calN] = (Long) o[1]; d.calE[d.calN] = (Long) o[2]; d.calAll[d.calN] = (Boolean) o[3];
                 d.calN++;
             }
         } catch (Throwable e) { d.calState = "CALENDAR UNAVAILABLE"; }
