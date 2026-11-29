@@ -291,7 +291,7 @@ final class MetroStart {
             if (i == tab) {
                 android.graphics.drawable.GradientDrawable u = new android.graphics.drawable.GradientDrawable(); u.setColor(Metro.ACCENT);
                 android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{u});
-                ld.setLayerInset(0, 0, px(26), 0, 0);
+                ld.setLayerInset(0, 0, px(31), 0, 0);                  // a 3 dp underline
                 t.setBackground(ld);
             }
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { switchTab(k); } });
@@ -719,7 +719,9 @@ final class MetroStart {
                     if (pivotNames.contains(n) || pivotNames.size() >= pivots.length) return;
                     pivotNames.add(n); ArrayList<Tile> L = new ArrayList<Tile>(); template(n, L); extraTiles.add(L);
                     sp.edit().putString("msPv_" + n, flat(L)).apply();
-                    savePivots(); fillHeader(); setPage(pivotNames.size() - 1);
+                    savePivots(); fillHeader(); glowPivots();
+                    final int np = pivotNames.size() - 1;
+                    view.postDelayed(new Runnable() { public void run() { setPage(np); } }, 250);   // after the sheet has gone and the header laid out
                 } });
             } });
             if (page > P_SKY) { items.add("Remove pivot \u201c" + pivotName(page) + "\u201d"); acts.add(new Runnable() { public void run() {
