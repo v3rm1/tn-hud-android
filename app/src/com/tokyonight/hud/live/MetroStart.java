@@ -37,7 +37,7 @@ import java.util.Locale;
 final class MetroStart {
     static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_ADD = 6, K_PHOTOS = 9;
     static final int K_HACK = 50, K_DOC = 51, K_BD = 52;
-    static final int K_WIDGET = 60, K_FEED = 61;                // K_FEED: the newest notifications as gig cards                                // an Android app widget (MetroWidgets), key "id:look"          // Night City tiles (Cyber.java)
+    static final int K_WIDGET = 60, K_FEED = 61, K_SHELL = 62;   // K_SHELL: a Termux command's output (key: the URL-encoded command)                // K_FEED: the newest notifications as gig cards                                // an Android app widget (MetroWidgets), key "id:look"          // Night City tiles (Cyber.java)
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
@@ -49,7 +49,7 @@ final class MetroStart {
         switch (k) {
             case K_WIND: return "Solar wind"; case K_BZ: return "Bz"; case K_CLOUD: return "Cloud cover"; case K_XRAY: return "X-ray flares";
             case K_DARK: return "Darkness window"; case K_MOON: return "Moon phase"; case K_METEOR: return "Meteor shower";
-            case K_WIDGET: return "Widget"; case K_FEED: return "Notification feed";
+            case K_WIDGET: return "Widget"; case K_FEED: return "Notification feed"; case K_SHELL: return "Termux shell";
             case K_HACK: return "Quickhacks"; case K_DOC: return "Ripperdoc"; case K_BD: return "Braindance";
             case K_ISS: return "ISS pass"; case K_CSS: return "Tiangong pass"; case K_TRAIN: return "Starlink train"; case K_WX: return "Weather";
             case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
@@ -60,7 +60,7 @@ final class MetroStart {
         }
     }
 
-    static final int[] WIDGETS = {K_PHOTOS, K_FEED, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_PHOTOS, K_FEED, K_SHELL, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -127,13 +127,19 @@ final class MetroStart {
         {"comms", "your messaging apps and the notification feed"}, {"feed", "every notification as a gig card"},
         {"night", "aurora, darkness, moon, cloud, passes, meteors"}, {"power", "battery, power, heat, memory, storage"},
         {"fit", "steps, weather, daylight"}, {"focus", "clock, calendar, quickhacks"}, {"cyber", "quickhacks, ripperdoc, braindance"},
+        {"shell", "Termux tiles: weather and sysinfo output, quickhacks"},
         {"travel", "maps, weather, transit and ride apps"}};
 
     /** a new pivot's first tiles, by name (presets above; any other name starts with a clock) */
     void template(String n, ArrayList<Tile> L) {
         if (n.contains("media") || n.contains("music") || n.contains("play")) { add(L, K_MUSIC, S_WIDE); add(L, K_PHOTOS, S_WIDE); }
         else if (n.contains("time") || n.contains("day") || n.contains("cal") || n.contains("agenda")) { add(L, K_CLOCK, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_WX, S_WIDE); }
-        else if (n.contains("net") || n.contains("hack")) { add(L, K_HACK, S_MEDIUM); add(L, K_NET, S_WIDE); add(L, K_BT, S_MEDIUM); }
+        else if (n.contains("net") || n.contains("hack")) { add(L, K_HACK, S_MEDIUM); add(L, K_NET, S_WIDE); add(L, K_BT, S_MEDIUM); add(L, K_SHELL, S_WIDE); }
+        else if (n.contains("shell") || n.contains("term")) {
+            L.add(new Tile(K_SHELL, S_WIDE, null));
+            try { L.add(new Tile(K_SHELL, S_LARGE, java.net.URLEncoder.encode(TermuxKit.byName("sysinfo")[2], "UTF-8"))); } catch (Exception ignored) { }
+            add(L, K_HACK, S_MEDIUM); appTiles(L, "com.termux");
+        }
         else if (n.contains("comm") || n.contains("chat") || n.contains("msg")) {
             appTiles(L, "com.whatsapp", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.google.android.apps.messaging", "com.samsung.android.messaging",
                     "com.facebook.orca", "com.discord", "com.slack", "com.microsoft.teams", "com.google.android.gm", "com.samsung.android.dialer", "com.google.android.dialer");
@@ -806,6 +812,10 @@ final class MetroStart {
         if (t.kind == K_MUSIC && Link.mPkg != null) {
             items.add("Open player"); acts.add(new Runnable() { public void run() { openPkg(Link.mPkg); } });
         }
+        if (t.kind == K_SHELL) {
+            items.add("Command\u2026"); acts.add(new Runnable() { public void run() { shellMenu(t); } });
+            items.add("Open full output"); acts.add(new Runnable() { public void run() { TermuxKit.show(l, "$ shell", TermuxKit.out.containsKey(shellCmd(t)) ? TermuxKit.out.get(shellCmd(t)) : "nothing yet"); } });
+        }
         if (t.kind == K_FEED) { items.add("Clear all notifications"); acts.add(new Runnable() { public void run() { Link.send(l, "clear", null, 0); grid.invalidate(); } }); }
         if (t.kind == K_WIDGET) {                                   // the widget's look, and moving it (it can't be dragged)
             final int lk = MetroWidgets.look(t);
@@ -818,7 +828,7 @@ final class MetroStart {
             if (at > 0) { items.add("Move earlier"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at - 1, t); saveCur(); refresh(); } }); }
             if (at >= 0 && at < L.size() - 1) { items.add("Move later"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at + 1, t); saveCur(); refresh(); } }); }
         }
-        int[] allowed = t.kind == K_WIDGET || t.kind == K_FEED ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
+        int[] allowed = t.kind == K_WIDGET || t.kind == K_FEED || t.kind == K_SHELL ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
                 : t.kind == K_APP || t.kind >= K_WIND || t.kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
                 : t.kind == K_CAL || t.kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE}
                 : t.kind == K_SYS ? new int[]{S_SMALL} : new int[]{S_WIDE};
@@ -842,7 +852,7 @@ final class MetroStart {
             int k = kinds.get(w);
             if (k == K_APP) { pickApp(); return; }
             if (k == K_WIDGET) { l.pickWidget(true); return; }
-            cur().add(new Tile(k, k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
+            cur().add(new Tile(k, k == K_SHELL || k == K_FEED ? S_WIDE : k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
             saveCur(); refresh();
         } }).show();
     }
@@ -924,6 +934,40 @@ final class MetroStart {
         tab = Math.max(0, tab - 1);
         savePivots();
         load(); refresh(); paintTabs();
+    }
+
+    static final String SHELL_DEFAULT = "curl -s 'wttr.in/?format=%l:+%c+%t+%w+%p'; echo";
+
+    String shellCmd(Tile t) {
+        try { return t.key == null ? SHELL_DEFAULT : java.net.URLDecoder.decode(t.key, "UTF-8"); } catch (Exception e) { return SHELL_DEFAULT; }
+    }
+
+    void setShellCmd(Tile t, String cmd) {
+        try { t.key = java.net.URLEncoder.encode(cmd, "UTF-8"); } catch (Exception ignored) { }
+        TermuxKit.at.remove(cmd);
+        saveCur(); refresh();
+    }
+
+    /** a shell tile's command: a snippet, or your own line */
+    void shellMenu(final Tile t) {
+        final java.util.ArrayList<String[]> L = new java.util.ArrayList<String[]>();
+        for (String[] sn : TermuxKit.SNIPPETS) if ("bg".equals(sn[3]) && !sn[2].isEmpty()) L.add(sn);
+        String[] rows = new String[L.size() + 1];
+        for (int i = 0; i < L.size(); i++) rows[i] = "$ " + L.get(i)[0] + " \u00b7 " + L.get(i)[1];
+        rows[L.size()] = "a command of your own\u2026";
+        l.glass().list("shell tile", rows, -1, new Glass.Pick() { public void on(int w) {
+            if (w < L.size()) { setShellCmd(t, L.get(w)[2]); return; }
+            Glass g = l.glass();
+            final android.widget.EditText e = g.field(shellCmd(t));
+            e.setSingleLine(true);
+            e.setTypeface(l.mono);
+            android.app.Dialog dlg = g.sheet("$ command", g.padded(e), new String[]{"cancel", "ok"}, new Glass.Pick() { public void on(int b) {
+                String v = e.getText().toString().trim();
+                if (b == 1 && !v.isEmpty()) setShellCmd(t, v);
+            } });
+            if (dlg.getWindow() != null) dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            dlg.show();
+        } }).show();
     }
 
     void openNote(int i) {
@@ -1027,6 +1071,12 @@ final class MetroStart {
             case K_DISK: startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
             case K_RAM: case K_THERM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
             case K_ADD: addMenu(); break;
+            case K_SHELL:
+                if (!Termux.allowed(l)) { l.requestPermissions(new String[]{Termux.PERM}, HudLauncher.RC_TERMUX); break; }
+                TermuxKit.at.remove(shellCmd(t));
+                TermuxKit.refresh(l, shellCmd(t), 0, grid.redrawSoon);
+                grid.invalidate();
+                break;
             case K_FEED: {                                        // the gig under the finger: open it
                 float y = grid.dy0;
                 for (float[] row : grid.feedRows) if (y >= row[0] && y < row[1]) { openNote((int) row[2]); return; }
@@ -1866,6 +1916,7 @@ final class MetroStart {
                 default:
                     if (t.kind == K_WIDGET) stat(c, t, fg, "", "WIDGET", "loading");   // under the widget's own view
                     else if (t.kind == K_FEED) feedTile(c, t, fg);
+                    else if (t.kind == K_SHELL) shellTile(c, t, fg);
                     else if (t.kind >= K_HACK) cyberTile(c, t, d, fg);
                     else if (t.kind >= K_BATT) sysTile(c, t, d, fg);
                     else if (t.kind >= K_WIND) skyTile(c, t, d, fg, now);
@@ -2196,6 +2247,28 @@ final class MetroStart {
                 y += rowH;
             }
         }
+
+        /** a Termux command's last output, mono; refreshed on tap and every 15 minutes while on screen */
+        void shellTile(Canvas c, Tile t, int fg) {
+            final String cmd = shellCmd(t);
+            TermuxKit.refresh(l, cmd, 15 * 60000L, redrawSoon);
+            RectF r = t.r;
+            float x = r.left + 10 * dp, w = r.width() - 20 * dp, y = r.top + 8 * dp + 10 * sd;
+            String name = cmd;
+            for (String[] sn : TermuxKit.SNIPPETS) if (sn[2].equals(cmd)) name = sn[0];
+            bold(c, fit("$ " + name, 10, l.mono, w), x, y, 10, Metro.ACCENT, Paint.Align.LEFT);
+            String o = TermuxKit.out.get(cmd);
+            if (o == null) o = !Termux.installed(l) ? "termux isn't installed" : !Termux.allowed(l) ? "tap: allow Termux commands" : "running\u2026";
+            float size = t.size == S_SMALL ? 9 : 11;
+            for (String line : o.split("\n")) {
+                y += (size + 3) * sd;
+                if (y > r.bottom - 6 * dp) break;
+                text(c, fit(line, size, l.mono, w), x, y, size, l.mono, fg, Paint.Align.LEFT);
+            }
+            Long at = TermuxKit.at.get(cmd);
+            if (at != null && t.size != S_SMALL) text(c, hm(at), r.right - 10 * dp, r.top + 8 * dp + 10 * sd, 9, l.mono, Metro.SUB, Paint.Align.RIGHT);
+        }
+        final Runnable redrawSoon = new Runnable() { public void run() { post(new Runnable() { public void run() { invalidate(); } }); } };
 
         void stat(Canvas c, Tile t, int fg, String big, String label, String... lines) {
             RectF r = t.r;

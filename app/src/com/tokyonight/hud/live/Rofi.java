@@ -41,7 +41,7 @@ final class Rofi {
 
     /** rows other than apps, commands and contacts */
     static final class Row {
-        static final int CALC = 0, TERM = 1, SETTING = 2, SHORTCUT = 3, INFO = 4, ALLOW_TERMUX = 5;
+        static final int CALC = 0, TERM = 1, SETTING = 2, SHORTCUT = 3, INFO = 4, ALLOW_TERMUX = 5, SNIPPET = 6;
         final int kind; final String label, sub, arg; final Object ref;
         Row(int kind, String label, String sub, String arg, Object ref) { this.kind = kind; this.label = label; this.sub = sub; this.arg = arg; this.ref = ref; }
     }
@@ -180,8 +180,16 @@ final class Rofi {
     void term(String cmd) {
         if (!Termux.installed(l)) { rows.add(new Row(Row.INFO, "Termux isn't installed", "F-Droid or GitHub build", null, null)); return; }
         if (!Termux.allowed(l)) { rows.add(new Row(Row.ALLOW_TERMUX, "\u203A allow running Termux commands", null, null, null)); return; }
-        if (cmd.isEmpty()) { rows.add(new Row(Row.INFO, "$ command runs in Termux", "output shows here", null, null)); return; }
-        rows.add(new Row(Row.TERM, "$ " + cmd, "enter runs in Termux", cmd, null));
+        String[] exact = TermuxKit.byName(cmd);
+        if (!cmd.isEmpty()) {
+            if (exact != null && !"session".equals(exact[3]) && !exact[2].isEmpty()) rows.add(new Row(Row.TERM, "$ " + cmd, exact[1] + " \u00b7 enter runs it", exact[2], null));
+            else if (exact == null) rows.add(new Row(Row.TERM, "$ " + cmd, "enter runs in Termux", cmd, null));
+        }
+        for (String[] sn : TermuxKit.SNIPPETS) {                    // ready-made: weather, ip, speed, fortune, breach, matrix...
+            if (rows.size() >= MAX) break;
+            if (cmd.isEmpty() || (sn[0].startsWith(cmd) && (exact == null || "session".equals(sn[3]) || sn[2].isEmpty() || sn != exact)))
+                rows.add(new Row(Row.SNIPPET, "$ " + sn[0], sn[1] + ("session".equals(sn[3]) ? " \u00b7 opens Termux" : ""), sn[0], null));
+        }
     }
 
     /** app shortcuts and settings pages after the apps, up to MAX rows in all */
@@ -297,6 +305,15 @@ final class Rofi {
                 } catch (Throwable ignored) { }
                 d.dismiss();
                 return;
+            case Row.SNIPPET: {
+                String[] sn = TermuxKit.byName(r.arg);
+                if (sn == null) return;
+                if ("session".equals(sn[3])) { try { TermuxKit.run(l, sn, null); } catch (Throwable t) { l.toast("Termux refused: allow-external-apps"); } d.dismiss(); return; }
+                if (sn[2].isEmpty()) { d.dismiss(); TermuxKit.runAndShow(l, sn); return; }   // "scripts": install the starter scripts
+                in.setText("$ " + sn[0]); in.setSelection(in.getText().length());
+                refresh(); runTerm();
+                return;
+            }
             case Row.TERM: {
                 final String line = raw().trim();
                 termFor = line;

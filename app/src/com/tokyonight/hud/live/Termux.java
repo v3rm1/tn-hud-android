@@ -19,7 +19,7 @@ final class Termux {
 
     interface Result { void on(String stdout, String stderr, int exit, String err); }
 
-    static Result waiting;
+    static final java.util.HashMap<Integer, Result> waiting = new java.util.HashMap<Integer, Result>();   // several runs at once (pop-up, tiles)
     static int seq;
 
     static boolean installed(Context c) { try { c.getPackageManager().getPackageInfo(PKG, 0); return true; } catch (Exception e) { return false; } }
@@ -27,10 +27,11 @@ final class Termux {
 
     /** throws when Termux refuses the start (usually allow-external-apps not set) */
     static void run(Context c, String cmd, Result r) {
-        waiting = r;
-        Intent back = new Intent(c, TermuxRx.class).putExtra("seq", ++seq);
+        int id = ++seq;
+        synchronized (waiting) { waiting.put(id, r); }
+        Intent back = new Intent(c, TermuxRx.class).putExtra("seq", id);
         int mutable = android.os.Build.VERSION.SDK_INT >= 31 ? 1 << 25 : 0;    // PendingIntent.FLAG_MUTABLE: Termux fills in the result
-        PendingIntent pi = PendingIntent.getBroadcast(c, 7100, back, PendingIntent.FLAG_UPDATE_CURRENT | mutable);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 7100 + (id % 500), back, PendingIntent.FLAG_UPDATE_CURRENT | mutable);
         Intent i = new Intent("com.termux.RUN_COMMAND").setComponent(new ComponentName(PKG, "com.termux.app.RunCommandService"));
         i.putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash");
         i.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"-lc", cmd});
@@ -42,11 +43,24 @@ final class Termux {
         catch (ReflectiveOperationException e) { c.startService(i); }
     }
 
+    /** an interactive command (cmatrix, htop, an editor): a new Termux session in front, no output back */
+    static void session(Context c, String cmd) {
+        Intent i = new Intent("com.termux.RUN_COMMAND").setComponent(new ComponentName(PKG, "com.termux.app.RunCommandService"));
+        i.putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash");
+        i.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"-lc", cmd});
+        i.putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home");
+        i.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
+        i.putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0");   // open the new session and bring Termux to the front
+        try { Context.class.getMethod("startForegroundService", Intent.class).invoke(c, i); }
+        catch (java.lang.reflect.InvocationTargetException e) { throw new RuntimeException(e.getCause()); }
+        catch (ReflectiveOperationException e) { c.startService(i); }
+    }
+
     /** called by TermuxRx */
     static void deliver(Intent i) {
-        Result r = waiting;
-        if (r == null || i.getIntExtra("seq", -1) != seq) return;
-        waiting = null;
+        Result r;
+        synchronized (waiting) { r = waiting.remove(i.getIntExtra("seq", -1)); }
+        if (r == null) return;
         Bundle b = i.getBundleExtra("result");
         if (b == null) { r.on("", "", -1, "no result from Termux"); return; }
         String err = b.getString("errmsg");

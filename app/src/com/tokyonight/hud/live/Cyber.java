@@ -282,6 +282,34 @@ final class Cyber {
             lp.bottomMargin = Math.round(6 * dp);
             col.addView(row, lp);
         }
+        daemons(s, col);
+    }
+
+    /** Termux daemons under the quickhacks: the snippets, and your ~/.shortcuts scripts */
+    static void daemons(final MetroStart s, LinearLayout col) {
+        final HudLauncher l = s.l;
+        float dp = l.getResources().getDisplayMetrics().density;
+        TextView h = text(l, "daemons \u00b7 termux", 26, Metro.TEXT, MetroShade.light);
+        h.setPadding(0, Math.round(18 * dp), 0, Math.round(8 * dp));
+        col.addView(h);
+        java.util.ArrayList<String[]> L = new java.util.ArrayList<String[]>();
+        for (String[] sn : TermuxKit.SNIPPETS) L.add(sn);
+        L.add(new String[]{"your scripts", "everything in ~/.shortcuts", null, "list"});
+        for (final String[] sn : L) {
+            LinearLayout row = new LinearLayout(l);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(Math.round(12 * dp), Math.round(8 * dp), Math.round(12 * dp), Math.round(8 * dp));
+            row.setBackgroundColor(0xFF0B0C12);
+            row.addView(text(l, "$ " + sn[0], 16, Metro.TEXT, l.mono));
+            row.addView(text(l, sn[1] + ("session".equals(sn[3]) ? " \u00b7 opens Termux" : ""), 11, Metro.SUB, l.mono));
+            row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                MetroFx.both(v, MetroFx.TICK);
+                if ("list".equals(sn[3])) TermuxKit.scripts(l); else TermuxKit.runAndShow(l, sn);
+            } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Math.round(4 * dp);
+            col.addView(row, lp);
+        }
     }
 
     static String state(Context c, int k) {
