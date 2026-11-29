@@ -1,0 +1,32 @@
+-- TN-HUD Breach: a dynamic combat cue for the ringtone. Original composition.
+-- 128 BPM, D minor (Dm  Bb  F  C), 12 bars = 22.5 s, loops cleanly. One Tidal cycle = one bar.
+--
+--   bars 1-2   spiccato cello ostinato alone
+--   bars 3-12  + contrabass, soft kick, shaker 16ths
+--   bars 5-12  + clap on 2 and 4
+--   bars 7-12  + legato cello line, doubled an octave down
+--
+-- Cello samples: SuperDirt has none, so render.sh loads the VSCO-2 Community Edition cello (CC0) as
+-- "cellospicc" (short notes) and "cellosus" (sustained) from tones/tidal/samples. Without them, swap
+-- in the built-in synths noted on each line.
+
+setcps (128/60/4)
+
+let prog = "<d3 bf2 f2 c3>"                       -- one chord root per bar
+    ost  = "0 0 7 0 12 0 7 -5"                    -- root, root, fifth, root, octave, root, fifth, fourth below
+    acc  = "1 0.65 0.65 1 0.65 0.65 1 0.65"       -- accents on 1, the "and" of 2, and 4
+    line = "<[d4@2 f4 e4] [d4@3 c4] [c4@2 d4 e4] [f4@2 e4@2] [a4@3 g4] [f4@2 e4 d4]>"
+
+d1 $ seqPLoop
+  [ (0, 12, note (prog |+ ost) # s "cellospicc" # legato 0.9 # gain (acc |* 1.0) # room 0.25 # size 0.6)
+      -- no samples: # s "superfm" # voice 0.2
+  , (2, 12, note (prog |- 12) # s "cellosus" # legato 1 # gain 0.8 # room 0.3)
+      -- no samples: # s "supersaw" # lpf 400
+  , (2, 12, s "bd:3*4" # gain 0.9 # shape 0.2)
+  , (2, 12, s "shaker*16" # gain "0.7 0.55 0.85 0.55" # hpf 6000)
+      -- no shaker in Dirt-Samples: s "hh27*16"
+  , (4, 12, s "~ cp ~ cp" # gain 0.75 # room 0.15)
+  , (6, 12, note line # s "cellosus" # legato 1.02 # gain 0.95 # room 0.35 # size 0.8)
+  , (6, 12, note (line |- 12) # s "cellosus" # legato 1.02 # gain 0.6 # room 0.35)
+  ]
+  # orbit 0

@@ -25,3 +25,6 @@ __pycache__/
 
 # graphify
 graphify-out/
+tones/tidal/samples/
+tones/tidal/.sclang.log
+tones/tidal/.boot.scd
