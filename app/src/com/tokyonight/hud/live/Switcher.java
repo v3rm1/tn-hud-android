@@ -17,7 +17,7 @@ import java.util.HashMap;
 import java.util.Locale;
 
 /**
- * App switcher: the apps you used last, newest first, as Night City cards in each app's colour (no thumbnails:
+ * App switcher: the apps open now (rebuilt from the usage log: resumed and not destroyed since boot), newest first, as Night City cards in each app's colour (no thumbnails:
  * Android shows other apps' screens only to the system). Tap a card to jump back, swipe it sideways to terminate
  * its background processes, tap outside or press back to close. Shown over any app by the TN-HUD pull-down service;
  * the list comes from Usage access (the same permission the sys sheet's "top" list uses).
@@ -61,15 +61,33 @@ final class Switcher extends View {
     static void load(Context c, ArrayList<Item> items) {
         long now = System.currentTimeMillis();
         android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+        // open apps: Android hides other apps' tasks, so they are rebuilt from the usage log since boot (24 h at most):
+        // an app is open while one of its activities has been resumed and not yet destroyed (closing it, swiping it away
+        // in recents or terminating it here destroys them). An app Android killed for memory may still be listed.
         HashMap<String, Long> last = new HashMap<String, Long>();
+        HashMap<String, java.util.HashSet<String>> alive = new HashMap<String, java.util.HashSet<String>>();
+        long since = Math.max(now - android.os.SystemClock.elapsedRealtime(), now - 86400000L);
         try {
-            android.app.usage.UsageEvents ev = um.queryEvents(now - 3 * 86400000L, now);
+            android.app.usage.UsageEvents ev = um.queryEvents(since, now);
             android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
             while (ev.hasNextEvent()) {
                 ev.getNextEvent(e);
-                if (e.getEventType() == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) last.put(e.getPackageName(), e.getTimeStamp());
+                int ty = e.getEventType();
+                String pk = e.getPackageName(), cl = e.getClassName() == null ? "" : e.getClassName();
+                if (ty == 1) {                                    // ACTIVITY_RESUMED (MOVE_TO_FOREGROUND)
+                    last.put(pk, e.getTimeStamp());
+                    java.util.HashSet<String> a = alive.get(pk);
+                    if (a == null) { a = new java.util.HashSet<String>(); alive.put(pk, a); }
+                    a.add(cl);
+                } else if (ty == 24) {                            // ACTIVITY_DESTROYED (Android 10+)
+                    java.util.HashSet<String> a = alive.get(pk);
+                    if (a != null) a.remove(cl);
+                }
             }
         } catch (Throwable ignored) { }
+        android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        for (java.util.Map.Entry<String, java.util.HashSet<String>> en : alive.entrySet())
+            if (en.getValue().isEmpty() || sp.getLong("swKill_" + en.getKey(), 0) >= (last.containsKey(en.getKey()) ? last.get(en.getKey()) : 0)) last.remove(en.getKey());
         HashMap<String, Long> today = new HashMap<String, Long>();
         try {
             java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);
@@ -187,6 +205,7 @@ final class Switcher extends View {
     void terminate(Item it) {
         it.gone = true;
         try { ((android.app.ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(it.pkg); } catch (Throwable ignored) { }
+        getContext().getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putLong("swKill_" + it.pkg, System.currentTimeMillis()).apply();   // off the list until it is opened again
         MetroFx.pattern(getContext(), MetroFx.HACK);
         invalidate();
     }
