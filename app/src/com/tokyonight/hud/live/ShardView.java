@@ -48,6 +48,12 @@ final class ShardView extends View {
         setContentDescription("New notification from " + this.app + ": " + this.title + ". " + this.body);
     }
 
+    /** the app's own icon colour for its shard (the same colour as its tile and lock-screen card); too dark: the accent */
+    static int appColour(Context c, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return Metro.ACCENT;
+        try { int k = MetroIcons.colour(c, pkg); return MetroIcons.lum(k) < 0.22f ? Metro.ACCENT : k; } catch (Throwable t) { return Metro.ACCENT; }
+    }
+
     /** height the host should give it */
     int heightPx() { return Math.round((reply ? 134 : 100) * dp); }
 

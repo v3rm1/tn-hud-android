@@ -3436,8 +3436,10 @@ final class MetroStart {
         if (System.currentTimeMillis() - newest > 120000) return;  // an old one posted again
         String title = pick < Link.nTitle.length ? Link.nTitle[pick] : "", body = pick < Link.nText.length ? Link.nText[pick] : "";
         if (title.isEmpty() && body.isEmpty()) return;
-        showShard(new ShardView(l, shardHost, Link.nKey[pick], pick < Link.nApp.length ? Link.nApp[pick] : "", title, body, newest,
-                pick < Link.nReply.length && Link.nReply[pick]));
+        ShardView sv = new ShardView(l, shardHost, Link.nKey[pick], pick < Link.nApp.length ? Link.nApp[pick] : "", title, body, newest,
+                pick < Link.nReply.length && Link.nReply[pick]);
+        sv.col = ShardView.appColour(l, pick < Link.nPkg.length ? Link.nPkg[pick] : null);
+        showShard(sv);
     }
 
     void showShard(ShardView s) {

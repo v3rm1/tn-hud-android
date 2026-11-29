@@ -444,22 +444,23 @@ final class MetroLock implements HudRenderer.LockPainter {
         float dy = (1 - drop * drop * (3 - 2 * drop)) * -90;
         int a = Math.round(255 * Math.min(drop * 1.5f, 1) * (1 - out));
         int lay = c.saveLayerAlpha(0, 0, this.w, this.h, a, Canvas.ALL_SAVE_FLAG);
+        String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
+        int col = ctx == null ? Metro.ACCENT : ShardView.appColour(ctx, pkg);      // the app's colour, like its card
         float t = y + dy, cut = 14;
         path.reset();
         path.moveTo(u(x), u(t)); path.lineTo(u(x + w - cut), u(t)); path.lineTo(u(x + w), u(t + cut)); path.lineTo(u(x + w), u(t + h)); path.lineTo(u(x), u(t + h)); path.close();
         p.setStyle(Paint.Style.FILL); p.setColor(0xF5000000); c.drawPath(path, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.2f)); p.setColor(Metro.ACCENT); p.setShadowLayer(u(8), 0, 0, Metro.accent(0x88)); c.drawPath(path, p); p.clearShadowLayer();
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.2f)); p.setColor(col); p.setShadowLayer(u(8), 0, 0, alpha(col, 0.53f)); c.drawPath(path, p); p.clearShadowLayer();
         p.setStyle(Paint.Style.FILL); c.drawRect(u(x), u(t + 10), u(x + 3), u(t + h - 10), p);
-        String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
         String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : label(pkg);
-        text(c, fit("DATA SHARD \u00B7 " + app.toUpperCase(Locale.getDefault()), 11, semi, w - 24), x + 14, t + 20, 11, semi, Metro.ACCENT, Paint.Align.LEFT, false);
+        text(c, fit("DATA SHARD \u00B7 " + app.toUpperCase(Locale.getDefault()), 11, semi, w - 24), x + 14, t + 20, 11, semi, col, Paint.Align.LEFT, false);
         String title = prefs == null || prefs.getBoolean("lkNoteTitle", true) ? (i < Link.nTitle.length ? Link.nTitle[i] : "") : "new notification";
         text(c, fit(title, 18, regular, w - 28), x + 14, t + 44, 18, regular, TEXT, Paint.Align.LEFT, false);
         String body = noteText() && i < Link.nText.length ? Link.nText[i].replace('\n', ' ').trim() : "";
         int n = (int) Math.min(body.length(), Math.max(0, (age - 300) / 20));
         ArrayList<String> L = wrap(body.substring(0, n), 14, light, w - 28, 2);
         for (int k = 0; k < L.size(); k++) text(c, L.get(k), x + 14, t + 66 + k * 18, 14, light, SUB, Paint.Align.LEFT, false);
-        if (n < body.length()) { p.setColor(Metro.ACCENT); c.drawRect(u(x + w - 20), u(t + h - 18), u(x + w - 12), u(t + h - 8), p); }
+        if (n < body.length()) { p.setColor(col); c.drawRect(u(x + w - 20), u(t + h - 18), u(x + w - 12), u(t + h - 8), p); }
         c.restoreToCount(lay);
         schedule(30);
     }

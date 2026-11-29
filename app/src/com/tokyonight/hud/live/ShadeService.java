@@ -94,6 +94,7 @@ public class ShadeService extends AccessibilityService {
         if (popView != null) { try { wm.removeView(popView); } catch (Throwable ignored) { } popView = null; }
         ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), i.getStringExtra("title"), i.getStringExtra("text"),
                 i.getLongExtra("when", System.currentTimeMillis()), i.getBooleanExtra("reply", false));
+        s.col = ShardView.appColour(this, i.getStringExtra("pkg"));
         int sw = getResources().getDisplayMetrics().widthPixels;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(sw - Math.round(24 * dp), s.heightPx(), TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
