@@ -6,7 +6,7 @@ import java.util.Locale;
  * Swipe up and hold from the bottom edge opens TN-HUD's switcher (takeover tkSwipe, with One UI's recents switched off).
  * Apps can't receive the system's navigation gestures, so with Shizuku TN-HUD reads the touchscreen's raw events as the
  * shell user ("getevent -l"): only coordinates, no content. The first finger is followed; a touch that starts in the
- * bottom 3.5 % of the screen, rises at least 12 % of it and then holds still for 220 ms opens the switcher, once per
+ * bottom 3.5 % of the screen, rises at least 8 % of it and then holds (nearly) still for 110 ms opens the switcher, once per
  * gesture. One UI's own home gesture still works as before (a quick swipe up). Portrait only.
  */
 final class EdgeSwipe {
@@ -85,8 +85,8 @@ final class EdgeSwipe {
         long now = android.os.SystemClock.uptimeMillis();
         if (y0 < 0) { y0 = y; candidate = y0 > maxY * 0.965f; lastX = x; lastY = y; stillSince = now; return; }
         if (!candidate) return;
-        if (Math.abs(x - lastX) > maxX * 0.012f || Math.abs(y - lastY) > maxY * 0.008f) { lastX = x; lastY = y; stillSince = now; return; }
-        if (y0 - y > maxY * 0.12f && now - stillSince > 220) {
+        if (Math.abs(x - lastX) > maxX * 0.02f || Math.abs(y - lastY) > maxY * 0.014f) { lastX = x; lastY = y; stillSince = now; return; }
+        if (y0 - y > maxY * 0.08f && now - stillSince > 110) {
             fired = true;
             s.hh.post(new Runnable() { public void run() {
                 android.view.WindowManager wm = s.wm;
