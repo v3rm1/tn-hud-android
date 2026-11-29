@@ -546,7 +546,16 @@ final class MetroStart {
     }
 
     /** apps, refreshed by the launcher whenever its list or Link changes */
+    /** start's open tab may have its own accent (msTabAcc_<k>, -1 = the global one) and tile colours (msTabMode_<k>, -1 = global) */
+    int tabAcc() { return page == P_START ? sp.getInt("msTabAcc_" + tab, -1) : -1; }
+    int tileMode() { int m = page == P_START ? sp.getInt("msTabMode_" + tab, -1) : -1; return m >= 0 ? m : sp.getInt("msTileMode", 0); }
+    void applyTheme() {
+        int a = tabAcc();
+        if (a < 0 || a >= Metro.ACCENTS.length) Metro.loadAccent(sp); else { Metro.ACCENT = Metro.ACCENTS[a]; Metro.GLOW = Metro.GLOWS[a]; }
+    }
+
     void refresh() {
+        applyTheme();
         if (!loaded || tiles.isEmpty() && tab == 0 && sp.getString("msTiles", null) == null) load();
         int n = tiles.size();
         String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
@@ -712,6 +721,7 @@ final class MetroStart {
                 askName("rename tab", tabNames.get(tab), new NameCb() { public void on(String n) { tabNames.set(tab, n); savePivots(); paintTabs(); } });
             } });
             if (tabNames.size() > 1) { items.add("Remove tab \u201c" + tabNames.get(tab) + "\u201d"); acts.add(new Runnable() { public void run() { removeTab(); } }); }
+            items.add("Tab colours\u2026"); acts.add(new Runnable() { public void run() { tabTheme(); } });
         }
         {                                                          // pivots of your own, after sky (allowed while frozen too)
             items.add("Add a pivot\u2026 (media, time, net or any name)"); acts.add(new Runnable() { public void run() {
@@ -745,6 +755,19 @@ final class MetroStart {
         l.glass().list(pivotName(page), items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 
+    /** the open tab's own accent and tile colours (Metro.ACCENTS order: Netwatch, Voodoo, Militech, Arasaka) */
+    void tabTheme() {
+        final String[] acc = {"Accent: same as everywhere", "Accent: Netwatch", "Accent: Voodoo", "Accent: Militech", "Accent: Arasaka",
+                "Tiles: same as everywhere", "Tiles: solid", "Tiles: outline", "Tiles: mono"};
+        int ca = sp.getInt("msTabAcc_" + tab, -1), cm = sp.getInt("msTabMode_" + tab, -1);
+        String[] shown = new String[acc.length];
+        for (int i = 0; i < acc.length; i++) shown[i] = ((i < 5 ? i - 1 == ca : i - 6 == cm) ? "\u2713 " : "") + acc[i];
+        l.glass().list(tabNames.get(tab) + " colours", shown, -1, new Glass.Pick() { public void on(int w) {
+            if (w < 5) sp.edit().putInt("msTabAcc_" + tab, w - 1).apply(); else sp.edit().putInt("msTabMode_" + tab, w - 6).apply();
+            refresh(); glowPivots(); paintTabs(); grid.invalidate();
+        } }).show();
+    }
+
     /** drop the open tab; later tabs move down one key */
     void removeTab() {
         if (tabNames.size() <= 1) return;
@@ -753,8 +776,10 @@ final class MetroStart {
             String next = sp.getString("msTiles_" + (k + 1), null);
             String key = k == 0 ? "msTiles" : "msTiles_" + k;
             if (next == null) e.remove(key); else e.putString(key, next);
+            e.putInt("msTabAcc_" + k, sp.getInt("msTabAcc_" + (k + 1), -1)).putInt("msTabMode_" + k, sp.getInt("msTabMode_" + (k + 1), -1));
         }
-        e.remove("msTiles_" + (tabNames.size() - 1)).apply();
+        int last = tabNames.size() - 1;
+        e.remove("msTiles_" + last).remove("msTabAcc_" + last).remove("msTabMode_" + last).apply();
         tabNames.remove(tab);
         tab = Math.max(0, tab - 1);
         savePivots();
@@ -1515,7 +1540,7 @@ final class MetroStart {
         // ---- colours: solid (tile colour, black text), outline (coloured border and text), mono (accent on the big ones)
         int[] scheme(Tile t, int base) {
             boolean dark = base == 0 || base == Metro.TILE_BG;
-            int mode = sp.getInt("msTileMode", 0);
+            int mode = tileMode();
             if (mode == 1) return dark ? new int[]{Metro.EMPTY_BG, Metro.TEXT, Metro.LINE} : new int[]{Metro.EMPTY_BG, MetroIcons.lum(base) > 0.3f ? base : Metro.TEXT, base};
             if (mode == 2) {
                 boolean hero = t.kind == K_CLOCK || t.kind == K_AURORA || (t.kind == K_APP && t.size != S_SMALL);

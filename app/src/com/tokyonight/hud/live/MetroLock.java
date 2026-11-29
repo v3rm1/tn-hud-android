@@ -308,8 +308,15 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (pager != null) text(c, pager, x + w - 12, y + 20, 10, mono, fg, Paint.Align.RIGHT, true);
         boolean showTitle = prefs == null || prefs.getBoolean("lkNoteTitle", true);
         String title = showTitle && i < Link.nTitle.length && Link.nTitle[i].length() > 0 ? Link.nTitle[i] : "new notification";
-        text(c, fit(title, 20, light, w - 24), x + 12, y + 48, 20, light, fg, Paint.Align.LEFT, false);
+        String body = noteText() && i < Link.nText.length ? Link.nText[i].replace('\n', ' ').trim() : "";
+        if (body.isEmpty()) { text(c, fit(title, 20, light, w - 24), x + 12, y + 48, 20, light, fg, Paint.Align.LEFT, false); return; }
+        text(c, fit(title, 17, regular, w - 24), x + 12, y + 42, 17, regular, fg, Paint.Align.LEFT, false);
+        ArrayList<String> L = wrap(body, 14, light, w - 24, 2);    // the message itself, two lines at most
+        for (int k = 0; k < L.size(); k++) text(c, L.get(k), x + 12, y + 64 + k * 18, 14, light, fg, Paint.Align.LEFT, false);
     }
+
+    /** pref lkNoteText (on by default): the notification tile shows the message, not only who it's from */
+    boolean noteText() { return (prefs == null || prefs.getBoolean("lkNoteText", true)) && (prefs == null || prefs.getBoolean("lkNoteTitle", true)); }
 
     String hmMs(long ms) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(ms);
@@ -336,7 +343,8 @@ final class MetroLock implements HudRenderer.LockPainter {
 
         float base = H * 0.70f;                                   // clock baseline
         float ts = (wd - 3 * 8) / 4f;
-        float tilesTop = base - 82 - 14 - 64 - 12 - ts;            // tiles, then the notification tile, then the clock
+        float noteH = noteText() ? 100 : 64;                       // taller when it shows the message itself
+        float tilesTop = base - 82 - 14 - noteH - 12 - ts;         // tiles, then the notification tile, then the clock
 
         float clockY = base - 40;
         int lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop - 60, clockY), Canvas.ALL_SAVE_FLAG);
@@ -388,7 +396,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             v = v * v * (3 - 2 * v);
             schedule(manual ? 1000 : n > 1 ? (v > 0 ? 40 : slot - 400 - ph) : 1000);
             noteShown = shown.get(pos);
-            float ny = tilesTop + ts + 12, nh = 64;
+            float ny = tilesTop + ts + 12, nh = noteH;
             int k = c.save();
             c.clipRect(u(x), u(ny), u(x + wd), u(ny + nh));
             note(c, shown.get(pos), x, ny - v * (nh + 8), wd, nh, n > 1 ? (pos + 1) + "/" + n : null);
@@ -396,7 +404,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             c.restoreToCount(k);
             noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + nh));
         } else noteShown = -1;
-        areaR = new RectF(u(x), u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + 64));
+        areaR = new RectF(u(x), u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));
 
         c.restoreToCount(lay);
         // ---- clock, day and date, then the playing track

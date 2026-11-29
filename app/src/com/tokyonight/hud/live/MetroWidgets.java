@@ -30,7 +30,7 @@ import java.util.HashMap;
  * Hold a widget for the tile menu (size, look, move, unpin).
  */
 final class MetroWidgets {
-    static final String[] LOOKS = {"original", "mono", "accent"};
+    static final String[] LOOKS = {"original", "mono", "accent", "dark (inverted)"};
 
     final MetroStart s;
     final HudLauncher l;
@@ -106,7 +106,20 @@ final class MetroWidgets {
                 c.wd = wd; c.hd = hd;
                 try { c.w.updateAppWidgetSize(null, wd, hd, wd, hd); } catch (Throwable ignored) { }
             }
-            if (look(t) != c.look) { c.look = look(t); applyLook(c); }
+            int lk = look(t), mode = s.tileMode();
+            if (lk == 0 && mode == 2) lk = 1;                          // mono tiles: widgets go mono too unless given a look
+            if (lk != c.look || c.acc != Metro.ACCENT) {
+                if (c.acc != Metro.ACCENT) metroColours(c.w);          // accent changed (tab theme, faction): repaint its palette
+                c.look = lk; c.acc = Metro.ACCENT; applyLook(c);
+            }
+            if (mode != c.mode || c.frameAcc != Metro.ACCENT) {          // outline tiles: the widget gets the same hairline frame
+                c.mode = mode; c.frameAcc = Metro.ACCENT;
+                if (mode == 1) {
+                    android.graphics.drawable.GradientDrawable f = new android.graphics.drawable.GradientDrawable();
+                    f.setColor(0); f.setStroke(Math.max(1, Math.round(1.5f * s.dp)), Metro.ACCENT);
+                    c.setForeground(f);
+                } else c.setForeground(null);
+            }
         }
         for (java.util.Iterator<java.util.Map.Entry<Integer, Cell>> it = cells.entrySet().iterator(); it.hasNext(); ) {
             java.util.Map.Entry<Integer, Cell> e = it.next();
@@ -118,6 +131,13 @@ final class MetroWidgets {
     void applyLook(Cell c) {
         if (c.look == 0) { c.w.setLayerType(View.LAYER_TYPE_NONE, null); return; }
         ColorMatrix m = new ColorMatrix();
+        if (c.look == 3) {                                         // dark: invert, then turn the hues back (a "smart invert")
+            m.set(new float[]{-1, 0, 0, 0, 255, 0, -1, 0, 0, 255, 0, 0, -1, 0, 255, 0, 0, 0, 1, 0});
+            m.postConcat(new ColorMatrix(new float[]{-0.574f, 1.430f, 0.144f, 0, 0, 0.426f, 0.430f, 0.144f, 0, 0, 0.426f, 1.430f, -0.856f, 0, 0, 0, 0, 0, 1, 0}));
+            Paint p = new Paint(); p.setColorFilter(new ColorMatrixColorFilter(m));
+            c.w.setLayerType(View.LAYER_TYPE_HARDWARE, p);
+            return;
+        }
         m.setSaturation(0);
         if (c.look == 2) {
             int a = Metro.ACCENT;
@@ -175,7 +195,7 @@ final class MetroWidgets {
     final class Cell extends FrameLayout {
         AppWidgetHostView w;
         MetroStart.Tile t;
-        int wd, hd, look = -1;
+        int wd, hd, look = -1, mode = -1, acc, frameAcc;
         float x0, y0; boolean held;
         final Runnable hold = new Runnable() { public void run() {
             held = true;
