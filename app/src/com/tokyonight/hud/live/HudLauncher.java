@@ -225,7 +225,11 @@ public class HudLauncher extends Activity {
         try { wView.updateAppWidgetSize(null, wd, hd, wd, hd); } catch (Throwable ignored) { }
     }
 
-    void pickWidget() {
+    boolean pendingMetro;                                        // the widget being bound goes on a Metro page, not the HUD slot
+
+    void pickWidget() { pickWidget(false); }
+
+    void pickWidget(final boolean metro) {
         final List<android.appwidget.AppWidgetProviderInfo> L = awm.getInstalledProviders();
         final android.content.pm.PackageManager pm = getPackageManager();
         Collections.sort(L, new Comparator<android.appwidget.AppWidgetProviderInfo>() {
@@ -235,8 +239,8 @@ public class HudLauncher extends Activity {
         });
         String[] names = new String[L.size()];
         for (int i = 0; i < names.length; i++) names[i] = wLabel(L.get(i), pm);
-        glass().list("Widget for the HUD slot", names, -1, new Glass.Pick() {
-            public void on(int w) { bindWidget(L.get(w)); }
+        glass().list(metro ? "Android widget" : "Widget for the HUD slot", names, -1, new Glass.Pick() {
+            public void on(int w) { pendingMetro = metro; bindWidget(L.get(w)); }
         }).show();
     }
 
@@ -248,7 +252,7 @@ public class HudLauncher extends Activity {
     }
 
     void bindWidget(android.appwidget.AppWidgetProviderInfo info) {
-        removeWidget();
+        if (!pendingMetro) removeWidget();
         pendingId = host.allocateAppWidgetId();
         sp.edit().putString("wgLabelPending", wLabel(info, getPackageManager()).toUpperCase(Locale.ROOT)).apply();
         if (awm.bindAppWidgetIdIfAllowed(pendingId, info.provider)) configureWidget(info);
@@ -269,6 +273,12 @@ public class HudLauncher extends Activity {
     }
 
     void commitWidget() {
+        if (pendingMetro) {                                        // a Metro widget tile
+            pendingMetro = false;
+            int id = pendingId; pendingId = -1;
+            if (start != null) start.addWidgetTile(id);
+            return;
+        }
         sp.edit().putInt("wgId", pendingId).putString("wgLabel", sp.getString("wgLabelPending", "WIDGET")).apply();
         pendingId = -1;
         command("tnhud.launcher", 0, 0, 1);                       // the wallpaper re-reads prefs and redraws the slot
@@ -285,7 +295,7 @@ public class HudLauncher extends Activity {
     @Override protected void onActivityResult(int rc, int res, Intent data) {
         super.onActivityResult(rc, res, data);
         if (pendingId < 0) return;
-        if (res != RESULT_OK) { host.deleteAppWidgetId(pendingId); pendingId = -1; return; }
+        if (res != RESULT_OK) { host.deleteAppWidgetId(pendingId); pendingId = -1; pendingMetro = false; return; }
         if (rc == RC_BIND) configureWidget(awm.getAppWidgetInfo(pendingId));
         else if (rc == RC_CONFIGURE) commitWidget();
     }

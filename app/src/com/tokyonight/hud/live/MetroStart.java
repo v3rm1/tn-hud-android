@@ -36,8 +36,9 @@ import java.util.Locale;
  */
 final class MetroStart {
     static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_ADD = 6, K_PHOTOS = 9;
-    static final int K_HACK = 50, K_DOC = 51, K_BD = 52;          // Night City tiles (Cyber.java)
-    static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2;
+    static final int K_HACK = 50, K_DOC = 51, K_BD = 52;
+    static final int K_WIDGET = 60;                                // an Android app widget (MetroWidgets), key "id:look"          // Night City tiles (Cyber.java)
+    static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
     static final int K_BATT = 30, K_POWER = 31, K_TEMP = 32, K_RAM = 33, K_DISK = 34, K_NET = 35, K_BT = 36, K_UP = 37, K_THERM = 38, K_STEPS = 39, K_OS = 40;
@@ -48,6 +49,7 @@ final class MetroStart {
         switch (k) {
             case K_WIND: return "Solar wind"; case K_BZ: return "Bz"; case K_CLOUD: return "Cloud cover"; case K_XRAY: return "X-ray flares";
             case K_DARK: return "Darkness window"; case K_MOON: return "Moon phase"; case K_METEOR: return "Meteor shower";
+            case K_WIDGET: return "Widget";
             case K_HACK: return "Quickhacks"; case K_DOC: return "Ripperdoc"; case K_BD: return "Braindance";
             case K_ISS: return "ISS pass"; case K_CSS: return "Tiangong pass"; case K_TRAIN: return "Starlink train"; case K_WX: return "Weather";
             case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
@@ -67,7 +69,7 @@ final class MetroStart {
         final RectF r = new RectF();
         Tile(int kind, int size, String key) { this.kind = kind; this.size = size; this.key = key; }
         int w() { return size == S_SMALL ? 1 : size == S_MEDIUM ? 2 : 4; }
-        int h() { return size == S_SMALL ? 1 : 2; }
+        int h() { return size == S_SMALL ? 1 : size == S_LARGE ? 4 : 2; }
     }
 
     final HudLauncher l;
@@ -394,6 +396,7 @@ final class MetroStart {
         ghost.setVisibility(View.GONE);
         gridBox.addView(ghost, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         gridBox.setClipChildren(false);
+        widgets = new MetroWidgets(this, gridBox);                 // Android widgets over their tiles
         col.addView(gridBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.addView(col);
         view.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -579,6 +582,23 @@ final class MetroStart {
         public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
     };
 
+    MetroWidgets widgets;
+    final Runnable syncWidgets = new Runnable() { public void run() { if (widgets != null) widgets.sync(); } };
+
+    /** pin an Android widget (after HudLauncher bound and configured it) on the page on screen */
+    void addWidgetTile(int id) {
+        android.appwidget.AppWidgetProviderInfo info = l.awm.getAppWidgetInfo(id);
+        int size = S_WIDE;
+        if (info != null) {
+            float cellDp = (view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels) / dp / 4.4f;
+            float mw = info.minWidth / dp, mh = info.minHeight / dp;
+            if (mw <= 2 * cellDp && mh <= 2 * cellDp) size = S_MEDIUM;
+            if (mh > 2.2f * cellDp) size = S_LARGE;
+        }
+        cur().add(new Tile(K_WIDGET, size, id + ":0"));
+        saveCur(); refresh();
+    }
+
     Cyber.Netwatch netwatch;
     Cyber.Cred cred;
 
@@ -620,7 +640,7 @@ final class MetroStart {
             l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
             return;
         }
-        if (page != P_START && t.kind >= K_WIND) {
+        if (page != P_START && t.kind >= K_WIND && t.kind != K_WIDGET) {
             items.add("Pin to start"); acts.add(new Runnable() { public void run() {
                 tiles.add(new Tile(t.kind, t.size, null)); save(); Metro.toast(l, "Pinned to start");
             } });
@@ -628,14 +648,26 @@ final class MetroStart {
         if (t.kind == K_MUSIC && Link.mPkg != null) {
             items.add("Open player"); acts.add(new Runnable() { public void run() { openPkg(Link.mPkg); } });
         }
-        int[] allowed = t.kind == K_APP || t.kind >= K_WIND || t.kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
+        if (t.kind == K_WIDGET) {                                   // the widget's look, and moving it (it can't be dragged)
+            final int lk = MetroWidgets.look(t);
+            for (int i = 0; i < MetroWidgets.LOOKS.length; i++) if (i != lk) {
+                final int li = i;
+                items.add("Look: " + MetroWidgets.LOOKS[i]); acts.add(new Runnable() { public void run() { t.key = MetroWidgets.id(t) + ":" + li; saveCur(); refresh(); } });
+            }
+            final ArrayList<Tile> L = cur();
+            final int at = L.indexOf(t);
+            if (at > 0) { items.add("Move earlier"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at - 1, t); saveCur(); refresh(); } }); }
+            if (at >= 0 && at < L.size() - 1) { items.add("Move later"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at + 1, t); saveCur(); refresh(); } }); }
+        }
+        int[] allowed = t.kind == K_WIDGET ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
+                : t.kind == K_APP || t.kind >= K_WIND || t.kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
                 : t.kind == K_CAL || t.kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE}
                 : t.kind == K_SYS ? new int[]{S_SMALL} : new int[]{S_WIDE};
-        String[] nm = {"Size: small", "Size: medium", "Size: wide"};
+        String[] nm = {"Size: small", "Size: medium", "Size: wide", "Size: large"};
         for (final int z : allowed) if (z != t.size) {
             items.add(nm[z]); acts.add(new Runnable() { public void run() { t.size = z; saveCur(); refresh(); } });
         }
-        if (page == P_START || page > P_SKY) { items.add("Unpin"); acts.add(new Runnable() { public void run() { cur().remove(t); saveCur(); refresh(); } }); }
+        if (page == P_START || page > P_SKY) { items.add("Unpin"); acts.add(new Runnable() { public void run() { if (t.kind == K_WIDGET) widgets.remove(t); cur().remove(t); saveCur(); refresh(); } }); }
         String head = a != null ? a.label : kindName(t.kind);
         l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
@@ -644,11 +676,13 @@ final class MetroStart {
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Integer> kinds = new ArrayList<Integer>();
         items.add("App\u2026"); kinds.add(K_APP);
+        items.add("Android widget\u2026"); kinds.add(K_WIDGET);
         for (int k = K_CLOCK; k < K_ADD; k++) if (k != K_APP && !has(k)) { items.add(KIND_NAME[k]); kinds.add(k); }
         for (int k : WIDGETS) if (!has(k)) { items.add(kindName(k)); kinds.add(k); }    // the sky and sys tiles, as widgets
         l.glass().list("Pin a tile", items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
             int k = kinds.get(w);
             if (k == K_APP) { pickApp(); return; }
+            if (k == K_WIDGET) { l.pickWidget(true); return; }
             cur().add(new Tile(k, k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
             saveCur(); refresh();
         } }).show();
@@ -1430,6 +1464,7 @@ final class MetroStart {
             int w = MeasureSpec.getSize(ws);
             layout(w);
             setMeasuredDimension(w, Math.round(rowsN * cell + Math.max(0, rowsN - 1) * gap));
+            removeCallbacks(syncWidgets); post(syncWidgets);
         }
 
         Tile at(float x, float y) {
@@ -1645,7 +1680,8 @@ final class MetroStart {
                 case K_PHOTOS: photo(c, t, fg); break;
                 case K_SYS: sys(c, t, d, fg); break;
                 default:
-                    if (t.kind >= K_HACK) cyberTile(c, t, d, fg);
+                    if (t.kind == K_WIDGET) stat(c, t, fg, "", "WIDGET", "loading");   // under the widget's own view
+                    else if (t.kind >= K_HACK) cyberTile(c, t, d, fg);
                     else if (t.kind >= K_BATT) sysTile(c, t, d, fg);
                     else if (t.kind >= K_WIND) skyTile(c, t, d, fg, now);
                     else appTile(c, t, fg, bg, idx, now);
