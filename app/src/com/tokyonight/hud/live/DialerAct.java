@@ -74,7 +74,7 @@ public class DialerAct extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
-        root.setPadding(px(16), px(28), px(16), px(12));
+        root.setPadding(px(16), px(44), px(16), px(30));        // under the status bar, above the gesture bar
         head = new LinearLayout(this);
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);   // a panorama header, one line
         hs.setHorizontalScrollBarEnabled(false);
@@ -100,6 +100,7 @@ public class DialerAct extends Activity {
 
     void show(int pg) {
         page = pg;
+        openedAt = android.os.SystemClock.uptimeMillis(); decN = 0;
         head.removeAllViews();
         String[] names = {"keypad", "recent", "contacts"};
         for (int k = 0; k < names.length; k++) {
@@ -123,6 +124,8 @@ public class DialerAct extends Activity {
         col.addView(sugg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         number = tv("", 40, Metro.TEXT, MetroShade.light);
         number.setGravity(Gravity.CENTER);
+        number.setHint("enter a number");
+        number.setHintTextColor(Metro.LINE);
         number.setSingleLine(true);
         number.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
@@ -184,6 +187,7 @@ public class DialerAct extends Activity {
         if (sugg == null) return;
         sugg.removeAllViews();
         String digits = q.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) { lastCalls(sugg, 4); return; }      // nothing typed: the last people you spoke to
         if (digits.length() < 2 || checkSelfPermission("android.permission.READ_CONTACTS") != 0) return;
         int n = 0;
         Cursor c = null;
@@ -197,26 +201,69 @@ public class DialerAct extends Activity {
                 String nd = num.replaceAll("[^0-9]", ""), t = t9(nm);
                 boolean hit = nd.contains(digits) || t.startsWith(digits) || t.contains(" " + digits);
                 if (!hit) continue;
-                sugg.addView(row(nm, num, Metro.ACCENT, num), 0);
+                sugg.addView(row(nm, "MATCH \u00b7 " + num, Metro.ACCENT, num), 0);
                 n++;
             }
         } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
     }
 
     /** a list row: name, mono sub line; tap calls */
-    View row(String name, String sub, int subCol, final String num) {
+    long openedAt; int decN;
+
+    View row(String name, String sub, int subCol, final String num) { return row(name, sub, subCol, num, null); }
+
+    View row(String name, String sub, int subCol, final String num, final View.OnClickListener tap) {
         LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.VERTICAL);
-        r.setPadding(px(4), px(10), px(4), px(10));
-        r.addView(tv(name.toLowerCase(Locale.getDefault()), 22, Metro.TEXT, MetroShade.light));
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, px(7), 0, px(7));
+        TextView sq = tv(Metro.sym(name), 15, 0xFF000000, MetroShade.semi);
+        sq.setGravity(Gravity.CENTER);
+        int col = Metro.colourFor(name);
+        sq.setBackground(new Metro.Cut(col, px(9), 0));
+        sq.setTextColor(MetroIcons.on(col));
+        r.addView(sq, new LinearLayout.LayoutParams(px(44), px(44)));
+        LinearLayout tx = new LinearLayout(this);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.setPadding(px(12), 0, 0, 0);
+        TextView nm = tv("", 22, Metro.TEXT, MetroShade.light);
+        nm.setSingleLine(true); nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        String low = name.toLowerCase(Locale.getDefault());
+        if (android.os.SystemClock.uptimeMillis() - openedAt < 600 && decN < 14) Metro.decode(nm, low, decN++ * 30L); else nm.setText(low);
+        tx.addView(nm);
         TextView s = tv(sub, 10, subCol, MetroShade.mono(this));
         s.setPadding(0, px(4), 0, 0);
-        r.addView(s);
+        s.setSingleLine(true); s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tx.addView(s);
+        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (tap != null) { r.setOnClickListener(tap); return r; }
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); call(num); } });
         r.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("number", num));
             Metro.toast(DialerAct.this, "Number copied"); return true; } });
         return r;
+    }
+
+    /** a letter as a hex chip, like the app list */
+    View chip(String letter) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, px(14), 0, px(4));
+        TextView t = tv(letter.toLowerCase(Locale.getDefault()), 20, Metro.ACCENT, MetroShade.condM);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(new Metro.Hex(Metro.accent(0x1A), Metro.ACCENT, px(2), 0.5f));
+        r.addView(t, new LinearLayout.LayoutParams(px(44), px(32)));
+        View rule = new View(this); rule.setBackgroundColor(Metro.RULE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.max(1, px(1)), 1f); lp.leftMargin = px(10);
+        r.addView(rule, lp);
+        return r;
+    }
+
+    /** a contact with several numbers: which one */
+    void pick(String name, final ArrayList<String[]> L) {
+        String[] rows = new String[L.size()];
+        for (int i = 0; i < rows.length; i++) rows[i] = L.get(i)[0] + "  " + L.get(i)[1];
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle(name.toLowerCase(Locale.getDefault()))
+                .setItems(rows, new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { call(L.get(w)[1]); } }).show();
     }
 
     // ---- recent
@@ -227,19 +274,30 @@ public class DialerAct extends Activity {
         sv.addView(list);
         body.addView(sv);
         if (checkSelfPermission("android.permission.READ_CALL_LOG") != 0) { requestPermissions(new String[]{"android.permission.READ_CALL_LOG"}, 42); return; }
+        lastCalls(list, 120);
+    }
+
+    /** the call log, newest first; runs of calls with the same number fold into one row with a count */
+    void lastCalls(LinearLayout list, int max) {
+        if (checkSelfPermission("android.permission.READ_CALL_LOG") != 0) return;
         Cursor c = null;
         try {
             c = getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION},
                     null, null, CallLog.Calls.DATE + " DESC");
-            int n = 0;
-            while (c != null && c.moveToNext() && n < 120) {
+            int n = 0; String prev = null; int run = 0; TextView prevSub = null; String prevText = null;
+            while (c != null && c.moveToNext() && n < max) {
                 String num = c.getString(0), nm = c.getString(1);
+                String key = num == null ? "" : num.replaceAll("[^0-9+]", "");
+                if (key.equals(prev) && prevSub != null) { run++; prevSub.setText(prevText + "  \u00d7" + (run + 1)); continue; }
+                prev = key; run = 0;
                 int type = c.getInt(2); long date = c.getLong(3), dur = c.getLong(4);
                 String kind = type == CallLog.Calls.INCOMING_TYPE ? "IN" : type == CallLog.Calls.OUTGOING_TYPE ? "OUT" : type == CallLog.Calls.MISSED_TYPE ? "MISSED" : type == 5 /* REJECTED_TYPE */ ? "REJECTED" : "CALL";
                 int kc = type == CallLog.Calls.MISSED_TYPE || type == 5 /* REJECTED_TYPE */ ? Metro.RED : type == CallLog.Calls.OUTGOING_TYPE ? Metro.ACCENT : Metro.GREEN;
                 String when = android.text.format.DateUtils.getRelativeTimeSpanString(date, System.currentTimeMillis(), 60000).toString().toUpperCase(Locale.getDefault());
                 String sub = kind + " · " + when + (dur > 0 ? " · " + (dur / 60) + ":" + String.format(Locale.US, "%02d", dur % 60) : "") + (nm != null && !nm.isEmpty() ? " · " + num : "");
-                list.addView(row(nm != null && !nm.isEmpty() ? nm : num == null || num.isEmpty() ? "private number" : num, sub, kc, num));
+                View rv = row(nm != null && !nm.isEmpty() ? nm : num == null || num.isEmpty() ? "private number" : num, sub, kc, num);
+                list.addView(rv);
+                prevSub = (TextView) ((LinearLayout) ((LinearLayout) rv).getChildAt(1)).getChildAt(1); prevText = sub;
                 n++;
             }
         } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
@@ -278,15 +336,30 @@ public class DialerAct extends Activity {
             String sel = q.isEmpty() ? null : ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ? OR " + ContactsContract.CommonDataKinds.Phone.NUMBER + " LIKE ?";
             String[] args = q.isEmpty() ? null : new String[]{"%" + q + "%", "%" + q + "%"};
             c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.TYPE},
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.TYPE,
+                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID},
                     sel, args, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC");
-            int n = 0;
-            while (c != null && c.moveToNext() && n < 300) {
+            java.util.LinkedHashMap<Long, ArrayList<String[]>> people = new java.util.LinkedHashMap<Long, ArrayList<String[]>>();
+            java.util.HashMap<Long, String> names = new java.util.HashMap<Long, String>();
+            while (c != null && c.moveToNext() && people.size() < 400) {
                 String nm = c.getString(0), num = c.getString(1);
                 if (nm == null || num == null) continue;
-                CharSequence tl = ContactsContract.CommonDataKinds.Phone.getTypeLabel(getResources(), c.getInt(2), "");
-                list.addView(row(nm, tl.toString().toUpperCase(Locale.getDefault()) + " · " + num, Metro.DIM, num));
-                n++;
+                long id = c.getLong(3);
+                ArrayList<String[]> L = people.get(id);
+                if (L == null) { L = new ArrayList<String[]>(); people.put(id, L); names.put(id, nm); }
+                String flat = num.replaceAll("[^0-9+]", "");
+                boolean dup = false; for (String[] x : L) if (x[2].equals(flat) || x[2].endsWith(flat) || flat.endsWith(x[2])) dup = true;   // the same number written twice
+                if (!dup) L.add(new String[]{ContactsContract.CommonDataKinds.Phone.getTypeLabel(getResources(), c.getInt(2), "").toString().toUpperCase(Locale.getDefault()), num, flat});
+            }
+            String letter = null;
+            for (java.util.Map.Entry<Long, ArrayList<String[]>> e : people.entrySet()) {
+                final String nm = names.get(e.getKey());
+                final ArrayList<String[]> L = e.getValue();
+                String first = nm.substring(0, 1).toUpperCase(Locale.getDefault());
+                if (!Character.isLetter(first.charAt(0))) first = "#";
+                if (q.isEmpty() && !first.equals(letter)) { letter = first; list.addView(chip(first)); }
+                String sub = L.get(0)[0] + " \u00b7 " + L.get(0)[1] + (L.size() > 1 ? "  \u00b7 +" + (L.size() - 1) + " MORE" : "");
+                list.addView(row(nm, sub, Metro.DIM, L.get(0)[1], L.size() == 1 ? null : new View.OnClickListener() { public void onClick(View v) { pick(nm, L); } }));
             }
         } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
     }
