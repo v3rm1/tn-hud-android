@@ -32,8 +32,8 @@ final class Switcher extends View {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path = new Path();
     final float dp, sd;
-    final long t0 = SystemClock.uptimeMillis();
-    boolean allowed;
+    long t0 = SystemClock.uptimeMillis();
+    boolean allowed, loading = true;
     Item touched; float x0, y0; boolean moved;
 
     Switcher(Context c, Host h) {
@@ -42,7 +42,13 @@ final class Switcher extends View {
         dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(c);
         setFocusable(true); setFocusableInTouchMode(true);
-        load();
+        allowed = usageAllowed(c);
+        final Context ctx = c;                                    // the usage log is read off the main thread, so the screen opens at once
+        new Thread(new Runnable() { public void run() {
+            final ArrayList<Item> got = new ArrayList<Item>();
+            if (allowed) load(ctx, got);
+            post(new Runnable() { public void run() { items.clear(); items.addAll(got); loading = false; t0 = SystemClock.uptimeMillis(); invalidate(); } });
+        } }).start();
     }
 
     static boolean usageAllowed(Context c) {
@@ -52,10 +58,7 @@ final class Switcher extends View {
         } catch (Throwable t) { return false; }
     }
 
-    void load() {
-        Context c = getContext();
-        allowed = usageAllowed(c);
-        if (!allowed) return;
+    static void load(Context c, ArrayList<Item> items) {
         long now = System.currentTimeMillis();
         android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
         HashMap<String, Long> last = new HashMap<String, Long>();
@@ -104,11 +107,12 @@ final class Switcher extends View {
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), x = 16 * dp, top = 96 * dp;
         long t = SystemClock.uptimeMillis() - t0;
-        p.setStyle(Paint.Style.FILL); p.setColor(0xF5000000); c.drawRect(0, 0, W, getHeight(), p);
+        if (loading || t < 1100) postInvalidateOnAnimation();     // keep drawing until the cards are in and the names decoded
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, 0, W, getHeight(), p);
         p.setColor(0x10000000);
         for (float y = 0; y < getHeight(); y += 3 * dp) c.drawRect(0, y, W, y + Math.max(1, dp * 0.6f), p);
         text(c, NcPlate.decode("switch", t), x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
-        text(c, allowed ? "ACTIVE LINKS · " + items.size() : "NEEDS USAGE ACCESS", W - x, 70 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
+        text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING\u2026" : "ACTIVE LINKS \u00b7 " + items.size(), W - x, 70 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
         if (!allowed) {
             text(c, "Settings › Apps › Special access › Usage data access › TN-HUD", x, top + 30 * dp, 14, MetroShade.regular, Metro.SUB, false);
             text(c, "tap to open it", x, top + 54 * dp, 12, null, Metro.DIM, false);
@@ -119,8 +123,7 @@ final class Switcher extends View {
         for (int i = 0; i < items.size(); i++) {
             Item it = items.get(i);
             if (it.gone) continue;
-            float appear = Math.min(1, Math.max(0, (t - i * 40) / 260f));
-            if (appear < 1) postInvalidateOnAnimation();
+            float appear = loading ? 0 : Math.min(1, Math.max(0, (t - i * 45) / 300f));
             float ox = (1 - appear * appear * (3 - 2 * appear)) * 60 * dp + it.dx;
             it.r.set(x + ox, y, W - x + ox, y + ch);
             card(c, it, now, t, appear);
