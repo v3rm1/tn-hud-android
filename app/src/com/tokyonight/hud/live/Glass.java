@@ -42,9 +42,14 @@ final class Glass {
     final Typeface tf;
     final float dp;
     final boolean blur;
-    final int fg, dim, title, accent, rim, press, rule, fill, onAccent, ok;
+    int fg, dim, title, accent, rim, press, rule, fill, onAccent, ok;
+    final boolean metro;                                         // Metro look: black, square, light lowercase titles, the Metro accent
 
-    Glass(Context c, boolean dark, Typeface tf) {
+    Glass(Context c, boolean dark, Typeface tf) { this(c, dark, tf, false); }
+
+    Glass(Context c, boolean dark, Typeface tf, boolean metro) {
+        this.metro = metro;
+        if (metro) { MetroShade.fonts(c); tf = MetroShade.regular; dark = true; }
         this.c = c; this.dark = dark; this.tf = tf;
         dp = c.getResources().getDisplayMetrics().density;
         blur = blurAvailable(c);
@@ -52,7 +57,8 @@ final class Glass {
         accent = dark ? N_ACCENT : D_ACCENT; rim = dark ? N_RIM : D_RIM; press = dark ? N_PRESS : D_PRESS;
         rule = dark ? N_RULE : D_RULE; onAccent = dark ? N_ON : D_ON; ok = dark ? N_OK : D_OK;
         int a = blur ? (dark ? 0xD9 : 0xE0) : (dark ? 0xFA : 0xFA);
-        fill = (a << 24) | (dark ? N_BG : D_BG);
+        fill = metro ? 0xFA000000 : (a << 24) | (dark ? N_BG : D_BG);
+        if (metro) { accent = Metro.ACCENT; fg = Metro.TEXT; title = Metro.TEXT; dim = Metro.SUB; rule = Metro.LINE; rim = Metro.ACCENT; onAccent = 0xFF000000; }
     }
 
     int px(float v) { return Math.round(v * dp); }
@@ -129,6 +135,15 @@ final class Glass {
         if (head != null) {                                       // header strip: accent fill, title left, ESC ✕ right
             LinearLayout strip = new LinearLayout(c);
             strip.setGravity(Gravity.CENTER_VERTICAL);
+            if (metro) {                                          // Metro message box: a big light lowercase title, no strip
+                TextView mh = text(head.toLowerCase(java.util.Locale.getDefault()), 26, Metro.TEXT);
+                mh.setTypeface(MetroShade.light);
+                mh.setSingleLine(true); mh.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                mh.setPadding(px(16), px(14), px(16), px(8));
+                box.addView(mh);
+                strip = null;
+            }
+            if (strip != null) {
             strip.setBackgroundColor(accent);
             strip.setPadding(px(12), 0, px(4), 0);
             TextView h = text(head.toUpperCase(java.util.Locale.ROOT), 11, onAccent);
@@ -146,6 +161,7 @@ final class Glass {
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(36));
             sl.bottomMargin = px(6);
             box.addView(strip, sl);
+            }
         }
 
         ScrollView sv = new ScrollView(c);

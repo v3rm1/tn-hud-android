@@ -498,7 +498,7 @@ public class HudLauncher extends Activity {
         } };
     }
 
-    Glass glass() { return new Glass(this, true, mono); }
+    Glass glass() { return new Glass(this, true, mono, look() == 1); }
 
     void launcherMenu() {
         final boolean hasW = sp.getInt("wgId", -1) >= 0;
@@ -962,7 +962,7 @@ public class HudLauncher extends Activity {
         return bs > 0 ? best : null;
     }
 
-    void toast(String s) { android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).show(); }
+    void toast(String s) { Metro.toast(this, s); }
 
     void runCommand(Commands.Cmd c, String arg) {
         String n = c.name;

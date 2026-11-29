@@ -420,7 +420,7 @@ final class MetroStart {
     boolean has(int kind) { for (Tile t : tiles) if (t.kind == kind) return true; return false; }
 
     void pin(String key) {
-        if (frozen()) { android.widget.Toast.makeText(l, "Start is frozen: unfreeze it to pin", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (frozen()) { Metro.toast(l, "Start is frozen: unfreeze it to pin"); return; }
         for (Tile t : tiles) if (t.kind == K_APP && key.equals(t.key)) return;
         tiles.add(new Tile(K_APP, S_SMALL, key));
         save(); refresh();
@@ -509,7 +509,7 @@ final class MetroStart {
         }
         if (page != P_START && t.kind >= K_WIND) {
             items.add("Pin to start"); acts.add(new Runnable() { public void run() {
-                tiles.add(new Tile(t.kind, t.size, null)); save(); android.widget.Toast.makeText(l, "Pinned to start", android.widget.Toast.LENGTH_SHORT).show();
+                tiles.add(new Tile(t.kind, t.size, null)); save(); Metro.toast(l, "Pinned to start");
             } });
         }
         if (t.kind == K_MUSIC && Link.mPkg != null) {

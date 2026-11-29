@@ -86,7 +86,6 @@ public class SetWallpaper extends Activity {
     // ------------------------------------------------------------------ colour scheme
     void scheme() {
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        if (Build.VERSION.SDK_INT >= 31 && sp.getBoolean("dynamicColor", false) && dynamic()) return;
         if (dark) {   // tonal-spot scheme generated from seed #7AA2F7 (Tokyo Night blue)
             primary = 0xFFB7C6EE; onPrimary = 0xFF314060; primaryC = 0xFF435274; onPrimaryC = 0xFFD9E3FF;
             secC = 0xFF343B4D; onSecC = 0xFFB8BFD5; error = 0xFFFA746F; surface = 0xFF0D0E12; onSurface = 0xFFE3E5F0;
@@ -98,6 +97,16 @@ public class SetWallpaper extends Activity {
             onSurfaceVar = 0xFF5C5F68; surfLow = 0xFFF3F3FA; surf = 0xFFEDEDF6; surfHigh = 0xFFE7E7F1; surfHighest = 0xFFE1E2ED;
             outline = 0xFF787A84; outlineVar = 0xFFB0B1BC;
         }
+        // Metro: flat black (or white) with the accent; no tonal surfaces
+        Metro.loadAccent(sp);
+        int acc = dark ? Metro.ACCENT : blend(Metro.ACCENT, 0xFF000000, 0.35f);
+        primary = acc; onPrimary = 0xFF000000; primaryC = acc; onPrimaryC = 0xFF000000;
+        secC = acc; onSecC = dark ? 0xFF000000 : 0xFFFFFFFF;
+        if (!dark) onPrimary = onPrimaryC = 0xFFFFFFFF;
+        surface = dark ? 0xFF000000 : 0xFFFFFFFF; onSurface = dark ? 0xFFFFFFFF : 0xFF000000;
+        onSurfaceVar = dark ? 0xFF9AA0B8 : 0xFF5C5F68;
+        surfLow = surface; surf = dark ? 0xFF0B0C12 : 0xFFF2F2F2; surfHigh = dark ? 0xFF15161E : 0xFFE6E6E6; surfHighest = dark ? 0xFF1F2029 : 0xFFD9D9D9;
+        outline = dark ? 0xFF9AA0B8 : 0xFF5C5F68; outlineVar = dark ? 0xFF2A2C38 : 0xFFCCCCCC;
     }
 
     /** Material You: map system tonal palettes to M3 roles (Android 12+) */
@@ -382,7 +391,7 @@ public class SetWallpaper extends Activity {
         rss.addView(button("Copy adb command", 2, new View.OnClickListener() { public void onClick(View v) {
             try {
                 ((android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("adb", Toggles.ADB_GRANT));
-                android.widget.Toast.makeText(SetWallpaper.this, "Copied", android.widget.Toast.LENGTH_SHORT).show();
+                Metro.toast(SetWallpaper.this, "Copied");
             } catch (Throwable ignored) { }
         } }));
         csh.addView(rss);
@@ -552,11 +561,6 @@ public class SetWallpaper extends Activity {
         page(host, "About", "Appearance, privacy and credits");
 
         // ---- appearance
-        if (Build.VERSION.SDK_INT >= 31) {
-            LinearLayout c6 = card("Appearance", "Text sizes live on the Home screen, Lock screen and Screen saver tabs.");
-            c6.addView(switchItem("Dynamic colour", "Use your system Material You colours for this screen.", "dynamicColor", false,
-                    new Runnable() { public void run() { build(); } }));
-        }
 
         // ---- backup
         LinearLayout cb = card("Backup", "Save every setting (layouts, tile order, shortcuts, sizes, taps, alerts) to a file, or load one. Your city and location are left out, so a file is safe to share with friends.");
@@ -918,10 +922,13 @@ public class SetWallpaper extends Activity {
         for (int i = 0; i < navItems.size(); i++) {
             boolean on = i == k;
             View[] v = navItems.get(i);
-            v[0].setBackground(on ? shape(secC, 16, 0, 0) : null);
-            ((NavIcon) v[1]).set(on ? onSecC : onSurfaceVar, on, secC);
+            GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL);   // Metro app bar: circled icons
+            ring.setStroke(Math.max(1, px(1.5f)), on ? primary : onSurfaceVar);
+            if (on) ring.setColor(primary);
+            v[0].setBackground(ring);
+            ((NavIcon) v[1]).set(on ? onPrimary : onSurfaceVar, on, primary);
             ((TextView) v[2]).setTextColor(on ? onSurface : onSurfaceVar);
-            ((TextView) v[2]).setTypeface(Typeface.create(on ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+            ((TextView) v[2]).setTypeface(MetroShade.regular);
             v[3].setSelected(on);
         }
     }
@@ -937,8 +944,8 @@ public class SetWallpaper extends Activity {
         FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(px(24), px(24), Gravity.CENTER);
         ind.addView(ic, ilp);
         ind.setForeground(ripple(new ColorDrawable(Color.TRANSPARENT), 16, onSurface));
-        it.addView(ind, new LinearLayout.LayoutParams(px(64), px(32)));
-        TextView t = text(label, 12, onSurfaceVar, true);
+        it.addView(ind, new LinearLayout.LayoutParams(px(40), px(40)));
+        TextView t = text(label.toLowerCase(Locale.getDefault()), 12, onSurfaceVar, false);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         float avail = getResources().getDisplayMetrics().widthPixels / 6f - px(4);   // six destinations: shrink long labels to fit
@@ -1032,16 +1039,15 @@ public class SetWallpaper extends Activity {
             float frac() { return (cur[0] - min) / (float) (max - min); }
             @Override protected void onDraw(Canvas c) {
                 float pad = 12 * dp, w = getWidth() - 2 * pad, cy = getHeight() / 2f, x = pad + w * frac();
-                pa.setStrokeCap(Paint.Cap.ROUND); pa.setStrokeWidth(4 * dp);
+                pa.setStrokeCap(Paint.Cap.BUTT); pa.setStrokeWidth(6 * dp);
                 pa.setColor(secC); c.drawLine(x, cy, pad + w, cy, pa);
                 pa.setColor(primary); c.drawLine(pad, cy, x, cy, pa);
                 pa.setStyle(Paint.Style.FILL);
                 for (int v = min; v <= max; v += step) {
                     float tx = pad + w * (v - min) / (float) (max - min);
-                    pa.setColor(v <= cur[0] ? onPrimary : onSecC); c.drawCircle(tx, cy, 1.2f * dp, pa);
+                    pa.setColor(v <= cur[0] ? onPrimary : onSurfaceVar); c.drawRect(tx - 0.6f * dp, cy - 3 * dp, tx + 0.6f * dp, cy + 3 * dp, pa);
                 }
-                if (isPressed()) { pa.setColor(withAlpha(primary, 0.12f)); c.drawCircle(x, cy, 20 * dp, pa); }
-                pa.setColor(primary); c.drawCircle(x, cy, 10 * dp, pa);
+                pa.setColor(onSurface); c.drawRect(x - 5 * dp, cy - (isPressed() ? 14 : 12) * dp, x + 5 * dp, cy + (isPressed() ? 14 : 12) * dp, pa);
             }
             @Override public boolean onTouchEvent(android.view.MotionEvent e) {
                 int a = e.getActionMasked();
@@ -1583,14 +1589,17 @@ public class SetWallpaper extends Activity {
 
     Drawable shape(int fill, float radiusDp, int strokeCol, float strokeDp) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(fill); g.setCornerRadius(radiusDp * dp);
+        g.setColor(fill); g.setCornerRadius(0);                   // Metro: square everything
         if (strokeDp > 0) g.setStroke(Math.max(1, px(strokeDp)), strokeCol);
         return g;
     }
 
     Drawable ripple(Drawable content, float radiusDp, int stateColor) {
-        GradientDrawable mask = new GradientDrawable(); mask.setColor(Color.WHITE); mask.setCornerRadius(radiusDp * dp);
-        return new RippleDrawable(ColorStateList.valueOf(withAlpha(stateColor, 0.12f)), content, mask);
+        // Metro press: a flat tint while the finger is down, no ripple
+        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        sl.addState(new int[]{android.R.attr.state_pressed}, new android.graphics.drawable.LayerDrawable(new Drawable[]{content, new ColorDrawable(withAlpha(stateColor, 0.18f))}));
+        sl.addState(new int[0], content);
+        return sl;
     }
 
     /** M3 filled card with title (titleMedium) and optional supporting text */
@@ -1805,19 +1814,15 @@ public class SetWallpaper extends Activity {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float w = 52 * dp, h = 32 * dp, x = (getWidth() - w) / 2, y = (getHeight() - h) / 2;
-            rr.set(x, y, x + w, y + h);
+            // Metro toggle: an outlined rectangle that fills with the accent, a solid bar for the thumb
+            float w = 48 * dp, h = 22 * dp, x = (getWidth() - w) / 2, y = (getHeight() - h) / 2, b = 2 * dp;
+            rr.set(x + b / 2, y + b / 2, x + w - b / 2, y + h - b / 2);
+            pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(b); pt.setColor(blend(onSurface, primary, t));
+            c.drawRect(rr, pt);
             pt.setStyle(Paint.Style.FILL);
-            pt.setColor(blend(surfHighest, primary, t));
-            c.drawRoundRect(rr, h / 2, h / 2, pt);
-            if (t < 1) {
-                pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(2 * dp); pt.setColor(withAlpha(outline, 1 - t));
-                rr.inset(dp, dp); c.drawRoundRect(rr, h / 2 - dp, h / 2 - dp, pt);
-            }
-            float r = (8 + 4 * t) * dp, cx = x + h / 2 + t * (w - h), cy = y + h / 2;
-            pt.setStyle(Paint.Style.FILL);
-            pt.setColor(blend(outline, onPrimary, t));
-            c.drawCircle(cx, cy, r, pt);
+            float tw = 11 * dp, tx = x + t * (w - tw);
+            if (t > 0) { pt.setColor(withAlpha(primary, t)); c.drawRect(x + 2 * b, y + 2 * b, tx - b, y + h - 2 * b, pt); }
+            pt.setColor(onSurface); c.drawRect(tx, y, tx + tw, y + h, pt);
         }
     }
 

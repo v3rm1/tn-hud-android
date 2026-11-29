@@ -303,7 +303,7 @@ final class MetroShade {
         final boolean dndOn = Link.live() && Link.dnd > 1;
         square(Metro.I_MOON, "DND", dndOn, new View.OnClickListener() { public void onClick(View v) {
             if (Link.live()) { Link.send(c, "dnd", null, dndOn ? 1 : 2); refillSoon(); }
-            else android.widget.Toast.makeText(c, "DND needs TN-HUD Link with notification access", android.widget.Toast.LENGTH_SHORT).show();
+            else Metro.toast(c, "DND needs TN-HUD Link with notification access");
         } });
         final int red = sp.getInt("redMode", 0);
         square(Metro.I_RED, "RED MODE", red != 0, new View.OnClickListener() { public void onClick(View v) {

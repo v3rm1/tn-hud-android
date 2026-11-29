@@ -26,7 +26,11 @@ public class LinkActivity extends Activity {
         int p = (int) (24 * dp);
         col.setPadding(p, (int) (64 * dp), p, p);
         TextView h = new TextView(this);
-        h.setText("// TN-HUD LINK"); h.setTextColor(0xFF7AA2F7); h.setTextSize(24); h.setTypeface(Typeface.MONOSPACE);
+        h.setText("link"); h.setTextColor(0xFFFFFFFF); h.setTextSize(56); h.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));   // Metro: big light lowercase title
+        h.setIncludeFontPadding(false);
+        TextView app = new TextView(this);
+        app.setText("TN-HUD"); app.setTextColor(0xFF9AA0B8); app.setTextSize(13); app.setLetterSpacing(0.08f);
+        col.addView(app);
         col.addView(h);
         TextView t = new TextView(this);
         t.setText("Gives TN-HUD Live notification badges, track info from any player (Samsung Music included), "
@@ -37,14 +41,12 @@ public class LinkActivity extends Activity {
         status = new TextView(this);
         status.setTextColor(0xFF7DCFFF); status.setTextSize(15); status.setTypeface(Typeface.MONOSPACE);
         col.addView(status);
-        Button a = new Button(this);
-        a.setText("Notification access");
+        TextView a = button("notification access", dp);
         a.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception ignored) { }
         } });
         col.addView(a);
-        Button o = new Button(this);
-        o.setText("Open TN-HUD settings");
+        TextView o = button("open TN-HUD settings", dp);
         o.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             try { startActivity(new Intent().setComponent(new ComponentName(LinkListener.HUD, LinkListener.HUD + ".SetWallpaper")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
             catch (Exception ignored) { }
@@ -56,6 +58,25 @@ public class LinkActivity extends Activity {
         n.setTextColor(0xFF565F89); n.setTextSize(13); n.setPadding(0, (int) (16 * dp), 0, 0); n.setGravity(Gravity.START);
         col.addView(n);
         setContentView(col);
+    }
+
+    /** Metro button: a 2 dp white outline, lowercase text, filled with the accent while pressed */
+    TextView button(String label, float dp) {
+        TextView b = new TextView(this);
+        b.setText(label); b.setTextColor(0xFFFFFFFF); b.setTextSize(16);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding((int) (14 * dp), 0, (int) (14 * dp), 0);
+        b.setMinHeight((int) (48 * dp));
+        android.graphics.drawable.GradientDrawable n = new android.graphics.drawable.GradientDrawable(); n.setStroke((int) Math.max(1, 2 * dp), 0xFFFFFFFF);
+        android.graphics.drawable.GradientDrawable pr = new android.graphics.drawable.GradientDrawable(); pr.setColor(0xFF7DCFFF); pr.setStroke((int) Math.max(1, 2 * dp), 0xFF7DCFFF);
+        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        sl.addState(new int[]{android.R.attr.state_pressed}, pr); sl.addState(new int[0], n);
+        b.setBackground(sl);
+        b.setClickable(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = (int) (10 * dp);
+        b.setLayoutParams(lp);
+        return b;
     }
 
     @Override protected void onResume() {
