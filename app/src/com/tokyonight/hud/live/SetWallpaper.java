@@ -84,7 +84,9 @@ public class SetWallpaper extends Activity {
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) { for (Runnable x : onResumeHooks) x.run(); }
 
     // ------------------------------------------------------------------ colour scheme
-    SharedPreferences.OnSharedPreferenceChangeListener sndPreview;   // plays a sound when it is picked
+    SharedPreferences.OnSharedPreferenceChangeListener sndPreview;
+    SharedPreferences.OnSharedPreferenceChangeListener lookPrefs;   // lock look chip: swap the Metro / HUD option sets
+    Runnable lookVisNow;   // plays a sound when it is picked
 
     void scheme() {
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -164,7 +166,7 @@ public class SetWallpaper extends Activity {
         root.addView(host, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         pageViews.clear(); pageCols.clear();
 
-        page(host, "Home screen", "Dashboard, layout and weather");
+        page(host, "Wallpaper & data", "The live wallpaper behind start and the lock screen, and where you are");
 
         // ---- wallpaper
         LinearLayout c1 = card("Wallpaper", "Use TN-HUD on the home and lock screen. Choose “Home and lock screens” in the preview.");
@@ -172,6 +174,8 @@ public class SetWallpaper extends Activity {
         r1.addView(button("Apply wallpaper", 0, new View.OnClickListener() { public void onClick(View v) { applyWallpaper(); } }));
         c1.addView(r1);
 
+        // ---- retired with the HUD home look (Metro start replaced it): still built so the code stays whole, never shown
+        LinearLayout keepCol = col; col = new LinearLayout(this);
         // ---- layout: tabbed switch + module matrix
         LinearLayout c2 = card("Layout", "Choose what appears on the single page and on each tab. A module can sit on several tabs; empty tabs are hidden.");
         c2.addView(switchItem("Tabbed views", "Tabs under the header switch between views. Off: one page.", "splitPages", true, null));
@@ -242,6 +246,8 @@ public class SetWallpaper extends Activity {
         cs.addView(scActs);
         fillShortcuts(scList, scActs);
 
+        col = keepCol;
+
         // ---- weather & location
         LinearLayout c3 = card("Weather & location", null);
         final EditText city = outlinedField(c3, "City", sp.getString("cityQuery", ""));
@@ -251,7 +257,6 @@ public class SetWallpaper extends Activity {
         cityStatus = text(sp.contains("city") ? "Saved: " + sp.getString("city", "") : "No city set", 14, onSurfaceVar, false);
         cityStatus.setPadding(px(4), px(8), 0, px(8));
         c3.addView(cityStatus);
-        c3.addView(switchItem("Tap weather to open an app", "Off: tapping the weather shows the next 12 hours (temperature and chance of rain) for 20 s.", "wxTap", false, null));
         c3.addView(wxAppItem());
         divider(c3);
         c3.addView(switchItem("Live location", "Approximate location, passive first; the saved city is the fallback.", "liveloc", false,
@@ -263,32 +268,24 @@ public class SetWallpaper extends Activity {
 
         // ---- display
         LinearLayout c4 = card("Display", null);
-        c4.addView(switchItem("Night dimming", "Fade the HUD between sunset and the end of civil twilight, then hold.", "nightDim", true, null));
-        c4.addView(sliderItem("Dimming strength", "nightDimPct", 40, 30, 70, 5));
-        divider(c4);
-        c4.addView(switchItem("No dock", "You removed the favourites bar: modules use its space and the HUD readouts sit at the bottom.", "noDock", false, null));
-        divider(c4);
-        c4.addView(chipItem("Red night mode", "Deep red HUD that keeps your eyes dark-adapted outdoors. Applies to home, lock screen and screen saver.", "redMode", 0,
+        c4.addView(chipItem("Red night mode", "Deep red that keeps your eyes dark-adapted outdoors. Applies to the lock screen and the screen saver.", "redMode", 0,
                 new int[]{0, 1, 2, 3}, new String[]{"Off", "Night", "Aurora", "Always"}));
         c4.addView(body("Night: sun more than 6° below the horizon. Aurora: only when the aurora verdict is GO and it's dark."));
 
         // ---- automatic views
+        keepCol = col; col = new LinearLayout(this);              // retired: HUD home tabs
         LinearLayout cv = card("Automatic views", "Switch to the tab that has the module, when tabbed views are on. Tapping a tab yourself wins until the screen turns off. Checked in this order:");
         cv.addView(switchItem("Headphones \u2192 Media", "Bluetooth, wired or USB headphones connected.", "avHead", false, null));
         cv.addView(switchItem("Charging \u2192 Device", null, "avCharge", false, null));
         cv.addView(switchItem("After dark \u2192 Sky", "Sun more than 6° below the horizon.", "avNight", false, null));
         cv.addView(switchItem("Morning \u2192 Calendar", "05:00\u201310:00.", "avMorning", false, null));
-        c4.addView(switchItem("Live sensors", "Magnetometer, barometer, light, motion graphs. Only while the Sensors module is on screen.", "motion", true, null));
-        divider(c4);
-        c4.addView(textSizeItem("textScale", 0, new int[]{0, 85, 100, 115, 125}, "System"));
+        col = keepCol;
 
         // ================================================================ launcher
-        page(host, "Launcher", "Metro start, home app, app drawer, gestures and glyphs");
+        page(host, "Launcher", "Metro start, home app, app drawer, panel and gestures");
         LinearLayout cm = card("Metro", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a Metro panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
-        cm.addView(chipItem("Sys sheet edge", "Where the sys sheet slides in from. Swipe right on start or tap \u201csys\u201d to open it; drag it back towards its edge to close.", "msSysEdge", 0, new int[]{0, 1, 2, 3}, new String[]{"Left", "Right", "Top", "Bottom"}));
-        cm.addView(chipItem("Sys sheet size", "Half the screen, most of it, or all of it.", "msSysSize", 1, new int[]{0, 1, 2}, new String[]{"Half", "Wide", "Full"}));
         cm.addView(chipItem("Accent", "Faction colours for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Arasaka glows hardest, Militech softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Netwatch", "Voodoo", "Militech", "Arasaka"}));
         cm.addView(switchItem("Netwatch alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
         cm.addView(switchItem("Street cred", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
@@ -326,13 +323,7 @@ public class SetWallpaper extends Activity {
         cln.addView(rln);
 
         // ---- app drawer
-        LinearLayout cdr = card("App drawer", "Swipe up (by default). The search field is focused with the keyboard up; Enter opens the top match. Style, columns and icons apply to the HUD look.");
-        cdr.addView(chipItem("Style", null, "lnStyle", 0, new int[]{0, 1, 2, 3}, new String[]{"Text", "Icon + text", "Grid", "Icons only"}));
-        cdr.addView(chipItem("Grid columns", "Grid and Icons only.", "lnCols", 4, new int[]{4, 5, 6}, new String[]{"4", "5", "6"}));
-        cdr.addView(switchItem("Element icons", "Periodic-table tiles instead of app artwork: a two-letter symbol, coloured by app category. Per app, \"keep the original icon\" still wins.", "lnIconElement", false, null));
-        cdr.addView(switchItem("TN-HUD icon frames", "The icon pack's chamfered tile frame, applied here, so TN-HUD-Icons isn't needed for the drawer. Artwork icons only.", "lnIconFrame", true, null));
-        cdr.addView(chipItem("Icon colour", "Neon redraws each icon as glowing tubes in its own colours; the frame keeps its colour. Artwork icons only.", "lnIconTint", 0, new int[]{0, 1, 2}, new String[]{"Original", "Mono", "Neon"}));
-        divider(cdr);
+        LinearLayout cdr = card("App drawer", "The letter-grid app list. The search field is focused with the keyboard up; Enter opens the top match.");
         cdr.addView(switchItem("Frequent apps", "Top 5 at the start of the drawer, counted on this phone.", "lnFrequent", true, null));
         cdr.addView(switchItem("Search finds hidden apps", null, "lnSearchHidden", true, null));
         LinearLayout rln2 = row();
@@ -423,15 +414,18 @@ public class SetWallpaper extends Activity {
         } });
 
         // ---- gestures
-        LinearLayout cgs = card("Gestures", "Notifications and quick settings open Android's own panels; not every phone lets apps do that, in which case the swipe from the status bar still works.");
-        for (int gi = 0; gi < Gestures.KEYS.length; gi++) cgs.addView(gestureItem(gi));
+        LinearLayout cgs = card("Gestures", "Swipes down from the top of start, and home pressed on start. Notifications and quick settings open Android's own panels where the phone allows it.");
+        for (int gi : new int[]{1, 2, 5}) cgs.addView(gestureItem(gi));   // the ones start uses: down left, down right, home
 
-        // ---- glyphs
+        // ---- glyphs (drawn on the HUD home, which start now covers): retired, not shown
+        keepCol = col; col = new LinearLayout(this);
         LinearLayout cg = card("Glyphs", "Draw a letter on the home screen to run an action. Bent strokes are read as glyphs, straight ones stay swipes. The letters work out of the box; \u201cTeach\u201d adds your own handwriting (up to 5 samples each).");
         cg.addView(switchItem("Glyph gestures", null, "lnGlyphs", true, null));
         cg.addView(switchItem("Show the trail", "Neon trace of your finger and the recognised glyph.", "lnTrail", true, null));
         divider(cg);
         for (String gl : Glyph.NAMES) cg.addView(glyphItem(gl));
+
+        col = keepCol;
 
         // ================================================================ lock
         page(host, "Lock screen", "Space weather, sky events and tiles");
@@ -443,37 +437,43 @@ public class SetWallpaper extends Activity {
         cl.addView(dataStatus);
         onResumeHooks.add(new Runnable() { public void run() { dataStatus.setText(dataStatusText()); } });
 
-        LinearLayout ct = card("Arrange tiles", "Switch tiles on or off and drag \u2261 to reorder; they flow two per row under the ring (HUD look).");
+        LinearLayout ct = card("Arrange tiles", "What the lock screen shows; the options follow the look you pick.");
         ct.addView(chipItem("Lock screen look", "Metro: live tiles that change with the time of day (weather and sun by day, aurora, darkness and passes at night), the newest notifications flipping through a wide tile, unread squares per app and a big light clock. HUD: the animated ring and the options below.", "lkLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
-        for (int i = 0; i < 4; i++) ct.addView(pickItem("Metro tile " + (i + 1), "lkT" + i, 0, MetroLock.T_NAMES));
-        ct.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
-        ct.addView(switchItem("Show titles", "Off: the app name only, no sender or subject on the lock screen. Message text is never shown.", "lkNoteTitle", true, null));
-        ct.addView(switchItem("Messages only", "Only notifications you can reply to (chats, SMS).", "lkNoteMsgs", false, null));
-        ct.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
-        ct.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the Metro lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
-        ct.addView(switchItem("Touch the tiles", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock tiles takes taps, swipes and holds; the rest of the lock screen works as before.", "lkTouch", true, null));
-        divider(ct);
+        final LinearLayout mBox = new LinearLayout(this), hBox = new LinearLayout(this);   // Metro-look and HUD-look options; only the chosen look's show
+        mBox.setOrientation(LinearLayout.VERTICAL); hBox.setOrientation(LinearLayout.VERTICAL);
+        ct.addView(mBox); ct.addView(hBox);
+        final Runnable lookVis = new Runnable() { public void run() { boolean m = sp.getInt("lkLook", 1) == 1; mBox.setVisibility(m ? View.VISIBLE : View.GONE); hBox.setVisibility(m ? View.GONE : View.VISIBLE); } };
+        lookVis.run();
+        if (lookPrefs == null) { lookPrefs = new SharedPreferences.OnSharedPreferenceChangeListener() { public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("lkLook".equals(k) && lookVisNow != null) lookVisNow.run(); } }; sp.registerOnSharedPreferenceChangeListener(lookPrefs); }
+        lookVisNow = lookVis;
+        for (int i = 0; i < 4; i++) mBox.addView(pickItem("Metro tile " + (i + 1), "lkT" + i, 0, MetroLock.T_NAMES));
+        mBox.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
+        mBox.addView(switchItem("Show titles", "Off: the app name only, no sender or subject on the lock screen. Message text is never shown.", "lkNoteTitle", true, null));
+        mBox.addView(switchItem("Messages only", "Only notifications you can reply to (chats, SMS).", "lkNoteMsgs", false, null));
+        mBox.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
+        mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the Metro lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
+        mBox.addView(switchItem("Touch the tiles", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock tiles takes taps, swipes and holds; the rest of the lock screen works as before.", "lkTouch", true, null));
         lockPrev = new PreviewView(this, true);
-        ct.addView(previewFrame(lockPrev));
+        hBox.addView(previewFrame(lockPrev));
         final LinearLayout lockList = new LinearLayout(this);
         lockList.setOrientation(LinearLayout.VERTICAL);
-        ct.addView(lockList);
+        hBox.addView(lockList);
         fillLockList(lockList);
         LinearLayout rt = row();
         rt.addView(button("Reset tiles", 2, new View.OnClickListener() { public void onClick(View x) {
             SharedPreferences.Editor e = sp.edit().remove("lkOrder");
             for (int i = 0; i < HudRenderer.LK_DEF.length; i++) e.remove("lkOn_" + i);
             e.apply(); fillLockList(lockList); } }));
-        ct.addView(rt);
-        divider(ct);
-        ct.addView(switchItem("Clock & weather header", "The home-screen header on the lock screen. Hide Samsung's own clock with Good Lock ClockFace (blank clock).", "lkClock", true, null));
-        ct.addView(switchItem("Tonight timeline", "Next 12 h: twilight depth, Moon above the horizon, cloud cover, visible passes.", "lkNight", true, null));
-        ct.addView(switchItem("Kp trace", "6-hour Kp seismograph left of the ring.", "lkKp", true, null));
-        ct.addView(switchItem("Solar wind panel", "Speed, Bz, X-ray class and NOAA scales right of the ring.", "lkWind", true, null));
-        ct.addView(switchItem("Time scales", "UTC, TAI, GPS, Unix, JD, sidereal and sundial time.", "lkTime", true, null));
-        ct.addView(switchItem("Charging row", "Power, percentage and time to full while charging.", "lkCharge", true, null));
-        divider(ct);
-        ct.addView(textSizeItem("textScaleLock", -1, new int[]{-1, 85, 100, 115, 125}, "Home"));
+        hBox.addView(rt);
+        divider(hBox);
+        hBox.addView(switchItem("Clock & weather header", "The home-screen header on the lock screen. Hide Samsung's own clock with Good Lock ClockFace (blank clock).", "lkClock", true, null));
+        hBox.addView(switchItem("Tonight timeline", "Next 12 h: twilight depth, Moon above the horizon, cloud cover, visible passes.", "lkNight", true, null));
+        hBox.addView(switchItem("Kp trace", "6-hour Kp seismograph left of the ring.", "lkKp", true, null));
+        hBox.addView(switchItem("Solar wind panel", "Speed, Bz, X-ray class and NOAA scales right of the ring.", "lkWind", true, null));
+        hBox.addView(switchItem("Time scales", "UTC, TAI, GPS, Unix, JD, sidereal and sundial time.", "lkTime", true, null));
+        hBox.addView(switchItem("Charging row", "Power, percentage and time to full while charging.", "lkCharge", true, null));
+        divider(hBox);
+        hBox.addView(textSizeItem("textScaleLock", -1, new int[]{-1, 85, 100, 115, 125}, "Home"));
 
         // ---- alerts
         LinearLayout cal = card("Alerts", "Notifications, checked every 15 minutes in the background (needs a connection). Satellite alerts arrive about 10 minutes before the visible part of the pass; Android may delay them a few minutes to save battery.");
