@@ -290,6 +290,8 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Netwatch alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
         cm.addView(switchItem("Street cred", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
         cm.addView(switchItem("Fixer feed", "Notifications in the Metro panel as gigs: swipe right to take the job (open), left to turn it down (dismiss).", "msFixer", true, null));
+        cm.addView(switchItem("Holo call screen", "Incoming calls full screen in the Metro look, with answer and decline bars. Asks for phone, call log and answer-calls access; needs the TN-HUD pull-down service.", "hcOn", false,
+                new Runnable() { public void run() { if (sp.getBoolean("hcOn", false)) requestPermissions(new String[]{"android.permission.READ_PHONE_STATE", "android.permission.READ_CALL_LOG", "android.permission.ANSWER_PHONE_CALLS", "android.permission.READ_CONTACTS"}, 9); } }));
         cm.addView(switchItem("Widgets flip", "Android widgets on start turn over to their app's name now and then, like live tiles (never while you use them).", "msWidgetFlip", true, null));
         cm.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
         cm.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));

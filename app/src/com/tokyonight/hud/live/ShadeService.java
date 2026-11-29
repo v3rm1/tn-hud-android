@@ -62,6 +62,7 @@ public class ShadeService extends AccessibilityService {
         lockLayer();
         android.content.IntentFilter g = new android.content.IntentFilter();   // daemon triggers
         g.addAction(Intent.ACTION_POWER_CONNECTED); g.addAction("android.net.conn.CONNECTIVITY_CHANGE");
+        g.addAction(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED);   // holo call
         registerReceiver(daemonRx, g);
         daemonH.postDelayed(daemonTick, 60000);
     }
@@ -72,6 +73,7 @@ public class ShadeService extends AccessibilityService {
     boolean wifiWas;
     final android.content.BroadcastReceiver daemonRx = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
+            if (android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED.equals(i.getAction())) { HoloCall.onState(ShadeService.this, i); return; }
             if (Intent.ACTION_POWER_CONNECTED.equals(i.getAction())) { TermuxKit.tick(c, 4); return; }
             boolean wifi = false;
             try {
