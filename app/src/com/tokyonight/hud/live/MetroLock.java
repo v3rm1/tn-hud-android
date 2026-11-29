@@ -168,6 +168,10 @@ final class MetroLock implements HudRenderer.LockPainter {
     static final int[] tileKind = new int[4];
     static volatile RectF noteR, areaR;
     static volatile int noteShown = -1, noteSel = -1;
+    // quick replies under a message (pref lkReply, texts in lkReplies "a|b|c"): chip rects in screen pixels, filled while drawn
+    static volatile RectF[] replyR = new RectF[0];
+    static volatile String[] replyTxt = new String[0];
+    static volatile long sentAt; static volatile String sentTo;
     static volatile long noteSelUntil;
     static volatile java.util.ArrayList<Integer> noteList = new java.util.ArrayList<Integer>();
     static final long[] flipOff = new long[4], tapAt = new long[4];
@@ -315,8 +319,46 @@ final class MetroLock implements HudRenderer.LockPainter {
         for (int k = 0; k < L.size(); k++) text(c, L.get(k), x + 12, y + 64 + k * 18, 14, light, fg, Paint.Align.LEFT, false);
     }
 
+    boolean replyOn() { return prefs == null || prefs.getBoolean("lkReply", true); }
+
+    /** quick-reply chips along the bottom of a message the app lets you answer (sent by TN-HUD Link, no unlock) */
+    void chips(Canvas c, int i, float x, float y, float w, float h, int fg) {
+        String key = i < Link.nKey.length ? Link.nKey[i] : null;
+        if (key != null && key.equals(sentTo) && android.os.SystemClock.uptimeMillis() - sentAt < 4000) {
+            text(c, "\u21a9 SENT", x + 12, y + h - 10, 11, mono, fg, Paint.Align.LEFT, true);
+            return;
+        }
+        if (!(i < Link.nReply.length && Link.nReply[i])) return;
+        String[] t = (prefs == null ? "On my way|Call you later|OK" : prefs.getString("lkReplies", "On my way|Call you later|OK")).split("\\|");
+        RectF[] R = new RectF[t.length];
+        float cx = x + 12, cy = y + h - 26;
+        p.setTypeface(regular); p.setTextSize(u(12));
+        for (int k = 0; k < t.length; k++) {
+            float tw = p.measureText(t[k]) / k() + 16;
+            if (cx + tw > x + w - 8) { R = java.util.Arrays.copyOf(R, k); t = java.util.Arrays.copyOf(t, k); break; }
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1)); p.setColor(fg);
+            c.drawRect(u(cx), u(cy), u(cx + tw), u(cy + 20), p);
+            p.setStyle(Paint.Style.FILL);
+            text(c, t[k], cx + 8, cy + 14, 12, regular, fg, Paint.Align.LEFT, false);
+            R[k] = new RectF(u(cx), u(cy - 4), u(cx + tw), u(cy + 24));
+            cx += tw + 8;
+        }
+        replyR = R; replyTxt = t;
+    }
+
+    float k() { return k; }
+
+    /** a tap on a reply chip: the index, or -1 */
+    static int chipAt(float x, float y) {
+        RectF[] R = replyR;
+        for (int i = 0; i < R.length; i++) if (R[i] != null && R[i].contains(x, y)) return i;
+        return -1;
+    }
+
     /** pref lkNoteText (on by default): the notification tile shows the message, not only who it's from */
     boolean noteText() { return (prefs == null || prefs.getBoolean("lkNoteText", true)) && (prefs == null || prefs.getBoolean("lkNoteTitle", true)); }
+
+    static String i0(int i) { return i < Link.nPkg.length ? Link.nPkg[i] : ""; }
 
     String hmMs(long ms) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(ms);
@@ -343,7 +385,7 @@ final class MetroLock implements HudRenderer.LockPainter {
 
         float base = H * 0.70f;                                   // clock baseline
         float ts = (wd - 3 * 8) / 4f;
-        float noteH = noteText() ? 100 : 64;                       // taller when it shows the message itself
+        float noteH = (noteText() ? 100 : 64) + (replyOn() ? 30 : 0);   // taller with the message itself and the reply chips
         float tilesTop = base - 82 - 14 - noteH - 12 - ts;         // tiles, then the notification tile, then the clock
 
         float clockY = base - 40;
@@ -400,6 +442,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             int k = c.save();
             c.clipRect(u(x), u(ny), u(x + wd), u(ny + nh));
             note(c, shown.get(pos), x, ny - v * (nh + 8), wd, nh, n > 1 ? (pos + 1) + "/" + n : null);
+            replyR = new RectF[0];
+            if (replyOn() && v == 0) { int ci = shown.get(pos); chips(c, ci, x, ny, wd, nh, MetroIcons.on(colourOf(i0(ci)))); }
             if (v > 0) note(c, shown.get(nxt), x, ny + (1 - v) * (nh + 8), wd, nh, (nxt + 1) + "/" + n);
             c.restoreToCount(k);
             noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + nh));

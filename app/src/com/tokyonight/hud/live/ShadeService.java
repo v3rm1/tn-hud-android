@@ -160,6 +160,17 @@ public class ShadeService extends AccessibilityService {
     }
 
     void onTap(float x, float y) {
+        int ch = MetroLock.chipAt(x, y);
+        if (ch >= 0 && inNote(x, y)) {                             // quick reply, straight from the lock screen
+            int i = MetroLock.noteShown;
+            String[] t = MetroLock.replyTxt;
+            if (i >= 0 && i < Link.nKey.length && ch < t.length) {
+                Link.reply(this, Link.nKey[i], t[ch]);
+                MetroLock.sentTo = Link.nKey[i]; MetroLock.sentAt = android.os.SystemClock.uptimeMillis();
+                MetroLock.kickNow();
+            }
+            return;
+        }
         if (inNote(x, y)) {
             final int i = MetroLock.noteShown;
             if (i < 0) return;

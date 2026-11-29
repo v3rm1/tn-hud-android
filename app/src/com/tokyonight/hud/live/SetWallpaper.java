@@ -450,6 +450,13 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
         mBox.addView(switchItem("Show titles", "Off: the app name only, no sender, subject or message on the lock screen.", "lkNoteTitle", true, null));
         mBox.addView(switchItem("Show message text", "Two lines of the message under the sender. Anyone holding the phone can read them.", "lkNoteText", true, null));
+        mBox.addView(switchItem("Quick replies", "Chips under a message you can answer; a tap sends it through TN-HUD Link without unlocking.", "lkReply", true, null));
+        final EditText qr = outlinedField(mBox, "Replies, separated by |", sp.getString("lkReplies", "On my way|Call you later|OK"));
+        qr.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence a, int b, int c2, int d) { }
+            public void onTextChanged(CharSequence a, int b, int c2, int d) { }
+            public void afterTextChanged(android.text.Editable e) { String v = e.toString().trim(); if (!v.isEmpty()) sp.edit().putString("lkReplies", v).apply(); }
+        });
         mBox.addView(switchItem("Messages only", "Only notifications you can reply to (chats, SMS).", "lkNoteMsgs", false, null));
         mBox.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
         mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the Metro lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
