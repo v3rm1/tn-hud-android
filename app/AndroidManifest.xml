@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="91" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="92" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -43,6 +43,9 @@
   <permission android:name="com.tokyonight.hud.permission.LINK" android:protectionLevel="signature" android:label="TN-HUD link"/>
   <uses-permission android:name="com.tokyonight.hud.permission.LINK"/>
   <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>          <!-- TN-HUD alarms and timer -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+  <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>  <!-- app switcher: terminate -->
   <queries>
     <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     <package android:name="com.tokyonight.hud.link"/>
@@ -97,6 +100,17 @@
       <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
     </service>
     <receiver android:name=".TermuxRx" android:exported="false"/>
+    <!-- TN-HUD alarms: the wake-up screen, and scheduling again after boot or a clock change -->
+    <activity android:name=".WakeAct" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleInstance"
+        android:taskAffinity="com.tokyonight.hud.live.wake" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"/>
+    <receiver android:name=".Alarms$Rx" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.TIME_SET"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+      </intent-filter>
+    </receiver>
     <!-- Breach log: counts failed unlock attempts (device admin, login watch only) -->
     <receiver android:name=".BreachAdmin" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN"
         android:label="TN-HUD breach log">

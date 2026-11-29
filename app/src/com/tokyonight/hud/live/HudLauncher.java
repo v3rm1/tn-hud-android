@@ -489,6 +489,10 @@ public class HudLauncher extends Activity {
             case Gestures.HUD_NOTIFICATIONS: openPanel(); break;
             case Gestures.COMMAND_LINE: new Rofi(this, "").show(); break;
             case Gestures.CALL_PROMPT: new Rofi(this, "> call ").show(); break;
+            case Gestures.SWITCHER:
+                if (ShadeService.instance != null) ShadeService.instance.showSwitcher();
+                else toast("The app switcher needs the TN-HUD pull-down service (Settings \u203a Permissions)");
+                break;
             case Gestures.OPEN_APP: {
                 for (App x : apps) if (x.key.equals(appKey)) { launch(x); return; }
                 break;
@@ -1016,13 +1020,13 @@ public class HudLauncher extends Activity {
                 int sec;
                 try { sec = Math.round(Float.parseFloat(arg.replace(',', '.')) * 60); } catch (Exception e) { toast("Timer needs minutes, e.g. > timer 5"); return; }
                 if (sec <= 0 || sec > 86400) { toast("Timer must be between 1 second and 24 hours"); return; }
-                i = new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, sec)
-                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false);
+                Alarms.timer(this, sec * 1000L);                    // TN-HUD's own timer and wake-up screen
+                toast("Timer \u00b7 " + (sec >= 60 ? (sec / 60) + " min" : sec + " s"));
             } else if (n.equals("alarm")) {
                 int[] t = Commands.parseTime(arg);
                 if (t == null) { toast("Alarm needs a time, e.g. > alarm 7:30"); return; }
-                i = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, t[0])
-                        .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, t[1]).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false);
+                Alarms.add(this, t[0], t[1], 0, "");                 // a one-off TN-HUD alarm
+                toast("Alarm \u00b7 " + Alarms.hm(t[0], t[1]));
             } else if (n.equals("info")) {
                 App a = findApp(arg);
                 if (a == null) { toast("No app matches \"" + arg + "\""); return; }

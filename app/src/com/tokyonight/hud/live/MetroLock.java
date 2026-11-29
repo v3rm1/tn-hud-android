@@ -565,7 +565,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     }
 
     // ---- daemon status (pref lkDaemon): focus tab, Do Not Disturb and armed Termux daemons, one mono line under the date.
-    //      No alarm time: Samsung Clock registers its bedtime reminder as the next alarm, which would show a wrong wake time.
+    //      Alarm: TN-HUD's own alarms only (Samsung Clock reports its bedtime reminder as the next alarm, a wrong wake time).
     String daemonCache; long daemonAt;
 
     String daemons() {
@@ -573,7 +573,10 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (daemonCache != null && up - daemonAt < 5000) return daemonCache;
         daemonAt = up;
         StringBuilder b = new StringBuilder();
+        String al = ctx == null ? null : Alarms.nextLine(ctx);         // TN-HUD's own alarms, so the time is the real one
+        if (al != null) b.append(al);
         if (prefs != null && prefs.getBoolean("msFocusOn", false)) {
+            if (b.length() > 0) b.append(" \u00B7 ");
             String[] tabs = prefs.getString("msTabs", "home").split("\\|");
             int t = prefs.getInt("msTab", 0);
             b.append("FOCUS ").append(t >= 0 && t < tabs.length ? tabs[t].trim().toUpperCase(Locale.getDefault()) : "ON");

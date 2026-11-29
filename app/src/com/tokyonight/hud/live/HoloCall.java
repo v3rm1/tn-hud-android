@@ -42,6 +42,7 @@ final class HoloCall extends View {
         this.s = s; this.number = number == null ? "" : number;
         dp = s.getResources().getDisplayMetrics().density;
         MetroShade.fonts(s);
+        np = new NcPlate(s);
         if (SystemClock.uptimeMillis() - pendAt < 15000) { noteName = pendName; if (this.number.isEmpty() && pendNum != null) this.number = pendNum; }
         resolve();
     }
@@ -109,7 +110,7 @@ final class HoloCall extends View {
     static final long HOLD_MS = 450;
     static final int GREEN = 0xFF9ECE6A, RED = 0xFFF7768E;
     int holdBar = -1; long holdAt; boolean fired;
-    final android.graphics.Path path = new android.graphics.Path();
+    final NcPlate np;
     final android.graphics.RectF[] plates = {new android.graphics.RectF(), new android.graphics.RectF()};
 
     void layoutPlates(float W, float H) {
@@ -133,7 +134,7 @@ final class HoloCall extends View {
         text(c, "incoming", x - 6 * dp, 150 * dp, 72, MetroShade.light, 0xFF2A2C38);
         text(c, "INCOMING TRANSMISSION", x, 196 * dp, 12, MetroShade.semi, col);
         text(c, (number.isEmpty() ? "PRIVATE NUMBER" : number) + "   ID " + String.format(java.util.Locale.US, "%04X", who.hashCode() & 0xFFFF), x, 214 * dp, 11, null, Metro.DIM);
-        String[] parts = decode(who.toLowerCase(java.util.Locale.getDefault()), t).split(" ", 2);
+        String[] parts = NcPlate.decode(who.toLowerCase(java.util.Locale.getDefault()), t).split(" ", 2);
         float off = (float) (2.2 * dp * (0.5 + 0.5 * Math.sin(t / 260.0)));   // chromatic split, breathing
         for (int i = 0; i < parts.length; i++) {
             float y = (276 + i * 56) * dp;
@@ -154,50 +155,11 @@ final class HoloCall extends View {
         p.setStyle(Paint.Style.FILL);
         layoutPlates(W, H);
         float prog = holdBar < 0 ? 0 : Math.min(1, (SystemClock.uptimeMillis() - holdAt) / (float) HOLD_MS);
-        plate(c, plates[0], GREEN, "ACCEPT", "ESTABLISH LINK", holdBar == 0 ? prog : 0, t, true);
-        plate(c, plates[1], RED, "REJECT", "SEVER CONNECTION", holdBar == 1 ? prog : 0, t, false);
+        np.draw(c, plates[0], GREEN, "ACCEPT", "HOLD \u00b7 ESTABLISH LINK", holdBar == 0 ? prog : 0, t, 0);
+        np.draw(c, plates[1], RED, "REJECT", "HOLD \u00b7 SEVER CONNECTION", holdBar == 1 ? prog : 0, t, 1);
         text(c, "HOLD A PLATE TO EXECUTE", x, H - 36 * dp, 10, null, Metro.DIM);
         if (prog >= 1 && !fired) { fired = true; act(holdBar); }
         postInvalidateDelayed(holdBar >= 0 ? 16 : 33);
-    }
-
-    /** a chamfered plate: outline and glow in its colour, edge strip, title, mono sub line, chevrons, and the upload bar */
-    void plate(Canvas c, android.graphics.RectF r, int k, String title, String sub, float prog, long t, boolean chev) {
-        float cut = 18 * dp, nt = 7 * dp, nl = 64 * dp;
-        path.reset();
-        path.moveTo(r.left, r.top); path.lineTo(r.right - cut, r.top); path.lineTo(r.right, r.top + cut); path.lineTo(r.right, r.bottom);
-        path.lineTo(r.left + nl + nt, r.bottom); path.lineTo(r.left + nl, r.bottom - nt); path.lineTo(r.left, r.bottom - nt); path.close();
-        p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor((0x1C << 24) | (k & 0xFFFFFF)); c.drawPath(path, p);
-        if (prog > 0) {                                           // upload: the plate fills from the left in its colour
-            int sv = c.save(); c.clipPath(path);
-            p.setColor((0xCC << 24) | (k & 0xFFFFFF)); c.drawRect(r.left, r.top, r.left + r.width() * prog, r.bottom, p);
-            c.restoreToCount(sv);
-        }
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(k); p.setShadowLayer(10 * dp, 0, 0, (0x99 << 24) | (k & 0xFFFFFF));
-        c.drawPath(path, p); p.clearShadowLayer();
-        p.setStyle(Paint.Style.FILL);
-        c.drawRect(r.left, r.top + 14 * dp, r.left + 4 * dp, r.top + r.height() * 0.55f, p);   // edge strip
-        int fg = prog > 0.5f ? 0xFF000000 : k;
-        text(c, title, r.left + 22 * dp, r.top + 44 * dp, 30, MetroShade.semi, fg);
-        text(c, (prog > 0 ? "UPLOADING " + Math.round(prog * 100) + "%" : "HOLD \u00b7 " + sub), r.left + 22 * dp, r.top + 66 * dp, 11, null, prog > 0.5f ? 0xFF000000 : Metro.DIM);
-        if (chev) {                                               // chevrons running towards the edge
-            for (int i = 0; i < 3; i++) {
-                float a = ((t / 140 + i) % 3) / 3f;
-                p.setColor(((int) (255 * (0.25f + 0.75f * a)) << 24) | (fg & 0xFFFFFF));
-                text(c, "\u203a", r.right - (70 - i * 16) * dp, r.top + 52 * dp, 34, MetroShade.light, p.getColor());
-            }
-        } else text(c, "\u00d7", r.right - 44 * dp, r.top + 54 * dp, 34, MetroShade.light, fg);
-        text(c, String.format(java.util.Locale.US, "0x%02X", title.hashCode() & 0xFF), r.right - 26 * dp, r.bottom - 10 * dp, 9, null, prog > 0.5f ? 0xFF000000 : Metro.LINE);
-    }
-
-    /** the name decodes in from glyphs over the first 0.7 s */
-    static String decode(String s, long t) {
-        if (t >= 700) return s;
-        int shown = (int) (s.length() * t / 700f);
-        StringBuilder b = new StringBuilder();
-        String g = "01<>/[]#$%&*+=?";
-        for (int i = 0; i < s.length(); i++) b.append(i < shown || s.charAt(i) == ' ' ? s.charAt(i) : g.charAt((int) ((t / 45 + i * 7) % g.length())));
-        return b.toString();
     }
 
     void act(int bar) {

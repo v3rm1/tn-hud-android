@@ -42,9 +42,12 @@ public class ShadeService extends AccessibilityService {
     View sideStrip;                                                // swipe in from the left or right edge (shSide 2 / 3)
     float dp;
 
-    final Link.Listener linkL = new Link.Listener() { public void onLink() { if (shade != null) shade.fill(); } };
+    final Link.Listener linkL = new Link.Listener() { public void onLink() { if (shade != null) shade.fill(); if (bar != null) bar.invalidate(); } };
     final SharedPreferences.OnSharedPreferenceChangeListener prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
-        public void onSharedPreferenceChanged(SharedPreferences s, String k) { if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "shSide".equals(k)) addStrip(); }
+        public void onSharedPreferenceChanged(SharedPreferences s, String k) {
+            if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "shSide".equals(k)) { addStrip(); addBar(); }
+            if ("sbOn".equals(k)) addBar();
+        }
     };
 
     @Override protected void onServiceConnected() {
@@ -66,6 +69,50 @@ public class ShadeService extends AccessibilityService {
         registerReceiver(daemonRx, g);
         daemonH.postDelayed(daemonTick, 60000);
         addFullDetector();
+        addBar();
+    }
+
+    // ---- HUD status bar (pref sbOn): HudBar over One UI's status bar, above the pull-down strip, taking no touches
+    HudBar bar;
+    final android.content.BroadcastReceiver barRx = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { if (bar != null) bar.refresh(); }
+    };
+    final Runnable barTick = new Runnable() { public void run() { if (bar != null) { bar.refresh(); hh.postDelayed(this, 15000); } } };
+
+    void addBar() {
+        if (bar != null) { try { wm.removeView(bar); } catch (Throwable ignored) { } try { unregisterReceiver(barRx); } catch (Throwable ignored) { } hh.removeCallbacks(barTick); bar = null; }
+        if (!sp.getBoolean("sbOn", true)) return;
+        bar = new HudBar(this);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, statusBarHeight(), TYPE_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.OPAQUE);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        coverBars(lp);
+        try { wm.addView(bar, lp); } catch (Throwable t) { bar = null; return; }
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction(Intent.ACTION_TIME_TICK); f.addAction(Intent.ACTION_BATTERY_CHANGED); f.addAction(android.media.AudioManager.RINGER_MODE_CHANGED_ACTION);
+        f.addAction("android.app.action.INTERRUPTION_FILTER_CHANGED"); f.addAction("android.net.conn.CONNECTIVITY_CHANGE");
+        f.addAction(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED); f.addAction(Intent.ACTION_TIME_CHANGED);
+        registerReceiver(barRx, f);
+        bar.refresh();
+        barVis();
+        hh.postDelayed(barTick, 15000);
+    }
+
+    /** the bar steps aside while an app is fullscreen */
+    void barVis() { if (bar != null) bar.setVisibility(fullscreen ? View.GONE : View.VISIBLE); }
+
+    // ---- app switcher (Switcher): over any app; from a sideways swipe on the pull-down strip or a launcher gesture
+    Switcher switcher;
+
+    void showSwitcher() {
+        if (switcher != null) return;
+        Switcher s = new Switcher(this, new Switcher.Host() { public void close(Switcher v) { try { wm.removeView(v); } catch (Throwable ignored) { } if (switcher == v) switcher = null; } });
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, TYPE_OVERLAY,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        coverBars(lp);
+        try { wm.addView(s, lp); switcher = s; s.requestFocus(); MetroFx.both(s, MetroFx.SHEET); } catch (Throwable ignored) { }
     }
 
     // ---- shards over every app, in place of the system pop-up: on while system pop-ups are off
@@ -130,7 +177,9 @@ public class ShadeService extends AccessibilityService {
                 public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
                     int top = in.getSystemWindowInsetTop();
                     if (top > 0) insetSeen = true;
+                    boolean was = fullscreen;
                     fullscreen = insetSeen && top == 0;
+                    if (was != fullscreen) barVis();
                     return in;
                 }
             });
@@ -339,6 +388,8 @@ public class ShadeService extends AccessibilityService {
         if (win != null) try { wm.removeView(win); } catch (Throwable ignored) { }
         win = null; shade = null;
         if (fullDet != null) try { wm.removeView(fullDet); } catch (Throwable ignored) { }
+        if (bar != null) { try { wm.removeView(bar); } catch (Throwable ignored) { } try { unregisterReceiver(barRx); } catch (Throwable ignored) { } }
+        if (switcher != null) try { wm.removeView(switcher); } catch (Throwable ignored) { }
         if (popView != null) try { wm.removeView(popView); } catch (Throwable ignored) { }
         super.onDestroy();
     }
@@ -393,6 +444,9 @@ public class ShadeService extends AccessibilityService {
                     case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); fired = false; break;
                     case MotionEvent.ACTION_MOVE:
                         if (!fired && e.getRawY() - y0 > 28 * dp) { fired = true; open(); }
+                        else if (!fired && Math.abs(e.getRawX() - x0) > 40 * dp && Math.abs(e.getRawX() - x0) > 2 * Math.abs(e.getRawY() - y0)) {
+                            fired = true; v.performHapticFeedback(1); showSwitcher();   // sideways along the status bar: the app switcher
+                        }
                         break;
                     case MotionEvent.ACTION_UP:                       // a tap (the system never cancelled it)
                         if (!fired && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < 24 * dp && e.getEventTime() - t0 < 500) {
