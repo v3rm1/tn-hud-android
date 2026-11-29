@@ -329,7 +329,7 @@ final class MetroStart {
     void hintText() {
         if (hint == null) return;
         if (page == P_SYS) hint.setText("\u2190 start   \u21e3 panel");
-        else hint.setText("\u2190 " + (page < lastPage() ? pivotName(page + 1) : "apps") + "   \u2192 " + (page == P_START ? "sys" : pivotName(page - 1)) + "   \u21e3 panel");
+        else hint.setText((page < lastPage() ? "\u2190 " + pivotName(page + 1) + "   " : "") + "\u2192 " + (page == P_START ? "sys" : pivotName(page - 1)) + "   \u21e3 panel");
         paintTabs();
     }
 
@@ -1386,7 +1386,7 @@ final class MetroStart {
                     return true;
                 }
                 if (!go) { springBack(); return true; }
-                if (dx < 0) { if (page < lastPage()) setPage(page + 1, grid.getTranslationX()); else { springBack(); l.openDrawer(); } }   // start -> sky -> yours -> apps
+                if (dx < 0) { if (page < lastPage()) setPage(page + 1, grid.getTranslationX()); else springBack(); }   // start -> sky -> yours (the app list has its own button)
                 else if (page > P_START) setPage(page - 1, grid.getTranslationX());                   // sky -> start
                 return true;
             }
@@ -1399,7 +1399,7 @@ final class MetroStart {
                 if (grid.dragging != null) return super.dispatchTouchEvent(e);
                 if (g != null || left || (right && page > P_SYS)) {
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
-                    if (left) { if (page < lastPage()) setPage(page + 1); else l.openDrawer(); }   // sys <- start -> sky -> yours -> apps
+                    if (left) { if (page < lastPage()) setPage(page + 1); }   // sys <- start -> sky -> yours
                     else if (right) setPage(page - 1);
                     else l.run(g);
                     return true;

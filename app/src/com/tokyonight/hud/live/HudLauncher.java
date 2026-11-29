@@ -309,7 +309,13 @@ public class HudLauncher extends Activity {
         else if (rc == RC_CONFIGURE) commitWidget();
     }
 
+    static boolean rebound;
+
     @Override protected void onResume() {
+        if (!rebound) {                                             // first resume after a start or update: the pull-down service bound?
+            rebound = true;
+            h.postDelayed(new Runnable() { public void run() { if (ShadeService.instance == null) ShadeService.rebind(HudLauncher.this); } }, 4000);
+        }
         super.onResume();
         resumed = true;
         command("tnhud.launcher", 0, 0, 1);

@@ -144,7 +144,14 @@ final class Alarms {
     public static class Rx extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             schedule(c);
-            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) ShadeService.rebind(c);
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) {     // keep the receiver alive while the service is switched off and on
+                final PendingResult pr = goAsync();
+                final Context ac = c.getApplicationContext();
+                new Thread(new Runnable() { public void run() {
+                    try { Thread.sleep(2500); } catch (InterruptedException ignored) { }   // let Android finish the update first
+                    ShadeService.rebindSync(ac); pr.finish();
+                } }).start();
+            }
         }
     }
 }

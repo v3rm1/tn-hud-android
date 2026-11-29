@@ -148,6 +148,11 @@ public class ShadeService extends AccessibilityService {
      * no takeovers). With WRITE_SECURE_SETTINGS, switch it off and on again in the accessibility list so it binds anew.
      */
     static void rebind(final Context c) {
+        new Thread(new Runnable() { public void run() { rebindSync(c); } }).start();
+    }
+
+    /** blocking: off, a second, on again (call from a worker thread) */
+    static void rebindSync(final Context c) {
         if (instance != null || c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != 0) return;
         final android.content.ContentResolver cr = c.getContentResolver();
         final String me = c.getPackageName() + "/" + ShadeService.class.getName();
@@ -156,9 +161,8 @@ public class ShadeService extends AccessibilityService {
         StringBuilder rest = new StringBuilder();
         for (String s : list.split(":")) if (!s.isEmpty() && !s.equals(me)) { if (rest.length() > 0) rest.append(':'); rest.append(s); }
         android.provider.Settings.Secure.putString(cr, "enabled_accessibility_services", rest.toString());
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() {
-            android.provider.Settings.Secure.putString(cr, "enabled_accessibility_services", list);
-        } }, 800);
+        try { Thread.sleep(1000); } catch (InterruptedException ignored) { }
+        android.provider.Settings.Secure.putString(cr, "enabled_accessibility_services", list);
     }
 
     static boolean popsActive(Context c) {

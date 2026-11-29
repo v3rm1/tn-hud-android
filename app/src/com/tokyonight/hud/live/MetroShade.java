@@ -69,7 +69,7 @@ final class MetroShade {
 
         view = new LinearLayout(c);
         view.setOrientation(LinearLayout.VERTICAL);
-        view.setBackgroundColor(Glass.blurAvailable(c) ? 0xD9000000 : Metro.BG);
+        view.setBackgroundColor(0xF5000000);                       // black, like the sys sheet
         if (!overlay) Metro.insetPadding(view, px(16), topPad, px(16), 0); else view.setPadding(px(16), topPad, px(16), 0);
         view.setClickable(true);
 
@@ -91,6 +91,9 @@ final class MetroShade {
         right.addView(bat1); right.addView(bat2);
         top.addView(right);
         view.addView(top);
+        TextView prompt = tv("tn@" + android.os.Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-') + ":~$ panel --live", 11, Metro.ACCENT);   // the sys sheet's prompt
+        prompt.setPadding(0, px(6), 0, px(2));
+        view.addView(prompt);
 
         // ---- QUICK ACTIONS .......... SYSTEM / ALL SETTINGS
         LinearLayout qh = new LinearLayout(c);
