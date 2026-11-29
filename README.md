@@ -52,6 +52,10 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 
 **Ringtone**: *TN-HUD Breach*, a cello-led dynamic-combat loop written in Tidal Cycles (`tones/tidal`)
 
+### One UI takeovers (Shizuku)
+
+With [Shizuku](https://shizuku.rikka.app/) running (shell rights, no root), Settings › Launcher › One UI takeovers switches parts of One UI off so TN-HUD's own take over: the status bar's icons and clock, the pull-down shade and quick settings (the whole status bar then pulls TN-HUD's panel), notification pop-ups, and the recents screen. TN-HUD sets them again after a restart once Shizuku is up, and *Give everything back* returns them at once. With Shizuku the app switcher reads the system's recents list and really closes apps, and data, airplane mode and NFC switch directly. The lock screen, navigation gestures, power menu and Settings stay Samsung's.
+
 ### Shards in place of the system pop-ups
 
 ```sh
@@ -161,6 +165,7 @@ app/
     Switcher.java        app switcher
     HudBar.java          HUD status bar
     NcPlate.java         Night City action plate (call, wake-up)
+    Priv.java            Shizuku client (shell commands) and the One UI takeovers
     BreachAdmin.java     breach log: device admin (login watch only) counting failed unlock attempts
     SetWallpaper.java    Material 3 settings app
     Astro.java           Sun / Moon / planets, twilight, lunar events, meteors, Voyager model

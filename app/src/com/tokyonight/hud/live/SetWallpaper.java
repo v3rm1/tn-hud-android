@@ -283,6 +283,32 @@ public class SetWallpaper extends Activity {
 
         // ================================================================ launcher
         page(host, "Launcher", "Metro start, home app, app drawer, panel and gestures");
+        // ---- One UI takeovers through Shizuku (shell rights, no root)
+        LinearLayout tk = card("One UI takeovers", "With Shizuku running, TN-HUD switches parts of One UI off so its own take over: the status bar's icons and clock, the pull-down shade and quick settings (TN-HUD's panel opens from the whole status bar instead), notification pop-ups and the recents screen. They are set again after every restart once Shizuku is up, and \u201cGive everything back\u201d (or turning a switch off) returns them at once. With Shizuku the app switcher really closes apps, and data, airplane mode and NFC switch directly.");
+        final TextView tkState = text("", 14, onSurfaceVar, false);
+        tkState.setPadding(0, px(4), 0, px(8));
+        tk.addView(tkState);
+        final Runnable tkRefresh = new Runnable() { public void run() {
+            tkState.setText(!Priv.available() ? "Shizuku: not running \u00b7 start it in the Shizuku app (wireless debugging), then come back"
+                    : !Priv.granted() ? "Shizuku: running \u00b7 TN-HUD isn't allowed yet" : "Shizuku: ready \u00b7 shell access granted");
+        } };
+        onResumeHooks.add(tkRefresh);
+        tkRefresh.run();
+        tk.addView(button("Allow TN-HUD in Shizuku", 1, new View.OnClickListener() { public void onClick(View v) {
+            if (!Priv.available()) { try { startActivity(getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api")); } catch (Throwable ignored) { } return; }
+            Priv.request();
+            v.postDelayed(tkRefresh, 1500);
+        } }));
+        tk.addView(switchItem("Status bar", "One UI's icons, clock and notification icons off: TN-HUD's status bar is the only one.", "tkBar", false, null));
+        tk.addView(switchItem("Shade and quick settings", "Pulling down opens TN-HUD's panel only (needs the pull-down service on; if it stops, One UI's shade comes back).", "tkShade", false, null));
+        tk.addView(switchItem("Notification pop-ups", "One UI's pop-ups off at the source; data shards take their place.", "tkPeek", false, null));
+        tk.addView(switchItem("Recents screen", "Swipe up and hold does nothing; use TN-HUD's switcher (edge swipe or along the status bar).", "tkRecents", false, null));
+        tk.addView(button("Give everything back to One UI", 0, new View.OnClickListener() { public void onClick(View v) {
+            sp.edit().putBoolean("tkBar", false).putBoolean("tkShade", false).putBoolean("tkPeek", false).putBoolean("tkRecents", false).apply();
+            Priv.release();
+            recreate();
+        } }));
+
         LinearLayout cm = card("Metro", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a Metro panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
         cm.addView(chipItem("Tile shape", "Night City: a cut corner and a notch, scanlines, an edge strip and a data tag. Metro: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Night City", "Metro"}));

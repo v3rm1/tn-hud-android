@@ -47,6 +47,7 @@ public class ShadeService extends AccessibilityService {
         public void onSharedPreferenceChanged(SharedPreferences s, String k) {
             if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "shSide".equals(k)) { addStrip(); addBar(); }
             if ("sbOn".equals(k)) addBar();
+            if (k != null && (k.startsWith("tk") || "shOn".equals(k))) { Priv.takeovers(ShadeService.this); if ("tkShade".equals(k)) addStrip(); }
         }
     };
 
@@ -70,7 +71,12 @@ public class ShadeService extends AccessibilityService {
         daemonH.postDelayed(daemonTick, 60000);
         addFullDetector();
         addBar();
+        Priv.app = getApplicationContext();
+        Priv.listeners.add(privL);
+        Priv.takeovers(this);
     }
+
+    final Runnable privL = new Runnable() { public void run() { hh.post(new Runnable() { public void run() { Priv.takeovers(ShadeService.this); } }); } };
 
     // ---- HUD status bar (pref sbOn): HudBar over One UI's status bar, above the pull-down strip, taking no touches
     HudBar bar;
@@ -223,7 +229,10 @@ public class ShadeService extends AccessibilityService {
     View lockView;
     final android.os.Handler hh = new android.os.Handler(android.os.Looper.getMainLooper());
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
-        public void onReceive(Context c, Intent i) { hh.removeCallbacks(retry); hh.postDelayed(retry, 300); }
+        public void onReceive(Context c, Intent i) {
+            hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) Priv.reapply(ShadeService.this);   // SystemUI may have dropped the takeovers
+        }
     };
     final Runnable retry = new Runnable() { public void run() { lockLayer(); } };
 
@@ -385,6 +394,8 @@ public class ShadeService extends AccessibilityService {
 
     @Override public void onDestroy() {
         instance = null;
+        Priv.listeners.remove(privL);
+        Priv.takeovers(this);                                      // without the panel, the shade goes back to One UI
         Link.listen(linkL, false);
         try { sp.unregisterOnSharedPreferenceChangeListener(prefL); } catch (Throwable ignored) { }
         removeStrip();
@@ -441,7 +452,7 @@ public class ShadeService extends AccessibilityService {
     void addStrip() {
         removeStrip();
         if (!sp.getBoolean("shOn", true)) return;
-        int edge = sp.getInt("shEdge", 0);
+        int edge = sp.getBoolean("tkShade", false) ? 1 : sp.getInt("shEdge", 0);   // One UI's shade taken over: the whole status bar pulls TN-HUD's panel
         strip = new View(this);
         if (sp.getBoolean("shShow", false)) strip.setBackgroundColor(0x667DCFFF);
         strip.setOnTouchListener(new View.OnTouchListener() {

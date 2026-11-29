@@ -330,6 +330,13 @@ final class MetroShade {
         quick.addView(q, p);
     }
 
+    /** a shell command through Shizuku, then the squares again */
+    View.OnClickListener shell(final String cmd) {
+        return new View.OnClickListener() { public void onClick(View v) {
+            Priv.runAsync(cmd, new Runnable() { public void run() { view.postDelayed(refill, 600); } });
+        } };
+    }
+
     /** an action of the pull-down service after the panel has closed: -1 the app switcher, else a global action */
     View.OnClickListener global(final int action) {
         return new View.OnClickListener() { public void onClick(View v) {
@@ -380,12 +387,19 @@ final class MetroShade {
         square(-1, "\u2316", "LOCATION", loc, new View.OnClickListener() { public void onClick(View v) {
             if (Toggles.canSecure(c) && Toggles.setLocation(c, !loc)) refillSoon(); else panelIntent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).onClick(v);
         } });
-        square(-1, "\u21c5", "DATA", false, panelIntent("android.settings.panel.action.INTERNET_CONNECTIVITY"));
+        // with Shizuku these switch directly (svc / cmd as shell); without, they open Android's own panel
+        final boolean data = android.provider.Settings.Global.getInt(c.getContentResolver(), "mobile_data", 1) == 1;
+        square(-1, "\u21c5", "DATA", data, Priv.ready() ? shell("svc data " + (data ? "disable" : "enable")) : panelIntent("android.settings.panel.action.INTERNET_CONNECTIVITY"));
+        final boolean plane = android.provider.Settings.Global.getInt(c.getContentResolver(), "airplane_mode_on", 0) == 1;
+        square(-1, "\u2708", "AIRPLANE", plane, Priv.ready() ? shell("cmd connectivity airplane-mode " + (plane ? "disable" : "enable")) : panelIntent(android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS));
         square(-1, "\u25ce", "HOTSPOT", false, new View.OnClickListener() { public void onClick(View v) {
             try { c.startActivity(new Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); }
             catch (Throwable t) { panelIntent(android.provider.Settings.ACTION_WIRELESS_SETTINGS).onClick(v); }
         } });
-        square(-1, "\u2261", "NFC", false, panelIntent("android.settings.panel.action.NFC"));
+        boolean nfc0 = false;
+        try { android.nfc.NfcAdapter na = android.nfc.NfcAdapter.getDefaultAdapter(c); nfc0 = na != null && na.isEnabled(); } catch (Throwable ignored) { }
+        final boolean nfc = nfc0;
+        square(-1, "\u2261", "NFC", nfc, Priv.ready() ? shell("svc nfc " + (nfc ? "disable" : "enable")) : panelIntent("android.settings.panel.action.NFC"));
         final int red = sp.getInt("redMode", 0);
         square(Metro.I_RED, "RED MODE", red != 0, new View.OnClickListener() { public void onClick(View v) {
             if (red != 0) sp.edit().putInt("redModeLast", red).putInt("redMode", 0).apply();     // off; remembers the mode

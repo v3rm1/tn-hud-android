@@ -125,24 +125,35 @@ final class Switcher extends View {
      * granted once over adb: pm grant com.tokyonight.hud.live android.permission.DUMP). Package -> last active (wall
      * time); null when TN-HUD can't read it. Home, recents and other system task types are left out.
      */
+    static final HashMap<String, Integer> taskOf = new HashMap<String, Integer>();   // package -> its task id (for closing)
+
     static HashMap<String, Long> recents(Context c) {
-        if (c.checkSelfPermission("android.permission.DUMP") != 0) return null;
+        boolean priv = Priv.ready();
+        if (!priv && c.checkSelfPermission("android.permission.DUMP") != 0) return null;
         HashMap<String, Long> out = new HashMap<String, Long>();
         Process pr = null;
         try {
-            pr = Runtime.getRuntime().exec(new String[]{"dumpsys", "activity", "recents"});
-            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(pr.getInputStream()));
+            java.io.BufferedReader r;
+            if (priv) { String o = Priv.run("dumpsys activity recents"); if (o == null) return null; r = new java.io.BufferedReader(new java.io.StringReader(o)); }   // through Shizuku
+            else { pr = Runtime.getRuntime().exec(new String[]{"dumpsys", "activity", "recents"}); r = new java.io.BufferedReader(new java.io.InputStreamReader(pr.getInputStream())); }
+            taskOf.clear();
+            int task = -1;
+            java.util.regex.Pattern tid = java.util.regex.Pattern.compile("#(\\d+) type=");
             String ln; boolean standard = false; String pkg = null; long now = System.currentTimeMillis();
             java.util.regex.Pattern cmp = java.util.regex.Pattern.compile("cmp=([^/ }]+)/"), inact = java.util.regex.Pattern.compile("inactive for (\\d+)s");
             while ((ln = r.readLine()) != null) {
                 String t = ln.trim();
-                if (t.startsWith("* Recent #")) { standard = t.contains("type=standard"); pkg = null; continue; }
+                if (t.startsWith("* Recent #")) {
+                    standard = t.contains("type=standard"); pkg = null;
+                    java.util.regex.Matcher m = tid.matcher(t); task = m.find() ? Integer.parseInt(m.group(1)) : -1;
+                    continue;
+                }
                 if (!standard) continue;
                 if (pkg == null && t.startsWith("intent={")) { java.util.regex.Matcher m = cmp.matcher(t); if (m.find()) pkg = m.group(1); }
                 if (pkg != null && t.startsWith("lastActiveTime=")) {
                     java.util.regex.Matcher m = inact.matcher(t);
                     long at = m.find() ? now - Long.parseLong(m.group(1)) * 1000L : now;
-                    if (!out.containsKey(pkg) || out.get(pkg) < at) out.put(pkg, at);
+                    if (!out.containsKey(pkg) || out.get(pkg) < at) { out.put(pkg, at); if (task >= 0) taskOf.put(pkg, task); }
                     standard = false;                             // one entry per task
                 }
             }
@@ -238,6 +249,13 @@ final class Switcher extends View {
 
     void terminate(Item it) {
         it.gone = true;
+        Integer task = taskOf.get(it.pkg);
+        if (task != null && Priv.ready()) {                       // Shizuku: really close it, gone from One UI's recents too
+            Priv.runAsync("am stack remove " + task, null);
+            MetroFx.pattern(getContext(), MetroFx.HACK);
+            invalidate();
+            return;
+        }
         try { ((android.app.ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(it.pkg); } catch (Throwable ignored) { }
         getContext().getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putLong("swKill_" + it.pkg, System.currentTimeMillis()).apply();   // off the list until it is opened again
         MetroFx.pattern(getContext(), MetroFx.HACK);
