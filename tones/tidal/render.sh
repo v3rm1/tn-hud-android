@@ -11,7 +11,8 @@
 # with one note per file; render.sh tells SuperDirt to treat them as pitched (note shifts the base note, C4).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-out="$here/../TN-HUD Breach"
+pat="${1:-$here/breach.tidal}"            # another pattern file to try ideas; OUT and SECS override the rest
+out="${OUT:-$here/../TN-HUD Breach}"
 wav="$(mktemp -d)/breach.wav"
 SCLANG="${SCLANG:-/Applications/SuperCollider.app/Contents/MacOS/sclang}"
 
@@ -26,27 +27,36 @@ s.waitForBoot {
     s.sync;
     s.record("$wav", numChannels: 2);
     "READY".postln;
+    fork { 55.wait; s.stopRecording; 2.wait; "DONE".postln; s.quit; 1.wait; 0.exit };   // 12 bars + tail, then finish the file
 };
 SC
 "$SCLANG" "$here/.boot.scd" > "$here/.sclang.log" 2>&1 &
 scpid=$!
 for i in $(seq 1 60); do grep -q READY "$here/.sclang.log" && break; sleep 1; done
 
+export PATH="$HOME/.ghcup/bin:$HOME/.cabal/bin:$PATH"
 ghci -v0 <<HS
 :set -XOverloadedStrings
 import Sound.Tidal.Context
-tidal <- startTidal (superdirtTarget {oLatency = 0.2}) (defaultConfig {cVerbose = False})
-let { p = streamReplace tidal ; d1 = p 1 ; hush = streamHush tidal ; setcps = asap . cps ; asap = once }
-resetCycles tidal
-:script $here/breach.tidal
-import Control.Concurrent
-threadDelay 23500000
+import Control.Concurrent (threadDelay)
+tidal <- startTidal (superdirtTarget {oLatency = 0.2, oAddress = "127.0.0.1", oPort = 57120}) (defaultConfig {cVerbose = False, cFrameTimespan = 1/20})
+:{
+let p = streamReplace tidal
+    d1 = p 1
+    hush = streamHush tidal
+    once = streamOnce tidal
+    setcps = once . cps
+:}
+streamResetCycles tidal
+:script $pat
+threadDelay ${MS:-23500}000
 hush
-threadDelay 3000000
+threadDelay 2000000
 HS
 
+for i in $(seq 1 70); do grep -q DONE "$here/.sclang.log" && break; sleep 1; done
 kill "$scpid" 2>/dev/null || true
-sleep 2
+sleep 1
 # one clean loop: 22.5 s from the first sound, 12 ms fades, mono, Opus
 ffmpeg -y -loglevel error -i "$wav" -af "silenceremove=start_periods=1:start_threshold=-50dB,atrim=0:22.5,afade=t=in:d=0.012,afade=t=out:st=22.488:d=0.012,loudnorm=I=-14:TP=-1" \
     -ac 1 -c:a libopus -b:a 128k -metadata title="TN-HUD Breach" -metadata artist=TN-HUD "$out.ogg"

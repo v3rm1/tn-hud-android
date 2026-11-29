@@ -1,32 +1,41 @@
 -- TN-HUD Breach: a dynamic combat cue for the ringtone. Original composition.
 -- 128 BPM, D minor (Dm  Bb  F  C), 12 bars = 22.5 s, loops cleanly. One Tidal cycle = one bar.
+-- Cello first: the low strings carry it, the beat stays underneath.
 --
---   bars 1-2   spiccato cello ostinato alone
---   bars 3-12  + contrabass, soft kick, shaker 16ths
---   bars 5-12  + clap on 2 and 4
---   bars 7-12  + legato cello line, doubled an octave down
+--   bars 1-2   spiccato ostinato left to ring, over low cellos bowing the same line in quarter notes (the driving, bassy bit)
+--   bars 3-12  + sustained low drone on root and fifth, the ostinato also an octave up; a soft kick on 1 and 3 underneath
+--   bars 7-12  + legato cello line in the singing register, doubled an octave down
 --
--- Cello samples: SuperDirt has none, so render.sh loads the VSCO-2 Community Edition cello (CC0) as
--- "cellospicc" (short notes) and "cellosus" (sustained) from tones/tidal/samples. Without them, swap
--- in the built-in synths noted on each line.
+-- Cellos: VSCO-2 Community Edition cello section (CC0), loaded by render.sh as "cellospicc" (spiccato) and
+-- "cellosus" (sustain with vibrato), one file per sampled pitch (MIDI numbers below). For each note the
+-- nearest sample is picked (n) and shifted the rest of the way (note, in semitones).
+-- Arithmetic uses |+ / |- so the note pattern on the left keeps its rhythm (plain + would cut onsets).
+-- Tidal note names: c5 = MIDI 60, so d4 = MIDI 50 (the D below middle C).
+
+:{
+let cellosAt = [36, 40, 43, 47, 50, 53, 57, 60, 64, 67, 71, 74, 77] :: [Double]
+    nearest m = snd $ minimum [ (abs (x - m), (i, m - x)) | (i, x) <- zip [0 :: Int ..] cellosAt ]
+    cello name p = s name
+        # n (fmap (\v -> fromIntegral (fst (nearest (unNote v + 60)))) p)
+        # note (fmap (\v -> Note (snd (nearest (unNote v + 60)))) p)
+    prog = "<d4 bf3 f3 c4>" :: Pattern Note                    -- one chord root per bar
+    ost  = "0 0 7 0 12 0 7 -5" :: Pattern Note                 -- root, root, fifth, root, octave, root, fifth, fourth below
+    acc  = "1 0.7 0.7 1 0.7 0.7 1 0.7" :: Pattern Double       -- accents on 1, the "and" of 2, and 4
+    line = "<[d5@2 f5 e5] [d5@3 c5] [c5@2 d5 e5] [f5@2 e5@2] [a5@3 g5] [f5@2 e5 d5]>" :: Pattern Note
+:}
 
 setcps (128/60/4)
 
-let prog = "<d3 bf2 f2 c3>"                       -- one chord root per bar
-    ost  = "0 0 7 0 12 0 7 -5"                    -- root, root, fifth, root, octave, root, fifth, fourth below
-    acc  = "1 0.65 0.65 1 0.65 0.65 1 0.65"       -- accents on 1, the "and" of 2, and 4
-    line = "<[d4@2 f4 e4] [d4@3 c4] [c4@2 d4 e4] [f4@2 e4@2] [a4@3 g4] [f4@2 e4 d4]>"
-
+:{
 d1 $ seqPLoop
-  [ (0, 12, note (prog |+ ost) # s "cellospicc" # legato 0.9 # gain (acc |* 1.0) # room 0.25 # size 0.6)
-      -- no samples: # s "superfm" # voice 0.2
-  , (2, 12, note (prog |- 12) # s "cellosus" # legato 1 # gain 0.8 # room 0.3)
-      -- no samples: # s "supersaw" # lpf 400
-  , (2, 12, s "bd:3*4" # gain 0.9 # shape 0.2)
-  , (2, 12, s "shaker*16" # gain "0.7 0.55 0.85 0.55" # hpf 6000)
-      -- no shaker in Dirt-Samples: s "hh27*16"
-  , (4, 12, s "~ cp ~ cp" # gain 0.75 # room 0.15)
-  , (6, 12, note line # s "cellosus" # legato 1.02 # gain 0.95 # room 0.35 # size 0.8)
-  , (6, 12, note (line |- 12) # s "cellosus" # legato 1.02 # gain 0.6 # room 0.35)
+  [ (0, 12, cello "cellospicc" (ost |+ prog) # legato 2.5 # gain (acc |* 1.1) # room 0.25 # size 0.6 # pan 0.45)
+  , (0, 12, cello "cellosus" ("0 0 7 0" |+ prog |- 12) # legato 1.15 # gain 1 # lpf 2500 # room 0.25 # pan 0.55)   -- low cellos: quarter notes, bowed
+  , (2, 12, cello "cellosus" (prog |- 12) # legato 1 # gain 0.95 # room 0.3 # size 0.7)
+  , (2, 12, cello "cellosus" (prog |- 24) # legato 1 # gain 0.8 # lpf 900 # room 0.3)
+  , (2, 12, cello "cellosus" (prog |+ 7 |- 12) # legato 1 # gain 0.75 # room 0.3 # size 0.7)
+  , (2, 12, cello "cellospicc" (ost |+ prog |+ 12) # legato 2.5 # gain (acc |* 0.8) # room 0.35 # size 0.8 # pan 0.35)
+  , (2, 12, s "bd:3 ~ bd:3 ~" # gain 0.6 # lpf 1500)
+  , (6, 12, cello "cellosus" line # legato 1.25 # gain 1 # room 0.4 # size 0.85)
+  , (6, 12, cello "cellosus" (line |- 12) # legato 1.25 # gain 0.85 # room 0.4 # size 0.85)
   ]
-  # orbit 0
+:}
