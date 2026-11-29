@@ -80,8 +80,7 @@ final class MetroStart {
     final StartScroll scroll;
     final Grid grid;
     final TextView sub;
-    LinearLayout head, homeSearch;
-    android.widget.EditText searchHint;                          // start's search field: typing pings the tiles
+    LinearLayout head;
     android.widget.ImageView ghost;
     TextView hint;
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
@@ -459,50 +458,6 @@ final class MetroStart {
         ts.setHorizontalScrollBarEnabled(false);
         ts.addView(tabStrip);
         col.addView(ts);
-        // ---- search bar on start: works like the app list's search (fzf-style matching, "> command", Enter opens the
-        //      top match or searches the web); tapping it opens the app list with the keyboard up
-        homeSearch = new LinearLayout(l);
-        homeSearch.setGravity(Gravity.CENTER_VERTICAL);
-        homeSearch.setPadding(px(10), 0, px(10), 0);
-        GradientDrawable sbg = new GradientDrawable(); sbg.setColor(Metro.TEXT); homeSearch.setBackground(sbg);
-        android.widget.ImageView glass = new android.widget.ImageView(l);
-        glass.setImageDrawable(new Metro.Ico(Metro.I_GLASS, 0xFF000000, px(18)));
-        homeSearch.addView(glass, new LinearLayout.LayoutParams(px(18), px(18)));
-        searchHint = new android.widget.EditText(l);
-        searchHint.setBackground(null);
-        searchHint.setTypeface(MetroShade.regular);
-        searchHint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
-        searchHint.setTextColor(0xFF000000);
-        searchHint.setHintTextColor(0xFF565F89);
-        searchHint.setSingleLine(true);
-        searchHint.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        searchHint.setPadding(px(10), 0, 0, 0);
-        searchHint.setContentDescription("Search: ping the tiles, Enter opens the match or searches all apps");
-        searchHint.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(android.text.Editable e) {
-                String raw = e.toString();
-                if (raw.startsWith(">") || raw.startsWith("$")) {     // commands belong to the app list
-                    searchHint.setText(""); hideKeys(); l.openDrawerWith(raw.startsWith("$") && !raw.startsWith("$ ") ? "$ " + raw.substring(1) : raw); return;
-                }
-                grid.ping(raw.trim().toLowerCase(Locale.getDefault()));
-            }
-        });
-        searchHint.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-            public boolean onEditorAction(TextView v, int id, android.view.KeyEvent ev) {
-                String q = searchHint.getText().toString().trim();
-                if (q.isEmpty()) return true;
-                Tile hit = grid.pingBest();
-                searchHint.setText(""); hideKeys();
-                if (hit != null) tap(hit); else l.openDrawerWith(q);   // no tile matches: search all apps
-                return true;
-            }
-        });
-        homeSearch.addView(searchHint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        homeSearch.setContentDescription("Search");
-        glass.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); hideKeys(); l.openDrawer(); } });
-        // (placed in the footer, within thumb reach)
         buildPages();
         glowPivots();
         grid = new Grid(l);
@@ -529,28 +484,40 @@ final class MetroStart {
         hint.setPadding(0, 0, 0, px(8));
         foot.addView(hint);
         hintText();
+        // Metro app bar: search · command · term, round outline buttons with a label; each pushes start up a screen and
+        // opens the app list from below with the keyboard up (search empty, command with ">", term with "$ ")
         LinearLayout bar = new LinearLayout(l);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.addView(homeSearch, new LinearLayout.LayoutParams(0, px(44), 1f));
-        String[][] quick = {{">", "Command line", ">"}, {"$", "Termux command", "$ "}};   // shortcuts: the drawer opens with the prefix typed
-        for (final String[] q : quick) {
-            TextView b = l.tv(q[0], 18, Metro.ACCENT);
-            b.setTypeface(l.mono);
-            b.setGravity(Gravity.CENTER);
-            GradientDrawable sq = new GradientDrawable(); sq.setStroke(Math.max(1, px(1)), Metro.ACCENT); b.setBackground(sq);
-            b.setContentDescription(q[1]);
-            b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerWith(q[2]); } });
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(px(44), px(44)); bl.leftMargin = px(8);
-            bar.addView(b, bl);
+        bar.setGravity(Gravity.CENTER);
+        String[][] acts = {{"search", "", "Search apps"}, {"command", ">", "Launcher commands"}, {"term", "$ ", "Termux command"}};
+        for (final String[] a : acts) {
+            LinearLayout col2 = new LinearLayout(l);
+            col2.setOrientation(LinearLayout.VERTICAL);
+            col2.setGravity(Gravity.CENTER_HORIZONTAL);
+            View ic;
+            if (a[1].isEmpty()) {
+                android.widget.ImageView g = new android.widget.ImageView(l);
+                g.setImageDrawable(new Metro.Ico(Metro.I_GLASS, Metro.TEXT, px(20)));
+                g.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+                ic = g;
+            } else {
+                TextView g = l.tv(a[1].trim(), 20, Metro.TEXT);
+                g.setTypeface(l.mono);
+                g.setGravity(Gravity.CENTER);
+                ic = g;
+            }
+            GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL); ring.setStroke(Math.max(2, px(2)), Metro.TEXT);
+            ic.setBackground(ring);
+            col2.addView(ic, new LinearLayout.LayoutParams(px(48), px(48)));
+            TextView lab = l.tv(a[0], 10, Metro.DIM);
+            lab.setTypeface(MetroShade.condM);
+            lab.setPadding(0, px(4), 0, 0);
+            col2.addView(lab);
+            col2.setContentDescription(a[2]);
+            col2.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(a[1]); } });
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bl.leftMargin = px(18); bl.rightMargin = px(18);
+            bar.addView(col2, bl);
         }
-        TextView arrow = l.tv("\u2192", 18, Metro.TEXT);
-        arrow.setGravity(Gravity.CENTER);
-        GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL); ring.setStroke(Math.max(1, px(1)), Metro.TEXT);
-        arrow.setBackground(ring);
-        arrow.setContentDescription("All apps");
-        arrow.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { l.openDrawer(); } });
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(px(44), px(44)); al.leftMargin = px(10);
-        bar.addView(arrow, al);
         foot.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         netwatch = new Cyber.Netwatch(l);
@@ -759,20 +726,9 @@ final class MetroStart {
                 + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
         sub.setText(isOwn(page) ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : isSky(page) ? sky : page == P_SYS ? model + " \u00B7 live"
                 : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
-        if (homeSearch != null) {
-            homeSearch.setVisibility(View.VISIBLE);                 // on start and sky alike
-            int all = 0; for (HudLauncher.App a : l.apps) if (!l.hidden(a)) all++;
-            searchHint.setHint("ping \u00b7 " + all + " apps");
-        }
         grid.requestLayout();
         grid.invalidate();
         compass(startOn && has(K_MAP));
-    }
-
-    void hideKeys() {
-        searchHint.clearFocus();
-        android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) l.getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (im != null) im.hideSoftInputFromWindow(searchHint.getWindowToken(), 0);
     }
 
     // ---- depth parallax (pref msParallax, on by default): the game rotation vector, only while start is on screen
@@ -825,7 +781,6 @@ final class MetroStart {
         startOn = on;
         compass(on && has(K_MAP));
         if (on) breach();
-        if (!on && searchHint != null && searchHint.length() > 0) searchHint.setText("");
         if (!on && shard != null) { view.removeView(shard); shard = null; }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
         if (cred != null) { cred.setVisibility(sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
@@ -2329,75 +2284,6 @@ final class MetroStart {
             c.drawText(s, x0 + 6 * dp, y0 + th - 4 * dp, p);
         }
 
-        // ---- ping search: typing in start's search field sends a pulse up the grid from the search bar; tiles that
-        //      match light up in the accent as it passes them, the rest dim
-        String pingQ; long pingAt; float pingX, pingY;
-
-        void ping(String q) {
-            pingQ = q == null || q.isEmpty() ? null : q;
-            pingAt = SystemClock.uptimeMillis();
-            View box = (View) getParent();
-            pingX = getWidth() / 2f;
-            pingY = scroll.getScrollY() + scroll.getHeight() - (box == null ? 0 : box.getTop()) - 64 * dp;
-            invalidate();
-        }
-
-        String tileName(Tile t) {
-            if (t.kind == K_APP) { HudLauncher.App a = app(t.key); return a == null ? "" : a.label; }
-            if (t.kind == K_SHELL) return "shell termux " + shellCmd(t);
-            if (t.kind == K_PLACE) return "fast travel " + place(t)[0];
-            if (t.kind == K_WIDGET) {
-                try { android.appwidget.AppWidgetProviderInfo i = l.awm.getAppWidgetInfo(MetroWidgets.id(t)); if (i != null) return "widget " + i.loadLabel(l.getPackageManager()); } catch (Throwable ignored) { }
-                return "widget";
-            }
-            return kindName(t.kind) + (t.kind == K_CLOCK ? " time alarm" : t.kind == K_MUSIC ? " media player" : "");
-        }
-
-        /** 0 none, 1 substring, 2 word start, 3 prefix */
-        int pingScore(Tile t) {
-            if (pingQ == null || t == add) return 0;
-            String n = tileName(t).toLowerCase(Locale.getDefault());
-            if (n.startsWith(pingQ)) return 3;
-            if (n.contains(" " + pingQ)) return 2;
-            return n.contains(pingQ) ? 1 : 0;
-        }
-
-        Tile pingBest() {
-            Tile best = null; int bs = 0;
-            for (Tile t : cur()) { int sc = pingScore(t); if (sc > bs) { bs = sc; best = t; } }
-            return best;
-        }
-
-        /** after a tile is drawn: dim it, or light it once the pulse has reached it */
-        void pingOver(Canvas c, Tile t, long up) {
-            if (pingQ == null || t == add) return;
-            float rad = (up - pingAt) * 2.4f * dp;
-            boolean reached = Math.hypot(t.r.centerX() - pingX, t.r.centerY() - pingY) < rad;
-            Path sh = shape(t, t.r);
-            if (pingScore(t) == 0) { p.setStyle(Paint.Style.FILL); p.setColor(reached ? 0xB4000000 : 0x50000000); c.drawPath(sh, p); return; }
-            if (!reached) return;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f * dp); p.setColor(Metro.ACCENT);
-            p.setShadowLayer(8 * dp, 0, 0, Metro.accent(0xCC));
-            c.drawPath(sh, p);
-            p.clearShadowLayer();
-            p.setStyle(Paint.Style.FILL);
-        }
-
-        /** the pulse: an accent ring spreading from the search bar, fading as it goes */
-        void pingRing(Canvas c, long up) {
-            if (pingQ == null) return;
-            float age = up - pingAt, rad = age * 2.4f * dp, max = (float) Math.hypot(getWidth(), getHeight());
-            if (rad > max) return;
-            float a = Math.max(0, 1 - age / 900f);
-            if (a > 0) {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp); p.setColor((Math.round(0xAA * a) << 24) | (Metro.ACCENT & 0xFFFFFF));
-                c.drawCircle(pingX, pingY, rad, p);
-                p.setStrokeWidth(dp); p.setColor((Math.round(0x55 * a) << 24) | (Metro.ACCENT & 0xFFFFFF));
-                c.drawCircle(pingX, pingY, rad * 0.8f, p);
-                p.setStyle(Paint.Style.FILL);
-            }
-            nextWake = 0;
-        }
 
         @Override protected void onDraw(Canvas c) {
             removeCallbacks(tick);
@@ -2430,7 +2316,6 @@ final class MetroStart {
             c.translate(newX(), 0);
             drawAll(c, L, d, now, up);
             c.restoreToCount(k0);
-            pingRing(c, up);
             if (rainNow > 0 && leaving == null) nextWake = Math.min(nextWake, 50);
             if (lowCells) nextWake = Math.min(nextWake, 2300 - up % 2300);
 
@@ -2589,7 +2474,6 @@ final class MetroStart {
             if (lowCells && t != add && slotRnd(t, up / 2300, 3) < 0.22f && up % 2300 < 90) {   // low cells: a dark flicker
                 p.setStyle(Paint.Style.FILL); p.setColor(0xB0000000); c.drawPath(sh, p); nextWake = 0;
             }
-            pingOver(c, t, up);
             curTile = null;
         }
 

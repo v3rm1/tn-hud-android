@@ -36,3 +36,33 @@ for name, acc in ACCENTS.items():
     im = Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), im, lines)
     im.save(f"tn-hud-gboard-{name}.png", optimize=True)
     print(f"tn-hud-gboard-{name}.png")
+
+# Tokyo Night proper: the night-blue base (#16161e -> #1a1b26) Gboard's translucent keys sit on, a faint #24283b grid,
+# a blue-to-magenta edge along the top and blue / cyan corner brackets. Use it at full brightness.
+BG0, BG1, GRID = (22, 22, 30), (26, 27, 38), (36, 40, 59)
+BLUE, MAG, CYAN = (122, 162, 247), (187, 154, 247), (125, 207, 255)
+im = Image.new("RGB", (W, H))
+d = ImageDraw.Draw(im)
+for y in range(H):
+    t = y / H
+    d.line([(0, y), (W, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(BG0, BG1)))
+for x in range(0, W, 96):
+    d.line([(x, 0), (x, H)], fill=GRID, width=1)
+for y in range(0, H, 96):
+    d.line([(0, y), (W, y)], fill=GRID, width=1)
+edge = Image.new("RGB", (W, 8))
+ed = ImageDraw.Draw(edge)
+for x in range(W):
+    t = x / W
+    ed.line([(x, 0), (x, 8)], fill=tuple(round(a + (b - a) * t) for a, b in zip(BLUE, MAG)))
+glow = Image.new("RGB", (W, H), (0, 0, 0)); glow.paste(edge, (0, 0)); glow = glow.filter(ImageFilter.GaussianBlur(18))
+im = Image.blend(im, Image.composite(glow, im, Image.new("L", (W, H), 255)), 0.35)
+im.paste(edge.crop((0, 0, W, 4)), (0, 0))
+d = ImageDraw.Draw(im)
+d.polygon([(W - 96, 0), (W, 0), (W, 96)], fill=BG0)
+d.line([(W - 96, 3), (W - 3, 96)], fill=MAG, width=3)
+for (x, y, dx, dy, c) in [(28, 40, 1, 1, BLUE), (W - 28, H - 28, -1, -1, MAG), (28, H - 28, 1, -1, CYAN)]:
+    d.line([(x, y), (x + dx * 46, y)], fill=c, width=3)
+    d.line([(x, y), (x, y + dy * 46)], fill=c, width=3)
+im.save("tn-hud-gboard-tokyonight.png", optimize=True)
+print("tn-hud-gboard-tokyonight.png")

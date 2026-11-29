@@ -17,7 +17,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Night City tile shape: a cut corner and a notch, scanlines, an edge strip and a data tag on the bottom edge; data rails show how fresh the data is (Metro squares as an option)
 - Motion and effects (each can be switched off): turnstile with torn slices and a cyan/magenta split, a press tilt toward the finger, text that decodes through glyphs whenever it changes and as a pivot, the app list, the sys sheet or the panel opens, neon glow with depth parallax, rain or snow on the tiles while it rains, acid-rain and smog chips from the air-quality index, tiles that tear when the battery runs hot and flicker on low cells
 - Corpo / street cycle: the accent follows the sun, corpo cyan by day and your faction's neon after dark (Netwatch, Voodoo, Militech, Arasaka)
-- Ping search: type in start's search bar and a pulse runs up the grid, lighting the matching tiles; Enter opens the best one or searches all apps; `>` runs launcher commands, `$` runs a Termux command
+- App bar at the bottom of start: *search*, *command* (`>` launcher commands) and *term* (`$` Termux commands); each pushes start up a screen and brings the app list up from below with the keyboard
 - Street cred from steps and time away from the screen, Netwatch alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
 

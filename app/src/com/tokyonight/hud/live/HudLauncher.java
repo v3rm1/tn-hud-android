@@ -699,6 +699,11 @@ public class HudLauncher extends Activity {
     }
 
     /** open the drawer with a prefix already typed ("$ " for Termux, ">" for the command line) and the keyboard up */
+    /** from start's app bar: start rises a screen and the app list comes up from below, keyboard up, with prefix typed */
+    boolean drawerUp;
+
+    void openDrawerUp(String prefix) { drawerUp = true; if (prefix == null || prefix.isEmpty()) openDrawer(); else openDrawerWith(prefix); }
+
     void openDrawerWith(final String prefix) {
         openDrawer();
         search.setText(prefix);
@@ -719,7 +724,17 @@ public class HudLauncher extends Activity {
         filter();
         checkIconSig();
         if (drawerLook == 0 && sp.getInt("lnStyle", 0) > 0) prefetchIcons();
-        if (drawerLook == 1) {
+        if (drawerLook == 1 && drawerUp) {                          // up: start pushed off the top by a screen, the list rising behind it
+            float hgt = getResources().getDisplayMetrics().heightPixels;
+            android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2.2f);
+            drawer.setAlpha(1f); drawer.setTranslationX(0); drawer.setTranslationY(hgt);
+            drawer.setVisibility(View.VISIBLE);
+            drawer.animate().translationY(0).setDuration(320).setInterpolator(dec).start();
+            if (start != null && start.view.getVisibility() == View.VISIBLE)
+                start.view.animate().translationY(-hgt).setDuration(320).setInterpolator(dec).start();
+            list.scheduleLayoutAnimation();
+            if (start != null) start.sensors(false);
+        } else if (drawerLook == 1) {
             float w = getResources().getDisplayMetrics().widthPixels;
             drawer.setAlpha(0f); drawer.setTranslationY(0); drawer.setTranslationX(w * 0.35f);
             drawer.setVisibility(View.VISIBLE);
@@ -746,7 +761,14 @@ public class HudLauncher extends Activity {
         hideKeyboard();
         if (jump != null) jump.setVisibility(View.GONE);
         if (drawer.getVisibility() != View.VISIBLE) return;     // pop-up commands run with the drawer closed
-        if (drawerLook == 1) {
+        if (drawerLook == 1 && drawerUp) {                          // down again: the list sinks, start comes back from the top
+            drawerUp = false;
+            float hgt = getResources().getDisplayMetrics().heightPixels;
+            drawer.animate().translationY(hgt).setDuration(260).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(new Runnable() {
+                public void run() { drawer.setVisibility(View.GONE); drawer.setTranslationY(0); placeWidget(lastRect); }
+            }).start();
+            if (start != null) { start.view.animate().translationY(0).setDuration(260).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start(); start.sensors(true); }
+        } else if (drawerLook == 1) {
             float w = getResources().getDisplayMetrics().widthPixels;
             drawer.animate().alpha(0f).translationX(w * 0.35f).setDuration(180).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() {
                 public void run() { drawer.setVisibility(View.GONE); drawer.setTranslationX(0); placeWidget(lastRect); }
@@ -2384,7 +2406,7 @@ public class HudLauncher extends Activity {
                 root.addView(start.view, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
             boolean was = start.view.getVisibility() == View.VISIBLE;
-            if (drawer.getVisibility() != View.VISIBLE) { start.view.setTranslationX(0); start.view.setAlpha(1f); }   // after a launch from the drawer
+            if (drawer.getVisibility() != View.VISIBLE) { start.view.setTranslationX(0); start.view.setTranslationY(0); start.view.setAlpha(1f); drawerUp = false; }   // after a launch from the drawer
             start.view.setVisibility(hudPeek ? View.GONE : View.VISIBLE);
             start.refresh();
             if (!hudPeek && drawer.getVisibility() != View.VISIBLE && (!was || start.grid.exitAt > 0)) start.grid.turnstileIn();
