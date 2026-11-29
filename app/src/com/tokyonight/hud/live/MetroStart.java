@@ -318,10 +318,13 @@ final class MetroStart {
         Glass g = l.glass();
         final android.widget.EditText e = g.field(start);
         e.setSingleLine(true);
-        g.sheet(head, g.padded(e), new String[]{"cancel", "ok"}, new Glass.Pick() { public void on(int w) {
+        android.app.Dialog dlg = g.sheet(head, g.padded(e), new String[]{"cancel", "ok"}, new Glass.Pick() { public void on(int w) {
             String n = e.getText().toString().trim().toLowerCase(Locale.getDefault()).replace(",", " ").replace("|", " ");
             if (w == 1 && !n.isEmpty()) cb.on(n);
-        } }).show();
+        } });
+        if (dlg.getWindow() != null) dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        e.requestFocus();
+        dlg.show();
     }
     interface NameCb { void on(String name); }
 
@@ -701,7 +704,7 @@ final class MetroStart {
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
         if (!ro && (page == P_START || page > P_SKY)) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
-        if (!ro && page == P_START) {                              // start's tabs
+        if (page == P_START) {                                     // start's tabs (deliberate menu actions: allowed while frozen)
             items.add("New tab\u2026"); acts.add(new Runnable() { public void run() {
                 askName("new tab", "", new NameCb() { public void on(String n) { tabNames.add(n); savePivots(); switchTab(tabNames.size() - 1); } });
             } });
@@ -710,7 +713,7 @@ final class MetroStart {
             } });
             if (tabNames.size() > 1) { items.add("Remove tab \u201c" + tabNames.get(tab) + "\u201d"); acts.add(new Runnable() { public void run() { removeTab(); } }); }
         }
-        if (!ro) {                                                 // pivots of your own, after sky
+        {                                                          // pivots of your own, after sky (allowed while frozen too)
             items.add("Add a pivot\u2026 (media, time, net or any name)"); acts.add(new Runnable() { public void run() {
                 askName("new pivot", "", new NameCb() { public void on(String n) {
                     if (pivotNames.contains(n) || pivotNames.size() >= pivots.length) return;
