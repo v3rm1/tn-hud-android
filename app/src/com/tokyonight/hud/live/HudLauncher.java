@@ -183,6 +183,7 @@ public class HudLauncher extends Activity {
             root.addView(shadeBox.box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         if (Link.installed(this)) Link.send(this, "refresh", null, 0);
+        MetroShade.decUntil = android.os.SystemClock.uptimeMillis() + 700; MetroShade.decN = 0;   // decode in as it opens
         shade.fill();
         shadeBox.slideIn();
         windowBlur(true);
@@ -704,6 +705,7 @@ public class HudLauncher extends Activity {
     }
 
     void openDrawer() {
+        drawerDecUntil = android.os.SystemClock.uptimeMillis() + 700; drawerDecN = 0;   // rows decode in as the list opens
         if (drawerLook != look()) buildDrawerChrome();
         if (jump != null) jump.setVisibility(View.GONE);
         showHidden = false; catSel = 0;
@@ -2113,7 +2115,7 @@ public class HudLauncher extends Activity {
         }
         String shown = o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
         TextView sq0 = (TextView) r.getChildAt(0);
-        sq0.setText(shown);
+        if (android.os.SystemClock.uptimeMillis() < drawerDecUntil) Metro.decode(sq0, shown, drawerDecN++ * 25L); else { Metro.cancelDecode(sq0); sq0.setText(shown); }
         sq0.setTextColor(Metro.ACCENT);
         sq0.setBackground(new Metro.Hex(Metro.accent(0x1A), Metro.ACCENT, px(2), 0.5f));   // a hex chip
         r.setContentDescription("Section " + shown + ", open the letter grid");
@@ -2151,7 +2153,9 @@ public class HudLauncher extends Activity {
         tile.setAlpha(hid ? 0.45f : 1f);
         LinearLayout col = (LinearLayout) r.getChildAt(1);
         TextView name = (TextView) col.getChildAt(0), sub = (TextView) col.getChildAt(1);
-        name.setText(quickMatch(a.label.toLowerCase(Locale.getDefault()), top));
+        CharSequence nm = quickMatch(a.label.toLowerCase(Locale.getDefault()), top);
+        if (android.os.SystemClock.uptimeMillis() < drawerDecUntil && (lastQ == null || lastQ.isEmpty())) Metro.decode(name, nm, drawerDecN++ * 25L);
+        else { Metro.cancelDecode(name); name.setText(nm); }
         int tier = sp.getBoolean("lnRarity", true) && !hid ? rarity(a) : -1;
         name.setTextColor(top ? Metro.ACCENT : hid ? COMMENT : tier >= 3 ? RARITY[tier] : FG);
         r.setBackground(top ? new Metro.Brackets(dp) : tier >= 0 ? new Rarity(RARITY[tier], tier, dp) : null);   // the top match sits in accent brackets
@@ -2168,6 +2172,8 @@ public class HudLauncher extends Activity {
         r.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
         return r;
     }
+
+    long drawerDecUntil; int drawerDecN;
 
     // ---- inventory: each app gets an item rarity from how much it is used (frecency rank among the apps in use)
     static final int[] RARITY = {0xFF737AA2, 0xFF9ECE6A, 0xFF7AA2F7, 0xFFBB9AF7, 0xFFFF9E64};

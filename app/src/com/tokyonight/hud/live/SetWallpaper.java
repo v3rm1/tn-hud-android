@@ -89,7 +89,7 @@ public class SetWallpaper extends Activity {
     Runnable lookVisNow;   // plays a sound when it is picked
 
     void scheme() {
-        dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        dark = true;                                               // TN-HUD is black everywhere, whatever the system theme
         if (dark) {   // tonal-spot scheme generated from seed #7AA2F7 (Tokyo Night blue)
             primary = 0xFFB7C6EE; onPrimary = 0xFF314060; primaryC = 0xFF435274; onPrimaryC = 0xFFD9E3FF;
             secC = 0xFF343B4D; onSecC = 0xFFB8BFD5; error = 0xFFFA746F; surface = 0xFF0D0E12; onSurface = 0xFFE3E5F0;

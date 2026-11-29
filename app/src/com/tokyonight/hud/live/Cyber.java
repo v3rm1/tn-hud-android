@@ -205,7 +205,7 @@ final class Cyber {
         HudLauncher l = s.l;
         float dp = l.getResources().getDisplayMetrics().density;
         FrameLayout f = new FrameLayout(l);
-        f.setBackgroundColor(0xF2050608);
+        f.setBackgroundColor(0xF5000000);
         f.setClickable(true);
         ScrollView sv = new ScrollView(l);
         sv.setVerticalScrollBarEnabled(false);

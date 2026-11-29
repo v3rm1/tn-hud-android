@@ -203,15 +203,21 @@ final class MetroShade {
         TextView t = tv(s, sp_, col);
         t.setTypeface(tf);
         t.setIncludeFontPadding(false);
+        if (decoding()) Metro.decode(t, s, decN++ * 30L);
         return t;
     }
+
+    /** the panel decodes its text for a moment after it opens (HudLauncher sets decUntil) */
+    static long decUntil; static int decN;
+    static boolean decoding() { return android.os.SystemClock.uptimeMillis() < decUntil; }
 
     static String two(long v) { return v < 10 ? "0" + v : String.valueOf(v); }
 
     void status() {
         java.util.Date now = new java.util.Date();
         boolean h24 = android.text.format.DateFormat.is24HourFormat(c);
-        clock.setText(new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(now));
+        String ck = new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(now);
+        if (decoding()) Metro.decode(clock, ck, 0); else if (!ck.contentEquals(clock.getText())) clock.setText(ck);
         long up = android.os.SystemClock.elapsedRealtime() / 60000, d = up / 1440, hh = (up / 60) % 24, mm = up % 60;
         String u = d > 0 ? d + "d " + two(hh) + "h" : hh + "h " + two(mm) + "m";
         date.setText(new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(now).toLowerCase(Locale.getDefault()) + " \u00b7 up " + u);

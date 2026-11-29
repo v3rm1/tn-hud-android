@@ -46,6 +46,55 @@ final class Metro {
         GLOW = 0.75f + (GLOWS[i] * 1.1f - 0.75f) * s;
     }
 
+    // ---- decode (Glitch FX, pref msGlitch): text scrambles through glyphs and resolves left to right
+    static final String GLYPHS = "01<>/\\[]{}#$%&*+=?ABCDEF";
+
+    static boolean glitch(android.content.Context c) {
+        return c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).getBoolean("msGlitch", true);
+    }
+
+    /** s with the part past q (0..1) scrambled; spaces and dots stay */
+    static String scramble(String s, float q, long seed) {
+        if (q >= 1 || s == null) return s;
+        int shown = (int) (Math.max(0, q) * s.length());
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (i < shown || ch == ' ' || ch == '\u00b7' || ch == '\n') b.append(ch);
+            else b.append(GLYPHS.charAt((int) (((seed * 31 + i * 17) & 0x7FFFFFFF) % GLYPHS.length())));
+        }
+        return b.toString();
+    }
+
+    static final int DECODE_TAG = 0x7F0A7E57;
+
+    /** a TextView decodes into t after delay ms (spans come back at the end); a newer call or set() cancels it */
+    static void decode(final android.widget.TextView tv, final CharSequence t, long delay) {
+        cancelDecode(tv);
+        if (t == null || t.length() == 0 || t.length() > 80 || !glitch(tv.getContext())) { tv.setText(t); return; }
+        final String s = t.toString();
+        final long dur = Math.min(520, 180 + s.length() * 22);
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0, 1);
+        a.setDuration(dur); a.setStartDelay(delay);
+        a.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(android.animation.ValueAnimator v) {
+                float q = (Float) v.getAnimatedValue();
+                tv.setText(q >= 1 ? t : scramble(s, q, android.os.SystemClock.uptimeMillis() / 45));
+            }
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator x) { tv.setText(t); tv.setTag(DECODE_TAG, null); }
+        });
+        tv.setText(scramble(s, 0, android.os.SystemClock.uptimeMillis() / 45));
+        tv.setTag(DECODE_TAG, a);
+        a.start();
+    }
+
+    static void cancelDecode(android.widget.TextView tv) {
+        Object o = tv.getTag(DECODE_TAG);
+        if (o instanceof android.animation.ValueAnimator) { tv.setTag(DECODE_TAG, null); ((android.animation.ValueAnimator) o).removeAllListeners(); ((android.animation.ValueAnimator) o).cancel(); }
+    }
+
     /** the corpo (daytime) accent */
     static final int CORPO = 0xFF7DCFFF;
     /** 0 = corpo day (sun 6 degrees or more up) .. 1 = street night (sun 6 degrees or more down) */

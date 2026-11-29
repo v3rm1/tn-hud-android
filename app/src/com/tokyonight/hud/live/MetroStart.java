@@ -279,6 +279,7 @@ final class MetroStart {
         // strip from where the finger let go (no snapshot, no second view); the neon glow pauses while they move
         grid.leaving = new ArrayList<Tile>(cur());
         grid.slideDir = dir; grid.slideW = w; grid.slideFrom = offset; grid.slideP = 0;
+        grid.decFrom = SystemClock.uptimeMillis();                 // the arriving pivot's text decodes in
         page = pg;
         MetroFx.both(grid, MetroFx.SWEEP);
         glowPivots();
@@ -301,7 +302,6 @@ final class MetroStart {
         slideAnim.start();
         sub.setTranslationX(dir * w * 0.5f + offset * 0.8f);
         sub.animate().translationX(0).setDuration(dur + 60).setInterpolator(dec).start();
-        pano.to(pg, dur + 200);
         compass(startOn && has(K_MAP));
     }
 
@@ -318,8 +318,6 @@ final class MetroStart {
         grid.setTranslationX(d);
         sub.setTranslationX(d * 0.8f);
         head.setTranslationX(headTx(page) + d * 0.4f);
-        float w = view.getWidth() > 0 ? view.getWidth() : 1;
-        pano.set(page - d / w);
     }
 
     void springBack() {
@@ -327,7 +325,6 @@ final class MetroStart {
         grid.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
         sub.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
         head.animate().translationX(headTx(page)).setDuration(260).setInterpolator(dec).start();
-        pano.to(page, 260);
     }
 
     void hintText() {
@@ -446,7 +443,6 @@ final class MetroStart {
         head.setGravity(Gravity.BOTTOM);
         if (pivotNames.isEmpty()) loadPivots();
         fillHeader();
-        if (pano != null) pano.invalidate();
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hl.leftMargin = -px(2); hl.topMargin = px(6);
         hl.width = px(3000); hl.rightMargin = -px(3000);           // let the pivots run past the right edge
@@ -520,8 +516,6 @@ final class MetroStart {
         widgets = new MetroWidgets(this, gridBox);                 // Android widgets over their tiles
         col.addView(gridBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.addView(col);
-        pano = new Pano(l);
-        view.addView(pano, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ---- bottom: hint and the round "all apps" arrow, over a fade to black
@@ -672,10 +666,7 @@ final class MetroStart {
     void applyTheme() {
         int a = tabAcc();
         if (a < 0 || a >= Metro.ACCENTS.length) Metro.loadAccent(sp); else { Metro.ACCENT = Metro.ACCENTS[a]; Metro.GLOW = Metro.GLOWS[a]; }
-        // a tab with its own accent tints the black behind its tiles, faintly, from the top
-        if (a >= 0 && a < Metro.ACCENTS.length) view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{(0x2E << 24) | (Metro.ACCENT & 0xFFFFFF), 0xFF000000, 0xFF000000}));
-        else view.setBackgroundColor(0xFF000000);
+        view.setBackgroundColor(0xFF000000);                     // always pure black (a tab's accent colours its glow and highlights only)
         focus();
     }
 
@@ -1458,7 +1449,7 @@ final class MetroStart {
         sysWrap.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sysWrap.addView(sysSheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sysPane = new FrameLayout(l);
-        sysPane.setBackgroundColor(0xF2050608);
+        sysPane.setBackgroundColor(0xF5000000);
         sysPane.addView(sysWrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         View edge = new View(l) {                                  // the neon line on the sheet's inner side
             final Paint ep = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1563,6 +1554,8 @@ final class MetroStart {
         float sp(float v) { return v * sd; }
 
         void txt(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold, boolean glow) {
+            long age = SystemClock.uptimeMillis() - openedAt - (long) (y / Math.max(1, getHeight()) * 900);   // decodes in, top to bottom
+            if (age < 520 && Metro.glitch(l)) { s = Metro.scramble(s, age / 520f, SystemClock.uptimeMillis() / 45 + (long) y); postInvalidateOnAnimation(); }
             p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(sp(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
             if (glow && grid.cyber()) p.setShadowLayer(7 * dp, 0, 0, (col & 0xFFFFFF) | 0x77000000);
             c.drawText(s, x, y, p);
@@ -2363,7 +2356,7 @@ final class MetroStart {
                 if (tabAcc() < 0) {
                     int was = Metro.ACCENT;
                     Metro.loadAccent(sp);
-                    if (was != Metro.ACCENT) post(new Runnable() { public void run() { glowPivots(); paintTabs(); if (pano != null) pano.invalidate(); } });
+                    if (was != Metro.ACCENT) post(new Runnable() { public void run() { glowPivots(); paintTabs(); } });
                 }
             }
             if (leaving != null) {                                 // mid-slide: the page being left, beside the new one
@@ -3379,44 +3372,7 @@ final class MetroStart {
 
     }
 
-    // ================================================================== pano: the pivot names, huge and faint, behind the tiles
-    //  The third panorama layer: tiles move a full screen per pivot, the header its own pivot width, this 0.62 of a screen.
-    Pano pano;
     boolean startOn;
-
-    final class Pano extends View {
-        float pos = P_START;
-        android.animation.ValueAnimator anim;
-        final Paint pp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Pano(Context c) { super(c); }
-
-        void set(float v) { if (anim != null) anim.cancel(); pos = v; invalidate(); }
-
-        void to(float target, long dur) {
-            if (anim != null) anim.cancel();
-            anim = android.animation.ValueAnimator.ofFloat(pos, target);
-            anim.setDuration(dur);
-            anim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
-            anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-                public void onAnimationUpdate(android.animation.ValueAnimator a) { pos = (Float) a.getAnimatedValue(); invalidate(); }
-            });
-            anim.start();
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            float W = getWidth();
-            if (W <= 0) return;
-            pp.setTypeface(MetroShade.condL); pp.setTextSize(170 * sd);
-            float y = getHeight() * 0.64f;
-            for (int i = P_START; i < pivotNames.size(); i++) {
-                String n = pivotNames.get(i);
-                float x = 8 * dp + (i - pos) * W * 0.62f, tw = pp.measureText(n);
-                if (x > W || x + tw < 0) continue;
-                pp.setStyle(Paint.Style.FILL); pp.setColor(Metro.accent(0x0B)); c.drawText(n, x, y, pp);
-                pp.setStyle(Paint.Style.STROKE); pp.setStrokeWidth(Math.max(1, dp)); pp.setColor(Metro.accent(0x24)); c.drawText(n, x, y, pp);
-            }
-        }
-    }
 
     // ================================================================== data shards: new notifications drop in at the top
     //  Typewriter text in a chamfered black card; tap opens it, swipe up collects it (it stays in the feed), swipe sideways
