@@ -478,8 +478,9 @@ final class MetroStart {
         LinearLayout foot = new LinearLayout(l);
         foot.setOrientation(LinearLayout.VERTICAL);
         foot.setGravity(Gravity.BOTTOM);
-        foot.setPadding(px(16), px(18), px(16), px(14));
-        foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xE6000000, 0xFF000000}));
+        foot.setPadding(px(16), px(26), px(16), px(10));
+        // a short fade, then solid black under the hint and the app bar (no tiles showing through behind the buttons)
+        foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000}));
         hint = l.tv("", 11, Metro.DIM);
         hint.setPadding(0, 0, 0, px(8));
         foot.addView(hint);
@@ -509,9 +510,8 @@ final class MetroStart {
             col2.addView(ic, new LinearLayout.LayoutParams(px(54), px(54)));
             col2.setContentDescription(a[2]);
             col2.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(a[1]); } });
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            bl.leftMargin = px(14); bl.rightMargin = px(14);
-            bar.addView(col2, bl);
+            col2.setPadding(0, px(6), 0, px(6));
+            bar.addView(col2, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));   // spread across the full width
         }
         foot.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
