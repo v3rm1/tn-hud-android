@@ -186,6 +186,7 @@ public class HudLauncher extends Activity {
         MetroShade.decUntil = android.os.SystemClock.uptimeMillis() + 700; MetroShade.decN = 0;   // decode in as it opens
         shade.fill();
         shadeBox.slideIn();
+        ShadeService.panelShown(true);                              // the HUD status bar steps aside for the panel's own clock
         windowBlur(true);
         command("tnhud.drawer", 0, 0, 1);
         if (wView != null) wView.setVisibility(View.GONE);
@@ -193,6 +194,7 @@ public class HudLauncher extends Activity {
 
     void closePanel() {
         if (!panelOpen()) return;
+        ShadeService.panelShown(false);
         final View box = shadeBox.box;
         shade.hideKeyboard(shade.view);
         shadeBox.slideOut(new Runnable() {

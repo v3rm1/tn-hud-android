@@ -104,8 +104,10 @@ public class ShadeService extends AccessibilityService {
         hh.postDelayed(barTick, 3000);
     }
 
-    /** the bar steps aside while an app is fullscreen */
-    void barVis() { if (bar != null) bar.setVisibility(fullscreen ? View.GONE : View.VISIBLE); }
+    /** the bar steps aside while an app is fullscreen and while a HUD panel is open (the panel has its own clock and status) */
+    static volatile boolean panelUp;
+    void barVis() { if (bar != null) bar.setVisibility(fullscreen || panelUp || win != null ? View.GONE : View.VISIBLE); }
+    static void panelShown(boolean up) { panelUp = up; ShadeService s = instance; if (s != null) s.barVis(); }
 
     // ---- app switcher (Switcher): over any app; from a sideways swipe on the pull-down strip or a launcher gesture
     Switcher switcher;
@@ -513,12 +515,14 @@ public class ShadeService extends AccessibilityService {
         if (Link.installed(this)) Link.send(this, "refresh", null, 0);
         shade.fill();
         box.slideIn();
+        barVis();
     }
 
     void close() {
         final FrameLayout w = win;
         if (w == null) return;
         win = null;
+        barVis();
         if (shade != null) shade.hideKeyboard(shade.view);
         shade = null;
         final PanelBox b = box;
