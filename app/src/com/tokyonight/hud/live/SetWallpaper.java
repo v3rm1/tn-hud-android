@@ -297,11 +297,9 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
         cm.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));
         cm.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
-        int[] sndVals = new int[MetroFx.SOUNDS.length];
-        for (int i = 0; i < sndVals.length; i++) sndVals[i] = i;
         String[] sndHelp = {"A tile, row or button press.", "Swiping between sys, start and sky.", "The sys sheet, quickhacks, ripperdoc or braindance opening."};
         for (int e = 0; e < MetroFx.EVENTS.length; e++)             // each event: its own sound or off; picking one plays it
-            cm.addView(chipItem("Sound: " + MetroFx.EVENTS[e].toLowerCase(Locale.getDefault()), sndHelp[e], "msSnd" + e, MetroFx.DEFAULTS[e], sndVals, MetroFx.SOUNDS));
+            cm.addView(pickItem("Sound: " + MetroFx.EVENTS[e].toLowerCase(Locale.getDefault()) + " \u00b7 " + sndHelp[e], "msSnd" + e, MetroFx.DEFAULTS[e], MetroFx.SOUNDS));
         if (sndPreview == null) {
             sndPreview = new SharedPreferences.OnSharedPreferenceChangeListener() {
                 public void onSharedPreferenceChanged(SharedPreferences p, String k) {

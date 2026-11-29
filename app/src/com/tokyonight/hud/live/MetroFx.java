@@ -16,7 +16,9 @@ import android.view.View;
 final class MetroFx {
     static final int TICK = 0, SWEEP = 1, SHEET = 2;
     static final String[] EVENTS = {"Tap", "Page swipe", "Sheet opens"};
-    static final String[] SOUNDS = {"Off", "Click", "Soft tick", "Droplet", "Fall", "Blip", "Whoosh", "Data chirp", "Thud"};
+    static final String[] SOUNDS = {"Off", "Click", "Soft tick", "Droplet", "Fall", "Blip", "Whoosh", "Data chirp", "Thud",
+            "Glass ping", "Bell", "Laser", "Key clack", "Bubble", "Arpeggio", "Static", "Power up", "Holo shimmer",
+            "Hack confirm", "Sonar", "Heartbeat", "Relay", "Scanner", "Coin", "Drop down"};
     static final int[] DEFAULTS = {1, 6, 7};                       // click, whoosh, data chirp (the old rising droplet is opt-in)
     private static short[][] pcm;
     private static final int RATE = 44100;
@@ -72,6 +74,22 @@ final class MetroFx {
             concat(synth(0.012, 3100, 3100, 0.14), new short[(int) (0.018 * RATE)], synth(0.012, 3100, 3100, 0.14),
                    new short[(int) (0.018 * RATE)], synth(0.016, 3600, 3600, 0.14)),   // data chirp: three pulses
             synth(0.060, 140, 90, 0.45),                             // thud: low knock
+            synth(0.300, 4200, 4200, 0.10),                          // glass ping: high and ringing
+            mix(synth(0.350, 880, 880, 0.14), synth(0.350, 2210, 2210, 0.06), synth(0.250, 3520, 3520, 0.03)),   // bell: inharmonic partials
+            synth(0.120, 3200, 300, 0.15),                           // laser: fast fall
+            concat(noise(0.008, 0.20, 1.0), synth(0.010, 1800, 1700, 0.12)),   // key clack
+            synth(0.050, 400, 1400, 0.24),                           // bubble: quick rise from low
+            concat(synth(0.035, 1320, 1320, 0.15), synth(0.035, 1660, 1660, 0.15), synth(0.050, 1980, 1980, 0.15)),   // arpeggio
+            noise(0.060, 0.10, 1.0),                                 // static: bright noise burst
+            synth(0.180, 300, 1800, 0.15),                           // power up: long rise
+            mix(synth(0.200, 2600, 2700, 0.07), synth(0.200, 3300, 3400, 0.06), synth(0.200, 3900, 4000, 0.05)),   // holo shimmer
+            concat(synth(0.030, 2000, 2000, 0.14), new short[(int) (0.030 * RATE)], synth(0.060, 2600, 2600, 0.14)),   // hack confirm
+            synth(0.400, 1100, 1060, 0.13),                          // sonar: long ping
+            concat(synth(0.045, 120, 80, 0.45), new short[(int) (0.090 * RATE)], synth(0.045, 110, 75, 0.38)),   // heartbeat
+            concat(noise(0.004, 0.25, 1.0), new short[(int) (0.030 * RATE)], noise(0.004, 0.20, 1.0)),   // relay: two dry clicks
+            concat(synth(0.040, 1800, 2600, 0.12), synth(0.040, 2600, 1800, 0.12), synth(0.040, 1800, 2600, 0.12)),   // scanner: wobble
+            concat(synth(0.040, 1975, 1975, 0.14), synth(0.120, 2637, 2637, 0.14)),   // coin: two-note up
+            synth(0.090, 1400, 500, 0.18),                           // drop down: short fall
         };
         return pcm[Math.max(0, Math.min(pcm.length - 1, snd))];
     }
@@ -83,14 +101,26 @@ final class MetroFx {
         return out;
     }
 
-    /** white noise through a one-pole low-pass, swelling in then fading */
-    private static short[] noise(double sec, double vol) {
+    private static short[] mix(short[]... parts) {
+        int n = 0; for (short[] p : parts) n = Math.max(n, p.length);
+        short[] out = new short[n];
+        for (int i = 0; i < n; i++) {
+            int v = 0; for (short[] p : parts) if (i < p.length) v += p[i];
+            out[i] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, v));
+        }
+        return out;
+    }
+
+    private static short[] noise(double sec, double vol) { return noise(sec, vol, 0); }
+
+    /** white noise through a one-pole low-pass (bright 1 = no filter), swelling in then fading */
+    private static short[] noise(double sec, double vol, double bright) {
         int n = (int) (sec * RATE);
         short[] out = new short[n];
         java.util.Random r = new java.util.Random(7);
         double y = 0;
         for (int i = 0; i < n; i++) {
-            double t = i / (double) n, a = 0.08 + 0.25 * t;     // the filter opens as it plays
+            double t = i / (double) n, a = bright > 0 ? bright : 0.08 + 0.25 * t;   // the filter opens as it plays
             y += a * ((r.nextDouble() * 2 - 1) - y);
             double env = Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t * 0.5);
             out[i] = (short) (Math.max(-1, Math.min(1, y * 2.2)) * env * vol * Short.MAX_VALUE);
