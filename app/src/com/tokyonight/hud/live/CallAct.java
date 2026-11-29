@@ -82,6 +82,14 @@ public class CallAct extends Activity {
             for (int i = 0; i < keys.length; i++) keys[i] = new RectF();
         }
 
+        /** the network's caller-ID check (STIR/SHAKEN, Android 11+): " · VERIFIED", " · SPOOF RISK" or nothing */
+        String verified(Call c) {
+            try {
+                int v = (Integer) c.getDetails().getClass().getMethod("getCallerNumberVerificationStatus").invoke(c.getDetails());
+                return v == 1 ? "   \u00b7 VERIFIED" : v == 2 ? "   \u00b7 SPOOF RISK" : "";
+            } catch (Throwable t) { return ""; }
+        }
+
         Call ringing() { for (Call c : InCall.calls) if (c.getState() == Call.STATE_RINGING) return c; return null; }
 
         @Override protected void onDraw(Canvas c) {
@@ -104,7 +112,7 @@ public class CallAct extends Activity {
                     : st == Call.STATE_DIALING || st == Call.STATE_CONNECTING ? "ESTABLISHING LINK" : st == Call.STATE_HOLDING ? "LINK ON HOLD"
                     : st == Call.STATE_DISCONNECTING ? "SEVERING" : "LINK ACTIVE";
             np.text(c, state, x, 196 * dp, 12, MetroShade.semi, col);
-            np.text(c, num.isEmpty() ? "PRIVATE NUMBER" : num, x, 214 * dp, 11, null, Metro.DIM);
+            np.text(c, (num.isEmpty() ? "PRIVATE NUMBER" : num) + verified(shown), x, 214 * dp, 11, null, Metro.DIM);
             String[] parts = NcPlate.decode(who.toLowerCase(Locale.getDefault()), t).split(" ", 2);
             float off = (float) (2.2 * dp * (0.5 + 0.5 * Math.sin(t / 260.0)));
             for (int i = 0; i < parts.length; i++) {
