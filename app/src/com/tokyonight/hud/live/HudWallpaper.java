@@ -1484,7 +1484,24 @@ public class HudWallpaper extends WallpaperService {
         boolean cmdTap, launcherMode, launcherDrawer, launcherCovered; long launcherAt;
 
         /** home under an opaque launcher layer (drawer, panel, Metro start screen): draw once, then stop ticking */
-        boolean covered() { return launcherMode && (launcherDrawer || launcherCovered) && !isPreview(); }
+        /** home is TN-HUD's Metro start, which always covers the wallpaper: never draw the old HUD there, not even while the
+         *  launcher is paused (opening an app, recents), when it used to show for a moment. Only with another launcher as home
+         *  (or in the wallpaper preview) does the HUD still draw. */
+        boolean covered() { return !isPreview() && (weAreHome() || (launcherMode && (launcherDrawer || launcherCovered))); }
+
+        long homeAt; boolean home;
+        boolean weAreHome() {
+            long now = SystemClock.uptimeMillis();
+            if (now - homeAt > 30000 || homeAt == 0) {
+                homeAt = now;
+                try {
+                    android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+                    home = ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName);
+                } catch (Throwable t) { home = false; }
+            }
+            return home;
+        }
         final boolean[][] DEF_MODS = {
             {true, true, true, true, true, false, false, false, false, false, false}, {true, true, true, false, false, false, true, false, false, true, false},
             {true, true, false, true, true, false, false, false, false, false, false}, {true, true, false, false, false, true, false, false, true, false, false}};
