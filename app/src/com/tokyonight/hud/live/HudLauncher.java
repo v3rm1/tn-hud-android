@@ -676,6 +676,18 @@ public class HudLauncher extends Activity {
         return list.getChildCount() == 0 || (list.getFirstVisiblePosition() == 0 && list.getChildAt(0).getTop() >= list.getPaddingTop());
     }
 
+    /** open the drawer with a prefix already typed ("$ " for Termux, ">" for the command line) and the keyboard up */
+    void openDrawerWith(final String prefix) {
+        openDrawer();
+        search.setText(prefix);
+        search.setSelection(prefix.length());
+        search.requestFocus();
+        search.postDelayed(new Runnable() { public void run() {
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (im != null) im.showSoftInput(search, 0);
+        } }, 120);
+    }
+
     void openDrawer() {
         if (drawerLook != look()) buildDrawerChrome();
         if (jump != null) jump.setVisibility(View.GONE);

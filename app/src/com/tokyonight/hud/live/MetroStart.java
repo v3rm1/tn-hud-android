@@ -268,7 +268,6 @@ final class MetroStart {
         searchHint = l.ctv("", 16, 0xFF565F89, MetroShade.regular);
         searchHint.setPadding(px(10), 0, 0, 0);
         homeSearch.addView(searchHint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        homeSearch.addView(l.tv("> cmd", 11, 0xFF000000));
         homeSearch.setContentDescription("Search apps");
         homeSearch.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawer(); } });
         // (placed in the footer, within thumb reach)
@@ -300,6 +299,17 @@ final class MetroStart {
         LinearLayout bar = new LinearLayout(l);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.addView(homeSearch, new LinearLayout.LayoutParams(0, px(44), 1f));
+        String[][] quick = {{">", "Command line", ">"}, {"$", "Termux command", "$ "}};   // shortcuts: the drawer opens with the prefix typed
+        for (final String[] q : quick) {
+            TextView b = l.tv(q[0], 18, Metro.ACCENT);
+            b.setTypeface(l.mono);
+            b.setGravity(Gravity.CENTER);
+            GradientDrawable sq = new GradientDrawable(); sq.setStroke(Math.max(1, px(1)), Metro.ACCENT); b.setBackground(sq);
+            b.setContentDescription(q[1]);
+            b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerWith(q[2]); } });
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(px(44), px(44)); bl.leftMargin = px(8);
+            bar.addView(b, bl);
+        }
         TextView arrow = l.tv("\u2192", 18, Metro.TEXT);
         arrow.setGravity(Gravity.CENTER);
         GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL); ring.setStroke(Math.max(1, px(1)), Metro.TEXT);
