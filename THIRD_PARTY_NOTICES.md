@@ -25,4 +25,4 @@ Voyager distances are computed from a linear model calibrated to NASA/JPL publis
 
 ## VSCO-2 Community Edition (cello samples in tones/TN-HUD Breach.ogg)
 
-The ringtone is rendered from the Cello Section spiccato and sustain samples of VSCO-2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE), released under CC0 1.0. The samples themselves are not in this repository; tones/tidal/render.sh expects them in tones/tidal/samples.
+The ringtone is rendered from the Cello Section spiccato, sustain and tremolo samples of VSCO-2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE), released under CC0 1.0. The samples themselves are not in this repository; tones/tidal/render.sh expects them in tones/tidal/samples.

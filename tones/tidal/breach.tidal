@@ -4,6 +4,9 @@
 --
 --   bars 1-2   spiccato ostinato left to ring, over low cellos bowing the same line in quarter notes (the driving, bassy bit)
 --   bars 3-12  + sustained low drone on root and fifth, the ostinato also an octave up; a soft kick on 1 and 3 underneath
+--   bars 3-12  + tremolo swells on random chord tones
+--   bars 5-12  + random spiccato runs over it (16ths from D minor, some dropped, some stuttered into 32nds)
+--   bar 6      + a tremolo run up into the melody
 --   bars 7-12  + legato cello line in the singing register, doubled an octave down
 --
 -- Cellos: VSCO-2 Community Edition cello section (CC0), loaded by render.sh as "cellospicc" (spiccato) and
@@ -14,10 +17,19 @@
 
 :{
 let cellosAt = [36, 40, 43, 47, 50, 53, 57, 60, 64, 67, 71, 74, 77] :: [Double]
-    nearest m = snd $ minimum [ (abs (x - m), (i, m - x)) | (i, x) <- zip [0 :: Int ..] cellosAt ]
-    cello name p = s name
-        # n (fmap (\v -> fromIntegral (fst (nearest (unNote v + 60)))) p)
-        # note (fmap (\v -> Note (snd (nearest (unNote v + 60)))) p)
+    tremAt   = [36, 40, 43, 47, 50, 53, 57, 59, 60, 64, 67, 71, 74, 77] :: [Double]
+    nearest at m = snd $ minimum [ (abs (x - m), (i, m - x)) | (i, x) <- zip [0 :: Int ..] at ]
+    sampled at name p = s name
+        # n (fmap (\v -> fromIntegral (fst (nearest at (unNote v + 60)))) p)
+        # note (fmap (\v -> Note (snd (nearest at (unNote v + 60)))) p)
+    cello = sampled cellosAt
+    trem  = sampled tremAt "cellotrem"
+    minor = [0, 2, 3, 5, 7, 8, 10] :: [Note]
+    -- the random overlay: 16ths picked from D minor, about half of them dropped, a quarter doubled into 32nd stutters
+    runs = degradeBy 0.45 $ sometimesBy 0.25 (ply 2) $ toScale minor (segment 16 $ irand 10) |+ "d4"
+    -- tremolo hits: half-bar swells on a random chord tone (root, fifth or octave), some left out
+    stabs = degradeBy 0.35 $ segment 2 (chooseBy rand [0, 7, 12]) |+ prog
+    rise  = toScale minor "0 1 2 3 4 5 6 7" |+ "d4"
     prog = "<d4 bf3 f3 c4>" :: Pattern Note                    -- one chord root per bar
     ost  = "0 0 7 0 12 0 7 -5" :: Pattern Note                 -- root, root, fifth, root, octave, root, fifth, fourth below
     acc  = "1 0.7 0.7 1 0.7 0.7 1 0.7" :: Pattern Double       -- accents on 1, the "and" of 2, and 4
@@ -35,6 +47,10 @@ d1 $ seqPLoop
   , (2, 12, cello "cellosus" (prog |+ 7 |- 12) # legato 1 # gain 0.75 # room 0.3 # size 0.7)
   , (2, 12, cello "cellospicc" (ost |+ prog |+ 12) # legato 2.5 # gain (acc |* 0.8) # room 0.35 # size 0.8 # pan 0.35)
   , (2, 12, s "bd:3 ~ bd:3 ~" # gain 0.6 # lpf 1500)
+  -- dynamic overlay (seeded randomness: the same every render, different every bar)
+  , (4, 12, cello "cellospicc" runs # legato 1.5 # gain (range 0.7 1.0 rand) # pan (range 0.15 0.85 rand) # room 0.4 # size 0.8)
+  , (2, 12, trem stabs # legato 1 # gain (range 0.75 1.0 rand) # pan (range 0.3 0.7 rand) # room 0.4 # size 0.8)
+  , (5, 6, trem rise # legato 1.2 # gain 0.95 # room 0.4)   -- a tremolo run up into the melody
   , (6, 12, cello "cellosus" line # legato 1.25 # gain 1 # room 0.4 # size 0.85)
   , (6, 12, cello "cellosus" (line |- 12) # legato 1.25 # gain 0.85 # room 0.4 # size 0.85)
   ]
