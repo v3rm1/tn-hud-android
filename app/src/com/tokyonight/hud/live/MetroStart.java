@@ -606,10 +606,10 @@ final class MetroStart {
             int col = i == 1 ? Metro.ACCENT : a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());   // the app's own colour, as on its tile
             TextView b = l.tv(i == 1 ? "APPS" : a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), i == 1 ? 12 : a == null ? 12 : 18, i == 1 ? 0xFF000000 : a == null ? Metro.DIM : Metro.TEXT);
             b.setTypeface(i == 1 ? MetroShade.semi : MetroShade.light);
-            if (i == 1) b.setLetterSpacing(0.12f);
+            if (i == 1) { b.setLetterSpacing(0.08f); b.setEllipsize(null); }
             b.setSingleLine(true); b.setEllipsize(android.text.TextUtils.TruncateAt.END);
             b.setGravity((i == 0 ? Gravity.START : i == 2 ? Gravity.END : Gravity.CENTER_HORIZONTAL) | Gravity.CENTER_VERTICAL);
-            b.setPadding(px(i == 0 ? 18 : 22), 0, px(i == 2 ? 18 : 22), px(2));
+            b.setPadding(px(i == 1 ? 4 : i == 0 ? 18 : 22), 0, px(i == 1 ? 4 : i == 2 ? 18 : 22), px(2));   // the narrow APPS plate needs its room
             b.setBackground(new Plate(col, i == 0 ? -1 : i == 2 ? 1 : 0, i == 1, dp));
             b.setContentDescription(i == 1 ? "All apps" : a == null ? "Choose a shortcut" : a.label);
             if (i == 1) b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(""); } });
