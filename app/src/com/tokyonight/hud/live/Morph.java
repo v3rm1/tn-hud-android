@@ -27,6 +27,7 @@ final class Morph {
     // ---------------------------------------------------------------- context
     static String[] ctx(Context c, HudRenderer.Data d) {
         Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(System.currentTimeMillis() + Compose.offset);   // a peek an hour ahead asks about then
         int hr = k.get(Calendar.HOUR_OF_DAY), dow = k.get(Calendar.DAY_OF_WEEK);
         String part = hr < 6 ? "n" : hr < 10 ? "m" : hr < 17 ? "d" : hr < 22 ? "e" : "l";
         String week = dow == Calendar.SATURDAY || dow == Calendar.SUNDAY ? "W" : "w";
@@ -77,14 +78,51 @@ final class Morph {
         SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
         load(p);
         float t = today();
+        long now = System.currentTimeMillis();
         synchronized (Morph.class) {
             totals.clear();
-            for (String k : ctx(c, HudBus.data)) {
-                float v = count(k, key) + 1;
-                use.put(k + "|" + key, new float[]{v, t});
+            for (String k : ctx(c, HudBus.data)) bump(k, key, t);
+            if (!key.startsWith("-")) {
+                if (lastKey == null) { lastKey = p.getString("mfLast", null); lastAt = p.getLong("mfLastAt", 0); }
+                if (lastKey != null && !lastKey.equals(key) && now - lastAt < CHAIN_MS) bump("N" + lastKey, key, t);   // what follows what
+                Calendar k = Calendar.getInstance();
+                bump("R" + k.get(Calendar.DAY_OF_WEEK) + "_" + k.get(Calendar.HOUR_OF_DAY), key, t);                 // weekday and hour
+                lastKey = key; lastAt = now;
+                p.edit().putString("mfLast", key).putLong("mfLastAt", now).apply();
             }
         }
         save(p);
+    }
+
+    static void bump(String ctx, String key, float t) { use.put(ctx + "|" + key, new float[]{count(ctx, key) + 1, t}); }
+
+    // ---------------------------------------------------------------- routines: what follows what, and weekly habits
+    static final long CHAIN_MS = 15 * 60000L;
+    static String lastKey; static long lastAt;
+
+    /** how often key followed the last thing opened (within 15 min of it), decayed; 0 when nothing was opened lately */
+    static float chain(Context c, String key) {
+        if (lastKey == null) { SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE); lastKey = p.getString("mfLast", null); lastAt = p.getLong("mfLastAt", 0); }
+        if (lastKey == null || System.currentTimeMillis() + Compose.offset - lastAt > CHAIN_MS || lastKey.equals(key)) return 0;
+        return count("N" + lastKey, key);
+    }
+
+    /** opens of key on this weekday in this hour or the next (a habit shows a little before its time), decayed */
+    static float rhythm(String key) {
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(System.currentTimeMillis() + Compose.offset);
+        int dow = k.get(Calendar.DAY_OF_WEEK), hr = k.get(Calendar.HOUR_OF_DAY);
+        return Math.max(count("R" + dow + "_" + hr, key), count("R" + dow + "_" + ((hr + 1) % 24), key));
+    }
+
+    /** opens counted in a context: below a dozen it is still being learnt */
+    static float total(String ctx) {
+        Float tt = totals.get(ctx);
+        if (tt != null) return tt;
+        float sum = 0;
+        for (java.util.Map.Entry<String, float[]> e : use.entrySet()) if (e.getKey().startsWith(ctx + "|")) sum += count(ctx, e.getKey().substring(ctx.length() + 1));
+        totals.put(ctx, sum);
+        return sum;
     }
 
     /** 0..1: how much key belongs to now, from usage, backing off from the specific context to the broad ones */

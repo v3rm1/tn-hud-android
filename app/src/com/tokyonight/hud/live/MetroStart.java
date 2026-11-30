@@ -82,6 +82,7 @@ final class MetroStart {
         Tile orig; boolean guest; RectF from;                     // auto-arrange: the saved tile behind a copy, a visitor from elsewhere, where it slides from
         ArrayList<Tile> stack;                                    // more tiles stacked under this one (swipe sideways to cycle)
         int face; int faceFrom = -1, faceDir; long faceAt;        // which one shows (0 = this), and the slide between them
+        long bornAt;                                              // "now": when it arrived or moved (a faint edge for a few seconds)
         Tile owner() { return orig != null ? orig : this; }
         int faces() { return 1 + (owner().stack == null ? 0 : owner().stack.size()); }
         /** the tile on top of the stack now (drawn in this tile's place) */
@@ -208,6 +209,8 @@ final class MetroStart {
         if (grid.dragging != null || grid.ctl != null || grid.stackT != null || grid.pressed != null || up - grid.downAt < 1500) {
             grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 1500); return;
         }
+        if (up < peekUntil) return;                               // a peek is showing: it ends by itself
+        flexOrder();
         composedAt = up;
         Places.track(l);                                          // arrivals and departures, for the rules
         prevNow = new ArrayList<Tile>(nowTiles);
@@ -220,10 +223,86 @@ final class MetroStart {
         if (Compose.same(nw, nowTiles)) return;
         java.util.HashMap<String, RectF> was = new java.util.HashMap<String, RectF>();
         for (Tile t : nowTiles) if (t.r.width() > 0) was.put(Morph.key(t), new RectF(t.r));
+        java.util.HashMap<String, Integer> wasSize = new java.util.HashMap<String, Integer>();
+        for (Tile t : nowTiles) wasSize.put(Morph.key(t), t.size);
         for (Tile t : nw) t.from = was.get(Morph.key(t));
         nowTiles.clear(); nowTiles.addAll(nw);
         morphAt = up;
         if (page == P_START) { grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
+        if (!was.isEmpty()) for (Tile t : nw) {                   // trace: what arrived, moved or changed size
+            Integer z = wasSize.get(Morph.key(t));
+            boolean moved = t.from != null && t.r.width() > 0 && (Math.abs(t.from.left - t.r.left) > dp || Math.abs(t.from.top - t.r.top) > dp);
+            if (t.from == null || moved || (z != null && z != t.size)) t.bornAt = up;
+        }
+        quietLook();
+    }
+
+    /** quiet hours on now: the page dims */
+    void quietLook() { if (grid != null) grid.setAlpha(page == P_START && Compose.quiet ? 0.7f : 1f); }
+
+    // ---- peek: now as the rules see it an hour from now, for eight seconds
+    long peekUntil;
+
+    void peek() {
+        if (grid == null) return;
+        long up = SystemClock.uptimeMillis();
+        ArrayList<Tile> nw;
+        Compose.offset = 3600000L;
+        try { nw = Compose.build(this, HudBus.data, 0, null); } finally { Compose.offset = 0; }
+        java.util.HashMap<String, RectF> was = new java.util.HashMap<String, RectF>();
+        for (Tile t : nowTiles) if (t.r.width() > 0) was.put(Morph.key(t), new RectF(t.r));
+        for (Tile t : nw) t.from = was.get(Morph.key(t));
+        nowTiles.clear(); nowTiles.addAll(nw);
+        morphAt = up; composedAt = up; peekUntil = up + 8000;
+        MetroFx.both(grid, MetroFx.SHEET);
+        java.text.DateFormat tf = android.text.format.DateFormat.getTimeFormat(l);
+        sub.setText("\u2192 in an hour \u00b7 " + tf.format(new java.util.Date(System.currentTimeMillis() + 3600000L)));
+        grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate();
+        grid.postDelayed(new Runnable() { public void run() { peekUntil = 0; recomposeNow(); refreshSub(); } }, 8000);
+    }
+
+    /** pull a tile off now: gone from this context for three hours, and it counts against it here */
+    void awayTile(Tile t) {
+        String key = Morph.key(t), cx0 = Morph.ctx(l, HudBus.data)[0];
+        Compose.away.put(cx0 + "|" + key, System.currentTimeMillis() + 3 * 3600000L);
+        Morph.record(l, "-" + key); Morph.record(l, "-" + key);
+        MetroFx.both(grid, MetroFx.TICK);
+        Metro.toast(l, "Off now here for a while \u00b7 hold a tile for more");
+        recomposeNow();
+    }
+
+    /** your own pivots: tiles marked flexible (pref pvFlex) reorder among their flexible neighbours by how well they fit
+     *  now; the rest stay put. Scores are rounded to tenths so near ties keep their order */
+    void flexOrder() {
+        if (!isOwn(page)) return;
+        java.util.Set<String> fl = Compose.set(sp, "pvFlex");
+        if (fl.isEmpty()) return;
+        final ArrayList<Tile> L = cur();
+        final HudRenderer.Data d = HudBus.data;
+        final String[] cx = Morph.ctx(l, d);
+        final int situ = grid.situNow;
+        String pv = pivotName(page) + "\t";
+        boolean changed = false;
+        int i = 0;
+        while (i < L.size()) {
+            if (!fl.contains(pv + Morph.key(L.get(i)))) { i++; continue; }
+            int j = i;
+            while (j < L.size() && fl.contains(pv + Morph.key(L.get(j)))) j++;
+            if (j - i > 1) {
+                ArrayList<Tile> run = new ArrayList<Tile>(L.subList(i, j));
+                final java.util.HashMap<Tile, Integer> sc = new java.util.HashMap<Tile, Integer>();
+                for (Tile t : run) sc.put(t, Math.round(faceScore(t.top(), d, situ, cx) * 10));
+                ArrayList<Tile> sorted = new ArrayList<Tile>(run);
+                java.util.Collections.sort(sorted, new java.util.Comparator<Tile>() { public int compare(Tile a, Tile b) { return sc.get(b) - sc.get(a); } });
+                if (!sorted.equals(run)) {
+                    for (Tile t : run) { t.from = t.r.width() > 0 ? new RectF(t.r) : null; t.bornAt = SystemClock.uptimeMillis(); }
+                    for (int k = 0; k < sorted.size(); k++) L.set(i + k, sorted.get(k));
+                    changed = true;
+                }
+            }
+            i = j;
+        }
+        if (changed) { morphAt = SystemClock.uptimeMillis(); grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
     }
 
     static boolean allowedSize(int kind, int size) {
@@ -474,6 +553,7 @@ final class MetroStart {
 
     void hintText() {
         if (hint == null) return;
+        quietLook();
         if (page == P_SYS) hint.setText("\u2190 start   \u21e3 panel");
         else hint.setText((page < lastPage() ? "\u2190 " + pivotName(page + 1) + "   " : "") + "\u2192 " + (page == P_START ? "sys" : pivotName(page - 1)) + "   \u21e3 panel");
         paintTabs();
@@ -917,7 +997,7 @@ final class MetroStart {
         String sky = d == null ? "waiting for the HUD" : (d.wxCity != null ? d.wxCity.replace(" \u00B7 LIVE", "").toLowerCase(Locale.getDefault()) : "no location")
                 + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
         sub.setText(isOwn(page) ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : isSky(page) ? sky : page == P_SYS ? model + " \u00B7 live"
-                : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
+                : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : "") + (page == P_START && Compose.learning ? " \u00b7 learning here" : ""));
         fillTray();
         morph();
         grid.requestLayout();
@@ -972,7 +1052,7 @@ final class MetroStart {
         if (grid == null) return;
         grid.postInvalidate();
         long up = SystemClock.uptimeMillis();
-        if (up - dataAt > 5000) { dataAt = up; grid.post(recomposeR); }   // fresh data: "now" may change (at most every 5 s)
+        if (up - dataAt > (Compose.saving ? 30000 : 5000)) { dataAt = up; grid.post(recomposeR); }   // fresh data: "now" may change (at most every 5 s)
     } };
 
     void sensors(boolean on) {
@@ -1049,6 +1129,16 @@ final class MetroStart {
             String head = a != null ? a.label : kindName(t.kind);
             l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
             return;
+        }
+        if (isOwn(page) && !t0.guest) {
+            final String fk = pivotName(page) + "\t" + Morph.key(t);
+            final boolean fl = Compose.set(sp, "pvFlex").contains(fk);
+            items.add(fl ? "Keep this in place" : "Let this move with the moment"); acts.add(new Runnable() { public void run() {
+                Compose.toggle(sp, "pvFlex", fk, !fl);
+                if (!fl) Metro.toast(l, "It trades places with the flexible tiles next to it");
+                if (grid != null) grid.downAt = 0;
+                recompose();
+            } });
         }
         if (page != P_START && t.kind >= K_WIND && t.kind != K_WIDGET) {
             items.add("Pin to start"); acts.add(new Runnable() { public void run() {
@@ -1878,6 +1968,7 @@ final class MetroStart {
 
     final class StartScroll extends ScrollView {
         float x0, y0; boolean atTop, hTrack; long t0;
+        Tile pullT; int pullI;
         StartScroll(Context c) { super(c); }
         /** panorama motion: the big header and its sub line scroll at about half the speed of the tiles */
         @Override protected void onScrollChanged(int x, int y, int ox, int oy) {
@@ -1899,7 +1990,14 @@ final class MetroStart {
                 if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) { scanTouch = false; removeCallbacks(scanOn); if (scanning) { scanning = false; grid.invalidate(); } }
                 return true;
             }
-            if (act == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); atTop = getScrollY() == 0; hTrack = false; }
+            if (act == MotionEvent.ACTION_DOWN) {
+                x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); atTop = getScrollY() == 0; hTrack = false;
+                pullT = null; pullI = -1;
+                if (page == P_START && grid != null) {            // a tile on now under the finger: pull it down to peek (the top one) or put it away
+                    int[] lc = new int[2]; grid.getLocationOnScreen(lc);
+                    for (int i = 0; i < nowTiles.size(); i++) if (nowTiles.get(i).r.contains(x0 - lc[0], y0 - lc[1])) { pullT = nowTiles.get(i); pullI = i; break; }
+                }
+            }
             else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null && grid.ctl == null && grid.stackT == null) {
                 float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                 if (!hTrack && Math.abs(dx) > ViewConfiguration.get(getContext()).getScaledTouchSlop() * 1.5f && Math.abs(dx) > 1.6f * Math.abs(dy)) {
@@ -1929,6 +2027,11 @@ final class MetroStart {
                     g = x0 > getResources().getDisplayMetrics().widthPixels * 0.6f ? Gestures.DOWN_RIGHT : Gestures.DOWN_LEFT;
                 boolean left = dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy), right = dx > 110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
                 if (grid.dragging != null || grid.ctl != null || grid.stackT != null) return super.dispatchTouchEvent(e);
+                if (pullT != null && atTop && dy > 64 * dp && dy > 1.4f * Math.abs(dx) && pullT.kind != K_SITU) {
+                    MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
+                    if (pullI == 0) peek(); else awayTile(pullT);
+                    return true;
+                }
                 if (atTop && dy > 56 * dp && dy <= 120 * dp && dy > 1.4f * Math.abs(dx)) {   // a short pull at the top: refresh (a long one runs the gesture)
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
                     refreshPivot();
@@ -2900,7 +3003,7 @@ final class MetroStart {
                     if (was != Metro.ACCENT) post(new Runnable() { public void run() { glowPivots(); paintTabs(); } });
                 }
             }
-            if ((page == P_START || isOwn(page)) && up - composedAt > 60000) post(recomposeR);   // "now" re-thinks itself every minute while it shows
+            if ((page == P_START || isOwn(page)) && up - composedAt > (Compose.saving ? 180000 : 60000)) post(recomposeR);   // slower while saving battery   // "now" re-thinks itself every minute while it shows
             int sn = startSitu(d, now);                           // a situation on now: the tile on top of start comes and goes
             if (sn != situNow) { situNow = sn; post(new Runnable() { public void run() { morph(); layout(getWidth()); requestLayout(); invalidate(); } }); }
             if (situNow != 0) nextWake = Math.min(nextWake, 1000);
@@ -2990,6 +3093,13 @@ final class MetroStart {
                 if (motion(c, t, up)) {
                     float g = Math.max(gAmt, heatAmt(t, up));
                     if (g > 0.02f) glitched(c, t, i, d, now, up, g); else drawFace(c, t, i, d, now, up);
+                }
+                if ((page == P_START || isOwn(page)) && t.bornAt > 0 && up - t.bornAt < 4000) {   // trace: a fading accent edge
+                    float fa = 1 - (up - t.bornAt) / 4000f;
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(Metro.accent(Math.round(0xCC * fa)));
+                    c.drawRect(t.r.left + 0.75f * dp, t.r.top + 0.75f * dp, t.r.right - 0.75f * dp, t.r.bottom - 0.75f * dp, p);
+                    p.setStyle(Paint.Style.FILL);
+                    nextWake = 0;
                 }
                 if (tgt != null) t.r.set(tgt);
                 if (t.guest) { p.setStyle(Paint.Style.FILL); p.setColor(Metro.accent(0xCC)); c.drawRect(t.r.left + 6 * dp, t.r.top + 4 * dp, t.r.left + 16 * dp, t.r.top + 6 * dp, p); }   // visiting: a small tick
