@@ -85,7 +85,7 @@ public class SetWallpaper extends Activity {
 
     // ------------------------------------------------------------------ colour scheme
     SharedPreferences.OnSharedPreferenceChangeListener sndPreview;
-    SharedPreferences.OnSharedPreferenceChangeListener lookPrefs;   // lock look chip: swap the Metro / HUD option sets
+    SharedPreferences.OnSharedPreferenceChangeListener lookPrefs;   // lock look chip: swap the Tiles / HUD option sets
     Runnable lookVisNow;   // plays a sound when it is picked
 
     void scheme() {
@@ -101,7 +101,7 @@ public class SetWallpaper extends Activity {
             onSurfaceVar = 0xFF5C5F68; surfLow = 0xFFF3F3FA; surf = 0xFFEDEDF6; surfHigh = 0xFFE7E7F1; surfHighest = 0xFFE1E2ED;
             outline = 0xFF787A84; outlineVar = 0xFFB0B1BC;
         }
-        // Metro: flat black (or white) with the accent; no tonal surfaces
+        // Tiles: flat black (or white) with the accent; no tonal surfaces
         Metro.loadAccent(sp);
         int acc = dark ? Metro.ACCENT : blend(Metro.ACCENT, 0xFF000000, 0.35f);
         primary = acc; onPrimary = 0xFF000000; primaryC = acc; onPrimaryC = 0xFF000000;
@@ -174,7 +174,7 @@ public class SetWallpaper extends Activity {
         r1.addView(button("Apply wallpaper", 0, new View.OnClickListener() { public void onClick(View v) { applyWallpaper(); } }));
         c1.addView(r1);
 
-        // ---- retired with the HUD home look (Metro start replaced it): still built so the code stays whole, never shown
+        // ---- retired with the HUD home look (Tile start replaced it): still built so the code stays whole, never shown
         LinearLayout keepCol = col; col = new LinearLayout(this);
         // ---- layout: tabbed switch + module matrix
         LinearLayout c2 = card("Layout", "Choose what appears on the single page and on each tab. A module can sit on several tabs; empty tabs are hidden.");
@@ -282,7 +282,7 @@ public class SetWallpaper extends Activity {
         col = keepCol;
 
         // ================================================================ launcher
-        page(host, "Launcher", "Metro start, home app, app drawer, panel and gestures");
+        page(host, "Launcher", "Tile start, home app, app drawer, panel and gestures");
         // ---- One UI takeovers through Shizuku (shell rights, no root)
         LinearLayout tk = card("One UI takeovers", "With Shizuku running, TN-HUD switches parts of One UI off so its own take over: the status bar's icons and clock, the pull-down shade and quick settings (TN-HUD's panel opens from the whole status bar instead), notification pop-ups and the recents screen. They are set again after every restart once Shizuku is up, and \u201cGive everything back\u201d (or turning a switch off) returns them at once. With Shizuku the app switcher really closes apps, and data, airplane mode and NFC switch directly.");
         final TextView tkState = text("", 14, onSurfaceVar, false);
@@ -310,7 +310,7 @@ public class SetWallpaper extends Activity {
             recreate();
         } }));
 
-        LinearLayout cm = card("Metro", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a Metro panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
+        LinearLayout cm = card("Tiles", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a tile-style panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
         cm.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, scanlines, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
@@ -335,8 +335,8 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Item rarity", "The app list tints apps by how much you use them: common, uncommon, rare, epic, legendary.", "lnRarity", true, null));
         cm.addView(switchItem("Privacy alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
         cm.addView(switchItem("Level", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
-        cm.addView(switchItem("Notification feed", "Notifications in the Metro panel as cards: swipe right to open, left to dismiss.", "msFixer", true, null));
-        cm.addView(switchItem("Holo call screen", "Incoming calls full screen in the Metro look, with answer and decline bars. Asks for phone, call log and answer-calls access; needs the TN-HUD pull-down service.", "hcOn", false,
+        cm.addView(switchItem("Notification feed", "Notifications in the panel as cards: swipe right to open, left to dismiss.", "msFixer", true, null));
+        cm.addView(switchItem("Holo call screen", "Incoming calls full screen in the tile look, with answer and decline bars. Asks for phone, call log and answer-calls access; needs the TN-HUD pull-down service.", "hcOn", false,
                 new Runnable() { public void run() { if (sp.getBoolean("hcOn", false)) requestPermissions(new String[]{"android.permission.READ_PHONE_STATE", "android.permission.READ_CALL_LOG", "android.permission.ANSWER_PHONE_CALLS", "android.permission.READ_CONTACTS"}, 9); } }));
         cm.addView(switchItem("Widgets flip", "Android widgets on start turn over to their app's name now and then, like live tiles (never while you use them).", "msWidgetFlip", true, null));
         cm.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
@@ -487,15 +487,15 @@ public class SetWallpaper extends Activity {
         onResumeHooks.add(new Runnable() { public void run() { dataStatus.setText(dataStatusText()); } });
 
         LinearLayout ct = card("Arrange tiles", "What the lock screen shows; the options follow the look you pick.");
-        ct.addView(chipItem("Lock screen look", "Metro: live tiles that change with the time of day (weather and sun by day, aurora, darkness and passes at night), the newest notifications flipping through a wide tile, unread squares per app and a big light clock. HUD: the animated ring and the options below.", "lkLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
-        final LinearLayout mBox = new LinearLayout(this), hBox = new LinearLayout(this);   // Metro-look and HUD-look options; only the chosen look's show
+        ct.addView(chipItem("Lock screen look", "Tiles: live tiles that change with the time of day (weather and sun by day, aurora, darkness and passes at night), the newest notifications flipping through a wide tile, unread squares per app and a big light clock. HUD: the animated ring and the options below.", "lkLook", 1, new int[]{1, 0}, new String[]{"Tiles", "HUD"}));
+        final LinearLayout mBox = new LinearLayout(this), hBox = new LinearLayout(this);   // Tiles-look and HUD-look options; only the chosen look's show
         mBox.setOrientation(LinearLayout.VERTICAL); hBox.setOrientation(LinearLayout.VERTICAL);
         ct.addView(mBox); ct.addView(hBox);
         final Runnable lookVis = new Runnable() { public void run() { boolean m = sp.getInt("lkLook", 1) == 1; mBox.setVisibility(m ? View.VISIBLE : View.GONE); hBox.setVisibility(m ? View.GONE : View.VISIBLE); } };
         lookVis.run();
         if (lookPrefs == null) { lookPrefs = new SharedPreferences.OnSharedPreferenceChangeListener() { public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("lkLook".equals(k) && lookVisNow != null) lookVisNow.run(); } }; sp.registerOnSharedPreferenceChangeListener(lookPrefs); }
         lookVisNow = lookVis;
-        for (int i = 0; i < 4; i++) mBox.addView(pickItem("Metro tile " + (i + 1), "lkT" + i, 0, MetroLock.T_NAMES));
+        for (int i = 0; i < 4; i++) mBox.addView(pickItem("Tile " + (i + 1), "lkT" + i, 0, MetroLock.T_NAMES));
         mBox.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
         mBox.addView(switchItem("Show titles", "Off: the app name only, no sender, subject or message on the lock screen.", "lkNoteTitle", true, null));
         mBox.addView(switchItem("Show message text", "Two lines of the message under the sender. Anyone holding the phone can read them.", "lkNoteText", true, null));
@@ -510,7 +510,7 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
         mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
         mBox.addView(switchItem("Quick plates", "A row under the clock: torch, ringer, Do Not Disturb, timer and glyph. Hold a plate to act; hold the timer and drag sideways for minutes (Samsung Clock runs it); hold glyph and draw a letter to open an app (C camera, M music, P phone, S messages, B browser, L maps, Z settings, O home). Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", "lkQuick", true, null));
-        mBox.addView(text("Rain on the lock screen and the low-cells warning follow \u201cRain on tiles\u201d and \u201cHeat glitch\u201d under Launcher \u203a Metro. \u201cNext job\u201d is a tile above: the next timed event as a countdown that flips to where it is, else an open task.", 13, onSurfaceVar, false));
+        mBox.addView(text("Rain on the lock screen and the low-cells warning follow \u201cRain on tiles\u201d and \u201cHeat glitch\u201d under Launcher \u203a Tiles. \u201cNext job\u201d is a tile above: the next timed event as a countdown that flips to where it is, else an open task.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Failed unlocks", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
                 new Runnable() { public void run() {
                     boolean on = sp.getBoolean("lkBreach", false), act = BreachAdmin.active(SetWallpaper.this);
@@ -536,7 +536,7 @@ public class SetWallpaper extends Activity {
         }
         mBox.addView(switchItem("Messages only", "Only notifications you can reply to (chats, SMS).", "lkNoteMsgs", false, null));
         mBox.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
-        mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the Metro lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
+        mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the tile lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
         mBox.addView(switchItem("Touch the tiles", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock tiles takes taps, swipes and holds; the rest of the lock screen works as before.", "lkTouch", true, null));
         lockPrev = new PreviewView(this, true);
         hBox.addView(previewFrame(lockPrev));
@@ -600,7 +600,7 @@ public class SetWallpaper extends Activity {
         c4b.addView(r4b);
         c4b.addView(body("Then pick “TN-HUD · GNSS”. Samsung: Settings › Display › Screen saver."));
         divider(c4b);
-        c4b.addView(chipItem("Screen saver look", "Metro: one page in outlines only (nothing solid to burn in): an outlined clock, the satellite sky plot with the receiver's numbers, slowly flipping tiles (charging, weather, darkness and Moon, next ISS and Tiangong pass) and the Voyagers. HUD: the original screen.", "dmLook", 1, new int[]{1, 0}, new String[]{"Metro", "HUD"}));
+        c4b.addView(chipItem("Screen saver look", "Tiles: one page in outlines only (nothing solid to burn in): an outlined clock, the satellite sky plot with the receiver's numbers, slowly flipping tiles (charging, weather, darkness and Moon, next ISS and Tiangong pass) and the Voyagers. HUD: the original screen.", "dmLook", 1, new int[]{1, 0}, new String[]{"Tiles", "HUD"}));
         c4b.addView(switchItem("GNSS every 10 minutes", "The receiver runs for a minute every ten minutes, and the sky plot shows how old it is; off: GPS stays on the whole time the screen saver shows.", "dmGpsCycle", true, null));
         c4b.addView(textSizeItem("textScaleDream", -1, new int[]{-1, 85, 100, 115, 125}, "Home"));
 
@@ -1914,7 +1914,7 @@ public class SetWallpaper extends Activity {
         }
 
         @Override protected void onDraw(Canvas c) {
-            // Metro toggle: an outlined rectangle that fills with the accent, a solid bar for the thumb
+            // Tiles toggle: an outlined rectangle that fills with the accent, a solid bar for the thumb
             float w = 48 * dp, h = 22 * dp, x = (getWidth() - w) / 2, y = (getHeight() - h) / 2, b = 2 * dp;
             rr.set(x + b / 2, y + b / 2, x + w - b / 2, y + h - b / 2);
             pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(b); pt.setColor(blend(onSurface, primary, t));

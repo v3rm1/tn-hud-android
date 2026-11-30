@@ -358,29 +358,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         for (int k = 0; k < L.size(); k++) text(c, L.get(k), x + 12, y + 64 + k * 18, 14, light, fg, Paint.Align.LEFT, false);
     }
 
-    /** Kiroshi optics: corner brackets and a range scale round the clock; "optics online" for the first seconds after wake */
-    void kiroshi(Canvas c, String time, float x, float base) {
-        p.setTypeface(light); p.setTextSize(u(104));
-        float tw = p.measureText(time) / k, top = base - 80, bot = base + 8, l = x - 10, r = x + tw + 6, s = 10;
-        int acc = alpha(Metro.ACCENT, 0.7f);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.2f)); p.setColor(acc);
-        float[][] corners = {{l, top, 1, 1}, {r, top, -1, 1}, {l, bot, 1, -1}, {r, bot, -1, -1}};
-        for (float[] q : corners) {
-            c.drawLine(u(q[0]), u(q[1]), u(q[0] + q[2] * s), u(q[1]), p);
-            c.drawLine(u(q[0]), u(q[1]), u(q[0]), u(q[1] + q[3] * s), p);
-        }
-        p.setStrokeWidth(u(1));
-        for (int i = 0; i <= 24; i++) {                            // range scale under the time
-            float tx = l + (r - l) * i / 24f, th = i % 6 == 0 ? 5 : 2.5f;
-            c.drawLine(u(tx), u(bot + 4), u(tx), u(bot + 4 + th), p);
-        }
-        p.setStyle(Paint.Style.FILL);
-        long since = android.os.SystemClock.uptimeMillis() - wakeAt;
-        String tag = since < 2600 ? "LENS \u00b7 ONLINE" : "LENS \u00b7 RANGE " + String.format(Locale.US, "%.2f", 0.31 + (since / 1000 % 9) / 100.0) + " M";
-        text(c, tag, r, top - 4, 8, mono, since < 2600 ? Metro.ACCENT : DIM, Paint.Align.RIGHT, true);
-        if (since < 2600) schedule(120);
-    }
-
     /** charging: the battery as cyberware cells refilling, and the time to full */
     void recharge(Canvas c, HudRenderer.Data d, float x, float wd, float y) {
         int cells = 12, lit = Math.round(d.battery / 100f * cells);
@@ -809,7 +786,6 @@ final class MetroLock implements HudRenderer.LockPainter {
                 : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
         text(c, time, x - 4 + 1.4f, base + 0.9f, 104, light, alpha(PURPLE, 0.45f), Paint.Align.LEFT, false);   // holo: a faint offset copy
         text(c, time, x - 4, base, 104, light, TEXT, Paint.Align.LEFT, false);
-        kiroshi(c, time, x, base);
         String day = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         String date = new java.text.SimpleDateFormat("d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         text(c, day, x, base + 34, 28, light, TEXT, Paint.Align.LEFT, false);

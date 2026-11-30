@@ -1,6 +1,6 @@
 # TN-HUD for Android
 
-A Tokyo Night × Cyberpunk 2077 × Metro shell for Samsung (One UI) phones: a **Metro live-tile launcher** in pure black with cut-corner tiles, a **lock screen** that is a space-weather and sky console, **notification cards** in place of the system's notification pop-ups, a **holo call screen**, a **charging screen saver** that watches GNSS and deep space, and a matching **icon pack**.
+A Tokyo Night shell for Samsung (One UI) phones, with live tiles and a panorama header inspired by Windows Phone's design and by neon sci-fi: a **live-tile launcher** in pure black with cut-corner tiles, a **lock screen** that is a space-weather and sky console, **notification cards** in place of the system's notification pop-ups, a **holo call screen**, a **charging screen saver** that watches GNSS and deep space, and a matching **icon pack**.
 
 <p align="center">
   <img src="docs/screenshots/metro.png" width="900" alt="Lock screen with the media deck and quick plates, the glyph pad, start, the icons-only app list and the switcher, on a Galaxy S24 Ultra">
@@ -12,10 +12,10 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 ## What's in it
 
 **Start screen** (TN-HUD Launcher, set it as the home app)
-- Pivots, Metro panorama style: *sys* (a side sheet) · *start* · *sky* · your own pivots (presets: media, time, net, comms, feed, night, power, fit, focus, cyber, travel, or a name of your own); reorder them, and every pivot takes new tiles through its **+** tile
+- Pivots, panorama style: *sys* (a side sheet) · *start* · *sky* · your own pivots (presets: media, time, net, comms, feed, night, power, fit, focus, tools, travel, or a name of your own); reorder them, and every pivot takes new tiles through its **+** tile
 - Tabs on start (home, work, …) that can open by themselves (weekdays, headphones, charging, evening, morning) and turn on Do Not Disturb while open
 - Live tiles: clock and weather, apps (unread count, the latest message peeking in), aurora, calendar, music, photos, notification feed, Termux shell output, alert level, task board, directions, minimap, actions, diagnostics, replay, every sky and sys readout, and real Android widgets
-- Cut tile shape: a cut corner and a notch, scanlines, an edge strip and a data tag on the bottom edge; data rails show how fresh the data is (Metro squares as an option)
+- Cut tile shape: a cut corner and a notch, scanlines, an edge strip and a data tag on the bottom edge; data rails show how fresh the data is (plain squares as an option)
 - Motion and effects (each can be switched off): turnstile with torn slices and a cyan/magenta split, a press tilt toward the finger, text that decodes through glyphs whenever it changes and as a pivot, the app list, the sys sheet or the panel opens, neon glow with depth parallax, rain or snow on the tiles while it rains, acid-rain and smog chips from the air-quality index, tiles that tear when the battery runs hot and flicker on low cells
 - Day / night cycle: the accent follows the sun, cyan by day and a brighter night colour after dark (accents: cyan, purple, amber, red)
 - App bar at the bottom of start: *search*, *command* (`>` launcher commands) and *term* (`$` Termux commands); each pushes start up a screen and brings the app list up from below with the keyboard
@@ -41,9 +41,9 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - HUD status bar over One UI's: clock, a square per app with notifications, call / DND / ringer / VPN flags, network, battery cells; steps aside for fullscreen apps
 - Gboard theme images in `extras/gboard`
 
-**Lock screen** (Metro look by default)
+**Lock screen** (tile look by default)
 - Detailed-status line, four live tiles that flip on their own beat (weather, aurora, darkness, passes, next job countdown, moon, battery, …), notifications with the message, quick replies and actions (mute, snooze, read)
-- A lens frame round the clock, recharge cells while charging, low-cells warning, a card drop for new notifications, the day name behind the clock drifting with the tilt, rain, a status line (focus tab, Do Not Disturb, scheduled Termux jobs)
+- Recharge cells while charging, low-cells warning, a card drop for new notifications, the day name behind the clock drifting with the tilt, rain, a status line (focus tab, Do Not Disturb, scheduled Termux jobs)
 - Owner card (hold the status line) and an optional count of failed unlock attempts (device admin, login watch only)
 - The HUD look is still there: aurora verdict, Kp, solar wind, X-ray flares, NOAA scales, visible ISS / Tiangong passes and Starlink trains (on-device SGP4), twilight, meteors, moon
 
@@ -156,11 +156,11 @@ The renderer (`HudRenderer`) only uses `android.graphics`, so `app/shim` provide
 app/
   AndroidManifest.xml
   src/com/tokyonight/hud/live/
-    HudWallpaper.java    wallpaper engine: draws the lock screen and unlock (home is the opaque Metro start)
+    HudWallpaper.java    wallpaper engine: draws the lock screen and unlock (home is the opaque tile start screen)
     HudSampler.java      all the data (phone, sensors, location, weather, space weather, orbits), run while something shows it
     HudRenderer.java     everything drawn (pure android.graphics)
     HudDream.java        charging screen saver (GNSS + Voyager)
-    HudLauncher.java     optional home app: gesture shell over the wallpaper + app drawer (fzf table, icon list, grid; Metro look)
+    HudLauncher.java     optional home app: gesture shell over the wallpaper + app drawer (text list or icons-only grid)
     Commands.java        drawer command line table (">" prefix)
     Rofi.java            rofi-style launcher pop-up (glyphs > and C)
     Shade.java           HUD notification / toggle panel, shared by the launcher and ShadeService
@@ -173,10 +173,10 @@ app/
     Termux.java          "$ command" through Termux RUN_COMMAND (TermuxRx gets the result)
     IconPacks.java       ADW / Nova icon pack loader
     Glass.java           terminal-style Tokyo Night dialogs (accent header strip, square buttons)
-    Metro.java           pieces of the launcher's Metro look (tiles, cut corners, icons, brightness bar)
-    MetroShade.java      Metro notification panel, built by Shade when the Metro look is on
-    MetroStart.java      Metro live-tile start screen (tiles read the wallpaper's data through HudBus)
-    MetroLock.java       Metro lock screen, drawn by HudRenderer through its LockPainter hook
+    Metro.java           pieces of the launcher's tile look (tiles, cut corners, icons, brightness bar)
+    MetroShade.java      the tile-look notification panel, built by Shade
+    MetroStart.java      live-tile start screen (tiles read the wallpaper's data through HudBus)
+    MetroLock.java       tile lock screen, drawn by HudRenderer through its LockPainter hook
     MetroWidgets.java    Android app widgets as tiles
     MetroFx.java         synthesised UI sounds and haptic signatures
     Cyber.java           actions, diagnostics, replay, privacy alerts, level

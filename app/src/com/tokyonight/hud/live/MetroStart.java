@@ -168,7 +168,7 @@ final class MetroStart {
         }
         else if (n.contains("fit") || n.contains("health") || n.contains("walk")) { add(L, K_STEPS, S_WIDE); add(L, K_WX, S_WIDE); add(L, K_DARK, S_MEDIUM); add(L, K_MOON, S_MEDIUM); }
         else if (n.contains("focus") || n.contains("work")) { add(L, K_CLOCK, S_WIDE); add(L, K_GIGS, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_HACK, S_MEDIUM); }
-        else if (n.contains("cyber")) { add(L, K_HACK, S_MEDIUM); add(L, K_DOC, S_MEDIUM); add(L, K_BD, S_WIDE); }
+        else if (n.contains("tools") || n.contains("cyber")) { add(L, K_HACK, S_MEDIUM); add(L, K_DOC, S_MEDIUM); add(L, K_BD, S_WIDE); }
         else if (n.contains("travel") || n.contains("go") || n.contains("trip")) {
             add(L, K_WX, S_WIDE); add(L, K_MAP, S_MEDIUM); add(L, K_PLACE, S_MEDIUM); add(L, K_THREAT, S_MEDIUM);
             appTiles(L, "com.google.android.apps.maps", "com.waze", "net.osmand", "app.organicmaps", "com.ubercab", "com.bolt.client",
@@ -2612,7 +2612,7 @@ final class MetroStart {
         void cyberIn() { invalidate(); }                             // neon only: no glitch, no decode (smooth, futuristic)
 
         // ---- decode (with glitch FX): when a tile's text changes, and as tiles turn in, the new text scrambles
-        //      through glyphs and resolves left to right (Kiroshi decrypt); each string is known by tile, place and size
+        //      through glyphs and resolves left to right (a decrypt effect); each string is known by tile, place and size
         static final String GLYPHS = "01<>/\\[]{}#$%&*+=?ABCDEF";
         final java.util.HashMap<Long, Object[]> decMap = new java.util.HashMap<Long, Object[]>();
         Tile curTile; long decFrom;
