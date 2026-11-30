@@ -19,6 +19,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Corpo / street cycle: the accent follows the sun, corpo cyan by day and your faction's neon after dark (Netwatch, Voodoo, Militech, Arasaka)
 - App bar at the bottom of start: *search*, *command* (`>` launcher commands) and *term* (`$` Termux commands); each pushes start up a screen and brings the app list up from below with the keyboard
 - Outline look (Tile colours: outline): tiles, lock screen, app list, switcher, panel and dialler drawn as thin edges on black; app icons become line art in their own muted hue inside a thin chamfered edge, and the icon pack's frame is a thin quiet line
+- Lock screen deck: media keys and a scrub bar under the track; quick plates (hold: torch, ringer, Do Not Disturb, a Samsung Clock timer dragged to length, glyph); draw a glyph to open an app; swipe a notification up to dismiss, down to snooze; tap the daemon line for weather, then air and space weather
 - Street cred from steps and time away from the screen, Netwatch alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
 
@@ -148,6 +149,7 @@ app/
     Shade.java           HUD notification / toggle panel, shared by the launcher and ShadeService
     ShadeService.java    accessibility overlay: pull-down strip, panel over any app
     UpdateRx.java        after an update: brings the pull-down service back
+    GlyphPad.java        lock screen glyphs: draw a letter, open its app
     Toggles.java         toggles reachable with WRITE_SETTINGS / WRITE_SECURE_SETTINGS, torch
     Tiles.java           quick settings tiles
     Calc.java            pop-up calculator

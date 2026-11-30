@@ -293,7 +293,8 @@ public class ShadeService extends AccessibilityService {
         android.graphics.RectF a = MetroLock.areaR;
         if (a == null) { hh.postDelayed(retry, 500); return; }    // the lock screen hasn't been drawn yet
         hh.removeCallbacks(retry); hh.postDelayed(retry, 1000);   // keep checking: gone with the lock screen
-        if (lockView != null) return;
+        lowLayer();
+        if (lockView != null) { follow(lockView, lockLp, a); return; }
         lockView = new View(this);
         lockView.setOnTouchListener(new View.OnTouchListener() {
             float x0, y0; boolean longed;
@@ -307,6 +308,7 @@ public class ShadeService extends AccessibilityService {
                         if (longed) break;
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                         if (Math.abs(dx) > 48 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { if (inNote(x0, y0)) MetroLock.stepNote(dx < 0 ? 1 : -1); }
+                        else if (Math.abs(dy) > 48 * dp && Math.abs(dy) > 1.5f * Math.abs(dx) && inNote(x0, y0)) noteSwipe(dy < 0);
                         else if (Math.hypot(dx, dy) < 16 * dp) { v.performHapticFeedback(1); onTap(x0, y0); }
                         break;
                     }
@@ -348,7 +350,143 @@ public class ShadeService extends AccessibilityService {
         try { wm.updateViewLayout(lockView, lockLp); } catch (Throwable ignored) { }
     }
 
-    void removeLock() { hh.removeCallbacks(sleepOk); if (lockView != null) try { wm.removeView(lockView); } catch (Throwable ignored) { } lockView = null; }
+    void removeLock() {
+        hh.removeCallbacks(sleepOk);
+        if (lockView != null) try { wm.removeView(lockView); } catch (Throwable ignored) { }
+        lockView = null;
+        if (lowView != null) try { wm.removeView(lowView); } catch (Throwable ignored) { }
+        lowView = null;
+        MetroLock.plateHold = -1; MetroLock.timerMin = -1; MetroLock.scrubF = -1;
+    }
+
+    /** move a layer when what it covers moved (a track started, the charging cells came) */
+    void follow(View v, WindowManager.LayoutParams lp, android.graphics.RectF a) {
+        int x = Math.round(a.left), y = Math.round(a.top), w = Math.round(a.width()), h = Math.round(a.height());
+        if (lp.x == x && lp.y == y && lp.width == w && lp.height == h) return;
+        lp.x = x; lp.y = y; lp.width = w; lp.height = h;
+        try { wm.updateViewLayout(v, lp); } catch (Throwable ignored) { }
+    }
+
+    /** swipe the notification tile up: dismiss it; down: snooze it for an hour */
+    void noteSwipe(boolean up) {
+        int i = MetroLock.noteShown;
+        if (i < 0 || i >= Link.nKey.length) return;
+        String key = Link.nKey[i];
+        boolean clear = i < Link.nClear.length && Link.nClear[i];
+        if (up && !clear) { Metro.toast(this, "This one can't be dismissed"); return; }
+        if (up) Link.send(this, "dismiss", key, 0); else Link.send(this, "snooze", key, 60);
+        lockView.performHapticFeedback(1);
+        MetroFx.pattern(this, MetroFx.HACK);
+        MetroLock.kickNow();
+    }
+
+    // ---- the lower deck: daemon line (tap: next readout), media deck (keys, drag the bar to scrub) and the quick
+    //      plates (hold to act; the timer plate then drags sideways for minutes, released it starts Samsung Clock's timer)
+    View lowView;
+    WindowManager.LayoutParams lowLp;
+
+    void lowLayer() {
+        android.graphics.RectF a = MetroLock.lowR;
+        if (a == null) { if (lowView != null) { try { wm.removeView(lowView); } catch (Throwable ignored) { } lowView = null; } return; }
+        if (lowView != null) { follow(lowView, lowLp, a); return; }
+        lowView = new View(this);
+        lowView.setOnTouchListener(new View.OnTouchListener() {
+            float x0, y0; int btn = -1; boolean daemon, acted;
+            final Runnable act = new Runnable() { public void run() {
+                int i = MetroLock.plateHold;
+                if (i < 0) return;
+                acted = true;
+                lowView.performHapticFeedback(0);
+                if (i == 3) { MetroLock.timerMin = 5; MetroLock.kickNow(); return; }   // the timer: now drag for minutes
+                plate(i);
+                MetroLock.plateHold = -1; MetroLock.kickNow();
+            } };
+            public boolean onTouch(View v, MotionEvent e) {
+                float x = e.getRawX(), y = e.getRawY();
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: {
+                        x0 = x; y0 = y; btn = -1; daemon = false; acted = false; keepAwake();
+                        int pi = hit(MetroLock.plateR, x, y);
+                        if (pi >= 0) { MetroLock.plateHold = pi; MetroLock.plateAt = android.os.SystemClock.uptimeMillis(); hh.postDelayed(act, MetroLock.HOLD_MS); MetroLock.kickNow(); break; }
+                        android.graphics.RectF b = MetroLock.barR;
+                        if (b != null && b.contains(x, y) && Link.mDur > 0) { MetroLock.scrubF = frac(b, x); MetroLock.kickNow(); break; }
+                        btn = hit(MetroLock.deckBtnR, x, y);
+                        if (btn < 0) { android.graphics.RectF dr = MetroLock.daemonR; daemon = dr != null && dr.contains(x, y); }
+                        break;
+                    }
+                    case MotionEvent.ACTION_MOVE:
+                        if (MetroLock.scrubF >= 0) { android.graphics.RectF b = MetroLock.barR; if (b != null) { MetroLock.scrubF = frac(b, x); MetroLock.kickNow(); } }
+                        else if (MetroLock.plateHold >= 0) {
+                            if (MetroLock.timerMin >= 0) {             // 1 to 90 minutes, one per 12 dp from 5
+                                int m = Math.max(1, Math.min(90, 5 + Math.round((x - x0) / (12 * dp))));
+                                if (m != MetroLock.timerMin) { MetroLock.timerMin = m; lowView.performHapticFeedback(1); MetroLock.kickNow(); }
+                            } else if (Math.hypot(x - x0, y - y0) > 16 * dp) { hh.removeCallbacks(act); MetroLock.plateHold = -1; MetroLock.kickNow(); }
+                        }
+                        break;
+                    case MotionEvent.ACTION_UP: {
+                        hh.removeCallbacks(act);
+                        if (MetroLock.scrubF >= 0) { Link.send(ShadeService.this, "media", "seek:" + (long) (MetroLock.scrubF * Link.mDur), 0); MetroLock.scrubF = -1; MetroLock.kickNow(); break; }
+                        if (MetroLock.plateHold >= 0) {
+                            if (MetroLock.plateHold == 3 && MetroLock.timerMin > 0) timer(MetroLock.timerMin);
+                            else if (!acted) Metro.toast(ShadeService.this, "Hold to " + MetroLock.PLATE[MetroLock.plateHold].toLowerCase(java.util.Locale.ROOT));
+                            MetroLock.plateHold = -1; MetroLock.timerMin = -1; MetroLock.kickNow();
+                            break;
+                        }
+                        if (Math.hypot(x - x0, y - y0) > 16 * dp) break;
+                        if (btn >= 0 && btn == hit(MetroLock.deckBtnR, x, y)) {
+                            v.performHapticFeedback(1);
+                            Link.send(ShadeService.this, "media", btn == 0 ? "prev" : btn == 1 ? "toggle" : "next", 0);
+                            hh.postDelayed(new Runnable() { public void run() { MetroLock.kickNow(); } }, 400);
+                        } else if (daemon) { v.performHapticFeedback(1); MetroLock.daemonMode++; MetroLock.kickNow(); }
+                        break;
+                    }
+                    case MotionEvent.ACTION_CANCEL:
+                        hh.removeCallbacks(act); MetroLock.plateHold = -1; MetroLock.timerMin = -1; MetroLock.scrubF = -1; MetroLock.kickNow(); break;
+                    default: break;
+                }
+                return true;
+            }
+        });
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(a.width()), Math.round(a.height()), TYPE_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = Math.round(a.left); lp.y = Math.round(a.top);
+        coverBars(lp);
+        lowLp = lp;
+        try { wm.addView(lowView, lp); } catch (Throwable t) { lowView = null; }
+    }
+
+    static int hit(android.graphics.RectF[] rs, float x, float y) {
+        for (int i = 0; i < rs.length; i++) { android.graphics.RectF r = rs[i]; if (r != null && r.contains(x, y)) return i; }
+        return -1;
+    }
+
+    static float frac(android.graphics.RectF b, float x) { return Math.max(0, Math.min(1, (x - b.left) / b.width())); }
+
+    /** a quick plate's action (after the hold) */
+    void plate(int i) {
+        if (i == 0) Toggles.torch(this);
+        else if (i == 1) {                                         // sound, vibrate, silent
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            int rm = am.getRingerMode();
+            try { am.setRingerMode(rm == 2 ? 1 : rm == 1 ? 0 : 2); } catch (SecurityException e) { am.setRingerMode(2); Metro.toast(this, "Silent needs Do Not Disturb access"); }
+        } else if (i == 2) {
+            if (Link.live()) Link.send(this, "dnd", null, Link.dnd > 1 ? 1 : 2);
+            else Metro.toast(this, "DND needs TN-HUD Link");
+        } else if (i == 4) GlyphPad.show(this);
+        MetroFx.pattern(this, MetroFx.TICK);
+    }
+
+    /** Samsung Clock's timer, started without opening it */
+    void timer(int min) {
+        try {
+            startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, min * 60)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Metro.toast(this, "Timer \u00b7 " + min + " min");
+            MetroFx.pattern(this, MetroFx.SENT);
+        } catch (Throwable t) { Metro.toast(this, "No clock app takes timers"); }
+    }
 
     boolean inNote(float x, float y) { android.graphics.RectF r = MetroLock.noteR; return r != null && r.contains(x, y); }
 

@@ -285,6 +285,9 @@ public class LinkListener extends NotificationListenerService {
         if ("toggle".equals(what)) { if (s != null && s.getState() == PlaybackState.STATE_PLAYING) t.pause(); else t.play(); }
         else if ("next".equals(what)) t.skipToNext();
         else if ("prev".equals(what)) t.skipToPrevious();
+        else if (what != null && what.startsWith("seek:")) {          // the lock screen's scrub bar: a position in ms
+            try { t.seekTo(Long.parseLong(what.substring(5))); } catch (NumberFormatException ignored) { }
+        }
         schedule();
     }
 

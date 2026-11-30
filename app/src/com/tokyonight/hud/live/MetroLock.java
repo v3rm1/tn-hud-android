@@ -610,6 +610,76 @@ final class MetroLock implements HudRenderer.LockPainter {
         return daemonCache;
     }
 
+    // ---- the lower deck (ShadeService's second touch layer): daemon line, media deck and quick plates, all in screen px
+    static volatile RectF lowR, daemonR, deckR, barR;
+    static final RectF[] deckBtnR = new RectF[3], plateR = new RectF[5];
+    static volatile int daemonMode;                               // tap the daemon line: daemons, weather, air and space weather
+    static volatile int plateHold = -1, timerMin = -1;            // the plate being held; the timer's minutes while dragging
+    static volatile long plateAt;
+    static volatile float scrubF = -1;                            // 0..1 while the track is being scrubbed
+    static final String[] PLATE = {"TORCH", "RING", "DND", "TIMER", "GLYPH"};
+    static final long HOLD_MS = 450;
+
+    boolean quickOn() { return prefs == null || prefs.getBoolean("lkQuick", true); }
+
+    /** the daemon line for the current mode; empty when there is nothing to say */
+    String daemonText(HudRenderer.Data d) {
+        int m = daemonMode % 3;
+        if (m == 1) {
+            StringBuilder b = new StringBuilder("WEATHER");
+            if (!Float.isNaN(d.tempC)) b.append(" \u00B7 ").append(Math.round(d.tempC)).append("\u00B0");
+            if (!Double.isNaN(d.cloud)) b.append(" \u00B7 CLOUD ").append(Math.round(d.cloud)).append(" %");
+            return b.toString();
+        }
+        if (m == 2) {
+            StringBuilder b = new StringBuilder("AIR");
+            b.append(d.aqi >= 0 ? " \u00B7 AQI " + d.aqi : " \u00B7 AQI --");
+            if (!Double.isNaN(d.kp)) b.append(String.format(Locale.US, " \u00B7 KP %.1f", d.kp));
+            return b.toString();
+        }
+        String s = daemons();
+        return s.isEmpty() ? "SYS NOMINAL" : s;
+    }
+
+    /** a media glyph in a chamfered square: 0 previous, 1 play / pause, 2 next */
+    void deckBtn(Canvas c, int kind, float x, float y, float s, boolean playing, int col) {
+        Metro.ncShape(path, u(x), u(y), u(x + s), u(y + s), u(6), u(3), u(8));
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(LINE); c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL); p.setColor(col);
+        float cx = x + s / 2, cy = y + s / 2, g = s * 0.2f;
+        Path t = new Path();
+        if (kind == 1 && playing) { c.drawRect(u(cx - g), u(cy - g), u(cx - g * 0.35f), u(cy + g), p); c.drawRect(u(cx + g * 0.35f), u(cy - g), u(cx + g), u(cy + g), p); return; }
+        if (kind == 1) { t.moveTo(u(cx - g * 0.7f), u(cy - g)); t.lineTo(u(cx + g), u(cy)); t.lineTo(u(cx - g * 0.7f), u(cy + g)); t.close(); c.drawPath(t, p); return; }
+        float dir = kind == 2 ? 1 : -1;
+        t.moveTo(u(cx - dir * g * 0.7f), u(cy - g)); t.lineTo(u(cx + dir * g * 0.5f), u(cy)); t.lineTo(u(cx - dir * g * 0.7f), u(cy + g)); t.close(); c.drawPath(t, p);
+        c.drawRect(u(cx + dir * g * 0.55f - (dir > 0 ? 0 : g * 0.25f)), u(cy - g), u(cx + dir * g * 0.55f + (dir > 0 ? g * 0.25f : 0)), u(cy + g), p);
+    }
+
+    /** the quick plates: hold one to act (a fill runs along it); the timer plate then drags for minutes */
+    void plates(Canvas c, float x, float wd, float y) {
+        float gap = 6, pw = (wd - gap * 4) / 5, ph = 30;
+        long up = android.os.SystemClock.uptimeMillis();
+        android.media.AudioManager am = ctx == null ? null : (android.media.AudioManager) ctx.getSystemService(android.content.Context.AUDIO_SERVICE);
+        int rm = am == null ? 2 : am.getRingerMode();
+        for (int i = 0; i < 5; i++) {
+            float px0 = x + i * (pw + gap);
+            boolean on = i == 0 ? Toggles.torchOn : i == 1 ? rm != 2 : i == 2 && Link.live() && Link.dnd > 1;
+            Metro.ncShape(path, u(px0), u(y), u(px0 + pw), u(y + ph), u(8), u(3), u(Math.min(pw * 0.3f, 14)));
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(on ? Metro.ACCENT : LINE); c.drawPath(path, p);
+            if (plateHold == i) {                                 // the hold fills the plate from the left
+                float f = Math.min(1, (up - plateAt) / (float) HOLD_MS);
+                int k0 = c.save(); c.clipPath(path); p.setStyle(Paint.Style.FILL); p.setColor(alpha(Metro.ACCENT, 0.28f));
+                c.drawRect(u(px0), u(y), u(px0 + pw * f), u(y + ph), p); c.restoreToCount(k0);
+                if (f < 1 || timerMin >= 0) schedule(30);
+            }
+            String lab = PLATE[i];
+            if (i == 1) lab = rm == 2 ? "SOUND" : rm == 1 ? "VIBRATE" : "SILENT";
+            if (i == 3 && plateHold == 3 && timerMin >= 0) lab = timerMin + " MIN";
+            text(c, fit(lab, 10, mono, pw - 8), px0 + pw / 2, y + ph / 2 + 3.5f, 10, mono, on ? Metro.ACCENT : TEXT, Paint.Align.CENTER, true);
+            plateR[i] = new RectF(u(px0), u(y), u(px0 + pw), u(y + ph));
+        }
+    }
+
     public void draw(Canvas c, long clock, HudRenderer.Data d) {
         next = 1000;
         long up0 = android.os.SystemClock.uptimeMillis();
@@ -740,25 +810,50 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setTypeface(light); p.setTextSize(u(28));
         text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, DIM, Paint.Align.LEFT, false);
         float yo = 0;                                             // the daemon line pushes the track and the cells down
-        if (prefs == null || prefs.getBoolean("lkDaemon", true)) {
-            String dl = daemons();
-            if (!dl.isEmpty()) { text(c, fit(dl, 10, mono, wd), x, base + 54, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true); yo = 16; }
+        daemonR = null; deckR = null; barR = null;
+        float lowTop = base + 40;
+        if (prefs == null || prefs.getBoolean("lkDaemon", true)) {   // tap it: daemons, weather, air and space weather
+            String dl = daemonText(d);
+            text(c, fit(dl, 10, mono, wd - 14), x, base + 54, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
+            text(c, (daemonMode % 3 + 1) + "/3", x + wd, base + 54, 9, mono, DIM, Paint.Align.RIGHT, false);
+            daemonR = new RectF(u(x), u(base + 40), u(x + wd), u(base + 60));
+            yo = 16;
         }
         base += yo;
-        if (Link.mediaActive() && Link.mTitle != null) {
+        boolean media = Link.mediaActive() && Link.mTitle != null;
+        if (media) {                                              // media deck: the track, three keys, and a bar to scrub
+            float bs = 26, bx = x + wd - 3 * bs - 2 * 6, tw = bx - x - 8;
             String tr = (Link.mState == 3 ? "playing \u00B7 " : "paused \u00B7 ") + Link.mTitle + (Link.mArtist != null ? " \u00B7 " + Link.mArtist : "");
-            text(c, fit(tr, 13, regular, wd), x, base + 62, 13, regular, SUB, Paint.Align.LEFT, false);
+            text(c, fit(tr, 13, regular, tw), x, base + 62, 13, regular, SUB, Paint.Align.LEFT, false);
+            for (int i = 0; i < 3; i++) {
+                float bxi = bx + i * (bs + 6);
+                deckBtn(c, i, bxi, base + 46, bs, Link.mState == 3, i == 1 ? Metro.ACCENT : TEXT);
+                deckBtnR[i] = new RectF(u(bxi - 3), u(base + 42), u(bxi + bs + 3), u(base + 46 + bs + 4));
+            }
             if (Link.mDur > 0) {
                 long pos = Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
-                float f = Math.max(0, Math.min(1, pos / (float) Link.mDur));
+                float f = scrubF >= 0 ? scrubF : Math.max(0, Math.min(1, pos / (float) Link.mDur));
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(LINE); c.drawRect(u(x), u(base + 70), u(x + wd), u(base + 72), p);
-                p.setColor(Metro.ACCENT); c.drawRect(u(x), u(base + 70), u(x + wd * f), u(base + 72), p);
+                p.setColor(LINE); c.drawRect(u(x), u(base + 70), u(x + tw), u(base + 72), p);
+                p.setColor(Metro.ACCENT); c.drawRect(u(x), u(base + 70), u(x + tw * f), u(base + 72), p);
+                if (scrubF >= 0) {                                // scrubbing: a head and the time it lands on
+                    c.drawRect(u(x + tw * f - 1.5f), u(base + 65), u(x + tw * f + 1.5f), u(base + 77), p);
+                    long ms = (long) (scrubF * Link.mDur);
+                    text(c, String.format(Locale.US, "%d:%02d / %d:%02d", ms / 60000, (ms / 1000) % 60, Link.mDur / 60000, (Link.mDur / 1000) % 60), x, base + 88, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
+                    schedule(40);
+                }
+                barR = new RectF(u(x), u(base + 63), u(x + tw), u(base + 82));
             }
+            deckR = new RectF(u(x), u(base + 42), u(x + wd), u(base + 82));
         }
-        float cellsY = base + (Link.mediaActive() && Link.mTitle != null ? 86 : 62);
+        float cellsY = base + (media ? 86 + (scrubF >= 0 ? 10 : 0) : 62);
+        boolean cells = d.charging || (d.battery >= 0 && d.battery <= 15 && (prefs == null || prefs.getBoolean("msHeat", true)));
         if (d.charging) recharge(c, d, x, wd, cellsY);
-        else if (d.battery >= 0 && d.battery <= 15 && (prefs == null || prefs.getBoolean("msHeat", true))) lowCells(c, d, x, wd, cellsY);
+        else if (cells) lowCells(c, d, x, wd, cellsY);
+        float lowBot = cells ? cellsY + 4 : cellsY - 18;
+        if (quickOn()) { float py = cells ? cellsY + 12 : cellsY - 8; plates(c, x, wd, py); lowBot = py + 34; }
+        else for (int i = 0; i < 5; i++) plateR[i] = null;
+        lowR = lowBot > lowTop + 4 ? new RectF(u(x), u(lowTop), u(x + wd), u(lowBot)) : null;
         base -= yo;
         if (android.os.SystemClock.uptimeMillis() < cardUntil) {     // owner card, over the tiles and notifications
             card(c, x, Math.max(40, tilesTop - 60), wd);
