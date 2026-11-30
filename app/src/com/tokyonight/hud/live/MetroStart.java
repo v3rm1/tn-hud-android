@@ -709,8 +709,8 @@ final class MetroStart {
         hint.setPadding(0, 0, 0, px(8));
         foot.addView(hint);
         hintText();
-        // the bottom edge: no buttons; swipe up on its left third for shortcut A, the middle for the app list, the right third
-        // for shortcut B (hold a side to change it); faint names show for the first few uses, then only three short marks
+        // the bottom edge: three short pill marks with names under them; tap the left one for shortcut A, the middle for the
+        // app list, the right one for shortcut B (hold a side to change it)
         tray = new Edge();
         foot.addView(tray, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(52)));
         view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
@@ -726,8 +726,8 @@ final class MetroStart {
 
     void fillTray() { if (tray != null) tray.invalidate(); }
 
-    /** the bottom edge of start: three swipe-up zones (shortcut A, the app list, shortcut B), drawn as three short marks,
-     *  with the names under them until the gestures have been used a few times (pref msEdgeN), or for a moment after a tap */
+    /** the bottom edge of start: three buttons (shortcut A, the app list, shortcut B), each a short pill mark with its name
+     *  under it; the shortcuts' marks in the app's own colour, the app list's in the accent */
     final class Edge extends View {
         final android.graphics.Paint q = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         float x0, y0; boolean held; float show;                    // show: extra label opacity after a tap, fading out
@@ -738,7 +738,7 @@ final class MetroStart {
         } };
         Edge() {
             super(l);
-            setContentDescription("Swipe up: left shortcut, all apps, right shortcut. Hold a side to change it.");
+            setContentDescription("Left shortcut, all apps, right shortcut. Hold a side to change it.");
         }
         int zone(float x) { float w = getWidth(); return x < w / 3f ? 0 : x > w * 2f / 3f ? 2 : 1; }
         String name(int z) {
@@ -746,14 +746,23 @@ final class MetroStart {
             HudLauncher.App a = app(sp.getString(z == 0 ? "msTrayA" : "msTrayB", defaultTray(z == 0 ? 0 : 1)));
             return a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault());
         }
+        /** a shortcut's mark: the app's own colour; the right one steps to the next palette colour if both would match */
+        int sideColour(int z) {
+            HudLauncher.App a = app(sp.getString("msTrayA", defaultTray(0))), b = app(sp.getString("msTrayB", defaultTray(1)));
+            int ca = a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());
+            if (z == 0) return ca;
+            if (b == null) return Metro.LINE;
+            int cb = Metro.colourFor(b.cn.getPackageName());
+            if (cb == ca) for (int i = 0; i < Metro.PALETTE.length; i++) if (Metro.PALETTE[i] == cb) { cb = Metro.PALETTE[(i + 1) % Metro.PALETTE.length]; break; }
+            return cb;
+        }
         @Override protected void onDraw(android.graphics.Canvas c) {
             float w = getWidth(), h = getHeight();
-            boolean learnt = sp.getInt("msEdgeN", 0) >= 6;
-            float la = Math.max(learnt ? 0 : 0.75f, show);
+            float la = Math.max(0.8f, show);
             for (int z = 0; z < 3; z++) {
                 float cx = w * (z * 2 + 1) / 6f;
                 q.setStyle(android.graphics.Paint.Style.FILL);
-                q.setColor(z == 1 ? Metro.blend(Metro.ACCENT, 0xFF000000, 0.35f) : Metro.LINE);
+                q.setColor(z == 1 ? Metro.blend(Metro.ACCENT, 0xFF000000, 0.35f) : sideColour(z));
                 float half = (z == 1 ? 14 : 10) * dp;
                 c.drawRoundRect(cx - half, h * 0.32f, cx + half, h * 0.32f + 3 * dp, 1.5f * dp, 1.5f * dp, q);
                 if (la <= 0.01f) continue;
@@ -774,9 +783,8 @@ final class MetroStart {
                 case MotionEvent.ACTION_UP: {
                     removeCallbacks(hold);
                     if (held) return true;
-                    float dx = e.getX() - x0, dy = e.getY() - y0;
-                    if (dy < -36 * dp && -dy > 1.2f * Math.abs(dx)) { go(zone(x0)); return true; }
-                    reveal();                                       // a tap: show the names for a moment
+                    if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(l).getScaledTouchSlop() * 2) return true;   // moved: not a tap
+                    go(zone(x0));
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); return true;
@@ -785,7 +793,6 @@ final class MetroStart {
         }
         void go(int z) {
             MetroFx.both(this, MetroFx.TICK);
-            sp.edit().putInt("msEdgeN", sp.getInt("msEdgeN", 0) + 1).apply();
             if (z == 1) { l.openDrawerUp(""); return; }
             HudLauncher.App a = app(sp.getString(z == 0 ? "msTrayA" : "msTrayB", defaultTray(z == 0 ? 0 : 1)));
             if (a == null) pickTray(z == 0 ? 0 : 1); else { Morph.record(l, "a:" + a.key); l.launch(a); }
