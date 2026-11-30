@@ -13,8 +13,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
@@ -88,14 +86,12 @@ public class HudLauncher extends Activity {
     LinearLayout drawer;
     EditText search;
     ListView list;
-    LinearLayout rail;
     TextView count;
     final AppAdapter adapter = new AppAdapter();
 
     static final class App {
         String label, sortKey, key; ComponentName cn; UserHandle user; boolean work; int launches; LauncherActivityInfo info;
         float score; long last;                                   // frecency: launches decayed with a 14-day time constant
-        volatile int elColor;                                     // element-icon category colour, 0 = not known yet
         float now(long t) { return last == 0 ? 0 : score * (float) Math.exp(-(t - last) / (14 * 86400000.0)); }
     }
     final ArrayList<App> apps = new ArrayList<App>();
@@ -175,7 +171,6 @@ public class HudLauncher extends Activity {
     }
 
     void openPanel() {
-        if (shade != null && (shade.metro != null) != (look() == 1)) { root.removeView(shadeBox.box); shade = null; }   // look changed
         if (shade == null) {
             shade = new Shade(this, new Shade.Host() { public void closeShade() { closePanel(); } }, mono, false);
             shadeBox = new PanelBox(this, shade.view, new Runnable() { public void run() { closePanel(); } }, false);
@@ -217,7 +212,7 @@ public class HudLauncher extends Activity {
     void placeWidget(int[] r) {
         lastRect = r;
         int id = sp.getInt("wgId", -1);
-        if (r == null || id < 0 || drawer.getVisibility() == View.VISIBLE || (look() == 1 && !hudPeek)) { if (wView != null) wView.setVisibility(View.GONE); return; }
+        if (r == null || id < 0 || drawer.getVisibility() == View.VISIBLE || !hudPeek) { if (wView != null) wView.setVisibility(View.GONE); return; }
         android.appwidget.AppWidgetProviderInfo info = awm.getAppWidgetInfo(id);
         if (info == null) { sp.edit().remove("wgId").remove("wgLabel").apply(); return; }
         if (wView == null || wView.getAppWidgetId() != id) {
@@ -527,7 +522,7 @@ public class HudLauncher extends Activity {
         } };
     }
 
-    Glass glass() { return new Glass(this, true, mono, look() == 1); }
+    Glass glass() { return new Glass(this, true, mono, true); }
 
     void launcherMenu() {
         final boolean hasW = sp.getInt("wgId", -1) >= 0;
@@ -566,16 +561,14 @@ public class HudLauncher extends Activity {
         buildDrawerChrome();
     }
 
-    /** (re)build the drawer's header, query field and list for the current look (lnLook: 0 HUD, 1 Metro) */
+    /** (re)build the drawer's header, query field and list */
     void buildDrawerChrome() {
-        drawerLook = look();
-        final boolean m = drawerLook == 1;
         drawer.removeAllViews();
-        drawer.setBackgroundColor(m ? 0xFF000000 : BG);
-        if (m) Metro.insetPadding(drawer, px(16), px(2), px(16), 0); else Metro.insetPadding(drawer, px(20), px(12), px(8), 0);
-        if (m) buildMetroTop(); else buildHudTop();
+        drawer.setBackgroundColor(0xFF000000);
+        Metro.insetPadding(drawer, px(16), px(2), px(16), 0);
+        buildMetroTop();
 
-        // shortcuts of the top match (fzf preview), then key hints / category chips
+        // shortcuts of the top match
         scStrip = new LinearLayout(this);
         scStrip.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable sb = new GradientDrawable(); sb.setColor(0); sb.setStroke(px(1), LINE);
@@ -585,15 +578,6 @@ public class HudLauncher extends Activity {
         LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sclp.topMargin = px(8); sclp.rightMargin = px(12);
         drawer.addView(scStrip, sclp);
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        chips = new LinearLayout(this);
-        chips.setGravity(Gravity.CENTER_VERTICAL);
-        hs.addView(chips);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = px(8); clp.bottomMargin = px(4); clp.rightMargin = px(12);
-        drawer.addView(hs, clp);
-        if (m) hs.setVisibility(View.GONE);                       // Metro: no hint / category chips
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
@@ -615,7 +599,7 @@ public class HudLauncher extends Activity {
                 if (o instanceof App) launch((App) o);
                 else if (o instanceof Commands.Cmd) pickCommand((Commands.Cmd) o);
                 else if (o == SHOW_HIDDEN) { showHidden = !showHidden; filter(); }
-                else if (drawerLook == 1 && o instanceof String && Metro.isSection((String) o)) openJump();
+                else if (o instanceof String && Metro.isSection((String) o)) openJump();
             }
         });
         list.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
@@ -630,24 +614,7 @@ public class HudLauncher extends Activity {
             public void onScroll(AbsListView v, int a, int b, int c) { }
         });
         body.addView(list, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        rail = new LinearLayout(this);
-        rail.setOrientation(LinearLayout.VERTICAL);
-        rail.setGravity(Gravity.CENTER_HORIZONTAL);
-        rail.setOnTouchListener(new View.OnTouchListener() {
-            public boolean onTouch(View v, MotionEvent e) {
-                int n = rail.getChildCount();
-                if (n == 0) return true;
-                int i = Math.max(0, Math.min(n - 1, (int) (e.getY() / rail.getHeight() * n)));
-                String letter = ((TextView) rail.getChildAt(i)).getText().toString();
-                for (int k = 0; k < rows.size(); k++) if (letter.equals(rows.get(k))) { list.setSelectionFromTop(k, 0); break; }
-                for (int k = 0; k < n; k++) ((TextView) rail.getChildAt(k)).setTextColor(k == i && e.getActionMasked() != MotionEvent.ACTION_UP ? ACCENT : COMMENT);
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { hideKeyboard(); v.performHapticFeedback(1); }
-                return true;
-            }
-        });
-        body.addView(rail, new LinearLayout.LayoutParams(px(28), ViewGroup.LayoutParams.MATCH_PARENT));
-        rail.setVisibility(m ? View.GONE : View.VISIBLE);          // Metro jumps through the letter grid instead
-        if (m) {                                                  // rows sweep in from the right, one after another
+        {                                                          // rows sweep in from the right, one after another
             android.view.animation.AnimationSet in = new android.view.animation.AnimationSet(true);
             in.addAnimation(new android.view.animation.AlphaAnimation(0f, 1f));
             in.addAnimation(new android.view.animation.TranslateAnimation(px(70), 0, 0, 0));
@@ -657,47 +624,6 @@ public class HudLauncher extends Activity {
             list.setLayoutAnimation(lc);
         }
         drawer.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-    }
-
-    /** HUD look: shell prompt + settings gear, fzf-style query line */
-    void buildHudTop() {
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        prompt = tv("", 13, COMMENT);
-        prompt.setSingleLine(true); prompt.setEllipsize(TextUtils.TruncateAt.END);
-        top.addView(prompt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView set = tv("\u2699", 20, COMMENT);
-        set.setGravity(Gravity.CENTER);
-        set.setContentDescription("HUD settings");
-        set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
-        top.addView(set, new LinearLayout.LayoutParams(px(48), px(44)));
-        drawer.addView(top);
-
-        // fzf-style query line: ❯ prompt, the field, match count
-        LinearLayout sbox = new LinearLayout(this);
-        sbox.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable bd = new GradientDrawable();
-        bd.setColor(INK); bd.setStroke(px(1.5f), ACCENT); bd.setCornerRadius(0);
-        sbox.setBackground(bd);
-        sbox.setPadding(px(12), 0, px(12), 0);
-        sbox.addView(tv("\u276F", 18, GREEN));
-        search = new EditText(this);
-        search.setTypeface(mono);
-        search.setTextColor(FG);
-        search.setHintTextColor(COMMENT);
-        search.setHint("filter \u00B7 > command");
-        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        search.setSingleLine(true);
-        search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);
-        search.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        search.setBackground(null);
-        search.setPadding(px(10), px(12), px(10), px(12));
-        sbox.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        count = tv("", 12, COMMENT);
-        sbox.addView(count);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(52));
-        slp.topMargin = px(6); slp.rightMargin = px(12);
-        drawer.addView(sbox, slp);
     }
 
     boolean listAtTop() {
@@ -723,14 +649,13 @@ public class HudLauncher extends Activity {
 
     void openDrawer() {
         drawerDecUntil = android.os.SystemClock.uptimeMillis() + 700; drawerDecN = 0;   // rows decode in as the list opens
-        if (drawerLook != look()) buildDrawerChrome();
         if (jump != null) jump.setVisibility(View.GONE);
-        showHidden = false; catSel = 0;
+        showHidden = false;
         search.setText("");
         filter();
         checkIconSig();
-        if ((drawerLook == 0 && sp.getInt("lnStyle", 0) > 0) || (drawerLook == 1 && sp.getBoolean("msDrawerIcons", false))) prefetchIcons();
-        if (drawerLook == 1 && drawerUp) {                          // up: start pushed off the top by a screen, the list rising behind it
+        if (sp.getBoolean("msDrawerIcons", false)) prefetchIcons();
+        if (drawerUp) {                                             // up: start pushed off the top by a screen, the list rising behind it
             float hgt = getResources().getDisplayMetrics().heightPixels;
             android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2.2f);
             drawer.setAlpha(1f); drawer.setTranslationX(0); drawer.setTranslationY(hgt);
@@ -740,7 +665,7 @@ public class HudLauncher extends Activity {
                 start.view.animate().translationY(-hgt).setDuration(320).setInterpolator(dec).start();
             list.scheduleLayoutAnimation();
             if (start != null) start.sensors(false);
-        } else if (drawerLook == 1) {
+        } else {
             float w = getResources().getDisplayMetrics().widthPixels;
             drawer.setAlpha(0f); drawer.setTranslationY(0); drawer.setTranslationX(w * 0.35f);
             drawer.setVisibility(View.VISIBLE);
@@ -749,10 +674,6 @@ public class HudLauncher extends Activity {
                 start.view.animate().translationX(-w * 0.18f).alpha(0.3f).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
             list.scheduleLayoutAnimation();
             if (start != null) start.sensors(false);
-        } else {
-            drawer.setAlpha(0f); drawer.setTranslationX(0); drawer.setTranslationY(80 * dp);
-            drawer.setVisibility(View.VISIBLE);
-            drawer.animate().alpha(1f).translationY(0).setDuration(160).start();
         }
         command("tnhud.drawer", 0, 0, 1);
         if (wView != null) wView.setVisibility(View.GONE);
@@ -767,22 +688,20 @@ public class HudLauncher extends Activity {
         hideKeyboard();
         if (jump != null) jump.setVisibility(View.GONE);
         if (drawer.getVisibility() != View.VISIBLE) return;     // pop-up commands run with the drawer closed
-        if (drawerLook == 1 && drawerUp) {                          // down again: the list sinks, start comes back from the top
+        if (drawerUp) {                                             // down again: the list sinks, start comes back from the top
             drawerUp = false;
             float hgt = getResources().getDisplayMetrics().heightPixels;
             drawer.animate().translationY(hgt).setDuration(260).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(new Runnable() {
                 public void run() { drawer.setVisibility(View.GONE); drawer.setTranslationY(0); placeWidget(lastRect); }
             }).start();
             if (start != null) { start.view.animate().translationY(0).setDuration(260).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start(); start.sensors(true); }
-        } else if (drawerLook == 1) {
+        } else {
             float w = getResources().getDisplayMetrics().widthPixels;
             drawer.animate().alpha(0f).translationX(w * 0.35f).setDuration(180).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() {
                 public void run() { drawer.setVisibility(View.GONE); drawer.setTranslationX(0); placeWidget(lastRect); }
             }).start();
             if (start != null) { start.view.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start(); start.sensors(true); }
-        } else drawer.animate().alpha(0f).translationY(60 * dp).setDuration(120).withEndAction(new Runnable() {
-            public void run() { drawer.setVisibility(View.GONE); placeWidget(lastRect); }
-        }).start();
+        }
         command("tnhud.drawer", 0, 0, 0);
     }
 
@@ -821,7 +740,6 @@ public class HudLauncher extends Activity {
                 a.last = sp.getLong("lt_" + a.key, 0);
                 a.score = sp.getFloat("lf_" + a.key, a.launches);
                 if (a.last == 0 && a.launches > 0) a.last = System.currentTimeMillis();
-                a.elColor = sp.getInt("ec_" + a.key, 0);
                 apps.add(a);
             }
         }
@@ -880,9 +798,8 @@ public class HudLauncher extends Activity {
         if (raw.startsWith("$")) {                                  // "$ command": enter runs it in Termux (pop-up shows the output)
             rows.add("// ENTER RUNS IN TERMUX");
             count.setText("$");
-            buildChips(false); showShortcuts(null);
+            showShortcuts(null);
             adapter.notifyDataSetChanged();
-            rail.removeAllViews();
             search.setOnEditorActionListener(runTerm);
             return;
         }
@@ -890,20 +807,8 @@ public class HudLauncher extends Activity {
         lastQ = q;
         boolean showHidden = q.length() > 0 && sp.getBoolean("lnSearchHidden", true);
         int visible = 0;
-        boolean metro = drawerLook == 1;
-        style = metro ? (sp.getBoolean("msDrawerIcons", false) && q.isEmpty() ? ST_GRID_BARE : ST_TEXT) : Math.max(0, Math.min(3, sp.getInt("lnStyle", 0)));   // Metro: icons only, unless searching
-        boolean periodic = !metro && style >= 2 && sp.getBoolean("lnIconElement", false);
-        if (!periodic) catSel = 0;
-        if (style == ST_TEXT && !metro) rows.add(COLS);
-        if (q.isEmpty() && catSel != 0) {                          // element grid filtered by a category chip
-            ArrayList<App> m = new ArrayList<App>();
-            final long now = System.currentTimeMillis();
-            for (App a : apps) if (!hidden(a) && (catSel == -1 ? a.now(now) > 0.05f : a.elColor == catSel)) m.add(a);
-            if (catSel == -1) Collections.sort(m, new Comparator<App>() { public int compare(App x, App y) { return Float.compare(y.now(now), x.now(now)); } });
-            rows.addAll(m);
-            visible = m.size();
-            if (m.isEmpty()) rows.add("NOTHING IN THIS GROUP YET");
-        } else if (q.isEmpty()) {
+        style = sp.getBoolean("msDrawerIcons", false) && q.isEmpty() ? ST_GRID_BARE : ST_TEXT;   // icons only, unless searching
+        if (q.isEmpty()) {
             if (sp.getBoolean("lnFrequent", true)) {
                 ArrayList<App> fr = new ArrayList<App>();
                 final long now = System.currentTimeMillis();
@@ -939,8 +844,8 @@ public class HudLauncher extends Activity {
             visible = m.size();
             if (m.isEmpty()) rows.add("NO MATCH · ENTER SEARCHES THE WEB");
         }
-        cols = metro ? 5 : Math.max(3, Math.min(6, sp.getInt("lnCols", 4)));
-        if (style >= 2) {                                         // grid: runs of apps become rows of 'cols' cells
+        cols = 5;
+        if (style == ST_GRID_BARE) {                                         // grid: runs of apps become rows of 'cols' cells
             ArrayList<Object> g = new ArrayList<Object>();
             ArrayList<App> run = new ArrayList<App>();
             for (Object o : rows) {
@@ -954,20 +859,10 @@ public class HudLauncher extends Activity {
         int total = 0;
         for (App a : apps) if (!hidden(a)) total++;
         lastVisible = visible;
-        if (metro) { count.setText(" \u00B7 " + visible); search.setHint("search " + total + " apps"); }
-        else count.setText(visible + "/" + total);
-        setPrompt(periodic ? "periodic --apps" : style == ST_TEXT ? "ls -lt | fzf" : "ls --icons | fzf");
-        buildChips(periodic && q.isEmpty());
+        count.setText(" \u00B7 " + visible); search.setHint("search " + total + " apps");
         showShortcuts(q.isEmpty() ? null : topApp());
         adapter.notifyDataSetChanged();
         list.setSelection(0);
-        // A-Z rail (only without a query)
-        rail.removeAllViews();
-        if (q.isEmpty() && !metro) for (Object o : rows) if (o instanceof String && ((String) o).length() == 1) {
-            TextView t = tv((String) o, 11, COMMENT);
-            t.setGravity(Gravity.CENTER);
-            rail.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        }
         boolean noMatch = !q.isEmpty() && visible == 0;
         search.setOnEditorActionListener(noMatch ? webSearch : openTop);
     }
@@ -978,11 +873,9 @@ public class HudLauncher extends Activity {
         rows.add(m.isEmpty() ? "UNKNOWN COMMAND · > HELP LISTS THEM" : "// COMMANDS");
         rows.addAll(m);
         count.setText(m.size() + " cmd");
-        setPrompt("tnhud " + raw.substring(1).trim());
-        buildChips(false); showShortcuts(null);
+        showShortcuts(null);
         adapter.notifyDataSetChanged();
         list.setSelection(0);
-        rail.removeAllViews();
         search.setOnEditorActionListener(runTop);
     }
 
@@ -1303,7 +1196,6 @@ public class HudLauncher extends Activity {
     /** the app sheet (hold an app): a Night City card from the bottom: the app's square, name and stats, its own
      *  shortcuts as rows, then the actions as chips */
     void appMenu(final App a) {
-        if (look() != 1) { appMenuList(a); return; }
         final boolean hid = hidden(a), orig = sp.getBoolean("lo_" + a.key, false);
         final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Material_NoActionBar);
         LinearLayout root = new LinearLayout(this);
@@ -1400,37 +1292,6 @@ public class HudLauncher extends Activity {
 
     int navBarH() { int id = getResources().getIdentifier("navigation_bar_height", "dimen", "android"); return id > 0 ? getResources().getDimensionPixelSize(id) : px(24); }
 
-    void appMenuList(final App a) {
-        final boolean hid = hidden(a);
-        final List<Object[]> sc = shortcuts(a);
-        final boolean orig = sp.getBoolean("lo_" + a.key, false);
-        String[] base0 = {"App info", "Rename", hid ? "Unhide" : "Hide from list", "Reset launch count", "Uninstall",
-                orig ? "Icon: use the drawer style" : "Icon: keep the original", "Pin to start"};
-        String[] base = look() == 1 && !sp.getBoolean("msFrozen", false) ? base0 : java.util.Arrays.copyOf(base0, base0.length - 1);   // start screen: Metro look, not frozen
-        String[] items = new String[sc.size() + base.length];
-        for (int i = 0; i < sc.size(); i++) items[i] = "\u203A " + sc.get(i)[0];
-        System.arraycopy(base, 0, items, sc.size(), base.length);
-        glass().list(a.label, items, -1, new Glass.Pick() {
-            public void on(int w0) {
-                if (w0 < sc.size()) { startShortcut(sc.get(w0)[1]); return; }
-                int w = w0 - sc.size();
-                if (w == 0) { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } }
-                else if (w == 1) rename(a);
-                else if (w == 2) { sp.edit().putBoolean("lh_" + a.key, !hid).apply(); filter(); }
-                else if (w == 3) { sp.edit().remove("lc_" + a.key).remove("lf_" + a.key).remove("lt_" + a.key).apply(); a.launches = 0; a.score = 0; a.last = 0; filter(); }
-                else if (w == 5) setOriginalIcon(a, !orig);
-                else if (w == 6) { applyLook(); if (start != null) start.pin(a.key); }
-                else {
-                    try {
-                        Intent i = new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.cn.getPackageName(), null));
-                        i.putExtra("android.intent.extra.USER", a.user);
-                        startActivity(i);
-                    } catch (Exception ignored) { }
-                }
-            }
-        }).show();
-    }
-
     void rename(final App a) {
         Glass g = glass();
         final EditText e = g.field(a.label);
@@ -1454,7 +1315,7 @@ public class HudLauncher extends Activity {
     }
 
     // ------------------------------------------------------------------ drawer styles and icons
-    static final int ST_TEXT = 0, ST_LIST = 1, ST_GRID = 2, ST_GRID_BARE = 3;
+    static final int ST_TEXT = 0, ST_GRID_BARE = 3;                   // text rows, or icons only (msDrawerIcons)
     int style, cols = 4;
 
     /** pull down at the top closes the drawer; done in dispatch so it also works when a grid cell took the DOWN */
@@ -1486,33 +1347,21 @@ public class HudLauncher extends Activity {
         if (a.info == null || !iconPending.add(a.key)) return;
         final int gen = iconGen, size = iconPx(), dpi = getResources().getDisplayMetrics().densityDpi;
         final boolean frame = iconSigFrame;
-        final ColorMatrixColorFilter tint = iconFilter();
         final boolean original = sp.getBoolean("lo_" + a.key, false);   // per-app: keep the app's own icon, no pack or colour
         final int fx = original ? 0 : iconTint();
-        final boolean element = !original && iconSigElement;
-        final String label = a.label;
-        final ColorMatrixColorFilter tintF = original ? null : tint;
         final LauncherActivityInfo info = a.info;
         final boolean work = a.work;
-        final String sig = iconSig, key = element ? a.key + "|" + a.label : a.key, pkg = a.cn.getPackageName();
+        final String sig = iconSig, key = a.key, pkg = a.cn.getPackageName();
         final ComponentName cn = a.cn;
         iconExec.execute(new Runnable() { public void run() {
             Bitmap bm = null;
             java.io.File f = iconFile(sig, pkg, key);
             try { if (f.exists()) bm = BitmapFactory.decodeFile(f.getPath()); } catch (Throwable ignored) { }
-            if (element && a.elColor == 0) bm = null;               // cached tile but colour unknown (prefs cleared): render again
             if (bm == null || bm.getWidth() != size) {
                 try {
-                    if (element) {
-                        int ec = elementColor(info, dpi);
-                        if (ec != a.elColor) { a.elColor = ec; sp.edit().putInt("ec_" + a.key, ec).apply(); }
-                        bm = renderElement(label, ec, size, work);
-                    }
-                    else {
-                        IconPacks pack = original || work ? null : pack();
-                        Drawable d = pack == null ? null : pack.icon(cn, dpi);
-                        bm = renderIcon(d != null ? d : info.getBadgedIcon(dpi), size, frame && loadFrames(), tintF, fx, work);
-                    }
+                    IconPacks pack = original || work ? null : pack();
+                    Drawable d = pack == null ? null : pack.icon(cn, dpi);
+                    bm = renderIcon(d != null ? d : info.getBadgedIcon(dpi), size, frame && loadFrames(), fx, work);
                     if (bm != null) saveIcon(f, bm);
                 } catch (Throwable ignored) { }
             }
@@ -1563,19 +1412,17 @@ public class HudLauncher extends Activity {
         } catch (Throwable e) { return false; }
     }
 
-    /** fx: 2 neon (neonize), 3 outline (outlinize, with a thin chamfered edge instead of the frame's ring); else as drawn */
-    Bitmap renderIcon(Drawable d, int size, boolean frame, ColorMatrixColorFilter tint, int fx, boolean work) {
-        boolean neon = fx == 2, line = fx == 3;
+    /** fx 3: outline (outlinize, with a thin chamfered edge instead of the frame's ring); else as drawn */
+    Bitmap renderIcon(Drawable d, int size, boolean frame, int fx, boolean work) {
+        boolean line = fx == 3;
         if (d == null) return null;
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         Paint ip = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        ip.setColorFilter(tint);
         if (!frame) {
             int n = c.saveLayer(0, 0, size, size, ip, Canvas.ALL_SAVE_FLAG);
             d.setBounds(0, 0, size, size); d.draw(c);
             c.restoreToCount(n);
-            if (neon) neonize(out);
             if (line) outlinize(out, size, false);
             return out;
         }
@@ -1591,7 +1438,6 @@ public class HudLauncher extends Activity {
             d.setBounds(Math.round(ir.left), Math.round(ir.top), Math.round(ir.right), Math.round(ir.bottom)); d.draw(lc);
             lc.restoreToCount(n);
         }
-        if (neon) neonize(layer);
         int lineCol = line ? outlinize(layer, size, true) : 0;
         Paint mp = new Paint(Paint.FILTER_BITMAP_FLAG);
         mp.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));    // opaque mask pixels cut the icon
@@ -1609,97 +1455,15 @@ public class HudLauncher extends Activity {
         return out;
     }
 
-    // ---- "element" icons: the concept's periodic-table tile (chamfered 20 % top-left / bottom-right),
-    //      a two-letter symbol in the category colour; no app artwork
-    static final int EL_DEV = 0xFF9ECE6A, EL_COMMS = 0xFF7DCFFF, EL_MEDIA = 0xFFBB9AF7, EL_SYS = 0xFF7AA2F7,
-            EL_NAV = 0xFFE0AF68, EL_GAME = 0xFFFF9E64, EL_ALERT = 0xFFF7768E;
-    static final int[] EL_PAL = {EL_DEV, EL_COMMS, EL_MEDIA, EL_SYS, EL_NAV, EL_GAME, EL_ALERT};
-
-    /** "WhatsApp" -> "Wa", "SSH Client" -> "Sc" */
-    static String elementSymbol(String label) {
-        String t = label == null ? "" : label.trim();
-        StringBuilder b = new StringBuilder();
-        for (String w : t.split("[\\s_\\-.]+")) if (w.length() > 0 && Character.isLetterOrDigit(w.charAt(0))) b.append(w.charAt(0));
-        String sym;
-        if (b.length() >= 2) sym = b.substring(0, 2);
-        else { String l = t.replaceAll("[^\\p{L}\\p{N}]", ""); sym = l.length() >= 2 ? l.substring(0, 2) : l.length() == 1 ? l : "?"; }
-        return sym.substring(0, 1).toUpperCase(Locale.getDefault()) + sym.substring(1).toLowerCase(Locale.getDefault());
-    }
-
-    /** category colour: the app's declared category (API 26+), else system apps blue, else the icon's dominant hue */
-    int elementColor(LauncherActivityInfo info, int dpi) {
-        android.content.pm.ApplicationInfo ai = info.getApplicationInfo();
-        int cat = -1;
-        if (Build.VERSION.SDK_INT >= 26) try { cat = ai.getClass().getField("category").getInt(ai); } catch (Throwable ignored) { }
-        switch (cat) {
-            case 0: return EL_GAME;                          // CATEGORY_GAME
-            case 1: case 2: case 3: return EL_MEDIA;         // AUDIO, VIDEO, IMAGE
-            case 4: return EL_COMMS;                         // SOCIAL
-            case 5: return EL_NAV;                           // NEWS
-            case 6: return EL_NAV;                           // MAPS
-            case 7: return EL_DEV;                           // PRODUCTIVITY
-            case 8: return EL_SYS;                           // ACCESSIBILITY
-        }
-        if ((ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
-                && (ai.flags & android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0) return EL_SYS;
-        try {
-            Drawable d = info.getIcon(dpi);
-            Bitmap b = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
-            d.setBounds(0, 0, 48, 48); d.draw(new Canvas(b));
-            int[] px = new int[48 * 48]; b.getPixels(px, 0, 48, 0, 0, 48, 48); b.recycle();
-            float[] bins = new float[36], hsv = new float[3];
-            for (int p : px) {
-                float a = (p >>> 24) / 255f;
-                if (a < 0.5f) continue;
-                Color.colorToHSV(p | 0xFF000000, hsv);
-                bins[((int) (hsv[0] / 10)) % 36] += hsv[1] * hsv[2] * a;
-            }
-            int bb = 0;
-            for (int k = 1; k < 36; k++) if (bins[k] > bins[bb]) bb = k;
-            if (bins[bb] < 20) return EL_SYS;                  // grey / white icon
-            float hue = bb * 10 + 5, best = 999; int col = EL_SYS;
-            for (int c : EL_PAL) {
-                Color.colorToHSV(c, hsv);
-                float dh = Math.abs(hsv[0] - hue); dh = Math.min(dh, 360 - dh);
-                if (dh < best) { best = dh; col = c; }
-            }
-            return col;
-        } catch (Throwable e) { return EL_SYS; }
-    }
-
-    Bitmap renderElement(String label, int col, int size, boolean work) {
-        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(out);
-        float m = size * 0.04f, a = m, b = size - m, k = (b - a) * 0.20f, bw = Math.max(1.5f, size * 0.026f);
-        android.graphics.Path outer = new android.graphics.Path();
-        outer.moveTo(a + k, a); outer.lineTo(b, a); outer.lineTo(b, b - k); outer.lineTo(b - k, b); outer.lineTo(a, b); outer.lineTo(a, a + k); outer.close();
-        float i0 = a + bw, i1 = b - bw, ki = k - bw * 0.41f;
-        android.graphics.Path inner = new android.graphics.Path();
-        inner.moveTo(i0 + ki, i0); inner.lineTo(i1, i0); inner.lineTo(i1, i1 - ki); inner.lineTo(i1 - ki, i1); inner.lineTo(i0, i1); inner.lineTo(i0, i0 + ki); inner.close();
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(col); c.drawPath(outer, p);
-        p.setColor(0xFF000000); c.drawPath(inner, p);
-        p.setTypeface(mono); p.setColor(col);
-        String sym = elementSymbol(label);
-        p.setTextSize(size * 0.40f);
-        float tw = p.measureText(sym), tx = Math.max(i0 + size * 0.10f, (size - tw) / 2 - size * 0.04f);
-        c.drawText(sym, tx, size * 0.66f, p);
-        p.setTextSize(size * 0.13f); p.setColor(0xFF737AA2);
-        if (work) c.drawText("WRK", i0 + size * 0.08f, i1 - size * 0.08f, p);
-        else { c.drawRect(i0 + size * 0.08f, i1 - size * 0.13f, i0 + size * 0.30f, i1 - size * 0.10f, p); }
-        return out;
-    }
-
-    boolean iconSigFrame, iconSigElement; int iconSigTint = -1; String iconSigPack = null, iconSig = "";
+    boolean iconSigFrame; int iconSigTint = -1; String iconSigPack = null, iconSig = "";
     /** frame / colour / pack changes re-render every icon (and drop the disk cache of the old style) */
     void checkIconSig() {
         boolean f = sp.getBoolean("lnIconFrame", true);
         int t = iconTint();
         String pk = sp.getString("lnIconPack", "");
-        boolean el = sp.getBoolean("lnIconElement", false);
-        if (f != iconSigFrame || t != iconSigTint || el != iconSigElement || !pk.equals(iconSigPack)) {
-            iconSigFrame = f; iconSigTint = t; iconSigElement = el; iconSigPack = pk;
-            iconSig = "v2_" + (el ? "e" : f ? "f" : "n") + t + "_" + Integer.toHexString(pk.hashCode()) + "_" + iconPx();
+        if (f != iconSigFrame || t != iconSigTint || !pk.equals(iconSigPack)) {
+            iconSigFrame = f; iconSigTint = t; iconSigPack = pk;
+            iconSig = "v2_" + (f ? "f" : "n") + t + "_" + Integer.toHexString(pk.hashCode()) + "_" + iconPx();
             iconGen++; icons.evictAll(); iconPending.clear();
             final String keep = iconSig;
             iconExec.execute(new Runnable() { public void run() {
@@ -1766,8 +1530,8 @@ public class HudLauncher extends Activity {
         if (b == null) loadIcon(a, iv);
     }
 
-    /** icon colour in use: the lnIconTint choice, or outline (3) while the Metro tiles are drawn as outlines */
-    int iconTint() { return drawerLook == 1 && Metro.outline(this) ? 3 : sp.getInt("lnIconTint", 0); }
+    /** icon colour: outline line art (3) while the Metro tiles are drawn as outlines, else the icon as it is (0) */
+    int iconTint() { return Metro.outline(this) ? 3 : 0; }
 
     /**
      * Outline version of an icon, to sit with the outline tiles: only its edges (in brightness and in alpha), drawn as thin
@@ -1804,81 +1568,6 @@ public class HudLauncher extends Activity {
         return 0xFF000000 | col;
     }
 
-    ColorMatrixColorFilter monoF;
-    /** icon colour: 0 original, 1 mono, 2 neon (see neonize); only mono is a colour filter */
-    ColorMatrixColorFilter iconFilter() {
-        if (sp.getInt("lnIconTint", 0) != 1) return null;
-        if (monoF == null) { ColorMatrix cm = new ColorMatrix(); cm.setSaturation(0); monoF = new ColorMatrixColorFilter(cm); }
-        return monoF;
-    }
-
-    /**
-     * Neon sign version of an icon, in the icon's own colours. The shapes become dark tinted glass, their outlines
-     * (edges in brightness and in alpha) become bright tubes in the local hue, and a soft glow spreads around the tubes.
-     * Grey or white parts take the icon's dominant hue (Tokyo Night cyan for an all-grey icon).
-     */
-    static void neonize(Bitmap b) {
-        int w = b.getWidth(), hh = b.getHeight(), n = w * hh;
-        int[] px = new int[n];
-        b.getPixels(px, 0, w, 0, 0, w, hh);
-        float[] lum = new float[n], al = new float[n], hue = new float[n], sat = new float[n], bins = new float[36], hsv = new float[3];
-        for (int i = 0; i < n; i++) {
-            int p = px[i];
-            float a = (p >>> 24) / 255f;
-            al[i] = a;
-            if (a == 0) continue;
-            Color.colorToHSV(p | 0xFF000000, hsv);
-            hue[i] = hsv[0]; sat[i] = hsv[1]; lum[i] = lum(p) / 255f;
-            bins[((int) (hsv[0] / 10)) % 36] += hsv[1] * hsv[2] * a;
-        }
-        int bb = 0;
-        for (int k = 1; k < 36; k++) if (bins[k] > bins[bb]) bb = k;
-        float dom = bins[bb] > n * 0.002f ? bb * 10 + 5 : 197;   // 197: hue of #7DCFFF
-
-        // tube strength: Sobel edges of brightness (inside the shape) and of alpha (the silhouette)
-        float[] e = new float[n];
-        for (int y = 1; y < hh - 1; y++) for (int x = 1; x < w - 1; x++) {
-            int i = y * w + x;
-            float gl = sob(lum, al, w, i, true), ga = sob(lum, al, w, i, false);
-            e[i] = Math.min(1f, Math.max(gl, ga) / 1.1f);
-        }
-        float[] glow = new float[n], tmp = new float[n];
-        int r = Math.max(2, w / 36);
-        boxBlur(e, tmp, glow, w, hh, r);
-        boxBlur(glow, tmp, glow, w, hh, r);
-
-        for (int i = 0; i < n; i++) {
-            float a = al[i], ei = e[i], gi = Math.min(1f, glow[i] * 2.2f);
-            boolean coloured = a > 0 && sat[i] > 0.22f;
-            float h = coloured ? hue[i] : dom;
-            // tube hue: the most saturated pixel around, so a white-on-colour edge takes the colour, not the dominant hue
-            float th = h, best = coloured ? sat[i] : 0.22f;
-            int x0 = i % w, y0 = i / w;
-            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
-                int x = x0 + dx, y = y0 + dy;
-                if (x < 0 || y < 0 || x >= w || y >= hh) continue;
-                int j = y * w + x;
-                if (al[j] > 0 && sat[j] > best) { best = sat[j]; th = hue[j]; }
-            }
-            hsv[0] = h; hsv[1] = coloured ? 0.85f : 0.35f; hsv[2] = 0.10f + 0.24f * lum[i];   // grey / white parts stay mostly neutral glass
-            int fill = Color.HSVToColor(hsv);
-            hsv[0] = th; hsv[1] = 0.55f; hsv[2] = 1f;             // tube: bright, slightly washed towards white like a lit tube
-            int tube = Color.HSVToColor(hsv);
-            hsv[0] = a > 0.5f ? h : dom; hsv[1] = 0.9f; hsv[2] = 1f;
-            int gc = Color.HSVToColor(hsv);
-            // premultiplied: glass fill and tube by coverage, plus the glow added on top (and spilling past the shape)
-            float fa = a * (1 - ei), ga = gi * 0.55f;
-            float cov = Math.min(1f, fa + ei), oa = Math.min(1f, cov + ga * (1 - cov));
-            if (oa <= 0.004f) { px[i] = 0; continue; }
-            int out = 0;
-            for (int sh = 16; sh >= 0; sh -= 8) {
-                float pm = ((fill >> sh) & 255) * fa + ((tube >> sh) & 255) * ei + ((gc >> sh) & 255) * ga;
-                out |= Math.min(255, Math.round(pm / oa)) << sh;
-            }
-            px[i] = (Math.round(oa * 255) << 24) | out;
-        }
-        b.setPixels(px, 0, w, 0, 0, w, hh);
-    }
 
     /** Sobel magnitude at i of premultiplied brightness (bright) or of alpha */
     static float sob(float[] l, float[] a, int w, int i, boolean bright) {
@@ -1890,27 +1579,6 @@ public class HudLauncher extends Activity {
     }
 
     static float v(float[] l, float[] a, int i, boolean bright) { return bright ? l[i] * a[i] : a[i]; }
-
-    /** separable box blur, radius r; dst may be src */
-    static void boxBlur(float[] src, float[] tmp, float[] dst, int w, int h, int r) {
-        float k = 1f / (2 * r + 1);
-        for (int y = 0; y < h; y++) {
-            float acc = 0;
-            for (int x = -r; x <= r; x++) acc += src[y * w + Math.max(0, Math.min(w - 1, x))];
-            for (int x = 0; x < w; x++) {
-                tmp[y * w + x] = acc * k;
-                acc += src[y * w + Math.min(w - 1, x + r + 1)] - src[y * w + Math.max(0, x - r)];
-            }
-        }
-        for (int x = 0; x < w; x++) {
-            float acc = 0;
-            for (int y = -r; y <= r; y++) acc += tmp[Math.max(0, Math.min(h - 1, y)) * w + x];
-            for (int y = 0; y < h; y++) {
-                dst[y * w + x] = acc * k;
-                acc += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
-            }
-        }
-    }
 
     static int lum(int p) { return (54 * ((p >> 16) & 255) + 183 * ((p >> 8) & 255) + 19 * (p & 255)) >> 8; }
 
@@ -1928,62 +1596,12 @@ public class HudLauncher extends Activity {
     }
 
     // ------------------------------------------------------------------ fzf look
-    static final Object COLS = new Object();                      // column header row of the text list
-    TextView prompt; LinearLayout scStrip, chips;
+    LinearLayout scStrip;
     String lastQ = "";
-    int catSel;                                                   // 0 all, -1 frequent, else an element colour
-
-    void setPrompt(String cmd) {
-        String user = "tn@" + Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
-        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
-        span(b, user, ACCENT); span(b, ":", COMMENT); span(b, "/apps", BLUE); span(b, "$ ", COMMENT); span(b, cmd, FG);
-        prompt.setText(b);
-    }
 
     static void span(android.text.SpannableStringBuilder b, String t, int col) {
         int s0 = b.length(); b.append(t);
         b.setSpan(new android.text.style.ForegroundColorSpan(col), s0, b.length(), 0);
-    }
-
-    /** concept's square chip; on = accent fill */
-    TextView chip(String label, int col, boolean on) {
-        TextView t = tv(label, 11, on ? 0xFF000000 : col);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(px(9), 0, px(9), 0);
-        GradientDrawable g = new GradientDrawable();
-        if (on) g.setColor(ACCENT); else { g.setColor(0); g.setStroke(px(1), LINE); }
-        t.setBackground(g);
-        if (on) t.setTypeface(mono, Typeface.BOLD);
-        return t;
-    }
-
-    /** element grid: ALL / DEV / COMMS / MEDIA / SYS / NAV / ★ FREQ; text styles: key hints */
-    void buildChips(boolean periodic) {
-        chips.removeAllViews();
-        if (!periodic) {
-            String[] hints = search.getText().length() > 0 ? new String[]{"\u21B5 open", "hold \u00B7 menu", "> command"}
-                    : new String[]{"> command", "hold \u00B7 menu", "A-Z rail \u2192"};
-            for (String hnt : hints) {
-                TextView t = tv(hnt, 10, COMMENT);
-                t.setPadding(px(6), px(2), px(6), px(2));
-                GradientDrawable g = new GradientDrawable(); g.setColor(0); g.setStroke(px(1), LINE); t.setBackground(g);
-                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                l.rightMargin = px(6);
-                chips.addView(t, l);
-            }
-            return;
-        }
-        String[] lb = {"ALL", "DEV", "COMMS", "MEDIA", "SYS", "NAV", "GAME", "\u2605 FREQ"};
-        final int[] key = {0, EL_DEV, EL_COMMS, EL_MEDIA, EL_SYS, EL_NAV, EL_GAME, -1};
-        int[] col = {FG, EL_DEV, EL_COMMS, EL_MEDIA, EL_SYS, EL_NAV, EL_GAME, YELLOW};
-        for (int i = 0; i < lb.length; i++) {
-            final int k = key[i];
-            TextView t = chip(lb[i], col[i], catSel == k);
-            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { catSel = k; hideKeyboard(); filter(); } });
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32));
-            l.rightMargin = px(6);
-            chips.addView(t, l);
-        }
     }
 
     /** "› shortcuts: WhatsApp" + up to 3 numbered shortcuts of the top match */
@@ -2008,105 +1626,32 @@ public class HudLauncher extends Activity {
         scStrip.addView(r);
     }
 
-    /** label with the query's letters underlined in the accent (substring first, else letters in order) */
-    CharSequence nameSpan(App a, boolean top) {
-        String lab = a.label, nl = norm(lab);
-        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
-        if (top) span(b, "\u25B6 ", ACCENT);
-        int s0 = b.length();
-        b.append(lab);
-        b.setSpan(new android.text.style.ForegroundColorSpan(top ? ACCENT : hidden(a) ? COMMENT : FG), s0, b.length(), 0);
-        String q = lastQ;
-        if (q.length() > 0 && nl.length() == lab.length()) {
-            int at = nl.indexOf(q);
-            boolean[] hit = new boolean[lab.length()];
-            if (at >= 0) for (int i = at; i < at + q.length(); i++) hit[i] = true;
-            else { int k = 0; for (int i = 0; i < nl.length() && k < q.length(); i++) if (nl.charAt(i) == q.charAt(k)) { hit[i] = true; k++; } if (k < q.length()) hit = new boolean[lab.length()]; }
-            for (int i = 0; i < hit.length; i++) if (hit[i]) {
-                b.setSpan(new android.text.style.UnderlineSpan(), s0 + i, s0 + i + 1, 0);
-                b.setSpan(new android.text.style.ForegroundColorSpan(top ? ACCENT : FG), s0 + i, s0 + i + 1, 0);
-                b.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), s0 + i, s0 + i + 1, 0);
-            }
-        }
-        if (a.work) span(b, "  (work)", COMMENT);
-        if (hidden(a)) span(b, "  HIDDEN", COMMENT);
-        String bd = badgeText(a);
-        if (bd != null) {
-            b.append("  ");
-            int b0 = b.length(); b.append(" " + bd + " ");
-            b.setSpan(new android.text.style.BackgroundColorSpan(ACCENT), b0, b.length(), 0);
-            b.setSpan(new android.text.style.ForegroundColorSpan(0xFF000000), b0, b.length(), 0);
-            b.setSpan(new android.text.style.RelativeSizeSpan(0.75f), b0, b.length(), 0);
-        }
-        return b;
-    }
-
-    static String age(long last) {
-        if (last == 0) return "\u2014";
-        long m = Math.max(0, System.currentTimeMillis() - last) / 60000;
-        return m < 60 ? m + "m" : m < 1440 ? (m / 60) + "h" : m < 14 * 1440 ? (m / 1440) + "d" : (m / 10080) + "w";
-    }
-
-    /** selected-row look: faint accent fill with a 2 dp accent bar on the left */
-    Drawable topBg() {
-        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new Drawable[]{
-                new android.graphics.drawable.ColorDrawable(0x1ABB9AF7), new android.graphics.drawable.ColorDrawable(ACCENT)});
-        ld.setLayerGravity(1, Gravity.START | Gravity.FILL_VERTICAL);
-        ld.setLayerWidth(1, px(2));
-        return ld;
-    }
-
-    LinearLayout fzfRow() {
-        LinearLayout r = new LinearLayout(this);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(px(48));
-        r.setPadding(px(4), 0, px(8), 0);
-        int[] w = {44, 40, 40};
-        for (int k = 0; k < 3; k++) { TextView t = tv("", 13, COMMENT); t.setSingleLine(true); r.addView(t, new LinearLayout.LayoutParams(px(w[k]), ViewGroup.LayoutParams.WRAP_CONTENT)); }
-        TextView n = tv("", 16, FG); n.setSingleLine(true); n.setEllipsize(TextUtils.TruncateAt.END);
-        r.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        return r;
-    }
-
-    static final int T_TEXT = 0, T_HEAD = 1, T_ICON = 2, T_GRID = 3, T_HIDDEN = 4, T_CMD = 5, T_COLS = 6, T_MHEAD = 7, T_MAPP = 8;
+    static final int T_HEAD = 0, T_GRID = 1, T_HIDDEN = 2, T_CMD = 3, T_MHEAD = 4, T_MAPP = 5;
 
     final class AppAdapter extends BaseAdapter {
         public int getCount() { return rows.size(); }
         public Object getItem(int i) { return rows.get(i); }
         public long getItemId(int i) { return i; }
-        public int getViewTypeCount() { return 9; }
+        public int getViewTypeCount() { return 6; }
         public int getItemViewType(int i) {
             Object o = rows.get(i);
             if (o == SHOW_HIDDEN) return T_HIDDEN;
-            if (drawerLook == 1) { if (o instanceof App) return T_MAPP; if (o instanceof String && Metro.isSection((String) o)) return T_MHEAD; }
-            if (o == COLS) return T_COLS;
+            if (o instanceof App) return T_MAPP;
+            if (o instanceof String && Metro.isSection((String) o)) return T_MHEAD;
             if (o instanceof Commands.Cmd) return T_CMD;
-            if (o instanceof App) return style == ST_LIST ? T_ICON : T_TEXT;
             if (o instanceof App[]) return T_GRID;
             return T_HEAD;
         }
         public boolean isEnabled(int i) {
             Object o = rows.get(i);
-            return o instanceof App || o instanceof Commands.Cmd || o == SHOW_HIDDEN || (drawerLook == 1 && o instanceof String && Metro.isSection((String) o));
+            return o instanceof App || o instanceof Commands.Cmd || o == SHOW_HIDDEN || (o instanceof String && Metro.isSection((String) o));
         }
 
         public View getView(int i, View v, ViewGroup parent) {
             Object o = rows.get(i);
             boolean query = search.getText().length() > 0;
-            if (drawerLook == 1 && o instanceof App) return metroRow((App) o, (LinearLayout) v, query && i == firstApp());
-            if (drawerLook == 1 && o instanceof String && Metro.isSection((String) o)) return metroHeader((String) o, (LinearLayout) v);
-            if (o == COLS) {
-                LinearLayout r = (LinearLayout) v;
-                if (r == null) {
-                    r = fzfRow(); r.setMinimumHeight(px(28));
-                    String[] h = {"FLAGS", "HITS", "AGE", "NAME"};
-                    for (int k = 0; k < 4; k++) { TextView t = (TextView) r.getChildAt(k); t.setText(h[k]); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10); t.setTextColor(COMMENT); }
-                    GradientDrawable g = new GradientDrawable(); g.setColor(0); g.setStroke(px(1), LINE, px(4), px(3));
-                    android.graphics.drawable.InsetDrawable bottom = new android.graphics.drawable.InsetDrawable(g, -px(2), -px(2), -px(2), 0);
-                    r.setBackground(bottom);
-                }
-                return r;
-            }
+            if (o instanceof App) return metroRow((App) o, (LinearLayout) v, query && i == firstApp());
+            if (o instanceof String && Metro.isSection((String) o)) return metroHeader((String) o, (LinearLayout) v);
             if (o instanceof Commands.Cmd) {
                 TextView t = (TextView) v;
                 if (t == null) { t = tv("", 18, FG); t.setMinHeight(px(52)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(4), 0, px(8), 0); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); }
@@ -2120,43 +1665,6 @@ public class HudLauncher extends Activity {
                 t.setTextColor(COMMENT);
                 return t;
             }
-            if (o instanceof App && style == ST_LIST) {
-                App a = (App) o;
-                LinearLayout r = (LinearLayout) v;
-                if (r == null) {
-                    r = new LinearLayout(HudLauncher.this);
-                    r.setGravity(Gravity.CENTER_VERTICAL);
-                    r.setMinimumHeight(px(56));
-                    r.setPadding(px(2), 0, px(8), 0);
-                    ImageView iv = new ImageView(HudLauncher.this);
-                    iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                    r.addView(iv, new LinearLayout.LayoutParams(px(36), px(36)));
-                    TextView t = tv("", 18, FG);
-                    t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
-                    t.setPadding(px(14), 0, 0, 0);
-                    r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                }
-                bindIcon((ImageView) r.getChildAt(0), a);
-                boolean top = query && i == firstApp();
-                ((TextView) r.getChildAt(1)).setText(nameSpan(a, top));
-                r.setBackground(top ? topBg() : null);
-                return r;
-            }
-            if (o instanceof App) {                                  // fzf table row: FLAGS HITS AGE NAME
-                App a = (App) o;
-                LinearLayout r = (LinearLayout) v;
-                if (r == null) r = fzfRow();
-                boolean top = query && i == firstApp(), hd = hidden(a);
-                String fl = (badgeText(a) != null ? "n" : "-") + (a.work ? "w" : "-") + (hd ? "h" : "-");
-                TextView f0 = (TextView) r.getChildAt(0), f1 = (TextView) r.getChildAt(1), f2 = (TextView) r.getChildAt(2);
-                f0.setText(fl); f0.setTextColor(hd ? COMMENT : fl.equals("---") ? COMMENT : a.work ? ACCENT : GREEN);
-                f1.setText(a.launches > 999 ? "999+" : String.valueOf(a.launches)); f1.setTextColor(hd ? COMMENT : YELLOW);
-                f2.setText(age(a.last)); f2.setTextColor(COMMENT);
-                ((TextView) r.getChildAt(3)).setText(nameSpan(a, top));
-                r.setBackground(top ? topBg() : null);
-                r.setContentDescription(a.label);
-                return r;
-            }
             if (o instanceof App[]) return gridRow((App[]) o, (LinearLayout) v, query && i == firstApp());
             TextView t = (TextView) v;
             if (t == null) { t = tv("", 13, COMMENT); t.setPadding(px(4), px(14), 0, px(4)); }
@@ -2167,9 +1675,9 @@ public class HudLauncher extends Activity {
         }
     }
 
-    /** one grid row: 'cols' equal cells, each icon (+ badge) over an optional one-line label */
+    /** one grid row of the icons-only list: 'cols' equal cells, each icon (+ badge) */
     View gridRow(final App[] cells, LinearLayout r, boolean firstIsTop) {
-        boolean labels = style == ST_GRID;
+        boolean labels = false;
         if (r == null || r.getChildCount() != cols || !Boolean.valueOf(labels).equals(r.getTag())) {
             r = new LinearLayout(HudLauncher.this);
             r.setTag(labels);
@@ -2218,7 +1726,7 @@ public class HudLauncher extends Activity {
             t.setText(a.label);
             t.setTextColor(a.work ? BLUE : hidden(a) ? COMMENT : FG);
             iv.setAlpha(hidden(a) ? 0.45f : 1f);
-            cell.setBackground(drawerLook == 1 && !(iconTint() == 3 && iconSigFrame) ? new Metro.Chamfer(Metro.outline(this) ? (a.work ? BLUE : LINE) : 0x00000000, Math.max(1, px(1))) : pressBg(firstIsTop && k == 0));   // outline icons in a frame carry their own edge
+            cell.setBackground(!(iconTint() == 3 && iconSigFrame) ? new Metro.Chamfer(Metro.outline(this) ? (a.work ? BLUE : LINE) : 0x00000000, Math.max(1, px(1))) : pressBg(firstIsTop && k == 0));   // outline icons in a frame carry their own edge
             cell.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
             cell.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { launch(a); } });
             cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View x) { x.performHapticFeedback(0); appMenu(a); return true; } });
@@ -2233,10 +1741,8 @@ public class HudLauncher extends Activity {
 
     int firstApp() { for (int i = 0; i < rows.size(); i++) if (rows.get(i) instanceof App || rows.get(i) instanceof App[]) return i; return -1; }
 
-    // ------------------------------------------------------------------ Metro look (pref lnLook: 0 HUD, 1 Metro)
-    int drawerLook, lastVisible;
-
-    int look() { return 1; }                                     // Metro only now; the HUD look code stays for reference (pref lnLook ignored)
+    // ------------------------------------------------------------------ Metro look
+    int lastVisible;
 
     /** text view in a given face, without the extra font padding (big light type sits tight) */
     TextView ctv(String s, float sp_, int col, Typeface tf) {
@@ -2254,7 +1760,6 @@ public class HudLauncher extends Activity {
 
     /** Metro look: big light "apps" + dim count + gear, then the search field as a filled light bar */
     void buildMetroTop() {
-        prompt = tv("", 13, COMMENT);                             // kept for setPrompt, not shown
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.BOTTOM);
         TextView title = ctv("apps", 64, FG, MetroShade.light);
@@ -2571,7 +2076,7 @@ public class HudLauncher extends Activity {
     /** shows or hides the start screen for the current look; called on create and on every resume */
     void applyLook() {
         Metro.loadAccent(sp);
-        if (look() == 1) {
+        {
             if (start == null) {
                 start = new MetroStart(this);
                 root.addView(start.view, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -2585,11 +2090,6 @@ public class HudLauncher extends Activity {
             start.sensors(resumed && !hudPeek && drawer.getVisibility() != View.VISIBLE);
             sendCovered();
             if (!hudPeek && wView != null) wView.setVisibility(View.GONE);
-        } else {
-            hudPeek = false;
-            if (start != null) start.view.setVisibility(View.GONE);
-            placeWidget(lastRect);
-            sendCovered();
         }
     }
 
@@ -2612,7 +2112,7 @@ public class HudLauncher extends Activity {
     }
 
     /** tells the wallpaper whether the opaque start screen hides it (it then stops redrawing the HUD) */
-    void sendCovered() { command("tnhud.covered", 0, 0, look() == 1 && start != null && !hudPeek ? 1 : 0); }
+    void sendCovered() { command("tnhud.covered", 0, 0, start != null && !hudPeek ? 1 : 0); }
 
     // ---- Metro app colour (from the app icon), worked out once per app on the icon thread
     final HashMap<String, MetroIcons.Art> metroArts = new HashMap<String, MetroIcons.Art>();
