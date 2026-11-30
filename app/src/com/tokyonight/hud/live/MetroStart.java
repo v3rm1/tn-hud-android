@@ -1201,67 +1201,6 @@ final class MetroStart {
         l.glass().sheet(kindName(t.kind), body, new String[]{"close"}, new Glass.Pick() { public void on(int w) { } }).show();
     }
 
-    // ---- TN-HUD alarms and timer (Alarms, WakeAct): the clock tile opens this list
-    void alarmsMenu() {
-        final ArrayList<Alarms.A> L = Alarms.load(l);
-        final ArrayList<String> rows = new ArrayList<String>();
-        for (Alarms.A a : L) rows.add((a.on ? "\u25cf " : "\u25cb ") + Alarms.hm(a.h, a.m) + " \u00b7 " + Alarms.days(a.days) + (a.label.isEmpty() ? "" : " \u00b7 " + a.label));
-        long tm = sp.getLong("tnTimerAt", 0);
-        final boolean timing = tm > System.currentTimeMillis();
-        rows.add("+ New alarm\u2026");
-        rows.add(timing ? "Cancel timer (" + Math.max(1, (tm - System.currentTimeMillis()) / 60000) + " min left)" : "Timer\u2026");
-        rows.add("Samsung Clock");
-        String nx = Alarms.nextLine(l);
-        l.glass().list(nx == null ? "alarms" : "alarms \u00b7 " + nx.toLowerCase(Locale.getDefault()), rows.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
-            if (w < L.size()) { alarmEdit(L.get(w)); return; }
-            int k = w - L.size();
-            if (k == 0) pickTime(8, 0, new TimeCb() { public void on(int h, int m) { Alarms.add(l, h, m, 0, ""); Metro.toast(l, "Alarm \u00b7 " + Alarms.hm(h, m)); grid.invalidate(); } });
-            else if (k == 1) {
-                if (timing) { sp.edit().remove("tnTimerAt").apply(); Alarms.schedule(l); Metro.toast(l, "Timer cancelled"); return; }
-                askText("timer, minutes", "5", new NameCb() { public void on(String t) {
-                    try { float m = Float.parseFloat(t.replace(',', '.')); if (m > 0 && m <= 1440) { Alarms.timer(l, Math.round(m * 60000)); Metro.toast(l, "Timer \u00b7 " + t + " min"); } }
-                    catch (NumberFormatException ignored) { Metro.toast(l, "Minutes, e.g. 5 or 2.5"); }
-                } });
-            } else startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS));
-        } }).show();
-    }
-
-    interface TimeCb { void on(int h, int m); }
-
-    void pickTime(int h, int m, final TimeCb cb) {
-        new android.app.TimePickerDialog(l, android.R.style.Theme_Material_Dialog_Alert, new android.app.TimePickerDialog.OnTimeSetListener() {
-            public void onTimeSet(android.widget.TimePicker v, int hh, int mm) { cb.on(hh, mm); }
-        }, h, m, android.text.format.DateFormat.is24HourFormat(l)).show();
-    }
-
-    void alarmEdit(final Alarms.A a) {
-        String[] rows = {a.on ? "Turn off" : "Turn on", "Time\u2026 (" + Alarms.hm(a.h, a.m) + ")", "Days\u2026 (" + Alarms.days(a.days) + ")", "Label\u2026", "Delete"};
-        l.glass().list(Alarms.hm(a.h, a.m), rows, -1, new Glass.Pick() { public void on(int w) {
-            final ArrayList<Alarms.A> L = Alarms.load(l);
-            Alarms.A x = null; for (Alarms.A y : L) if (y.id == a.id) x = y;
-            if (x == null) return;
-            final Alarms.A t = x;
-            if (w == 0) { t.on = !t.on; Alarms.save(l, L); }
-            else if (w == 1) pickTime(t.h, t.m, new TimeCb() { public void on(int h, int m) { t.h = h; t.m = m; t.on = true; Alarms.save(l, L); } });
-            else if (w == 2) alarmDays(t, L);
-            else if (w == 3) askText("label", t.label, new NameCb() { public void on(String s) { t.label = s; Alarms.save(l, L); } });
-            else { L.remove(t); Alarms.save(l, L); }
-            grid.invalidate();
-        } }).show();
-    }
-
-    void alarmDays(final Alarms.A t, final ArrayList<Alarms.A> L) {
-        String[] rows = new String[11];
-        String[] full = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
-        for (int i = 0; i < 7; i++) rows[i] = ((t.days & (1 << i)) != 0 ? "\u2713 " : "") + full[i];
-        rows[7] = "Once"; rows[8] = "Weekdays"; rows[9] = "Weekends"; rows[10] = "Every day";
-        l.glass().list("days \u00b7 " + Alarms.days(t.days), rows, -1, new Glass.Pick() { public void on(int w) {
-            if (w < 7) { t.days ^= 1 << w; Alarms.save(l, L); alarmDays(t, L); return; }   // stays open to tick more days
-            t.days = w == 7 ? 0 : w == 8 ? 0x1F : w == 9 ? 0x60 : 0x7F;
-            Alarms.save(l, L);
-        } }).show();
-    }
-
     void startIntent(Intent i) {
         try { l.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
     }
@@ -1273,7 +1212,7 @@ final class MetroStart {
                 if (a != null) { grid.turnstileOut(); grid.postDelayed(new Runnable() { public void run() { l.launch(a); } }, 180); }
                 break;
             }
-            case K_CLOCK: alarmsMenu(); break;
+            case K_CLOCK: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;   // the clock app's alarms (Samsung Clock)
             case K_AURORA: if (page == P_START) setPage(skyPage()); else skyText(t); break;   // start: go to sky; on sky: the readout
             case K_WX: openWeather(); break;
             case K_PHOTOS:

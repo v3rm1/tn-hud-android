@@ -33,7 +33,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 
 **Phone, alarms, switcher, status bar**
 - TN-HUD as the phone app (optional): dialler with contact suggestions, recent calls and contacts, and the whole call in the holo look (mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off); Telecom still rings, so nothing is lost if TN-HUD stumbles
-- Alarms and a timer that wake to a Night City screen (rising alarm sound, snooze and dismiss on a hold); the clock tile, `> alarm 7:30` and `> timer 5` set them
+- Alarms and timers are Samsung Clock's: the clock tile opens its alarms; `> alarm 7:30` and `> timer 5` set one without opening it
 - App switcher over any app: the last-used apps as cards in their colours, tap to return, swipe to terminate; swipe sideways along the status bar
 - HUD status bar over One UI's: clock, a square per app with notifications, call / DND / ringer / VPN flags, network, battery cells; steps aside for fullscreen apps
 - Gboard theme images in `extras/gboard`
@@ -147,6 +147,7 @@ app/
     Rofi.java            rofi-style launcher pop-up (glyphs > and C)
     Shade.java           HUD notification / toggle panel, shared by the launcher and ShadeService
     ShadeService.java    accessibility overlay: pull-down strip, panel over any app
+    UpdateRx.java        after an update: brings the pull-down service back
     Toggles.java         toggles reachable with WRITE_SETTINGS / WRITE_SECURE_SETTINGS, torch
     Tiles.java           quick settings tiles
     Calc.java            pop-up calculator
@@ -164,7 +165,6 @@ app/
     HoloCall.java        holo call screen
     TermuxKit.java       Termux shell tiles and daemon scheduler
     DialerAct.java, InCall.java, CallAct.java  phone app: dialler, in-call service, call screen
-    Alarms.java, WakeAct.java  alarms and timer, wake-up screen
     Switcher.java        app switcher
     HudBar.java          HUD status bar
     NcPlate.java         Night City action plate (call, wake-up)

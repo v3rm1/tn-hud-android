@@ -1052,13 +1052,14 @@ public class HudLauncher extends Activity {
                 int sec;
                 try { sec = Math.round(Float.parseFloat(arg.replace(',', '.')) * 60); } catch (Exception e) { toast("Timer needs minutes, e.g. > timer 5"); return; }
                 if (sec <= 0 || sec > 86400) { toast("Timer must be between 1 second and 24 hours"); return; }
-                Alarms.timer(this, sec * 1000L);                    // TN-HUD's own timer and wake-up screen
-                toast("Timer \u00b7 " + (sec >= 60 ? (sec / 60) + " min" : sec + " s"));
+                clockApp(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, sec)
+                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true), "Timer \u00b7 " + (sec >= 60 ? (sec / 60) + " min" : sec + " s"));
             } else if (n.equals("alarm")) {
                 int[] t = Commands.parseTime(arg);
                 if (t == null) { toast("Alarm needs a time, e.g. > alarm 7:30"); return; }
-                Alarms.add(this, t[0], t[1], 0, "");                 // a one-off TN-HUD alarm
-                toast("Alarm \u00b7 " + Alarms.hm(t[0], t[1]));
+                clockApp(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, t[0])
+                        .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, t[1]).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true),
+                        "Alarm \u00b7 " + String.format(Locale.US, "%02d:%02d", t[0], t[1]));
             } else if (n.equals("info")) {
                 App a = findApp(arg);
                 if (a == null) { toast("No app matches \"" + arg + "\""); return; }
@@ -1444,6 +1445,12 @@ public class HudLauncher extends Activity {
         });
         if (d.getWindow() != null) d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         d.show();
+    }
+
+    /** alarms and timers go to the clock app (Samsung Clock), set without opening it */
+    void clockApp(Intent i, String done) {
+        try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); toast(done); }
+        catch (Exception e) { toast("No clock app takes alarms"); }
     }
 
     // ------------------------------------------------------------------ drawer styles and icons
