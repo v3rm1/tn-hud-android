@@ -268,7 +268,7 @@ public class ShadeService extends AccessibilityService {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) layersOffUntil = 0;   // next wake: the layers are back
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Situ.flushSteps(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };
     final Runnable retry = new Runnable() { public void run() { lockLayer(); } };

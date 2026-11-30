@@ -165,8 +165,29 @@ final class MetroStart {
     /** rebuild "now"; never under the finger (put off while a tile is held, dragged or was just touched) */
     void recomposeNow() { if (grid != null) grid.downAt = 0; nowTiles.clear(); recompose(); }
 
+    /** your own pivots stay as you arranged them; their stacks show the tile that fits now (unless flipped in the last minute) */
+    void ownFaces() {
+        if (!isOwn(page)) return;
+        HudRenderer.Data d = HudBus.data;
+        String[] cx = Morph.ctx(l, d);
+        int situ = grid == null ? 0 : grid.situNow;
+        boolean changed = false;
+        for (Tile t : cur()) {
+            if (t.stack == null || t.stack.isEmpty() || SystemClock.uptimeMillis() - t.faceAt < 60000) continue;
+            int best = 0; float bs = faceScore(t, d, situ, cx);
+            for (int f = 0; f < t.stack.size(); f++) { float v = faceScore(t.stack.get(f), d, situ, cx); if (v > bs + 0.1f) { bs = v; best = f + 1; } }
+            if (best != t.face) { t.faceFrom = t.face; t.face = best; t.faceDir = 1; t.faceAt = SystemClock.uptimeMillis() - 61000; changed = true; }
+        }
+        if (changed && grid != null) grid.invalidate();
+    }
+
+    float faceScore(Tile t, HudRenderer.Data d, int situ, String[] cx) {
+        return (t.kind == K_APP ? 0.3f : Compose.rule(l, t.kind, d, situ, cx)) * 0.7f + 0.3f * Morph.usage(cx, Morph.key(t));
+    }
+
     void recompose() {
         if (grid == null) return;
+        ownFaces();
         long up = SystemClock.uptimeMillis();
         if (grid.dragging != null || grid.ctl != null || grid.stackT != null || grid.pressed != null || up - grid.downAt < 1500) {
             grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 1500); return;
@@ -2840,7 +2861,7 @@ final class MetroStart {
                     if (was != Metro.ACCENT) post(new Runnable() { public void run() { glowPivots(); paintTabs(); } });
                 }
             }
-            if (page == P_START && up - composedAt > 60000) post(recomposeR);   // "now" re-thinks itself every minute while it shows
+            if ((page == P_START || isOwn(page)) && up - composedAt > 60000) post(recomposeR);   // "now" re-thinks itself every minute while it shows
             int sn = startSitu(d, now);                           // a situation on now: the tile on top of start comes and goes
             if (sn != situNow) { situNow = sn; post(new Runnable() { public void run() { morph(); layout(getWidth()); requestLayout(); invalidate(); } }); }
             if (situNow != 0) nextWake = Math.min(nextWake, 1000);

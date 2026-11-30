@@ -58,6 +58,27 @@ final class Places {
         return null;
     }
 
+    // ---------------------------------------------------------------- loud outside work (pref rgLoud, on by default)
+    /** leaving work (more than 200 m from it, after being there): the ringer back to sound, audible. Only on the way
+     *  out, so silencing the phone elsewhere still sticks; nothing happens without a known work place. */
+    static void loud(Context c) {
+        SharedPreferences p = sp(c);
+        if (!p.getBoolean("rgLoud", true) || place(c, "work") == null) return;
+        Location f = fresh(c);
+        if (f == null) return;
+        boolean atWork = "work".equals(at(c, f));
+        boolean was = p.getBoolean("rgAtWork", false);
+        if (atWork != was) p.edit().putBoolean("rgAtWork", atWork).apply();
+        if (!was || atWork) return;
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            if (am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL) am.setRingerMode(android.media.AudioManager.RINGER_MODE_NORMAL);
+            int mx = am.getStreamMaxVolume(android.media.AudioManager.STREAM_RING);
+            if (am.getStreamVolume(android.media.AudioManager.STREAM_RING) < mx * 0.6f) am.setStreamVolume(android.media.AudioManager.STREAM_RING, Math.round(mx * 0.7f), 0);
+            Metro.toast(c, "Left work: ringer on");
+        } catch (Throwable ignored) { }                            // (from silent, Android may want Do Not Disturb access)
+    }
+
     // ---------------------------------------------------------------- home and work
     /** {lat, lon} of "home" or "work": set in settings, else learnt; null when unknown */
     static double[] place(Context c, String which) {

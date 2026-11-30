@@ -131,5 +131,46 @@ final class HudBar extends View {
             if (flags[i] == null || r < W / 2 + 26 * dp) continue;
             r -= text(c, flags[i], r, base, 10, mono, fc[i], true) + 7 * dp;
         }
+        // middle: what the moment is about, in one short line (a timer, the next turn, the next bus, the walk, the next
+        // event, the headphones' battery), between the count and the flags
+        String now = live();
+        if (!now.isEmpty()) {
+            p.setTypeface(MetroShade.semi); p.setTextSize(15 * sd);
+            float l0 = pad + bw + 7 * dp + p.measureText(nt[0] == 0 ? "0" : String.valueOf(nt[0])) + 14 * dp, room = r - 10 * dp - l0;
+            if (room > 40 * dp) {
+                p.setTypeface(mono); p.setTextSize(10 * sd);
+                while (now.length() > 4 && p.measureText(now) > room) now = now.substring(0, now.length() - 2) + "\u2026";
+                text(c, now, l0, base, 10, mono, Metro.ACCENT, false);
+            }
+        }
+    }
+
+    /** the status bar's live slot */
+    String live() {
+        Context c = getContext();
+        long now = System.currentTimeMillis();
+        android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        if (!sp.getBoolean("sbLive", true)) return "";
+        long end = Situ.timerEnd(sp);
+        if (end > now) { long s0 = (end - now + 999) / 1000; return String.format(java.util.Locale.US, "TIMER %02d:%02d", s0 / 60, s0 % 60); }
+        int ni = Situ.nav();
+        if (ni >= 0) {
+            String all = Link.nTitle[ni] + " " + (ni < Link.nText.length ? Link.nText[ni] : ""), d0 = Situ.distance(all);
+            int t = Situ.turn(all);
+            String ar = t == Situ.T_LEFT || t == Situ.T_SHARP_L || t == Situ.T_SLIGHT_L ? "\u2190" : t == Situ.T_RIGHT || t == Situ.T_SHARP_R || t == Situ.T_SLIGHT_R ? "\u2192" : t == Situ.T_UTURN ? "\u21B6" : t == Situ.T_ARRIVE ? "\u25C9" : "\u2191";
+            return ar + " " + (d0.isEmpty() ? Link.nTitle[ni] : d0).toUpperCase(java.util.Locale.ROOT);
+        }
+        java.util.ArrayList<Transit.Dep> dp0 = Transit.deps;
+        if (Transit.stop != null && Transit.stopM <= 120 && !dp0.isEmpty() && now - Transit.fetchedAt < 5 * 60000L) return dp0.get(0).line + " \u00b7 " + Transit.until(dp0.get(0).at, true).toUpperCase(java.util.Locale.ROOT);
+        if (Situ.moving()) { int st0 = (int) Math.max(0, Situ.lastCount - Situ.moveSteps0); return (Situ.cadence() >= 140 ? "RUN " : "WALK ") + st0 + " STEPS"; }
+        HudRenderer.Data d = HudBus.data;
+        if (d != null) for (int i = 0; i < Math.min(2, d.calN); i++) {
+            if (d.calAll[i] || d.calB[i] <= now) continue;
+            long m = (d.calB[i] - now) / 60000;
+            if (m <= 30) return (d.calT[i] == null ? "EVENT" : d.calT[i].toUpperCase(java.util.Locale.getDefault())) + " IN " + m + " MIN";
+            break;
+        }
+        for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_EARBUDS && dv.battery >= 0) return Devices.shortName(dv.name).toUpperCase(java.util.Locale.getDefault()) + " " + dv.battery + "%";
+        return "";
     }
 }

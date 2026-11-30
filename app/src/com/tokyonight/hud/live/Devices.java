@@ -252,6 +252,7 @@ final class Devices {
         String was = wifiNow;
         wifiNow = s;
         learnNight(c, s);
+        if (was != null ? !was.equals(s) : s != null) Places.loud(c);   // Wi-Fi changed: maybe just left work
         String home = home(c);
         if (home == null || !sp(c).getBoolean("dvCarry", true)) return;
         if (s != null && s.equals(home)) { h.removeCallbacks(departure); return; }   // back home (or never left)

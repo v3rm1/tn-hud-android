@@ -322,6 +322,7 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Notification cards", "New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
         cm.addView(switchItem("Cards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a card over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
         cm.addView(switchItem("HUD status bar", "TN-HUD's own status bar over One UI's (clock, notification squares in each app's colour, call / DND / ringer / VPN flags, network, battery cells). Takes no touches; hides while an app is fullscreen. Needs the TN-HUD pull-down service.", "sbOn", true, null));
+        cm.addView(switchItem("Status bar: live slot", "Between the count and the flags: a running timer, the next turn, the next bus at your stop, your walk, an event within 30 minutes, or your headphones\u2019 battery.", "sbLive", true, null));
         cm.addView(switchItem("App list: icons only", "The app list shows the apps' own icons in a grid of five, no names (searching still lists names).", "msDrawerIcons", false, null));
         cm.addView(switchItem("Situation on now", "While something is happening (the next turn, a running timer, your walk or run, driving, a meeting), it leads the now page. Same rules as the situational lock screen.", "msSitu", true, null));
         cm.addView(switchItem("Learn what you open", "TN-HUD counts which apps and tiles you open at which time, place and with which devices, to choose the apps and tiles on now and the app list\u2019s \u201cfor now\u201d row. Kept on the phone.", "msMorph", true, null));
@@ -539,6 +540,7 @@ public class SetWallpaper extends Activity {
             br.addView(button("What I carry…", 2, new View.OnClickListener() { public void onClick(View v) { carryPicker(); } }));
             mBox.addView(br);
         }
+        mBox.addView(switchItem("Loud outside work", "When you leave work (more than 200 m from it), the ringer goes back to sound at a volume you can hear. Only on the way out: silencing the phone elsewhere still sticks.", "rgLoud", true, null));
         mBox.addView(text("Departures only show more than 200 m from home and work. Both are learnt (where the phone spends the night, and weekday working hours), or set them here while you're there. Google's saved Home and Work can't be read by other apps.", 13, onSurfaceVar, false));
         {
             LinearLayout pr = new LinearLayout(this);
