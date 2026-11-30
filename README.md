@@ -3,9 +3,9 @@
 A Tokyo Night × Cyberpunk 2077 × Metro shell for Samsung (One UI) phones: a **Metro live-tile launcher** in pure black with Night City tiles, a **lock screen** that is a space-weather and sky console, **data shards** in place of the system's notification pop-ups, a **holo call screen**, a **charging screen saver** that watches GNSS and deep space, and a matching **icon pack**.
 
 <p align="center">
-  <img src="docs/screenshots/metro.png" width="900" alt="Lock screen, start, the icons-only app list and the switcher, on a Galaxy S24 Ultra">
+  <img src="docs/screenshots/metro.png" width="900" alt="Lock screen with the media deck and quick plates, the glyph pad, start, the icons-only app list and the switcher, on a Galaxy S24 Ultra">
 </p>
-<p align="center"><sub>Lock screen · start · app list (icons only, outline) · switcher. Screenshots from the phone; location and a calendar entry blacked out.</sub></p>
+<p align="center"><sub>Lock screen (media deck, quick plates) · glyph pad · start · app list (icons only, outline) · switcher. Screenshots from the phone (v117); a calendar entry and album art blanked out.</sub></p>
 
 Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.0+ (API 26), design target One UI 8. Everything TN-HUD draws is black (`#000`), in one type family (Rajdhani) with data in Share Tech Mono.
 
