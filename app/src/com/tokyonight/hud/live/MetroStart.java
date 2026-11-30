@@ -117,6 +117,7 @@ final class MetroStart {
     // ---- auto-arrange (Morph, pref msMorph): the home tab as it fits right now
     ArrayList<Tile> morphed;
     long morphAt;
+    /** frozen start still arranges itself (freezing stops edits: no tiles added, moved by hand or removed) */
     boolean morphing() { return page == P_START && tab == 0 && Morph.on(sp) && grid != null && grid.dragging == null; }
     ArrayList<Tile> shown() { return morphing() && morphed != null ? morphed : cur(); }
 
@@ -873,7 +874,7 @@ final class MetroStart {
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
         if (morphing() && morphed != null && t0.kind != K_SITU) {
-            if (t0.guest) { items.add("Pin here"); acts.add(new Runnable() { public void run() { tiles.add(new Tile(t0.kind, t0.size, t0.key)); save(); morph(); } }); }
+            if (t0.guest && !frozen()) { items.add("Pin here"); acts.add(new Runnable() { public void run() { tiles.add(new Tile(t0.kind, t0.size, t0.key)); save(); morph(); } }); }
             else {
                 final boolean pinned = pinnedSet().contains(Morph.key(t));
                 items.add(pinned ? "Let it move (auto-arrange)" : "Pin in place"); acts.add(new Runnable() { public void run() { setPinned(t, !pinned); } });
