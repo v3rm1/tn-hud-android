@@ -45,7 +45,12 @@ pick_device() {
   if [ -n "$ep" ]; then adb connect "$ep" >/dev/null 2>&1; echo "$ep"; return; fi
   adb devices | awk 'NR > 1 && $2 == "device" {print $1; exit}'    # already connected over Wi-Fi
 }
-DEV=$(pick_device)
+DEV=""
+for _ in 1 2 3 4 5 6; do                       # wireless debugging's port changes and mDNS can miss it once or twice
+  DEV=$(pick_device)
+  [ -n "$DEV" ] && break
+  sleep 4
+done
 [ -n "$DEV" ] || fail "no phone on adb (plug in USB, or turn on Wireless debugging on a network without client isolation)"
 A() { adb -s "$DEV" "$@"; }
 say "device: $DEV"
