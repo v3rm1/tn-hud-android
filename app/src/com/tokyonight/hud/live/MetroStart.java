@@ -606,12 +606,7 @@ final class MetroStart {
             int col = i == 1 ? Metro.blend(Metro.ACCENT, 0xFF000000, 0.62f) : a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());   // the app's own colour, as on its tile
             TextView b = l.tv(a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), i == 1 ? 22 : a == null ? 12 : 18, i == 1 ? Metro.TEXT : a == null ? Metro.DIM : Metro.TEXT);
             b.setTypeface(i == 1 ? MetroShade.semi : MetroShade.light);
-            if (i == 1) {                                          // the app list: Euler's e^i\u03c0, the whole circle of everything in one symbol
-                android.text.SpannableString es = new android.text.SpannableString("ei\u03c0");
-                es.setSpan(new android.text.style.SuperscriptSpan(), 1, 3, 0);
-                es.setSpan(new android.text.style.RelativeSizeSpan(0.55f), 1, 3, 0);
-                b.setText(es); b.setEllipsize(null); b.setIncludeFontPadding(false);
-            }
+            if (i == 1) b.setText("");                             // the app list: an Eulerian path drawn by its plate
             b.setSingleLine(true); b.setEllipsize(android.text.TextUtils.TruncateAt.END);
             b.setGravity((i == 0 ? Gravity.START : i == 2 ? Gravity.END : Gravity.CENTER_HORIZONTAL) | Gravity.CENTER_VERTICAL);
             b.setPadding(px(i == 1 ? 4 : i == 0 ? 18 : 22), 0, px(i == 1 ? 4 : i == 2 ? 18 : 22), px(2));   // the narrow APPS plate needs its room
@@ -647,6 +642,18 @@ final class MetroStart {
             path.close();
             q.setStyle(Paint.Style.FILL);
             q.setColor(solid ? col : (0x12 << 24) | (col & 0xFFFFFF)); c.drawPath(path, q);
+            if (solid) {                                           // the house of Nikolaus: a graph drawn in one stroke, every edge once
+                float h = (b - t) * 0.46f, w0 = h * 0.8f, cx = (l0 + rr) / 2, by = (t + b) / 2 + h * 0.42f;
+                float lx = cx - w0 / 2, rx = cx + w0 / 2, wy = by - h * 0.62f, ry = by - h;
+                float[][] v = {{lx, by}, {rx, by}, {lx, wy}, {rx, wy}, {cx, ry}};
+                int[] walk = {0, 2, 3, 0, 1, 3, 4, 2, 1};           // bottom left, up, across, diagonal down, along, up, roof, roof, diagonal down
+                Path e = new Path(); e.moveTo(v[walk[0]][0], v[walk[0]][1]);
+                for (int k = 1; k < walk.length; k++) e.lineTo(v[walk[k]][0], v[walk[k]][1]);
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setStrokeJoin(Paint.Join.ROUND); q.setStrokeCap(Paint.Cap.ROUND);
+                q.setColor(Metro.TEXT); c.drawPath(e, q);
+                q.setStyle(Paint.Style.FILL);
+                for (float[] p0 : v) c.drawCircle(p0[0], p0[1], 1.8f * dp, q);   // the five vertices
+            }
             if (!solid) {
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE); c.drawPath(path, q);
                 q.setStyle(Paint.Style.FILL); q.setColor((0xCC << 24) | (col & 0xFFFFFF));
