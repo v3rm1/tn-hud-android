@@ -539,6 +539,29 @@ public class SetWallpaper extends Activity {
             br.addView(button("What I carry…", 2, new View.OnClickListener() { public void onClick(View v) { carryPicker(); } }));
             mBox.addView(br);
         }
+        mBox.addView(text("Departures only show more than 200 m from home and work. Both are learnt (where the phone spends the night, and weekday working hours), or set them here while you're there. Google's saved Home and Work can't be read by other apps.", 13, onSurfaceVar, false));
+        {
+            LinearLayout pr = new LinearLayout(this);
+            pr.setOrientation(LinearLayout.HORIZONTAL);
+            pr.setPadding(px(16), 0, px(16), px(8));
+            for (final String w : new String[]{"home", "work"}) {
+                final String cap = w.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + w.substring(1);
+                pr.addView(button(cap + " is here", 2, new View.OnClickListener() { public void onClick(View v) {
+                    android.location.Location f = Places.fresh(SetWallpaper.this);
+                    if (f == null) { android.widget.Toast.makeText(SetWallpaper.this, "Finding where you are… try again in a few seconds", android.widget.Toast.LENGTH_SHORT).show(); return; }
+                    Places.set(SetWallpaper.this, w, f);
+                    android.widget.Toast.makeText(SetWallpaper.this, cap + " set (±" + Math.round(f.getAccuracy()) + " m)", android.widget.Toast.LENGTH_SHORT).show();
+                } }));
+            }
+            pr.addView(button("Forget both", 2, new View.OnClickListener() { public void onClick(View v) {
+                sp.edit().remove("pl_home").remove("pl_work").remove("plL_home").remove("plL_work").apply();
+                android.widget.Toast.makeText(SetWallpaper.this, "Home and work forgotten", android.widget.Toast.LENGTH_SHORT).show();
+            } }));
+            android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+            hsv.setHorizontalScrollBarEnabled(false);
+            hsv.addView(pr);
+            mBox.addView(hsv);
+        }
         mBox.addView(text("Rain on the lock screen and the low-cells warning follow \u201cRain on tiles\u201d and \u201cHeat glitch\u201d under Launcher \u203a Tiles. \u201cNext job\u201d is a tile above: the next timed event as a countdown that flips to where it is, else an open task.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Failed unlocks", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
                 new Runnable() { public void run() {
