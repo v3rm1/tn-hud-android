@@ -2630,7 +2630,7 @@ final class MetroStart {
         @Override protected void onMeasure(int ws, int hs) {
             int w = MeasureSpec.getSize(ws);
             layout(w);
-            setMeasuredDimension(w, Math.round(rowsN * cell + Math.max(0, rowsN - 1) * gap));
+            setMeasuredDimension(w, Math.round(rowsN * cell + Math.max(0, rowsN - 1) * gap + 8 * dp));   // room for the last row's data tags, which sit half below the tiles
             removeCallbacks(syncWidgets); post(syncWidgets);
         }
 
