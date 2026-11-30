@@ -495,8 +495,9 @@ final class MetroStart {
         head.removeAllViews();
         for (int i = 0; i < pivots.length; i++) pivots[i] = null;
         for (int i = 0; i < pivotNames.size(); i++) {
+            if (i == P_SYS) continue;                              // sys is the left side sheet, not a pivot: swipe right on now
             final int pg = i;
-            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + ("start".equals(pivotNames.get(i)) ? "now" : pivotNames.get(i)), 66, i == page ? Metro.TEXT : Metro.LINE, MetroShade.condL);
+            TextView pv = l.ctv((i == P_START ? "" : " \u00B7 ") + ("start".equals(pivotNames.get(i)) ? "now" : pivotNames.get(i)), 66, i == page ? Metro.TEXT : Metro.LINE, MetroShade.condL);
             pv.setLetterSpacing(-0.02f);
             pv.setSingleLine(true);
             pv.setContentDescription(pivotNames.get(i));
@@ -511,29 +512,9 @@ final class MetroStart {
     }
 
     /** start's tab strip: lowercase names, the open one bright with an accent underline */
-    /** the pivot strip under the header: every pivot by name, the one you're on underlined; tap one to go straight there */
+    /** the header names the pivots; no second strip under it */
     void paintTabs() {
-        if (tabStrip == null) return;
-        tabStrip.removeAllViews();
-        ((View) tabStrip.getParent()).setVisibility(View.VISIBLE);
-        for (int i = 0; i < pivotNames.size(); i++) {
-            final int k = i;
-            String nm = "start".equals(pivotNames.get(i)) ? "now" : pivotNames.get(i);
-            boolean on = i == page;
-            TextView t = l.ctv(nm.toLowerCase(Locale.getDefault()), 16, on ? Metro.TEXT : Metro.DIM, on ? MetroShade.regular : MetroShade.light);
-            t.setPadding(0, px(2), 0, px(4));
-            if (on) {
-                android.graphics.drawable.GradientDrawable u = new android.graphics.drawable.GradientDrawable(); u.setColor(Metro.ACCENT);
-                android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{u});
-                ld.setLayerInset(0, 0, px(27), 0, 0);              // a 3 dp underline
-                t.setBackground(ld);
-            }
-            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); if (k == P_SYS) openSys(); else if (k != page) setPage(k); } });
-            t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { if (k != page && k != P_SYS) setPage(k); startMenu(); return true; } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(30));
-            lp.rightMargin = px(18);
-            tabStrip.addView(t, lp);
-        }
+        if (tabStrip != null) ((View) tabStrip.getParent()).setVisibility(View.GONE);
     }
 
     void switchTab(int k) {
@@ -2091,7 +2072,7 @@ final class MetroStart {
         if (fresh) { MetroFx.both(grid, MetroFx.SHEET); sysWrap.scrollTo(0, 0); sysSheet.openedAt = SystemClock.uptimeMillis(); }
         animSys(1, Math.max(140, Math.round(300 * (1 - sysFrac))));
         sysSheet.invalidate();
-        pivots[P_SYS].setTextColor(Metro.TEXT);
+        if (pivots[P_SYS] != null) pivots[P_SYS].setTextColor(Metro.TEXT);
     }
 
     void closeSys() {
