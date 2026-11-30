@@ -480,6 +480,7 @@ final class MetroStart {
     }
 
     void glowPivots() {
+        paintTabs();                                               // the strip follows the page
         boolean cy = sp.getBoolean("msCyber", true);
         for (int i = 0; i < pivots.length; i++) {
             if (pivots[i] == null) continue;
@@ -510,26 +511,27 @@ final class MetroStart {
     }
 
     /** start's tab strip: lowercase names, the open one bright with an accent underline */
+    /** the pivot strip under the header: every pivot by name, the one you're on underlined; tap one to go straight there */
     void paintTabs() {
         if (tabStrip == null) return;
         tabStrip.removeAllViews();
-        boolean show = false;                                     // "now" has no tabs: it is one page, built for the moment
-        ((View) tabStrip.getParent()).setVisibility(show ? View.VISIBLE : View.GONE);
-        if (!show) return;
-        for (int i = 0; i < tabNames.size(); i++) {
+        ((View) tabStrip.getParent()).setVisibility(View.VISIBLE);
+        for (int i = 0; i < pivotNames.size(); i++) {
             final int k = i;
-            TextView t = l.ctv(tabNames.get(i).toLowerCase(Locale.getDefault()), 18, i == tab ? Metro.TEXT : Metro.LINE, MetroShade.regular);
+            String nm = "start".equals(pivotNames.get(i)) ? "now" : pivotNames.get(i);
+            boolean on = i == page;
+            TextView t = l.ctv(nm.toLowerCase(Locale.getDefault()), 16, on ? Metro.TEXT : Metro.DIM, on ? MetroShade.regular : MetroShade.light);
             t.setPadding(0, px(2), 0, px(4));
-            if (i == tab) {
+            if (on) {
                 android.graphics.drawable.GradientDrawable u = new android.graphics.drawable.GradientDrawable(); u.setColor(Metro.ACCENT);
                 android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{u});
-                ld.setLayerInset(0, 0, px(31), 0, 0);                  // a 3 dp underline
+                ld.setLayerInset(0, 0, px(27), 0, 0);              // a 3 dp underline
                 t.setBackground(ld);
             }
-            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { switchTab(k); } });
-            t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { switchTab(k); startMenu(); return true; } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(34));
-            lp.rightMargin = px(20);
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); if (k == P_SYS) openSys(); else if (k != page) setPage(k); } });
+            t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { if (k != page && k != P_SYS) setPage(k); startMenu(); return true; } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(30));
+            lp.rightMargin = px(18);
             tabStrip.addView(t, lp);
         }
     }

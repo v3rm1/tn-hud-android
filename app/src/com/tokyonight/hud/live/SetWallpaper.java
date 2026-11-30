@@ -787,6 +787,7 @@ public class SetWallpaper extends Activity {
             }
         };
         sp.registerOnSharedPreferenceChangeListener(prefL);
+        jumpChips();
         setContentView(root);
         if (sp.getInt("uiTabV", 0) < 2) {                          // v36 inserted the Launcher tab at 1
             int t = sp.getInt("uiTab", 0); sp.edit().putInt("uiTab", t >= 1 ? t + 1 : t).putInt("uiTabV", 2).apply();
@@ -1043,6 +1044,36 @@ public class SetWallpaper extends Activity {
     int tab = -1;
 
     /** new scrolling page with a large top app bar; following card() calls land on it */
+    /** each page's sections as chips under its title: tap one to scroll to it */
+    void jumpChips() {
+        for (int pi = 0; pi < pageCols.size(); pi++) {
+            final int page = pi;
+            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            LinearLayout row = new LinearLayout(this);
+            row.setPadding(0, 0, 0, px(14));
+            int n = 0;
+            for (final Object[] sct : sections) {
+                if ((Integer) sct[0] != page) continue;
+                TextView ch = text(((String) sct[1]).toLowerCase(Locale.getDefault()), 13, onSurface, false);
+                ch.setTypeface(MetroShade.regular);
+                ch.setPadding(px(12), px(6), px(14), px(6));
+                ch.setBackground(new Metro.Chamfer(outlineVar, Math.max(1, px(1))));
+                ch.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                    View card0 = (View) sct[2];
+                    ((ScrollView) pageViews.get(page)).smoothScrollTo(0, Math.max(0, card0.getTop() - px(8)));
+                } });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.rightMargin = px(8);
+                row.addView(ch, lp);
+                n++;
+            }
+            if (n < 2) continue;                                   // one section: nothing to jump between
+            hs.addView(row);
+            pageCols.get(pi).addView(hs, 2);                       // under the title and subtitle
+        }
+    }
+
     void page(FrameLayout host, String title, String subtitle) {
         ScrollView sv = new ScrollView(this);
         sv.setClipToPadding(false);
@@ -1103,7 +1134,7 @@ public class SetWallpaper extends Activity {
         float w = t.getPaint().measureText(label);
         if (w > avail) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * avail / w);
         t.setPadding(0, px(4), 0, 0);
-        t.setVisibility(View.GONE);                                // icons only; the page title names the tab
+        // labels under the icons: six pages are easier to find by name
         it.setContentDescription(label);
         it.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         it.setOnClickListener(l);
@@ -1757,10 +1788,30 @@ public class SetWallpaper extends Activity {
     }
 
     /** M3 filled card with title (titleMedium) and optional supporting text */
+    final java.util.ArrayList<Object[]> sections = new java.util.ArrayList<Object[]>();   // {page index, title, card} for the jump chips
+
+    /** a section card in the launcher's look: black panel, a hairline edge with the top-right corner cut, an accent tick */
+    android.graphics.drawable.Drawable cutCard() {
+        return new android.graphics.drawable.Drawable() {
+            final android.graphics.Paint q = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect r = getBounds();
+                android.graphics.Path p = Metro.ncShape(new android.graphics.Path(), r.left + 1, r.top + 1, r.right - 1, r.bottom - 1, 14 * dp, 4 * dp, 28 * dp);
+                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(surf); c.drawPath(p, q);
+                q.setStyle(android.graphics.Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(outlineVar); c.drawPath(p, q);
+                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(primary); c.drawRect(r.left + 1, r.top + 18 * dp, r.left + 1 + 2.5f * dp, r.top + 40 * dp, q);
+            }
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
     LinearLayout card(String title, String supporting) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(shape(surf, 0, 0, 0));                      // square, Metro style
+        c.setBackground(cutCard());
+        sections.add(new Object[]{pageCols.size() - 1, title, c});
         c.setPadding(px(16), px(16), px(16), px(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = px(12);
