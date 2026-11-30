@@ -10,7 +10,7 @@ import java.util.Locale;
 
 /**
  * HUD status bar (pref sbOn): a black bar drawn over One UI's status bar by the TN-HUD pull-down service, in the
- * launcher's look: on the left a severity block and the number of notifications (TN-HUD Link), on the right the call,
+ * launcher's look: on the left a slim severity tick and the number of notifications (TN-HUD Link), on the right the call,
  * Do Not Disturb, ringer and VPN flags, the network, the live data rate and the battery percentage.
  * It takes no touches (they reach the system and the pull-down strip below it) and steps aside while an app is
  * fullscreen. The camera hole sits in the gap in the middle.
@@ -108,16 +108,14 @@ final class HudBar extends View {
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), base = H / 2 + 5 * sd, pad = 18 * dp;
         android.graphics.Typeface mono = MetroShade.mono(getContext());
-        // left: a severity block (red: something urgent, amber: normal, dim: quiet only) and the count
+        // left: a slim severity tick (red: something urgent, amber: normal, dim: quiet only), the same tick the settings
+        // cards carry, then the count
         int[] nt = notes();
         int sev = nt[0] == 0 ? Metro.LINE : nt[1] >= 4 ? Metro.RED : nt[1] == 3 ? Metro.ORANGE : Metro.DIM;
-        float bw = 16 * dp, bh = 10 * dp, cut = 4 * dp, by = H / 2 - bh / 2;
-        android.graphics.Path pth = new android.graphics.Path();
-        pth.moveTo(pad, by); pth.lineTo(pad + bw - cut, by); pth.lineTo(pad + bw, by + cut); pth.lineTo(pad + bw, by + bh); pth.lineTo(pad, by + bh); pth.close();
+        float bw = 3 * dp, bh = 12 * dp, by = H / 2 - bh / 2;
         p.setStyle(Paint.Style.FILL); p.setColor(sev);
-        if (nt[0] > 0 && nt[1] >= 4) p.setShadowLayer(6 * dp, 0, 0, (0xAA << 24) | (sev & 0xFFFFFF));
-        c.drawPath(pth, p); p.clearShadowLayer();
-        text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 7 * dp, base + 1 * sd, 15, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
+        c.drawRoundRect(pad, by, pad + bw, by + bh, 1.5f * dp, 1.5f * dp, p);
+        text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 15, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
         // right, from the edge inwards: battery %, network type and data rate, flags
         float r = W - pad;
         int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED : Metro.TEXT;
