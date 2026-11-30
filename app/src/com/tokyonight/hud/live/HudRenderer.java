@@ -488,7 +488,7 @@ public final class HudRenderer {
         if (d.lkTime) timeStrip(c, d, y + 30);
 
         sweep(c, clock);
-        readouts(c, "SYS//LOCKED", "UNIT " + d.model + " · ICE ", "ACTIVE", RED, (clock / 530) % 2 == 0, 1f, 0);
+        readouts(c, "SYS//LOCKED", "UNIT " + d.model + " · LOCK ", "ACTIVE", RED, (clock / 530) % 2 == 0, 1f, 0);
     }
 
     // ---- tonight: next 12 h of sun depth, Moon above the horizon, cloud, and visible passes
@@ -980,7 +980,7 @@ public final class HudRenderer {
         float hA = seg(u, 0, 80) * (1 - seg(u, 900, 1000));
         if (hA > 0) {
             boolean done = u >= 650;
-            String head = done ? "ICE BREACH // COMPLETE" : "ICE BREACH // IN PROGRESS";
+            String head = done ? "UPLOAD // COMPLETE" : "UPLOAD // IN PROGRESS";
             textC(c, decode(head, seg(u, done ? 650 : 0, done ? 780 : 250), (long) (u / 40)), cx, cy - 470,
                     alpha(done ? GREEN : RED, hA), 34);
         }

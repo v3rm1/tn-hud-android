@@ -301,7 +301,7 @@ public class SetWallpaper extends Activity {
         } }));
         tk.addView(switchItem("Status bar", "One UI's icons, clock and notification icons off: TN-HUD's status bar is the only one.", "tkBar", false, null));
         tk.addView(switchItem("Shade and quick settings", "Pulling down opens TN-HUD's panel only (needs the pull-down service on; if it stops, One UI's shade comes back).", "tkShade", false, null));
-        tk.addView(switchItem("Notification pop-ups", "One UI's pop-ups off at the source; data shards take their place.", "tkPeek", false, null));
+        tk.addView(switchItem("Notification pop-ups", "One UI's pop-ups off at the source; TN-HUD's notification cards take their place.", "tkPeek", false, null));
         tk.addView(switchItem("Recents screen", "Swipe up and hold does nothing; use TN-HUD's switcher (edge swipe or along the status bar).", "tkRecents", false, null));
         tk.addView(switchItem("Swipe up and hold \u2192 TN-HUD switcher", "Replaces One UI's recents gesture (recents is switched off with it). TN-HUD reads the touchscreen's raw coordinates through Shizuku to spot the gesture; nothing else. A quick swipe up still goes home.", "tkSwipe", false, null));
         tk.addView(button("Give everything back to One UI", 0, new View.OnClickListener() { public void onClick(View v) {
@@ -312,15 +312,15 @@ public class SetWallpaper extends Activity {
 
         LinearLayout cm = card("Metro", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a Metro panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
-        cm.addView(chipItem("Tile shape", "Night City: a cut corner and a notch, scanlines, an edge strip and a data tag. Metro: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Night City", "Metro"}));
+        cm.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, scanlines, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
-        cm.addView(chipItem("Accent", "Faction colours for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Arasaka glows hardest, Militech softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Netwatch", "Voodoo", "Militech", "Arasaka"}));
-        cm.addView(switchItem("Corpo / street cycle", "The accent follows the sun: corpo cyan by day with faint scanlines and a softer glow, your faction's street neon after dark (Netwatch turns Voodoo magenta), blended through dusk and dawn.", "msCycle", true, null));
+        cm.addView(chipItem("Accent", "The colour for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
+        cm.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with faint scanlines and a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
         cm.addView(switchItem("Glitch FX", "Tiles tear into slices with a cyan and magenta split as they turn in and out, blink on release, and changing text decodes through glyphs.", "msGlitch", true, null));
         cm.addView(switchItem("Heat glitch", "Tiles tear now and then once the battery passes 39 \u00b0C, more as it heats up; at 15 % or less (not charging) they flicker.", "msHeat", true, null));
         cm.addView(switchItem("Rain on tiles", "Rain streaks (or snow) run down the tiles while it rains where you are. Acid rain and smog chips come from the air quality index.", "msRain", true, null));
-        cm.addView(switchItem("Data shards", "New notifications drop in at the top of start as data shards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
-        cm.addView(switchItem("Shards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a data shard over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
+        cm.addView(switchItem("Notification cards", "New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
+        cm.addView(switchItem("Cards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a card over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
         cm.addView(switchItem("HUD status bar", "TN-HUD's own status bar over One UI's (clock, notification squares in each app's colour, call / DND / ringer / VPN flags, network, battery cells). Takes no touches; hides while an app is fullscreen. Needs the TN-HUD pull-down service.", "sbOn", true, null));
         cm.addView(switchItem("App list: icons only", "The app list shows the apps' own icons in a grid of five, no names (searching still lists names).", "msDrawerIcons", false, null));
         cm.addView(text("App switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture or glyph. Alarms and timers are Samsung Clock's: tap the clock tile for its alarms, or set one with \u201c> alarm 7:30\u201d and \u201c> timer 5\u201d.", 13, onSurfaceVar, false));
@@ -331,18 +331,18 @@ public class SetWallpaper extends Activity {
                         try { startActivity(new Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS")); } catch (Throwable t) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Throwable ignored) { } }
                     }
                 } }));
-        cm.addView(switchItem("Shards over fullscreen apps", "Off: games and videos that hide the status bar aren't interrupted.", "popFull", false, null));
+        cm.addView(switchItem("Cards over fullscreen apps", "Off: games and videos that hide the status bar aren't interrupted.", "popFull", false, null));
         cm.addView(switchItem("Item rarity", "The app list tints apps by how much you use them: common, uncommon, rare, epic, legendary.", "lnRarity", true, null));
-        cm.addView(switchItem("Netwatch alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
-        cm.addView(switchItem("Street cred", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
-        cm.addView(switchItem("Fixer feed", "Notifications in the Metro panel as gigs: swipe right to take the job (open), left to turn it down (dismiss).", "msFixer", true, null));
+        cm.addView(switchItem("Privacy alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
+        cm.addView(switchItem("Level", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
+        cm.addView(switchItem("Notification feed", "Notifications in the Metro panel as cards: swipe right to open, left to dismiss.", "msFixer", true, null));
         cm.addView(switchItem("Holo call screen", "Incoming calls full screen in the Metro look, with answer and decline bars. Asks for phone, call log and answer-calls access; needs the TN-HUD pull-down service.", "hcOn", false,
                 new Runnable() { public void run() { if (sp.getBoolean("hcOn", false)) requestPermissions(new String[]{"android.permission.READ_PHONE_STATE", "android.permission.READ_CALL_LOG", "android.permission.ANSWER_PHONE_CALLS", "android.permission.READ_CONTACTS"}, 9); } }));
         cm.addView(switchItem("Widgets flip", "Android widgets on start turn over to their app's name now and then, like live tiles (never while you use them).", "msWidgetFlip", true, null));
         cm.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
         cm.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));
         cm.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
-        String[] sndHelp = {"A tile, row or button press.", "Swiping between sys, start and sky.", "The sys sheet, quickhacks, ripperdoc or braindance opening."};
+        String[] sndHelp = {"A tile, row or button press.", "Swiping between sys, start and sky.", "The sys sheet, actions, diagnostics or replay opening."};
         for (int e = 0; e < MetroFx.EVENTS.length; e++)             // each event: its own sound or off; picking one plays it
             cm.addView(pickItem("Sound: " + MetroFx.EVENTS[e].toLowerCase(Locale.getDefault()) + " \u00b7 " + sndHelp[e], "msSnd" + e, MetroFx.DEFAULTS[e], MetroFx.SOUNDS));
         if (sndPreview == null) {
@@ -506,18 +506,18 @@ public class SetWallpaper extends Activity {
             public void onTextChanged(CharSequence a, int b, int c2, int d) { }
             public void afterTextChanged(android.text.Editable e) { String v = e.toString().trim(); if (!v.isEmpty()) sp.edit().putString("lkReplies", v).apply(); }
         });
-        mBox.addView(switchItem("Data shards", "A notification that comes in while the lock screen is up drops in as a data shard, types itself out, then settles into the notification tile.", "lkShard", true, null));
+        mBox.addView(switchItem("Notification cards", "A notification that comes in while the lock screen is up drops in as a card, types itself out, then settles into the notification tile.", "lkShard", true, null));
         mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
-        mBox.addView(switchItem("Daemon line", "Focus tab, Do Not Disturb and armed Termux daemons, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
+        mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
         mBox.addView(switchItem("Quick plates", "A row under the clock: torch, ringer, Do Not Disturb, timer and glyph. Hold a plate to act; hold the timer and drag sideways for minutes (Samsung Clock runs it); hold glyph and draw a letter to open an app (C camera, M music, P phone, S messages, B browser, L maps, Z settings, O home). Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", "lkQuick", true, null));
-        mBox.addView(text("Rain on the lock screen and the low-cells warning follow \u201cRain on tiles\u201d and \u201cHeat glitch\u201d under Launcher \u203a Metro. \u201cNext job\u201d is a tile above: the next timed event as a countdown that flips to where it is, else an open gig.", 13, onSurfaceVar, false));
-        mBox.addView(switchItem("Breach log", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
+        mBox.addView(text("Rain on the lock screen and the low-cells warning follow \u201cRain on tiles\u201d and \u201cHeat glitch\u201d under Launcher \u203a Metro. \u201cNext job\u201d is a tile above: the next timed event as a countdown that flips to where it is, else an open task.", 13, onSurfaceVar, false));
+        mBox.addView(switchItem("Failed unlocks", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
                 new Runnable() { public void run() {
                     boolean on = sp.getBoolean("lkBreach", false), act = BreachAdmin.active(SetWallpaper.this);
                     if (on && !act) {
                         try { startActivity(new android.content.Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                                 .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, BreachAdmin.name(SetWallpaper.this))
-                                .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Breach log: TN-HUD counts failed unlock attempts. It can't see or change your PIN, and does nothing else.")); }
+                                .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Failed unlocks: TN-HUD counts failed unlock attempts. It can't see or change your PIN, and does nothing else.")); }
                         catch (Throwable ignored) { }
                     } else if (!on && act) {
                         try { ((android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE)).removeActiveAdmin(BreachAdmin.name(SetWallpaper.this)); } catch (Throwable ignored) { }

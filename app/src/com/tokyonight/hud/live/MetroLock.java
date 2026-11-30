@@ -102,7 +102,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         long now = d.wallMs;
         int br = prefs == null ? 0 : prefs.getInt("brN", 0);
         if (br > 0 && prefs.getBoolean("lkBreach", true))
-            return new Object[]{"BREACH LOG \u00B7 " + br + " FAILED ATTEMPT" + (br == 1 ? "" : "S"), "last at " + hmMs(prefs.getLong("brAt", 0)) + ", logged", (clock / 500) % 2 == 0 ? RED : ORANGE};
+            return new Object[]{"FAILED UNLOCKS \u00B7 " + br + " FAILED ATTEMPT" + (br == 1 ? "" : "S"), "last at " + hmMs(prefs.getLong("brAt", 0)) + ", logged", (clock / 500) % 2 == 0 ? RED : ORANGE};
         if (d.alertLeft > 0) return new Object[]{"MOTION", "picked up after lying still", (clock / 300) % 2 == 0 ? RED : YELLOW};
         if (d.scG >= 1) return new Object[]{"SPACE WEATHER \u00B7 G" + d.scG, "geomagnetic storm in progress", d.scG >= 3 ? PURPLE : YELLOW};
         if (d.aur == 2) return new Object[]{"AURORA \u00B7 GO", "look north" + (Double.isNaN(d.kp) ? "" : String.format(Locale.US, ", kp %.1f", d.kp)), GREEN};
@@ -376,7 +376,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         p.setStyle(Paint.Style.FILL);
         long since = android.os.SystemClock.uptimeMillis() - wakeAt;
-        String tag = since < 2600 ? "KIROSHI \u00b7 OPTICS ONLINE" : "KIROSHI MK.3 \u00b7 RNG " + String.format(Locale.US, "%.2f", 0.31 + (since / 1000 % 9) / 100.0) + " M";
+        String tag = since < 2600 ? "LENS \u00b7 ONLINE" : "LENS \u00b7 RANGE " + String.format(Locale.US, "%.2f", 0.31 + (since / 1000 % 9) / 100.0) + " M";
         text(c, tag, r, top - 4, 8, mono, since < 2600 ? Metro.ACCENT : DIM, Paint.Align.RIGHT, true);
         if (since < 2600) schedule(120);
     }
@@ -564,14 +564,14 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.4f)); p.setColor(Metro.ACCENT); p.setShadowLayer(u(10), 0, 0, Metro.accent(0x99)); c.drawPath(path, p); p.clearShadowLayer();
         p.setStyle(Paint.Style.FILL);
         String id = String.format(Locale.US, "SIN %04X-%04X", (name.hashCode() >>> 16) & 0xFFFF, name.hashCode() & 0xFFFF);
-        text(c, "CITIZEN ID \u00B7 NIGHT CITY", x + 16, top + 22, 11, semi, Metro.ACCENT, Paint.Align.LEFT, false);
+        text(c, "OWNER CARD", x + 16, top + 22, 11, semi, Metro.ACCENT, Paint.Align.LEFT, false);
         text(c, id, x + wd - 24, top + 22, 10, mono, DIM, Paint.Align.RIGHT, true);
         if (name.isEmpty() && ice.isEmpty() && note.isEmpty()) {
             text(c, "no owner card yet", x + 16, top + 70, 26, light, TEXT, Paint.Align.LEFT, false);
             text(c, "SETTINGS \u203A LOCK SCREEN \u203A OWNER CARD", x + 16, top + 96, 10, mono, DIM, Paint.Align.LEFT, true);
         } else {
             text(c, fit(name.isEmpty() ? "owner" : name, 34, light, wd - 32), x + 16, top + 68, 34, light, TEXT, Paint.Align.LEFT, false);
-            text(c, "ICE CONTACT", x + 16, top + 94, 10, mono, DIM, Paint.Align.LEFT, true);
+            text(c, "EMERGENCY CONTACT", x + 16, top + 94, 10, mono, DIM, Paint.Align.LEFT, true);
             text(c, fit(ice.isEmpty() ? "--" : ice, 20, regular, wd - 32), x + 16, top + 116, 20, regular, Metro.ACCENT, Paint.Align.LEFT, false);
             ArrayList<String> L = wrap(note, 14, light, wd - 32, 2);
             for (int i = 0; i < L.size(); i++) text(c, L.get(i), x + 16, top + 142 + i * 18, 14, light, SUB, Paint.Align.LEFT, false);
@@ -605,7 +605,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         int dm = 0;
         if (prefs != null) for (Map.Entry<String, ?> e : prefs.getAll().entrySet())
             if (e.getKey().startsWith("msDmn_") && e.getValue() instanceof Integer && (Integer) e.getValue() != 0) dm++;
-        if (dm > 0) { if (b.length() > 0) b.append(" \u00B7 "); b.append(dm).append(dm == 1 ? " DAEMON ARMED" : " DAEMONS ARMED"); }
+        if (dm > 0) { if (b.length() > 0) b.append(" \u00B7 "); b.append(dm).append(dm == 1 ? " JOB SCHEDULED" : " JOBS SCHEDULED"); }
         daemonCache = b.toString();
         return daemonCache;
     }
@@ -701,9 +701,15 @@ final class MetroLock implements HudRenderer.LockPainter {
         heat = (prefs == null || prefs.getBoolean("msHeat", true)) && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
         // ---- panorama word, bleeding off the left edge (decoration; notification cards may cover it); it drifts
         //      against the tilt, the day name behind the clock with it: two depths
-        text(c, "locked", -6 - tx * 6, 132 - ty * 4, 128, light, RULE, Paint.Align.LEFT, false);
+        text(c, "locked", 10 - tx * 4, 104 - ty * 3, 56, light, RULE, Paint.Align.LEFT, false);   // small, so the tiles have room
 
         float base = H * 0.70f;                                   // clock baseline
+        // the lower deck (status line, track, cells, plates) stays above One UI's bottom strip (charging text,
+        // owner info, the Now Bar): everything moves up as the deck grows
+        boolean mediaOn = Link.mediaActive() && Link.mTitle != null;
+        boolean cellsOn = d.charging || (d.battery >= 0 && d.battery <= 15 && (prefs == null || prefs.getBoolean("msHeat", true)));
+        float extra = (prefs == null || prefs.getBoolean("lkDaemon", true) ? 16 : 0) + (mediaOn ? 86 : 62) + (quickOn() ? (cellsOn ? 46 : 26) : (cellsOn ? 4 : -18));
+        base = Math.min(base, H * 0.80f - extra);
         if (depth) {
             String dn = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(now)).toLowerCase(Locale.getDefault());
             text(c, dn, x - 14 + tx * 18, base - 12 + ty * 12, 150, light, alpha(Metro.ACCENT, 0.07f), Paint.Align.LEFT, false);

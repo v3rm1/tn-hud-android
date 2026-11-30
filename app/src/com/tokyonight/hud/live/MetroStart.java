@@ -53,8 +53,8 @@ final class MetroStart {
             case K_WIND: return "Solar wind"; case K_BZ: return "Bz"; case K_CLOUD: return "Cloud cover"; case K_XRAY: return "X-ray flares";
             case K_DARK: return "Darkness window"; case K_MOON: return "Moon phase"; case K_METEOR: return "Meteor shower";
             case K_WIDGET: return "Widget"; case K_FEED: return "Notification feed"; case K_SHELL: return "Termux shell";
-            case K_THREAT: return "Threat level"; case K_GIGS: return "Gig board"; case K_PLACE: return "Fast travel"; case K_MAP: return "Minimap";
-            case K_HACK: return "Quickhacks"; case K_DOC: return "Ripperdoc"; case K_BD: return "Braindance";
+            case K_THREAT: return "Alert level"; case K_GIGS: return "Task board"; case K_PLACE: return "Directions"; case K_MAP: return "Minimap";
+            case K_HACK: return "Actions"; case K_DOC: return "Diagnostics"; case K_BD: return "Replay";
             case K_ISS: return "ISS pass"; case K_CSS: return "Tiangong pass"; case K_TRAIN: return "Starlink train"; case K_WX: return "Weather";
             case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
             case K_DISK: return "Storage"; case K_NET: return "Network"; case K_BT: return "Bluetooth"; case K_UP: return "Uptime";
@@ -136,11 +136,11 @@ final class MetroStart {
 
     /** preset pivots: name and what it starts with */
     static final String[][] PRESETS = {
-        {"media", "music and photos"}, {"time", "clock, calendar, weather"}, {"net", "quickhacks, network, bluetooth"},
-        {"comms", "your messaging apps and the notification feed"}, {"feed", "every notification as a gig card"},
+        {"media", "music and photos"}, {"time", "clock, calendar, weather"}, {"net", "actions, network, bluetooth"},
+        {"comms", "your messaging apps and the notification feed"}, {"feed", "every notification as a card"},
         {"night", "aurora, darkness, moon, cloud, passes, meteors"}, {"power", "battery, power, heat, memory, storage"},
-        {"fit", "steps, weather, daylight"}, {"focus", "clock, calendar, quickhacks"}, {"cyber", "quickhacks, ripperdoc, braindance"},
-        {"shell", "Termux tiles: weather and sysinfo output, quickhacks"},
+        {"fit", "steps, weather, daylight"}, {"focus", "clock, calendar, actions"}, {"tools", "actions, diagnostics, replay"},
+        {"shell", "Termux tiles: weather and sysinfo output, actions"},
         {"travel", "maps, weather, transit and ride apps"}};
 
     /** a new pivot's first tiles, by name (presets above; any other name starts with a clock) */
@@ -158,7 +158,7 @@ final class MetroStart {
                     "com.facebook.orca", "com.discord", "com.slack", "com.microsoft.teams", "com.google.android.gm", "com.samsung.android.dialer", "com.google.android.dialer");
             add(L, K_FEED, S_WIDE);
         }
-        else if (n.contains("feed") || n.contains("noti") || n.contains("gig")) add(L, K_FEED, S_LARGE);
+        else if (n.contains("feed") || n.contains("noti") || n.contains("task")) add(L, K_FEED, S_LARGE);
         else if (n.contains("night") || n.contains("sky") || n.contains("star")) {
             add(L, K_AURORA, S_WIDE); add(L, K_DARK, S_MEDIUM); add(L, K_MOON, S_MEDIUM); add(L, K_CLOUD, S_SMALL); add(L, K_ISS, S_SMALL);
             add(L, K_CSS, S_SMALL); add(L, K_METEOR, S_SMALL);
@@ -837,8 +837,8 @@ final class MetroStart {
             items.add("Open full output"); acts.add(new Runnable() { public void run() { TermuxKit.show(l, "$ shell", TermuxKit.out.containsKey(shellCmd(t)) ? TermuxKit.out.get(shellCmd(t)) : "nothing yet"); } });
         }
         if (t.kind == K_GIGS) {
-            items.add("Post a gig\u2026"); acts.add(new Runnable() { public void run() { addGig(); } });
-            items.add("Clear completed gigs"); acts.add(new Runnable() { public void run() {
+            items.add("New task\u2026"); acts.add(new Runnable() { public void run() { addGig(); } });
+            items.add("Clear done tasks"); acts.add(new Runnable() { public void run() {
                 ArrayList<String[]> G = gigs(), K = new ArrayList<String[]>(); for (String[] g : G) if (!"1".equals(g[0])) K.add(g); saveGigs(K); grid.invalidate();
             } });
         }
@@ -968,7 +968,7 @@ final class MetroStart {
 
     /** the open tab's own accent and tile colours (Metro.ACCENTS order: Netwatch, Voodoo, Militech, Arasaka) */
     void tabTheme() {
-        final String[] acc = {"Accent: same as everywhere", "Accent: Netwatch", "Accent: Voodoo", "Accent: Militech", "Accent: Arasaka",
+        final String[] acc = {"Accent: same as everywhere", "Accent: cyan", "Accent: purple", "Accent: amber", "Accent: red",
                 "Tiles: same as everywhere", "Tiles: solid", "Tiles: outline", "Tiles: mono"};
         int ca = sp.getInt("msTabAcc_" + tab, -1), cm = sp.getInt("msTabMode_" + tab, -1);
         String[] shown = new String[acc.length];
@@ -1078,9 +1078,9 @@ final class MetroStart {
         int cur = TermuxKit.trigger(sp, cmd);
         String[] rows = new String[TermuxKit.TRIGGERS.length];
         for (int i = 0; i < rows.length; i++) rows[i] = (i == cur ? "\u2713 " : "") + "Runs " + TermuxKit.TRIGGERS[i];
-        l.glass().list("daemon schedule", rows, -1, new Glass.Pick() { public void on(int w) {
+        l.glass().list("schedule", rows, -1, new Glass.Pick() { public void on(int w) {
             if (w == 0) sp.edit().remove(TermuxKit.key(cmd)).apply(); else sp.edit().putInt(TermuxKit.key(cmd), w).apply();
-            if (w > 0) Metro.toast(l, "Daemon armed: runs " + TermuxKit.TRIGGERS[w] + " (needs the TN-HUD pull-down service)");
+            if (w > 0) Metro.toast(l, "Scheduled: runs " + TermuxKit.TRIGGERS[w] + " (needs the TN-HUD pull-down service)");
         } }).show();
     }
 
@@ -1120,7 +1120,7 @@ final class MetroStart {
     }
 
     void addGig() {
-        askText("post a gig", "", new NameCb() { public void on(final String text) {
+        askText("new task", "", new NameCb() { public void on(final String text) {
             final String[] when = {"no deadline", "today 17:00", "tonight 21:00", "tomorrow 12:00", "in 1 hour"};
             l.glass().list("deadline", when, -1, new Glass.Pick() { public void on(int w) {
                 Calendar k = Calendar.getInstance(); k.set(Calendar.SECOND, 0);
@@ -1515,7 +1515,7 @@ final class MetroStart {
                     if (i < G.size()) {
                         boolean was = "1".equals(G.get(i)[0]);
                         G.get(i)[0] = was ? "0" : "1"; saveGigs(G);
-                        if (!was) { Cyber.addXp(l, 25); MetroFx.pattern(l, MetroFx.GIG); Metro.toast(l, "Gig complete \u00b7 +25 street cred"); }
+                        if (!was) { Cyber.addXp(l, 25); MetroFx.pattern(l, MetroFx.GIG); Metro.toast(l, "Task done \u00b7 +25 XP"); }
                         grid.invalidate();
                     }
                     return;
@@ -1957,7 +1957,7 @@ final class MetroStart {
             }
             // ---- deeper views: hardware health and the 24 h replay (the readouts above are the live state)
             y += 14 * dp;
-            String[][] deep = {{"ripperdoc \u203A", "battery wear \u00b7 optics \u00b7 sensors \u00b7 display"}, {"braindance \u203A", "replay the last 24 h"}};
+            String[][] deep = {{"diagnostics \u203A", "battery wear \u00b7 cameras \u00b7 sensors \u00b7 display"}, {"replay \u203A", "the last 24 h"}};
             for (int k = 0; k < 2; k++) {
                 rowY.add(new float[]{y - 22 * dp, y + 22 * dp, k == 0 ? K_DOC : K_BD});
                 txt(c, deep[k][0], 20 * dp, y, 20, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, false);
@@ -2838,7 +2838,7 @@ final class MetroStart {
                     String big = nwPing.startsWith("LOST") ? "LOST" : nwNet;
                     if (scan) { big = Metro.scramble(big, (SystemClock.uptimeMillis() - nwScanAt) / 600f, SystemClock.uptimeMillis() / 45); nextWake = 0; }
                     String ago = nwAt == 0 ? "SCANNING" : "SCAN " + ago(System.currentTimeMillis() - nwAt).toUpperCase(Locale.ROOT);
-                    stat(c, t, fg, big, "NETWATCH", t.size == S_SMALL ? new String[]{"VPN " + nwVpn} : new String[]{"VPN " + nwVpn + " · DNS " + nwDns, "PING " + nwPing, ago});
+                    stat(c, t, fg, big, "NETWORK", t.size == S_SMALL ? new String[]{"VPN " + nwVpn} : new String[]{"VPN " + nwVpn + " · DNS " + nwDns, "PING " + nwPing, ago});
                     break;
                 }
                 default: break;
@@ -3146,11 +3146,11 @@ final class MetroStart {
         // ================================================================== sky and sys pivots: the HUD as tiles
         /** one value tile: label (mono caps, bottom left), big value (light, top left), up to three small lines */
         void cyberTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            if (t.kind == K_HACK) stat(c, t, fg, String.valueOf(Cyber.HACKS.length), "QUICKHACKS", "ram 8 / 8");
-            else if (t.kind == K_DOC) stat(c, t, fg, "OK", "RIPPERDOC", "cyberware");
+            if (t.kind == K_HACK) stat(c, t, fg, String.valueOf(Cyber.HACKS.length), "ACTIONS", "torch, ringer, radios");
+            else if (t.kind == K_DOC) stat(c, t, fg, "OK", "DIAGNOSTICS", "device");
             else {
                 float x = Cyber.xp(l);
-                stat(c, t, fg, "" + Cyber.level(x), "BRAINDANCE", "24 h replay");
+                stat(c, t, fg, "" + Cyber.level(x), "REPLAY", "last 24 h");
             }
         }
 
@@ -3161,8 +3161,8 @@ final class MetroStart {
             float x = r.left + 12 * dp, w = r.width() - 24 * dp, y = r.top + 12 * dp, rowH = 50 * dp;
             feedRows.clear();
             int n = Link.nKey.length;
-            if (n == 0) { stat(c, t, fg, "0", "FEED", Link.live() ? "no gigs" : "needs TN-HUD Link"); return; }
-            bold(c, "FEED \u00b7 " + n + (n == 1 ? " GIG" : " GIGS"), x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
+            if (n == 0) { stat(c, t, fg, "0", "FEED", Link.live() ? "nothing new" : "needs TN-HUD Link"); return; }
+            bold(c, "FEED \u00b7 " + n + (n == 1 ? " CARD" : " CARDS"), x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
             y += 18 * dp;
             for (int i = 0; i < n && y + rowH <= r.bottom - 4 * dp; i++) {
                 String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
@@ -3170,7 +3170,7 @@ final class MetroStart {
                 p.setStyle(Paint.Style.FILL); p.setColor(col); c.drawRect(x, y + 4 * dp, x + 3 * dp, y + rowH - 6 * dp, p);
                 String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : pkg;
                 long at = i < Link.nWhen.length ? Link.nWhen[i] : 0;
-                bold(c, fit("GIG \u00b7 " + app.toUpperCase(Locale.getDefault()) + (at > 0 ? " \u00b7 " + hm(at) : ""), 9, l.mono, w - 12 * dp), x + 10 * dp, y + 14 * dp, 9, Metro.SUB, Paint.Align.LEFT);
+                bold(c, fit(app.toUpperCase(Locale.getDefault()) + (at > 0 ? " \u00b7 " + hm(at) : ""), 9, l.mono, w - 12 * dp), x + 10 * dp, y + 14 * dp, 9, Metro.SUB, Paint.Align.LEFT);
                 String title = i < Link.nTitle.length ? Link.nTitle[i] : "", body = i < Link.nText.length ? Link.nText[i] : "";
                 text(c, fit(title.isEmpty() ? body : title, 14, MetroShade.semi, w - 12 * dp), x + 10 * dp, y + 31 * dp, 14, MetroShade.semi, fg, Paint.Align.LEFT);
                 if (!title.isEmpty() && !body.isEmpty()) text(c, fit(body, 12, MetroShade.light, w - 12 * dp), x + 10 * dp, y + 45 * dp, 12, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
@@ -3282,13 +3282,13 @@ final class MetroStart {
             gigRows.clear();
             ArrayList<String[]> G = gigs();
             int open = 0; for (String[] g : G) if (!"1".equals(g[0])) open++;
-            bold(c, "GIGS \u00b7 " + open + " OPEN", x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
+            bold(c, "TASKS \u00b7 " + open + " OPEN", x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
             y += 16 * dp;
             for (int i = 0; i < G.size() && y + rowH <= r.bottom - 2 * dp; i++) {
                 String[] g = G.get(i);
                 boolean done = "1".equals(g[0]);
                 long dl = 0; try { dl = Long.parseLong(g[1]); } catch (Exception ignored) { }
-                String head = done ? "COMPLETED \u00b7 +25 CRED" : dl > 0 ? "DEADLINE " + hm(dl) + (dl < System.currentTimeMillis() ? " \u00b7 OVERDUE" : "") : "OPEN CONTRACT";
+                String head = done ? "DONE \u00b7 +25 XP" : dl > 0 ? "DEADLINE " + hm(dl) + (dl < System.currentTimeMillis() ? " \u00b7 OVERDUE" : "") : "OPEN";
                 bold(c, fit(head, 9, l.mono, w), x, y + 12 * dp, 9, done ? Metro.SUB : dl > 0 && dl < System.currentTimeMillis() ? 0xFFF7768E : Metro.SUB, Paint.Align.LEFT);
                 text(c, fit(g[2], 14, MetroShade.regular, w), x, y + 29 * dp, 14, MetroShade.regular, done ? Metro.DIM : fg, Paint.Align.LEFT);
                 if (done) { p.setColor(Metro.DIM); c.drawRect(x, y + 24 * dp, x + Math.min(w, p.measureText(g[2]) + 0), y + 25 * dp, p); }
@@ -3301,7 +3301,7 @@ final class MetroStart {
                 gigRows.add(new float[]{y, y + rowH, -1 - k});
                 y += rowH;
             }
-            if (G.isEmpty() && (d == null || d.calN == 0)) text(c, "hold to post a gig", x, y + 20 * dp, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+            if (G.isEmpty() && (d == null || d.calN == 0)) text(c, "hold to add a task", x, y + 20 * dp, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
         }
 
         // ---- fast travel: a saved place, its distance, tap to navigate
@@ -3733,7 +3733,7 @@ final class MetroStart {
         if (n == 0) return;
         long at = sp.getLong("brPendAt", 0);
         sp.edit().remove("brPendN").remove("brPendAt").apply();
-        ShardView s = new ShardView(l, shardHost, "breach", "BREACH LOG", n + " failed unlock attempt" + (n == 1 ? "" : "s"),
+        ShardView s = new ShardView(l, shardHost, "breach", "FAILED UNLOCKS", n + " failed unlock attempt" + (n == 1 ? "" : "s"),
                 "Last at " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)) + ". PIN, pattern or password only; fingerprint and face misses aren't counted.", at, false);
         s.col = Metro.RED;
         showShard(s);

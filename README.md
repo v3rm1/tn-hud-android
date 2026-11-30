@@ -1,6 +1,6 @@
 # TN-HUD for Android
 
-A Tokyo Night × Cyberpunk 2077 × Metro shell for Samsung (One UI) phones: a **Metro live-tile launcher** in pure black with Night City tiles, a **lock screen** that is a space-weather and sky console, **data shards** in place of the system's notification pop-ups, a **holo call screen**, a **charging screen saver** that watches GNSS and deep space, and a matching **icon pack**.
+A Tokyo Night × Cyberpunk 2077 × Metro shell for Samsung (One UI) phones: a **Metro live-tile launcher** in pure black with cut-corner tiles, a **lock screen** that is a space-weather and sky console, **notification cards** in place of the system's notification pop-ups, a **holo call screen**, a **charging screen saver** that watches GNSS and deep space, and a matching **icon pack**.
 
 <p align="center">
   <img src="docs/screenshots/metro.png" width="900" alt="Lock screen with the media deck and quick plates, the glyph pad, start, the icons-only app list and the switcher, on a Galaxy S24 Ultra">
@@ -14,24 +14,24 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 **Start screen** (TN-HUD Launcher, set it as the home app)
 - Pivots, Metro panorama style: *sys* (a side sheet) · *start* · *sky* · your own pivots (presets: media, time, net, comms, feed, night, power, fit, focus, cyber, travel, or a name of your own); reorder them, and every pivot takes new tiles through its **+** tile
 - Tabs on start (home, work, …) that can open by themselves (weekdays, headphones, charging, evening, morning) and turn on Do Not Disturb while open
-- Live tiles: clock and weather, apps (unread count, the latest message peeking in), aurora, calendar, music, photos, notification feed, Termux shell output, threat level, gig board, fast travel, minimap, quickhacks, ripperdoc, braindance, every sky and sys readout, and real Android widgets
-- Night City tile shape: a cut corner and a notch, scanlines, an edge strip and a data tag on the bottom edge; data rails show how fresh the data is (Metro squares as an option)
+- Live tiles: clock and weather, apps (unread count, the latest message peeking in), aurora, calendar, music, photos, notification feed, Termux shell output, alert level, task board, directions, minimap, actions, diagnostics, replay, every sky and sys readout, and real Android widgets
+- Cut tile shape: a cut corner and a notch, scanlines, an edge strip and a data tag on the bottom edge; data rails show how fresh the data is (Metro squares as an option)
 - Motion and effects (each can be switched off): turnstile with torn slices and a cyan/magenta split, a press tilt toward the finger, text that decodes through glyphs whenever it changes and as a pivot, the app list, the sys sheet or the panel opens, neon glow with depth parallax, rain or snow on the tiles while it rains, acid-rain and smog chips from the air-quality index, tiles that tear when the battery runs hot and flicker on low cells
-- Corpo / street cycle: the accent follows the sun, corpo cyan by day and your faction's neon after dark (Netwatch, Voodoo, Militech, Arasaka)
+- Day / night cycle: the accent follows the sun, cyan by day and a brighter night colour after dark (accents: cyan, purple, amber, red)
 - App bar at the bottom of start: *search*, *command* (`>` launcher commands) and *term* (`$` Termux commands); each pushes start up a screen and brings the app list up from below with the keyboard
 - Outline look (Tile colours: outline): tiles, lock screen, app list, switcher, panel and dialler drawn as thin edges on black; app icons become line art in their own muted hue inside a thin chamfered edge, and the icon pack's frame is a thin quiet line
-- Lock screen deck: media keys and a scrub bar under the track; quick plates (hold: torch, ringer, Do Not Disturb, a Samsung Clock timer dragged to length, glyph); draw a glyph to open an app; swipe a notification up to dismiss, down to snooze; tap the daemon line for weather, then air and space weather
-- Start tiles that act on the spot: a timer (drag sideways for minutes, tap to start it in Samsung Clock), ringer, speed dial (tap calls, the MSG corner messages), counters, checklists and Netwatch (network, VPN, private DNS, connect times; tap to scan). Tap any tile's cut corner to turn it to a detail face; the music tile skips with its outer quarters and scrubs along its bottom; a short pull down at the top refreshes the pivot; hold a pivot title for that pivot's menu (pin, rename, refresh, move)
-- Street cred from steps and time away from the screen, Netwatch alerts while the camera or microphone is in use, a two-finger scanner over the tiles
+- Lock screen deck: media keys and a scrub bar under the track; quick plates (hold: torch, ringer, Do Not Disturb, a Samsung Clock timer dragged to length, glyph); draw a glyph to open an app; swipe a notification up to dismiss, down to snooze; tap the status line for weather, then air and space weather
+- Start tiles that act on the spot: a timer (drag sideways for minutes, tap to start it in Samsung Clock), ringer, speed dial (tap calls, the MSG corner messages), counters, checklists and a network tile (network, VPN, private DNS, connect times; tap to scan). Tap any tile's cut corner to turn it to a detail face; the music tile skips with its outer quarters and scrubs along its bottom; a short pull down at the top refreshes the pivot; hold a pivot title for that pivot's menu (pin, rename, refresh, move)
+- A level from steps and time away from the screen, privacy alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
 
 **App list and panel**
 - Letter list with hex chips and a jump grid; apps tinted by item rarity from how much you use them (common, uncommon, rare, epic, legendary); fzf-style matching, shortcuts, rename, hide
-- Notification panel in the launcher and over any app (TN-HUD pull-down service): grouped notifications, swipe to take or turn down "gigs", quick toggles, brightness, inline replies
+- Notification panel in the launcher and over any app (TN-HUD pull-down service): grouped notifications, swipe to open or dismiss, quick toggles, brightness, inline replies
 
-**Data shards and calls**
-- New notifications drop in as data shards in their app's colour, typing themselves out; tap opens, swipe up collects, swipe sideways clears, quick-reply chips on messages
-- With the system's pop-ups switched off (below), shards replace them over every app, except fullscreen ones; TN-HUD Link sends exactly the notifications the system would have popped up
+**Notification cards and calls**
+- New notifications drop in as cards in their app's colour, typing themselves out; tap opens, swipe up collects, swipe sideways clears, quick-reply chips on messages
+- With the system's pop-ups switched off (below), cards replace them over every app, except fullscreen ones; TN-HUD Link sends exactly the notifications the system would have popped up
 - Holo call screen: the caller's name decodes in, and the answer and reject plates act on a short hold (an upload bar fills), so a pocket brush can't take or drop a call
 
 **Phone, alarms, switcher, status bar**
@@ -42,17 +42,17 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Gboard theme images in `extras/gboard`
 
 **Lock screen** (Metro look by default)
-- Detailed-status line, four live tiles that flip on their own beat (weather, aurora, darkness, passes, next job countdown, moon, battery, …), notifications with the message, quick replies and quickhacks (mute, snooze, read)
-- Kiroshi optics round the clock, recharge cells while charging, low-cells warning, shard drop for new notifications, the day name behind the clock drifting with the tilt, rain, a daemon line (focus tab, Do Not Disturb, armed Termux daemons)
-- Owner card (hold the status line) and an optional breach log of failed unlock attempts (device admin, login watch only)
+- Detailed-status line, four live tiles that flip on their own beat (weather, aurora, darkness, passes, next job countdown, moon, battery, …), notifications with the message, quick replies and actions (mute, snooze, read)
+- A lens frame round the clock, recharge cells while charging, low-cells warning, a card drop for new notifications, the day name behind the clock drifting with the tilt, rain, a status line (focus tab, Do Not Disturb, scheduled Termux jobs)
+- Owner card (hold the status line) and an optional count of failed unlock attempts (device admin, login watch only)
 - The HUD look is still there: aurora verdict, Kp, solar wind, X-ray flares, NOAA scales, visible ISS / Tiangong passes and Starlink trains (on-device SGP4), twilight, meteors, moon
 
 **Termux toolkit**
-- Shell tiles that show a command's output, typed in place; a daemon scheduler (every 15 min, hourly, 6-hourly, on charging, on Wi-Fi); Tokyo Night theme and config pushed over adb
+- Shell tiles that show a command's output, typed in place; a scheduler (every 15 min, hourly, 6-hourly, on charging, on Wi-Fi); Tokyo Night theme and config pushed over adb
 
 **Screen saver** (charging): an outlined page with the GNSS sky plot, slow-folding tiles and the Voyagers, burn-in safe
 
-**Notification link** (`TN-HUD-Link.apk`): holds notification access so the main app doesn't have to; badges, media, the panel's actions, shard pop-ups and the caller's name for the holo call screen. Talks only to TN-HUD through a signature permission; no internet permission
+**Notification link** (`TN-HUD-Link.apk`): holds notification access so the main app doesn't have to; badges, media, the panel's actions, card pop-ups and the caller's name for the holo call screen. Talks only to TN-HUD through a signature permission; no internet permission
 
 **Ringtone**: *TN-HUD Breach*, a cello-led dynamic-combat loop written in Tidal Cycles (`tones/tidal`)
 
@@ -60,7 +60,22 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 
 With [Shizuku](https://shizuku.rikka.app/) running (shell rights, no root), Settings › Launcher › One UI takeovers switches parts of One UI off so TN-HUD's own take over: the status bar's icons and clock, the pull-down shade and quick settings (the whole status bar then pulls TN-HUD's panel), notification pop-ups, and the recents screen. TN-HUD sets them again after a restart once Shizuku is up, and *Give everything back* returns them at once. With Shizuku the app switcher reads the system's recents list and really closes apps, and data, airplane mode and NFC switch directly. The lock screen, navigation gestures, power menu and Settings stay Samsung's.
 
-### Shards in place of the system pop-ups
+### A cleaner One UI lock screen
+
+One UI's own lock screen parts that sit under or over TN-HUD's can be switched off over adb (they come back with the second value of each pair). Some only take effect after a restart.
+
+```
+adb shell settings put system lockscreen_show_shortcut 0          # 1: camera and app shortcuts in the corners
+adb shell settings put system lock_application_shortcut '{"leftShortcut":{"component":"com.sec.android.app.camera/com.sec.android.app.camera.Camera","enable":false},"rightShortcut":{"component":"com.samsung.android.app.galaxyraw/com.samsung.android.app.galaxyraw.GalaxyRaw","enable":false},"version":"1.0"}'
+adb shell settings put system add_info_music_control 0            # 1: the music player / Now Bar on the lock screen
+adb shell settings put secure fingerprint_screen_on_icon_lock 0   # 2: the fingerprint icon while the screen is on
+adb shell settings put system charging_info_always 0              # 1: the charging text at the bottom
+adb shell settings put global show_brief_without_unlock 0         # 1: Now Brief cards before unlocking
+```
+
+The padlock at the top has no setting. Owner information (Settings › Lock screen › Contact information) shows at the bottom if set.
+
+### Cards in place of the system pop-ups
 
 ```sh
 adb shell settings put global heads_up_notifications_enabled 0   # Android's pop-ups off
@@ -83,7 +98,7 @@ Tips
 
 ### Play Protect
 
-Sideloaded apps that ask for notification access, accessibility or device admin are restricted by Play Protect's enhanced fraud protection. Notification access lives in TN-HUD Link; the pull-down service (accessibility, reads no screen content) and the breach log (device admin) are optional. Install with `adb install`, or allow restricted settings in *App info › ⋮*.
+Sideloaded apps that ask for notification access, accessibility or device admin are restricted by Play Protect's enhanced fraud protection. Notification access lives in TN-HUD Link; the pull-down service (accessibility, reads no screen content) and the failed-unlock count (device admin) are optional. Install with `adb install`, or allow restricted settings in *App info › ⋮*.
 
 ## Build
 
@@ -164,16 +179,16 @@ app/
     MetroLock.java       Metro lock screen, drawn by HudRenderer through its LockPainter hook
     MetroWidgets.java    Android app widgets as tiles
     MetroFx.java         synthesised UI sounds and haptic signatures
-    Cyber.java           quickhacks, ripperdoc, braindance, Netwatch, street cred
-    ShardView.java       data shard (start, over apps through ShadeService)
+    Cyber.java           actions, diagnostics, replay, privacy alerts, level
+    ShardView.java       notification card (start, over apps through ShadeService)
     HoloCall.java        holo call screen
-    TermuxKit.java       Termux shell tiles and daemon scheduler
+    TermuxKit.java       Termux shell tiles and scheduler
     DialerAct.java, InCall.java, CallAct.java  phone app: dialler, in-call service, call screen
     Switcher.java        app switcher
     HudBar.java          HUD status bar
-    NcPlate.java         Night City action plate (call, wake-up)
+    NcPlate.java         cut-corner action plate (calls)
     Priv.java            Shizuku client (shell commands) and the One UI takeovers
-    BreachAdmin.java     breach log: device admin (login watch only) counting failed unlock attempts
+    BreachAdmin.java     failed unlocks: device admin (login watch only) counting failed unlock attempts
     SetWallpaper.java    Material 3 settings app
     Astro.java           Sun / Moon / planets, twilight, lunar events, meteors, Voyager model
     Sgp4.java, Sat.java  SGP4 propagator, look angles, visible-pass and Starlink-train detection

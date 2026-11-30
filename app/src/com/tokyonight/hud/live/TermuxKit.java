@@ -33,11 +33,11 @@ final class TermuxKit {
         {"fortune", "a fortune, told by a cow", "if command -v fortune >/dev/null; then fortune | (command -v cowsay >/dev/null && cowsay || cat); else echo 'pkg install fortune cowsay'; fi", "bg"},
         {"banner", "the time in big letters", "if command -v figlet >/dev/null; then figlet -f small \"$(date +%H:%M)\"; else date +%H:%M; fi", "bg"},
         {"cal", "this month", "cal 2>/dev/null || date", "bg"},
-        {"breach", "a breach protocol run against the local subnet (harmless theatre)",
+        {"breach", "a quick look at the local subnet (harmless, for show)",
             "c='\\033[38;2;125;207;255m'; m='\\033[38;2;187;154;247m'; r='\\033[38;2;247;118;142m'; g='\\033[38;2;158;206;106m'; z='\\033[0m';"
-            + " for s in 'jacking in' 'mapping ICE' 'spoofing daemons' 'cracking 7A 1C BD 55 E9' 'uploading datamine_v3' 'erasing trace'; do"
+            + " for s in 'connecting' 'listing hosts' 'probing ports' 'reading banners' 'collecting results' 'closing'; do"
             + " printf \"$c> %-28s$z\" \"$s\"; for i in 1 2 3 4 5 6 7 8; do printf \"$m%02X $z\" $((RANDOM%256)); sleep 0.08; done; printf \"$g OK$z\\n\"; done;"
-            + " printf \"\\n$r  BREACH SUCCESSFUL  $z  $(date +%T)\\n\\n\"; read -n1 -p 'any key to jack out' _", "session"},
+            + " printf \"\\n$r  SCAN COMPLETE  $z  $(date +%T)\\n\\n\"; read -n1 -p 'any key to close' _", "session"},
         {"matrix", "the green rain (cmatrix)", "command -v cmatrix >/dev/null && cmatrix -b -C cyan || { echo 'pkg install cmatrix'; read -n1 _; }", "session"},
         {"htop", "processes, live", "command -v htop >/dev/null && htop || top", "session"},
         {"toolkit", "install curl, fortune, cowsay, figlet, cmatrix, htop, fastfetch", "pkg update -y && pkg install -y curl fortune cowsay figlet cmatrix htop fastfetch; echo; read -n1 -p 'done, any key' _", "session"},
@@ -160,7 +160,7 @@ final class TermuxKit {
                 l.runOnUiThread(new Runnable() { public void run() {
                     final java.util.ArrayList<String> names = new java.util.ArrayList<String>();
                     for (String n : o.split("\n")) if (!n.trim().isEmpty()) names.add(n.trim());
-                    if (names.isEmpty()) { Metro.toast(l, "~/.shortcuts is empty: try the “scripts” daemon"); return; }
+                    if (names.isEmpty()) { Metro.toast(l, "~/.shortcuts is empty: try the “scripts” job"); return; }
                     l.glass().list("~/.shortcuts", names.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
                         String n = names.get(w);
                         runAndShow(l, new String[]{n, "", "bash ~/.shortcuts/'" + n.replace("'", "") + "'", "bg"});

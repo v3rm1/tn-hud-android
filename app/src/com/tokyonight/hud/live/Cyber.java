@@ -114,7 +114,7 @@ final class Cyber {
             int lv = level(x);
             p.setTypeface(l.mono); p.setTextSize(9 * dp); p.setTextAlign(Paint.Align.RIGHT);
             p.setColor(Metro.ACCENT);
-            c.drawText("STREET CRED " + lv, W, 10 * dp, p);
+            c.drawText("LEVEL " + lv, W, 10 * dp, p);
             float bw = 72 * dp, y = 14 * dp;
             p.setColor(0xFF15161E); c.drawRect(W - bw, y, W, y + 2 * dp, p);
             p.setColor(Metro.ACCENT); c.drawRect(W - bw, y, W - bw + bw * levelFrac(x), y + 2 * dp, p);
@@ -182,7 +182,7 @@ final class Cyber {
             p.setShader(null);
             String what = (!camBusy.isEmpty() ? "CAM" : "") + (!camBusy.isEmpty() && mic ? " + " : "") + (mic ? "MIC" : "");
             p.setTypeface(l.mono); p.setTextSize(10 * dp); p.setTextAlign(Paint.Align.CENTER); p.setColor(RED);
-            c.drawText("NETWATCH · " + what + " IN USE", W / 2, H - 14 * dp, p);
+            c.drawText("PRIVACY · " + what + " IN USE", W / 2, H - 14 * dp, p);
             postInvalidateDelayed(50);
         }
     }
@@ -240,14 +240,14 @@ final class Cyber {
 
     // ---------------------------------------------------------------- quickhacks
     static final String[][] HACKS = {
-        {"short circuit", "torch on / off", "2"},
-        {"sonic shock", "ringer: sound / vibrate", "2"},
-        {"system reset", "do not disturb on / off", "3"},
-        {"reboot optics", "auto brightness on / off", "2"},
-        {"cyberpsychosis", "auto-rotate on / off", "3"},
-        {"ping", "wi-fi networks", "1"},
-        {"contagion", "bluetooth devices", "1"},
-        {"breach protocol", "termux command line", "4"},
+        {"torch", "on / off", "2"},
+        {"ringer", "sound / vibrate", "2"},
+        {"do not disturb", "on / off", "3"},
+        {"auto brightness", "on / off", "2"},
+        {"auto-rotate", "on / off", "3"},
+        {"wi-fi", "networks", "1"},
+        {"bluetooth", "devices", "1"},
+        {"terminal", "termux command line", "4"},
     };
 
     static boolean torchOn;
@@ -257,7 +257,7 @@ final class Cyber {
         final HudLauncher l = s.l;
         final float dp = l.getResources().getDisplayMetrics().density;
         trackTorch(l);
-        LinearLayout col = layer(s, "quickhack", "hack --list --ram 8");
+        LinearLayout col = layer(s, "actions", "actions --list");
         for (int i = 0; i < HACKS.length; i++) {
             final int k = i;
             final LinearLayout row = new LinearLayout(l);
@@ -268,7 +268,6 @@ final class Cyber {
             line.setOrientation(LinearLayout.HORIZONTAL);
             TextView name = text(l, HACKS[i][0], 20, Metro.TEXT, MetroShade.semi);
             line.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            line.addView(text(l, "RAM " + HACKS[i][2], 11, Metro.ACCENT, l.mono));
             row.addView(line);
             row.addView(text(l, HACKS[i][1] + state(l, k), 12, Metro.SUB, l.mono));
             final View bar = new View(l);
@@ -294,7 +293,7 @@ final class Cyber {
     static void daemons(final MetroStart s, LinearLayout col) {
         final HudLauncher l = s.l;
         float dp = l.getResources().getDisplayMetrics().density;
-        TextView h = text(l, "daemons \u00b7 termux", 26, Metro.TEXT, MetroShade.light);
+        TextView h = text(l, "scheduled \u00b7 termux", 26, Metro.TEXT, MetroShade.light);
         h.setPadding(0, Math.round(18 * dp), 0, Math.round(8 * dp));
         col.addView(h);
         java.util.ArrayList<String[]> L = new java.util.ArrayList<String[]>();
@@ -401,7 +400,7 @@ final class Cyber {
     static void ripperdoc(MetroStart s) {
         HudLauncher l = s.l;
         float dp = l.getResources().getDisplayMetrics().density;
-        LinearLayout col = layer(s, "ripperdoc", "cyberware --diagnose");
+        LinearLayout col = layer(s, "diagnostics", "device --diagnose");
         Intent b = l.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         HudRenderer.Data d = HudBus.data;
         // battery: health, cycles (API 34 extra), charge counter
@@ -412,7 +411,7 @@ final class Cyber {
             int cyc = b.getIntExtra("android.os.extra.CYCLE_COUNT", -1);
             int lv = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), sc = b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
             float wear = cyc > 0 ? Math.min(1, cyc / 800f) : 0;
-            slot(l, col, dp, "power cell", "battery · " + hs + (cyc > 0 ? " · " + cyc + " cycles" : "") + " · " + (lv * 100 / Math.max(1, sc)) + "%",
+            slot(l, col, dp, "battery", "battery · " + hs + (cyc > 0 ? " · " + cyc + " cycles" : "") + " · " + (lv * 100 / Math.max(1, sc)) + "%",
                     1 - wear, h == android.os.BatteryManager.BATTERY_HEALTH_GOOD && wear < 0.6f ? "OK" : "WORN");
             try {                                              // charge counter scaled to a full charge
                 android.os.BatteryManager bm = (android.os.BatteryManager) l.getSystemService(Context.BATTERY_SERVICE);
@@ -422,16 +421,16 @@ final class Cyber {
         }
         try {
             android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) l.getSystemService(Context.CAMERA_SERVICE);
-            slot(l, col, dp, "kiroshi optics", cm.getCameraIdList().length + " cameras online", 1, "OK");
+            slot(l, col, dp, "cameras", cm.getCameraIdList().length + " cameras online", 1, "OK");
         } catch (Throwable ignored) { }
         try {
             android.hardware.SensorManager sm = (android.hardware.SensorManager) l.getSystemService(Context.SENSOR_SERVICE);
-            slot(l, col, dp, "sensory array", sm.getSensorList(android.hardware.Sensor.TYPE_ALL).size() + " sensors", 1, "OK");
+            slot(l, col, dp, "sensors", sm.getSensorList(android.hardware.Sensor.TYPE_ALL).size() + " sensors", 1, "OK");
         } catch (Throwable ignored) { }
         try {                                                       // the display: resolution and refresh rate
             android.view.Display dsp = ((android.view.WindowManager) l.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay();
             android.util.DisplayMetrics m = new android.util.DisplayMetrics(); dsp.getRealMetrics(m);
-            slot(l, col, dp, "optic nerve", m.widthPixels + " \u00d7 " + m.heightPixels + " \u00b7 " + Math.round(dsp.getRefreshRate()) + " Hz \u00b7 " + m.densityDpi + " dpi", 1, "OK");
+            slot(l, col, dp, "display", m.widthPixels + " \u00d7 " + m.heightPixels + " \u00b7 " + Math.round(dsp.getRefreshRate()) + " Hz \u00b7 " + m.densityDpi + " dpi", 1, "OK");
         } catch (Throwable ignored) { }
         col.addView(text(l, "live readouts (power, memory, storage, thermal, uptime) are in the sys sheet", 11, DIM, l.mono));
     }
@@ -468,7 +467,7 @@ final class Cyber {
     static void braindance(MetroStart s) {
         HudLauncher l = s.l;
         float dp = l.getResources().getDisplayMetrics().density;
-        LinearLayout col = layer(s, "braindance", "bd --replay 24h");
+        LinearLayout col = layer(s, "replay", "replay --24h");
         long[] t0 = new long[1];
         ArrayList<float[]> pts = points(l, t0);
         if (pts.size() < 2) {

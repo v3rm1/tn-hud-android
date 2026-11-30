@@ -486,7 +486,7 @@ final class MetroShade {
         if (fixer) {                                               // fixer feed: every notification is a gig
             String who = i < Link.nPkg.length ? Link.nPkg[i] : "";
             try { who = c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(who, 0)).toString(); } catch (Throwable ignored) { }
-            TextView gig = ctv("GIG \u00b7 " + who.toUpperCase(java.util.Locale.ROOT), 10, Metro.ACCENT, mono);
+            TextView gig = ctv("CARD \u00b7 " + who.toUpperCase(java.util.Locale.ROOT), 10, Metro.ACCENT, mono);
             gig.setSingleLine(true); gig.setEllipsize(TextUtils.TruncateAt.END);
             item.addView(gig);
         }
