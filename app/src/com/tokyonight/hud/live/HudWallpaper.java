@@ -109,7 +109,7 @@ public class HudWallpaper extends WallpaperService {
             android.content.SharedPreferences rp = getSharedPreferences("hud", Context.MODE_PRIVATE);
             int m = rp.getInt("redMode", 0);
             if (m == 3) return true;
-            if (d.metroLock && Situ.on(rp) && Situ.night(rp, System.currentTimeMillis())) return true;   // situational lock: dim red at night
+            if (d.metroLock && MetroLock.situ == Situ.NIGHT) return true;   // situational lock: dim red at night (ambient at home has its own look)
             if (m == 0 || Double.isNaN(d.obsLat)) return false;
             double sa = Astro.pos(Astro.SUN, System.currentTimeMillis(), d.obsLat, d.obsLon)[0];
             return m == 1 ? sa < -6 : d.aur == 2 && sa < -12;

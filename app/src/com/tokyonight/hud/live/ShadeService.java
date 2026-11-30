@@ -308,6 +308,7 @@ public class ShadeService extends AccessibilityService {
                         hh.removeCallbacks(hold);
                         if (longed) break;
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+                        if (MetroLock.situ == Situ.LISTENING && MetroLock.focusR != null && MetroLock.focusR.contains(x0, y0)) { listenTouch(x0, y0, dx, dy); break; }
                         if (Math.abs(dx) > 48 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { if (inNote(x0, y0)) MetroLock.stepNote(dx < 0 ? 1 : -1); }
                         else if (Math.abs(dy) > 48 * dp && Math.abs(dy) > 1.5f * Math.abs(dx) && inNote(x0, y0)) noteSwipe(dy < 0);
                         else if (Math.hypot(dx, dy) < 16 * dp) { v.performHapticFeedback(1); onTap(x0, y0); }
@@ -454,8 +455,6 @@ public class ShadeService extends AccessibilityService {
 
     void onTap(float x, float y) {
         if (android.os.SystemClock.uptimeMillis() < MetroLock.cardUntil) { MetroLock.cardUntil = 0; MetroLock.kickNow(); return; }   // owner card: any tap closes it
-        android.graphics.RectF dr = MetroLock.driftR;
-        if (dr != null && dr.contains(x, y)) { driftTap(x, y); return; }
         int ch = MetroLock.chipAt(x, y);
         if (ch >= 0 && inNote(x, y)) {                             // quick reply, straight from the lock screen
             int i = MetroLock.noteShown;
@@ -497,42 +496,23 @@ public class ShadeService extends AccessibilityService {
         if (t >= 0) MetroLock.tapTile(t);
     }
 
-    /** arXiv drift: a tap freezes a line (10 s); CLIP sends its paper to Zotero, OPEN shows it after unlocking */
-    void driftTap(float x, float y) {
-        long up = android.os.SystemClock.uptimeMillis();
-        boolean frozen = up < MetroLock.driftFrozenUntil;
-        android.graphics.RectF cr = MetroLock.clipR, or = MetroLock.openR;
-        if (frozen && MetroLock.driftSel >= 0 && cr != null && cr.contains(x, y)) {
-            final int sel = MetroLock.driftSel;
-            final Drift.Paper p = MetroLock.driftPaper(sel);
-            if (p == null) return;
-            boolean hasKey = !getSharedPreferences("hud", MODE_PRIVATE).getString("zoKey", "").isEmpty();
-            if (Drift.zoteroApp(this) && !hasKey) { MetroLock.driftFrozenUntil = 0; MetroFx.pattern(this, MetroFx.TICK); Drift.clipToApp(this, p); return; }   // the app saves it
-            MetroLock.driftMsg = "clipping\u2026"; MetroLock.driftMsgAt = up; MetroLock.kickNow();
-            Drift.clip(this, p, MetroLock.driftLine(sel), new Drift.Done() { public void on(final boolean ok, final String msg) {
-                hh.post(new Runnable() { public void run() {
-                    MetroLock.driftMsg = msg; MetroLock.driftMsgAt = android.os.SystemClock.uptimeMillis();
-                    MetroLock.driftFrozenUntil = 0; MetroFx.pattern(ShadeService.this, ok ? MetroFx.SENT : MetroFx.TICK); MetroLock.kickNow();
-                } });
-            } });
+    /** LISTENING: a tap on a band is previous / play-pause / next; a vertical drag sets the volume, a step per 36 dp */
+    void listenTouch(float x, float y, float dx, float dy) {
+        if (Math.abs(dy) > 36 * dp && Math.abs(dy) > 1.3f * Math.abs(dx)) {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            int steps = Math.round(-dy / (36 * dp));
+            for (int i = 0; i < Math.abs(steps); i++) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, steps > 0 ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER, 0);
+            int v = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC), mx = Math.max(1, am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
+            MetroLock.volMsg = "VOLUME " + Math.round(v * 100f / mx) + " %"; MetroLock.volAt = android.os.SystemClock.uptimeMillis();
+            lockView.performHapticFeedback(1); MetroLock.kickNow();
             return;
         }
-        if (frozen && MetroLock.driftSel >= 0 && or != null && or.contains(x, y)) {
-            final Drift.Paper p = MetroLock.driftPaper(MetroLock.driftSel);
-            if (p == null || p.url == null) return;
-            MetroLock.driftFrozenUntil = 0;
-            UnlockAct.run(this, new Runnable() { public void run() {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(p.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
-            } });
-            return;
-        }
-        int hit = -1;
-        for (int i = 0; i < MetroLock.driftLineTop.length; i++) { float t = MetroLock.driftLineTop[i]; if (t >= 0 && y >= t && y < t + 13 * dp * 1.2f) hit = i; }
-        if (frozen && (hit < 0 || hit == MetroLock.driftSel)) { MetroLock.driftFrozenUntil = 0; MetroLock.kickNow(); return; }   // tap again: let it flow
-        if (hit < 0 || MetroLock.driftPaper(hit) == null) return;
-        MetroLock.driftSel = hit; MetroLock.driftFrozenUntil = up + 10000;
-        MetroFx.pattern(this, MetroFx.TICK);
-        MetroLock.kickNow();
+        if (Math.hypot(dx, dy) > 16 * dp) return;
+        int band = MetroLock.bandH > 0 ? (int) ((y - MetroLock.bandTop) / MetroLock.bandH) : 1;
+        band = Math.max(0, Math.min(2, band));
+        lockView.performHapticFeedback(band == 1 ? 0 : 1);
+        Link.send(this, "media", band == 0 ? "prev" : band == 1 ? "toggle" : "next", 0);
+        hh.postDelayed(new Runnable() { public void run() { MetroLock.kickNow(); } }, 400);
     }
 
     void onHold(float x, float y) {

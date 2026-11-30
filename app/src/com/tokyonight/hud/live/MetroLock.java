@@ -589,66 +589,156 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     static volatile int situ;                                     // the situational mode last drawn (Situ)
 
-    // ---- arXiv drift: generated lines from today's abstracts; tap a line to freeze it, then CLIP (Zotero) or OPEN
-    static volatile RectF driftR, clipR, openR;
-    static final float[] driftLineTop = new float[4];               // screen px of each shown line's top (for taps)
-    static volatile int driftSel = -1; static volatile long driftFrozenUntil; static volatile String driftMsg; static volatile long driftMsgAt;
-    long driftStepAt;
+    // ---- full-screen situations: the next turn, the transport bands, the ambient clock
+    static volatile RectF focusR;                                 // the touch area of a full-screen situation
+    static volatile float bandTop, bandH;                         // LISTENING: the three bands, screen px
+    static volatile String volMsg; static volatile long volAt;
+    static final int PAPER = 0xFFB8B2A6;                          // ambient: warm paper grey
 
-    void drift(Canvas c, float x, float wd, float top) {
-        Drift.ensure(ctx);
-        long up = android.os.SystemClock.uptimeMillis();
-        boolean frozen = up < driftFrozenUntil;
-        if (!frozen) { driftSel = -1; if (up - driftStepAt > 380) { Drift.step(54, 3); driftStepAt = up; } }   // about 2.6 words a second
-        float rh = 13;
-        text(c, "ARXIV // DRIFT", x, top + 8, 9, mono, alpha(Metro.ACCENT, 0.7f), Paint.Align.LEFT, true);
-        clipR = openR = null;
-        if (up - driftMsgAt < 2500 && driftMsg != null) text(c, driftMsg.toUpperCase(Locale.ROOT), x + wd, top + 8, 9, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
-        else if (frozen && driftSel >= 0) {                      // chips for the frozen line
-            float cw = 46;
-            float ox = x + wd - cw, cx0 = ox - cw - 8;
-            for (int k = 0; k < 2; k++) {
-                float bx = k == 0 ? cx0 : ox;
-                Metro.ncShape(path, u(bx), u(top - 2), u(bx + cw), u(top + 12), u(4), u(2), u(6));
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(Metro.ACCENT); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
-                text(c, k == 0 ? "CLIP" : "OPEN", bx + cw / 2, top + 8.5f, 9, mono, Metro.ACCENT, Paint.Align.CENTER, true);
+    void clearAreas() {
+        for (int i = 0; i < 4; i++) tileR[i] = null;
+        statusR = null; lowR = null; deckR = null; barR = null; daemonR = null; replyR = new RectF[0];
+        noteR = null; noteShown = -1; noteList = new java.util.ArrayList<Integer>();
+    }
+
+    String clockText(HudRenderer.Data d, long now) {
+        Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
+        return d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+                : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
+    }
+
+    void focus(Canvas c, HudRenderer.Data d, int sm, long now) {
+        clearAreas();
+        float x = 16, wd = 358, H = h / k;
+        if (sm == Situ.NAVIGATING) {
+            int ni = Situ.nav();
+            String title = ni >= 0 ? Link.nTitle[ni] : "", body = ni >= 0 && ni < Link.nText.length && Link.nText[ni] != null ? Link.nText[ni] : "";
+            String all = title + " " + body, dist = Situ.distance(all);
+            String step = dist.isEmpty() ? title : title.contains(dist) ? body : title;
+            if (step.isEmpty()) step = body;
+            text(c, clockText(d, now), x, 96, 28, light, SUB, Paint.Align.LEFT, false);
+            text(c, "NAVIGATING \u00B7 " + (ni >= 0 ? label(Link.nPkg[ni]).toUpperCase(Locale.getDefault()) : ""), x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
+            arrow(c, Situ.turn(all), 195, 290, 170, Metro.ACCENT);
+            if (!dist.isEmpty()) text(c, dist, 195, 470, 76, light, TEXT, Paint.Align.CENTER, false);
+            ArrayList<String> L = wrap(step, 26, light, wd, 3);
+            for (int i = 0; i < L.size(); i++) text(c, L.get(i), 195, 520 + i * 32, 26, light, SUB, Paint.Align.CENTER, false);
+            text(c, "TAP TO OPEN", 195, Math.min(H * 0.80f, 640), 9, mono, DIM, Paint.Align.CENTER, true);
+            noteShown = ni; noteR = new RectF(u(x), u(120), u(x + wd), u(Math.min(H * 0.80f, 650)));
+            focusR = noteR; areaR = noteR;
+            schedule(1000);
+            return;
+        }
+        if (sm == Situ.LISTENING) {
+            String dev = "";
+            for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_EARBUDS) { dev = Devices.shortName(dv.name).toUpperCase(Locale.getDefault()) + (dv.battery >= 0 ? " " + dv.battery + " %" : ""); break; }
+            text(c, clockText(d, now), x, 96, 28, light, SUB, Paint.Align.LEFT, false);
+            text(c, ("LISTENING" + (dev.isEmpty() ? "" : " \u00B7 " + dev)), x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
+            text(c, fit(Link.mTitle == null ? "" : Link.mTitle, 24, light, wd), x, 140, 24, light, TEXT, Paint.Align.LEFT, false);
+            text(c, fit(Link.mArtist == null ? "" : Link.mArtist, 14, regular, wd), x, 162, 14, regular, DIM, Paint.Align.LEFT, false);
+            float top = 186, bottom = Math.min(H * 0.80f, 690), bh = (bottom - top) / 3;
+            String[] lab = {"PREVIOUS", Link.mState == 3 ? "PAUSE" : "PLAY", "NEXT"};
+            for (int i = 0; i < 3; i++) {
+                float by = top + i * bh;
+                Metro.ncShape(path, u(x), u(by + 4), u(x + wd), u(by + bh - 4), u(18), u(6), u(40));
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1.2f))); p.setColor(i == 1 ? Metro.ACCENT : LINE); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
+                bigGlyph(c, i, 195, by + bh / 2 - 6, 62, Link.mState == 3, i == 1 ? Metro.ACCENT : TEXT);
+                text(c, lab[i], 195, by + bh - 16, 10, mono, i == 1 ? Metro.ACCENT : DIM, Paint.Align.CENTER, true);
             }
-            clipR = new RectF(u(cx0 - 4), u(top - 8), u(cx0 + cw + 4), u(top + 16));
-            openR = new RectF(u(ox - 4), u(top - 8), u(ox + cw + 4), u(top + 16));
+            if (Link.mDur > 0) {                                  // the track's position along the middle band's top edge
+                long pos = Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
+                float f = Math.max(0, Math.min(1, pos / (float) Link.mDur));
+                p.setColor(Metro.ACCENT); c.drawRect(u(x + 40), u(top + bh + 3), u(x + 40 + (wd - 80) * f), u(top + bh + 5), p);
+            }
+            if (android.os.SystemClock.uptimeMillis() - volAt < 1500 && volMsg != null) { text(c, volMsg, x + wd, 162, 12, mono, Metro.ACCENT, Paint.Align.RIGHT, true); schedule(100); }
+            else text(c, "DRAG UP / DOWN \u00B7 VOLUME", x + wd, 162, 9, mono, DIM, Paint.Align.RIGHT, false);
+            bandTop = u(top); bandH = u(bh);
+            focusR = new RectF(u(x), u(top), u(x + wd), u(bottom)); areaR = focusR;
+            schedule(Link.mState == 3 ? 1000 : 2000);
+            return;
         }
-        java.util.ArrayList<String> L;
-        String cur;
-        synchronized (Drift.class) { L = new java.util.ArrayList<String>(Drift.lines); cur = Drift.curLine.toString(); }
-        if (L.isEmpty() && cur.isEmpty()) {
-            text(c, Drift.loading ? "fetching today's papers…" : "waiting for Wi-Fi to fetch today's papers", x, top + 26, 10, mono, DIM, Paint.Align.LEFT, false);
+        // AMBIENT: a quiet clock and the one notification that matters
+        int col = alpha(PAPER, 0.85f);
+        String t = clockText(d, now);
+        text(c, t, x - 4, 250, 120, light, col, Paint.Align.LEFT, false);
+        Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
+        String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
+        text(c, date, x, 286, 22, light, alpha(PAPER, 0.55f), Paint.Align.LEFT, false);
+        if (d.charging) text(c, "charging \u00B7 " + d.battery + " %", x, 312, 12, mono, alpha(PAPER, 0.45f), Paint.Align.LEFT, false);
+        int best = -1; long bw = 0, nowMs = System.currentTimeMillis();
+        for (int i = 0; i < Link.nKey.length; i++) {
+            boolean matters = (i < Link.nReply.length && Link.nReply[i]) || (i < Link.nImp.length && Link.nImp[i] >= 4);
+            long w0 = i < Link.nWhen.length ? Link.nWhen[i] : 0;
+            if (matters && !muted(i) && nowMs - w0 < 12 * 3600000L && w0 > bw) { bw = w0; best = i; }
         }
-        java.util.ArrayList<String> show = new java.util.ArrayList<String>(L);
-        if (!frozen) show.add(cur);
-        while (show.size() > 3) show.remove(0);
-        for (int i = 0; i < show.size(); i++) {
-            float y = top + 24 + i * rh;
-            boolean sel = frozen && i == driftSel;
-            float a = sel ? 1f : frozen ? 0.25f : 0.22f + 0.16f * i;    // older lines fade
-            text(c, fit(show.get(i), 10, mono, wd), x, y, 10, mono, sel ? Metro.ACCENT : alpha(TEXT, a), Paint.Align.LEFT, false);
-            if (i < driftLineTop.length) driftLineTop[i] = u(y - 11);
-        }
-        for (int i = show.size(); i < driftLineTop.length; i++) driftLineTop[i] = -1;
-        driftR = new RectF(u(x), u(top - 8), u(x + wd), u(top + 24 + 2 * rh + 6));
-        schedule(frozen ? 1000 : 120);
+        if (best >= 0) {
+            float ny = 380;
+            String app = (best < Link.nApp.length && !Link.nApp[best].isEmpty() ? Link.nApp[best] : label(Link.nPkg[best])).toUpperCase(Locale.getDefault());
+            p.setStyle(Paint.Style.FILL); p.setColor(alpha(PAPER, 0.35f)); c.drawRect(u(x), u(ny - 14), u(x + 2), u(ny + 76), p);
+            text(c, app + " \u00B7 " + hmMs(bw), x + 12, ny, 10, mono, alpha(PAPER, 0.6f), Paint.Align.LEFT, true);
+            text(c, fit(best < Link.nTitle.length ? Link.nTitle[best] : "", 22, light, wd - 12), x + 12, ny + 28, 22, light, col, Paint.Align.LEFT, false);
+            ArrayList<String> L = wrap(best < Link.nText.length && Link.nText[best] != null ? Link.nText[best] : "", 16, light, wd - 12, 2);
+            for (int i = 0; i < L.size(); i++) text(c, L.get(i), x + 12, ny + 52 + i * 20, 16, light, alpha(PAPER, 0.6f), Paint.Align.LEFT, false);
+            noteShown = best; noteR = new RectF(u(x), u(ny - 20), u(x + wd), u(ny + 96));
+            java.util.ArrayList<Integer> nl = new java.util.ArrayList<Integer>(); nl.add(best); noteList = nl;
+            focusR = noteR; areaR = noteR;
+        } else { focusR = null; areaR = new RectF(u(x), u(330), u(x + wd), u(340)); }
+        schedule(60000 - now % 60000);
     }
 
-    /** the paper behind shown line i (frozen), or null */
-    static Drift.Paper driftPaper(int i) {
-        synchronized (Drift.class) {
-            int n = Drift.lines.size(), off = Math.max(0, n - 3), li = off + i;
-            if (li < 0 || li >= n) return null;
-            int pi = Drift.lineSrc.get(li);
-            return pi >= 0 && pi < Drift.papers.size() ? Drift.papers.get(pi) : null;
-        }
+    /** a media glyph, large: 0 previous, 1 play / pause, 2 next */
+    void bigGlyph(Canvas c, int kind, float cx, float cy, float s, boolean playing, int col) {
+        p.setStyle(Paint.Style.FILL); p.setColor(col);
+        float g = s * 0.5f;
+        Path t = new Path();
+        if (kind == 1 && playing) { c.drawRect(u(cx - g * 0.8f), u(cy - g), u(cx - g * 0.25f), u(cy + g), p); c.drawRect(u(cx + g * 0.25f), u(cy - g), u(cx + g * 0.8f), u(cy + g), p); return; }
+        if (kind == 1) { t.moveTo(u(cx - g * 0.7f), u(cy - g)); t.lineTo(u(cx + g), u(cy)); t.lineTo(u(cx - g * 0.7f), u(cy + g)); t.close(); c.drawPath(t, p); return; }
+        float dir = kind == 2 ? 1 : -1;
+        t.moveTo(u(cx - dir * g * 0.8f), u(cy - g)); t.lineTo(u(cx + dir * g * 0.4f), u(cy)); t.lineTo(u(cx - dir * g * 0.8f), u(cy + g)); t.close(); c.drawPath(t, p);
+        float bx = cx + dir * g * 0.5f;
+        c.drawRect(u(Math.min(bx, bx + dir * g * 0.22f)), u(cy - g), u(Math.max(bx, bx + dir * g * 0.22f)), u(cy + g), p);
     }
 
-    static String driftLine(int i) {
-        synchronized (Drift.class) { int n = Drift.lines.size(), li = Math.max(0, n - 3) + i; return li >= 0 && li < n ? Drift.lines.get(li) : ""; }
+    /** the next turn as a thick arrow centred on (cx, cy), s units across */
+    void arrow(Canvas c, int kind, float cx, float cy, float s, int col) {
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(s * 0.09f)); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(col);
+        float g = s / 2, hd = s * 0.2f;
+        Path a = new Path();
+        float ex, ey, ang;                                         // where the head sits and which way it points (degrees, 0 = up)
+        switch (kind) {
+            case Situ.T_LEFT: case Situ.T_RIGHT: case Situ.T_SHARP_L: case Situ.T_SHARP_R: case Situ.T_SLIGHT_L: case Situ.T_SLIGHT_R: {
+                float side = kind == Situ.T_LEFT || kind == Situ.T_SHARP_L || kind == Situ.T_SLIGHT_L ? -1 : 1;
+                float turnA = kind == Situ.T_SLIGHT_L || kind == Situ.T_SLIGHT_R ? 45 : kind == Situ.T_SHARP_L || kind == Situ.T_SHARP_R ? 135 : 90;
+                a.moveTo(u(cx), u(cy + g)); a.lineTo(u(cx), u(cy));
+                double r = Math.toRadians(turnA);
+                ex = cx + side * (float) Math.sin(r) * g * 0.85f; ey = cy - (float) Math.cos(r) * g * 0.85f;
+                a.lineTo(u(ex), u(ey)); ang = side * turnA;
+                break;
+            }
+            case Situ.T_UTURN:
+                a.moveTo(u(cx + g * 0.35f), u(cy + g)); a.lineTo(u(cx + g * 0.35f), u(cy - g * 0.2f));
+                a.quadTo(u(cx + g * 0.35f), u(cy - g * 0.75f), u(cx), u(cy - g * 0.75f)); a.quadTo(u(cx - g * 0.35f), u(cy - g * 0.75f), u(cx - g * 0.35f), u(cy - g * 0.2f));
+                a.lineTo(u(cx - g * 0.35f), u(cy + g * 0.3f)); ex = cx - g * 0.35f; ey = cy + g * 0.3f; ang = 180;
+                break;
+            case Situ.T_ROUND:
+                c.drawCircle(u(cx), u(cy - g * 0.1f), u(g * 0.38f), p);
+                a.moveTo(u(cx), u(cy + g)); a.lineTo(u(cx), u(cy + g * 0.28f));
+                a.moveTo(u(cx + g * 0.27f), u(cy - g * 0.37f)); a.lineTo(u(cx + g * 0.7f), u(cy - g * 0.8f)); ex = cx + g * 0.7f; ey = cy - g * 0.8f; ang = 45;
+                break;
+            case Situ.T_ARRIVE:
+                c.drawCircle(u(cx), u(cy - g * 0.25f), u(g * 0.32f), p);
+                a.moveTo(u(cx), u(cy + g * 0.07f)); a.lineTo(u(cx), u(cy + g)); c.drawPath(a, p);
+                p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
+                return;
+            default:
+                a.moveTo(u(cx), u(cy + g)); a.lineTo(u(cx), u(cy - g * 0.85f)); ex = cx; ey = cy - g * 0.85f; ang = 0;
+        }
+        c.drawPath(a, p);
+        double ar = Math.toRadians(ang);                           // the head: two strokes back from the tip
+        for (int sgn = -1; sgn <= 1; sgn += 2) {
+            double b = ar + Math.PI + sgn * Math.toRadians(35);
+            c.drawLine(u(ex), u(ey), u(ex + (float) Math.sin(b) * hd), u(ey - (float) Math.cos(b) * hd), p);
+        }
+        p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
     }
 
     /** carry check, then the devices with the phone and their batteries, then the ones last seen elsewhere */
@@ -748,6 +838,9 @@ final class MetroLock implements HudRenderer.LockPainter {
         float tx = depth ? d.tiltX : 0, ty = depth ? d.tiltY : 0;
         weather(d);
         heat = (prefs == null || prefs.getBoolean("msHeat", true)) && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
+        int sm = Situ.mode(prefs, d, now);                        // situational lock: what the phone is doing leads
+        situ = sm;
+        if (sm == Situ.NAVIGATING || sm == Situ.LISTENING || sm == Situ.AMBIENT) { focus(c, d, sm, now); d.lockFrameMs = next; return; }
         // ---- layout, top down: clock and date under the status bar, the detailed status, the four tiles, the newest
         //      notification, then the lower deck (status line, track, charging cells), all well above the fingerprint
         //      sensor and One UI's bottom strip
@@ -759,7 +852,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         float ts = (wd - 3 * 8) / 4f;
         float noteH = (noteText() ? 100 : 64) + (replyOn() ? 30 : 0);   // taller with the message itself and the reply chips
         Object[] st = status(d, clock);
-        int sm = Situ.mode(prefs, d, now);                        // situational lock: what the phone is doing leads
         if (sm == Situ.NAVIGATING) {
             int ni0 = Situ.nav();
             String step = Link.nTitle[ni0] + (ni0 < Link.nText.length && Link.nText[ni0] != null && !Link.nText[ni0].isEmpty() ? " \u00B7 " + Link.nText[ni0] : "");
@@ -772,13 +864,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             String nx = d.calN > 0 && d.calB[0] > now ? d.calT[0] + " at " + hm(d, d.calB[0]) : Link.mediaActive() && Link.mTitle != null ? Link.mTitle : "eyes on the road";
             st = new Object[]{"DRIVING", nx, BLUE};
         }
-        situ = sm;
         ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
-        float driftTop = base + 50;                               // arXiv drift: a band under the date
-        boolean drift = ctx != null && Drift.on(prefs);
-        if (drift) drift(c, x, wd, driftTop);
-        else driftR = null;
-        float labBase = base + 76 + (drift ? 62 : 0);             // the status label, then its one or two lines
+        float labBase = base + 76;                                // the status label, then its one or two lines
         float tilesTop = labBase + L.size() * 34 + 16;
         if (rainNow > 0) rain(c, tilesTop - 40, tilesTop + ts + noteH + 40);
         float clockY = base - 40;
@@ -858,7 +945,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             } else shardKey = null;
             noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + nh));
         } else noteShown = -1;
-        areaR = new RectF(u(x), driftR != null ? driftR.top : statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));   // the status line too: hold it for the owner card
+        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));   // the status line too: hold it for the owner card
 
         c.restoreToCount(lay);
         // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells

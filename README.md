@@ -22,8 +22,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Outline look (Tile colours: outline): tiles, lock screen, app list, switcher, panel and dialler drawn as thin edges on black; app icons become line art in their own muted hue inside a thin chamfered edge, and the icon pack's frame is a thin quiet line
 - Lock screen deck: media keys and a scrub bar under the track; hold the status line for glyphs (draw a letter to open an app); swipe a notification up to dismiss, down to snooze; tap the status line for weather, then air and space weather. No toggles at the bottom, where the fingerprint sensor is
 - Device batteries and carry check: Bluetooth devices with the phone and their batteries on the lock screen, where and when your usual ones were last seen, and, a minute after you leave home Wi-Fi, a warning about any that aren't with you (home is learnt from where the phone spends the night; mark what you always carry in settings)
-- Situational lock: a navigation app's next step, driving (car Bluetooth: track and next event, no message text), a meeting on now with its time left, and dim red at night
-- arXiv drift: a slow band of text under the date, recombined (word-level Markov chain) from today's arXiv papers in cs.MA, cs.LG, cs.AI, cs.GT and math.OC, multi-agent and RL first; tap a line to freeze it, CLIP hands the paper it came from to the Zotero app (or saves it through Zotero's web API with a key from settings), OPEN shows it after unlocking. One fetch a day on unmetered networks (about 150 KB)
+- Situational lock, the lock screen as the app: navigating (the next turn as one huge arrow with distance and street), driving (car Bluetooth: track and next event, no message text), listening on headphones (three huge transport bands to hit without looking, drag for volume), a meeting on now (time left), late at home (a quiet paper-grey clock and the one message that matters) and dim red at night elsewhere
 - Start tiles that act on the spot: a timer (drag sideways for minutes, tap to start it in Samsung Clock), ringer, speed dial (tap calls, the MSG corner messages), counters, checklists and a network tile (network, VPN, private DNS, connect times; tap to scan). Tap any tile's cut corner to turn it to a detail face; the music tile skips with its outer quarters and scrubs along its bottom; a short pull down at the top refreshes the pivot; hold a pivot title for that pivot's menu (pin, rename, refresh, move)
 - A level from steps and time away from the screen, privacy alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
@@ -172,8 +171,7 @@ app/
     UpdateRx.java        after an update: brings the pull-down service back
     GlyphPad.java        lock screen glyphs: draw a letter, open its app
     Devices.java         Bluetooth devices: batteries, last seen, carry check
-    Situ.java            situational lock: navigating, driving, meeting, night
-    Drift.java           arXiv drift: daily feed, Markov text, Zotero clips
+    Situ.java            situational lock: navigating, driving, listening, meeting, ambient, night
     Toggles.java         toggles reachable with WRITE_SETTINGS / WRITE_SECURE_SETTINGS, torch
     Tiles.java           quick settings tiles
     Calc.java            pop-up calculator
@@ -218,7 +216,7 @@ extras/gboard/           Gboard theme images and their generator
 
 ## Privacy
 
-No accounts, no analytics. Network use: arXiv's API (one query a day for the drift, on Wi-Fi), Zotero's web API (only when you clip, with your own key), Open-Meteo (weather and air quality; your coordinates or city), NOAA SWPC (space weather, every 15–30 min while something shows it), CelesTrak (orbital elements, once a day), OpenStreetMap's Overpass API (places for the minimap tile, only if pinned; after moving 300 m or once a day). Aurora, passes, twilight and everything else are computed on the phone. Calendar, steps, sensors, GNSS and Bluetooth data never leave the device.
+No accounts, no analytics. Network use: Open-Meteo (weather and air quality; your coordinates or city), NOAA SWPC (space weather, every 15–30 min while something shows it), CelesTrak (orbital elements, once a day), OpenStreetMap's Overpass API (places for the minimap tile, only if pinned; after moving 300 m or once a day). Aurora, passes, twilight and everything else are computed on the phone. Calendar, steps, sensors, GNSS and Bluetooth data never leave the device.
 
 ## License
 
