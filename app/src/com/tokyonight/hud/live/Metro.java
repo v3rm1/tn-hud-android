@@ -274,7 +274,7 @@ final class Metro {
             sw = strokePx;
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(strokePx); p.setColor(col);
             a.setStyle(Paint.Style.STROKE); a.setStrokeWidth(strokePx); a.setColor(ACCENT);
-            a.setShadowLayer(strokePx * 3, 0, 0, accent(0xAA));
+            a.setColor(accent(0xB0));                         // a plain tick, no glow
         }
         @Override protected void onBoundsChange(Rect b) {
             float s = sw / 2 + sw * 2, l = b.left + s, t = b.top + s, r = b.right - s, bt = b.bottom - s, c = (r - l) * 0.24f;

@@ -497,7 +497,7 @@ final class MetroStart {
             View ic;                                               // no labels: a chamfered Night City outline with the glyph
             if (a[1].isEmpty()) {
                 android.widget.ImageView g = new android.widget.ImageView(l);
-                g.setImageDrawable(new Metro.Ico(Metro.I_GLASS, Metro.TEXT, px(20)));
+                g.setImageDrawable(new Metro.Ico(Metro.I_GLASS, Metro.TEXT, px(20)));   // the outline tiles' colours: text-coloured glyph, line-coloured edge
                 g.setScaleType(android.widget.ImageView.ScaleType.CENTER);
                 ic = g;
             } else {
@@ -506,7 +506,7 @@ final class MetroStart {
                 g.setGravity(Gravity.CENTER);
                 ic = g;
             }
-            ic.setBackground(new Metro.Chamfer(Metro.TEXT, Math.max(2, px(1.5f))));
+            ic.setBackground(new Metro.Chamfer(Metro.LINE, Math.max(1, px(1))));
             col2.addView(ic, new LinearLayout.LayoutParams(px(54), px(54)));
             col2.setContentDescription(a[2]);
             col2.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(a[1]); } });

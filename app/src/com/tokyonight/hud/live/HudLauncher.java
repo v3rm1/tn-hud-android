@@ -1481,7 +1481,7 @@ public class HudLauncher extends Activity {
         final boolean frame = iconSigFrame;
         final ColorMatrixColorFilter tint = iconFilter();
         final boolean original = sp.getBoolean("lo_" + a.key, false);   // per-app: keep the app's own icon, no pack or colour
-        final boolean neon = !original && sp.getInt("lnIconTint", 0) == 2;
+        final int fx = original ? 0 : iconTint();
         final boolean element = !original && iconSigElement;
         final String label = a.label;
         final ColorMatrixColorFilter tintF = original ? null : tint;
@@ -1504,7 +1504,7 @@ public class HudLauncher extends Activity {
                     else {
                         IconPacks pack = original || work ? null : pack();
                         Drawable d = pack == null ? null : pack.icon(cn, dpi);
-                        bm = renderIcon(d != null ? d : info.getBadgedIcon(dpi), size, frame && loadFrames(), tintF, neon, work);
+                        bm = renderIcon(d != null ? d : info.getBadgedIcon(dpi), size, frame && loadFrames(), tintF, fx, work);
                     }
                     if (bm != null) saveIcon(f, bm);
                 } catch (Throwable ignored) { }
@@ -1556,7 +1556,9 @@ public class HudLauncher extends Activity {
         } catch (Throwable e) { return false; }
     }
 
-    Bitmap renderIcon(Drawable d, int size, boolean frame, ColorMatrixColorFilter tint, boolean neon, boolean work) {
+    /** fx: 2 neon (neonize), 3 outline (outlinize, with a thin chamfered edge instead of the frame's ring); else as drawn */
+    Bitmap renderIcon(Drawable d, int size, boolean frame, ColorMatrixColorFilter tint, int fx, boolean work) {
+        boolean neon = fx == 2, line = fx == 3;
         if (d == null) return null;
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
@@ -1567,6 +1569,7 @@ public class HudLauncher extends Activity {
             d.setBounds(0, 0, size, size); d.draw(c);
             c.restoreToCount(n);
             if (neon) neonize(out);
+            if (line) outlinize(out, size, false);
             return out;
         }
         RectF full = new RectF(0, 0, size, size);
@@ -1582,12 +1585,20 @@ public class HudLauncher extends Activity {
             lc.restoreToCount(n);
         }
         if (neon) neonize(layer);
+        int lineCol = line ? outlinize(layer, size, true) : 0;
         Paint mp = new Paint(Paint.FILTER_BITMAP_FLAG);
         mp.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));    // opaque mask pixels cut the icon
         lc.drawBitmap(fMask, null, full, mp);
         c.drawBitmap(layer, 0, 0, fp);
         layer.recycle();
-        c.drawBitmap(fUpon, null, full, fp);
+        if (!line) { c.drawBitmap(fUpon, null, full, fp); return out; }
+        // outline: the frame's chamfered tile as a thin line in the icon's colour, like the outline tiles
+        Paint ep = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ep.setStyle(Paint.Style.STROKE); ep.setStrokeWidth(Math.max(1.5f, size / 40f)); ep.setColor(lineCol);
+        float a = size * 24 / 432f + ep.getStrokeWidth() / 2, b = size - a, k = (b - a) * 0.20f;
+        android.graphics.Path p = new android.graphics.Path();
+        p.moveTo(a + k, a); p.lineTo(b, a); p.lineTo(b, b - k); p.lineTo(b - k, b); p.lineTo(a, b); p.lineTo(a, a + k); p.close();
+        c.drawPath(p, ep);
         return out;
     }
 
@@ -1676,7 +1687,7 @@ public class HudLauncher extends Activity {
     /** frame / colour / pack changes re-render every icon (and drop the disk cache of the old style) */
     void checkIconSig() {
         boolean f = sp.getBoolean("lnIconFrame", true);
-        int t = sp.getInt("lnIconTint", 0);
+        int t = iconTint();
         String pk = sp.getString("lnIconPack", "");
         boolean el = sp.getBoolean("lnIconElement", false);
         if (f != iconSigFrame || t != iconSigTint || el != iconSigElement || !pk.equals(iconSigPack)) {
@@ -1746,6 +1757,44 @@ public class HudLauncher extends Activity {
         Bitmap b = icons.get(a.key);
         iv.setImageBitmap(b);
         if (b == null) loadIcon(a, iv);
+    }
+
+    /** icon colour in use: the lnIconTint choice, or outline (3) while the Metro tiles are drawn as outlines */
+    int iconTint() { return drawerLook == 1 && Metro.outline(this) ? 3 : sp.getInt("lnIconTint", 0); }
+
+    /**
+     * Outline version of an icon, to sit with the outline tiles: only its edges (in brightness and in alpha), drawn as thin
+     * lines in one muted colour from the icon's dominant hue, on nothing; no fill, no glow. Returns the line colour.
+     * framed: the silhouette's own edge is left out (the frame draws the shape), so full-bleed backgrounds don't box the icon in.
+     */
+    static int outlinize(Bitmap b, int size, boolean framed) {
+        int w = b.getWidth(), hh = b.getHeight(), n = w * hh;
+        int[] px = new int[n];
+        b.getPixels(px, 0, w, 0, 0, w, hh);
+        float[] lum = new float[n], al = new float[n], bins = new float[36], hsv = new float[3];
+        for (int i = 0; i < n; i++) {
+            int p = px[i];
+            float a = (p >>> 24) / 255f;
+            al[i] = a;
+            if (a == 0) continue;
+            Color.colorToHSV(p | 0xFF000000, hsv);
+            lum[i] = lum(p) / 255f;
+            bins[((int) (hsv[0] / 10)) % 36] += hsv[1] * hsv[2] * a;
+        }
+        int bb = 0;
+        for (int k = 1; k < 36; k++) if (bins[k] > bins[bb]) bb = k;
+        hsv[0] = bins[bb] > n * 0.002f ? bb * 10 + 5 : 197; hsv[1] = bins[bb] > n * 0.002f ? 0.45f : 0.35f; hsv[2] = 0.92f;
+        int col = Color.HSVToColor(hsv) & 0xFFFFFF;
+        for (int y = 0; y < hh; y++) for (int x = 0; x < w; x++) {
+            int i = y * w + x;
+            if (x == 0 || y == 0 || x == w - 1 || y == hh - 1) { px[i] = 0; continue; }
+            float e = sob(lum, al, w, i, true);
+            if (!framed) e = Math.max(e, sob(lum, al, w, i, false));
+            e = Math.min(1f, Math.max(0f, (e - 0.25f) / 0.8f));    // drop faint gradients, keep the drawn lines
+            px[i] = e <= 0.02f ? 0 : (Math.round(e * 255) << 24) | col;
+        }
+        b.setPixels(px, 0, w, 0, 0, w, hh);
+        return 0xFF000000 | col;
     }
 
     ColorMatrixColorFilter monoF;
@@ -2162,7 +2211,7 @@ public class HudLauncher extends Activity {
             t.setText(a.label);
             t.setTextColor(a.work ? BLUE : hidden(a) ? COMMENT : FG);
             iv.setAlpha(hidden(a) ? 0.45f : 1f);
-            cell.setBackground(drawerLook == 1 ? new Metro.Chamfer(Metro.outline(this) ? (a.work ? BLUE : LINE) : 0x00000000, Math.max(1, px(1))) : pressBg(firstIsTop && k == 0));
+            cell.setBackground(drawerLook == 1 && !(iconTint() == 3 && iconSigFrame) ? new Metro.Chamfer(Metro.outline(this) ? (a.work ? BLUE : LINE) : 0x00000000, Math.max(1, px(1))) : pressBg(firstIsTop && k == 0));   // outline icons in a frame carry their own edge
             cell.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
             cell.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { launch(a); } });
             cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View x) { x.performHapticFeedback(0); appMenu(a); return true; } });

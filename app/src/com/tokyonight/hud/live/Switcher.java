@@ -203,11 +203,12 @@ final class Switcher extends View {
         path.moveTo(r.left, r.top); path.lineTo(r.right - cut, r.top); path.lineTo(r.right, r.top + cut); path.lineTo(r.right, r.bottom); path.lineTo(r.left, r.bottom); path.close();
         int al = Math.round(255 * a);
         boolean ol = Metro.outline(getContext());
-        p.setStyle(Paint.Style.FILL); p.setColor((Math.round((ol ? 0x10 : 0x22) * a) << 24) | (it.col & 0xFFFFFF)); c.drawPath(path, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.3f * dp); p.setColor((al << 24) | (it.col & 0xFFFFFF)); c.drawPath(path, p);
-        p.setStyle(Paint.Style.FILL); c.drawRect(r.left, r.top + 10 * dp, r.left + 4 * dp, r.bottom - 10 * dp, p);
-        p.setColor((al << 24) | (it.col & 0xFFFFFF));                // the app's colour square with its symbol (outlined in the outline look)
-        if (ol) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); }
+        // outline look: a quiet card (the tiles' line colour, no tint), the app's colour only on its square and symbol
+        if (!ol) { p.setStyle(Paint.Style.FILL); p.setColor((Math.round(0x22 * a) << 24) | (it.col & 0xFFFFFF)); c.drawPath(path, p); }
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth((ol ? 1f : 1.3f) * dp); p.setColor((al << 24) | ((ol ? Metro.LINE : it.col) & 0xFFFFFF)); c.drawPath(path, p);
+        p.setColor((al << 24) | (it.col & 0xFFFFFF));
+        if (!ol) { p.setStyle(Paint.Style.FILL); c.drawRect(r.left, r.top + 10 * dp, r.left + 4 * dp, r.bottom - 10 * dp, p); }
+        if (ol) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f * dp); }   // the app's colour square with its symbol (outlined in the outline look)
         c.drawRect(r.left + 14 * dp, r.top + 14 * dp, r.left + 62 * dp, r.bottom - 14 * dp, p);
         p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.CENTER);

@@ -18,6 +18,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Motion and effects (each can be switched off): turnstile with torn slices and a cyan/magenta split, a press tilt toward the finger, text that decodes through glyphs whenever it changes and as a pivot, the app list, the sys sheet or the panel opens, neon glow with depth parallax, rain or snow on the tiles while it rains, acid-rain and smog chips from the air-quality index, tiles that tear when the battery runs hot and flicker on low cells
 - Corpo / street cycle: the accent follows the sun, corpo cyan by day and your faction's neon after dark (Netwatch, Voodoo, Militech, Arasaka)
 - App bar at the bottom of start: *search*, *command* (`>` launcher commands) and *term* (`$` Termux commands); each pushes start up a screen and brings the app list up from below with the keyboard
+- Outline look (Tile colours: outline): tiles, lock screen, app list, switcher, panel and dialler drawn as thin edges on black; app icons become line art in their own muted hue inside a thin chamfered edge, and the icon pack's frame is a thin quiet line
 - Street cred from steps and time away from the screen, Netwatch alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
 

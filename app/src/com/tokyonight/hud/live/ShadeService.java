@@ -46,7 +46,7 @@ public class ShadeService extends AccessibilityService {
     final SharedPreferences.OnSharedPreferenceChangeListener prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
         public void onSharedPreferenceChanged(SharedPreferences s, String k) {
             if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "shSide".equals(k)) { addStrip(); addBar(); }
-            if ("sbOn".equals(k) || "sbBottom".equals(k)) addBar();
+            if ("sbOn".equals(k)) addBar();
             if (k != null && (k.startsWith("tk") || "shOn".equals(k))) { Priv.takeovers(ShadeService.this); edgeSwipe(); if ("tkShade".equals(k)) addStrip(); }
         }
     };
@@ -105,13 +105,11 @@ public class ShadeService extends AccessibilityService {
         if (bar != null) { try { wm.removeView(bar); } catch (Throwable ignored) { } try { unregisterReceiver(barRx); } catch (Throwable ignored) { } hh.removeCallbacks(barTick); bar = null; }
         if (!sp.getBoolean("sbOn", true)) return;
         bar = new HudBar(this);
-        boolean bottom = sp.getBoolean("sbBottom", false);         // at the bottom: in the gesture strip, over the navigation handle
-        int navH = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
-        int h = bottom ? Math.max(Math.round(26 * dp), navH > 0 ? getResources().getDimensionPixelSize(navH) : 0) : statusBarHeight();
+        int h = statusBarHeight();
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, h, TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.OPAQUE);
-        lp.gravity = (bottom ? Gravity.BOTTOM : Gravity.TOP) | Gravity.START;
+        lp.gravity = Gravity.TOP | Gravity.START;
         coverBars(lp);
         try { wm.addView(bar, lp); } catch (Throwable t) { bar = null; return; }
         android.content.IntentFilter f = new android.content.IntentFilter();
