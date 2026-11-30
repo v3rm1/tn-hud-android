@@ -7,10 +7,12 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * Departures from the stop you are standing at, for the situational lock screen (TRANSIT). Entur's open journey
- * planner (all public transport in Norway, no key; the API asks for a client name): the nearest stop place within
- * 120 m of the phone's last fix, and its next departures in real time. Asked at most once a minute while the lock
- * screen shows it, one small query (a few KB).
+ * Departures from the stop you are standing at, for the situational lock screen (TRANSIT): the nearest stop within
+ * 120 m of the phone's last fix and its next departures in real time. Two open journey planners, no keys, chosen by
+ * where the phone is:
+ *   Norway   Entur (all public transport in Norway; the API asks for a client name), one GraphQL query
+ *   Germany  EFA of NVBW / bwegt (Baden-Württemberg and its neighbours), a stop query by coordinate, then its departures
+ * Asked at most once a minute while the lock screen shows it, a few KB each time.
  */
 final class Transit {
     static final String URL = "https://api.entur.io/journey-planner/v3/graphql";
@@ -39,8 +41,12 @@ final class Transit {
         return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    /** roughly mainland Norway, Svalbard aside; everywhere else goes to EFA */
+    static boolean norway(double lat, double lon) { return lat > 57.8 && lat < 71.4 && lon > 4.4 && lon < 31.3 && !(lat < 59.0 && lon > 11.9); }
+
     static void fetch(final double lat, final double lon) {
         busy = true; triedAt = System.currentTimeMillis();
+        if (!norway(lat, lon)) { fetchEfa(lat, lon); return; }
         new Thread(new Runnable() { public void run() {
             try {
                 String q = "{ nearest(latitude: " + lat + ", longitude: " + lon + ", maximumDistance: 120, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
@@ -78,7 +84,53 @@ final class Transit {
         } }).start();
     }
 
-    /** "2026-11-30T16:42:00+01:00" to ms */
+    static final String EFA = "https://www.efa-bw.de/nvbw/XML_DM_REQUEST?outputFormat=rapidJSON&mode=direct&useRealtime=1";
+
+    static JSONObject getJson(String url) throws Exception {
+        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        h.setConnectTimeout(10000); h.setReadTimeout(15000);
+        h.setRequestProperty("User-Agent", "TN-HUD (lock screen departures)");
+        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.getInputStream(), "UTF-8"));
+        StringBuilder b = new StringBuilder(); String ln; while ((ln = r.readLine()) != null) b.append(ln); r.close();
+        return new JSONObject(b.toString());
+    }
+
+    /** EFA (NVBW): the nearest stop assigned to this coordinate, then its departures (estimated time when there is one) */
+    static void fetchEfa(final double lat, final double lon) {
+        new Thread(new Runnable() { public void run() {
+            try {
+                String coord = String.format(Locale.US, "%.6f:%.6f:WGS84%%5Bdd.ddddd%%5D", lon, lat);
+                JSONObject a = getJson(EFA + "&type_dm=coord&limit=1&coordOutputFormat=WGS84%5Bdd.ddddd%5D&name_dm=" + coord);
+                atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
+                JSONArray locs = a.optJSONArray("locations");
+                JSONArray st = locs == null || locs.length() == 0 ? null : locs.getJSONObject(0).optJSONArray("assignedStops");
+                JSONObject near = st == null || st.length() == 0 ? null : st.getJSONObject(0);
+                if (near == null || near.optDouble("distance", 9999) > 120) { stop = null; deps = new ArrayList<Dep>(); return; }
+                JSONObject b = getJson(EFA + "&type_dm=stop&limit=8&name_dm=" + java.net.URLEncoder.encode(near.optString("id"), "UTF-8"));
+                JSONArray ev = b.optJSONArray("stopEvents");
+                ArrayList<Dep> L = new ArrayList<Dep>();
+                long now = System.currentTimeMillis();
+                for (int i = 0; ev != null && i < ev.length(); i++) {
+                    JSONObject e = ev.getJSONObject(i), t = e.optJSONObject("transportation");
+                    if (t == null) continue;
+                    Dep d = new Dep();
+                    String est = e.optString("departureTimeEstimated", "");
+                    d.at = iso(est.isEmpty() ? e.optString("departureTimePlanned") : est);
+                    d.live = !est.isEmpty();
+                    d.line = t.optString("number", t.optString("disassembledName", ""));
+                    d.dest = t.optJSONObject("destination") == null ? "" : t.getJSONObject("destination").optString("name");
+                    d.mode = t.optJSONObject("product") == null ? "" : t.getJSONObject("product").optString("name").toUpperCase(Locale.GERMANY);
+                    if (d.at > now - 60000) L.add(d);
+                }
+                java.util.Collections.sort(L, new java.util.Comparator<Dep>() { public int compare(Dep x, Dep y) { return Long.compare(x.at, y.at); } });
+                stop = near.optString("name"); stopM = near.optDouble("distance"); deps = L;
+                MetroLock.kickNow();
+            } catch (Throwable ignored) {
+            } finally { busy = false; }
+        } }).start();
+    }
+
+    /** "2026-11-30T16:42:00+01:00" (or ...Z) to ms */
     static long iso(String s) {
         try {
             java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
