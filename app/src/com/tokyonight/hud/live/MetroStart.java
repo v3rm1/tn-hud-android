@@ -581,7 +581,10 @@ final class MetroStart {
             pv.setLetterSpacing(-0.02f);
             pv.setSingleLine(true);
             pv.setContentDescription(pivotNames.get(i));
-            pv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { setPage(pg); } });
+            pv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                if (pg == P_START && page == P_START) peek();             // tap "now" while on it: a peek an hour ahead
+                else setPage(pg);
+            } });
             pv.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {   // the held pivot's own menu
                 v.performHapticFeedback(0);
                 if (pg != page && pg != P_SYS) setPage(pg);
@@ -691,6 +694,15 @@ final class MetroStart {
         foot.setOrientation(LinearLayout.VERTICAL);
         foot.setGravity(Gravity.BOTTOM);
         foot.setPadding(px(16), px(26), px(16), px(10));
+        foot.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
+            int b = in.getSystemWindowInsetBottom();                 // the navigation bar, or the gesture handle's strip
+            try {                                                    // API 29+: the strip where a swipe up always means home
+                Object g = in.getClass().getMethod("getMandatorySystemGestureInsets").invoke(in);
+                b = Math.max(b, g.getClass().getField("bottom").getInt(g));
+            } catch (Throwable ignored) { }
+            v.setPadding(px(16), px(26), px(16), px(10) + b);
+            return in;
+        } });
         // a short fade, then solid black under the hint and the app bar (no tiles showing through behind the buttons)
         foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000}));
         hint = l.tv("", 11, Metro.DIM);
@@ -1090,6 +1102,9 @@ final class MetroStart {
             final String key = Morph.key(t);
             final HudLauncher.App na = t.kind == K_APP ? app(t.key) : null;
             if (na != null) for (final Object[] sc : na.work ? new ArrayList<Object[]>() : l.shortcuts(na)) { items.add("\u203A " + sc[0]); acts.add(new Runnable() { public void run() { l.startShortcut(sc[1]); } }); }
+            final Tile tn = t0;
+            items.add("Not now"); acts.add(new Runnable() { public void run() { awayTile(tn); } });   // off now here for three hours
+            if (nowTiles.indexOf(t0) == 0) { items.add("Peek an hour ahead"); acts.add(new Runnable() { public void run() { peek(); } }); }
             String wh = Compose.why.get(key);
             if (wh != null && !wh.isEmpty()) { final String w0 = wh; items.add("Why: " + wh); acts.add(new Runnable() { public void run() { Metro.toast(l, w0); } }); }
             items.add("Less of this here"); acts.add(new Runnable() { public void run() { Morph.record(l, "-" + key); Morph.record(l, "-" + key); recomposeNow(); } });   // counts against it in this context
@@ -1968,7 +1983,6 @@ final class MetroStart {
 
     final class StartScroll extends ScrollView {
         float x0, y0; boolean atTop, hTrack; long t0;
-        Tile pullT; int pullI;
         StartScroll(Context c) { super(c); }
         /** panorama motion: the big header and its sub line scroll at about half the speed of the tiles */
         @Override protected void onScrollChanged(int x, int y, int ox, int oy) {
@@ -1992,11 +2006,6 @@ final class MetroStart {
             }
             if (act == MotionEvent.ACTION_DOWN) {
                 x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); atTop = getScrollY() == 0; hTrack = false;
-                pullT = null; pullI = -1;
-                if (page == P_START && grid != null) {            // a tile on now under the finger: pull it down to peek (the top one) or put it away
-                    int[] lc = new int[2]; grid.getLocationOnScreen(lc);
-                    for (int i = 0; i < nowTiles.size(); i++) if (nowTiles.get(i).r.contains(x0 - lc[0], y0 - lc[1])) { pullT = nowTiles.get(i); pullI = i; break; }
-                }
             }
             else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null && grid.ctl == null && grid.stackT == null) {
                 float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
@@ -2027,11 +2036,6 @@ final class MetroStart {
                     g = x0 > getResources().getDisplayMetrics().widthPixels * 0.6f ? Gestures.DOWN_RIGHT : Gestures.DOWN_LEFT;
                 boolean left = dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy), right = dx > 110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
                 if (grid.dragging != null || grid.ctl != null || grid.stackT != null) return super.dispatchTouchEvent(e);
-                if (pullT != null && atTop && dy > 64 * dp && dy > 1.4f * Math.abs(dx) && pullT.kind != K_SITU) {
-                    MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
-                    if (pullI == 0) peek(); else awayTile(pullT);
-                    return true;
-                }
                 if (atTop && dy > 56 * dp && dy <= 120 * dp && dy > 1.4f * Math.abs(dx)) {   // a short pull at the top: refresh (a long one runs the gesture)
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
                     refreshPivot();
