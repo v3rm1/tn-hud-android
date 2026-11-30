@@ -205,6 +205,10 @@ public class DialerAct extends Activity {
                 n++;
             }
         } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
+        if (digits.length() >= 3 && n == 0) {                       // a number nobody has: offer to save it
+            final String typed = q.trim();
+            sugg.addView(actionRow("+", "save number", "NEW CONTACT OR ADD TO ONE \u00b7 " + typed, new View.OnClickListener() { public void onClick(View v) { addNumber(typed); } }));
+        }
     }
 
     /** a list row: name, mono sub line; tap calls */
@@ -235,11 +239,94 @@ public class DialerAct extends Activity {
         s.setSingleLine(true); s.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tx.addView(s);
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final String nm0 = name;
+        r.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); rowMenu(nm0, num); return true; } });
         if (tap != null) { r.setOnClickListener(tap); return r; }
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); call(num); } });
-        r.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
-            ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("number", num));
-            Metro.toast(DialerAct.this, "Number copied"); return true; } });
+        return r;
+    }
+
+    // ---- adding and editing contacts: handed to the system's contacts editor (Samsung Contacts), which owns the
+    //      accounts and sync; TN-HUD only reads contacts, so it needs no WRITE_CONTACTS
+
+    /** the contact a number belongs to, or -1 */
+    long contactOf(String num) {
+        if (num == null || num.isEmpty() || checkSelfPermission("android.permission.READ_CONTACTS") != 0) return -1;
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(android.net.Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode(num)),
+                    new String[]{ContactsContract.PhoneLookup._ID}, null, null, null);
+            if (c != null && c.moveToFirst()) return c.getLong(0);
+        } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
+        return -1;
+    }
+
+    void editContact(long id) {
+        Intent i = new Intent(Intent.ACTION_EDIT, android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id));
+        i.putExtra("finishActivityOnSaveCompleted", true);           // back to TN-HUD after saving
+        launch(i);
+    }
+
+    /** a new contact; num and name may be null */
+    void newContact(String num, String name) {
+        Intent i = new Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI);
+        if (num != null && !num.isEmpty()) i.putExtra(ContactsContract.Intents.Insert.PHONE, num);
+        if (name != null && !name.isEmpty()) i.putExtra(ContactsContract.Intents.Insert.NAME, name);
+        i.putExtra("finishActivityOnSaveCompleted", true);
+        launch(i);
+    }
+
+    /** a number to a new contact or to one that exists (the editor asks which) */
+    void addNumber(String num) {
+        Intent i = new Intent(Intent.ACTION_INSERT_OR_EDIT).setType(ContactsContract.Contacts.CONTENT_ITEM_TYPE);
+        i.putExtra(ContactsContract.Intents.Insert.PHONE, num);
+        i.putExtra("finishActivityOnSaveCompleted", true);
+        launch(i);
+    }
+
+    void launch(Intent i) {
+        try { startActivity(i); } catch (Throwable t) { Metro.toast(this, "No contacts app to edit with"); }
+    }
+
+    /** hold a row: edit the contact (or save the number), message, copy */
+    void rowMenu(final String name, final String num) {
+        final long id = contactOf(num);
+        ArrayList<String> items = new ArrayList<String>();
+        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        if (id >= 0) { items.add("edit contact"); acts.add(new Runnable() { public void run() { editContact(id); } }); }
+        else if (num != null && !num.isEmpty()) {
+            items.add("new contact"); acts.add(new Runnable() { public void run() { newContact(num, null); } });
+            items.add("add to a contact"); acts.add(new Runnable() { public void run() { addNumber(num); } });
+        }
+        if (num != null && !num.isEmpty()) {
+            items.add("message"); acts.add(new Runnable() { public void run() { launch(new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + num))); } });
+            items.add("copy number"); acts.add(new Runnable() { public void run() {
+                ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("number", num));
+                Metro.toast(DialerAct.this, "Number copied"); } });
+        }
+        if (items.isEmpty()) return;
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle(name.toLowerCase(Locale.getDefault()))
+                .setItems(items.toArray(new String[0]), new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { acts.get(w).run(); } }).show();
+    }
+
+    /** an action row (a hairline square with a glyph): "+ new contact", "+ save number" */
+    View actionRow(String glyph, String label, String sub, View.OnClickListener l) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, px(7), 0, px(7));
+        TextView sq = tv(glyph, 20, Metro.ACCENT, MetroShade.semi);
+        sq.setGravity(Gravity.CENTER);
+        sq.setBackground(new Metro.Cut(Metro.LINE, px(9), Math.max(1, px(1))));
+        r.addView(sq, new LinearLayout.LayoutParams(px(44), px(44)));
+        LinearLayout tx = new LinearLayout(this);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.setPadding(px(12), 0, 0, 0);
+        tx.addView(tv(label, 20, Metro.TEXT, MetroShade.light));
+        TextView s = tv(sub, 10, Metro.DIM, MetroShade.mono(this));
+        s.setPadding(0, px(3), 0, 0);
+        tx.addView(s);
+        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.setOnClickListener(l);
         return r;
     }
 
@@ -310,9 +397,11 @@ public class DialerAct extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         final EditText f = new EditText(this);
-        f.setHint("search contacts"); f.setTextColor(0xFF000000); f.setHintTextColor(0xFF565F89); f.setSingleLine(true);
+        boolean ol = Metro.outline(this);                           // outline look: black box with a line edge, like the app list
+        f.setHint("search contacts"); f.setTextColor(ol ? Metro.TEXT : 0xFF000000); f.setHintTextColor(ol ? Metro.DIM : 0xFF565F89); f.setSingleLine(true);
         f.setTypeface(MetroShade.regular); f.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        GradientDrawable bg = new GradientDrawable(); bg.setColor(Metro.TEXT); f.setBackground(bg); f.setPadding(px(12), px(10), px(12), px(10));
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(ol ? 0xFF000000 : Metro.TEXT); if (ol) bg.setStroke(Math.max(1, px(1)), Metro.LINE);
+        f.setBackground(bg); f.setPadding(px(12), px(10), px(12), px(10));
         col.addView(f);
         ScrollView sv = new ScrollView(this);
         final LinearLayout list = new LinearLayout(this);
@@ -351,6 +440,10 @@ public class DialerAct extends Activity {
                 boolean dup = false; for (String[] x : L) if (x[2].equals(flat) || x[2].endsWith(flat) || flat.endsWith(x[2])) dup = true;   // the same number written twice
                 if (!dup) L.add(new String[]{ContactsContract.CommonDataKinds.Phone.getTypeLabel(getResources(), c.getInt(2), "").toString().toUpperCase(Locale.getDefault()), num, flat});
             }
+            final String q1 = q;
+            boolean digitsOnly = q.matches("[0-9+ ()-]+");
+            list.addView(actionRow("+", "new contact", q.isEmpty() ? "HOLD A CONTACT TO EDIT IT" : (digitsOnly ? "NUMBER " : "NAME ") + q,
+                    new View.OnClickListener() { public void onClick(View v) { newContact(q1.matches("[0-9+ ()-]+") ? q1 : null, q1.matches("[0-9+ ()-]+") || q1.isEmpty() ? null : q1); } }), 0);
             String letter = null;
             for (java.util.Map.Entry<Long, ArrayList<String[]>> e : people.entrySet()) {
                 final String nm = names.get(e.getKey());
