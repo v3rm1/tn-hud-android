@@ -38,7 +38,7 @@ final class Situ {
         if (p == null || p.getBoolean("lkSituCar", true)) for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) return DRIVING;
         if ((p == null || p.getBoolean("lkSituTimer", true)) && timerEnd(p) > now) return TIMER;
         int cad = cadence();
-        if ((p == null || p.getBoolean("lkSituTransit", true)) && cad < 60 && !atHome() && d != null && Transit.near(d.obsLat, d.obsLon) && Transit.stopM <= 120 && !Transit.deps.isEmpty()) return TRANSIT;
+        if ((p == null || p.getBoolean("lkSituTransit", true)) && cad < 60 && atStop()) return TRANSIT;
         if ((p == null || p.getBoolean("lkSituMove", true)) && moving()) return MOVING;
         if ((p == null || p.getBoolean("lkSituListen", true)) && Link.mediaActive() && headphones()) return LISTENING;
         if (meeting(d, now) >= 0) return MEETING;
@@ -71,6 +71,14 @@ final class Situ {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(now);
         int hr = k.get(Calendar.HOUR_OF_DAY);
         return from > to ? (hr >= from || hr < to) : (hr >= from && hr < to);
+    }
+
+    /** standing at a stop: a fresh precise fix more than 200 m from home and work, a stop within 120 m with departures */
+    static boolean atStop() {
+        android.content.Context c = Devices.app;
+        if (c == null) return false;
+        android.location.Location f = Places.fresh(c);
+        return f != null && Places.away(c, f) && Transit.near(f.getLatitude(), f.getLongitude()) && Transit.stopM <= 120 && !Transit.deps.isEmpty();
     }
 
     /** on the Wi-Fi the carry check knows as home */

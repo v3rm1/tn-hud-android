@@ -1335,7 +1335,7 @@ final class MetroStart {
         if (m == Situ.TIMER) startIntent(new Intent("android.intent.action.SHOW_TIMERS"));
         else if (m == Situ.MEETING) startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR));
         else if (m == Situ.DRIVING && Link.mPkg != null) openPkg(Link.mPkg);
-        else if (m == Situ.TRANSIT) { HudRenderer.Data d0 = HudBus.data; if (d0 != null) { Transit.triedAt = 0; Transit.near(d0.obsLat, d0.obsLon); } }
+        else if (m == Situ.TRANSIT) { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); } }
     }
 
     // ------------------------------------------------------------------ control tiles
@@ -1638,7 +1638,7 @@ final class MetroStart {
             }
             case K_TIMER: timer(t); break;
             case K_SITU: situTap(); break;
-            case K_DEPART: { HudRenderer.Data d0 = HudBus.data; if (d0 != null && !Double.isNaN(d0.obsLat)) { Transit.triedAt = 0; Transit.near(d0.obsLat, d0.obsLon); MetroFx.both(grid, MetroFx.SWEEP); } break; }
+            case K_DEPART: { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); MetroFx.both(grid, MetroFx.SWEEP); } break; }
             case K_DEVS: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
             case K_RINGER: ringer(); break;
             case K_CONTACT:
@@ -2235,6 +2235,7 @@ final class MetroStart {
         Tile dragging; float gx, gy, fx, fy; boolean dragMoved;
         // controls: a drag that stays on its tile (the timer's minutes, the music tile's scrub bar); the page doesn't scroll
         Tile ctl; int ctlV0; boolean ctlMoved; float scrubF = -1;
+        long downAt;
         final Tile situT = new Tile(K_SITU, S_WIDE, null);        // the situation tile, on top of start while a situation is on
         int situNow;
         final ArrayList<float[]> checkRows = new ArrayList<float[]>();   // checklist rows: {top, bottom, index (-1 add), tile top}
@@ -2320,7 +2321,7 @@ final class MetroStart {
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    dx0 = e.getX(); dy0 = e.getY(); longFired = false;
+                    dx0 = e.getX(); dy0 = e.getY(); longFired = false; downAt = SystemClock.uptimeMillis();
                     pressed = at(dx0, dy0);
                     ctl = null; ctlMoved = false;
                     if (pressed != null && !pressed.back && !inCorner(pressed, dx0, dy0)) {
@@ -2372,6 +2373,7 @@ final class MetroStart {
                         invalidate();
                         return true;
                     }
+                    if (SystemClock.uptimeMillis() - morphAt < 700 || downAt - morphAt < 480) return true;   // tiles were still moving: no tap on a tile that slid under the finger
                     if (!longFired && t != null) { releasedT = t; releasedAt = SystemClock.uptimeMillis(); MetroFx.both(this, MetroFx.TICK); tap(t); }
                     return true;
                 }
@@ -2955,9 +2957,12 @@ final class MetroStart {
             RectF r = t.r;
             Typeface mono = MetroShade.mono(getContext());
             float x = r.left + (t.size == S_SMALL ? 8 : 12) * dp, w = r.width() - (t.size == S_SMALL ? 16 : 24) * dp;
-            if (d == null || Double.isNaN(d.obsLat)) { stat(c, t, fg, "--", "DEPARTURES", "no location yet"); return; }
-            if (Transit.provider(d.obsLat, d.obsLon) == Transit.NONE) { stat(c, t, fg, "--", "DEPARTURES", "no planner here"); return; }
-            Transit.near(d.obsLat, d.obsLon);
+            android.location.Location f = Places.fresh(l);          // a precise, fresh fix (the HUD's own is rounded to ~1 km)
+            if (f == null) { stat(c, t, fg, "--", "DEPARTURES", "locating\u2026"); nextWake = Math.min(nextWake, 5000); return; }
+            String at = Places.at(l, f);
+            if (at != null) { stat(c, t, fg, "--", "DEPARTURES", "at " + at); return; }   // only more than 200 m from home and work
+            if (Transit.provider(f.getLatitude(), f.getLongitude()) == Transit.NONE) { stat(c, t, fg, "--", "DEPARTURES", "no planner here"); return; }
+            Transit.near(f.getLatitude(), f.getLongitude());
             java.util.ArrayList<Transit.Dep> L = Transit.deps;
             if (Transit.stop == null || L.isEmpty()) { stat(c, t, fg, "--", "DEPARTURES", Transit.busy ? "asking\u2026" : "no stop within 500 m"); return; }
             text(c, fit(Transit.stop.toUpperCase(Locale.getDefault()) + " \u00b7 " + Math.round(Transit.stopM) + " M", 9, mono, w), x, r.top + 16 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);

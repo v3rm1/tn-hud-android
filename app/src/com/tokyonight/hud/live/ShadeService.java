@@ -267,6 +267,7 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) layersOffUntil = 0;   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Situ.flushSteps(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };
@@ -292,6 +293,7 @@ public class ShadeService extends AccessibilityService {
             if (km0 != null && km0.isKeyguardLocked()) hh.postDelayed(retry, pm0 != null && pm0.isInteractive() ? 500 : 2000);
             return;
         }
+        if (android.os.SystemClock.uptimeMillis() < layersOffUntil) { removeLock(); hh.removeCallbacks(retry); hh.postDelayed(retry, 1000); return; }   // the PIN pad is up
         android.graphics.RectF a = MetroLock.areaR;
         if (a == null) { hh.postDelayed(retry, 500); return; }    // the lock screen hasn't been drawn yet
         hh.removeCallbacks(retry); hh.postDelayed(retry, 1000);   // keep checking: gone with the lock screen
@@ -303,12 +305,14 @@ public class ShadeService extends AccessibilityService {
             final Runnable hold = new Runnable() { public void run() { longed = true; lockView.performHapticFeedback(0); onHold(x0, y0); } };
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); longed = false; hh.postDelayed(hold, 550); keepAwake(); break;
+                    case MotionEvent.ACTION_OUTSIDE: outside(); break;
+                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); longed = false; ownDownAt = android.os.SystemClock.uptimeMillis(); hh.postDelayed(hold, 550); keepAwake(); break;
                     case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) hh.removeCallbacks(hold); break;
                     case MotionEvent.ACTION_UP: {
                         hh.removeCallbacks(hold);
                         if (longed) break;
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+                        if (dy < -90 * dp && Math.abs(dy) > 1.5f * Math.abs(dx) && !inNote(x0, y0)) { unlockSwipe(); break; }   // a swipe up anywhere on the layers: unlock
                         if (MetroLock.situ == Situ.LISTENING && MetroLock.focusR != null && MetroLock.focusR.contains(x0, y0)) { listenTouch(x0, y0, dx, dy); break; }
                         if (MetroLock.situ == Situ.MOVING && MetroLock.keysR != null && MetroLock.keysR.contains(x0, y0) && Math.hypot(dx, dy) < 16 * dp) {
                             android.graphics.RectF kr = MetroLock.keysR;
@@ -331,6 +335,7 @@ public class ShadeService extends AccessibilityService {
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(a.width()), Math.round(a.height()), TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        lp.flags |= WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;   // a touch elsewhere (the unlock swipe, the PIN pad) is heard
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = Math.round(a.left); lp.y = Math.round(a.top);
         coverBars(lp);
@@ -406,8 +411,9 @@ public class ShadeService extends AccessibilityService {
             public boolean onTouch(View v, MotionEvent e) {
                 float x = e.getRawX(), y = e.getRawY();
                 switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_OUTSIDE: outside(); break;
                     case MotionEvent.ACTION_DOWN: {
-                        x0 = x; y0 = y; btn = -1; daemon = false; held = false; keepAwake();
+                        x0 = x; y0 = y; btn = -1; daemon = false; held = false; ownDownAt = android.os.SystemClock.uptimeMillis(); keepAwake();
                         android.graphics.RectF b = MetroLock.barR;
                         if (b != null && b.contains(x, y) && Link.mDur > 0) { MetroLock.scrubF = frac(b, x); MetroLock.kickNow(); break; }
                         btn = hit(MetroLock.deckBtnR, x, y);
@@ -440,6 +446,7 @@ public class ShadeService extends AccessibilityService {
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(a.width()), Math.round(a.height()), TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        lp.flags |= WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = Math.round(a.left); lp.y = Math.round(a.top);
         coverBars(lp);
@@ -504,17 +511,32 @@ public class ShadeService extends AccessibilityService {
         if (t >= 0) MetroLock.tapTile(t);
     }
 
-    /** LISTENING: a tap on a band is previous / play-pause / next; a vertical drag sets the volume, a step per 36 dp */
+    // ---- the layers step aside for unlocking: a touch outside them (One UI's own unlock swipe, then the PIN pad, which
+    //      opens above the lock screen but below these layers) takes them away for 30 s or until the screen goes off;
+    //      a swipe up on them asks for the unlock itself
+    long ownDownAt, layersOffUntil;
+
+    void outside() {
+        final long at = android.os.SystemClock.uptimeMillis();
+        hh.postDelayed(new Runnable() { public void run() {
+            if (Math.abs(ownDownAt - at) < 250) return;           // the touch was on our other layer
+            layersOff();
+        } }, 120);
+    }
+
+    void layersOff() {
+        layersOffUntil = android.os.SystemClock.uptimeMillis() + 30000;
+        removeLock();
+        hh.removeCallbacks(retry); hh.postDelayed(retry, 30500);
+    }
+
+    void unlockSwipe() {
+        layersOff();
+        UnlockAct.run(this, new Runnable() { public void run() { } });   // One UI shows its PIN pad, or unlocks with the face or fingerprint
+    }
+
+    /** LISTENING: a tap on a band is previous / play-pause / next (volume: the phone's own keys) */
     void listenTouch(float x, float y, float dx, float dy) {
-        if (Math.abs(dy) > 36 * dp && Math.abs(dy) > 1.3f * Math.abs(dx)) {
-            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            int steps = Math.round(-dy / (36 * dp));
-            for (int i = 0; i < Math.abs(steps); i++) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, steps > 0 ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER, 0);
-            int v = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC), mx = Math.max(1, am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
-            MetroLock.volMsg = "VOLUME " + Math.round(v * 100f / mx) + " %"; MetroLock.volAt = android.os.SystemClock.uptimeMillis();
-            lockView.performHapticFeedback(1); MetroLock.kickNow();
-            return;
-        }
         if (Math.hypot(dx, dy) > 16 * dp) return;
         int band = MetroLock.bandH > 0 ? (int) ((y - MetroLock.bandTop) / MetroLock.bandH) : 1;
         band = Math.max(0, Math.min(2, band));

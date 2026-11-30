@@ -1,0 +1,125 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.location.Location;
+import android.location.LocationManager;
+
+import java.util.Calendar;
+import java.util.HashMap;
+
+/**
+ * Home and work, as places (not Wi-Fi), and the precise, fresh fix the departure features need. The HUD's own location
+ * is rounded to about 1 km and may be two hours old, which is fine for weather but not for "the stop I'm standing at".
+ *
+ * Home and work: set from settings ("here"), or learnt on the phone: home is where it spends the night (00-05), work
+ * where it spends weekday working hours (10-16) away from home, each from three days or more, in cells of about 150 m.
+ * Departures (lock screen, Now tile, Departures tile, auto-arrange) only show more than 200 m from both.
+ *
+ * Fixes: the last known network / fused / GPS fix when it is under 3 minutes old; else one low-power network fix
+ * (Wi-Fi and cell, no GPS), at most every 2 minutes, only while something on screen asks for departures.
+ * Google's saved Home and Work can't be read: they live in the Google account, with no API for other apps.
+ */
+final class Places {
+    static final long FRESH = 3 * 60000L, ASK_GAP = 2 * 60000L;
+    static volatile Location fix;
+    static volatile long askedAt;
+
+    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+
+    /** a precise fix under 3 minutes old, or null (asking for one in the background) */
+    static volatile long checkedAt;
+
+    static Location fresh(final Context c) {
+        long now = System.currentTimeMillis();
+        Location f0 = fix;
+        if (f0 != null && now - f0.getTime() < FRESH && now - checkedAt < 5000) return f0;   // asked a moment ago
+        checkedAt = now;
+        LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null || c.checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") != 0) return null;
+        for (String pv : new String[]{LocationManager.NETWORK_PROVIDER, "fused", LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER}) {
+            try { Location l = lm.getLastKnownLocation(pv); if (l != null && (fix == null || l.getTime() > fix.getTime())) fix = l; } catch (Throwable ignored) { }
+        }
+        Location f = fix;
+        if (f != null) learn(c, f);
+        if (f != null && now - f.getTime() < FRESH) return f;
+        if (now - askedAt > ASK_GAP) {
+            askedAt = now;
+            try {
+                if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
+                    lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, new android.location.LocationListener() {
+                        public void onLocationChanged(Location l) { fix = l; learn(c, l); MetroLock.kickNow(); }
+                        public void onStatusChanged(String p, int s, android.os.Bundle b) { }
+                        public void onProviderEnabled(String p) { }
+                        public void onProviderDisabled(String p) { }
+                    }, android.os.Looper.getMainLooper());
+            } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- home and work
+    /** {lat, lon} of "home" or "work": set in settings, else learnt; null when unknown */
+    static double[] place(Context c, String which) {
+        SharedPreferences p = sp(c);
+        String set = p.getString("pl_" + which, "");
+        if (!set.isEmpty()) { String[] f = set.split(","); try { return new double[]{Double.parseDouble(f[0]), Double.parseDouble(f[1])}; } catch (Exception ignored) { } }
+        String best = null; int bn = 2;
+        for (String ln : p.getString("plL_" + which, "").split("\n")) {
+            int k = ln.lastIndexOf('|'); if (k <= 0) continue;
+            try { int n = Integer.parseInt(ln.substring(k + 1)); if (n > bn) { bn = n; best = ln.substring(0, k); } } catch (NumberFormatException ignored) { }
+        }
+        if (best == null) return null;
+        String[] f = best.split(",");
+        return new double[]{Double.parseDouble(f[0]), Double.parseDouble(f[1])};
+    }
+
+    static void set(Context c, String which, Location l) {
+        if (l == null) sp(c).edit().remove("pl_" + which).apply();
+        else sp(c).edit().putString("pl_" + which, l.getLatitude() + "," + l.getLongitude()).apply();
+    }
+
+    static double metres(double a1, double o1, double a2, double o2) { return Transit.metres(a1, o1, a2, o2); }
+
+    /** more than 200 m from home and from work (an unknown place doesn't count) */
+    static boolean away(Context c, Location l) {
+        for (String w : new String[]{"home", "work"}) {
+            double[] pl = place(c, w);
+            if (pl != null && metres(l.getLatitude(), l.getLongitude(), pl[0], pl[1]) < 200) return false;
+        }
+        return true;
+    }
+
+    /** "home", "work" or null for where l is */
+    static String at(Context c, Location l) {
+        if (l == null) return null;
+        for (String w : new String[]{"home", "work"}) {
+            double[] pl = place(c, w);
+            if (pl != null && metres(l.getLatitude(), l.getLongitude(), pl[0], pl[1]) < 200) return w;
+        }
+        return null;
+    }
+
+    /** one count a day per cell: nights (00-05) for home, weekday 10-16 away from home for work */
+    static void learn(Context c, Location l) {
+        if (l == null || l.getAccuracy() > 150 || System.currentTimeMillis() - l.getTime() > FRESH) return;
+        Calendar k = Calendar.getInstance();
+        int hr = k.get(Calendar.HOUR_OF_DAY), dow = k.get(Calendar.DAY_OF_WEEK);
+        String which = hr < 5 ? "home" : hr >= 10 && hr < 16 && dow != Calendar.SATURDAY && dow != Calendar.SUNDAY ? "work" : null;
+        if (which == null) return;
+        if (which.equals("work")) { double[] h = place(c, "home"); if (h != null && metres(l.getLatitude(), l.getLongitude(), h[0], h[1]) < 400) return; }
+        SharedPreferences p = sp(c);
+        String day = k.get(Calendar.YEAR) + "-" + k.get(Calendar.DAY_OF_YEAR);
+        String cell = String.format(java.util.Locale.US, "%.4f,%.4f", Math.round(l.getLatitude() / 0.0014) * 0.0014, Math.round(l.getLongitude() / 0.0024) * 0.0024);   // about 150 m
+        if ((day + cell).equals(p.getString("plDay_" + which, ""))) return;
+        HashMap<String, Integer> m = new HashMap<String, Integer>();
+        for (String ln : p.getString("plL_" + which, "").split("\n")) {
+            int i = ln.lastIndexOf('|'); if (i <= 0) continue;
+            try { m.put(ln.substring(0, i), Integer.parseInt(ln.substring(i + 1))); } catch (NumberFormatException ignored) { }
+        }
+        m.put(cell, (m.containsKey(cell) ? m.get(cell) : 0) + 1);
+        StringBuilder b = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : m.entrySet()) { if (b.length() > 0) b.append('\n'); b.append(e.getKey()).append('|').append(e.getValue()); }
+        p.edit().putString("plL_" + which, b.toString()).putString("plDay_" + which, day + cell).apply();
+    }
+}

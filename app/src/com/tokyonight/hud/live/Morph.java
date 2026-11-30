@@ -112,7 +112,12 @@ final class Morph {
         boolean out = cx[0].startsWith("o"), dark = d != null && !MetroLock.isDay(d);
         char part = cx[3].charAt(0);
         switch (t.kind) {
-            case MetroStart.K_DEPART: return situ == Situ.TRANSIT ? 1f : out ? 0.55f : part == 'm' && !cx[0].startsWith("h") ? 0.4f : 0.1f;
+            case MetroStart.K_DEPART: {                           // only away from home and work (more than 200 m)
+                if (situ == Situ.TRANSIT) return 1f;
+                android.location.Location f = Devices.app == null ? null : Places.fix;
+                if (f != null && Places.at(Devices.app, f) != null) return 0.02f;
+                return out ? 0.55f : 0.1f;
+            }
             case MetroStart.K_DEVS: return !Devices.missingNow().isEmpty() ? 1f : Situ.headphones() ? 0.35f : 0.1f;
             case MetroStart.K_MUSIC: return Link.mediaActive() ? 0.9f : Situ.headphones() ? 0.7f : 0.15f;
             case MetroStart.K_CAL: {
@@ -172,8 +177,8 @@ final class Morph {
             MetroStart.Tile m = new MetroStart.Tile(src.kind, src.size, src.key);
             m.orig = src;
             boolean live = src.kind != MetroStart.K_APP;
-            if (rank < 3) m.size = Math.max(m.size, live ? MetroStart.S_WIDE : MetroStart.S_MEDIUM);
-            else if (rank >= free.size() * 2 / 3 && sc[order.get(rank)] < 0.25f) m.size = MetroStart.S_SMALL;
+            if (rank < 2) m.size = Math.max(m.size, live ? MetroStart.S_WIDE : MetroStart.S_MEDIUM);   // only the top two grow
+            else if (rank >= free.size() * 2 / 3 && sc[order.get(rank)] < 0.1f) m.size = MetroStart.S_SMALL;   // only the clearly unused shrink
             if (!MetroStart.allowedSize(m.kind, m.size)) m.size = src.size;
             out[i] = m;
         }

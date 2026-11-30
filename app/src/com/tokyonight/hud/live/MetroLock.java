@@ -623,8 +623,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             if (!dist.isEmpty()) text(c, dist, 195, 470, 76, light, TEXT, Paint.Align.CENTER, false);
             ArrayList<String> L = wrap(step, 26, light, wd, 3);
             for (int i = 0; i < L.size(); i++) text(c, L.get(i), 195, 520 + i * 32, 26, light, SUB, Paint.Align.CENTER, false);
-            text(c, "TAP TO OPEN", 195, Math.min(H * 0.80f, 640), 9, mono, DIM, Paint.Align.CENTER, true);
-            noteShown = ni; noteR = new RectF(u(x), u(120), u(x + wd), u(Math.min(H * 0.80f, 650)));
+            text(c, "TAP THE ARROW TO OPEN \u00B7 SWIPE UP TO UNLOCK", 195, Math.min(H * 0.80f, 640), 9, mono, DIM, Paint.Align.CENTER, true);
+            noteShown = ni; noteR = new RectF(u(x + 70), u(200), u(x + wd - 70), u(400));   // the arrow only
             focusR = noteR; areaR = noteR;
             schedule(1000);
             return;
@@ -636,7 +636,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             text(c, ("LISTENING" + (dev.isEmpty() ? "" : " \u00B7 " + dev)), x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
             text(c, fit(Link.mTitle == null ? "" : Link.mTitle, 24, light, wd), x, 140, 24, light, TEXT, Paint.Align.LEFT, false);
             text(c, fit(Link.mArtist == null ? "" : Link.mArtist, 14, regular, wd), x, 162, 14, regular, DIM, Paint.Align.LEFT, false);
-            float top = 186, bottom = Math.min(H * 0.80f, 690), bh = (bottom - top) / 3;
+            float top = 214, bottom = Math.min(H * 0.66f, 560), bh = (bottom - top) / 3;   // three bands in the middle; the bottom stays free for unlocking
             String[] lab = {"PREVIOUS", Link.mState == 3 ? "PAUSE" : "PLAY", "NEXT"};
             for (int i = 0; i < 3; i++) {
                 float by = top + i * bh;
@@ -650,8 +650,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 float f = Math.max(0, Math.min(1, pos / (float) Link.mDur));
                 p.setColor(Metro.ACCENT); c.drawRect(u(x + 40), u(top + bh + 3), u(x + 40 + (wd - 80) * f), u(top + bh + 5), p);
             }
-            if (android.os.SystemClock.uptimeMillis() - volAt < 1500 && volMsg != null) { text(c, volMsg, x + wd, 162, 12, mono, Metro.ACCENT, Paint.Align.RIGHT, true); schedule(100); }
-            else text(c, "DRAG UP / DOWN \u00B7 VOLUME", x + wd, 162, 9, mono, DIM, Paint.Align.RIGHT, false);
+            text(c, "SWIPE UP TO UNLOCK", 195, bottom + 26, 9, mono, DIM, Paint.Align.CENTER, true);
             bandTop = u(top); bandH = u(bh);
             focusR = new RectF(u(x), u(top), u(x + wd), u(bottom)); areaR = focusR;
             schedule(Link.mState == 3 ? 1000 : 2000);
@@ -724,7 +723,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             keysR = null;
             if (Link.mediaActive()) {
                 text(c, fit(Link.mTitle, 18, light, wd), x, 384, 18, light, SUB, Paint.Align.LEFT, false);
-                float kw = (wd - 16) / 3, ky = 400, kh = 120;
+                float kw = (wd - 16) / 3, ky = 400, kh = 96;
                 for (int i = 0; i < 3; i++) {
                     float kx = x + i * (kw + 8);
                     Metro.ncShape(path, u(kx), u(ky), u(kx + kw), u(ky + kh), u(12), u(4), u(24));
