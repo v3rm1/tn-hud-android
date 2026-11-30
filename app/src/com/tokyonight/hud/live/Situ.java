@@ -13,13 +13,13 @@ import java.util.Locale;
  *   TIMER       a timer is running (Samsung or Google Clock's notification, or one TN-HUD started): one huge countdown
  *   TRANSIT     standing (not walking) within 120 m of a stop, away from home: the stop's next departures in real time
  *               (Entur, Norway)
- *   MOVING      walking briskly or running (step cadence from the step counter): time, steps, cadence and distance,
- *               with three big media keys when something plays
- *   LISTENING   headphones are on (Bluetooth or wired) and something is playing: the screen is three huge transport
- *               bands (previous, play / pause, next) to hit without looking; drag up or down on it for volume
+ *   MOVING      walking briskly or running (step cadence from the step counter): time, steps and cadence in the status line
+ *   LISTENING   headphones are on (Bluetooth or wired) and something is playing: the status line leads with the track
+ *               and the headphones' battery (the media keys sit under the clock)
  *   MEETING     a timed calendar event is on now: its title and the time left, as a countdown
- *   AMBIENT     on home Wi-Fi late (lkAmbFrom..lkAmbTo, 21 to 7): a quiet paper-grey clock and the one notification
- *               that matters (a message or a high-importance one), nothing else
+ *   AMBIENT     on home Wi-Fi late (lkAmbFrom..lkAmbTo, 21 to 7): dim red, the status line names the one notification
+ *               that matters (a message or a high-importance one)
+ * Only NAVIGATING, TIMER and TRANSIT take the whole lock screen; the others lead the status line above your tiles.
  *   NIGHT       elsewhere between lkNightFrom and lkNightTo (23 to 6): the lock screen turns dim red
  *   NORMAL      otherwise
  * The first that applies wins. Nothing changes the ringer or Do Not Disturb by itself.

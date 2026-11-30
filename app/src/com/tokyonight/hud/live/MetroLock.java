@@ -880,7 +880,9 @@ final class MetroLock implements HudRenderer.LockPainter {
         heat = (prefs == null || prefs.getBoolean("msHeat", true)) && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
         int sm = Situ.mode(prefs, d, now);                        // situational lock: what the phone is doing leads
         situ = sm;
-        if (sm == Situ.NAVIGATING || sm == Situ.LISTENING || sm == Situ.AMBIENT || sm == Situ.TIMER || sm == Situ.TRANSIT || sm == Situ.MOVING) { focus(c, d, sm, now); d.lockFrameMs = next; return; }
+        // only what needs the whole screen takes it; the rest leads the status line above your tiles
+        if (sm == Situ.NAVIGATING || sm == Situ.TIMER || sm == Situ.TRANSIT) { focus(c, d, sm, now); d.lockFrameMs = next; return; }
+        focusR = null; keysR = null;
         // ---- layout, top down: clock and date under the status bar, the detailed status, the four tiles, the newest
         //      notification, then the lower deck (status line, track, charging cells), all well above the fingerprint
         //      sensor and One UI's bottom strip
@@ -900,6 +902,24 @@ final class MetroLock implements HudRenderer.LockPainter {
             int mi = Situ.meeting(d, now);
             st = new Object[]{"IN A MEETING \u00B7 ENDS " + hm(d, d.calE[mi]) + " \u00B7 " + Situ.left(d.calE[mi] - now), d.calT[mi] == null ? "busy" : d.calT[mi], YELLOW};
             schedule(60000 - now % 60000);
+        } else if (sm == Situ.LISTENING) {
+            String dev = "";
+            for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_EARBUDS) { dev = " \u00B7 " + Devices.shortName(dv.name).toUpperCase(Locale.getDefault()) + (dv.battery >= 0 ? " " + dv.battery + " %" : ""); break; }
+            st = new Object[]{"LISTENING" + dev, Link.mTitle == null ? "" : Link.mTitle + (Link.mArtist != null ? " \u00B7 " + Link.mArtist : ""), Metro.ACCENT};
+        } else if (sm == Situ.MOVING) {
+            int cad = Situ.cadence();
+            long ds = Situ.moveSince > 0 ? (android.os.SystemClock.elapsedRealtime() - Situ.moveSince) / 1000 : 0;
+            int st0 = (int) Math.max(0, Situ.lastCount - Situ.moveSteps0);
+            st = new Object[]{(cad >= 140 ? "RUNNING" : "WALKING") + String.format(Locale.US, " \u00B7 %d:%02d", ds / 60, ds % 60), st0 + " steps \u00B7 " + cad + " a minute", GREEN};
+            schedule(1000);
+        } else if (sm == Situ.AMBIENT) {
+            int best = -1; long bw = 0, nowMs = System.currentTimeMillis();
+            for (int i = 0; i < Link.nKey.length; i++) {
+                boolean matters = (i < Link.nReply.length && Link.nReply[i]) || (i < Link.nImp.length && Link.nImp[i] >= 4);
+                long w0 = i < Link.nWhen.length ? Link.nWhen[i] : 0;
+                if (matters && !muted(i) && nowMs - w0 < 12 * 3600000L && w0 > bw) { bw = w0; best = i; }
+            }
+            st = new Object[]{"LATE \u00B7 AT HOME", best >= 0 ? (best < Link.nApp.length && !Link.nApp[best].isEmpty() ? Link.nApp[best] : label(Link.nPkg[best])) + ": " + (best < Link.nTitle.length ? Link.nTitle[best] : "") : "nothing waiting", PAPER};
         } else if (sm == Situ.DRIVING) {
             String nx = d.calN > 0 && d.calB[0] > now ? d.calT[0] + " at " + hm(d, d.calB[0]) : Link.mediaActive() && Link.mTitle != null ? Link.mTitle : "eyes on the road";
             st = new Object[]{"DRIVING", nx, BLUE};

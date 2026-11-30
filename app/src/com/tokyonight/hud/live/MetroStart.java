@@ -125,7 +125,13 @@ final class MetroStart {
     long morphAt;
     /** frozen start still arranges itself (freezing stops edits: no tiles added, moved by hand or removed) */
     boolean morphing() { return page == P_START && tab == 0 && Morph.on(sp) && grid != null && grid.dragging == null; }
-    ArrayList<Tile> shown() { return morphing() && morphed != null ? morphed : cur(); }
+    /** the page as drawn: on the home tab, the suggestions first, then your own tiles exactly as you placed them */
+    ArrayList<Tile> shown() {
+        if (!morphing() || morphed == null || morphed.isEmpty()) return cur();
+        ArrayList<Tile> L = new ArrayList<Tile>(morphed.size() + tiles.size());
+        L.addAll(morphed); L.addAll(tiles);
+        return L;
+    }
 
     java.util.Set<String> pinnedSet() {
         java.util.HashSet<String> S = new java.util.HashSet<String>();
@@ -154,18 +160,12 @@ final class MetroStart {
         return ok;
     }
 
-    /** re-arrange (on resume, when the situation changes); tiles slide from where they were */
+    /** suggestions for now (on resume, when start appears, when the situation changes) */
     void morph() {
-        if (!morphing()) { morphed = null; return; }
-        ArrayList<Tile> before = shown();
-        java.util.HashMap<String, RectF> was = new java.util.HashMap<String, RectF>();
-        for (Tile t : before) if (t.r.width() > 0) was.put(Morph.key(t), new RectF(t.r));
-        ArrayList<Tile> L = Morph.arrange(l, tiles, guests(), pinnedSet(), HudBus.data, grid.situNow);
-        for (Tile t : L) t.from = was.get(Morph.key(t));
-        morphed = L;
+        if (!(page == P_START && tab == 0 && Morph.on(sp))) { morphed = null; return; }
+        morphed = Morph.suggest(l, tiles, guests(), HudBus.data, grid == null ? 0 : grid.situNow);
         morphAt = SystemClock.uptimeMillis();
-        grid.layout(grid.getWidth());
-        grid.requestLayout(); grid.invalidate();
+        if (grid != null) { grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
     }
 
     static boolean allowedSize(int kind, int size) {
@@ -604,14 +604,19 @@ final class MetroStart {
             final int slot = i;
             final HudLauncher.App a = i == 1 ? null : app(keys[i]);
             int col = i == 1 ? Metro.ACCENT : a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());   // the app's own colour, as on its tile
-            TextView b = l.tv(i == 1 ? "APPS" : a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), i == 1 ? 12 : a == null ? 12 : 18, i == 1 ? 0xFF000000 : a == null ? Metro.DIM : Metro.TEXT);
+            TextView b = l.tv(a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), i == 1 ? 22 : a == null ? 12 : 18, i == 1 ? 0xFF000000 : a == null ? Metro.DIM : Metro.TEXT);
             b.setTypeface(i == 1 ? MetroShade.semi : MetroShade.light);
-            if (i == 1) { b.setLetterSpacing(0.08f); b.setEllipsize(null); }
+            if (i == 1) {                                          // the app list: Euler's e^i\u03c0, the whole circle of everything in one symbol
+                android.text.SpannableString es = new android.text.SpannableString("ei\u03c0");
+                es.setSpan(new android.text.style.SuperscriptSpan(), 1, 3, 0);
+                es.setSpan(new android.text.style.RelativeSizeSpan(0.55f), 1, 3, 0);
+                b.setText(es); b.setEllipsize(null); b.setIncludeFontPadding(false);
+            }
             b.setSingleLine(true); b.setEllipsize(android.text.TextUtils.TruncateAt.END);
             b.setGravity((i == 0 ? Gravity.START : i == 2 ? Gravity.END : Gravity.CENTER_HORIZONTAL) | Gravity.CENTER_VERTICAL);
             b.setPadding(px(i == 1 ? 4 : i == 0 ? 18 : 22), 0, px(i == 1 ? 4 : i == 2 ? 18 : 22), px(2));   // the narrow APPS plate needs its room
             b.setBackground(new Plate(col, i == 0 ? -1 : i == 2 ? 1 : 0, i == 1, dp));
-            b.setContentDescription(i == 1 ? "All apps" : a == null ? "Choose a shortcut" : a.label);
+            b.setContentDescription(i == 1 ? "All apps" : a == null ? "Choose a shortcut" : a.label);   // the symbol still reads "All apps" aloud
             if (i == 1) b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(""); } });
             else {
                 b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -868,7 +873,7 @@ final class MetroStart {
         sub.setText(isOwn(page) ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : isSky(page) ? sky : page == P_SYS ? model + " \u00B7 live"
                 : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
         fillTray();
-        if (morphed == null || morphed.size() < tiles.size() || !morphing()) morph();   // re-arranges happen as start appears, not while you look
+        morph();
         grid.requestLayout();
         grid.invalidate();
         compass(startOn && has(K_MAP));
@@ -962,13 +967,7 @@ final class MetroStart {
                 } });
             }
         }
-        if (morphing() && morphed != null && t0.kind != K_SITU) {
-            if (t0.guest && !frozen()) { items.add("Pin here"); acts.add(new Runnable() { public void run() { tiles.add(new Tile(t0.kind, t0.size, t0.key)); save(); morph(); } }); }
-            else {
-                final boolean pinned = pinnedSet().contains(Morph.key(t));
-                items.add(pinned ? "Let it move (auto-arrange)" : "Pin in place"); acts.add(new Runnable() { public void run() { setPinned(t, !pinned); } });
-            }
-        }
+        if (t0.guest && !frozen()) { items.add("Pin here"); acts.add(new Runnable() { public void run() { tiles.add(0, new Tile(t0.kind, t0.size, t0.key)); save(); morph(); } }); }
         final HudLauncher.App a = t.kind == K_APP ? app(t.key) : null;
         if (a != null) {
             for (final Object[] sc : a.work ? new ArrayList<Object[]>() : l.shortcuts(a)) {   // the app's own short menu
@@ -2362,7 +2361,7 @@ final class MetroStart {
             if (t == null) { invalidate(); startMenu(); return; }
             if (t.kind == K_SITU) { invalidate(); return; }               // the situation tile can't be moved or pinned
             if (t.kind == K_ADD) { invalidate(); addMenu(); return; }
-            if (frozen() || (morphing() && morphed != null)) { invalidate(); tileMenu(t); return; }   // auto-arranged: hold opens the menu (pin in place)
+            if (frozen() || t.guest) { invalidate(); tileMenu(t); return; }   // a suggestion can't be dragged: hold for "Pin here"
             dragging = t; dragMoved = false;
             gx = dx0 - t.r.left; gy = dy0 - t.r.top; fx = dx0; fy = dy0;
             getParent().requestDisallowInterceptTouchEvent(true);
