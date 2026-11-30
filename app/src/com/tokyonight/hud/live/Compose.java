@@ -15,9 +15,11 @@ import java.util.HashMap;
  *   hero (wide)    what the moment is about: the situation (next turn, timer, walk, stop, meeting), else anything at
  *                  0.9 or more (music playing, an event within the hour, a missing device, a low battery, an aurora),
  *                  else the clock
- *   context row    the two best live tiles after it (medium), with the clock among them when it isn't the hero
- *   apps           four apps you open at this time, place and with these devices (learnt; the last few you used weigh in)
- *   more           up to four more live tiles that clear 0.3 (small)
+ *   context row    the two best live tiles after it, with the clock among them when it isn't the hero
+ *   apps           four apps you open at this time, place and with these devices (learnt; the last few you used weigh in);
+ *                  the likeliest grows to medium once it is clearly the one
+ *   more           up to four more live tiles that clear 0.3
+ * Sizes follow importance: 0.85 and up wide, 0.55 and up medium, else small (the context row at least medium).
  *
  * The scores are plain rules (time of day, weekday, home / work / out, situation, headphones, car, charging, battery,
  * music, notifications, the next event, darkness and aurora, steps, transit nearby, missing devices) plus what you open
@@ -126,7 +128,7 @@ final class Compose {
         for (int k : order) {
             if (ctx >= 2) break;
             if (used.contains(k) || sc.get(k) < 0.25f) continue;
-            L.add(new MetroStart.Tile(k, MetroStart.allowedSize(k, MetroStart.S_MEDIUM) ? MetroStart.S_MEDIUM : MetroStart.S_SMALL, null));
+            L.add(new MetroStart.Tile(k, size(k, sc.get(k), MetroStart.S_MEDIUM), null));
             used.add(k); ctx++;
         }
         // apps: four for now (learnt), the most recent one or two among them
@@ -146,16 +148,28 @@ final class Compose {
             java.util.Collections.sort(fr, new java.util.Comparator<HudLauncher.App>() { public int compare(HudLauncher.App x, HudLauncher.App y) { return Float.compare(y.now(t0), x.now(t0)); } });
             for (HudLauncher.App a : fr) { if (apps.size() >= 4) break; if (!apps.contains(a.key)) apps.add(a.key); }
         }
-        for (int i = 0; i < Math.min(4, apps.size()); i++) L.add(new MetroStart.Tile(MetroStart.K_APP, MetroStart.S_SMALL, apps.get(i)));
+        for (int i = 0; i < Math.min(4, apps.size()); i++) {     // the app you're most likely to want grows to medium
+            float u = Morph.usage(cx, "a:" + apps.get(i));
+            L.add(new MetroStart.Tile(MetroStart.K_APP, i == 0 && u >= 0.6f ? MetroStart.S_MEDIUM : MetroStart.S_SMALL, apps.get(i)));
+        }
         // more: up to four small live tiles
         int more = 0;
         for (int k : order) {
             if (more >= 4) break;
             if (used.contains(k) || sc.get(k) < 0.3f) continue;
-            L.add(new MetroStart.Tile(k, MetroStart.allowedSize(k, MetroStart.S_SMALL) ? MetroStart.S_SMALL : MetroStart.S_MEDIUM, null));
+            L.add(new MetroStart.Tile(k, size(k, sc.get(k), MetroStart.S_SMALL), null));
             used.add(k); more++;
         }
         return L;
+    }
+
+    /** size by importance: 0.85 and up wide, 0.55 and up medium, else small; never below the slot's own floor (the
+     *  context row stays at least medium) and only sizes the tile allows */
+    static int size(int kind, float score, int floor) {
+        int want = score >= 0.85f ? MetroStart.S_WIDE : score >= 0.55f ? MetroStart.S_MEDIUM : MetroStart.S_SMALL;
+        if (floor == MetroStart.S_MEDIUM && want == MetroStart.S_SMALL) want = MetroStart.S_MEDIUM;
+        for (int z : new int[]{want, MetroStart.S_MEDIUM, MetroStart.S_SMALL, MetroStart.S_WIDE}) if (MetroStart.allowedSize(kind, z)) return z;
+        return MetroStart.S_SMALL;
     }
 
     /** same tiles in the same places and sizes */
