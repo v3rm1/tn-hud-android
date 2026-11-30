@@ -779,48 +779,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         c.drawRect(u(Math.min(bx, bx + dir * g * 0.22f)), u(cy - g), u(Math.max(bx, bx + dir * g * 0.22f)), u(cy + g), p);
     }
 
-    /** the next turn as a thick arrow centred on (cx, cy), s units across */
-    void arrow(Canvas c, int kind, float cx, float cy, float s, int col) {
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(s * 0.09f)); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(col);
-        float g = s / 2, hd = s * 0.2f;
-        Path a = new Path();
-        float ex, ey, ang;                                         // where the head sits and which way it points (degrees, 0 = up)
-        switch (kind) {
-            case Situ.T_LEFT: case Situ.T_RIGHT: case Situ.T_SHARP_L: case Situ.T_SHARP_R: case Situ.T_SLIGHT_L: case Situ.T_SLIGHT_R: {
-                float side = kind == Situ.T_LEFT || kind == Situ.T_SHARP_L || kind == Situ.T_SLIGHT_L ? -1 : 1;
-                float turnA = kind == Situ.T_SLIGHT_L || kind == Situ.T_SLIGHT_R ? 45 : kind == Situ.T_SHARP_L || kind == Situ.T_SHARP_R ? 135 : 90;
-                a.moveTo(u(cx), u(cy + g)); a.lineTo(u(cx), u(cy));
-                double r = Math.toRadians(turnA);
-                ex = cx + side * (float) Math.sin(r) * g * 0.85f; ey = cy - (float) Math.cos(r) * g * 0.85f;
-                a.lineTo(u(ex), u(ey)); ang = side * turnA;
-                break;
-            }
-            case Situ.T_UTURN:
-                a.moveTo(u(cx + g * 0.35f), u(cy + g)); a.lineTo(u(cx + g * 0.35f), u(cy - g * 0.2f));
-                a.quadTo(u(cx + g * 0.35f), u(cy - g * 0.75f), u(cx), u(cy - g * 0.75f)); a.quadTo(u(cx - g * 0.35f), u(cy - g * 0.75f), u(cx - g * 0.35f), u(cy - g * 0.2f));
-                a.lineTo(u(cx - g * 0.35f), u(cy + g * 0.3f)); ex = cx - g * 0.35f; ey = cy + g * 0.3f; ang = 180;
-                break;
-            case Situ.T_ROUND:
-                c.drawCircle(u(cx), u(cy - g * 0.1f), u(g * 0.38f), p);
-                a.moveTo(u(cx), u(cy + g)); a.lineTo(u(cx), u(cy + g * 0.28f));
-                a.moveTo(u(cx + g * 0.27f), u(cy - g * 0.37f)); a.lineTo(u(cx + g * 0.7f), u(cy - g * 0.8f)); ex = cx + g * 0.7f; ey = cy - g * 0.8f; ang = 45;
-                break;
-            case Situ.T_ARRIVE:
-                c.drawCircle(u(cx), u(cy - g * 0.25f), u(g * 0.32f), p);
-                a.moveTo(u(cx), u(cy + g * 0.07f)); a.lineTo(u(cx), u(cy + g)); c.drawPath(a, p);
-                p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
-                return;
-            default:
-                a.moveTo(u(cx), u(cy + g)); a.lineTo(u(cx), u(cy - g * 0.85f)); ex = cx; ey = cy - g * 0.85f; ang = 0;
-        }
-        c.drawPath(a, p);
-        double ar = Math.toRadians(ang);                           // the head: two strokes back from the tip
-        for (int sgn = -1; sgn <= 1; sgn += 2) {
-            double b = ar + Math.PI + sgn * Math.toRadians(35);
-            c.drawLine(u(ex), u(ey), u(ex + (float) Math.sin(b) * hd), u(ey - (float) Math.cos(b) * hd), p);
-        }
-        p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
-    }
+    /** the next turn as a thick arrow centred on (cx, cy), s units across (Situ.arrow, in px) */
+    void arrow(Canvas c, int kind, float cx, float cy, float s, int col) { Situ.arrow(c, p, kind, u(cx), u(cy), u(s), col); }
 
     /** carry check, then the devices with the phone and their batteries, then the ones last seen elsewhere */
     void devices(Canvas c, float x, float wd, float y) {

@@ -38,7 +38,7 @@ final class Situ {
         if (p == null || p.getBoolean("lkSituCar", true)) for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) return DRIVING;
         if ((p == null || p.getBoolean("lkSituTimer", true)) && timerEnd(p) > now) return TIMER;
         int cad = cadence();
-        if ((p == null || p.getBoolean("lkSituTransit", true)) && cad < 60 && !atHome() && d != null && Transit.near(d.obsLat, d.obsLon) && !Transit.deps.isEmpty()) return TRANSIT;
+        if ((p == null || p.getBoolean("lkSituTransit", true)) && cad < 60 && !atHome() && d != null && Transit.near(d.obsLat, d.obsLon) && Transit.stopM <= 120 && !Transit.deps.isEmpty()) return TRANSIT;
         if ((p == null || p.getBoolean("lkSituMove", true)) && moving()) return MOVING;
         if ((p == null || p.getBoolean("lkSituListen", true)) && Link.mediaActive() && headphones()) return LISTENING;
         if (meeting(d, now) >= 0) return MEETING;
@@ -183,6 +183,49 @@ final class Situ {
         if (c >= 95) { if (moveSince == 0) { moveSince = now; moveSteps0 = lastCount; } return true; }
         if (moveSince > 0 && now - moveSince > 0 && c < 40) moveSince = 0;
         return false;
+    }
+
+    /** the next turn as a thick arrow centred on (cx, cy), s px across; lock screen and start share it */
+    static void arrow(android.graphics.Canvas c, android.graphics.Paint p, int kind, float cx, float cy, float s, int col) {
+        p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(s * 0.09f); p.setStrokeCap(android.graphics.Paint.Cap.ROUND); p.setStrokeJoin(android.graphics.Paint.Join.ROUND); p.setColor(col);
+        float g = s / 2, hd = s * 0.2f;
+        android.graphics.Path a = new android.graphics.Path();
+        float ex, ey, ang;                                         // where the head sits and which way it points (degrees, 0 = up)
+        switch (kind) {
+            case Situ.T_LEFT: case Situ.T_RIGHT: case Situ.T_SHARP_L: case Situ.T_SHARP_R: case Situ.T_SLIGHT_L: case Situ.T_SLIGHT_R: {
+                float side = kind == Situ.T_LEFT || kind == Situ.T_SHARP_L || kind == Situ.T_SLIGHT_L ? -1 : 1;
+                float turnA = kind == Situ.T_SLIGHT_L || kind == Situ.T_SLIGHT_R ? 45 : kind == Situ.T_SHARP_L || kind == Situ.T_SHARP_R ? 135 : 90;
+                a.moveTo((cx), (cy + g)); a.lineTo((cx), (cy));
+                double r = Math.toRadians(turnA);
+                ex = cx + side * (float) Math.sin(r) * g * 0.85f; ey = cy - (float) Math.cos(r) * g * 0.85f;
+                a.lineTo((ex), (ey)); ang = side * turnA;
+                break;
+            }
+            case Situ.T_UTURN:
+                a.moveTo((cx + g * 0.35f), (cy + g)); a.lineTo((cx + g * 0.35f), (cy - g * 0.2f));
+                a.quadTo((cx + g * 0.35f), (cy - g * 0.75f), (cx), (cy - g * 0.75f)); a.quadTo((cx - g * 0.35f), (cy - g * 0.75f), (cx - g * 0.35f), (cy - g * 0.2f));
+                a.lineTo((cx - g * 0.35f), (cy + g * 0.3f)); ex = cx - g * 0.35f; ey = cy + g * 0.3f; ang = 180;
+                break;
+            case Situ.T_ROUND:
+                c.drawCircle((cx), (cy - g * 0.1f), (g * 0.38f), p);
+                a.moveTo((cx), (cy + g)); a.lineTo((cx), (cy + g * 0.28f));
+                a.moveTo((cx + g * 0.27f), (cy - g * 0.37f)); a.lineTo((cx + g * 0.7f), (cy - g * 0.8f)); ex = cx + g * 0.7f; ey = cy - g * 0.8f; ang = 45;
+                break;
+            case Situ.T_ARRIVE:
+                c.drawCircle((cx), (cy - g * 0.25f), (g * 0.32f), p);
+                a.moveTo((cx), (cy + g * 0.07f)); a.lineTo((cx), (cy + g)); c.drawPath(a, p);
+                p.setStrokeCap(android.graphics.Paint.Cap.BUTT); p.setStyle(android.graphics.Paint.Style.FILL);
+                return;
+            default:
+                a.moveTo((cx), (cy + g)); a.lineTo((cx), (cy - g * 0.85f)); ex = cx; ey = cy - g * 0.85f; ang = 0;
+        }
+        c.drawPath(a, p);
+        double ar = Math.toRadians(ang);                           // the head: two strokes back from the tip
+        for (int sgn = -1; sgn <= 1; sgn += 2) {
+            double b = ar + Math.PI + sgn * Math.toRadians(35);
+            c.drawLine((ex), (ey), (ex + (float) Math.sin(b) * hd), (ey - (float) Math.cos(b) * hd), p);
+        }
+        p.setStrokeCap(android.graphics.Paint.Cap.BUTT); p.setStyle(android.graphics.Paint.Style.FILL);
     }
 
     /** "32 MIN LEFT" / "1 H 05 LEFT" */

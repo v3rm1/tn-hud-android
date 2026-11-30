@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * Departures from the stop you are standing at, for the situational lock screen (TRANSIT): the nearest stop within
- * 120 m of the phone's last fix and its next departures in real time. Two open journey planners, no keys, chosen by
+ * Departures from the nearest stop: the stop within 500 m of the phone's last fix and its next departures in real time,
+ * for the start screen's departures tile and, within 120 m, the situational lock screen (TRANSIT). Two open journey planners, no keys, chosen by
  * where the phone is:
  *   Norway   Entur (all public transport in Norway; the API asks for a client name), one GraphQL query
  *   Germany  EFA of NVBW / bwegt (Baden-Württemberg and its neighbours), a stop query by coordinate, then its departures
@@ -59,7 +59,7 @@ final class Transit {
         if (pv == EFA_BW) { fetchEfa(lat, lon); return; }
         new Thread(new Runnable() { public void run() {
             try {
-                String q = "{ nearest(latitude: " + lat + ", longitude: " + lon + ", maximumDistance: 120, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
+                String q = "{ nearest(latitude: " + lat + ", longitude: " + lon + ", maximumDistance: 500, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
                         + "{ edges { node { distance place { ... on StopPlace { name estimatedCalls(numberOfDepartures: 6, timeRange: 7200) "
                         + "{ expectedDepartureTime realtime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } } } } } }";
                 java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();
@@ -94,13 +94,17 @@ final class Transit {
         } }).start();
     }
 
+    static volatile JSONObject efaStop; static volatile double efaLat = Double.NaN, efaLon = Double.NaN;
     static final String EFA = "https://www.efa-bw.de/nvbw/XML_DM_REQUEST?outputFormat=rapidJSON&mode=direct&useRealtime=1";
 
     static JSONObject getJson(String url) throws Exception {
         java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
         h.setConnectTimeout(10000); h.setReadTimeout(15000);
         h.setRequestProperty("User-Agent", "TN-HUD (lock screen departures)");
-        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.getInputStream(), "UTF-8"));
+        h.setRequestProperty("Accept-Encoding", "gzip");                   // EFA's answers are ten times smaller zipped
+        java.io.InputStream raw = h.getInputStream();
+        if ("gzip".equalsIgnoreCase(h.getContentEncoding())) raw = new java.util.zip.GZIPInputStream(raw);
+        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(raw, "UTF-8"));
         StringBuilder b = new StringBuilder(); String ln; while ((ln = r.readLine()) != null) b.append(ln); r.close();
         return new JSONObject(b.toString());
     }
@@ -109,14 +113,19 @@ final class Transit {
     static void fetchEfa(final double lat, final double lon) {
         new Thread(new Runnable() { public void run() {
             try {
-                String coord = String.format(Locale.US, "%.6f:%.6f:WGS84%%5Bdd.ddddd%%5D", lon, lat);
-                JSONObject a = getJson(EFA + "&type_dm=coord&limit=1&coordOutputFormat=WGS84%5Bdd.ddddd%5D&name_dm=" + coord);
+                // the stop only changes when the phone moved: within 60 m of the last lookup, just its departures again
+                if (efaStop == null || Double.isNaN(efaLat) || metres(lat, lon, efaLat, efaLon) > 60) {
+                    String coord = String.format(Locale.US, "%.6f:%.6f:WGS84%%5Bdd.ddddd%%5D", lon, lat);
+                    JSONObject a = getJson(EFA + "&type_dm=coord&limit=1&coordOutputFormat=WGS84%5Bdd.ddddd%5D&name_dm=" + coord);
+                    JSONArray locs = a.optJSONArray("locations");
+                    JSONArray st = locs == null || locs.length() == 0 ? null : locs.getJSONObject(0).optJSONArray("assignedStops");
+                    efaStop = st == null || st.length() == 0 ? null : st.getJSONObject(0);
+                    efaLat = lat; efaLon = lon;
+                }
                 atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
-                JSONArray locs = a.optJSONArray("locations");
-                JSONArray st = locs == null || locs.length() == 0 ? null : locs.getJSONObject(0).optJSONArray("assignedStops");
-                JSONObject near = st == null || st.length() == 0 ? null : st.getJSONObject(0);
-                if (near == null || near.optDouble("distance", 9999) > 120) { stop = null; deps = new ArrayList<Dep>(); return; }
-                JSONObject b = getJson(EFA + "&type_dm=stop&limit=8&name_dm=" + java.net.URLEncoder.encode(near.optString("id"), "UTF-8"));
+                JSONObject near = efaStop;
+                if (near == null || near.optDouble("distance", 9999) > 500) { stop = null; deps = new ArrayList<Dep>(); return; }
+                JSONObject b = getJson(EFA + "&type_dm=stop&limit=6&name_dm=" + java.net.URLEncoder.encode(near.optString("id"), "UTF-8"));
                 JSONArray ev = b.optJSONArray("stopEvents");
                 ArrayList<Dep> L = new ArrayList<Dep>();
                 long now = System.currentTimeMillis();

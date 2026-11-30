@@ -40,6 +40,9 @@ final class MetroStart {
     static final int K_WIDGET = 60, K_FEED = 61, K_SHELL = 62, K_THREAT = 63, K_GIGS = 64, K_PLACE = 65, K_MAP = 66;   // K_SHELL: a Termux command's output (key: the URL-encoded command)                // K_FEED: the newest notifications as gig cards                                // an Android app widget (MetroWidgets), key "id:look"          // Night City tiles (Cyber.java)
     // controls: tiles that act on the spot (a Samsung Clock timer, the ringer, speed dial, a counter, a checklist, Netwatch)
     static final int K_TIMER = 70, K_RINGER = 71, K_CONTACT = 72, K_COUNT = 73, K_CHECK = 74, K_NETW = 75;
+    // dynamic: the situation tile (not pinned: it appears on top of start while a situation is on, pref msSitu), the
+    // nearest stop's departures, and the Bluetooth devices with their batteries
+    static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78;
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -61,12 +64,13 @@ final class MetroStart {
             case K_THERM: return "Thermal"; case K_STEPS: return "Steps"; case K_OS: return "Android";
             case K_PHOTOS: return "Photos";
             case K_TIMER: return "Timer"; case K_RINGER: return "Ringer"; case K_CONTACT: return "Speed dial";
-            case K_COUNT: return "Counter"; case K_CHECK: return "Checklist"; case K_NETW: return "Netwatch";
+            case K_COUNT: return "Counter"; case K_CHECK: return "Checklist"; case K_NETW: return "Network";
+            case K_SITU: return "Now"; case K_DEPART: return "Departures"; case K_DEVS: return "Devices";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
 
-    static final int[] WIDGETS = {K_TIMER, K_RINGER, K_CONTACT, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_RINGER, K_CONTACT, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -903,6 +907,7 @@ final class MetroStart {
             if (k == K_CONTACT) { pickContact(null); return; }
             if (k == K_COUNT) { askText("counter name", "", new NameCb() { public void on(String n) { cur().add(new Tile(K_COUNT, S_SMALL, enc(n + "|0"))); saveCur(); refresh(); } }); return; }
             if (k == K_CHECK) { askText("first item", "", new NameCb() { public void on(String n) { cur().add(new Tile(K_CHECK, S_WIDE, enc("0|" + n))); saveCur(); refresh(); } }); return; }
+            if (k == K_DEPART || k == K_DEVS) { cur().add(new Tile(k, k == K_DEPART ? S_WIDE : S_MEDIUM, null)); saveCur(); refresh(); return; }
             if (k == K_TIMER || k == K_RINGER || k == K_NETW) { cur().add(new Tile(k, k == K_NETW ? S_MEDIUM : S_SMALL, k == K_TIMER ? "5" : null)); saveCur(); refresh(); return; }
             cur().add(new Tile(k, k == K_MAP ? S_MEDIUM : k == K_SHELL || k == K_FEED || k == K_GIGS || k == K_THREAT || k == K_PLACE ? (k == K_THREAT || k == K_PLACE ? S_MEDIUM : S_WIDE) : k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
             saveCur(); refresh();
@@ -1247,6 +1252,24 @@ final class MetroStart {
         l.glass().sheet(kindName(t.kind), body, new String[]{"close"}, new Glass.Pick() { public void on(int w) { } }).show();
     }
 
+    /** the situation for start: the lock screen's rules (Situ), limited to what matters with the phone in hand */
+    int startSitu(HudRenderer.Data d, long now) {
+        if (!sp.getBoolean("msSitu", true)) return 0;
+        int m = Situ.mode(sp, d, now);
+        return m == Situ.NAVIGATING || m == Situ.DRIVING || m == Situ.TIMER || m == Situ.TRANSIT || m == Situ.MOVING || m == Situ.MEETING ? m : 0;
+    }
+
+    /** a tap on the situation tile: open what it is about */
+    void situTap() {
+        int m = grid.situNow;
+        int ni = m == Situ.NAVIGATING ? Situ.nav() : m == Situ.TIMER ? Situ.timerNote : -1;
+        if (ni >= 0 && ni < Link.nIntent.length && Link.nIntent[ni] != null) { try { Link.nIntent[ni].send(); return; } catch (Throwable ignored) { } }
+        if (m == Situ.TIMER) startIntent(new Intent("android.intent.action.SHOW_TIMERS"));
+        else if (m == Situ.MEETING) startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR));
+        else if (m == Situ.DRIVING && Link.mPkg != null) openPkg(Link.mPkg);
+        else if (m == Situ.TRANSIT) { HudRenderer.Data d0 = HudBus.data; if (d0 != null) { Transit.triedAt = 0; Transit.near(d0.obsLat, d0.obsLon); } }
+    }
+
     // ------------------------------------------------------------------ control tiles
     static String enc(String s) { try { return java.net.URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; } }
     static String dec(String s) { try { return s == null ? "" : java.net.URLDecoder.decode(s, "UTF-8"); } catch (Exception e) { return s == null ? "" : s; } }
@@ -1544,6 +1567,9 @@ final class MetroStart {
                 break;
             }
             case K_TIMER: timer(t); break;
+            case K_SITU: situTap(); break;
+            case K_DEPART: { HudRenderer.Data d0 = HudBus.data; if (d0 != null && !Double.isNaN(d0.obsLat)) { Transit.triedAt = 0; Transit.near(d0.obsLat, d0.obsLon); MetroFx.both(grid, MetroFx.SWEEP); } break; }
+            case K_DEVS: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
             case K_RINGER: ringer(); break;
             case K_CONTACT:
                 if (grid.dx0 > t.r.left + t.r.width() * 0.6f && grid.dy0 > t.r.top + t.r.height() * 0.62f) message(t); else call(t);   // the MSG corner
@@ -2139,6 +2165,8 @@ final class MetroStart {
         Tile dragging; float gx, gy, fx, fy; boolean dragMoved;
         // controls: a drag that stays on its tile (the timer's minutes, the music tile's scrub bar); the page doesn't scroll
         Tile ctl; int ctlV0; boolean ctlMoved; float scrubF = -1;
+        final Tile situT = new Tile(K_SITU, S_WIDE, null);        // the situation tile, on top of start while a situation is on
+        int situNow;
         final ArrayList<float[]> checkRows = new ArrayList<float[]>();   // checklist rows: {top, bottom, index (-1 add), tile top}
         /** the cut corner, top right: tap it to turn the tile to its detail face */
         boolean inCorner(Tile t, float x, float y) { return t != add && t.kind != K_WIDGET && x > t.r.right - 30 * dp && y < t.r.top + 30 * dp; }
@@ -2151,6 +2179,7 @@ final class MetroStart {
             longFired = true; performHapticFeedback(0);
             Tile t = pressed; pressed = null;
             if (t == null) { invalidate(); startMenu(); return; }
+            if (t.kind == K_SITU) { invalidate(); return; }               // the situation tile can't be moved or pinned
             if (t.kind == K_ADD) { invalidate(); addMenu(); return; }
             if (frozen()) { invalidate(); tileMenu(t); return; }
             dragging = t; dragMoved = false;
@@ -2183,6 +2212,7 @@ final class MetroStart {
             cell = (width - 3 * gap) / 4;
             ArrayList<boolean[]> occ = new ArrayList<boolean[]>();
             ArrayList<Tile> all = new ArrayList<Tile>(cur());
+            if (situNow != 0 && page == P_START) all.add(0, situT);
             if (editable()) all.add(add);
             rowsN = 0;
             for (Tile t : all) {
@@ -2212,6 +2242,7 @@ final class MetroStart {
         }
 
         Tile at(float x, float y) {
+            if (situNow != 0 && page == P_START && situT.r.contains(x, y)) return situT;
             for (Tile t : cur()) if (t.r.contains(x, y)) return t;
             return editable() && add.r.contains(x, y) ? add : null;
         }
@@ -2578,6 +2609,9 @@ final class MetroStart {
                     if (was != Metro.ACCENT) post(new Runnable() { public void run() { glowPivots(); paintTabs(); } });
                 }
             }
+            int sn = startSitu(d, now);                           // a situation on now: the tile on top of start comes and goes
+            if (sn != situNow) { situNow = sn; post(new Runnable() { public void run() { layout(getWidth()); requestLayout(); invalidate(); } }); }
+            if (situNow != 0) nextWake = Math.min(nextWake, 1000);
             if (leaving != null) {                                 // mid-slide: the page being left, beside the new one
                 int k = c.save();
                 c.translate(oldX(), 0);
@@ -2648,6 +2682,7 @@ final class MetroStart {
         }
 
         void drawAll(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
+            if (situNow != 0 && page == P_START && L == cur()) { int ks = c.save(); if (motion(c, situT, up)) drawTile(c, situT, 0, d, now); c.restoreToCount(ks); }
             for (int i = 0; i < L.size(); i++) {
                 Tile t = L.get(i);
                 if (t == dragging) continue;                       // drawn last, under the finger
@@ -2770,6 +2805,130 @@ final class MetroStart {
             curTile = null;
         }
 
+        /** what is happening now, from the situational lock screen's rules: the next turn, a timer, the stop's departures,
+         *  the walk or run, driving, the meeting */
+        void situTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            RectF r = t.r;
+            Typeface mono = MetroShade.mono(getContext());
+            float x = r.left + 12 * dp, w = r.width() - 24 * dp;
+            String tag = Situ.NAME[situNow];
+            long now = System.currentTimeMillis();
+            switch (situNow) {
+                case Situ.NAVIGATING: {
+                    int ni = Situ.nav();
+                    String title = ni >= 0 ? Link.nTitle[ni] : "", body = ni >= 0 && ni < Link.nText.length && Link.nText[ni] != null ? Link.nText[ni] : "";
+                    String all = title + " " + body, dist = Situ.distance(all), step = dist.isEmpty() ? title : title.contains(dist) ? body : title;
+                    float as = r.height() * 0.62f;
+                    Situ.arrow(c, p, Situ.turn(all), r.left + 12 * dp + as / 2, r.centerY() - 4 * dp, as, Metro.ACCENT);
+                    float tx = r.left + 24 * dp + as;
+                    text(c, dist.isEmpty() ? "\u2014" : dist, tx, r.top + 46 * dp, 34, MetroShade.light, fg, Paint.Align.LEFT);
+                    text(c, fit(step, 14, MetroShade.light, r.right - tx - 12 * dp), tx, r.top + 70 * dp, 14, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+                    break;
+                }
+                case Situ.TIMER: {
+                    long end = Situ.timerEnd(sp), sec = Math.max(0, (end - now + 999) / 1000);
+                    text(c, sec >= 3600 ? String.format(Locale.US, "%d:%02d:%02d", sec / 3600, (sec / 60) % 60, sec % 60) : String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60), x, r.top + 62 * dp, 52, MetroShade.light, sec <= 10 ? Metro.RED : fg, Paint.Align.LEFT);
+                    text(c, "RINGS AT " + hm(end), x, r.top + 84 * dp, 10, mono, Metro.DIM, Paint.Align.LEFT);
+                    break;
+                }
+                case Situ.TRANSIT: {
+                    text(c, fit((Transit.stop == null ? "" : Transit.stop).toUpperCase(Locale.getDefault()), 10, mono, w), x, r.top + 20 * dp, 10, mono, Metro.DIM, Paint.Align.LEFT);
+                    java.util.ArrayList<Transit.Dep> L = Transit.deps;
+                    for (int i = 0; i < Math.min(2, L.size()); i++) {
+                        Transit.Dep dp0 = L.get(i);
+                        float y = r.top + (i == 0 ? 54 : 80) * dp;
+                        text(c, dp0.line, x, y, i == 0 ? 26 : 16, MetroShade.semi, i == 0 ? Metro.ACCENT : fg, Paint.Align.LEFT);
+                        text(c, fit(dp0.dest, i == 0 ? 16 : 13, MetroShade.light, w * 0.55f), x + 58 * dp, y, i == 0 ? 16 : 13, MetroShade.light, fg, Paint.Align.LEFT);
+                        text(c, Transit.until(dp0.at, true), r.right - 12 * dp, y, i == 0 ? 26 : 16, MetroShade.light, i == 0 ? Metro.ACCENT : Metro.SUB, Paint.Align.RIGHT);
+                    }
+                    break;
+                }
+                case Situ.MOVING: {
+                    int cad = Situ.cadence();
+                    long ds = Situ.moveSince > 0 ? (SystemClock.elapsedRealtime() - Situ.moveSince) / 1000 : 0;
+                    int st0 = (int) Math.max(0, Situ.lastCount - Situ.moveSteps0);
+                    tag = cad >= 140 ? "RUNNING" : "WALKING";
+                    text(c, String.format(Locale.US, "%d:%02d", ds / 60, ds % 60), x, r.top + 62 * dp, 52, MetroShade.light, fg, Paint.Align.LEFT);
+                    text(c, st0 + " STEPS \u00b7 " + cad + " PER MIN \u00b7 " + String.format(Locale.US, "%.2f KM", st0 * (cad >= 140 ? 1.05f : 0.75f) / 1000f), x, r.top + 84 * dp, 10, mono, Metro.DIM, Paint.Align.LEFT);
+                    break;
+                }
+                case Situ.DRIVING: {
+                    String nx = d != null && d.calN > 0 && d.calB[0] > now ? d.calT[0] + " \u00b7 " + hm(d.calB[0]) : Link.mediaActive() && Link.mTitle != null ? Link.mTitle : "eyes on the road";
+                    text(c, fit(nx, 22, MetroShade.light, w), x, r.top + 54 * dp, 22, MetroShade.light, fg, Paint.Align.LEFT);
+                    break;
+                }
+                case Situ.MEETING: {
+                    int mi = d == null ? -1 : Situ.meeting(d, now);
+                    if (mi >= 0) {
+                        text(c, fit(d.calT[mi] == null ? "busy" : d.calT[mi], 22, MetroShade.light, w), x, r.top + 50 * dp, 22, MetroShade.light, fg, Paint.Align.LEFT);
+                        text(c, "ENDS " + hm(d.calE[mi]) + " \u00b7 " + Situ.left(d.calE[mi] - now), x, r.top + 74 * dp, 10, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    }
+                    break;
+                }
+                default: break;
+            }
+            bold(c, "NOW \u00b7 " + tag, x, r.bottom - 10 * dp, 9, Metro.ACCENT, Paint.Align.LEFT);
+        }
+
+        /** the nearest stop (within 500 m) and its next departures */
+        void departTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
+            RectF r = t.r;
+            Typeface mono = MetroShade.mono(getContext());
+            float x = r.left + (t.size == S_SMALL ? 8 : 12) * dp, w = r.width() - (t.size == S_SMALL ? 16 : 24) * dp;
+            if (d == null || Double.isNaN(d.obsLat)) { stat(c, t, fg, "--", "DEPARTURES", "no location yet"); return; }
+            if (Transit.provider(d.obsLat, d.obsLon) == Transit.NONE) { stat(c, t, fg, "--", "DEPARTURES", "no planner here"); return; }
+            Transit.near(d.obsLat, d.obsLon);
+            java.util.ArrayList<Transit.Dep> L = Transit.deps;
+            if (Transit.stop == null || L.isEmpty()) { stat(c, t, fg, "--", "DEPARTURES", Transit.busy ? "asking\u2026" : "no stop within 500 m"); return; }
+            text(c, fit(Transit.stop.toUpperCase(Locale.getDefault()) + " \u00b7 " + Math.round(Transit.stopM) + " M", 9, mono, w), x, r.top + 16 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
+            int rows = t.size == S_SMALL ? 1 : t.size == S_LARGE ? 6 : 3;
+            float rh = (r.height() - 26 * dp) / rows;
+            for (int i = 0; i < Math.min(rows, L.size()); i++) {
+                Transit.Dep dp0 = L.get(i);
+                float y = r.top + 22 * dp + rh * i + rh * 0.62f;
+                text(c, dp0.line, x, y, t.size == S_SMALL ? 18 : 16, MetroShade.semi, i == 0 ? Metro.ACCENT : fg, Paint.Align.LEFT);
+                if (t.size != S_SMALL) text(c, fit(dp0.dest, 13, MetroShade.light, w * 0.55f), x + 44 * dp, y, 13, MetroShade.light, fg, Paint.Align.LEFT);
+                text(c, Transit.until(dp0.at, true) + (dp0.live ? "" : "*"), r.right - (t.size == S_SMALL ? 8 : 12) * dp, y, t.size == S_SMALL ? 14 : 16, MetroShade.light, i == 0 ? Metro.ACCENT : Metro.SUB, Paint.Align.RIGHT);
+            }
+            nextWake = Math.min(nextWake, 30000);
+        }
+
+        /** Bluetooth devices with the phone and their batteries; usual ones that aren't here, with when they were last seen */
+        void devicesTile(Canvas c, Tile t, int fg) {
+            RectF r = t.r;
+            Typeface mono = MetroShade.mono(getContext());
+            float x = r.left + (t.size == S_SMALL ? 8 : 12) * dp, w = r.width() - (t.size == S_SMALL ? 16 : 24) * dp;
+            java.util.ArrayList<Devices.D> con = Devices.connected(), miss = Devices.missingNow();
+            if (con.isEmpty() && miss.isEmpty() && t.size == S_SMALL) { stat(c, t, fg, "0", "DEVICES"); return; }
+            float y = r.top + 22 * dp, rh = 22 * dp;
+            for (Devices.D dv : miss) {
+                if (y > r.bottom - 18 * dp) break;
+                text(c, fit("NOT WITH YOU \u00b7 " + dv.name.toUpperCase(Locale.getDefault()), 9, mono, w), x, y, 9, mono, Metro.RED, Paint.Align.LEFT); y += rh * 0.8f;
+            }
+            for (Devices.D dv : con) {
+                if (y > r.bottom - 18 * dp) break;
+                text(c, fit(Devices.shortName(dv.name).toLowerCase(Locale.getDefault()), 15, MetroShade.light, w - 70 * dp), x, y, 15, MetroShade.light, fg, Paint.Align.LEFT);
+                if (dv.battery >= 0) {
+                    int col = dv.battery <= 15 ? Metro.RED : dv.battery <= 30 ? 0xFFE0AF68 : Metro.ACCENT;
+                    float gx = r.right - 64 * dp, gw = 30 * dp;
+                    p.setStyle(Paint.Style.FILL); p.setColor(Metro.LINE); c.drawRect(gx, y - 7 * dp, gx + gw, y - 3 * dp, p);
+                    p.setColor(col); c.drawRect(gx, y - 7 * dp, gx + gw * dv.battery / 100f, y - 3 * dp, p);
+                    text(c, dv.battery + "", r.right - 12 * dp, y, 12, mono, col, Paint.Align.RIGHT);
+                }
+                y += rh;
+            }
+            for (Devices.D dv : Devices.list()) {
+                if (y > r.bottom - 18 * dp) break;
+                if (dv.connected || miss.contains(dv) || !dv.usual()) continue;
+                String away = Devices.away(dv);
+                text(c, fit(dv.name.toLowerCase(Locale.getDefault()) + " \u00b7 " + Devices.ago(dv.lastSeen) + (away.isEmpty() ? "" : " \u00b7 " + away), 10, mono, w), x, y, 10, mono, Metro.DIM, Paint.Align.LEFT);
+                y += rh * 0.8f;
+            }
+            if (con.isEmpty() && miss.isEmpty() && y == r.top + 22 * dp) text(c, "nothing connected", x, y, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+            bold(c, "DEVICES", x, r.bottom - 10 * dp, 9, Metro.ACCENT, Paint.Align.LEFT);
+            nextWake = Math.min(nextWake, 30000);
+        }
+
         /** the detail face: a header and label / value rows (MetroStart.backRows) */
         void backFace(Canvas c, Tile t, HudRenderer.Data d, int fg) {
             RectF r = t.r;
@@ -2791,6 +2950,9 @@ final class MetroStart {
             RectF r = t.r;
             Typeface mono = MetroShade.mono(getContext());
             switch (t.kind) {
+                case K_SITU: situTile(c, t, d, fg); return;
+                case K_DEPART: departTile(c, t, d, fg); return;
+                case K_DEVS: devicesTile(c, t, fg); return;
                 case K_TIMER: {
                     int m = timerMin(t);
                     stat(c, t, fg, String.valueOf(m), ctl == t && ctlMoved ? "DRAG · MIN" : "TIMER · MIN", t.size == S_SMALL ? new String[0] : new String[]{"TAP STARTS", "DRAG SETS"});
