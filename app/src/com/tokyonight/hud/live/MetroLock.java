@@ -587,17 +587,12 @@ final class MetroLock implements HudRenderer.LockPainter {
         return daemonCache;
     }
 
-    // ---- the lower deck (ShadeService's second touch layer): daemon line, media deck and quick plates, all in screen px
+    // ---- the lower deck (ShadeService's second touch layer): status line and media deck, all in screen px
     static volatile RectF lowR, daemonR, deckR, barR;
-    static final RectF[] deckBtnR = new RectF[3], plateR = new RectF[5];
+    static final RectF[] deckBtnR = new RectF[3];
     static volatile int daemonMode;                               // tap the daemon line: daemons, weather, air and space weather
-    static volatile int plateHold = -1, timerMin = -1;            // the plate being held; the timer's minutes while dragging
-    static volatile long plateAt;
     static volatile float scrubF = -1;                            // 0..1 while the track is being scrubbed
-    static final String[] PLATE = {"TORCH", "RING", "DND", "TIMER", "GLYPH"};
-    static final long HOLD_MS = 450;
 
-    boolean quickOn() { return prefs == null || prefs.getBoolean("lkQuick", true); }
 
     /** the daemon line for the current mode; empty when there is nothing to say */
     String daemonText(HudRenderer.Data d) {
@@ -632,31 +627,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         c.drawRect(u(cx + dir * g * 0.55f - (dir > 0 ? 0 : g * 0.25f)), u(cy - g), u(cx + dir * g * 0.55f + (dir > 0 ? g * 0.25f : 0)), u(cy + g), p);
     }
 
-    /** the quick plates: hold one to act (a fill runs along it); the timer plate then drags for minutes */
-    void plates(Canvas c, float x, float wd, float y) {
-        float gap = 6, pw = (wd - gap * 4) / 5, ph = 30;
-        long up = android.os.SystemClock.uptimeMillis();
-        android.media.AudioManager am = ctx == null ? null : (android.media.AudioManager) ctx.getSystemService(android.content.Context.AUDIO_SERVICE);
-        int rm = am == null ? 2 : am.getRingerMode();
-        for (int i = 0; i < 5; i++) {
-            float px0 = x + i * (pw + gap);
-            boolean on = i == 0 ? Toggles.torchOn : i == 1 ? rm != 2 : i == 2 && Link.live() && Link.dnd > 1;
-            Metro.ncShape(path, u(px0), u(y), u(px0 + pw), u(y + ph), u(8), u(3), u(Math.min(pw * 0.3f, 14)));
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(on ? Metro.ACCENT : LINE); c.drawPath(path, p);
-            if (plateHold == i) {                                 // the hold fills the plate from the left
-                float f = Math.min(1, (up - plateAt) / (float) HOLD_MS);
-                int k0 = c.save(); c.clipPath(path); p.setStyle(Paint.Style.FILL); p.setColor(alpha(Metro.ACCENT, 0.28f));
-                c.drawRect(u(px0), u(y), u(px0 + pw * f), u(y + ph), p); c.restoreToCount(k0);
-                if (f < 1 || timerMin >= 0) schedule(30);
-            }
-            String lab = PLATE[i];
-            if (i == 1) lab = rm == 2 ? "SOUND" : rm == 1 ? "VIBRATE" : "SILENT";
-            if (i == 3 && plateHold == 3 && timerMin >= 0) lab = timerMin + " MIN";
-            text(c, fit(lab, 10, mono, pw - 8), px0 + pw / 2, y + ph / 2 + 3.5f, 10, mono, on ? Metro.ACCENT : TEXT, Paint.Align.CENTER, true);
-            plateR[i] = new RectF(u(px0), u(y), u(px0 + pw), u(y + ph));
-        }
-    }
-
     public void draw(Canvas c, long clock, HudRenderer.Data d) {
         next = 1000;
         long up0 = android.os.SystemClock.uptimeMillis();
@@ -681,11 +651,11 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, "locked", 10 - tx * 4, 104 - ty * 3, 56, light, RULE, Paint.Align.LEFT, false);   // small, so the tiles have room
 
         float base = H * 0.70f;                                   // clock baseline
-        // the lower deck (status line, track, cells, plates) stays above One UI's bottom strip (charging text,
+        // the lower deck (status line, track, cells) stays above One UI's bottom strip (charging text,
         // owner info, the Now Bar): everything moves up as the deck grows
         boolean mediaOn = Link.mediaActive() && Link.mTitle != null;
         boolean cellsOn = d.charging || (d.battery >= 0 && d.battery <= 15 && (prefs == null || prefs.getBoolean("msHeat", true)));
-        float extra = (prefs == null || prefs.getBoolean("lkDaemon", true) ? 16 : 0) + (mediaOn ? 86 : 62) + (quickOn() ? (cellsOn ? 46 : 26) : (cellsOn ? 4 : -18));
+        float extra = (prefs == null || prefs.getBoolean("lkDaemon", true) ? 16 : 0) + (mediaOn ? 86 : 62) + (cellsOn ? 4 : -18);
         base = Math.min(base, H * 0.80f - extra);
         if (depth) {
             String dn = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(now)).toLowerCase(Locale.getDefault());
@@ -833,8 +803,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (d.charging) recharge(c, d, x, wd, cellsY);
         else if (cells) lowCells(c, d, x, wd, cellsY);
         float lowBot = cells ? cellsY + 4 : cellsY - 18;
-        if (quickOn()) { float py = cells ? cellsY + 12 : cellsY - 8; plates(c, x, wd, py); lowBot = py + 34; }
-        else for (int i = 0; i < 5; i++) plateR[i] = null;
         lowR = lowBot > lowTop + 4 ? new RectF(u(x), u(lowTop), u(x + wd), u(lowBot)) : null;
         base -= yo;
         if (android.os.SystemClock.uptimeMillis() < cardUntil) {     // owner card, over the tiles and notifications

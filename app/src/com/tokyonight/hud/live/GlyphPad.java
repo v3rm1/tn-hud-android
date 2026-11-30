@@ -15,7 +15,7 @@ import android.view.WindowManager;
 import java.util.ArrayList;
 
 /**
- * Gesture glyphs on the lock screen (the GLYPH quick plate): a black pad over the lock screen where one letter is drawn
+ * Gesture glyphs on the lock screen (hold the status line): a black pad over the lock screen where one letter is drawn
  * in a single stroke. The stroke is matched against built-in letter templates ($1-style: resampled to 48 points, scaled
  * and centred, no rotation so M and W stay apart) and the letter opens its app: C camera (works while locked), M music,
  * P phone, S messages, B browser, L maps, Z settings, O home. Everything but the camera unlocks first (UnlockAct).
