@@ -42,7 +42,8 @@ final class MetroStart {
     static final int K_TIMER = 70, K_RINGER = 71, K_CONTACT = 72, K_COUNT = 73, K_CHECK = 74, K_NETW = 75;
     // dynamic: the situation tile (not pinned: it appears on top of start while a situation is on, pref msSitu), the
     // nearest stop's departures, and the Bluetooth devices with their batteries
-    static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
+    static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -67,6 +68,8 @@ final class MetroStart {
             case K_COUNT: return "Counter"; case K_CHECK: return "Checklist"; case K_NETW: return "Network";
             case K_SITU: return "Now"; case K_DEPART: return "Departures"; case K_DEVS: return "Devices";
             case K_JOIN: return "Join meeting"; case K_CHAT: return "Conversation";
+            case K_BED: return "Bedtime"; case K_CODE: return "Sign-in code"; case K_PARCEL: return "Parcel"; case K_RAIL: return "Ticket";
+            case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -1956,6 +1959,19 @@ final class MetroStart {
             }
             case K_TIMER: timer(t); break;
             case K_SITU: situTap(); break;
+            case K_BED: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
+            case K_CODE: {
+                String[] cd = Moments.code();
+                if (cd != null) {
+                    ((android.content.ClipboardManager) l.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("code", cd[0]));
+                    Metro.toast(l, "Copied " + cd[0]);
+                }
+                break;
+            }
+            case K_PARCEL: { int pi = Moments.parcel(); if (pi >= 0) openNote(pi); break; }
+            case K_RAIL: { Moments.Rail rl = Moments.rail(); if (rl != null) openNote(rl.note); break; }
+            case K_DRY: { HudRenderer.Data dd = HudBus.data; if (dd != null && dd.lkRain != null) Metro.toast(l, dd.lkRain.toLowerCase(Locale.getDefault())); break; }
+            case K_TRAVEL: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
             case K_JOIN: { String u = dec(t.key).split("\\|", 2)[0]; startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))); break; }
             case K_CHAT: { for (int i = 0; i < Link.nKey.length; i++) if (Link.nKey[i].equals(t.key)) { openNote(i); break; } break; }
             case K_DEPART: { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); MetroFx.both(grid, MetroFx.SWEEP); } break; }
@@ -3408,6 +3424,64 @@ final class MetroStart {
             Typeface mono = MetroShade.mono(getContext());
             switch (t.kind) {
                 case K_SITU: situTile(c, t, d, fg); return;
+                case K_BED: {                                      // the next alarm, and the sleep you'd get going now
+                    long al = Moments.nextAlarm(getContext()), m = (al - System.currentTimeMillis()) / 60000;
+                    if (al <= 0) { stat(c, t, fg, "--", "BEDTIME", "no alarm set"); return; }
+                    stat(c, t, fg, hm(al), "ALARM", t.size == S_SMALL ? new String[0] : new String[]{(m / 60) + " H " + (m % 60) + " MIN SLEEP", "IF YOU GO NOW"});
+                    return;
+                }
+                case K_CODE: {                                     // a sign-in code: big, tap copies
+                    String[] cd = Moments.code();
+                    if (cd == null) { stat(c, t, fg, "--", "CODE", "gone"); return; }
+                    text(c, cd[0], r.left + 12 * dp, r.top + 12 * dp + (t.size == S_SMALL ? 22 : 44) * sd, t.size == S_SMALL ? 22 : 44, MetroShade.light, Metro.ACCENT, Paint.Align.LEFT);
+                    text(c, fit((cd[1] == null ? "" : cd[1].toUpperCase(Locale.getDefault())) + " \u00b7 TAP TO COPY", 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
+                    return;
+                }
+                case K_PARCEL: {                                   // a delivery today
+                    int pi = Moments.parcel();
+                    if (pi < 0) { stat(c, t, fg, "--", "PARCEL", "nothing on its way"); return; }
+                    String app = Moments.str(Link.nApp, pi), win = Moments.window(pi);
+                    text(c, fit(win != null ? win : "today", 26, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 38 * dp, 26, MetroShade.light, fg, Paint.Align.LEFT);
+                    if (t.size != S_SMALL) text(c, fit(Moments.str(Link.nText, pi).replace('\n', ' '), 13, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 60 * dp, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+                    text(c, fit(app.toUpperCase(Locale.getDefault()) + " \u00b7 PARCEL", 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    return;
+                }
+                case K_RAIL: {                                     // a trip: departure, platform, delay, coach and seat
+                    Moments.Rail rl = Moments.rail();
+                    if (rl == null) { stat(c, t, fg, "--", "TICKET", "no trip"); return; }
+                    String big = rl.dep > 0 ? hm(rl.dep) : "GL " + rl.platform;
+                    text(c, big, r.left + 12 * dp, r.top + 12 * dp + 34 * sd, 34, MetroShade.light, fg, Paint.Align.LEFT);
+                    if (rl.delay > 0) text(c, "+" + rl.delay, r.right - 12 * dp, r.top + 12 * dp + 26 * sd, 26, MetroShade.light, Metro.RED, Paint.Align.RIGHT);
+                    StringBuilder b = new StringBuilder();
+                    if (rl.platform != null && rl.dep > 0) b.append("PLATFORM ").append(rl.platform);
+                    if (rl.coach != null) b.append(b.length() > 0 ? " \u00b7 " : "").append("COACH ").append(rl.coach);
+                    if (rl.seat != null) b.append(b.length() > 0 ? " \u00b7 " : "").append("SEAT ").append(rl.seat);
+                    if (t.size != S_SMALL) text(c, fit(rl.title, 14, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 70 * dp, 14, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+                    text(c, fit(b.length() > 0 ? b.toString() : "TICKET", 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    return;
+                }
+                case K_DRY: {                                      // raining now: when it stops
+                    if (d == null || d.dryAt == 0) { stat(c, t, fg, "--", "DRY SPELL", "not raining"); return; }
+                    if (d.dryAt < 0) { stat(c, t, fg, "6 H+", "RAIN", "no dry spell soon"); return; }
+                    long m = Math.max(0, (d.dryAt - System.currentTimeMillis()) / 60000);
+                    stat(c, t, fg, hm(d.dryAt), "DRY FROM", t.size == S_SMALL ? new String[0] : new String[]{"IN " + m + " MIN", "FOR " + (d.dryMin >= 180 ? "3 H+" : d.dryMin + " MIN")});
+                    return;
+                }
+                case K_TRAVEL: {                                   // another time zone than the phone's
+                    if (d == null || d.locTz == null) { stat(c, t, fg, "--", "TRAVEL"); return; }
+                    java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
+                    f.setTimeZone(java.util.TimeZone.getTimeZone(d.locTz));
+                    String here = f.format(new java.util.Date());
+                    String zone = d.locTz.substring(d.locTz.lastIndexOf('/') + 1).replace('_', ' ');
+                    float rt = Moments.rate(getContext());
+                    String h = Moments.homeCurrency(getContext()), lc = Moments.localCurrency(getContext());
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    L.add("PHONE " + hm(System.currentTimeMillis()));
+                    if (!Float.isNaN(rt)) L.add(String.format(Locale.US, "1 %s = %.2f %s", h, rt, lc));
+                    if (Moments.roaming(getContext())) L.add("ROAMING");
+                    stat(c, t, fg, here, zone.toUpperCase(Locale.getDefault()), t.size == S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return;
+                }
                 case K_JOIN: {                                     // a meeting with a video link, starting now
                     String[] f = MetroStart.dec(t.key).split("\\|", 2);
                     String title = f.length > 1 ? f[1] : "", host = f[0].replaceAll("https?://([^/]+).*", "$1");

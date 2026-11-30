@@ -455,6 +455,7 @@ final class HudSampler {
 
     void parseExtras(JSONObject fj) {
         int off = fj.optInt("utc_offset_seconds", 0);
+        if (fj.has("utc_offset_seconds") && fj.has("timezone")) { d.locOff = off; d.locTz = fj.optString("timezone", null); }
         try {
             JSONObject dl = fj.getJSONObject("daily");
             org.json.JSONArray r = dl.getJSONArray("sunrise"), st = dl.getJSONArray("sunset");
@@ -761,7 +762,20 @@ final class HudSampler {
                 }
             }
             d.lkRain = r;
-        } else d.lkRain = null;
+            // a dry spell: raining now, so when does it stop, and for how long (15-minute steps, up to 6 h ahead)
+            d.dryAt = 0; d.dryMin = 0;
+            int at = -1;
+            for (int i = 0; i < pT.length; i++) if (pT[i] <= now && pT[i] + 15 * 60000L > now) { at = i; break; }
+            if (at >= 0 && pV[at] >= 0.1f) {
+                d.dryAt = -1;
+                for (int i = at + 1; i < pT.length && pT[i] <= now + 6 * 3600000L; i++) {
+                    if (pV[i] >= 0.1f) continue;
+                    int j = i; while (j < pT.length && pV[j] < 0.1f && j - i < 12) j++;
+                    d.dryAt = pT[i]; d.dryMin = (j - i) * 15;
+                    break;
+                }
+            }
+        } else { d.lkRain = null; d.dryAt = 0; }
         d.lkSun = null; d.lkSunLabel = null;
         if (sunR != null && sunS != null && sunR.length > 0 && sunS.length > 0) {
             if (sunR[0] > 0 && now < sunR[0]) { d.lkSunLabel = "SUNRISE " + hhmm(sunR[0]); d.lkSun = "IN " + dur(sunR[0] - now); }

@@ -44,7 +44,8 @@ final class Compose {
 
     static final int[] LIVE = {MetroStart.K_CLOCK, MetroStart.K_WX, MetroStart.K_CAL, MetroStart.K_MUSIC, MetroStart.K_DEPART, MetroStart.K_DEVS,
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
-            MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK};
+            MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
+            MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -149,6 +150,25 @@ final class Compose {
             case MetroStart.K_PHOTOS: return weekend ? r(0.3f, "weekend") : r(0.08f, "");
             case MetroStart.K_RINGER: return nextEv >= 0 && nextEv <= 15 ? r(0.7f, "event in " + nextEv + " min: silence?") : night ? r(0.4f, "night") : r(0.08f, "");
             case MetroStart.K_NETW: return out ? r(0.15f, "you're out") : r(0.05f, "");
+            case MetroStart.K_BED: {
+                long al = Moments.nextAlarm(c);
+                if (al <= 0 || al - now > 14 * 3600000L) return r(0f, "");
+                return (night || hr >= 22) && home ? r(0.8f, "late at home: your alarm and the sleep left") : r(0.02f, "");
+            }
+            case MetroStart.K_CODE: return offset == 0 && Moments.code() != null ? r(0.99f, "a sign-in code just arrived") : r(0f, "");
+            case MetroStart.K_PARCEL: return Moments.parcel() >= 0 ? (home ? r(0.85f, "a parcel today, and you're home") : r(0.7f, "a parcel on its way today")) : r(0f, "");
+            case MetroStart.K_RAIL: {
+                Moments.Rail rl = Moments.rail();
+                if (rl == null) return r(0f, "");
+                long m = rl.dep > 0 ? (rl.dep - now) / 60000 : -1;
+                if (situ == Situ.TRANSIT) return r(1f, "at a stop, with a ticket");
+                if (m >= 0 && m <= 30) return r(0.97f, "your train leaves in " + m + " min");
+                return m < 0 || m <= 120 ? r(0.85f, "a trip within two hours") : r(0.15f, "a trip later");
+            }
+            case MetroStart.K_DRY:
+                if (d == null || d.dryAt == 0) return r(0f, "");
+                return !home || leaving != null ? r(0.88f, d.dryAt > 0 ? "raining: when it stops" : "raining for hours") : r(0.35f, "raining");
+            case MetroStart.K_TRAVEL: return Moments.away(d) ? r(0.8f, "this time zone isn't the phone's") : r(0f, "");
             default: return 0;
         }
     }
@@ -210,9 +230,10 @@ final class Compose {
         if (join >= 0) { L.add(new MetroStart.Tile(MetroStart.K_JOIN, MetroStart.S_WIDE, MetroStart.enc(d.calLink[join] + "|" + (d.calT[join] == null ? "" : d.calT[join])))); why.put("k:" + MetroStart.K_JOIN, "a meeting with a link starts within 5 min"); }
         else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
         else {
-            int hero = MetroStart.K_CLOCK; float hv = quiet ? 9f : 0.9f;   // quiet hours: the clock, nothing louder
-            for (int k : new int[]{MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
+            int hero = MetroStart.K_CLOCK; float hv = quiet ? 9f : 0.9f;   // quiet hours: the clock, unless a sign-in code arrives
+            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_RAIL, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
                 if (sc.containsKey(k) && sc.get(k) - (was.contains("k:" + k) ? STICK : 0) >= hv) { hero = k; hv = sc.get(k); }
+            if (quiet && sc.containsKey(MetroStart.K_CODE) && sc.get(MetroStart.K_CODE) >= 0.75f) hero = MetroStart.K_CODE;
             if (hides.contains("k:" + hero)) hero = MetroStart.K_CLOCK;
             L.add(new MetroStart.Tile(hero, MetroStart.allowedSize(hero, MetroStart.S_WIDE) ? MetroStart.S_WIDE : MetroStart.S_MEDIUM, null));
             used.add(hero);
@@ -226,7 +247,7 @@ final class Compose {
         if (!used.contains(MetroStart.K_CLOCK) && !hides.contains("k:" + MetroStart.K_CLOCK)) { L.add(new MetroStart.Tile(MetroStart.K_CLOCK, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_CLOCK); ctx++; }
         if (quiet) {                                              // night at home: tomorrow's first event and a timer, then two apps
             order = new ArrayList<Integer>();
-            for (int k : new int[]{MetroStart.K_CAL, MetroStart.K_TIMER}) if (sc.containsKey(k)) { order.add(k); sc.put(k, Math.max(0.6f, sc.get(k))); why.put("k:" + k, "quiet hours at home"); }
+            for (int k : new int[]{MetroStart.K_BED, MetroStart.K_CAL, MetroStart.K_TIMER}) if (sc.containsKey(k) && (k != MetroStart.K_BED || sc.get(k) > 0.3f)) { order.add(k); sc.put(k, Math.max(0.6f, sc.get(k))); why.put("k:" + k, "quiet hours at home"); }
         }
         for (int k : order) {
             if (ctx >= ctxN) break;

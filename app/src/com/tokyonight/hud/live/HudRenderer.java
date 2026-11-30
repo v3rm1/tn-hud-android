@@ -99,6 +99,8 @@ public final class HudRenderer {
         public long alarmAt, alertLeft, lastUnlock, fullInMs = -1;
         public boolean lkSpec = true;
         public String lkRain, lkSun, lkSunLabel, stepsState;
+        public long dryAt; public int dryMin;          // raining now: when it stops (0 not raining, -1 not within 6 h) and for how long (min)
+        public String locTz; public int locOff = Integer.MIN_VALUE;   // the time zone where you are (forecast), and its UTC offset (s)
         // v20 lock: space weather (NOAA SWPC)
         public double kp = Double.NaN, kpNeed = Double.NaN, bz = Double.NaN, swSpeed = Double.NaN, xrFlux = Double.NaN, xrMax = Double.NaN;
         public long xrMaxAt, swUpd;
