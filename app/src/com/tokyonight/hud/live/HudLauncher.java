@@ -814,7 +814,13 @@ public class HudLauncher extends Activity {
                 final long now = System.currentTimeMillis();
                 for (App a : apps) if (a.now(now) > 0.05f && !hidden(a)) fr.add(a);
                 Collections.sort(fr, new Comparator<App>() { public int compare(App x, App y) { return Float.compare(y.now(now), x.now(now)); } });
-                if (!fr.isEmpty()) { rows.add("\u2605 FREQ"); rows.addAll(fr.subList(0, Math.min(5, fr.size()))); }
+                if (Morph.on(sp)) {                                 // auto-arrange: what you open in this context, else the most frequent
+                    ArrayList<String> keys = new ArrayList<String>(); for (App a : apps) if (!hidden(a)) keys.add(a.key);
+                    ArrayList<App> fn = new ArrayList<App>();
+                    for (String k : Morph.topApps(this, keys, 5)) for (App a : apps) if (a.key.equals(k)) { fn.add(a); break; }
+                    if (fn.size() >= 3) fr = fn;
+                }
+                if (!fr.isEmpty()) { rows.add(Morph.on(sp) ? "\u2605 FOR NOW" : "\u2605 FREQ"); rows.addAll(fr.subList(0, Math.min(5, fr.size()))); }
             }
             String cur = null;
             int nHidden = 0;
@@ -1131,6 +1137,7 @@ public class HudLauncher extends Activity {
             la.startMainActivity(a.cn, a.user, r, null);
             long now = System.currentTimeMillis();
             a.score = a.now(now) + 1; a.last = now; a.launches++;
+            Morph.record(this, "a:" + a.key);                       // auto-arrange learns what you open, and when
             sp.edit().putInt("lc_" + a.key, a.launches).putFloat("lf_" + a.key, a.score).putLong("lt_" + a.key, now).apply();
             h.postDelayed(new Runnable() { public void run() { drawer.setVisibility(View.GONE); hideKeyboard(); command("tnhud.drawer", 0, 0, 0); } }, 250);
         } catch (Throwable t) {

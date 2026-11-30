@@ -78,6 +78,7 @@ final class MetroStart {
         int kind, size; String key;
         final RectF r = new RectF();
         boolean back; long flipAt;                                // the detail face (tap the cut corner), and when it last turned
+        Tile orig; boolean guest; RectF from;                     // auto-arrange: the saved tile behind a copy, a visitor from elsewhere, where it slides from
         Tile(int kind, int size, String key) { this.kind = kind; this.size = size; this.key = key; }
         int w() { return size == S_SMALL ? 1 : size == S_MEDIUM ? 2 : 4; }
         int h() { return size == S_SMALL ? 1 : size == S_LARGE ? 4 : 2; }
@@ -112,6 +113,62 @@ final class MetroStart {
     boolean isOwn(int p) { return p > P_START && !isSky(p); }
     String pivotName(int p) { return p >= 0 && p < pivotNames.size() ? pivotNames.get(p) : PIVOTS[Math.max(0, Math.min(2, p))]; }
     String tabKey() { return tab == 0 ? "msTiles" : "msTiles_" + tab; }
+
+    // ---- auto-arrange (Morph, pref msMorph): the home tab as it fits right now
+    ArrayList<Tile> morphed;
+    long morphAt;
+    boolean morphing() { return page == P_START && tab == 0 && Morph.on(sp) && grid != null && grid.dragging == null; }
+    ArrayList<Tile> shown() { return morphing() && morphed != null ? morphed : cur(); }
+
+    java.util.Set<String> pinnedSet() {
+        java.util.HashSet<String> S = new java.util.HashSet<String>();
+        for (String k : sp.getString("msPinned", "").split("\n")) if (!k.isEmpty()) S.add(k);
+        return S;
+    }
+
+    void setPinned(Tile t, boolean on) {
+        java.util.Set<String> S = pinnedSet();
+        String k = Morph.key(t.orig != null ? t.orig : t);
+        if (on) S.add(k); else S.remove(k);
+        StringBuilder b = new StringBuilder(); for (String x : S) { if (b.length() > 0) b.append('\n'); b.append(x); }
+        sp.edit().putString("msPinned", b.toString()).apply();
+        morph();
+    }
+
+    /** tiles that may visit the home tab: other tabs, sky and your pivots, and the dynamic tiles */
+    ArrayList<Tile> guests() {
+        ArrayList<Tile> G = new ArrayList<Tile>();
+        for (int k = 1; k < tabNames.size(); k++) { ArrayList<Tile> L = new ArrayList<Tile>(); parse(sp.getString("msTiles_" + k, ""), L); G.addAll(L); }
+        G.addAll(skyTiles);
+        for (ArrayList<Tile> L : extraTiles.values()) G.addAll(L);
+        G.add(new Tile(K_DEPART, S_WIDE, null)); G.add(new Tile(K_DEVS, S_MEDIUM, null));
+        ArrayList<Tile> ok = new ArrayList<Tile>();
+        for (Tile t : G) if (t.kind != K_WIDGET && t.kind != K_COUNT && t.kind != K_CHECK && t.kind != K_TIMER && t.kind != K_SHELL) ok.add(t);   // nothing whose state lives in its own tab
+        return ok;
+    }
+
+    /** re-arrange (on resume, when the situation changes); tiles slide from where they were */
+    void morph() {
+        if (!morphing()) { morphed = null; return; }
+        ArrayList<Tile> before = shown();
+        java.util.HashMap<String, RectF> was = new java.util.HashMap<String, RectF>();
+        for (Tile t : before) if (t.r.width() > 0) was.put(Morph.key(t), new RectF(t.r));
+        ArrayList<Tile> L = Morph.arrange(l, tiles, guests(), pinnedSet(), HudBus.data, grid.situNow);
+        for (Tile t : L) t.from = was.get(Morph.key(t));
+        morphed = L;
+        morphAt = SystemClock.uptimeMillis();
+        grid.layout(grid.getWidth());
+        grid.requestLayout(); grid.invalidate();
+    }
+
+    static boolean allowedSize(int kind, int size) {
+        int[] allowed = kind == K_WIDGET || kind == K_FEED || kind == K_SHELL || kind == K_GIGS ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
+                : kind == K_APP || kind >= K_WIND || kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
+                : kind == K_CAL || kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE}
+                : kind == K_SYS ? new int[]{S_SMALL} : new int[]{S_WIDE};
+        for (int a : allowed) if (a == size) return true;
+        return false;
+    }
 
     ArrayList<Tile> cur() {
         if (isOwn(page) && extraTiles.containsKey(pivotName(page))) return extraTiles.get(pivotName(page));
@@ -734,6 +791,7 @@ final class MetroStart {
                 + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
         sub.setText(isOwn(page) ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : isSky(page) ? sky : page == P_SYS ? model + " \u00B7 live"
                 : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
+        if (morphed == null || morphed.size() < tiles.size() || !morphing()) morph();   // re-arranges happen as start appears, not while you look
         grid.requestLayout();
         grid.invalidate();
         compass(startOn && has(K_MAP));
@@ -786,6 +844,7 @@ final class MetroStart {
     void sensors(boolean on) {
         HudSampler hs = HudSampler.get(l);
         if (on) { hs.listen(dataIn, true); hs.acquire("start"); } else { hs.release("start"); hs.listen(dataIn, false); }
+        if (on && !startOn) morph();                               // start just came on screen: arrange it for now
         startOn = on;
         compass(on && has(K_MAP));
         if (on) breach();
@@ -809,9 +868,17 @@ final class MetroStart {
         return m < 1 ? "just now" : m < 60 ? m + " min ago" : (m / 60) + " h ago";
     }
 
-    void tileMenu(final Tile t) {
+    void tileMenu(final Tile t0) {
+        final Tile t = t0.orig != null ? t0.orig : t0;            // auto-arranged: act on the saved tile
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        if (morphing() && morphed != null && t0.kind != K_SITU) {
+            if (t0.guest) { items.add("Pin here"); acts.add(new Runnable() { public void run() { tiles.add(new Tile(t0.kind, t0.size, t0.key)); save(); morph(); } }); }
+            else {
+                final boolean pinned = pinnedSet().contains(Morph.key(t));
+                items.add(pinned ? "Let it move (auto-arrange)" : "Pin in place"); acts.add(new Runnable() { public void run() { setPinned(t, !pinned); } });
+            }
+        }
         final HudLauncher.App a = t.kind == K_APP ? app(t.key) : null;
         if (a != null) {
             for (final Object[] sc : a.work ? new ArrayList<Object[]>() : l.shortcuts(a)) {   // the app's own short menu
@@ -1495,6 +1562,8 @@ final class MetroStart {
     }
 
     void tap(Tile t) {
+        if (t.kind != K_ADD && t.kind != K_SITU) Morph.record(l, Morph.key(t));
+        if (t.orig != null) { Tile o = t.orig; o.back = t.back; t = o; }   // auto-arranged copies act on the saved tile
         switch (t.kind) {
             case K_APP: {
                 final HudLauncher.App a = app(t.key);
@@ -2181,7 +2250,7 @@ final class MetroStart {
             if (t == null) { invalidate(); startMenu(); return; }
             if (t.kind == K_SITU) { invalidate(); return; }               // the situation tile can't be moved or pinned
             if (t.kind == K_ADD) { invalidate(); addMenu(); return; }
-            if (frozen()) { invalidate(); tileMenu(t); return; }
+            if (frozen() || (morphing() && morphed != null)) { invalidate(); tileMenu(t); return; }   // auto-arranged: hold opens the menu (pin in place)
             dragging = t; dragMoved = false;
             gx = dx0 - t.r.left; gy = dy0 - t.r.top; fx = dx0; fy = dy0;
             getParent().requestDisallowInterceptTouchEvent(true);
@@ -2211,7 +2280,7 @@ final class MetroStart {
             gap = 8 * dp;
             cell = (width - 3 * gap) / 4;
             ArrayList<boolean[]> occ = new ArrayList<boolean[]>();
-            ArrayList<Tile> all = new ArrayList<Tile>(cur());
+            ArrayList<Tile> all = new ArrayList<Tile>(shown());
             if (situNow != 0 && page == P_START) all.add(0, situT);
             if (editable()) all.add(add);
             rowsN = 0;
@@ -2243,7 +2312,7 @@ final class MetroStart {
 
         Tile at(float x, float y) {
             if (situNow != 0 && page == P_START && situT.r.contains(x, y)) return situT;
-            for (Tile t : cur()) if (t.r.contains(x, y)) return t;
+            for (Tile t : shown()) if (t.r.contains(x, y)) return t;
             return editable() && add.r.contains(x, y) ? add : null;
         }
 
@@ -2288,7 +2357,7 @@ final class MetroStart {
                     }
                     if (ctl != null && ctlMoved) {
                         Tile c0 = ctl; ctl = null;
-                        if (c0.kind == K_TIMER) saveCur();
+                        if (c0.kind == K_TIMER) { if (c0.orig != null) c0.orig.key = c0.key; saveCur(); }
                         else if (scrubF >= 0) { Link.send(l, "media", "seek:" + (long) (scrubF * Link.mDur), 0); scrubF = -1; }
                         invalidate();
                         return true;
@@ -2595,7 +2664,7 @@ final class MetroStart {
             if (!loaded) { load(); if (loaded) post(new Runnable() { public void run() { refresh(); } }); }
             HudRenderer.Data d = HudBus.data;
             long up = SystemClock.uptimeMillis();
-            ArrayList<Tile> L = cur();
+            ArrayList<Tile> L = shown();
             if (page == P_SYS) nextWake = Math.min(nextWake, 2000);  // live telemetry
             boolean heatOn = sp.getBoolean("msHeat", true) && d != null;
             heatNow = heatOn && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
@@ -2610,7 +2679,7 @@ final class MetroStart {
                 }
             }
             int sn = startSitu(d, now);                           // a situation on now: the tile on top of start comes and goes
-            if (sn != situNow) { situNow = sn; post(new Runnable() { public void run() { layout(getWidth()); requestLayout(); invalidate(); } }); }
+            if (sn != situNow) { situNow = sn; post(new Runnable() { public void run() { morph(); layout(getWidth()); requestLayout(); invalidate(); } }); }
             if (situNow != 0) nextWake = Math.min(nextWake, 1000);
             if (leaving != null) {                                 // mid-slide: the page being left, beside the new one
                 int k = c.save();
@@ -2682,15 +2751,25 @@ final class MetroStart {
         }
 
         void drawAll(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
-            if (situNow != 0 && page == P_START && L == cur()) { int ks = c.save(); if (motion(c, situT, up)) drawTile(c, situT, 0, d, now); c.restoreToCount(ks); }
+            if (situNow != 0 && page == P_START && L == shown()) { int ks = c.save(); if (motion(c, situT, up)) drawTile(c, situT, 0, d, now); c.restoreToCount(ks); }
             for (int i = 0; i < L.size(); i++) {
                 Tile t = L.get(i);
                 if (t == dragging) continue;                       // drawn last, under the finger
                 int k = c.save();
+                RectF tgt = null;                                  // auto-arrange: slide and resize from the old spot
+                float mv = (up - morphAt) / 480f;
+                if (mv < 1) {
+                    float e = HudLauncher.smooth(mv);
+                    if (t.from != null) { tgt = new RectF(t.r); t.r.set(t.from.left + (tgt.left - t.from.left) * e, t.from.top + (tgt.top - t.from.top) * e, t.from.right + (tgt.right - t.from.right) * e, t.from.bottom + (tgt.bottom - t.from.bottom) * e); }
+                    else { c.scale(0.85f + 0.15f * e, 0.85f + 0.15f * e, t.r.centerX(), t.r.centerY()); }   // a visitor grows in
+                    nextWake = 0;
+                }
                 if (motion(c, t, up)) {
                     float g = Math.max(gAmt, heatAmt(t, up));
                     if (g > 0.02f) glitched(c, t, i, d, now, up, g); else drawTile(c, t, i, d, now);
                 }
+                if (tgt != null) t.r.set(tgt);
+                if (t.guest) { p.setStyle(Paint.Style.FILL); p.setColor(Metro.accent(0xCC)); c.drawRect(t.r.left + 6 * dp, t.r.top + 4 * dp, t.r.left + 16 * dp, t.r.top + 6 * dp, p); }   // visiting: a small tick
                 c.restoreToCount(k);
             }
             int k = c.save();

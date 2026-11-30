@@ -25,6 +25,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Situational lock, the lock screen as the app: navigating (the next turn as one huge arrow with distance and street), a running timer (one huge countdown), standing at a stop (its next departures in real time: Entur in Norway, EFA in Germany), walking or running (time, steps, cadence, distance and big media keys), driving (car Bluetooth: track and next event, no message text), listening on headphones (three huge transport bands to hit without looking, drag for volume), a meeting on now (time left), late at home (a quiet paper-grey clock and the one message that matters) and dim red at night elsewhere
 - Start tiles that act on the spot: a timer (drag sideways for minutes, tap to start it in Samsung Clock), ringer, speed dial (tap calls, the MSG corner messages), counters, checklists and a network tile (network, VPN, private DNS, connect times; tap to scan). Tap any tile's cut corner to turn it to a detail face; the music tile skips with its outer quarters and scrubs along its bottom; a short pull down at the top refreshes the pivot; hold a pivot title for that pivot's menu (pin, rename, refresh, move)
 - Dynamic start: a Now tile on top while something is happening (next turn, timer, the stop you're at, walk or run, driving, meeting), a Departures tile (the nearest stop within 500 m, live) and a Devices tile (batteries, carry check, last seen)
+- Auto-arrange: the home tab reshapes itself for now (time of day, weekday, home / known Wi-Fi / out, headphones, the situation): learnt from what you open where and when, plus hints for live tiles (departures near a stop, calendar before an event, sky after dark); top tiles grow, unused ones shrink, tiles from other tabs and pivots visit while they matter; it slides into place as start appears; pin tiles in place from their menu; the app list's top row is "for now"
 - A level from steps and time away from the screen, privacy alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
 
@@ -174,6 +175,7 @@ app/
     Devices.java         Bluetooth devices: batteries, last seen, carry check
     Situ.java            situational lock: navigating, driving, timer, transit, moving, listening, meeting, ambient, night
     Transit.java         departures from the nearest stop (Entur, EFA)
+    Morph.java           auto-arrange: context, learnt usage, scores and the arrangement
     Toggles.java         toggles reachable with WRITE_SETTINGS / WRITE_SECURE_SETTINGS, torch
     Tiles.java           quick settings tiles
     Calc.java            pop-up calculator
