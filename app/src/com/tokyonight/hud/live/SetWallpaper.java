@@ -540,7 +540,7 @@ public class SetWallpaper extends Activity {
             br.addView(button("What I carry…", 2, new View.OnClickListener() { public void onClick(View v) { carryPicker(); } }));
             mBox.addView(br);
         }
-        mBox.addView(switchItem("Loud outside work", "When you leave work (more than 200 m from it), the ringer goes back to sound at a volume you can hear. Only on the way out: silencing the phone elsewhere still sticks.", "rgLoud", true, null));
+        mBox.addView(switchItem("Loud outside work", "When you leave work (more than 200 m from it), the ringer goes back to sound (not silent or vibrate; the volume stays as it is). Only on the way out: silencing the phone elsewhere still sticks.", "rgLoud", true, null));
         mBox.addView(text("Departures only show more than 200 m from home and work. Both are learnt (where the phone spends the night, and weekday working hours), or set them here while you're there. Google's saved Home and Work can't be read by other apps.", 13, onSurfaceVar, false));
         {
             LinearLayout pr = new LinearLayout(this);
