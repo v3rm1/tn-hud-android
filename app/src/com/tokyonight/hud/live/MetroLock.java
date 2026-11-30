@@ -275,7 +275,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 for (int j = 0; j < d.calN && j < 2; j++) if (d.calT[j] != null && !d.calAll[j] && d.calE[j] > now) { e = j; break; }
                 if (e < 0) {
                     String gig = openGig();
-                    return gig == null ? new Object[]{"--", "NO JOBS", "--", "GIG BOARD", 0} : new Object[]{"GIG", "OPEN \u00B7 " + gig.toUpperCase(Locale.getDefault()), "GIG", gig.toUpperCase(Locale.getDefault()), YELLOW};
+                    return gig == null ? new Object[]{"--", "NO JOBS", "--", "TASKS", 0} : new Object[]{"TASK", "OPEN \u00B7 " + gig.toUpperCase(Locale.getDefault()), "GIG", gig.toUpperCase(Locale.getDefault()), YELLOW};
                 }
                 long b = d.calB[e], m = (b - now) / 60000;
                 String big = b <= now ? "NOW" : m < 60 ? Math.max(1, m) + "m" : m < 600 ? String.format(Locale.US, "%dh%02d", m / 60, m % 60) : hm(d, b);
@@ -449,7 +449,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.2f)); p.setColor(col); p.setShadowLayer(u(8), 0, 0, alpha(col, 0.53f)); c.drawPath(path, p); p.clearShadowLayer();
         p.setStyle(Paint.Style.FILL); c.drawRect(u(x), u(t + 10), u(x + 3), u(t + h - 10), p);
         String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : label(pkg);
-        text(c, fit("DATA SHARD \u00B7 " + app.toUpperCase(Locale.getDefault()), 11, semi, w - 24), x + 14, t + 20, 11, semi, col, Paint.Align.LEFT, false);
+        text(c, fit(app.toUpperCase(Locale.getDefault()), 11, semi, w - 24), x + 14, t + 20, 11, semi, col, Paint.Align.LEFT, false);
         String title = prefs == null || prefs.getBoolean("lkNoteTitle", true) ? (i < Link.nTitle.length ? Link.nTitle[i] : "") : "new notification";
         text(c, fit(title, 18, regular, w - 28), x + 14, t + 44, 18, regular, TEXT, Paint.Align.LEFT, false);
         String body = noteText() && i < Link.nText.length ? Link.nText[i].replace('\n', ' ').trim() : "";
