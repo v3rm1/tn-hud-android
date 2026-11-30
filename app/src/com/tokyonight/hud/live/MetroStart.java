@@ -603,8 +603,8 @@ final class MetroStart {
         for (int i = 0; i < 3; i++) {
             final int slot = i;
             final HudLauncher.App a = i == 1 ? null : app(keys[i]);
-            int col = i == 1 ? Metro.ACCENT : a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());   // the app's own colour, as on its tile
-            TextView b = l.tv(a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), i == 1 ? 22 : a == null ? 12 : 18, i == 1 ? 0xFF000000 : a == null ? Metro.DIM : Metro.TEXT);
+            int col = i == 1 ? Metro.blend(Metro.ACCENT, 0xFF000000, 0.62f) : a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());   // the app's own colour, as on its tile
+            TextView b = l.tv(a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), i == 1 ? 22 : a == null ? 12 : 18, i == 1 ? Metro.TEXT : a == null ? Metro.DIM : Metro.TEXT);
             b.setTypeface(i == 1 ? MetroShade.semi : MetroShade.light);
             if (i == 1) {                                          // the app list: Euler's e^i\u03c0, the whole circle of everything in one symbol
                 android.text.SpannableString es = new android.text.SpannableString("ei\u03c0");
