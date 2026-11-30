@@ -131,9 +131,10 @@ final class MetroLock implements HudRenderer.LockPainter {
         path.reset();
         float cc = cut ? 10 : 0;
         path.moveTo(u(x), u(y)); path.lineTo(u(x + s - cc), u(y)); path.lineTo(u(x + s), u(y + cc)); path.lineTo(u(x + s), u(y + s)); path.lineTo(u(x), u(y + s)); path.close();
-        p.setStyle(Paint.Style.FILL); p.setColor(on ? col : TILE_BG); c.drawPath(path, p);
-        if (!on) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(LINE); c.drawPath(path, p); }
-        int fg = on ? 0xFF000000 : TEXT;
+        boolean ol = ctx != null && Metro.outline(ctx);
+        p.setStyle(Paint.Style.FILL); p.setColor(on && !ol ? col : TILE_BG); c.drawPath(path, p);
+        if (!on || ol) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(ol && on ? 1.5f : 1))); p.setColor(on ? col : LINE); c.drawPath(path, p); }
+        int fg = on && !ol ? 0xFF000000 : on ? col : TEXT;
         float z = 30;
         p.setTypeface(light);
         while (z > 14) { p.setTextSize(u(z)); if (p.measureText(big) <= u(s - 14)) break; z -= 1; }   // shrink to fit
@@ -315,8 +316,16 @@ final class MetroLock implements HudRenderer.LockPainter {
         String app = i < Link.nApp.length && Link.nApp[i].length() > 0 && !Link.nApp[i].equals(pkg) ? Link.nApp[i] : label(pkg);
         int cnt = 0; for (String p0 : Link.nPkg) if (pkg.equals(p0)) cnt++;
         int col = colourOf(pkg), fg = MetroIcons.on(col);
-        p.setStyle(Paint.Style.FILL); p.setColor(col);
-        c.drawRect(u(x), u(y), u(x + w), u(y + h), p);
+        boolean ol = ctx != null && Metro.outline(ctx);
+        if (ol) {                                                 // outline look: black card, the app's colour as edge and text
+            p.setStyle(Paint.Style.FILL); p.setColor(TILE_BG); c.drawRect(u(x), u(y), u(x + w), u(y + h), p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.5f)); p.setColor(col); c.drawRect(u(x), u(y), u(x + w), u(y + h), p);
+            p.setStyle(Paint.Style.FILL);
+            fg = MetroIcons.lum(col) < 0.22f ? TEXT : col;
+        } else {
+            p.setStyle(Paint.Style.FILL); p.setColor(col);
+            c.drawRect(u(x), u(y), u(x + w), u(y + h), p);
+        }
         // ribbon: a bright segment that runs along the bottom edge, so an unread notification feels alive
         long up = android.os.SystemClock.uptimeMillis();
         float ph = (up % 2600) / 2600f, seg = w * 0.32f, sx = x - seg + (w + seg) * ph;

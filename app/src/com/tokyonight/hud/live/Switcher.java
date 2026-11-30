@@ -175,7 +175,7 @@ final class Switcher extends View {
         p.setColor(0x10000000);
         for (float y = 0; y < getHeight(); y += 3 * dp) c.drawRect(0, y, W, y + Math.max(1, dp * 0.6f), p);
         text(c, NcPlate.decode("switch", t), x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
-        text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING\u2026" : "ACTIVE LINKS \u00b7 " + items.size(), W - x, 70 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
+        text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING\u2026" : "ACTIVE LINKS \u00b7 " + live(), W - x, 70 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
         if (!allowed) {
             text(c, "Settings › Apps › Special access › Usage data access › TN-HUD", x, top + 30 * dp, 14, MetroShade.regular, Metro.SUB, false);
             text(c, "tap to open it", x, top + 54 * dp, 12, null, Metro.DIM, false);
@@ -193,7 +193,7 @@ final class Switcher extends View {
             y += ch + gap;
             if (y > getHeight() - 60 * dp) break;
         }
-        text(c, "TAP JUMP · ↔ TERMINATE · BACK CLOSES", x, getHeight() - 32 * dp, 10, null, Metro.DIM, false);
+        text(c, "TAP JUMP \u00b7 \u2194 TERMINATE \u00b7 \u2193 BACK", x, getHeight() - 32 * dp, 10, null, Metro.DIM, false);
     }
 
     void card(Canvas c, Item it, long now, long t, float a) {
@@ -202,13 +202,16 @@ final class Switcher extends View {
         path.reset();
         path.moveTo(r.left, r.top); path.lineTo(r.right - cut, r.top); path.lineTo(r.right, r.top + cut); path.lineTo(r.right, r.bottom); path.lineTo(r.left, r.bottom); path.close();
         int al = Math.round(255 * a);
-        p.setStyle(Paint.Style.FILL); p.setColor((Math.round(0x22 * a) << 24) | (it.col & 0xFFFFFF)); c.drawPath(path, p);
+        boolean ol = Metro.outline(getContext());
+        p.setStyle(Paint.Style.FILL); p.setColor((Math.round((ol ? 0x10 : 0x22) * a) << 24) | (it.col & 0xFFFFFF)); c.drawPath(path, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.3f * dp); p.setColor((al << 24) | (it.col & 0xFFFFFF)); c.drawPath(path, p);
         p.setStyle(Paint.Style.FILL); c.drawRect(r.left, r.top + 10 * dp, r.left + 4 * dp, r.bottom - 10 * dp, p);
-        p.setColor((al << 24) | (it.col & 0xFFFFFF));                // the app's colour square with its symbol
+        p.setColor((al << 24) | (it.col & 0xFFFFFF));                // the app's colour square with its symbol (outlined in the outline look)
+        if (ol) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); }
         c.drawRect(r.left + 14 * dp, r.top + 14 * dp, r.left + 62 * dp, r.bottom - 14 * dp, p);
+        p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.CENTER);
-        text(c, Metro.sym(it.label), r.left + 38 * dp, r.centerY() + 7 * sd, 18, MetroShade.semi, (al << 24) | (MetroIcons.on(it.col) & 0xFFFFFF), false);
+        text(c, Metro.sym(it.label), r.left + 38 * dp, r.centerY() + 7 * sd, 18, MetroShade.semi, (al << 24) | ((ol ? it.col : MetroIcons.on(it.col)) & 0xFFFFFF), false);
         p.setTextAlign(Paint.Align.LEFT);
         String nm = NcPlate.decode(it.label.toLowerCase(Locale.getDefault()), Math.max(0, t - 120));
         text(c, nm, r.left + 76 * dp, r.top + 34 * dp, 24, MetroShade.light, (al << 24) | (Metro.TEXT & 0xFFFFFF), false);
@@ -225,6 +228,8 @@ final class Switcher extends View {
         p.setTextAlign(was);
     }
 
+    int live() { int n = 0; for (Item it : items) if (!it.gone) n++; return n; }
+
     Item at(float x, float y) { for (Item it : items) if (!it.gone && it.r.contains(x, y)) return it; return null; }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -237,6 +242,7 @@ final class Switcher extends View {
                 return true;
             case MotionEvent.ACTION_UP:
                 if (!allowed) { open(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); return true; }
+                if (y - y0 > 90 * dp && Math.abs(y - y0) > 1.5f * Math.abs(x - x0)) { host.close(this); return true; }   // swipe down: back to where you were
                 if (touched == null) { if (!moved) host.close(this); return true; }
                 if (Math.abs(touched.dx) > getWidth() * 0.3f) { terminate(touched); return true; }
                 if (!moved) { MetroFx.both(this, MetroFx.TICK); open(getContext().getPackageManager().getLaunchIntentForPackage(touched.pkg)); return true; }

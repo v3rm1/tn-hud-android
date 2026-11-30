@@ -95,6 +95,9 @@ final class Metro {
         if (o instanceof android.animation.ValueAnimator) { tv.setTag(DECODE_TAG, null); ((android.animation.ValueAnimator) o).removeAllListeners(); ((android.animation.ValueAnimator) o).cancel(); }
     }
 
+    /** outline look everywhere (Tile colours: outline): squares and tiles drawn as coloured outlines on black, text in the colour */
+    static boolean outline(android.content.Context c) { return c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).getInt("msTileMode", 0) == 1; }
+
     /** the corpo (daytime) accent */
     static final int CORPO = 0xFF7DCFFF;
     /** 0 = corpo day (sun 6 degrees or more up) .. 1 = street night (sun 6 degrees or more down) */

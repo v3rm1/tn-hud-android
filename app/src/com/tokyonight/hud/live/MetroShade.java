@@ -303,12 +303,14 @@ final class MetroShade {
 
     /** kind < 0: a text glyph instead of an icon */
     void square(int kind, String glyph, String label, boolean on, View.OnClickListener l) {
-        int idleFg = kind == Metro.I_RED ? RED : FG, fg = on ? 0xFF000000 : idleFg;
+        boolean ol = Metro.outline(c);
+        int idleFg = kind == Metro.I_RED ? RED : FG, fg = on ? (ol ? Metro.ACCENT : 0xFF000000) : idleFg;
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(LinearLayout.VERTICAL);
         boolean narrow = quickNarrow();
         q.setPadding(px(narrow ? 6 : 8), px(narrow ? 6 : 8), px(narrow ? 6 : 8), px(narrow ? 6 : 8));
-        if (on) q.setBackground(new Metro.Cut(Metro.ACCENT, px(10), 0));
+        if (on && ol) q.setBackground(new Metro.Cut(Metro.ACCENT, px(10), Math.max(1, px(1.5f))));   // outline look
+        else if (on) q.setBackground(new Metro.Cut(Metro.ACCENT, px(10), 0));
         else { GradientDrawable g = new GradientDrawable(); g.setColor(Metro.TILE_BG); g.setStroke(Math.max(1, px(1)), kind == Metro.I_RED ? RED : LINE); q.setBackground(g); }
         int is = px(narrow ? 18 : 24);
         if (kind >= 0) {

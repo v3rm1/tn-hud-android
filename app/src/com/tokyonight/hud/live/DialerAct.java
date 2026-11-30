@@ -219,8 +219,8 @@ public class DialerAct extends Activity {
         TextView sq = tv(Metro.sym(name), 15, 0xFF000000, MetroShade.semi);
         sq.setGravity(Gravity.CENTER);
         int col = Metro.colourFor(name);
-        sq.setBackground(new Metro.Cut(col, px(9), 0));
-        sq.setTextColor(MetroIcons.on(col));
+        if (Metro.outline(this)) { sq.setBackground(new Metro.Cut(col, px(9), Math.max(1, px(1.5f)))); sq.setTextColor(col); }
+        else { sq.setBackground(new Metro.Cut(col, px(9), 0)); sq.setTextColor(MetroIcons.on(col)); }
         r.addView(sq, new LinearLayout.LayoutParams(px(44), px(44)));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
