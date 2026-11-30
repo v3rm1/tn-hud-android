@@ -506,6 +506,8 @@ public class ShadeService extends AccessibilityService {
             final int sel = MetroLock.driftSel;
             final Drift.Paper p = MetroLock.driftPaper(sel);
             if (p == null) return;
+            boolean hasKey = !getSharedPreferences("hud", MODE_PRIVATE).getString("zoKey", "").isEmpty();
+            if (Drift.zoteroApp(this) && !hasKey) { MetroLock.driftFrozenUntil = 0; MetroFx.pattern(this, MetroFx.TICK); Drift.clipToApp(this, p); return; }   // the app saves it
             MetroLock.driftMsg = "clipping\u2026"; MetroLock.driftMsgAt = up; MetroLock.kickNow();
             Drift.clip(this, p, MetroLock.driftLine(sel), new Drift.Done() { public void on(final boolean ok, final String msg) {
                 hh.post(new Runnable() { public void run() {

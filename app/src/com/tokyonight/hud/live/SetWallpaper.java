@@ -511,11 +511,11 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
         mBox.addView(text("Hold the status line for glyphs: draw a letter to open an app (C camera, M music, P phone, S messages, B browser, L maps, Z settings, O home). Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Situational lock", "The lock screen leads with what the phone is doing: a navigation app's next step, driving (a car's Bluetooth: the track and the next event, no message text), a meeting on now (its time left), and dim red at night. Nothing changes the ringer by itself.", "lkSitu", true, null));
-        mBox.addView(switchItem("arXiv drift", "A slow band of text under the date, generated from today's arXiv papers in multi-agent systems, learning, AI, game theory and optimisation (multi-agent and RL first). Tap a line to freeze it; CLIP saves its paper to Zotero, OPEN shows it after unlocking. One fetch a day on Wi-Fi.", "lkDrift", true, null));
+        mBox.addView(switchItem("arXiv drift", "A slow band of text under the date, generated from today's arXiv papers in multi-agent systems, learning, AI, game theory and optimisation (multi-agent and RL first). Tap a line to freeze it; CLIP hands its paper to the Zotero app (or, with a key below, saves it straight to your library without unlocking), OPEN shows it after unlocking. One fetch a day on Wi-Fi.", "lkDrift", true, null));
         {
             LinearLayout zr = new LinearLayout(this);
             zr.setPadding(px(16), 0, px(16), px(8));
-            zr.addView(button("Zotero account…", 2, new View.OnClickListener() { public void onClick(View v) { zoteroDialog(); } }));
+            zr.addView(button("Zotero web key (optional)…", 2, new View.OnClickListener() { public void onClick(View v) { zoteroDialog(); } }));
             mBox.addView(zr);
         }
         mBox.addView(switchItem("Night: dim red", "Between 23:00 and 06:00 the lock screen turns dim red.", "lkSituNight", true, null));

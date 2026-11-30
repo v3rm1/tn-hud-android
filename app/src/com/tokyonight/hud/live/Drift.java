@@ -1,6 +1,7 @@
 package com.tokyonight.hud.live;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 
 import org.json.JSONArray;
@@ -17,6 +18,9 @@ import java.util.Random;
  * multi-agent systems, machine learning, AI, game theory and optimisation (cs.MA, cs.LG, cs.AI, cs.GT, math.OC), the
  * multi-agent and reinforcement-learning ones first. A word-level Markov chain (order 2) recombines the abstracts;
  * every word remembers the paper it came from, so a frozen line can be clipped to Zotero as that paper.
+ *
+ * Clips go to the Zotero app when it is installed (shared link, saved by Zotero's translator after unlocking, synced by
+ * the app); without it, to Zotero's web API with a key from settings.
  *
  * Network: one arXiv API query a day, only on an unmetered network (about 100-200 KB). Nothing runs with the screen off;
  * generating text costs next to nothing. Zotero: one POST per clip to the web API, with the key set in settings.
@@ -221,6 +225,21 @@ final class Drift {
                 done.on(ok, ok ? "Clipped to Zotero" : "Zotero said " + code);
             } catch (Throwable t) { done.on(false, "Zotero unreachable"); }
         } }).start();
+    }
+
+    static final String ZOTERO_APP = "org.zotero.android";
+
+    static boolean zoteroApp(Context c) {
+        try { c.getPackageManager().getPackageInfo(ZOTERO_APP, 0); return true; } catch (Throwable e) { return false; }
+    }
+
+    /** the paper's arXiv page shared to the Zotero app, which saves it with its own translator (after unlocking) */
+    static void clipToApp(final Context c, final Paper p) {
+        UnlockAct.run(c, new Runnable() { public void run() {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, p.url).putExtra(Intent.EXTRA_SUBJECT, p.title)
+                    .setPackage(ZOTERO_APP).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { c.startActivity(i); } catch (Throwable e) { Metro.toast(c, "Zotero didn't take the link"); }
+        } });
     }
 
     static String shortTitle(Paper p) { String t = p.title == null ? "" : p.title; return t.length() > 60 ? t.substring(0, 59) + "…" : t; }
