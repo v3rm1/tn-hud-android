@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="133" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="134" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -112,7 +112,7 @@
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
     <!-- TN-HUD phone app (default phone app role): dialler, in-call service and call screen -->
-    <activity android:name=".DialerAct" android:exported="true" android:label="TN-HUD Phone" android:icon="@drawable/ic_live"
+    <activity android:name=".DialerAct" android:exported="true" android:label="Dialler" android:icon="@drawable/ic_live"
         android:taskAffinity="com.tokyonight.hud.live.phone" android:theme="@android:style/Theme.Material.NoActionBar"
         android:windowSoftInputMode="adjustResize|stateHidden">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

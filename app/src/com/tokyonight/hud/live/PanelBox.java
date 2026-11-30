@@ -11,7 +11,7 @@ import android.widget.FrameLayout;
 /**
  * Holds the HUD panel (Shade, either look) for both hosts, the launcher and the system-wide overlay:
  * a dimming scrim plus the panel, placed on the side and at the size the prefs ask for.
- *   shSide: 0 top, 1 bottom, 2 left, 3 right      shSize: 0 half the screen, 1 full screen
+ *   shSide: 0 top, 1 bottom, 2 left, 3 right      size: the sys sheet's (msSysSize: half, wide or full)
  * The panel slides in from its side; a tap on the scrim (outside a half-size panel) closes it.
  */
 final class PanelBox {
@@ -34,15 +34,17 @@ final class PanelBox {
         box.addView(panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
+    float frac = 0.84f;
     boolean vertical() { return side <= 1; }
 
     /** read the prefs and lay the panel out on its side */
     void place() {
         side = Math.max(0, Math.min(3, sp.getInt("shSide", 0)));
-        size = Math.max(0, Math.min(1, sp.getInt("shSize", 1)));
+        frac = MetroStart.SYS_FRAC[Math.max(0, Math.min(2, sp.getInt("msSysSize", 1)))];   // the same size as the sys sheet
+        size = frac >= 1f ? 1 : 0;
         android.util.DisplayMetrics m = box.getResources().getDisplayMetrics();
         int full = vertical() ? m.heightPixels : m.widthPixels;
-        int ext = size == 1 ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(full * (vertical() ? 0.55f : 0.75f));
+        int ext = size == 1 ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(full * frac);
         int g = side == 0 ? Gravity.TOP : side == 1 ? Gravity.BOTTOM : side == 2 ? Gravity.START : Gravity.END;
         FrameLayout.LayoutParams lp = vertical()
                 ? new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ext, g)
@@ -62,7 +64,7 @@ final class PanelBox {
     /** how far off-screen the panel starts: its whole size for a half panel, a short slide for a full one */
     float offset() {
         android.util.DisplayMetrics m = box.getResources().getDisplayMetrics();
-        float d = size == 1 ? 80 * dp : (vertical() ? m.heightPixels * 0.55f : m.widthPixels * 0.75f);
+        float d = size == 1 ? 80 * dp : (vertical() ? m.heightPixels : m.widthPixels) * frac;
         return side == 0 || side == 2 ? -d : d;
     }
 

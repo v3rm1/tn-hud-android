@@ -290,7 +290,7 @@ final class MetroShade {
     }
 
     /** the panel sits at half size on the left or right (PanelBox): smaller icons in the squares */
-    boolean quickNarrow() { return sp.getInt("shSize", 1) == 0 && sp.getInt("shSide", 0) >= 2; }
+    boolean quickNarrow() { return sp.getInt("msSysSize", 1) == 0 && sp.getInt("shSide", 0) >= 2; }   // the panel takes the sys sheet's size
 
     /** quick action square: active = filled with a cut corner, idle = dark with a hairline */
     void square(int kind, String label, boolean on, View.OnClickListener l) { square(kind, null, label, on, l); }

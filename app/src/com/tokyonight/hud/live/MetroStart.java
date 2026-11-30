@@ -593,7 +593,8 @@ final class MetroStart {
 
     LinearLayout tray;
 
-    /** the tray: shortcut A (pref msTrayA), the app list, shortcut B (msTrayB); a shortcut is an app key */
+    /** the tray: shortcut A (pref msTrayA), the app list, shortcut B (msTrayB); a shortcut is an app key. Text only, on
+     *  slanted plates that lean away from the middle: the app's colour as a thin bar along the foot, the app list solid */
     void fillTray() {
         if (tray == null) return;
         tray.removeAllViews();
@@ -601,48 +602,56 @@ final class MetroStart {
         float[] weight = {0.4f, 0.2f, 0.4f};
         for (int i = 0; i < 3; i++) {
             final int slot = i;
-            LinearLayout b = new LinearLayout(l);
-            b.setGravity(Gravity.CENTER);
-            b.setBackground(new Metro.Chamfer(i == 1 ? Metro.accent(0x99) : Metro.LINE, Math.max(1, px(1))));
-            b.setPadding(px(10), 0, px(10), 0);
-            if (i == 1) {                                          // the app list: a 3 x 3 grid of small squares
-                View g = new View(l);
-                g.setBackground(new android.graphics.drawable.Drawable() {
-                    final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    @Override public void draw(Canvas c) {
-                        android.graphics.Rect r = getBounds(); q.setColor(Metro.TEXT);
-                        float s0 = Math.min(r.width(), r.height()), cell = s0 / 3f, sq = cell * 0.55f, ox = r.centerX() - s0 / 2, oy = r.centerY() - s0 / 2;
-                        for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) c.drawRect(ox + x * cell + (cell - sq) / 2, oy + y * cell + (cell - sq) / 2, ox + x * cell + (cell + sq) / 2, oy + y * cell + (cell + sq) / 2, q);
-                    }
-                    @Override public void setAlpha(int a) { }
-                    @Override public void setColorFilter(android.graphics.ColorFilter f) { }
-                    @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-                });
-                b.addView(g, new LinearLayout.LayoutParams(px(20), px(20)));
-                b.setContentDescription("All apps");
-                b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(""); } });
-            } else {
-                final HudLauncher.App a = app(keys[i]);
-                android.widget.ImageView iv = new android.widget.ImageView(l);
-                iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-                if (a != null) l.bindIcon(iv, a);
-                b.addView(iv, new LinearLayout.LayoutParams(px(28), px(28)));
-                TextView t = l.tv(a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), a == null ? 12 : 15, a == null ? Metro.DIM : Metro.TEXT);
-                t.setTypeface(MetroShade.light);
-                t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                t.setPadding(px(8), 0, 0, 0);
-                b.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                b.setContentDescription(a == null ? "Choose a shortcut" : a.label);
+            final HudLauncher.App a = i == 1 ? null : app(keys[i]);
+            int col = i == 1 ? Metro.ACCENT : a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());   // the app's own colour, as on its tile
+            TextView b = l.tv(i == 1 ? "APPS" : a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), i == 1 ? 12 : a == null ? 12 : 18, i == 1 ? 0xFF000000 : a == null ? Metro.DIM : Metro.TEXT);
+            b.setTypeface(i == 1 ? MetroShade.semi : MetroShade.light);
+            if (i == 1) b.setLetterSpacing(0.12f);
+            b.setSingleLine(true); b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            b.setGravity((i == 0 ? Gravity.START : i == 2 ? Gravity.END : Gravity.CENTER_HORIZONTAL) | Gravity.CENTER_VERTICAL);
+            b.setPadding(px(i == 0 ? 18 : 22), 0, px(i == 2 ? 18 : 22), px(2));
+            b.setBackground(new Plate(col, i == 0 ? -1 : i == 2 ? 1 : 0, i == 1, dp));
+            b.setContentDescription(i == 1 ? "All apps" : a == null ? "Choose a shortcut" : a.label);
+            if (i == 1) b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(""); } });
+            else {
                 b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                     MetroFx.both(v, MetroFx.TICK);
                     if (a == null) pickTray(slot); else { Morph.record(l, "a:" + a.key); l.launch(a); }
                 } });
                 b.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); pickTray(slot); return true; } });
             }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(52), weight[i]);
-            lp.leftMargin = i == 0 ? 0 : px(4); lp.rightMargin = i == 2 ? 0 : px(4);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(48), weight[i]);
+            lp.leftMargin = i == 0 ? 0 : px(3); lp.rightMargin = i == 2 ? 0 : px(3);
             tray.addView(b, lp);
         }
+    }
+
+    /** a tray plate: a parallelogram leaning away from the middle (lean -1 left, 1 right, 0 both edges in), a faint fill,
+     *  a hairline edge and a colour bar along the foot; solid for the app list */
+    static final class Plate extends android.graphics.drawable.Drawable {
+        final int col, lean; final boolean solid; final float dp;
+        final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final Path path = new Path();
+        Plate(int col, int lean, boolean solid, float dp) { this.col = col; this.lean = lean; this.solid = solid; this.dp = dp; }
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect r = getBounds();
+            float k = 12 * dp, l0 = r.left + 1, t = r.top + 1, rr = r.right - 1, b = r.bottom - 1;
+            path.reset();
+            if (lean < 0) { path.moveTo(l0 + k, t); path.lineTo(rr, t); path.lineTo(rr, b); path.lineTo(l0, b); }          // outer edge slants
+            else if (lean > 0) { path.moveTo(l0, t); path.lineTo(rr - k, t); path.lineTo(rr, b); path.lineTo(l0, b); }
+            else { path.moveTo(l0 + k * 0.6f, t); path.lineTo(rr - k * 0.6f, t); path.lineTo(rr, b); path.lineTo(l0, b); }
+            path.close();
+            q.setStyle(Paint.Style.FILL);
+            q.setColor(solid ? col : (0x12 << 24) | (col & 0xFFFFFF)); c.drawPath(path, q);
+            if (!solid) {
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE); c.drawPath(path, q);
+                q.setStyle(Paint.Style.FILL); q.setColor((0xCC << 24) | (col & 0xFFFFFF));
+                float bx0 = lean < 0 ? l0 + 6 * dp : l0 + 6 * dp, bx1 = rr - 6 * dp;
+                c.drawRect(lean < 0 ? bx0 : bx1 - (bx1 - bx0) * 0.35f, b - 3 * dp, lean < 0 ? bx0 + (bx1 - bx0) * 0.35f : bx1, b - 1 * dp, q);   // the foot bar, on the outer end
+            }
+        }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     /** first run: the phone and the camera, if they are installed */
