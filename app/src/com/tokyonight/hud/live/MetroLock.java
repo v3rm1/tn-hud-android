@@ -587,6 +587,46 @@ final class MetroLock implements HudRenderer.LockPainter {
         return daemonCache;
     }
 
+    static volatile int situ;                                     // the situational mode last drawn (Situ)
+
+    /** carry check, then the devices with the phone and their batteries, then the ones last seen elsewhere */
+    void devices(Canvas c, float x, float wd, float y) {
+        java.util.ArrayList<Devices.D> miss = Devices.missingNow();
+        for (Devices.D dv : miss) {
+            String away = Devices.away(dv);
+            text(c, fit("NOT WITH YOU \u00B7 " + dv.name.toUpperCase(Locale.getDefault()) + " \u00B7 SEEN " + Devices.ago(dv.lastSeen).toUpperCase(Locale.ROOT) + (away.isEmpty() ? "" : " \u00B7 " + away.toUpperCase(Locale.ROOT)), 10, mono, wd),
+                    x, y, 10, mono, RED, Paint.Align.LEFT, true);
+            y += 16;
+        }
+        java.util.ArrayList<Devices.D> con = Devices.connected();
+        if (!con.isEmpty()) {                                     // a row of chips: name and a battery gauge
+            float cx = x, cw = Math.min(118, (wd - 8 * (con.size() - 1)) / Math.max(1, Math.min(3, con.size())));
+            for (int i = 0; i < Math.min(3, con.size()); i++) {
+                Devices.D dv = con.get(i);
+                int col = dv.battery >= 0 && dv.battery <= 15 ? RED : dv.battery >= 0 && dv.battery <= 30 ? YELLOW : TEXT;
+                Metro.ncShape(path, u(cx), u(y - 12), u(cx + cw), u(y + 12), u(6), u(3), u(10));
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(LINE); c.drawPath(path, p);
+                p.setStyle(Paint.Style.FILL);
+                text(c, fit(Devices.shortName(dv.name).toUpperCase(Locale.getDefault()), 9, mono, cw - 46), cx + 6, y + 3, 9, mono, SUB, Paint.Align.LEFT, false);
+                if (dv.battery >= 0) {
+                    float gx = cx + cw - 38, gw = 18;
+                    p.setColor(LINE); c.drawRect(u(gx), u(y - 3), u(gx + gw), u(y + 3), p);
+                    p.setColor(col); c.drawRect(u(gx), u(y - 3), u(gx + gw * dv.battery / 100f), u(y + 3), p);
+                    text(c, dv.battery + "", cx + cw - 6, y + 3, 9, mono, col, Paint.Align.RIGHT, false);
+                }
+                cx += cw + 8;
+            }
+            y += 30;
+        }
+        int shown = 0;                                            // usual companions that aren't here: where they were last
+        for (Devices.D dv : Devices.list()) {
+            if (dv.connected || miss.contains(dv) || !dv.usual() || dv.kind == Devices.K_CAR || shown >= 2) continue;
+            String away = Devices.away(dv);
+            text(c, fit(dv.name.toLowerCase(Locale.getDefault()) + " \u00B7 " + Devices.ago(dv.lastSeen) + (away.isEmpty() ? "" : " \u00B7 " + away), 10, mono, wd), x, y, 10, mono, DIM, Paint.Align.LEFT, false);
+            y += 15; shown++;
+        }
+    }
+
     // ---- the lower deck (ShadeService's second touch layer): status line and media deck, all in screen px
     static volatile RectF lowR, daemonR, deckR, barR;
     static final RectF[] deckBtnR = new RectF[3];
@@ -657,6 +697,20 @@ final class MetroLock implements HudRenderer.LockPainter {
         float ts = (wd - 3 * 8) / 4f;
         float noteH = (noteText() ? 100 : 64) + (replyOn() ? 30 : 0);   // taller with the message itself and the reply chips
         Object[] st = status(d, clock);
+        int sm = Situ.mode(prefs, d, now);                        // situational lock: what the phone is doing leads
+        if (sm == Situ.NAVIGATING) {
+            int ni0 = Situ.nav();
+            String step = Link.nTitle[ni0] + (ni0 < Link.nText.length && Link.nText[ni0] != null && !Link.nText[ni0].isEmpty() ? " \u00B7 " + Link.nText[ni0] : "");
+            st = new Object[]{"NAVIGATING \u00B7 " + label(Link.nPkg[ni0]).toUpperCase(Locale.getDefault()), step, Metro.ACCENT};
+        } else if (sm == Situ.MEETING) {
+            int mi = Situ.meeting(d, now);
+            st = new Object[]{"IN A MEETING \u00B7 ENDS " + hm(d, d.calE[mi]) + " \u00B7 " + Situ.left(d.calE[mi] - now), d.calT[mi] == null ? "busy" : d.calT[mi], YELLOW};
+            schedule(60000 - now % 60000);
+        } else if (sm == Situ.DRIVING) {
+            String nx = d.calN > 0 && d.calB[0] > now ? d.calT[0] + " at " + hm(d, d.calB[0]) : Link.mediaActive() && Link.mTitle != null ? Link.mTitle : "eyes on the road";
+            st = new Object[]{"DRIVING", nx, BLUE};
+        }
+        situ = sm;
         ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
         float labBase = base + 76;                                // the status label, then its one or two lines
         float tilesTop = labBase + L.size() * 34 + 16;
@@ -694,7 +748,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         // ---- the newest notifications (TN-HUD Link), one at a time in a wide tile in the app's colour; slides to the
         //      next every 5 s; swipe it to step through, tap to open (after unlocking), hold to dismiss
         noteR = null;
-        boolean notesOn = prefs == null || prefs.getBoolean("lkNotes", true);
+        boolean notesOn = (prefs == null || prefs.getBoolean("lkNotes", true)) && sm != Situ.DRIVING;   // driving: no message text
         java.util.ArrayList<Integer> shown = new java.util.ArrayList<Integer>();
         if (notesOn && Link.live()) {
             boolean msgsOnly = prefs != null && prefs.getBoolean("lkNoteMsgs", false);
@@ -797,6 +851,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         else if (cells) lowCells(c, d, x, wd, cellsY);
         float lowBot = cells ? cellsY + 4 : cellsY - 18;
         lowR = lowBot > lowTop + 4 ? new RectF(u(x), u(lowTop), u(x + wd), u(lowBot)) : null;
+        if (ctx != null && Devices.on(ctx)) devices(c, x, wd, lowBot + 22);
         base = clockBase;
         if (android.os.SystemClock.uptimeMillis() < cardUntil) {     // owner card, over the tiles and notifications
             card(c, x, Math.max(40, tilesTop - 60), wd);

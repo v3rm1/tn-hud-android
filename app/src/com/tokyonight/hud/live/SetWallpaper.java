@@ -510,6 +510,28 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
         mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
         mBox.addView(text("Hold the status line for glyphs: draw a letter to open an app (C camera, M music, P phone, S messages, B browser, L maps, Z settings, O home). Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", 13, onSurfaceVar, false));
+        mBox.addView(switchItem("Situational lock", "The lock screen leads with what the phone is doing: a navigation app's next step, driving (a car's Bluetooth: the track and the next event, no message text), a meeting on now (its time left), and dim red at night. Nothing changes the ringer by itself.", "lkSitu", true, null));
+        mBox.addView(switchItem("Night: dim red", "Between 23:00 and 06:00 the lock screen turns dim red.", "lkSituNight", true, null));
+        mBox.addView(switchItem("Device batteries", "Bluetooth devices with the phone (earbuds, watch, car) and their batteries, and where and when the usual ones were last seen. Kept on the phone only.", "dvOn", true, new Runnable() { public void run() {
+            if (sp.getBoolean("dvOn", true) && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != 0) requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"}, 61);
+        } }));
+        mBox.addView(switchItem("Carry check", "A minute after you leave home Wi-Fi, TN-HUD looks for your usual devices (connected, or found in a short Bluetooth scan) and warns on the lock screen about any that aren't with you. Home is learnt from where the phone spends the night. Earbuds asleep in a closed case may not be found.", "dvCarry", true, new Runnable() { public void run() {
+            if (sp.getBoolean("dvCarry", true) && (checkSelfPermission("android.permission.BLUETOOTH_SCAN") != 0 || checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != 0))
+                requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT"}, 62);
+        } }));
+        {
+            LinearLayout br = new LinearLayout(this);
+            br.setOrientation(LinearLayout.HORIZONTAL);
+            br.setPadding(px(16), 0, px(16), px(8));
+            br.addView(button("This Wi-Fi is home", 2, new View.OnClickListener() { public void onClick(View v) {
+                String s = Devices.ssid(SetWallpaper.this);
+                if (s == null) { android.widget.Toast.makeText(SetWallpaper.this, "Not on Wi-Fi (or location is off)", android.widget.Toast.LENGTH_SHORT).show(); return; }
+                sp.edit().putString("dvHome", s).apply();
+                android.widget.Toast.makeText(SetWallpaper.this, "Home: " + s, android.widget.Toast.LENGTH_SHORT).show();
+            } }));
+            br.addView(button("What I carry…", 2, new View.OnClickListener() { public void onClick(View v) { carryPicker(); } }));
+            mBox.addView(br);
+        }
         mBox.addView(text("Rain on the lock screen and the low-cells warning follow \u201cRain on tiles\u201d and \u201cHeat glitch\u201d under Launcher \u203a Tiles. \u201cNext job\u201d is a tile above: the next timed event as a countdown that flips to where it is, else an open task.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Failed unlocks", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
                 new Runnable() { public void run() {
@@ -1734,6 +1756,21 @@ public class SetWallpaper extends Activity {
     }
 
     /** kind 0 filled, 1 tonal, 2 outlined; 40 dp tall, fully rounded, labelLarge */
+    /** mark the devices the carry check always expects (others are learnt from your departures) */
+    void carryPicker() {
+        Devices.load(this);
+        final java.util.ArrayList<Devices.D> L = Devices.list();
+        if (L.isEmpty()) { android.widget.Toast.makeText(this, "No Bluetooth devices seen yet", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        String[] names = new String[L.size()]; final boolean[] on = new boolean[L.size()];
+        for (int i = 0; i < names.length; i++) { names[i] = L.get(i).name + "  ·  " + Devices.KIND[L.get(i).kind].toLowerCase(java.util.Locale.ROOT); on[i] = L.get(i).carry; }
+        new android.app.AlertDialog.Builder(this).setTitle("What I carry")
+                .setMultiChoiceItems(names, on, new android.content.DialogInterface.OnMultiChoiceClickListener() { public void onClick(android.content.DialogInterface d, int w, boolean c) { on[w] = c; } })
+                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
+                    for (int i = 0; i < on.length; i++) L.get(i).carry = on[i];
+                    Devices.save(SetWallpaper.this);
+                } }).setNegativeButton("Cancel", null).show();
+    }
+
     TextView button(String label, int kind, View.OnClickListener l) {
         TextView b = text(label, 14, kind == 0 ? onPrimary : kind == 1 ? onSecC : primary, true);
         b.setGravity(Gravity.CENTER);

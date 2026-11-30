@@ -21,6 +21,8 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - App bar at the bottom of start: *search*, *command* (`>` launcher commands) and *term* (`$` Termux commands); each pushes start up a screen and brings the app list up from below with the keyboard
 - Outline look (Tile colours: outline): tiles, lock screen, app list, switcher, panel and dialler drawn as thin edges on black; app icons become line art in their own muted hue inside a thin chamfered edge, and the icon pack's frame is a thin quiet line
 - Lock screen deck: media keys and a scrub bar under the track; hold the status line for glyphs (draw a letter to open an app); swipe a notification up to dismiss, down to snooze; tap the status line for weather, then air and space weather. No toggles at the bottom, where the fingerprint sensor is
+- Device batteries and carry check: Bluetooth devices with the phone and their batteries on the lock screen, where and when your usual ones were last seen, and, a minute after you leave home Wi-Fi, a warning about any that aren't with you (home is learnt from where the phone spends the night; mark what you always carry in settings)
+- Situational lock: a navigation app's next step, driving (car Bluetooth: track and next event, no message text), a meeting on now with its time left, and dim red at night
 - Start tiles that act on the spot: a timer (drag sideways for minutes, tap to start it in Samsung Clock), ringer, speed dial (tap calls, the MSG corner messages), counters, checklists and a network tile (network, VPN, private DNS, connect times; tap to scan). Tap any tile's cut corner to turn it to a detail face; the music tile skips with its outer quarters and scrubs along its bottom; a short pull down at the top refreshes the pivot; hold a pivot title for that pivot's menu (pin, rename, refresh, move)
 - A level from steps and time away from the screen, privacy alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
@@ -168,6 +170,8 @@ app/
     ShadeService.java    accessibility overlay: pull-down strip, panel over any app
     UpdateRx.java        after an update: brings the pull-down service back
     GlyphPad.java        lock screen glyphs: draw a letter, open its app
+    Devices.java         Bluetooth devices: batteries, last seen, carry check
+    Situ.java            situational lock: navigating, driving, meeting, night
     Toggles.java         toggles reachable with WRITE_SETTINGS / WRITE_SECURE_SETTINGS, torch
     Tiles.java           quick settings tiles
     Calc.java            pop-up calculator

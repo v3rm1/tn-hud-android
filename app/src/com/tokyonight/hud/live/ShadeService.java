@@ -52,6 +52,7 @@ public class ShadeService extends AccessibilityService {
     };
 
     @Override protected void onServiceConnected() {
+        Devices.start(this);                                       // device batteries, last seen, carry check
         instance = this;
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
@@ -522,6 +523,7 @@ public class ShadeService extends AccessibilityService {
 
     @Override public void onDestroy() {
         instance = null;
+        Devices.stop(this);
         Priv.listeners.remove(privL);
         if (swipe != null) swipe.stop();
         Priv.takeovers(this);                                      // without the panel, the shade goes back to One UI

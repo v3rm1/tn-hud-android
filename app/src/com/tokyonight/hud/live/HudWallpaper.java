@@ -106,8 +106,10 @@ public class HudWallpaper extends WallpaperService {
 
         /** red night mode: 0 off, 1 at night (sun < -6 deg), 2 aurora GO in the dark, 3 always */
         boolean redNow() {
-            int m = getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("redMode", 0);
+            android.content.SharedPreferences rp = getSharedPreferences("hud", Context.MODE_PRIVATE);
+            int m = rp.getInt("redMode", 0);
             if (m == 3) return true;
+            if (d.metroLock && Situ.on(rp) && Situ.night(rp, System.currentTimeMillis())) return true;   // situational lock: dim red at night
             if (m == 0 || Double.isNaN(d.obsLat)) return false;
             double sa = Astro.pos(Astro.SUN, System.currentTimeMillis(), d.obsLat, d.obsLon)[0];
             return m == 1 ? sa < -6 : d.aur == 2 && sa < -12;
