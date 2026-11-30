@@ -21,7 +21,7 @@ import java.util.Map;
 final class MetroLock implements HudRenderer.LockPainter {
     static final int TEXT = 0xFFC0CAF5, DIM = 0xFF737AA2, SUB = 0xFFA9B1D6, LINE = 0xFF3B4261, RULE = 0xFF1F2335,
             RED = 0xFFF7768E, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, PURPLE = 0xFFBB9AF7,
-            BLUE = 0xFF7AA2F7, ORANGE = 0xFFFF9E64, TILE_BG = 0xFF0B0E17, EMPTY_BG = 0xFF05070D;
+            BLUE = 0xFF7AA2F7, ORANGE = 0xFFFF9E64, TILE_BG = 0xFF000000, EMPTY_BG = 0xFF000000;
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     final Path path = new Path();
@@ -128,13 +128,18 @@ final class MetroLock implements HudRenderer.LockPainter {
     /** mini tile: solid colour, black text (or dark with a hairline when there is nothing to show) */
     void tile(Canvas c, float x, float y, float s, String big, String lab, int col, boolean cut) {
         boolean on = col != 0;
-        path.reset();
-        float cc = cut ? 10 : 0;
-        path.moveTo(u(x), u(y)); path.lineTo(u(x + s - cc), u(y)); path.lineTo(u(x + s), u(y + cc)); path.lineTo(u(x + s), u(y + s)); path.lineTo(u(x), u(y + s)); path.close();
+        boolean nc = Metro.nightCity(ctx);                         // start's Night City tile: cut corner, notch, edge strip
+        if (nc) Metro.ncShape(path, u(x), u(y), u(x + s), u(y + s), u(10), u(5), u(Math.min(s * 0.3f, 24)));
+        else {
+            path.reset();
+            float cc = cut ? 10 : 0;
+            path.moveTo(u(x), u(y)); path.lineTo(u(x + s - cc), u(y)); path.lineTo(u(x + s), u(y + cc)); path.lineTo(u(x + s), u(y + s)); path.lineTo(u(x), u(y + s)); path.close();
+        }
         boolean ol = ctx != null && Metro.outline(ctx);
         p.setStyle(Paint.Style.FILL); p.setColor(on && !ol ? col : TILE_BG); c.drawPath(path, p);
         if (!on || ol) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(ol && on ? 1.5f : 1))); p.setColor(on ? col : LINE); c.drawPath(path, p); }
         int fg = on && !ol ? 0xFF000000 : on ? col : TEXT;
+        if (nc) { p.setStyle(Paint.Style.FILL); p.setColor((0xB0 << 24) | (fg & 0xFFFFFF)); c.drawRect(u(x), u(y + s * 0.12f), u(x + 2), u(y + s * 0.42f), p); }
         float z = 30;
         p.setTypeface(light);
         while (z > 14) { p.setTextSize(u(z)); if (p.measureText(big) <= u(s - 14)) break; z -= 1; }   // shrink to fit
@@ -317,15 +322,20 @@ final class MetroLock implements HudRenderer.LockPainter {
         int cnt = 0; for (String p0 : Link.nPkg) if (pkg.equals(p0)) cnt++;
         int col = colourOf(pkg), fg = MetroIcons.on(col);
         boolean ol = ctx != null && Metro.outline(ctx);
+        boolean nc = Metro.nightCity(ctx);
+        android.graphics.Path card = new android.graphics.Path();
+        if (nc) Metro.ncShape(card, u(x), u(y), u(x + w), u(y + h), u(14), u(6), u(28));
+        else card.addRect(u(x), u(y), u(x + w), u(y + h), android.graphics.Path.Direction.CW);
         if (ol) {                                                 // outline look: black card, the app's colour as edge and text
-            p.setStyle(Paint.Style.FILL); p.setColor(TILE_BG); c.drawRect(u(x), u(y), u(x + w), u(y + h), p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.5f)); p.setColor(col); c.drawRect(u(x), u(y), u(x + w), u(y + h), p);
+            p.setStyle(Paint.Style.FILL); p.setColor(TILE_BG); c.drawPath(card, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1.2f)); p.setColor(col); c.drawPath(card, p);
             p.setStyle(Paint.Style.FILL);
             fg = MetroIcons.lum(col) < 0.22f ? TEXT : col;
         } else {
             p.setStyle(Paint.Style.FILL); p.setColor(col);
-            c.drawRect(u(x), u(y), u(x + w), u(y + h), p);
+            c.drawPath(card, p);
         }
+        if (nc) { p.setStyle(Paint.Style.FILL); p.setColor((0xB0 << 24) | (fg & 0xFFFFFF)); c.drawRect(u(x), u(y + h * 0.12f), u(x + 2.5f), u(y + h * 0.42f), p); }
         // ribbon: a bright segment that runs along the bottom edge, so an unread notification feels alive
         long up = android.os.SystemClock.uptimeMillis();
         float ph = (up % 2600) / 2600f, seg = w * 0.32f, sx = x - seg + (w + seg) * ph;

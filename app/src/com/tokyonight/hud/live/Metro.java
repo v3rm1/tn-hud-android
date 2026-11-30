@@ -22,7 +22,7 @@ import java.util.Locale;
 final class Metro {
     static final int TEXT = 0xFFC0CAF5, DIM = 0xFF737AA2, SUB = 0xFFA9B1D6, LINE = 0xFF3B4261, RULE = 0xFF1F2335,
             RED = 0xFFF7768E, GREEN = 0xFF9ECE6A, PURPLE = 0xFFBB9AF7, ORANGE = 0xFFE0AF68,
-            TILE_BG = 0xFF0B0E17, EMPTY_BG = 0xFF05070D, BG = 0xF5000000;
+            TILE_BG = 0xFF000000, EMPTY_BG = 0xFF000000, BG = 0xF5000000;
 
     /** the accent (Settings > Launcher > Metro > Accent): cyan, magenta or amber; read again on every resume / frame */
     static volatile int ACCENT = 0xFF7DCFFF;
@@ -266,6 +266,22 @@ final class Metro {
     }
 
     /** Night City button outline: a square with the top-right and bottom-left corners cut, an accent tick in the cut */
+    /**
+     * start's Night City tile shape (MetroStart.shape) for any rect: top-right corner cut by k, a small notch nt deep on
+     * the bottom edge ending nl from the left, and the bottom-left corner clipped; lock screen and screen saver use it too
+     */
+    static Path ncShape(Path path, float l, float t, float r, float b, float k, float nt, float nl) {
+        path.reset();
+        float c = nt * 0.66f;
+        path.moveTo(l, t); path.lineTo(r - k, t); path.lineTo(r, t + k);
+        path.lineTo(r, b); path.lineTo(l + nl + nt, b); path.lineTo(l + nl, b - nt);
+        path.lineTo(l + c, b - nt); path.lineTo(l, b - nt - c);
+        path.close();
+        return path;
+    }
+
+    static boolean nightCity(Context c) { return c != null && c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("msTileStyle", 1) == 1; }
+
     static final class Chamfer extends Drawable {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), a = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path path = new Path();

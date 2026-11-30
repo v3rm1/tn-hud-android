@@ -101,6 +101,8 @@ The pipeline is `javac → d8 (or dx) → aapt → zipalign → apksigner`. The 
 
 `.github/workflows/build.yml` runs `test.sh` and builds all three APKs (wallpaper app, icon pack, notification link) on every push and pull request; each is its own artifact on the run's *Artifacts*. Every push to `main` also refreshes the *nightly* pre-release with the plain APKs. Pushing a tag such as `v32` publishes a release with the APKs attached, which Obtainium can follow; a commit pushed with a `v*` tag is built once, by the tag run.
 
+`scripts/ci-install.sh [commit]` (run after a push) waits for that commit's CI run, then installs each nightly APK whose versionCode is newer than the one on the phone, over USB or wireless debugging; it then checks that the pull-down service came back, restarts Shizuku's server if debugging dropped it, and checks the swipe watcher.
+
 To sign CI builds with your key, add three repository secrets (*Settings › Secrets and variables › Actions*):
 
 ```sh

@@ -75,6 +75,7 @@ public class HudDream extends DreamService {
         android.graphics.Typeface monoTf = null;
         try { monoTf = android.graphics.Typeface.createFromAsset(getAssets(), "ShareTechMono-Regular.ttf"); } catch (Exception ignored) { }
         md.setTypefaces(MetroShade.light, monoTf);
+        md.nightCity = Metro.nightCity(this);
         view = new View(this) {
             @Override protected void onSizeChanged(int w, int hh, int ow, int oh) { r.setSize(w, hh); }
             @Override protected void onDraw(Canvas c) {

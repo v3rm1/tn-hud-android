@@ -75,7 +75,7 @@ import java.util.Locale;
  */
 public class HudLauncher extends Activity {
     static final int FG = 0xFFC0CAF5, COMMENT = 0xFF737AA2, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, LINE = 0xFF3B4261, BG = 0xF5000000,
-            ACCENT = 0xFFBB9AF7, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, RED = 0xFFF7768E, INK = 0xFF05070D, TEXT2 = 0xFFA9B1D6;
+            ACCENT = 0xFFBB9AF7, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, RED = 0xFFF7768E, INK = 0xFF000000, TEXT2 = 0xFFA9B1D6;
 
     SharedPreferences sp;
     LauncherApps la;
@@ -1671,7 +1671,7 @@ public class HudLauncher extends Activity {
         inner.moveTo(i0 + ki, i0); inner.lineTo(i1, i0); inner.lineTo(i1, i1 - ki); inner.lineTo(i1 - ki, i1); inner.lineTo(i0, i1); inner.lineTo(i0, i0 + ki); inner.close();
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(col); c.drawPath(outer, p);
-        p.setColor(0xFF05070D); c.drawPath(inner, p);
+        p.setColor(0xFF000000); c.drawPath(inner, p);
         p.setTypeface(mono); p.setColor(col);
         String sym = elementSymbol(label);
         p.setTextSize(size * 0.40f);
@@ -2270,12 +2270,14 @@ public class HudLauncher extends Activity {
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);
         search.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setTypeface(MetroShade.regular);
-        search.setTextColor(0xFF000000);
-        search.setHintTextColor(0xFF565F89);
+        boolean sOl = Metro.outline(this);                          // outline look: black box, thin line edge, text-coloured type
+        search.setTextColor(sOl ? Metro.TEXT : 0xFF000000);
+        search.setHintTextColor(sOl ? Metro.DIM : 0xFF565F89);
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        GradientDrawable bd = new GradientDrawable(); bd.setColor(FG); bd.setCornerRadius(0);
+        GradientDrawable bd = new GradientDrawable(); bd.setColor(sOl ? 0xFF000000 : FG); bd.setCornerRadius(0);
+        if (sOl) bd.setStroke(Math.max(1, px(1)), Metro.LINE);
         search.setBackground(bd);
-        search.setCompoundDrawablesWithIntrinsicBounds(new Metro.Ico(Metro.I_GLASS, 0xFF000000, px(18)), null, null, null);
+        search.setCompoundDrawablesWithIntrinsicBounds(new Metro.Ico(Metro.I_GLASS, sOl ? Metro.TEXT : 0xFF000000, px(18)), null, null, null);
         search.setCompoundDrawablePadding(px(10));
         search.setPadding(px(10), 0, px(10), 0);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44));

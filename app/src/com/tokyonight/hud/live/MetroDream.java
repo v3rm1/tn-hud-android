@@ -22,6 +22,8 @@ final class MetroDream {
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final RectF r = new RectF();
+    final android.graphics.Path path = new android.graphics.Path();
+    boolean nightCity = true;                                     // start's Night City tile shape (msTileStyle), set by HudDream
     Typeface light = Typeface.DEFAULT, mono = Typeface.MONOSPACE;
     float k = 1;
 
@@ -61,7 +63,11 @@ final class MetroDream {
         int n = c.save();
         c.scale(1, Math.max(0.02f, sc), u(x + s / 2), u(y + s / 2));
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(1)); p.setColor(a(col, 0.55f));
-        r.set(u(x), u(y), u(x + s), u(y + s)); c.drawRect(r, p);
+        if (nightCity) {                                          // cut corner, notch and a dim edge strip, like start's tiles
+            c.drawPath(Metro.ncShape(path, u(x), u(y), u(x + s), u(y + s), u(10), u(5), u(Math.min(s * 0.3f, 24))), p);
+            p.setStyle(Paint.Style.FILL); p.setColor(a(col, 0.5f));
+            c.drawRect(u(x), u(y + s * 0.12f), u(x + 1.5f), u(y + s * 0.42f), p);
+        } else { r.set(u(x), u(y), u(x + s), u(y + s)); c.drawRect(r, p); }
         p.setStyle(Paint.Style.FILL);
         String big = face ? bigB : bigA, lab = face ? labB : labA;
         float z = 28;
