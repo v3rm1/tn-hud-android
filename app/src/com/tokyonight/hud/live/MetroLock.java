@@ -203,9 +203,61 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
             T_MOON = 9, T_BATT = 10, T_STEPS = 11, T_EVENT = 12, T_XRAY = 13, T_JOB = 14;
-    static final String[] T_NAMES = {"Auto (day / night)", "Weather", "Cloud", "Wind", "Aurora", "Bz", "Darkness", "ISS pass",
+    static final String[] T_NAMES = {"Auto (for the moment)", "Weather", "Cloud", "Wind", "Aurora", "Bz", "Darkness", "ISS pass",
             "Tiangong pass", "Moon", "Battery", "Steps", "Next event", "X-ray", "Next job"};
     static final int[] AUTO_DAY = {T_WX, T_JOB, T_DARK, T_ISS}, AUTO_NIGHT = {T_AURORA, T_CLOUD, T_DARK, T_ISS};
+
+    // ---- auto tiles: the four slots set to Auto take the kinds that fit now, scored by plain rules (time of day,
+    //      darkness and aurora, the next event, battery, walking, being out), rechecked every minute and on wake; a kind
+    //      already shown keeps its slot unless another beats it by 0.15
+    static final int[] AUTO_KINDS = {T_WX, T_EVENT, T_JOB, T_BATT, T_STEPS, T_AURORA, T_CLOUD, T_DARK, T_ISS, T_MOON, T_WIND};
+    final int[] autoNow = {T_WX, T_JOB, T_DARK, T_ISS};
+    long autoAt;
+
+    float autoScore(int k, HudRenderer.Data d, long now) {
+        Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
+        int hr = cal.get(Calendar.HOUR_OF_DAY);
+        boolean morning = hr >= 6 && hr < 10, evening = hr >= 18 && hr < 23, night = hr >= 23 || hr < 6, dark = !isDay(d);
+        boolean out = Places.fix != null && ctx != null && Places.at(ctx, Places.fix) == null && !Situ.atHome();
+        long nextEv = -1;
+        for (int i = 0; i < Math.min(2, d.calN); i++) if (!d.calAll[i] && d.calB[i] > now) { nextEv = (d.calB[i] - now) / 60000; break; }
+        switch (k) {
+            case T_WX: return morning ? 0.8f : out ? 0.6f : 0.4f;
+            case T_EVENT: return nextEv >= 0 && nextEv <= 60 ? 0.95f : nextEv >= 0 && nextEv <= 180 ? 0.8f : 0.05f;
+            case T_JOB: return dark ? 0.2f : 0.45f;
+            case T_BATT: return !d.charging && d.battery >= 0 && d.battery <= 20 ? 0.9f : d.charging ? 0.55f : 0.1f;
+            case T_STEPS: return Situ.moving() ? 0.9f : evening ? 0.4f : 0.15f;
+            case T_AURORA: return !dark || lowAurora(d) ? 0.02f : d.aur == 2 ? 0.95f : d.aur == 1 ? 0.6f : 0.3f;
+            case T_CLOUD: return dark ? 0.45f : 0.15f;
+            case T_DARK: return evening ? 0.5f : dark ? 0.35f : 0.3f;
+            case T_ISS: return dark ? 0.4f : 0.15f;
+            case T_MOON: return night ? 0.35f : 0.05f;
+            case T_WIND: return out ? 0.3f : 0.12f;
+            default: return 0;
+        }
+    }
+
+    int autoKind(int slot, HudRenderer.Data d, long now) {
+        long up = android.os.SystemClock.uptimeMillis();
+        if (up - autoAt > 60000 || up - wakeAt < 1500) {
+            autoAt = up;
+            java.util.HashSet<Integer> fixed = new java.util.HashSet<Integer>();
+            for (int i = 0; i < 4; i++) { int k = prefs == null ? 0 : prefs.getInt("lkT" + i, 0); if (k != 0) fixed.add(k); }
+            final java.util.HashMap<Integer, Float> sc = new java.util.HashMap<Integer, Float>();
+            java.util.HashSet<Integer> was = new java.util.HashSet<Integer>(); for (int k : autoNow) was.add(k);
+            for (int k : AUTO_KINDS) if (!fixed.contains(k)) sc.put(k, autoScore(k, d, now) + (was.contains(k) ? 0.15f : 0));
+            java.util.ArrayList<Integer> order = new java.util.ArrayList<Integer>(sc.keySet());
+            java.util.Collections.sort(order, new java.util.Comparator<Integer>() { public int compare(Integer a, Integer b) { return Float.compare(sc.get(b), sc.get(a)); } });
+            java.util.ArrayList<Integer> keep = new java.util.ArrayList<Integer>();      // winners keep the slot they had
+            for (int i = 0; i < Math.min(4, order.size()); i++) keep.add(order.get(i));
+            int[] next = new int[4];
+            boolean[] taken = new boolean[4];
+            for (int i = 0; i < 4; i++) if (keep.contains(autoNow[i])) { next[i] = autoNow[i]; taken[i] = true; keep.remove(Integer.valueOf(autoNow[i])); }
+            for (int i = 0; i < 4; i++) if (!taken[i]) next[i] = keep.isEmpty() ? autoNow[i] : keep.remove(0);
+            System.arraycopy(next, 0, autoNow, 0, 4);
+        }
+        return autoNow[slot];
+    }
 
     /** aurora is rarely seen below about 55 degrees geomagnetic latitude (e.g. most of Germany): leave it out of "auto" */
     static boolean lowAurora(HudRenderer.Data d) {
@@ -944,8 +996,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         float[] xs = {x, x + ts + 8, x + 2 * (ts + 8), x + 3 * (ts + 8)};
         for (int i = 0; i < 4; i++) {
             int kind = prefs == null ? 0 : prefs.getInt("lkT" + i, 0);
-            if (kind == 0) kind = daytime ? AUTO_DAY[i] : AUTO_NIGHT[i];
-            if (kind == T_AURORA && prefs != null && prefs.getInt("lkT" + i, 0) == 0 && lowAurora(d)) kind = T_MOON;   // auto: aurora only where it shows
+            if (kind == 0) kind = autoKind(i, d, now);                // auto: what fits the moment (autoKind)
             Object[] f = faces(d, kind, now);
             live(c, xs[i], tilesTop, ts, i, (String) f[0], (String) f[1], (String) f[2], (String) f[3], (Integer) f[4]);
             long up = android.os.SystemClock.uptimeMillis();
