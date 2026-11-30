@@ -648,7 +648,7 @@ final class MetroStart {
                 float[][] v = {{lx, by}, {rx, by}, {lx, wy}, {rx, wy}, {cx, ry}};
                 int[] walk = {0, 2, 3, 0, 1, 3, 4, 2, 1};           // bottom left, up, across, diagonal down, along, up, roof, roof, diagonal down
                 Path e = new Path(); e.moveTo(v[walk[0]][0], v[walk[0]][1]);
-                for (int k = 1; k < walk.length; k++) e.lineTo(v[walk[k]][0], v[walk[k]][1]);
+                for (int j = 1; j < walk.length; j++) e.lineTo(v[walk[j]][0], v[walk[j]][1]);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setStrokeJoin(Paint.Join.ROUND); q.setStrokeCap(Paint.Cap.ROUND);
                 q.setColor(Metro.TEXT); c.drawPath(e, q);
                 q.setStyle(Paint.Style.FILL);
