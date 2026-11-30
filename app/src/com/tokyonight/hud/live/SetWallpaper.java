@@ -511,6 +511,13 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
         mBox.addView(text("Hold the status line for glyphs: draw a letter to open an app (C camera, M music, P phone, S messages, B browser, L maps, Z settings, O home). Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Situational lock", "The lock screen leads with what the phone is doing: a navigation app's next step, driving (a car's Bluetooth: the track and the next event, no message text), a meeting on now (its time left), and dim red at night. Nothing changes the ringer by itself.", "lkSitu", true, null));
+        mBox.addView(switchItem("arXiv drift", "A slow band of text under the date, generated from today's arXiv papers in multi-agent systems, learning, AI, game theory and optimisation (multi-agent and RL first). Tap a line to freeze it; CLIP saves its paper to Zotero, OPEN shows it after unlocking. One fetch a day on Wi-Fi.", "lkDrift", true, null));
+        {
+            LinearLayout zr = new LinearLayout(this);
+            zr.setPadding(px(16), 0, px(16), px(8));
+            zr.addView(button("Zotero account…", 2, new View.OnClickListener() { public void onClick(View v) { zoteroDialog(); } }));
+            mBox.addView(zr);
+        }
         mBox.addView(switchItem("Night: dim red", "Between 23:00 and 06:00 the lock screen turns dim red.", "lkSituNight", true, null));
         mBox.addView(switchItem("Device batteries", "Bluetooth devices with the phone (earbuds, watch, car) and their batteries, and where and when the usual ones were last seen. Kept on the phone only.", "dvOn", true, new Runnable() { public void run() {
             if (sp.getBoolean("dvOn", true) && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != 0) requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"}, 61);
@@ -1756,6 +1763,22 @@ public class SetWallpaper extends Activity {
     }
 
     /** kind 0 filled, 1 tonal, 2 outlined; 40 dp tall, fully rounded, labelLarge */
+    /** Zotero web API: user ID, a key with write access (zotero.org/settings/keys), and an optional collection key */
+    void zoteroDialog() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(px(24), px(8), px(24), 0);
+        final android.widget.EditText u = new android.widget.EditText(this), k = new android.widget.EditText(this), cl = new android.widget.EditText(this);
+        u.setHint("user ID (a number)"); u.setText(sp.getString("zoUser", "")); u.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        k.setHint("API key"); k.setText(sp.getString("zoKey", "")); k.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        cl.setHint("collection key (optional; else unfiled)"); cl.setText(sp.getString("zoCollection", ""));
+        col.addView(u); col.addView(k); col.addView(cl);
+        new android.app.AlertDialog.Builder(this).setTitle("Zotero").setMessage("Your user ID and a key with write access are at zotero.org/settings/keys. Clips land as preprints tagged tn-hud.")
+                .setView(col).setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
+                    sp.edit().putString("zoUser", u.getText().toString().trim()).putString("zoKey", k.getText().toString().trim()).putString("zoCollection", cl.getText().toString().trim()).apply();
+                } }).setNegativeButton("Cancel", null).show();
+    }
+
     /** mark the devices the carry check always expects (others are learnt from your departures) */
     void carryPicker() {
         Devices.load(this);

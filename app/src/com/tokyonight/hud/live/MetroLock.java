@@ -589,6 +589,68 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     static volatile int situ;                                     // the situational mode last drawn (Situ)
 
+    // ---- arXiv drift: generated lines from today's abstracts; tap a line to freeze it, then CLIP (Zotero) or OPEN
+    static volatile RectF driftR, clipR, openR;
+    static final float[] driftLineTop = new float[4];               // screen px of each shown line's top (for taps)
+    static volatile int driftSel = -1; static volatile long driftFrozenUntil; static volatile String driftMsg; static volatile long driftMsgAt;
+    long driftStepAt;
+
+    void drift(Canvas c, float x, float wd, float top) {
+        Drift.ensure(ctx);
+        long up = android.os.SystemClock.uptimeMillis();
+        boolean frozen = up < driftFrozenUntil;
+        if (!frozen) { driftSel = -1; if (up - driftStepAt > 380) { Drift.step(54, 3); driftStepAt = up; } }   // about 2.6 words a second
+        float rh = 13;
+        text(c, "ARXIV // DRIFT", x, top + 8, 9, mono, alpha(Metro.ACCENT, 0.7f), Paint.Align.LEFT, true);
+        clipR = openR = null;
+        if (up - driftMsgAt < 2500 && driftMsg != null) text(c, driftMsg.toUpperCase(Locale.ROOT), x + wd, top + 8, 9, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
+        else if (frozen && driftSel >= 0) {                      // chips for the frozen line
+            float cw = 46;
+            float ox = x + wd - cw, cx0 = ox - cw - 8;
+            for (int k = 0; k < 2; k++) {
+                float bx = k == 0 ? cx0 : ox;
+                Metro.ncShape(path, u(bx), u(top - 2), u(bx + cw), u(top + 12), u(4), u(2), u(6));
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(Metro.ACCENT); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
+                text(c, k == 0 ? "CLIP" : "OPEN", bx + cw / 2, top + 8.5f, 9, mono, Metro.ACCENT, Paint.Align.CENTER, true);
+            }
+            clipR = new RectF(u(cx0 - 4), u(top - 8), u(cx0 + cw + 4), u(top + 16));
+            openR = new RectF(u(ox - 4), u(top - 8), u(ox + cw + 4), u(top + 16));
+        }
+        java.util.ArrayList<String> L;
+        String cur;
+        synchronized (Drift.class) { L = new java.util.ArrayList<String>(Drift.lines); cur = Drift.curLine.toString(); }
+        if (L.isEmpty() && cur.isEmpty()) {
+            text(c, Drift.loading ? "fetching today's papers…" : "waiting for Wi-Fi to fetch today's papers", x, top + 26, 10, mono, DIM, Paint.Align.LEFT, false);
+        }
+        java.util.ArrayList<String> show = new java.util.ArrayList<String>(L);
+        if (!frozen) show.add(cur);
+        while (show.size() > 3) show.remove(0);
+        for (int i = 0; i < show.size(); i++) {
+            float y = top + 24 + i * rh;
+            boolean sel = frozen && i == driftSel;
+            float a = sel ? 1f : frozen ? 0.25f : 0.22f + 0.16f * i;    // older lines fade
+            text(c, fit(show.get(i), 10, mono, wd), x, y, 10, mono, sel ? Metro.ACCENT : alpha(TEXT, a), Paint.Align.LEFT, false);
+            if (i < driftLineTop.length) driftLineTop[i] = u(y - 11);
+        }
+        for (int i = show.size(); i < driftLineTop.length; i++) driftLineTop[i] = -1;
+        driftR = new RectF(u(x), u(top - 8), u(x + wd), u(top + 24 + 2 * rh + 6));
+        schedule(frozen ? 1000 : 120);
+    }
+
+    /** the paper behind shown line i (frozen), or null */
+    static Drift.Paper driftPaper(int i) {
+        synchronized (Drift.class) {
+            int n = Drift.lines.size(), off = Math.max(0, n - 3), li = off + i;
+            if (li < 0 || li >= n) return null;
+            int pi = Drift.lineSrc.get(li);
+            return pi >= 0 && pi < Drift.papers.size() ? Drift.papers.get(pi) : null;
+        }
+    }
+
+    static String driftLine(int i) {
+        synchronized (Drift.class) { int n = Drift.lines.size(), li = Math.max(0, n - 3) + i; return li >= 0 && li < n ? Drift.lines.get(li) : ""; }
+    }
+
     /** carry check, then the devices with the phone and their batteries, then the ones last seen elsewhere */
     void devices(Canvas c, float x, float wd, float y) {
         java.util.ArrayList<Devices.D> miss = Devices.missingNow();
@@ -712,7 +774,11 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         situ = sm;
         ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
-        float labBase = base + 76;                                // the status label, then its one or two lines
+        float driftTop = base + 50;                               // arXiv drift: a band under the date
+        boolean drift = ctx != null && Drift.on(prefs);
+        if (drift) drift(c, x, wd, driftTop);
+        else driftR = null;
+        float labBase = base + 76 + (drift ? 62 : 0);             // the status label, then its one or two lines
         float tilesTop = labBase + L.size() * 34 + 16;
         if (rainNow > 0) rain(c, tilesTop - 40, tilesTop + ts + noteH + 40);
         float clockY = base - 40;
@@ -792,7 +858,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             } else shardKey = null;
             noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + nh));
         } else noteShown = -1;
-        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));   // the status line too: hold it for the owner card
+        areaR = new RectF(u(x), driftR != null ? driftR.top : statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));   // the status line too: hold it for the owner card
 
         c.restoreToCount(lay);
         // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells
