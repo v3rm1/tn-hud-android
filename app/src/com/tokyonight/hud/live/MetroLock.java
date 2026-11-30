@@ -592,6 +592,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     // ---- full-screen situations: the next turn, the transport bands, the ambient clock
     static volatile RectF focusR;                                 // the touch area of a full-screen situation
     static volatile float bandTop, bandH;                         // LISTENING: the three bands, screen px
+    static volatile RectF keysR;                                  // MOVING: the row of three media keys
     static volatile String volMsg; static volatile long volAt;
     static final int PAPER = 0xFFB8B2A6;                          // ambient: warm paper grey
 
@@ -654,6 +655,86 @@ final class MetroLock implements HudRenderer.LockPainter {
             bandTop = u(top); bandH = u(bh);
             focusR = new RectF(u(x), u(top), u(x + wd), u(bottom)); areaR = focusR;
             schedule(Link.mState == 3 ? 1000 : 2000);
+            return;
+        }
+        if (sm == Situ.TIMER) {                                   // one huge countdown
+            long end = Situ.timerEnd(prefs), left = Math.max(0, end - System.currentTimeMillis());
+            long sec = (left + 999) / 1000;
+            String big = sec >= 3600 ? String.format(Locale.US, "%d:%02d:%02d", sec / 3600, (sec / 60) % 60, sec % 60) : String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60);
+            text(c, clockText(d, now), x, 96, 28, light, SUB, Paint.Align.LEFT, false);
+            text(c, "TIMER", x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
+            float z = sec >= 3600 ? 96 : 140;
+            text(c, big, 195, 330, z, light, sec <= 10 ? RED : TEXT, Paint.Align.CENTER, false);
+            int total = prefs == null ? 0 : prefs.getInt("tmTotal", 0);
+            if (total > 0 && Situ.timerNote < 0 && total * 1000L >= left) {   // TN-HUD's own: how much is gone
+                float f = 1 - left / (total * 1000f);
+                p.setStyle(Paint.Style.FILL); p.setColor(LINE); c.drawRect(u(x), u(370), u(x + wd), u(373), p);
+                p.setColor(Metro.ACCENT); c.drawRect(u(x), u(370), u(x + wd * f), u(373), p);
+            }
+            text(c, "RINGS AT " + hm(d, end), 195, 410, 12, mono, DIM, Paint.Align.CENTER, true);
+            if (Situ.timerNote >= 0) {
+                noteShown = Situ.timerNote; noteR = new RectF(u(x), u(200), u(x + wd), u(430));
+                text(c, "TAP TO OPEN THE CLOCK", 195, 450, 9, mono, DIM, Paint.Align.CENTER, true);
+                focusR = noteR; areaR = noteR;
+            } else { focusR = null; areaR = new RectF(u(x), u(470), u(x + wd), u(480)); }
+            schedule(1000 - System.currentTimeMillis() % 1000);
+            return;
+        }
+        if (sm == Situ.TRANSIT) {                                 // a departure board for the stop you are at
+            text(c, clockText(d, now), x, 96, 28, light, SUB, Paint.Align.LEFT, false);
+            text(c, "DEPARTURES \u00B7 " + Math.round(Transit.stopM) + " M AWAY", x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
+            text(c, fit(Transit.stop == null ? "" : Transit.stop.toLowerCase(Locale.getDefault()), 36, light, wd), x, 150, 36, light, TEXT, Paint.Align.LEFT, false);
+            float y = 196;
+            java.util.ArrayList<Transit.Dep> L = Transit.deps;
+            for (int i = 0; i < Math.min(5, L.size()); i++) {
+                Transit.Dep dp = L.get(i);
+                boolean first = i == 0;
+                float rh = first ? 86 : 58;
+                Metro.ncShape(path, u(x), u(y), u(x + 64), u(y + rh - 10), u(8), u(3), u(14));
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1.2f))); p.setColor(first ? Metro.ACCENT : LINE); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
+                text(c, fit(dp.line, first ? 28 : 20, semi, 56), x + 32, y + (rh - 10) / 2 + (first ? 10 : 7), first ? 28 : 20, semi, first ? Metro.ACCENT : TEXT, Paint.Align.CENTER, false);
+                text(c, fit(dp.dest, first ? 20 : 16, light, wd - 64 - 110), x + 76, y + (first ? 30 : 22), first ? 20 : 16, light, TEXT, Paint.Align.LEFT, false);
+                text(c, dp.mode + (dp.live ? " \u00B7 LIVE" : " \u00B7 PLANNED"), x + 76, y + (first ? 50 : 38), 9, mono, dp.live ? GREEN : DIM, Paint.Align.LEFT, true);
+                text(c, Transit.until(dp.at, d.h24), x + wd, y + (first ? 44 : 30), first ? 40 : 22, light, first ? Metro.ACCENT : SUB, Paint.Align.RIGHT, false);
+                y += rh;
+            }
+            text(c, "ENTUR \u00B7 REAL TIME", x, y + 14, 9, mono, DIM, Paint.Align.LEFT, false);
+            focusR = null; areaR = new RectF(u(x), u(y + 20), u(x + wd), u(y + 30));
+            schedule(15000);
+            return;
+        }
+        if (sm == Situ.MOVING) {                                  // walking briskly or running: the session, then media keys
+            int cad = Situ.cadence();
+            boolean run = cad >= 140;
+            long dur = Situ.moveSince > 0 ? android.os.SystemClock.elapsedRealtime() - Situ.moveSince : 0;
+            int st0 = (int) Math.max(0, Situ.lastCount - Situ.moveSteps0);
+            float stride = run ? 1.05f : 0.75f;                   // metres per step, a fair guess
+            text(c, clockText(d, now), x, 96, 28, light, SUB, Paint.Align.LEFT, false);
+            text(c, run ? "RUNNING" : "WALKING", x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
+            long ds = dur / 1000;
+            text(c, String.format(Locale.US, "%d:%02d", ds / 60, ds % 60), x - 4, 230, 110, light, TEXT, Paint.Align.LEFT, false);
+            float cw = (wd - 16) / 3;
+            String[][] stats = {{String.valueOf(st0), "STEPS"}, {String.valueOf(cad), "PER MIN"}, {String.format(Locale.US, "%.2f", st0 * stride / 1000f), "KM (EST.)"}};
+            for (int i = 0; i < 3; i++) {
+                float sx = x + i * (cw + 8);
+                text(c, stats[i][0], sx, 290, 32, light, i == 1 ? Metro.ACCENT : TEXT, Paint.Align.LEFT, false);
+                text(c, stats[i][1], sx, 308, 9, mono, DIM, Paint.Align.LEFT, true);
+            }
+            if (d.steps >= 0) text(c, "TODAY " + d.steps + " STEPS", x, 338, 10, mono, DIM, Paint.Align.LEFT, false);
+            keysR = null;
+            if (Link.mediaActive()) {
+                text(c, fit(Link.mTitle, 18, light, wd), x, 384, 18, light, SUB, Paint.Align.LEFT, false);
+                float kw = (wd - 16) / 3, ky = 400, kh = 120;
+                for (int i = 0; i < 3; i++) {
+                    float kx = x + i * (kw + 8);
+                    Metro.ncShape(path, u(kx), u(ky), u(kx + kw), u(ky + kh), u(12), u(4), u(24));
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1.2f))); p.setColor(i == 1 ? Metro.ACCENT : LINE); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
+                    bigGlyph(c, i, kx + kw / 2, ky + kh / 2, 46, Link.mState == 3, i == 1 ? Metro.ACCENT : TEXT);
+                }
+                keysR = new RectF(u(x), u(ky), u(x + wd), u(ky + kh));
+                focusR = keysR; areaR = keysR;
+            } else { focusR = null; areaR = new RectF(u(x), u(400), u(x + wd), u(410)); }
+            schedule(1000);
             return;
         }
         // AMBIENT: a quiet clock and the one notification that matters
@@ -840,7 +921,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         heat = (prefs == null || prefs.getBoolean("msHeat", true)) && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
         int sm = Situ.mode(prefs, d, now);                        // situational lock: what the phone is doing leads
         situ = sm;
-        if (sm == Situ.NAVIGATING || sm == Situ.LISTENING || sm == Situ.AMBIENT) { focus(c, d, sm, now); d.lockFrameMs = next; return; }
+        if (sm == Situ.NAVIGATING || sm == Situ.LISTENING || sm == Situ.AMBIENT || sm == Situ.TIMER || sm == Situ.TRANSIT || sm == Situ.MOVING) { focus(c, d, sm, now); d.lockFrameMs = next; return; }
         // ---- layout, top down: clock and date under the status bar, the detailed status, the four tiles, the newest
         //      notification, then the lower deck (status line, track, charging cells), all well above the fingerprint
         //      sensor and One UI's bottom strip

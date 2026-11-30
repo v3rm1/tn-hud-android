@@ -53,6 +53,7 @@ public class ShadeService extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         Devices.start(this);                                       // device batteries, last seen, carry check
+        Situ.watchSteps(this, true);                               // step cadence for the walking / running lock screen
         instance = this;
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
@@ -266,7 +267,7 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) Priv.reapply(ShadeService.this);   // SystemUI may have dropped the takeovers
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Situ.flushSteps(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };
     final Runnable retry = new Runnable() { public void run() { lockLayer(); } };
@@ -309,6 +310,13 @@ public class ShadeService extends AccessibilityService {
                         if (longed) break;
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                         if (MetroLock.situ == Situ.LISTENING && MetroLock.focusR != null && MetroLock.focusR.contains(x0, y0)) { listenTouch(x0, y0, dx, dy); break; }
+                        if (MetroLock.situ == Situ.MOVING && MetroLock.keysR != null && MetroLock.keysR.contains(x0, y0) && Math.hypot(dx, dy) < 16 * dp) {
+                            android.graphics.RectF kr = MetroLock.keysR;
+                            int key = Math.max(0, Math.min(2, (int) ((x0 - kr.left) / (kr.width() / 3))));
+                            v.performHapticFeedback(key == 1 ? 0 : 1);
+                            Link.send(ShadeService.this, "media", key == 0 ? "prev" : key == 1 ? "toggle" : "next", 0);
+                            break;
+                        }
                         if (Math.abs(dx) > 48 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { if (inNote(x0, y0)) MetroLock.stepNote(dx < 0 ? 1 : -1); }
                         else if (Math.abs(dy) > 48 * dp && Math.abs(dy) > 1.5f * Math.abs(dx) && inNote(x0, y0)) noteSwipe(dy < 0);
                         else if (Math.hypot(dx, dy) < 16 * dp) { v.performHapticFeedback(1); onTap(x0, y0); }
@@ -544,6 +552,7 @@ public class ShadeService extends AccessibilityService {
     @Override public void onDestroy() {
         instance = null;
         Devices.stop(this);
+        Situ.watchSteps(this, false);
         Priv.listeners.remove(privL);
         if (swipe != null) swipe.stop();
         Priv.takeovers(this);                                      // without the panel, the shade goes back to One UI

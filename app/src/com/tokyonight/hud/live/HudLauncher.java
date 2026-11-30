@@ -945,6 +945,7 @@ public class HudLauncher extends Activity {
                 int sec;
                 try { sec = Math.round(Float.parseFloat(arg.replace(',', '.')) * 60); } catch (Exception e) { toast("Timer needs minutes, e.g. > timer 5"); return; }
                 if (sec <= 0 || sec > 86400) { toast("Timer must be between 1 second and 24 hours"); return; }
+                Situ.startedTimer(this, sec);
                 clockApp(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, sec)
                         .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true), "Timer \u00b7 " + (sec >= 60 ? (sec / 60) + " min" : sec + " s"));
             } else if (n.equals("alarm")) {

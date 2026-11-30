@@ -1347,6 +1347,7 @@ final class MetroStart {
             l.startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, m * 60)
                     .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             Metro.toast(l, "Timer · " + m + " min"); MetroFx.pattern(l, MetroFx.SENT);
+            Situ.startedTimer(l, m * 60);
         } catch (Throwable e) { Metro.toast(l, "No clock app takes timers"); }
     }
 

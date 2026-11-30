@@ -10,6 +10,11 @@ import java.util.Locale;
  *   NAVIGATING  a turn-by-turn notification is up (Google Maps, Waze, OsmAnd, Organic Maps): the whole screen is the
  *               next turn, a huge arrow with the distance and the street; tap opens the navigation
  *   DRIVING     a car's Bluetooth is connected: the track and the next event, notifications as one line, no message text
+ *   TIMER       a timer is running (Samsung or Google Clock's notification, or one TN-HUD started): one huge countdown
+ *   TRANSIT     standing (not walking) within 120 m of a stop, away from home: the stop's next departures in real time
+ *               (Entur, Norway)
+ *   MOVING      walking briskly or running (step cadence from the step counter): time, steps, cadence and distance,
+ *               with three big media keys when something plays
  *   LISTENING   headphones are on (Bluetooth or wired) and something is playing: the screen is three huge transport
  *               bands (previous, play / pause, next) to hit without looking; drag up or down on it for volume
  *   MEETING     a timed calendar event is on now: its title and the time left, as a countdown
@@ -20,8 +25,9 @@ import java.util.Locale;
  * The first that applies wins. Nothing changes the ringer or Do Not Disturb by itself.
  */
 final class Situ {
-    static final int NORMAL = 0, NAVIGATING = 1, DRIVING = 2, MEETING = 3, NIGHT = 4, LISTENING = 5, AMBIENT = 6;
-    static final String[] NAME = {"", "NAVIGATING", "DRIVING", "IN A MEETING", "NIGHT", "LISTENING", "AMBIENT"};
+    static final int NORMAL = 0, NAVIGATING = 1, DRIVING = 2, MEETING = 3, NIGHT = 4, LISTENING = 5, AMBIENT = 6, TIMER = 7, TRANSIT = 8, MOVING = 9;
+    static final String[] NAME = {"", "NAVIGATING", "DRIVING", "IN A MEETING", "NIGHT", "LISTENING", "AMBIENT", "TIMER", "TRANSIT", "MOVING"};
+    static final String[] CLOCK_PKGS = {"com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock"};
     static final String[] NAV_PKGS = {"com.google.android.apps.maps", "com.waze", "net.osmand", "net.osmand.plus", "app.organicmaps", "com.here.app.maps"};
 
     static boolean on(SharedPreferences p) { return p == null || p.getBoolean("lkSitu", true); }
@@ -30,6 +36,10 @@ final class Situ {
         if (!on(p)) return NORMAL;
         if (nav() >= 0) return NAVIGATING;
         if (p == null || p.getBoolean("lkSituCar", true)) for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) return DRIVING;
+        if ((p == null || p.getBoolean("lkSituTimer", true)) && timerEnd(p) > now) return TIMER;
+        int cad = cadence();
+        if ((p == null || p.getBoolean("lkSituTransit", true)) && cad < 60 && !atHome() && d != null && Transit.near(d.obsLat, d.obsLon) && !Transit.deps.isEmpty()) return TRANSIT;
+        if ((p == null || p.getBoolean("lkSituMove", true)) && moving()) return MOVING;
         if ((p == null || p.getBoolean("lkSituListen", true)) && Link.mediaActive() && headphones()) return LISTENING;
         if (meeting(d, now) >= 0) return MEETING;
         if ((p == null || p.getBoolean("lkSituAmbient", true)) && atHome() && between(now, p == null ? 21 : p.getInt("lkAmbFrom", 21), p == null ? 7 : p.getInt("lkAmbTo", 7))) return AMBIENT;
@@ -100,6 +110,79 @@ final class Situ {
     static String distance(String s) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s?(km|m|mi|ft|yd)\\b").matcher(s == null ? "" : s);
         return m.find() ? m.group(1) + " " + m.group(2) : "";
+    }
+
+    // ---- timers: the clock app's countdown notification (its "when" is the moment it rings), or TN-HUD's own
+    static int timerNote = -1;                                    // the notification behind the countdown, or -1
+
+    static long timerEnd(SharedPreferences p) {
+        long now = System.currentTimeMillis();
+        timerNote = -1;
+        for (int i = 0; i < Link.nPkg.length && i < Link.nWhen.length; i++)
+            for (String c : CLOCK_PKGS) if (c.equals(Link.nPkg[i]) && Link.nWhen[i] > now + 1000 && Link.nWhen[i] - now < 24 * 3600000L) { timerNote = i; return Link.nWhen[i]; }
+        long own = p == null ? 0 : p.getLong("tmEnd", 0);
+        return own > now ? own : 0;
+    }
+
+    /** a timer TN-HUD handed to the clock app: remembered for the countdown */
+    static void startedTimer(android.content.Context c, int seconds) {
+        c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).edit().putLong("tmEnd", System.currentTimeMillis() + seconds * 1000L).putInt("tmTotal", seconds).apply();
+    }
+
+    // ---- steps: the step counter's events (batched by the sensor while the screen is off, flushed on wake) give the
+    //      cadence at once when the phone is looked at mid-walk
+    static final long[] stT = new long[256]; static final int[] stN = new int[256];
+    static int stHead, stLen;
+    static long moveSince, moveSteps0; static int lastCount = -1;
+
+    static final android.hardware.SensorEventListener steps = new android.hardware.SensorEventListener() {
+        public void onSensorChanged(android.hardware.SensorEvent e) {
+            synchronized (stT) {
+                long t = e.timestamp / 1000000L;                      // elapsed realtime, ms
+                int n = (int) e.values[0];
+                stT[stHead] = t; stN[stHead] = n; stHead = (stHead + 1) % stT.length; stLen = Math.min(stT.length, stLen + 1);
+                lastCount = n;
+            }
+        }
+        public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
+    };
+
+    static void watchSteps(android.content.Context c, boolean on) {
+        android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(android.content.Context.SENSOR_SERVICE);
+        if (sm == null) return;
+        android.hardware.Sensor st = sm.getDefaultSensor(19 /* TYPE_STEP_COUNTER */);
+        if (st == null || c.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION") != 0) return;
+        if (on) sm.registerListener(steps, st, android.hardware.SensorManager.SENSOR_DELAY_NORMAL, 10000000);   // batched up to 10 s
+        else sm.unregisterListener(steps);
+    }
+
+    static void flushSteps(android.content.Context c) {
+        try { android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(android.content.Context.SENSOR_SERVICE); sm.getClass().getMethod("flush", android.hardware.SensorEventListener.class).invoke(sm, steps); } catch (Throwable ignored) { }
+    }
+
+    /** steps per minute over the last 30 s (0 without data) */
+    static int cadence() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        synchronized (stT) {
+            if (stLen < 2) return 0;
+            int last = (stHead - 1 + stT.length) % stT.length;
+            if (now - stT[last] > 20000) return 0;               // no steps lately: standing still
+            int n1 = stN[last]; long t1 = stT[last];
+            for (int k = 1; k < stLen; k++) {
+                int i = (last - k + stT.length) % stT.length;
+                if (t1 - stT[i] >= 30000 || k == stLen - 1) { long dt = Math.max(1, t1 - stT[i]); return dt < 10000 ? 0 : (int) ((n1 - stN[i]) * 60000L / dt); }
+            }
+        }
+        return 0;
+    }
+
+    /** walking briskly (95+ steps a minute) or running; the session starts with the first such minute */
+    static boolean moving() {
+        int c = cadence();
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (c >= 95) { if (moveSince == 0) { moveSince = now; moveSteps0 = lastCount; } return true; }
+        if (moveSince > 0 && now - moveSince > 0 && c < 40) moveSince = 0;
+        return false;
     }
 
     /** "32 MIN LEFT" / "1 H 05 LEFT" */
