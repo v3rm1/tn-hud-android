@@ -646,33 +646,24 @@ final class MetroLock implements HudRenderer.LockPainter {
         float tx = depth ? d.tiltX : 0, ty = depth ? d.tiltY : 0;
         weather(d);
         heat = (prefs == null || prefs.getBoolean("msHeat", true)) && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
-        // ---- panorama word, bleeding off the left edge (decoration; notification cards may cover it); it drifts
-        //      against the tilt, the day name behind the clock with it: two depths
-        text(c, "locked", 10 - tx * 4, 104 - ty * 3, 56, light, RULE, Paint.Align.LEFT, false);   // small, so the tiles have room
-
-        float base = H * 0.70f;                                   // clock baseline
-        // the lower deck (status line, track, cells) stays above One UI's bottom strip (charging text,
-        // owner info, the Now Bar): everything moves up as the deck grows
-        boolean mediaOn = Link.mediaActive() && Link.mTitle != null;
-        boolean cellsOn = d.charging || (d.battery >= 0 && d.battery <= 15 && (prefs == null || prefs.getBoolean("msHeat", true)));
-        float extra = (prefs == null || prefs.getBoolean("lkDaemon", true) ? 16 : 0) + (mediaOn ? 86 : 62) + (cellsOn ? 4 : -18);
-        base = Math.min(base, H * 0.80f - extra);
-        if (depth) {
+        // ---- layout, top down: clock and date under the status bar, the detailed status, the four tiles, the newest
+        //      notification, then the lower deck (status line, track, charging cells), all well above the fingerprint
+        //      sensor and One UI's bottom strip
+        float base = 150;                                         // clock baseline
+        if (depth) {                                              // the day name behind the clock, drifting with the tilt
             String dn = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(now)).toLowerCase(Locale.getDefault());
             text(c, dn, x - 14 + tx * 18, base - 12 + ty * 12, 150, light, alpha(Metro.ACCENT, 0.07f), Paint.Align.LEFT, false);
         }
-        if (rainNow > 0) rain(c, base - 190, base + 50);
         float ts = (wd - 3 * 8) / 4f;
         float noteH = (noteText() ? 100 : 64) + (replyOn() ? 30 : 0);   // taller with the message itself and the reply chips
-        float tilesTop = base - 82 - 14 - noteH - 12 - ts;         // tiles, then the notification tile, then the clock
-
+        Object[] st = status(d, clock);
+        ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
+        float labBase = base + 76;                                // the status label, then its one or two lines
+        float tilesTop = labBase + L.size() * 34 + 16;
+        if (rainNow > 0) rain(c, tilesTop - 40, tilesTop + ts + noteH + 40);
         float clockY = base - 40;
         int lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop - 60, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- detailed status, above the tiles
-        Object[] st = status(d, clock);
-        ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
-        float lastBase = tilesTop - 16;
-        float labBase = lastBase - (L.size() - 1) * 34 - 34;
         text(c, fit((String) st[0], 11, mono, wd), x, labBase, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
         airChip(c, d, x + wd, labBase);
         statusR = new RectF(u(x), u(labBase - 30), u(x + wd), u(tilesTop - 4));
@@ -750,7 +741,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));   // the status line too: hold it for the owner card
 
         c.restoreToCount(lay);
-        // ---- clock, day and date, then the playing track
+        // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
         String time = d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
                 : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
@@ -761,7 +752,9 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, day, x, base + 34, 28, light, TEXT, Paint.Align.LEFT, false);
         p.setTypeface(light); p.setTextSize(u(28));
         text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, DIM, Paint.Align.LEFT, false);
-        float yo = 0;                                             // the daemon line pushes the track and the cells down
+        float clockBase = base;
+        base = tilesTop + ts + 12 + (noteShown >= 0 ? noteH : 0) - 40;   // the deck's own rows sit at base + 54 and below
+        float yo = 0;                                             // the status line pushes the track and the cells down
         daemonR = null; deckR = null; barR = null;
         float lowTop = base + 40;
         if (prefs == null || prefs.getBoolean("lkDaemon", true)) {   // tap it: daemons, weather, air and space weather
@@ -804,7 +797,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         else if (cells) lowCells(c, d, x, wd, cellsY);
         float lowBot = cells ? cellsY + 4 : cellsY - 18;
         lowR = lowBot > lowTop + 4 ? new RectF(u(x), u(lowTop), u(x + wd), u(lowBot)) : null;
-        base -= yo;
+        base = clockBase;
         if (android.os.SystemClock.uptimeMillis() < cardUntil) {     // owner card, over the tiles and notifications
             card(c, x, Math.max(40, tilesTop - 60), wd);
             schedule(cardUntil - android.os.SystemClock.uptimeMillis());
