@@ -46,8 +46,38 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK};
 
-    /** 0..1 for a live tile kind, by the rules */
+    // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
+    static final HashMap<String, String> why = new HashMap<String, String>();
+    static volatile String cause, causeWas; static volatile long causeAt;
+    static String reason;                                         // set by rule() alongside its score
+
+    /** minutes to rain from "RAIN IN 23 MIN" / "RAIN NOW", or -1 */
+    static int rainIn(HudRenderer.Data d) {
+        String r = d == null ? null : d.lkRain;
+        if (r == null || r.startsWith("DRY")) return -1;
+        if (r.endsWith("NOW")) return 0;
+        try { return Integer.parseInt(r.replaceAll("[^0-9]", "")); } catch (NumberFormatException e) { return -1; }
+    }
+
+    /** strong wind, frost or heat: a short label, or null */
+    static String extreme(HudRenderer.Data d) {
+        if (d == null) return null;
+        if (!Float.isNaN(d.wxWind) && d.wxWind >= 12) return "strong wind " + Math.round(d.wxWind) + " m/s";
+        if (!Float.isNaN(d.wxTemp) && d.wxTemp <= -2) return "frost " + Math.round(d.wxTemp) + "\u00b0";
+        if (!Float.isNaN(d.wxTemp) && d.wxTemp >= 28) return "heat " + Math.round(d.wxTemp) + "\u00b0";
+        return null;
+    }
+
+    /** 0..1 for a live tile kind, by the rules; reason holds why */
     static float rule(Context c, int kind, HudRenderer.Data d, int situ, String[] cx) {
+        reason = null;
+        float v = rule0(c, kind, d, situ, cx);
+        return v;
+    }
+
+    static float r(float v, String why) { reason = why; return v; }
+
+    static float rule0(Context c, int kind, HudRenderer.Data d, int situ, String[] cx) {
         Calendar k = Calendar.getInstance();
         int hr = k.get(Calendar.HOUR_OF_DAY);
         boolean weekend = k.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY || k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY;
@@ -62,29 +92,51 @@ final class Compose {
         long nextEv = -1;
         if (d != null) for (int i = 0; i < Math.min(2, d.calN); i++) if (!d.calAll[i] && d.calB[i] > now) { nextEv = (d.calB[i] - now) / 60000; break; }
         int notes = Link.nKey.length;
+        String leaving = Places.leavingSoon(c), arr = Places.justArrived();
+        int rain = rainIn(d);
+        String ext = extreme(d);
         switch (kind) {
-            case MetroStart.K_CLOCK: return 0.5f;
-            case MetroStart.K_WX: return morning ? 0.8f : out ? 0.6f : evening && !weekend ? 0.45f : 0.35f;
-            case MetroStart.K_CAL: return nextEv >= 0 && nextEv <= 60 ? 0.95f : nextEv >= 0 && nextEv <= 180 ? 0.7f : morning ? 0.6f : d != null && d.calN > 0 ? 0.3f : 0.05f;
-            case MetroStart.K_MUSIC: return Link.mediaActive() ? 0.95f : car ? 0.9f : phones ? 0.8f : evening && home ? 0.45f : 0.2f;
-            case MetroStart.K_DEPART: return situ == Situ.TRANSIT ? 1f : out && !car ? 0.6f : 0f;   // only away from home and work
+            case MetroStart.K_CLOCK: return r(0.5f, "always near the top");
+            case MetroStart.K_WX:
+                if (rain >= 0 && rain <= 30 && !home) return r(0.95f, rain == 0 ? "raining now" : "rain in " + rain + " min");
+                if (ext != null) return r(0.9f, ext);
+                if (leaving != null) return r(0.85f, "you usually leave " + leaving + " about now");
+                return morning ? r(0.8f, "morning") : out ? r(0.6f, "you're out") : evening && !weekend ? r(0.45f, "evening") : r(0.35f, "now and then");
+            case MetroStart.K_CAL:
+                if (nextEv >= 0 && nextEv <= 60) return r(0.95f, "next event in " + nextEv + " min");
+                if ("work".equals(arr)) return r(0.9f, "just arrived at work");
+                if (leaving != null) return r(0.8f, "leaving soon: your first event");
+                return nextEv >= 0 && nextEv <= 180 ? r(0.7f, "event within three hours") : morning ? r(0.6f, "morning") : d != null && d.calN > 0 ? r(0.3f, "events later") : r(0.05f, "no events");
+            case MetroStart.K_MUSIC:
+                if (Link.mediaActive()) return r(0.95f, "something is playing");
+                if (car) return r(0.9f, "car connected");
+                if (phones) return r(0.8f, "headphones on");
+                if ("home".equals(arr)) return r(0.8f, "just home");
+                return evening && home ? r(0.45f, "evening at home") : r(0.2f, "now and then");
+            case MetroStart.K_DEPART:
+                if (situ == Situ.TRANSIT) return r(1f, "you're at a stop");
+                if (leaving != null) return r(0.95f, "you usually leave " + leaving + " about now");   // departures shown even at home then
+                return out && !car ? r(0.6f, "you're out") : r(0f, "at home or work");
             case MetroStart.K_DEVS: {
-                if (!Devices.missingNow().isEmpty()) return 1f;
-                for (Devices.D dv : Devices.connected()) if (dv.battery >= 0 && dv.battery <= 20) return 0.85f;
-                return phones ? 0.45f : 0.1f;
+                if (!Devices.missingNow().isEmpty()) return r(1f, "something isn't with you");
+                for (Devices.D dv : Devices.connected()) if (dv.battery >= 0 && dv.battery <= 20) return r(0.85f, Devices.shortName(dv.name) + " battery low");
+                if ("home".equals(arr)) return r(0.6f, "just home");
+                return phones ? r(0.45f, "headphones on") : r(0.1f, "now and then");
             }
-            case MetroStart.K_FEED: return notes >= 3 ? Math.min(0.85f, 0.4f + 0.05f * notes) : 0.15f;
-            case MetroStart.K_BATT: return d != null && !d.charging && d.battery >= 0 && d.battery <= 20 ? 0.92f : d != null && d.charging ? 0.55f : 0.1f;
-            case MetroStart.K_STEPS: return situ == Situ.MOVING ? 0.9f : evening ? 0.4f : 0.2f;
-            case MetroStart.K_AURORA: return dark && d != null && d.aur == 2 ? 0.95f : dark && d != null && d.aur == 1 ? 0.6f : 0.02f;
-            case MetroStart.K_ISS: return dark ? 0.4f : 0.05f;
-            case MetroStart.K_MOON: return dark && night ? 0.3f : 0.02f;
-            case MetroStart.K_DARK: return evening && !home ? 0.2f : 0.02f;
-            case MetroStart.K_TIMER: return evening && home ? 0.35f : 0.12f;
-            case MetroStart.K_MAP: return car ? 0.6f : out && situ == Situ.MOVING ? 0.5f : 0.05f;
-            case MetroStart.K_PHOTOS: return weekend ? 0.3f : 0.08f;
-            case MetroStart.K_RINGER: return nextEv >= 0 && nextEv <= 15 ? 0.7f : night ? 0.4f : 0.08f;
-            case MetroStart.K_NETW: return out ? 0.15f : 0.05f;
+            case MetroStart.K_FEED:
+                if ("work".equals(arr)) return r(0.8f, "just arrived at work");
+                return notes >= 3 ? r(Math.min(0.85f, 0.4f + 0.05f * notes), notes + " notifications") : r(0.15f, "few notifications");
+            case MetroStart.K_BATT: return d != null && !d.charging && d.battery >= 0 && d.battery <= 20 ? r(0.92f, "battery " + d.battery + " %") : d != null && d.charging ? r(0.55f, "charging") : r(0.1f, "battery fine");
+            case MetroStart.K_STEPS: return situ == Situ.MOVING ? r(0.9f, "you're walking") : evening ? r(0.4f, "the day's steps") : r(0.2f, "now and then");
+            case MetroStart.K_AURORA: return dark && d != null && d.aur == 2 ? r(0.95f, "aurora likely") : dark && d != null && d.aur == 1 ? r(0.6f, "aurora possible") : r(0.02f, "no aurora");
+            case MetroStart.K_ISS: return dark ? r(0.4f, "dark: passes visible") : r(0.05f, "daylight");
+            case MetroStart.K_MOON: return dark && night ? r(0.3f, "night") : r(0.02f, "day");
+            case MetroStart.K_DARK: return evening && !home ? r(0.2f, "evening out") : r(0.02f, "");
+            case MetroStart.K_TIMER: return "home".equals(arr) ? r(0.5f, "just home") : evening && home ? r(0.35f, "evening at home") : r(0.12f, "now and then");
+            case MetroStart.K_MAP: return car ? r(0.6f, "driving") : out && situ == Situ.MOVING ? r(0.5f, "walking out") : r(0.05f, "");
+            case MetroStart.K_PHOTOS: return weekend ? r(0.3f, "weekend") : r(0.08f, "");
+            case MetroStart.K_RINGER: return nextEv >= 0 && nextEv <= 15 ? r(0.7f, "event in " + nextEv + " min: silence?") : night ? r(0.4f, "night") : r(0.08f, "");
+            case MetroStart.K_NETW: return out ? r(0.15f, "you're out") : r(0.05f, "");
             default: return 0;
         }
     }
@@ -102,60 +154,81 @@ final class Compose {
         for (int k : LIVE) {
             String key = "k:" + k;
             if (hides.contains(key)) continue;
-            float v = 0.8f * rule(c, k, d, situ, cx) + 0.2f * Morph.usage(cx, key);
-            if (pins.contains(key)) v += 1;
+            float base = rule(c, k, d, situ, cx), use = Morph.usage(cx, key), less = Morph.usage(cx, "-" + key);
+            float v = 0.8f * base + 0.2f * use - 0.35f * less;    // "less of this" here counts against it
+            String rs = reason == null ? "" : reason;
+            if (use >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you open it " + Math.round(use * 100) + " % of the time like this";
+            if (less >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you asked for less of it here";
+            if (pins.contains(key)) { v += 1; rs = "you keep it here"; }
             if (was.contains(key)) v += STICK;
-            sc.put(k, v);
+            sc.put(k, v); why.put(key, rs);
         }
         ArrayList<MetroStart.Tile> L = new ArrayList<MetroStart.Tile>();
         java.util.HashSet<Integer> used = new java.util.HashSet<Integer>();
-        // hero
-        int start = s.startSitu(d, System.currentTimeMillis());
-        if (start != 0 && start != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
+        long nowMs = System.currentTimeMillis();
+        boolean walking = situ == Situ.MOVING;
+        boolean lowBat = d != null && !d.charging && d.battery >= 0 && d.battery < 15;
+        int ctxN = walking ? 2 : lowBat ? 1 : 2, appN = walking ? 2 : lowBat ? 2 : 4, moreN = walking || lowBat ? 0 : 4;
+        // the moment, named (for the banner when it changes)
+        String leaving = Places.leavingSoon(c), arr = Places.justArrived();
+        String moment = start(s, d) != 0 ? Situ.NAME[s.startSitu(d, nowMs)] : leaving != null ? "LEAVING " + leaving.toUpperCase(java.util.Locale.ROOT)
+                : arr != null ? "ARRIVED " + arr.toUpperCase(java.util.Locale.ROOT) : lowBat ? "LOW BATTERY" : Situ.headphones() ? "HEADPHONES" : "";
+        if (!moment.equals(causeWas == null ? "" : causeWas)) { causeWas = moment; if (!moment.isEmpty()) { cause = moment; causeAt = android.os.SystemClock.uptimeMillis(); } }
+        // hero: a meeting to join, the situation, a live conversation, else what scores 0.9, else the clock
+        int join = -1;
+        if (d != null) for (int i = 0; i < Math.min(2, d.calN); i++) if (d.calLink[i] != null && !d.calAll[i] && d.calB[i] - nowMs < 5 * 60000L && d.calE[i] > nowMs) { join = i; break; }
+        int st = s.startSitu(d, nowMs);
+        String chat = lowBat ? null : chatKey();
+        if (join >= 0) { L.add(new MetroStart.Tile(MetroStart.K_JOIN, MetroStart.S_WIDE, MetroStart.enc(d.calLink[join] + "|" + (d.calT[join] == null ? "" : d.calT[join])))); why.put("k:" + MetroStart.K_JOIN, "a meeting with a link starts within 5 min"); }
+        else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
         else {
             int hero = MetroStart.K_CLOCK; float hv = 0.9f;
-            for (int k : new int[]{MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA})
+            for (int k : new int[]{MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
                 if (sc.containsKey(k) && sc.get(k) - (was.contains("k:" + k) ? STICK : 0) >= hv) { hero = k; hv = sc.get(k); }
             if (hides.contains("k:" + hero)) hero = MetroStart.K_CLOCK;
             L.add(new MetroStart.Tile(hero, MetroStart.allowedSize(hero, MetroStart.S_WIDE) ? MetroStart.S_WIDE : MetroStart.S_MEDIUM, null));
             used.add(hero);
         }
+        if (chat != null) { L.add(new MetroStart.Tile(MetroStart.K_CHAT, MetroStart.S_WIDE, chat)); why.put("k:" + MetroStart.K_CHAT, "several messages from one person in the last 10 min"); }
         ArrayList<Integer> order = new ArrayList<Integer>(sc.keySet());
         java.util.Collections.sort(order, new java.util.Comparator<Integer>() { public int compare(Integer a, Integer b) { return Float.compare(sc.get(b), sc.get(a)); } });
-        // context row: two medium (the clock first when it isn't the hero)
+        if (lowBat) { L.add(new MetroStart.Tile(MetroStart.K_BATT, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_BATT); }
+        // context row (the clock first when it isn't the hero); fewer and larger while walking or on a low battery
         int ctx = 0;
         if (!used.contains(MetroStart.K_CLOCK) && !hides.contains("k:" + MetroStart.K_CLOCK)) { L.add(new MetroStart.Tile(MetroStart.K_CLOCK, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_CLOCK); ctx++; }
         for (int k : order) {
-            if (ctx >= 2) break;
+            if (ctx >= ctxN) break;
             if (used.contains(k) || sc.get(k) < 0.25f) continue;
-            L.add(new MetroStart.Tile(k, size(k, sc.get(k), MetroStart.S_MEDIUM), null));
+            L.add(new MetroStart.Tile(k, walking ? (MetroStart.allowedSize(k, MetroStart.S_WIDE) ? MetroStart.S_WIDE : MetroStart.S_MEDIUM) : size(k, sc.get(k), MetroStart.S_MEDIUM), null));
             used.add(k); ctx++;
         }
-        // apps: four for now (learnt), the most recent one or two among them
+        // apps for now
         ArrayList<String> keys = new ArrayList<String>();
         for (HudLauncher.App a : s.l.apps) if (!s.l.hidden(a) && !hides.contains("a:" + a.key)) keys.add(a.key);
         ArrayList<String> apps = new ArrayList<String>();
-        for (String k : pins) if (k.startsWith("a:") && keys.contains(k.substring(2))) apps.add(k.substring(2));
-        long nowMs = System.currentTimeMillis();
+        for (String k : pins) if (k.startsWith("a:") && keys.contains(k.substring(2))) { apps.add(k.substring(2)); why.put(k, "you keep it here"); }
         HudLauncher.App recent = null;
         for (HudLauncher.App a : s.l.apps) if (keys.contains(a.key) && nowMs - a.last < 20 * 60000L && (recent == null || a.last > recent.last)) recent = a;
-        if (recent != null && !apps.contains(recent.key)) apps.add(recent.key);
-        for (String k : Morph.topApps(c, keys, 8)) { if (apps.size() >= 4) break; if (!apps.contains(k)) apps.add(k); }
-        if (apps.size() < 4) {                                    // not learnt yet: the most frequent
+        if (recent != null && !apps.contains(recent.key)) { apps.add(recent.key); why.put("a:" + recent.key, "you used it in the last 20 min"); }
+        for (String k : Morph.topApps(c, keys, 10)) {
+            if (apps.size() >= appN) break;
+            if (apps.contains(k) || Morph.usage(cx, "-a:" + k) >= 0.3f) continue;
+            apps.add(k); why.put("a:" + k, "you open it " + Math.round(Morph.usage(cx, "a:" + k) * 100) + " % of the time like this");
+        }
+        if (apps.size() < appN) {                                 // not learnt yet: the most frequent
             ArrayList<HudLauncher.App> fr = new ArrayList<HudLauncher.App>();
             for (HudLauncher.App a : s.l.apps) if (keys.contains(a.key)) fr.add(a);
             final long t0 = nowMs;
             java.util.Collections.sort(fr, new java.util.Comparator<HudLauncher.App>() { public int compare(HudLauncher.App x, HudLauncher.App y) { return Float.compare(y.now(t0), x.now(t0)); } });
-            for (HudLauncher.App a : fr) { if (apps.size() >= 4) break; if (!apps.contains(a.key)) apps.add(a.key); }
+            for (HudLauncher.App a : fr) { if (apps.size() >= appN) break; if (!apps.contains(a.key)) { apps.add(a.key); why.put("a:" + a.key, "one of your most used apps"); } }
         }
-        for (int i = 0; i < Math.min(4, apps.size()); i++) {     // the app you're most likely to want grows to medium
+        for (int i = 0; i < Math.min(appN, apps.size()); i++) {
             float u = Morph.usage(cx, "a:" + apps.get(i));
-            L.add(new MetroStart.Tile(MetroStart.K_APP, i == 0 && u >= 0.6f ? MetroStart.S_MEDIUM : MetroStart.S_SMALL, apps.get(i)));
+            L.add(new MetroStart.Tile(MetroStart.K_APP, walking || (i == 0 && u >= 0.6f) ? MetroStart.S_MEDIUM : MetroStart.S_SMALL, apps.get(i)));
         }
-        // more: up to four small live tiles
         int more = 0;
         for (int k : order) {
-            if (more >= 4) break;
+            if (more >= moreN) break;
             if (used.contains(k) || sc.get(k) < 0.3f) continue;
             L.add(new MetroStart.Tile(k, size(k, sc.get(k), MetroStart.S_SMALL), null));
             used.add(k); more++;
@@ -170,6 +243,33 @@ final class Compose {
         if (floor == MetroStart.S_MEDIUM && want == MetroStart.S_SMALL) want = MetroStart.S_MEDIUM;
         for (int z : new int[]{want, MetroStart.S_MEDIUM, MetroStart.S_SMALL, MetroStart.S_WIDE}) if (MetroStart.allowedSize(kind, z)) return z;
         return MetroStart.S_SMALL;
+    }
+
+    static int start(MetroStart s, HudRenderer.Data d) { return s.startSitu(d, System.currentTimeMillis()); }
+
+    /** a conversation going on: three or more messages from one sender (same app and title) in the last 10 minutes,
+     *  the newest one's notification key; null otherwise */
+    static String chatKey() {
+        long now = System.currentTimeMillis();
+        HashMap<String, Integer> n = new HashMap<String, Integer>();
+        String best = null; long bw = 0;
+        for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length; i++) {
+            if (i >= Link.nReply.length || !Link.nReply[i] || now - Link.nWhen[i] > 10 * 60000L) continue;
+            String who = Link.nPkg[i] + "|" + (i < Link.nTitle.length ? Link.nTitle[i] : "");
+            Integer c0 = n.get(who); n.put(who, c0 == null ? 1 : c0 + 1);
+        }
+        for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length; i++) {
+            if (i >= Link.nReply.length || !Link.nReply[i]) continue;
+            String who = Link.nPkg[i] + "|" + (i < Link.nTitle.length ? Link.nTitle[i] : "");
+            Integer c0 = n.get(who);
+            if (c0 != null && c0 >= 3 && Link.nWhen[i] > bw) { bw = Link.nWhen[i]; best = Link.nKey[i]; }
+        }
+        // Link folds a conversation into one notification with the messages in its text; count lines then
+        if (best == null) for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length; i++) {
+            if (i >= Link.nReply.length || !Link.nReply[i] || now - Link.nWhen[i] > 10 * 60000L || i >= Link.nText.length || Link.nText[i] == null) continue;
+            if (Link.nText[i].split("\n").length >= 3 && Link.nWhen[i] > bw) { bw = Link.nWhen[i]; best = Link.nKey[i]; }
+        }
+        return best;
     }
 
     /** same tiles in the same places and sizes */

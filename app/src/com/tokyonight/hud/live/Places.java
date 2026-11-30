@@ -62,7 +62,92 @@ final class Places {
     /** leaving work (more than 200 m from it, after being there): the ringer back to sound (not silent or vibrate; the
      *  volume is left as it is). Only on the way
      *  out, so silencing the phone elsewhere still sticks; nothing happens without a known work place. */
+    // ---------------------------------------------------------------- arrivals, leaving times, frequent places
+    static volatile String nowAt;                                 // "home", "work" or null, from the last check
+    static volatile long arrivedAt; static volatile String arrived;
+
+    static String cell(Location l) { return String.format(java.util.Locale.US, "%.4f,%.4f", Math.round(l.getLatitude() / 0.0014) * 0.0014, Math.round(l.getLongitude() / 0.0024) * 0.0024); }
+
+    static boolean weekend() { int w = Calendar.getInstance().get(Calendar.DAY_OF_WEEK); return w == Calendar.SATURDAY || w == Calendar.SUNDAY; }
+
+    /** follow the place: an arrival (for the next 15 minutes), a departure (its time of day is learnt, per place and
+     *  weekday / weekend, the last 14), and visits to other places (counted once every two hours, in ~150 m cells) */
+    static void track(Context c) {
+        Location f = fresh(c);
+        if (f == null) return;
+        SharedPreferences p = sp(c);
+        String at = at(c, f), was = p.getString("plNow", "");
+        if (!(at == null ? "" : at).equals(was)) {
+            if (at != null) { arrivedAt = System.currentTimeMillis(); arrived = at; }
+            if (!was.isEmpty() && at == null) {
+                Calendar k = Calendar.getInstance();
+                String key = "plLeave_" + was + (weekend() ? "_W" : "_w");
+                String L = p.getString(key, "");
+                String nl = (k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE)) + (L.isEmpty() ? "" : "," + L);
+                String[] parts = nl.split(",");
+                if (parts.length > 14) nl = android.text.TextUtils.join(",", java.util.Arrays.copyOf(parts, 14));
+                p.edit().putString(key, nl).apply();
+            }
+            p.edit().putString("plNow", at == null ? "" : at).apply();
+        }
+        nowAt = at;
+        if (at == null && f.getAccuracy() < 150) {
+            String cl = cell(f), lastKey = p.getString("plVisitLast", "");
+            long lastAt = p.getLong("plVisitAt", 0);
+            if (!cl.equals(lastKey) || System.currentTimeMillis() - lastAt > 2 * 3600000L) {
+                HashMap<String, Integer> m = counts(p.getString("plVisits", ""));
+                m.put(cl, (m.containsKey(cl) ? m.get(cl) : 0) + 1);
+                p.edit().putString("plVisits", join(m)).putString("plVisitLast", cl).putLong("plVisitAt", System.currentTimeMillis()).apply();
+            }
+        }
+    }
+
+    static HashMap<String, Integer> counts(String s) {
+        HashMap<String, Integer> m = new HashMap<String, Integer>();
+        for (String ln : s.split("\n")) { int i = ln.lastIndexOf('|'); if (i <= 0) continue; try { m.put(ln.substring(0, i), Integer.parseInt(ln.substring(i + 1))); } catch (NumberFormatException ignored) { } }
+        return m;
+    }
+
+    static String join(HashMap<String, Integer> m) {
+        StringBuilder b = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : m.entrySet()) { if (b.length() > 0) b.append('\n'); b.append(e.getKey()).append('|').append(e.getValue()); }
+        return b.toString();
+    }
+
+    /** "h", "w", a frequent place's cell ("c" + cell, visited on three occasions or more) or "o" (out); for learning */
+    static String placeId(Context c) {
+        Location f = fix;
+        if (f == null || System.currentTimeMillis() - f.getTime() > 10 * 60000L) return null;
+        String a = at(c, f);
+        if ("home".equals(a)) return "h";
+        if ("work".equals(a)) return "w";
+        String cl = cell(f);
+        Integer n = counts(sp(c).getString("plVisits", "")).get(cl);
+        return n != null && n >= 3 ? "c" + cl : "o";
+    }
+
+    /** arrived at home or work in the last 15 minutes: which, else null */
+    static String justArrived() { return arrived != null && System.currentTimeMillis() - arrivedAt < 15 * 60000L ? arrived : null; }
+
+    /** at home or work and within 15 minutes before (or 5 after) the time you usually leave it: which place, else null */
+    static String leavingSoon(Context c) {
+        String at = nowAt;
+        if (at == null) return null;
+        String L = sp(c).getString("plLeave_" + at + (weekend() ? "_W" : "_w"), "");
+        if (L.isEmpty()) return null;
+        String[] parts = L.split(",");
+        if (parts.length < 3) return null;                         // three departures before it guesses
+        int[] v = new int[parts.length];
+        for (int i = 0; i < v.length; i++) try { v[i] = Integer.parseInt(parts[i]); } catch (NumberFormatException e) { v[i] = -1; }
+        java.util.Arrays.sort(v);
+        int med = v[v.length / 2];
+        Calendar k = Calendar.getInstance();
+        int nowM = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE);
+        return nowM >= med - 15 && nowM <= med + 5 ? at : null;
+    }
+
     static void loud(Context c) {
+        track(c);
         SharedPreferences p = sp(c);
         if (!p.getBoolean("rgLoud", true) || place(c, "work") == null) return;
         Location f = fresh(c);

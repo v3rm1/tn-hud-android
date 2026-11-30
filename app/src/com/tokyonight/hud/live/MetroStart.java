@@ -42,7 +42,7 @@ final class MetroStart {
     static final int K_TIMER = 70, K_RINGER = 71, K_CONTACT = 72, K_COUNT = 73, K_CHECK = 74, K_NETW = 75;
     // dynamic: the situation tile (not pinned: it appears on top of start while a situation is on, pref msSitu), the
     // nearest stop's departures, and the Bluetooth devices with their batteries
-    static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78;
+    static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -66,6 +66,7 @@ final class MetroStart {
             case K_TIMER: return "Timer"; case K_RINGER: return "Ringer"; case K_CONTACT: return "Speed dial";
             case K_COUNT: return "Counter"; case K_CHECK: return "Checklist"; case K_NETW: return "Network";
             case K_SITU: return "Now"; case K_DEPART: return "Departures"; case K_DEVS: return "Devices";
+            case K_JOIN: return "Join meeting"; case K_CHAT: return "Conversation";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -165,6 +166,21 @@ final class MetroStart {
     /** rebuild "now"; never under the finger (put off while a tile is held, dragged or was just touched) */
     void recomposeNow() { if (grid != null) grid.downAt = 0; nowTiles.clear(); recompose(); }
 
+    ArrayList<Tile> prevNow = new ArrayList<Tile>();
+
+    /** "What was here": the layout before the last change, for a minute (then the moment takes over again) */
+    void showPrevious() {
+        if (prevNow.isEmpty()) { Metro.toast(l, "Nothing changed yet"); return; }
+        ArrayList<Tile> back = new ArrayList<Tile>();
+        for (Tile t : prevNow) { Tile u = new Tile(t.kind, t.size, t.key); u.from = new RectF(t.r); back.add(u); }
+        nowTiles.clear(); nowTiles.addAll(back);
+        composedAt = SystemClock.uptimeMillis();                  // holds for a minute before the next rebuild
+        morphAt = composedAt;
+        grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate();
+    }
+
+    void refreshSub() { if (grid != null) refresh(); }
+
     /** your own pivots stay as you arranged them; their stacks show the tile that fits now (unless flipped in the last minute) */
     void ownFaces() {
         if (!isOwn(page)) return;
@@ -193,7 +209,14 @@ final class MetroStart {
             grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 1500); return;
         }
         composedAt = up;
+        Places.track(l);                                          // arrivals and departures, for the rules
+        prevNow = new ArrayList<Tile>(nowTiles);
         ArrayList<Tile> nw = Compose.build(this, HudBus.data, grid.situNow, nowTiles);
+        if (Compose.cause != null && up - Compose.causeAt < 4000 && page == P_START) {   // name the change for a moment
+            sub.setText("\u2192 " + Compose.cause);
+            final String shown0 = Compose.cause;
+            sub.postDelayed(new Runnable() { public void run() { if (shown0.equals(Compose.cause)) { Compose.cause = null; refreshSub(); } } }, 4000);
+        }
         if (Compose.same(nw, nowTiles)) return;
         java.util.HashMap<String, RectF> was = new java.util.HashMap<String, RectF>();
         for (Tile t : nowTiles) if (t.r.width() > 0) was.put(Morph.key(t), new RectF(t.r));
@@ -1006,6 +1029,9 @@ final class MetroStart {
             final String key = Morph.key(t);
             final HudLauncher.App na = t.kind == K_APP ? app(t.key) : null;
             if (na != null) for (final Object[] sc : na.work ? new ArrayList<Object[]>() : l.shortcuts(na)) { items.add("\u203A " + sc[0]); acts.add(new Runnable() { public void run() { l.startShortcut(sc[1]); } }); }
+            String wh = Compose.why.get(key);
+            if (wh != null && !wh.isEmpty()) { final String w0 = wh; items.add("Why: " + wh); acts.add(new Runnable() { public void run() { Metro.toast(l, w0); } }); }
+            items.add("Less of this here"); acts.add(new Runnable() { public void run() { Morph.record(l, "-" + key); Morph.record(l, "-" + key); recomposeNow(); } });   // counts against it in this context
             final boolean pin = Compose.set(sp, "nwPin").contains(key);
             items.add(pin ? "Let the moment decide" : "Always here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwPin", key, !pin); recomposeNow(); } });
             items.add("Never here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwHide", key, true); Compose.toggle(sp, "nwPin", key, false); recomposeNow(); } });
@@ -1148,6 +1174,7 @@ final class MetroStart {
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
         if (editable()) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
+        if (page == P_START) { items.add("What was here"); acts.add(new Runnable() { public void run() { showPrevious(); } }); }
         if (false) {                                               // (start's tabs: "now" has none)
             items.add("New tab\u2026"); acts.add(new Runnable() { public void run() {
                 askName("new tab", "", new NameCb() { public void on(String n) { tabNames.add(n); savePivots(); switchTab(tabNames.size() - 1); } });
@@ -1507,6 +1534,30 @@ final class MetroStart {
         } }).show();
     }
 
+    /** the album art's most saturated common colour, lifted to be readable on black; cyan without art */
+    android.graphics.Bitmap artFor; int artCol = 0xFF7DCFFF;
+    int artColour() {
+        android.graphics.Bitmap b = Link.mArt;
+        if (b == null || b.isRecycled()) return 0xFF7DCFFF;
+        if (b == artFor) return artCol;
+        artFor = b;
+        try {
+            android.graphics.Bitmap sm = android.graphics.Bitmap.createScaledBitmap(b, 24, 24, true);
+            float[] bins = new float[24], hsv = new float[3]; float[][] acc = new float[24][3];
+            for (int y = 0; y < 24; y++) for (int x = 0; x < 24; x++) {
+                android.graphics.Color.colorToHSV(sm.getPixel(x, y), hsv);
+                if (hsv[1] < 0.25f || hsv[2] < 0.25f) continue;
+                int k = ((int) (hsv[0] / 15)) % 24; float w = hsv[1] * hsv[2];
+                bins[k] += w; acc[k][0] += hsv[0] * w; acc[k][1] += hsv[1] * w; acc[k][2] += hsv[2] * w;
+            }
+            int best = 0; for (int k = 1; k < 24; k++) if (bins[k] > bins[best]) best = k;
+            if (bins[best] <= 0) return artCol = 0xFF7DCFFF;
+            float hh = acc[best][0] / bins[best];
+            artCol = android.graphics.Color.HSVToColor(new float[]{hh, 0.55f, 0.95f});   // the hue, at Tokyo Night's pastel strength
+        } catch (Throwable e) { artCol = 0xFF7DCFFF; }
+        return artCol;
+    }
+
     // ------------------------------------------------------------------ control tiles
     static String enc(String s) { try { return java.net.URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; } }
     static String dec(String s) { try { return s == null ? "" : java.net.URLDecoder.decode(s, "UTF-8"); } catch (Exception e) { return s == null ? "" : s; } }
@@ -1751,6 +1802,11 @@ final class MetroStart {
             case K_MUSIC:
                 if (Link.mediaActive()) {                          // left quarter: previous, right quarter: next, else play / pause
                     float fx = (grid.dx0 - t.r.left) / t.r.width();
+                    boolean longForm = Link.mDur > 20 * 60000L;        // a podcast or audiobook: skip 30 s back and forth instead of tracks
+                    if (longForm && t.size != S_SMALL && (fx < 0.25f || fx > 0.75f)) {
+                        long pos = Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
+                        Link.send(l, "media", "seek:" + Math.max(0, Math.min(Link.mDur, pos + (fx < 0.25f ? -30000 : 30000))), 0);
+                    } else
                     Link.send(l, "media", t.size != S_SMALL && fx < 0.25f ? "prev" : t.size != S_SMALL && fx > 0.75f ? "next" : "toggle", 0);
                     grid.postDelayed(new Runnable() { public void run() { grid.invalidate(); } }, 400);
                 }
@@ -1807,6 +1863,8 @@ final class MetroStart {
             }
             case K_TIMER: timer(t); break;
             case K_SITU: situTap(); break;
+            case K_JOIN: { String u = dec(t.key).split("\\|", 2)[0]; startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))); break; }
+            case K_CHAT: { for (int i = 0; i < Link.nKey.length; i++) if (Link.nKey[i].equals(t.key)) { openNote(i); break; } break; }
             case K_DEPART: { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); MetroFx.both(grid, MetroFx.SWEEP); } break; }
             case K_DEVS: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
             case K_RINGER: ringer(); break;
@@ -2585,7 +2643,7 @@ final class MetroStart {
                 case K_CLOCK: return 0xFF7AA2F7;
                 case K_AURORA: return 0xFFBB9AF7;
                 case K_CAL: return 0xFFFF9E64;
-                case K_MUSIC: return 0xFF7DCFFF;
+                case K_MUSIC: return artColour();                 // the playing album's own colour
                 case K_PHOTOS: return 0;
                 case K_SYS: return 0;
                 case K_WIND: return 0xFF7DCFFF; case K_BZ: return 0xFF9ECE6A; case K_CLOUD: return 0xFF565F89; case K_XRAY: return 0xFFFF9E64;
@@ -3172,7 +3230,7 @@ final class MetroStart {
             android.location.Location f = Places.fresh(l);          // a precise, fresh fix (the HUD's own is rounded to ~1 km)
             if (f == null) { stat(c, t, fg, "--", "DEPARTURES", "locating\u2026"); nextWake = Math.min(nextWake, 5000); return; }
             String at = Places.at(l, f);
-            if (at != null) { stat(c, t, fg, "--", "DEPARTURES", "at " + at); return; }   // only more than 200 m from home and work
+            if (at != null && Places.leavingSoon(l) == null) { stat(c, t, fg, "--", "DEPARTURES", "at " + at); return; }   // at home or work only when you usually leave about now
             if (Transit.provider(f.getLatitude(), f.getLongitude()) == Transit.NONE) { stat(c, t, fg, "--", "DEPARTURES", "no planner here"); return; }
             Transit.near(f.getLatitude(), f.getLongitude());
             java.util.ArrayList<Transit.Dep> L = Transit.deps;
@@ -3248,6 +3306,27 @@ final class MetroStart {
             Typeface mono = MetroShade.mono(getContext());
             switch (t.kind) {
                 case K_SITU: situTile(c, t, d, fg); return;
+                case K_JOIN: {                                     // a meeting with a video link, starting now
+                    String[] f = MetroStart.dec(t.key).split("\\|", 2);
+                    String title = f.length > 1 ? f[1] : "", host = f[0].replaceAll("https?://([^/]+).*", "$1");
+                    int mi = -1; if (d != null) for (int i = 0; i < Math.min(2, d.calN); i++) if (title.equals(d.calT[i])) mi = i;
+                    long m = mi >= 0 ? (d.calB[mi] - System.currentTimeMillis()) / 60000 : 0;
+                    text(c, "JOIN", r.left + 12 * dp, r.top + 50 * dp, 40, MetroShade.light, Metro.ACCENT, Paint.Align.LEFT);
+                    text(c, fit(title, 16, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 74 * dp, 16, MetroShade.light, fg, Paint.Align.LEFT);
+                    text(c, (m > 0 ? "IN " + m + " MIN" : "NOW") + " \u00b7 " + host.toUpperCase(Locale.ROOT), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
+                    return;
+                }
+                case K_CHAT: {                                     // a live conversation: who, and the latest lines
+                    int ni = -1; for (int i = 0; i < Link.nKey.length; i++) if (Link.nKey[i].equals(t.key)) ni = i;
+                    if (ni < 0) { stat(c, t, fg, "--", "CONVERSATION", "ended"); return; }
+                    String who = ni < Link.nTitle.length ? Link.nTitle[ni] : "", app = ni < Link.nApp.length ? Link.nApp[ni] : "";
+                    text(c, fit(who, 26, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 38 * dp, 26, MetroShade.light, fg, Paint.Align.LEFT);
+                    String[] lines = ni < Link.nText.length && Link.nText[ni] != null ? Link.nText[ni].split("\n") : new String[0];
+                    float y = r.top + 60 * dp;
+                    for (int i = Math.max(0, lines.length - 2); i < lines.length; i++, y += 18 * dp) text(c, fit(lines[i], 14, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, y, 14, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+                    text(c, (app == null ? "" : app.toUpperCase(Locale.getDefault())) + " \u00b7 TAP TO REPLY", r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    return;
+                }
                 case K_DEPART: departTile(c, t, d, fg); return;
                 case K_DEVS: devicesTile(c, t, fg); return;
                 case K_TIMER: {

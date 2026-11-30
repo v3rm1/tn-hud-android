@@ -729,6 +729,18 @@ final class HudSampler {
         return d.h24 ? String.format(Locale.US, "%02d:%02d", h, m) : String.format(Locale.US, "%d:%02d %s", (h + 11) % 12 + 1, m, h < 12 ? "AM" : "PM");
     }
 
+    static final java.util.regex.Pattern MEET = java.util.regex.Pattern.compile("https?://[^\\s<>\"]*(teams\\.microsoft\\.com|teams\\.live\\.com|zoom\\.us|meet\\.google\\.com|webex\\.com|whereby\\.com|meet\\.jit\\.si)[^\\s<>\"]*");
+
+    /** the first video-meeting link in an event's location or description, or null */
+    static String meetLink(String loc, String desc) {
+        for (String t : new String[]{loc, desc}) {
+            if (t == null) continue;
+            java.util.regex.Matcher m = MEET.matcher(t);
+            if (m.find()) return m.group();
+        }
+        return null;
+    }
+
     String dur(long ms) {
         long m = Math.max(0, ms / 60000);
         return m >= 60 ? String.format(Locale.US, "%dH %02dM", m / 60, m % 60) : m + "M";
@@ -1123,7 +1135,7 @@ final class HudSampler {
             android.net.Uri.Builder b = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
             android.content.ContentUris.appendId(b, now - 24 * 3600000L);
             android.content.ContentUris.appendId(b, now + 48 * 3600000L);
-            String[] proj = {"title", "begin", "end", "allDay", "eventLocation"};
+            String[] proj = {"title", "begin", "end", "allDay", "eventLocation", "description"};
             cur = ctx.getContentResolver().query(b.build(), proj, "visible=1 AND selfAttendeeStatus!=2", null, "begin ASC");
             java.util.ArrayList<Object[]> timed = new java.util.ArrayList<Object[]>(), allDay = new java.util.ArrayList<Object[]>();
             while (cur != null && cur.moveToNext()) {
@@ -1134,12 +1146,13 @@ final class HudSampler {
                     bg -= tz.getOffset(bg); en -= tz.getOffset(en);
                 }
                 if (en <= now) continue;
-                Object[] o = {cur.getString(0), bg, en, ad, cur.getString(4)};
+                Object[] o = {cur.getString(0), bg, en, ad, cur.getString(4), cur.getString(5)};
                 if (ad) allDay.add(o); else timed.add(o);
             }
             timed.addAll(allDay);
             for (int i = 0; i < timed.size() && d.calN < 2; i++) {
                 Object[] o = timed.get(i);
+                d.calLink[d.calN] = meetLink((String) o[4], (String) o[5]);   // a Teams / Zoom / Meet / Webex link, for "join"
                 d.calT[d.calN] = (String) o[0]; d.calLoc[d.calN] = o[4] == null ? "" : ((String) o[4]).trim(); d.calB[d.calN] = (Long) o[1]; d.calE[d.calN] = (Long) o[2]; d.calAll[d.calN] = (Boolean) o[3];
                 d.calN++;
             }

@@ -31,7 +31,8 @@ final class Morph {
         String part = hr < 6 ? "n" : hr < 10 ? "m" : hr < 17 ? "d" : hr < 22 ? "e" : "l";
         String week = dow == Calendar.SATURDAY || dow == Calendar.SUNDAY ? "W" : "w";
         String w = Devices.wifiNow, home = Devices.app == null ? null : Devices.home(Devices.app);
-        String place = w == null ? "o" : w.equals(home) ? "h" : "k";
+        String pid = Places.placeId(c);                           // home, work, a frequent place or out, from a fresh fix
+        String place = pid != null ? pid : w == null ? "o" : w.equals(home) ? "h" : "k";
         String ph = Situ.headphones() ? "+" : "";
         // most specific first; scores back off to the broader keys
         return new String[]{place + part + week + ph, place + part + week, place + part, part, "*"};
