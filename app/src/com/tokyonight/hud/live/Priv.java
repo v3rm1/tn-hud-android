@@ -126,7 +126,7 @@ final class Priv {
 
     /** a long-running shell command whose output arrives line by line on a worker thread; destroy() the returned handle */
     static final class Stream {
-        volatile IBinder proc; volatile boolean stopped;
+        volatile IBinder proc; volatile boolean stopped, ended;   // ended: the process is gone (exited, or Shizuku died)
         void destroy() {
             stopped = true;
             IBinder p = proc;
@@ -136,9 +136,16 @@ final class Priv {
         }
     }
 
-    static Stream stream(final String cmd, final Line cb) {
+    /** run cmd and hand each output line to cb on a worker thread; onEnd (may be null) runs on that thread once the stream ends */
+    static Stream stream(final String cmd, final Line cb, final Runnable onEnd) {
         final Stream st = new Stream();
         new Thread(new Runnable() { public void run() {
+            try { read(st, cmd, cb); } finally { st.ended = true; if (onEnd != null) try { onEnd.run(); } catch (Throwable ignored) { } }
+        } }).start();
+        return st;
+    }
+
+    static void read(Stream st, String cmd, Line cb) {
             IBinder b = binder;
             if (b == null) return;
             Parcel d = Parcel.obtain(), r = Parcel.obtain();
@@ -161,8 +168,6 @@ final class Priv {
                 while (!st.stopped && (ln = in.readLine()) != null) cb.on(ln);
                 in.close();
             } catch (Throwable ignored) { } finally { d2.recycle(); r2.recycle(); }
-        } }).start();
-        return st;
     }
 
     /** fire and forget, on a worker thread */

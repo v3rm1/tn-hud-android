@@ -12,16 +12,24 @@ import java.util.Locale;
 final class EdgeSwipe {
     final ShadeService s;
     Priv.Stream st;
+    boolean starting;   // looking for the touchscreen, before the stream exists
     float maxX = 4095, maxY = 4095;
     // first finger (slot 0)
     int slot, id0 = -1; float x, y, y0, lastX, lastY; long stillSince; boolean candidate, fired, dirty;
 
     EdgeSwipe(ShadeService s) { this.s = s; }
 
-    boolean running() { return st != null; }
+    /** a live stream (or one on its way); a stream whose process ended (Shizuku restarted, getevent died) doesn't count */
+    boolean running() { return starting || (st != null && !st.ended); }
+
+    /** check again in a few seconds: Shizuku may not be serving yet, or has just restarted */
+    void retry() {
+        s.hh.postDelayed(new Runnable() { public void run() { if (ShadeService.instance == s) s.edgeSwipe(); } }, 3000);
+    }
 
     void start() {
-        if (st != null) return;
+        if (running()) return;
+        st = null; starting = true;
         new Thread(new Runnable() { public void run() {
             // the touchscreen: a multi-touch device, preferring one named "touchscreen" (Samsung also lists a "sec_touchpad"
             // with the same axes, which isn't the screen)
@@ -45,15 +53,17 @@ final class EdgeSwipe {
                 }
             }
             maxX = bx; maxY = by;
-            if (dev == null) return;
             final String d = dev;
             s.hh.post(new Runnable() { public void run() {
-                if (st == null) st = Priv.stream("getevent -l " + d, new Priv.Line() { public void on(String ln) { line(ln); } });
+                starting = false;
+                if (d == null) { retry(); return; }
+                if (st == null) st = Priv.stream("getevent -l " + d, new Priv.Line() { public void on(String ln) { line(ln); } },
+                        new Runnable() { public void run() { retry(); } });
             } });
         } }).start();
     }
 
-    void stop() { if (st != null) { st.destroy(); st = null; } }
+    void stop() { if (st != null) { st.destroy(); st = null; } }   // a pending retry then finds tkSwipe off and does nothing
 
     static float max(String t) {
         int i = t.indexOf("max ");
@@ -96,5 +106,5 @@ final class EdgeSwipe {
         }
     }
 
-    @Override public String toString() { return String.format(Locale.US, "EdgeSwipe(%s)", st != null ? "on" : "off"); }
+    @Override public String toString() { return String.format(Locale.US, "EdgeSwipe(%s)", running() ? "on" : "off"); }
 }
