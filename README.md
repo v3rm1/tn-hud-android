@@ -18,7 +18,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Cut tile shape: a cut corner and a notch, scanlines, an edge strip and a data tag on the bottom edge; data rails show how fresh the data is (plain squares as an option)
 - Motion and effects (each can be switched off): turnstile with torn slices and a cyan/magenta split, a press tilt toward the finger, text that decodes through glyphs whenever it changes and as a pivot, the app list, the sys sheet or the panel opens, neon glow with depth parallax, rain or snow on the tiles while it rains, acid-rain and smog chips from the air-quality index, tiles that tear when the battery runs hot and flicker on low cells
 - Day / night cycle: the accent follows the sun, cyan by day and a brighter night colour after dark (accents: cyan, purple, amber, red)
-- App bar at the bottom of start: *search*, *command* (`>` launcher commands) and *term* (`$` Termux commands); each pushes start up a screen and brings the app list up from below with the keyboard
+- Tray at the bottom of start: two app shortcuts you choose (hold one to change it), with the app list between them; `$` in the app list's search runs a Termux command
 - Outline look (Tile colours: outline): tiles, lock screen, app list, switcher, panel and dialler drawn as thin edges on black; app icons become line art in their own muted hue inside a thin chamfered edge, and the icon pack's frame is a thin quiet line
 - Lock screen deck: media keys and a scrub bar under the track; hold the status line for glyphs (draw a letter to open an app); swipe a notification up to dismiss, down to snooze; tap the status line for weather, then air and space weather. No toggles at the bottom, where the fingerprint sensor is
 - Device batteries and carry check: Bluetooth devices with the phone and their batteries on the lock screen, where and when your usual ones were last seen, and, a minute after you leave home Wi-Fi, a warning about any that aren't with you (home is learnt from where the phone spends the night; mark what you always carry in settings)
@@ -26,6 +26,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Start tiles that act on the spot: a timer (drag sideways for minutes, tap to start it in Samsung Clock), ringer, speed dial (tap calls, the MSG corner messages), counters, checklists and a network tile (network, VPN, private DNS, connect times; tap to scan). Tap any tile's cut corner to turn it to a detail face; the music tile skips with its outer quarters and scrubs along its bottom; a short pull down at the top refreshes the pivot; hold a pivot title for that pivot's menu (pin, rename, refresh, move)
 - Dynamic start: a Now tile on top while something is happening (next turn, timer, the stop you're at, walk or run, driving, meeting), a Departures tile (the nearest stop within 500 m, live, only more than 200 m from home and work, which are learnt or set in settings) and a Devices tile (batteries, carry check, last seen)
 - Auto-arrange: the home tab reshapes itself for now (time of day, weekday, home / known Wi-Fi / out, headphones, the situation): learnt from what you open where and when, plus hints for live tiles (departures near a stop, calendar before an event, sky after dark); top tiles grow, unused ones shrink, tiles from other tabs and pivots visit while they matter; it slides into place as start appears; pin tiles in place from their menu; the app list's top row is "for now"
+- Stacks: put tiles on top of one another (hold a tile, "Stack onto…") and swipe the stack sideways to flip through; with auto-arrange, a stack shows the tile that fits the moment
 - A level from steps and time away from the screen, privacy alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
 
@@ -40,7 +41,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 
 **Phone, alarms, switcher, status bar**
 - TN-HUD as the phone app (optional): dialler with contact suggestions, recent calls and contacts, and the whole call in the holo look (mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off); Telecom still rings, so nothing is lost if TN-HUD stumbles
-- Alarms and timers are Samsung Clock's: the clock tile opens its alarms; `> alarm 7:30` and `> timer 5` set one without opening it
+- Alarms and timers are Samsung Clock's: the clock tile opens its alarms, the Timer tile starts one without opening it
 - App switcher over any app: the last-used apps as cards in their colours, tap to return, swipe to terminate; swipe sideways along the status bar
 - HUD status bar over One UI's: clock, a square per app with notifications, call / DND / ringer / VPN flags, network, battery cells; steps aside for fullscreen apps
 - Gboard theme images in `extras/gboard`
@@ -166,7 +167,6 @@ app/
     HudRenderer.java     everything drawn (pure android.graphics)
     HudDream.java        charging screen saver (GNSS + Voyager)
     HudLauncher.java     optional home app: gesture shell over the wallpaper + app drawer (text list or icons-only grid)
-    Commands.java        drawer command line table (">" prefix)
     Rofi.java            rofi-style launcher pop-up (glyphs > and C)
     Shade.java           HUD notification / toggle panel, shared by the launcher and ShadeService
     ShadeService.java    accessibility overlay: pull-down strip, panel over any app

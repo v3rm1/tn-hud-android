@@ -27,21 +27,18 @@ import java.util.Locale;
  * Rofi-style launcher pop-up: a frosted-glass prompt over the HUD with up to eight live results.
  *   empty            -> most-used apps
  *   text             -> apps by name
- *   > word           -> drawer commands (Commands)
- *   > call / sms name -> matching contacts' numbers; > wa / wav / tg name -> messenger call entries
  *   = expr / arithmetic -> calculator (result copied on Enter)
  *   $ command        -> runs in Termux, output shown in the pop-up
  * Plain text also finds app shortcuts and Android settings pages, after the apps.
- * Enter or a tap runs the highlighted (top) row; a command that needs an argument is typed into the prompt instead.
- * Opened by glyph '>' (apps) and glyph C (pre-filled "> call ").
+ * Enter or a tap runs the highlighted (top) row; with no match, Enter searches the web.
+ * Opened by glyph '>' (apps) and from the quickhacks' terminal.
  */
 final class Rofi {
     static final int MAX = 8;
-    static final Object ALLOW = new Object();                     // row: grant contacts access
 
     /** rows other than apps, commands and contacts */
     static final class Row {
-        static final int CALC = 0, TERM = 1, SETTING = 2, SHORTCUT = 3, INFO = 4, ALLOW_TERMUX = 5, SNIPPET = 6;
+        static final int CALC = 0, TERM = 1, SETTING = 2, SHORTCUT = 3, INFO = 4, ALLOW_TERMUX = 5, SNIPPET = 6, WEB = 7;
         final int kind; final String label, sub, arg; final Object ref;
         Row(int kind, String label, String sub, String arg, Object ref) { this.kind = kind; this.label = label; this.sub = sub; this.arg = arg; this.ref = ref; }
     }
@@ -154,17 +151,11 @@ final class Rofi {
         if (termOut != null && !raw.equals(termFor)) termOut = null;
         if (raw.startsWith("$")) { term(raw.substring(1).trim()); render(); return; }
         if (raw.startsWith("=")) { calc(raw.substring(1), true); render(); return; }
-        if (Commands.isCommandLine(raw)) {
-            String[] w = Commands.split(raw);
-            boolean argTyped = raw().indexOf(' ', raw().indexOf('>') + 2) > 0;   // "> call " counts as typing the argument
-            if (Commands.contactCmd(w[0]) && argTyped) contacts(w[0], w[1]);
-            else rows.addAll(Commands.match(w[0]));
-        } else {
-            if (Calc.looksLike(raw)) calc(raw, false);
-            String q = HudLauncher.norm(raw);
-            apps(q);
-            if (!q.isEmpty()) more(q);
-        }
+        if (Calc.looksLike(raw)) calc(raw, false);
+        String q = HudLauncher.norm(raw);
+        apps(q);
+        if (!q.isEmpty()) more(q);
+        if (!raw.isEmpty() && rows.size() < MAX) rows.add(new Row(Row.WEB, "search the web", raw, raw, null));
         render();
     }
 
@@ -230,16 +221,6 @@ final class Rofi {
         rows.addAll(m.subList(0, Math.min(q.isEmpty() ? MAX : 5, m.size())));
     }
 
-    void contacts(String cmd, String name) {
-        if ((cmd.equals("call") || cmd.equals("sms")) && HudLauncher.isNumber(name)) { rows.add(new String[]{name, name, cmd.equals("call") ? "dial" : "text", cmd}); return; }
-        if (name.isEmpty()) return;
-        if (!l.hasContacts()) { rows.add(ALLOW); return; }
-        for (String[] h : l.contactHits(cmd, name)) {
-            if (rows.size() >= MAX) break;
-            rows.add(new String[]{h[0], h[1], h[2], cmd});
-        }
-    }
-
     void render() {
         res.removeAllViews();
         if (termOut != null) {
@@ -254,10 +235,9 @@ final class Rofi {
         }
         if (rows.isEmpty()) {
             String raw = raw().trim();
-            TextView t = g.text(raw.isEmpty() ? "no recent apps yet" : Commands.isCommandLine(raw) ? "no match · > help lists commands" : "no match · enter searches the web", 13, g.dim);
+            TextView t = g.text("no recent apps yet", 13, g.dim);
             t.setPadding(g.px(14), g.px(12), g.px(14), g.px(14));
             res.addView(t);
-            if (!raw.isEmpty() && !Commands.isCommandLine(raw)) rows.add(Commands.match("web").get(0));
             return;
         }
         for (int i = 0; i < rows.size(); i++) {
@@ -276,7 +256,6 @@ final class Rofi {
     View spacer() { View v = new View(l); v.setMinimumHeight(g.px(6)); return v; }
 
     CharSequence label(Object o, boolean top) {
-        if (o == ALLOW) return "› allow contacts access";
         if (o instanceof Row) {
             Row r = (Row) o;
             String head = (r.kind == Row.SETTING ? "\u2699 " : r.kind == Row.SHORTCUT ? "\u203A " : "") + r.label, tail = r.sub == null ? "" : "   " + r.sub;
@@ -286,13 +265,7 @@ final class Rofi {
             return ss;
         }
         if (o instanceof HudLauncher.App) return ((HudLauncher.App) o).label;
-        if (o instanceof Commands.Cmd) return l.commandLabel((Commands.Cmd) o, top);
-        String[] c = (String[]) o;
-        String head = c[0], tail = c[2].isEmpty() ? "" : "   " + c[2];
-        android.text.SpannableString ss = new android.text.SpannableString(head + tail);
-        ss.setSpan(new android.text.style.ForegroundColorSpan(g.dim), head.length(), ss.length(), 0);
-        ss.setSpan(new android.text.style.RelativeSizeSpan(0.8f), head.length(), ss.length(), 0);
-        return ss;
+        return String.valueOf(o);
     }
 
     void pickRow(final Row r) {
@@ -347,30 +320,16 @@ final class Rofi {
                 catch (Exception e) { try { l.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
                 return;
             case Row.SHORTCUT: d.dismiss(); l.startShortcut(r.ref); return;
+            case Row.WEB:
+                d.dismiss();
+                try { l.startActivity(new Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, r.arg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+                return;
             default:
         }
     }
 
     void pick(Object o) {
-        if (o == ALLOW) { l.requestPermissions(new String[]{HudLauncher.P_CONTACTS}, HudLauncher.RC_CONTACTS); return; }
         if (o instanceof Row) { pickRow((Row) o); return; }
-        if (o instanceof HudLauncher.App) { d.dismiss(); l.launch((HudLauncher.App) o); return; }
-        if (o instanceof Commands.Cmd) {
-            Commands.Cmd c = (Commands.Cmd) o;
-            String raw = raw().trim();
-            String arg = Commands.isCommandLine(raw) ? Commands.split(raw)[1] : raw;   // web fallback: the whole line is the query
-            if (c.name.equals("help")) { in.setText(">"); in.setSelection(1); return; }
-            if (c.needsArgs() && (arg.isEmpty() || Commands.contactCmd(c.name))) {
-                String t = "> " + c.name + " " + arg;
-                in.setText(t); in.setSelection(t.length());
-                return;
-            }
-            d.dismiss();
-            l.runCommand(c, arg);
-            return;
-        }
-        String[] c = (String[]) o;
-        d.dismiss();
-        l.contactAction(c[3], c[1]);
+        if (o instanceof HudLauncher.App) { d.dismiss(); l.launch((HudLauncher.App) o); }
     }
 }

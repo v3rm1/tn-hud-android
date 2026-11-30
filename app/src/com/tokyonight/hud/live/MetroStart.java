@@ -79,6 +79,12 @@ final class MetroStart {
         final RectF r = new RectF();
         boolean back; long flipAt;                                // the detail face (tap the cut corner), and when it last turned
         Tile orig; boolean guest; RectF from;                     // auto-arrange: the saved tile behind a copy, a visitor from elsewhere, where it slides from
+        ArrayList<Tile> stack;                                    // more tiles stacked under this one (swipe sideways to cycle)
+        int face; int faceFrom = -1, faceDir; long faceAt;        // which one shows (0 = this), and the slide between them
+        Tile owner() { return orig != null ? orig : this; }
+        int faces() { return 1 + (owner().stack == null ? 0 : owner().stack.size()); }
+        /** the tile on top of the stack now (drawn in this tile's place) */
+        Tile top() { Tile o = owner(); int f = o.face % faces(); if (f == 0) return this; Tile t = o.stack.get(f - 1); t.r.set(r); return t; }
         Tile(int kind, int size, String key) { this.kind = kind; this.size = size; this.key = key; }
         int w() { return size == S_SMALL ? 1 : size == S_MEDIUM ? 2 : 4; }
         int h() { return size == S_SMALL ? 1 : size == S_LARGE ? 4 : 2; }
@@ -303,21 +309,35 @@ final class MetroStart {
     /** "kind,size,key;..." into L; false if there is nothing stored */
     boolean parse(String s, ArrayList<Tile> L) {
         if (s == null || s.length() == 0) return false;
-        for (String e : s.split(";")) {
-            String[] f = e.split(",", 3);
-            if (f.length < 2) continue;
-            try { L.add(new Tile(Integer.parseInt(f[0]), Integer.parseInt(f[1]), f.length > 2 && f[2].length() > 0 ? f[2] : null)); }
-            catch (NumberFormatException ignored) { }
-        }
+        for (String e : s.split(";")) { Tile t = decode(e); if (t != null) L.add(t); }
         return !L.isEmpty();
+    }
+
+    /** "kind,size,key" with any stacked tiles after it, each behind a '^' */
+    static String encode(Tile t) {
+        StringBuilder b = new StringBuilder();
+        b.append(t.kind).append(',').append(t.size).append(',').append(t.key == null ? "" : t.key);
+        if (t.stack != null) for (Tile u : t.stack) b.append('^').append(u.kind).append(',').append(u.size).append(',').append(u.key == null ? "" : u.key);
+        return b.toString();
+    }
+
+    static Tile decode(String e) {
+        Tile base = null;
+        for (String part : e.split("\\^")) {
+            String[] f = part.split(",", 3);
+            if (f.length < 2) continue;
+            try {
+                Tile t = new Tile(Integer.parseInt(f[0]), Integer.parseInt(f[1]), f.length > 2 && f[2].length() > 0 ? f[2] : null);
+                if (base == null) base = t;
+                else { if (base.stack == null) base.stack = new ArrayList<Tile>(); base.stack.add(t); }
+            } catch (NumberFormatException ignored) { }
+        }
+        return base;
     }
 
     static String flat(ArrayList<Tile> L) {
         StringBuilder b = new StringBuilder();
-        for (Tile t : L) {
-            if (b.length() > 0) b.append(';');
-            b.append(t.kind).append(',').append(t.size).append(',').append(t.key == null ? "" : t.key);
-        }
+        for (Tile t : L) { if (b.length() > 0) b.append(';'); b.append(encode(t)); }
         return b.toString();
     }
 
@@ -556,34 +576,11 @@ final class MetroStart {
         hint.setPadding(0, 0, 0, px(8));
         foot.addView(hint);
         hintText();
-        // Metro app bar: search · command · term, round outline buttons with a label; each pushes start up a screen and
-        // opens the app list from below with the keyboard up (search empty, command with ">", term with "$ ")
+        // tray: two app shortcuts you choose (40 % of the width each; hold one to change it) and the app list between them
         LinearLayout bar = new LinearLayout(l);
-        bar.setGravity(Gravity.CENTER);
-        String[][] acts = {{"search", "", "Search apps"}, {"command", ">", "Launcher commands"}, {"term", "$ ", "Termux command"}};
-        for (final String[] a : acts) {
-            LinearLayout col2 = new LinearLayout(l);
-            col2.setOrientation(LinearLayout.VERTICAL);
-            col2.setGravity(Gravity.CENTER_HORIZONTAL);
-            View ic;                                               // no labels: a chamfered Night City outline with the glyph
-            if (a[1].isEmpty()) {
-                android.widget.ImageView g = new android.widget.ImageView(l);
-                g.setImageDrawable(new Metro.Ico(Metro.I_GLASS, Metro.TEXT, px(20)));   // the outline tiles' colours: text-coloured glyph, line-coloured edge
-                g.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-                ic = g;
-            } else {
-                TextView g = l.tv(a[1].trim() + "_", 17, Metro.TEXT);
-                g.setTypeface(l.mono);
-                g.setGravity(Gravity.CENTER);
-                ic = g;
-            }
-            ic.setBackground(new Metro.Chamfer(Metro.LINE, Math.max(1, px(1))));
-            col2.addView(ic, new LinearLayout.LayoutParams(px(54), px(54)));
-            col2.setContentDescription(a[2]);
-            col2.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(a[1]); } });
-            col2.setPadding(0, px(6), 0, px(6));
-            bar.addView(col2, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));   // spread across the full width
-        }
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        tray = bar;
+        fillTray();
         foot.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         netwatch = new Cyber.Netwatch(l);
@@ -594,6 +591,79 @@ final class MetroStart {
         view.addView(cred, clp);
     }
 
+    LinearLayout tray;
+
+    /** the tray: shortcut A (pref msTrayA), the app list, shortcut B (msTrayB); a shortcut is an app key */
+    void fillTray() {
+        if (tray == null) return;
+        tray.removeAllViews();
+        String[] keys = {sp.getString("msTrayA", defaultTray(0)), "", sp.getString("msTrayB", defaultTray(1))};
+        float[] weight = {0.4f, 0.2f, 0.4f};
+        for (int i = 0; i < 3; i++) {
+            final int slot = i;
+            LinearLayout b = new LinearLayout(l);
+            b.setGravity(Gravity.CENTER);
+            b.setBackground(new Metro.Chamfer(i == 1 ? Metro.accent(0x99) : Metro.LINE, Math.max(1, px(1))));
+            b.setPadding(px(10), 0, px(10), 0);
+            if (i == 1) {                                          // the app list: a 3 x 3 grid of small squares
+                View g = new View(l);
+                g.setBackground(new android.graphics.drawable.Drawable() {
+                    final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    @Override public void draw(Canvas c) {
+                        android.graphics.Rect r = getBounds(); q.setColor(Metro.TEXT);
+                        float s0 = Math.min(r.width(), r.height()), cell = s0 / 3f, sq = cell * 0.55f, ox = r.centerX() - s0 / 2, oy = r.centerY() - s0 / 2;
+                        for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) c.drawRect(ox + x * cell + (cell - sq) / 2, oy + y * cell + (cell - sq) / 2, ox + x * cell + (cell + sq) / 2, oy + y * cell + (cell + sq) / 2, q);
+                    }
+                    @Override public void setAlpha(int a) { }
+                    @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+                    @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+                });
+                b.addView(g, new LinearLayout.LayoutParams(px(20), px(20)));
+                b.setContentDescription("All apps");
+                b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); l.openDrawerUp(""); } });
+            } else {
+                final HudLauncher.App a = app(keys[i]);
+                android.widget.ImageView iv = new android.widget.ImageView(l);
+                iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                if (a != null) l.bindIcon(iv, a);
+                b.addView(iv, new LinearLayout.LayoutParams(px(28), px(28)));
+                TextView t = l.tv(a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault()), a == null ? 12 : 15, a == null ? Metro.DIM : Metro.TEXT);
+                t.setTypeface(MetroShade.light);
+                t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                t.setPadding(px(8), 0, 0, 0);
+                b.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                b.setContentDescription(a == null ? "Choose a shortcut" : a.label);
+                b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                    MetroFx.both(v, MetroFx.TICK);
+                    if (a == null) pickTray(slot); else { Morph.record(l, "a:" + a.key); l.launch(a); }
+                } });
+                b.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); pickTray(slot); return true; } });
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(52), weight[i]);
+            lp.leftMargin = i == 0 ? 0 : px(4); lp.rightMargin = i == 2 ? 0 : px(4);
+            tray.addView(b, lp);
+        }
+    }
+
+    /** first run: the phone and the camera, if they are installed */
+    String defaultTray(int i) {
+        HudLauncher.App a = i == 0 ? byPkg("com.tokyonight.hud.live", "com.samsung.android.dialer", "com.google.android.dialer")
+                : byPkg("com.sec.android.app.camera", "com.google.android.GoogleCamera");
+        if (i == 0) { HudLauncher.App d = byPkg("com.samsung.android.dialer", "com.google.android.dialer"); if (d != null) a = d; }
+        return a == null ? "" : a.key;
+    }
+
+    void pickTray(final int slot) {
+        final ArrayList<HudLauncher.App> L = new ArrayList<HudLauncher.App>();
+        for (HudLauncher.App a : l.apps) if (!l.hidden(a)) L.add(a);
+        String[] names = new String[L.size()];
+        for (int i = 0; i < names.length; i++) names[i] = L.get(i).label + (L.get(i).work ? " (work)" : "");
+        l.glass().list(slot == 0 ? "left shortcut" : "right shortcut", names, -1, new Glass.Pick() { public void on(int w) {
+            sp.edit().putString(slot == 0 ? "msTrayA" : "msTrayB", L.get(w).key).apply();
+            fillTray();
+        } }).show();
+    }
+
     int px(float v) { return Math.round(v * dp); }
 
     // ------------------------------------------------------------------ tiles: load, defaults, save, edit
@@ -602,26 +672,22 @@ final class MetroStart {
         String s = sp.getString(tabKey(), null);
         if (s == null) { if (tab == 0) defaults(); else loaded = true; return; }
         for (String e : s.split(";")) {
-            String[] f = e.split(",", 3);
-            if (f.length < 2) continue;
-            try {
-                int k = Integer.parseInt(f[0]), z = Integer.parseInt(f[1]);
-                String key = f.length > 2 && f[2].length() > 0 ? f[2] : null;
-                if (k == K_APP && (key == null || app(key) == null)) continue;      // uninstalled app: drop the tile
-                if ((k >= K_CLOCK && k < K_ADD) || k >= K_WIND || k == K_PHOTOS) tiles.add(new Tile(k, z, key));
-            } catch (NumberFormatException ignored) { }
+            Tile t = decode(e);
+            if (t == null || !keep(t)) continue;
+            if (t.stack != null) { for (int i = t.stack.size() - 1; i >= 0; i--) if (!keep(t.stack.get(i))) t.stack.remove(i); if (t.stack.isEmpty()) t.stack = null; }
+            tiles.add(t);
         }
         loaded = true;
     }
 
-    void save() {
-        StringBuilder b = new StringBuilder();
-        for (Tile t : tiles) {
-            if (b.length() > 0) b.append(';');
-            b.append(t.kind).append(',').append(t.size).append(',').append(t.key == null ? "" : t.key);
-        }
-        sp.edit().putString(tabKey(), b.toString()).apply();
+    /** a stored tile still makes sense (an uninstalled app's doesn't) */
+    boolean keep(Tile t) {
+        int k = t.kind;
+        if (k == K_APP && (t.key == null || app(t.key) == null)) return false;
+        return (k >= K_CLOCK && k < K_ADD) || k >= K_WIND || k == K_PHOTOS;
     }
+
+    void save() { sp.edit().putString(tabKey(), flat(tiles)).apply(); }
 
     /** first start: the concept's layout, with apps that are installed (small app slots fall back to frequent apps) */
     void defaults() {
@@ -792,6 +858,7 @@ final class MetroStart {
                 + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
         sub.setText(isOwn(page) ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : isSky(page) ? sky : page == P_SYS ? model + " \u00B7 live"
                 : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : ""));
+        fillTray();
         if (morphed == null || morphed.size() < tiles.size() || !morphing()) morph();   // re-arranges happen as start appears, not while you look
         grid.requestLayout();
         grid.invalidate();
@@ -873,6 +940,19 @@ final class MetroStart {
         final Tile t = t0.orig != null ? t0.orig : t0;            // auto-arranged: act on the saved tile
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        if (!frozen() && t0.kind != K_SITU && !t0.guest) {           // stacks: put this tile on another, take one out, undo
+            final ArrayList<Tile> L0 = cur();
+            items.add("Stack onto\u2026"); acts.add(new Runnable() { public void run() { stackOnto(t, L0); } });
+            if (t.stack != null && !t.stack.isEmpty()) {
+                final int fi = t.face % t.faces();
+                if (fi > 0) { final Tile top = t.stack.get(fi - 1); items.add("Take out \u201c" + tileName(top) + "\u201d"); acts.add(new Runnable() { public void run() {
+                    t.stack.remove(top); if (t.stack.isEmpty()) t.stack = null; t.face = 0; L0.add(Math.max(0, L0.indexOf(t)) + 1, top); saveCur(); refresh();
+                } }); }
+                items.add("Unstack all"); acts.add(new Runnable() { public void run() {
+                    int at = L0.indexOf(t); L0.addAll(at + 1, t.stack); t.stack = null; t.face = 0; saveCur(); refresh();
+                } });
+            }
+        }
         if (morphing() && morphed != null && t0.kind != K_SITU) {
             if (t0.guest && !frozen()) { items.add("Pin here"); acts.add(new Runnable() { public void run() { tiles.add(new Tile(t0.kind, t0.size, t0.key)); save(); morph(); } }); }
             else {
@@ -1338,6 +1418,27 @@ final class MetroStart {
         else if (m == Situ.TRANSIT) { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); } }
     }
 
+    String tileName(Tile t) { HudLauncher.App a = t.kind == K_APP ? app(t.key) : null; return a != null ? a.label : kindName(t.kind); }
+
+    /** put t (and anything stacked on it) on another tile of this page; the stack takes that tile's size */
+    void stackOnto(final Tile t, final ArrayList<Tile> L) {
+        final ArrayList<Tile> others = new ArrayList<Tile>();
+        for (Tile u : L) if (u != t && u.kind != K_WIDGET) others.add(u);
+        if (others.isEmpty()) { Metro.toast(l, "No other tile to stack onto"); return; }
+        String[] names = new String[others.size()];
+        for (int i = 0; i < names.length; i++) names[i] = tileName(others.get(i)) + (others.get(i).stack != null ? "  \u00b7  stack of " + others.get(i).faces() : "");
+        l.glass().list("stack " + tileName(t).toLowerCase(Locale.getDefault()) + " onto", names, -1, new Glass.Pick() { public void on(int w) {
+            Tile target = others.get(w);
+            if (target.stack == null) target.stack = new ArrayList<Tile>();
+            target.stack.add(new Tile(t.kind, t.size, t.key));
+            if (t.stack != null) target.stack.addAll(t.stack);
+            L.remove(t);
+            target.face = target.stack.size();                    // show the tile just stacked
+            saveCur(); refresh();
+            Metro.toast(l, "Stacked \u00b7 swipe the tile sideways to flip through");
+        } }).show();
+    }
+
     // ------------------------------------------------------------------ control tiles
     static String enc(String s) { try { return java.net.URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; } }
     static String dec(String s) { try { return s == null ? "" : java.net.URLDecoder.decode(s, "UTF-8"); } catch (Exception e) { return s == null ? "" : s; } }
@@ -1692,7 +1793,7 @@ final class MetroStart {
                 return true;
             }
             if (act == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); atTop = getScrollY() == 0; hTrack = false; }
-            else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null && grid.ctl == null) {
+            else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null && grid.ctl == null && grid.stackT == null) {
                 float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                 if (!hTrack && Math.abs(dx) > ViewConfiguration.get(getContext()).getScaledTouchSlop() * 1.5f && Math.abs(dx) > 1.6f * Math.abs(dy)) {
                     hTrack = true;                                  // a sideways drag: the page follows the finger
@@ -1720,7 +1821,7 @@ final class MetroStart {
                 if (atTop && dy > 120 * dp && dy > 1.4f * Math.abs(dx))
                     g = x0 > getResources().getDisplayMetrics().widthPixels * 0.6f ? Gestures.DOWN_RIGHT : Gestures.DOWN_LEFT;
                 boolean left = dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy), right = dx > 110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
-                if (grid.dragging != null || grid.ctl != null) return super.dispatchTouchEvent(e);
+                if (grid.dragging != null || grid.ctl != null || grid.stackT != null) return super.dispatchTouchEvent(e);
                 if (atTop && dy > 56 * dp && dy <= 120 * dp && dy > 1.4f * Math.abs(dx)) {   // a short pull at the top: refresh (a long one runs the gesture)
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
                     refreshPivot();
@@ -2328,12 +2429,18 @@ final class MetroStart {
                         if (pressed.kind == K_TIMER) { ctl = pressed; ctlV0 = timerMin(pressed); }
                         else if (pressed.kind == K_MUSIC && Link.mediaActive() && Link.mDur > 0 && pressed.size != S_SMALL && dy0 > pressed.r.bottom - pressed.r.height() * 0.3f) ctl = pressed;
                         if (ctl != null) getParent().requestDisallowInterceptTouchEvent(true);
+                        else if (pressed.faces() > 1) { stackT = pressed; getParent().requestDisallowInterceptTouchEvent(true); }   // a stack: sideways swipes are its own
                     }
                     invalidate();
                     postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (dragging != null) { dragTo(e.getX(), e.getY()); return true; }
+                    if (stackT != null) {
+                        float sx = e.getX() - dx0, sy = e.getY() - dy0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                        if (Math.abs(sy) > slop && Math.abs(sy) > Math.abs(sx)) { stackT = null; getParent().requestDisallowInterceptTouchEvent(false); }   // a scroll after all
+                        else if (Math.abs(sx) > slop) { removeCallbacks(longPress); if (pressed != null) { pressed = null; invalidate(); } return true; }
+                    }
                     if (ctl != null) {
                         float dx = e.getX() - dx0;
                         if (!ctlMoved && Math.abs(dx) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) { ctlMoved = true; removeCallbacks(longPress); pressed = null; }
@@ -2357,6 +2464,11 @@ final class MetroStart {
                         if (dragMoved) saveCur(); else tileMenu(dt);
                         return true;
                     }
+                    if (stackT != null) {
+                        Tile st = stackT; stackT = null;
+                        float sx = e.getX() - dx0, sy = e.getY() - dy0;
+                        if (!longFired && Math.abs(sx) > 40 * dp && Math.abs(sx) > 1.5f * Math.abs(sy)) { removeCallbacks(longPress); pressed = null; cycle(st, sx < 0 ? 1 : -1); return true; }
+                    }
                     if (ctl != null && ctlMoved) {
                         Tile c0 = ctl; ctl = null;
                         if (c0.kind == K_TIMER) { if (c0.orig != null) c0.orig.key = c0.key; saveCur(); }
@@ -2374,13 +2486,13 @@ final class MetroStart {
                         return true;
                     }
                     if (SystemClock.uptimeMillis() - morphAt < 700 || downAt - morphAt < 480) return true;   // tiles were still moving: no tap on a tile that slid under the finger
-                    if (!longFired && t != null) { releasedT = t; releasedAt = SystemClock.uptimeMillis(); MetroFx.both(this, MetroFx.TICK); tap(t); }
+                    if (!longFired && t != null) { releasedT = t; releasedAt = SystemClock.uptimeMillis(); MetroFx.both(this, MetroFx.TICK); tap(t.faces() > 1 ? faceOf(t, t.owner().face % t.faces()) : t); }
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL:
                     removeCallbacks(longPress);
                     if (ctl != null && ctl.kind == K_TIMER && ctlMoved) saveCur();
-                    ctl = null; scrubF = -1;
+                    ctl = null; scrubF = -1; stackT = null;
                     if (dragging != null && dragMoved) saveCur();
                     dragging = null; pressed = null; invalidate();
                     return true;
@@ -2769,7 +2881,7 @@ final class MetroStart {
                 }
                 if (motion(c, t, up)) {
                     float g = Math.max(gAmt, heatAmt(t, up));
-                    if (g > 0.02f) glitched(c, t, i, d, now, up, g); else drawTile(c, t, i, d, now);
+                    if (g > 0.02f) glitched(c, t, i, d, now, up, g); else drawFace(c, t, i, d, now, up);
                 }
                 if (tgt != null) t.r.set(tgt);
                 if (t.guest) { p.setStyle(Paint.Style.FILL); p.setColor(Metro.accent(0xCC)); c.drawRect(t.r.left + 6 * dp, t.r.top + 4 * dp, t.r.left + 16 * dp, t.r.top + 6 * dp, p); }   // visiting: a small tick
@@ -2885,6 +2997,37 @@ final class MetroStart {
                 p.setStyle(Paint.Style.FILL); p.setColor(0xB0000000); c.drawPath(sh, p); nextWake = 0;
             }
             curTile = null;
+        }
+
+        /** a tile, or the top of its stack: sliding sideways when it was just swiped, with a dot per tile underneath */
+        Tile stackT;                                               // the stack under the finger (a sideways swipe cycles it)
+
+        Tile faceOf(Tile t, int f) { Tile o = t.owner(); if (f <= 0 || o.stack == null || f > o.stack.size()) return t; Tile u = o.stack.get(f - 1); u.r.set(t.r); return u; }
+
+        void drawFace(Canvas c, Tile t, int i, HudRenderer.Data d, long now, long up) {
+            Tile o = t.owner();
+            int n = t.faces();
+            if (n <= 1) { drawTile(c, t, i, d, now); return; }
+            long fa = up - o.faceAt;
+            if (o.faceFrom >= 0 && fa < 280) {
+                float e = HudLauncher.smooth(fa / 280f), w = t.r.width();
+                int k = c.save(); c.clipRect(t.r); c.translate(-o.faceDir * w * e, 0); drawTile(c, faceOf(t, o.faceFrom), i, d, now); c.restoreToCount(k);
+                k = c.save(); c.clipRect(t.r); c.translate(o.faceDir * w * (1 - e), 0); drawTile(c, faceOf(t, o.face % n), i, d, now); c.restoreToCount(k);
+                nextWake = 0;
+            } else drawTile(c, faceOf(t, o.face % n), i, d, now);
+            float ds = 3 * dp, gp = 5 * dp, x0 = t.r.centerX() - (n - 1) * (ds + gp) / 2, y0 = t.r.bottom - 6 * dp;
+            for (int k = 0; k < n; k++) {
+                p.setStyle(Paint.Style.FILL); p.setColor(k == o.face % n ? Metro.ACCENT : Metro.LINE);
+                c.drawRect(x0 + k * (ds + gp) - ds / 2, y0 - ds / 2, x0 + k * (ds + gp) + ds / 2, y0 + ds / 2, p);
+            }
+        }
+
+        void cycle(Tile t, int dir) {
+            Tile o = t.owner();
+            int n = t.faces();
+            o.faceFrom = o.face % n; o.face = ((o.face + dir) % n + n) % n; o.faceDir = dir; o.faceAt = SystemClock.uptimeMillis();
+            performHapticFeedback(1);
+            invalidate();
         }
 
         /** what is happening now, from the situational lock screen's rules: the next turn, a timer, the stop's departures,

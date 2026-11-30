@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import android.os.SystemClock;
 
 /**
  * Auto-morphing start (pref msMorph): the home tab rearranges itself for right now.
@@ -176,6 +177,11 @@ final class Morph {
             int rank = fi++;
             MetroStart.Tile m = new MetroStart.Tile(src.kind, src.size, src.key);
             m.orig = src;
+            if (src.stack != null && !src.stack.isEmpty() && SystemClock.uptimeMillis() - src.faceAt > 60000) {   // a stack shows the face that fits now (unless you just flipped it)
+                int best = 0; float bs = score(src, d, cx, situ);
+                for (int f = 0; f < src.stack.size(); f++) { float v = score(src.stack.get(f), d, cx, situ); if (v > bs) { bs = v; best = f + 1; } }
+                src.face = best;
+            }
             boolean live = src.kind != MetroStart.K_APP;
             if (rank < 2) m.size = Math.max(m.size, live ? MetroStart.S_WIDE : MetroStart.S_MEDIUM);   // only the top two grow
             else if (rank >= free.size() * 2 / 3 && sc[order.get(rank)] < 0.1f) m.size = MetroStart.S_SMALL;   // only the clearly unused shrink

@@ -491,7 +491,7 @@ public class HudLauncher extends Activity {
             case Gestures.HUD_SETTINGS: openSettings(); break;
             case Gestures.HUD_NOTIFICATIONS: openPanel(); break;
             case Gestures.COMMAND_LINE: new Rofi(this, "").show(); break;
-            case Gestures.CALL_PROMPT: new Rofi(this, "> call ").show(); break;
+            case Gestures.CALL_PROMPT: try { startActivity(new Intent(this, DialerAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } break;   // the phone app
             case Gestures.SWITCHER:
                 if (ShadeService.instance != null) ShadeService.instance.showSwitcher();
                 else toast("The app switcher needs the TN-HUD pull-down service (Settings \u203a Permissions)");
@@ -597,7 +597,6 @@ public class HudLauncher extends Activity {
             public void onItemClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
                 Object o = rows.get(pos);
                 if (o instanceof App) launch((App) o);
-                else if (o instanceof Commands.Cmd) pickCommand((Commands.Cmd) o);
                 else if (o == SHOW_HIDDEN) { showHidden = !showHidden; filter(); }
                 else if (o instanceof String && Metro.isSection((String) o)) openJump();
             }
@@ -794,7 +793,6 @@ public class HudLauncher extends Activity {
     void filter() {
         rows.clear();
         String raw = search == null ? "" : search.getText().toString().trim();
-        if (Commands.isCommandLine(raw)) { filterCommands(raw); return; }
         if (raw.startsWith("$")) {                                  // "$ command": enter runs it in Termux (pop-up shows the output)
             rows.add("// ENTER RUNS IN TERMUX");
             count.setText("$");
@@ -873,231 +871,16 @@ public class HudLauncher extends Activity {
         search.setOnEditorActionListener(noMatch ? webSearch : openTop);
     }
 
-    // ------------------------------------------------------------------ command line ('>' in the search field)
-    void filterCommands(String raw) {
-        java.util.ArrayList<Commands.Cmd> m = Commands.match(Commands.split(raw)[0]);
-        rows.add(m.isEmpty() ? "UNKNOWN COMMAND · > HELP LISTS THEM" : "// COMMANDS");
-        rows.addAll(m);
-        count.setText(m.size() + " cmd");
-        showShortcuts(null);
-        adapter.notifyDataSetChanged();
-        list.setSelection(0);
-        search.setOnEditorActionListener(runTop);
-    }
-
-    final TextView.OnEditorActionListener runTop = new TextView.OnEditorActionListener() {
-        public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
-            for (Object o : rows) if (o instanceof Commands.Cmd) { pickCommand((Commands.Cmd) o); break; }
-            return true;
-        }
-    };
-
-    /** a command that needs an argument and has none gets typed into the field instead of run */
-    void pickCommand(Commands.Cmd c) {
-        String arg = Commands.split(search.getText().toString().trim())[1];
-        if (c.needsArgs() && arg.isEmpty()) {
-            String t = "> " + c.name + " ";
-            search.setText(t); search.setSelection(t.length());
-            return;
-        }
-        runCommand(c, arg);
-    }
-
-    /** best label match for a command argument, ties broken by frecency */
-    App findApp(String arg) {
-        String q = norm(arg);
-        if (q.isEmpty()) return null;
-        App best = null; int bs = 0; float bf = -1; long now = System.currentTimeMillis();
-        for (App a : apps) {
-            int sc = score(a.label, q);
-            if (sc > bs || (sc == bs && sc > 0 && a.now(now) > bf)) { best = a; bs = sc; bf = a.now(now); }
-        }
-        return bs > 0 ? best : null;
-    }
-
     void toast(String s) { Metro.toast(this, s); }
 
-    void runCommand(Commands.Cmd c, String arg) {
-        String n = c.name;
-        try {
-            if (n.equals("help")) { search.setText(">"); search.setSelection(1); return; }
-            if (n.equals("hide") || n.equals("unhide")) {
-                App a = findApp(arg);
-                if (a == null) { toast("No app matches \"" + arg + "\""); return; }
-                sp.edit().putBoolean("lh_" + a.key, n.equals("hide")).apply();
-                toast((n.equals("hide") ? "Hidden: " : "Shown: ") + a.label);
-                search.setText("");
-                return;
-            }
-            if (n.equals("settings")) { openSettings(); return; }
-            Intent i = null;
-            if (n.equals("torch")) torch();
-            else if (n.equals("wifi")) panelIntent("android.settings.panel.action.WIFI").onClick(search);
-            else if (n.equals("net")) panelIntent("android.settings.panel.action.INTERNET_CONNECTIVITY").onClick(search);
-            else if (n.equals("bt")) panelIntent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).onClick(search);
-            else if (n.equals("vol")) panelIntent("android.settings.panel.action.VOLUME").onClick(search);
-            else if (n.equals("qs")) statusBar(true);
-            else if (n.equals("camera")) runAction(Gestures.CAMERA, null);
-            else if (n.equals("tab")) command("tnhud.page", 0, 0, 1);
-            else if (n.equals("android")) i = new Intent(android.provider.Settings.ACTION_SETTINGS);
-            else if (n.equals("call") || n.equals("sms")) {
-                if (isNumber(arg)) i = numberIntent(n, arg);
-                else { contactCommand(c, arg); return; }
-            }
-            else if (Commands.mime(n) != null) { contactCommand(c, arg); return; }
-            else if (n.equals("web")) i = new Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, arg);
-            else if (n.equals("maps")) i = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(arg)));
-            else if (n.equals("timer")) {
-                int sec;
-                try { sec = Math.round(Float.parseFloat(arg.replace(',', '.')) * 60); } catch (Exception e) { toast("Timer needs minutes, e.g. > timer 5"); return; }
-                if (sec <= 0 || sec > 86400) { toast("Timer must be between 1 second and 24 hours"); return; }
-                Situ.startedTimer(this, sec);
-                clockApp(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, sec)
-                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true), "Timer \u00b7 " + (sec >= 60 ? (sec / 60) + " min" : sec + " s"));
-            } else if (n.equals("alarm")) {
-                int[] t = Commands.parseTime(arg);
-                if (t == null) { toast("Alarm needs a time, e.g. > alarm 7:30"); return; }
-                clockApp(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, t[0])
-                        .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, t[1]).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true),
-                        "Alarm \u00b7 " + String.format(Locale.US, "%02d:%02d", t[0], t[1]));
-            } else if (n.equals("info")) {
-                App a = findApp(arg);
-                if (a == null) { toast("No app matches \"" + arg + "\""); return; }
-                la.startAppDetailsActivity(a.cn, a.user, null, null);
-            }
-            if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            closeDrawer();
-            if (n.equals("notif")) openPanel();
-        } catch (Exception e) { toast("Nothing on this phone handles \"" + n + "\""); }
-    }
-
-    // ---- call / sms by contact name (READ_CONTACTS, asked the first time a name is used)
     static final String P_CONTACTS = "android.permission.READ_CONTACTS";
     static final int RC_CONTACTS = 43, RC_TERMUX = 44;
-    Commands.Cmd pendingCmd; String pendingArg;
     Rofi rofi;                                                   // open launcher pop-up, refreshed after a permission grant
-
-    static boolean isNumber(String s) { return s.matches("[+\\d\\s()\\-#*.]+") && s.matches(".*\\d.*"); }
-
-    static Intent numberIntent(String cmd, String number) {
-        return cmd.equals("call") ? new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))
-                : new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)));
-    }
-
-    void contactCommand(Commands.Cmd c, String name) {
-        if (checkSelfPermission(P_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            pendingCmd = c; pendingArg = name;
-            requestPermissions(new String[]{P_CONTACTS}, RC_CONTACTS);
-            return;
-        }
-        final String cmd = c.name;
-        final java.util.ArrayList<String[]> hits = contactHits(cmd, name);    // {display name, number or data id, label}
-        if (hits.isEmpty()) { toast(Commands.mime(cmd) == null ? "No contact with a number matches \"" + name + "\""
-                : "No " + c.help.split(" ")[0] + " contact matches \"" + name + "\" (is the app's contact sync on?)"); return; }
-        if (hits.size() == 1) { contactAction(cmd, hits.get(0)[1]); return; }
-        String[] items = new String[hits.size()];
-        for (int k = 0; k < items.length; k++) items[k] = hits.get(k)[0] + "  \u00B7  " + hits.get(k)[2];
-        glass().list(c.help + ": " + name, items, -1, new Glass.Pick() {
-            public void on(int w) { contactAction(cmd, hits.get(w)[1]); }
-        }).show();
-    }
-
-    boolean hasContacts() { return checkSelfPermission(P_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED; }
-
-    java.util.ArrayList<String[]> contactHits(String cmd, String name) {
-        String m = Commands.mime(cmd);
-        return m == null ? contactNumbers(name) : messengerContacts(name, m);
-    }
-
-    void contactAction(String cmd, String target) {
-        if (Commands.mime(cmd) == null) dialContact(cmd, target);
-        else messengerCall(cmd, Long.parseLong(target));
-    }
-
-    /** contacts carrying a messenger's call entry: {display name, data row id, label} */
-    java.util.ArrayList<String[]> messengerContacts(String name, String mime) {
-        java.util.ArrayList<String[]> out = new java.util.ArrayList<String[]>();
-        android.database.Cursor cu = null;
-        try {
-            cu = getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI,
-                    new String[]{android.provider.ContactsContract.Data._ID, android.provider.ContactsContract.Data.DISPLAY_NAME,
-                            android.provider.ContactsContract.Data.DATA3},
-                    android.provider.ContactsContract.Data.MIMETYPE + "=? AND " + android.provider.ContactsContract.Data.DISPLAY_NAME + " LIKE ?",
-                    new String[]{mime, "%" + name.replace("%", "") + "%"},
-                    android.provider.ContactsContract.Data.STARRED + " DESC, " + android.provider.ContactsContract.Data.DISPLAY_NAME + " ASC");
-            while (cu != null && cu.moveToNext() && out.size() < 12) {
-                String label = cu.getString(2);                   // e.g. "Voice call +47 …" as the messenger wrote it
-                out.add(new String[]{cu.getString(1), String.valueOf(cu.getLong(0)), label == null ? "" : label});
-            }
-        } catch (Exception ignored) {
-        } finally { if (cu != null) cu.close(); }
-        return out;
-    }
-
-    void messengerCall(String cmd, long dataId) {
-        try {
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(android.content.ContentUris.withAppendedId(android.provider.ContactsContract.Data.CONTENT_URI, dataId), Commands.mime(cmd));
-            i.setPackage(Commands.pkg(cmd));
-            startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            closeDrawer();
-        } catch (Exception e) { toast("Couldn't start the call in " + (cmd.equals("tg") ? "Telegram" : "WhatsApp")); }
-    }
-
-    void dialContact(String cmd, String number) {
-        try { startActivity(numberIntent(cmd, number).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); closeDrawer(); }
-        catch (Exception e) { toast("Nothing on this phone handles \"" + cmd + "\""); }
-    }
-
-    /** phone numbers of contacts whose name matches, starred and most-contacted first, duplicates folded */
-    java.util.ArrayList<String[]> contactNumbers(String name) {
-        java.util.ArrayList<String[]> out = new java.util.ArrayList<String[]>();
-        java.util.HashSet<String> seen = new java.util.HashSet<String>();
-        android.database.Cursor cu = null;
-        try {
-            Uri u = Uri.withAppendedPath(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI, Uri.encode(name));
-            cu = getContentResolver().query(u, new String[]{
-                    android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                    android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
-                    android.provider.ContactsContract.CommonDataKinds.Phone.TYPE,
-                    android.provider.ContactsContract.CommonDataKinds.Phone.LABEL},
-                    null, null,
-                    android.provider.ContactsContract.CommonDataKinds.Phone.STARRED + " DESC, "
-                            + android.provider.ContactsContract.CommonDataKinds.Phone.TIMES_CONTACTED + " DESC, "
-                            + android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC");
-            while (cu != null && cu.moveToNext() && out.size() < 12) {
-                String dn = cu.getString(0), num = cu.getString(1);
-                if (num == null) continue;
-                String key = (dn + "|" + num.replaceAll("[^+\\d]", "")).toLowerCase(Locale.ROOT);
-                if (!seen.add(key)) continue;
-                CharSequence type = android.provider.ContactsContract.CommonDataKinds.Phone.getTypeLabel(getResources(), cu.getInt(2), cu.getString(3));
-                out.add(new String[]{dn == null ? num : dn, num, String.valueOf(type).toLowerCase(Locale.ROOT)});
-            }
-        } catch (Exception ignored) {
-        } finally { if (cu != null) cu.close(); }
-        return out;
-    }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
         if (rc == RC_TERMUX) { if (rofi != null) rofi.refresh(); return; }
         if (rc == 77) { if (start != null) { start.photos.listAt = 0; start.grid.invalidate(); } return; }   // Photos tile
-        if (rc != RC_CONTACTS) { super.onRequestPermissionsResult(rc, p, r); return; }
-        Commands.Cmd c = pendingCmd; String a = pendingArg;
-        pendingCmd = null; pendingArg = null;
-        if (rofi != null) rofi.refresh();
-        if (c == null) return;
-        if (r.length > 0 && r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) contactCommand(c, a);
-        else toast("Without contacts access, " + c.name + " takes a number");
-    }
-
-    CharSequence commandLabel(Commands.Cmd c, boolean top) {
-        String head = "\u203A " + c.name.toUpperCase(Locale.ROOT), args = c.args == null ? "" : " " + c.args, tail = "   " + c.help;
-        android.text.SpannableString ss = new android.text.SpannableString(head + args + tail);
-        ss.setSpan(new android.text.style.ForegroundColorSpan(top ? ACCENT : FG), 0, head.length(), 0);
-        ss.setSpan(new android.text.style.ForegroundColorSpan(BLUE), head.length(), head.length() + args.length(), 0);
-        ss.setSpan(new android.text.style.ForegroundColorSpan(COMMENT), head.length() + args.length(), ss.length(), 0);
-        ss.setSpan(new android.text.style.RelativeSizeSpan(0.72f), head.length() + args.length(), ss.length(), 0);
-        return ss;
+        super.onRequestPermissionsResult(rc, p, r);
     }
 
     final TextView.OnEditorActionListener openTop = new TextView.OnEditorActionListener() {
@@ -1634,25 +1417,24 @@ public class HudLauncher extends Activity {
         scStrip.addView(r);
     }
 
-    static final int T_HEAD = 0, T_GRID = 1, T_HIDDEN = 2, T_CMD = 3, T_MHEAD = 4, T_MAPP = 5;
+    static final int T_HEAD = 0, T_GRID = 1, T_HIDDEN = 2, T_MHEAD = 3, T_MAPP = 4;
 
     final class AppAdapter extends BaseAdapter {
         public int getCount() { return rows.size(); }
         public Object getItem(int i) { return rows.get(i); }
         public long getItemId(int i) { return i; }
-        public int getViewTypeCount() { return 6; }
+        public int getViewTypeCount() { return 5; }
         public int getItemViewType(int i) {
             Object o = rows.get(i);
             if (o == SHOW_HIDDEN) return T_HIDDEN;
             if (o instanceof App) return T_MAPP;
             if (o instanceof String && Metro.isSection((String) o)) return T_MHEAD;
-            if (o instanceof Commands.Cmd) return T_CMD;
             if (o instanceof App[]) return T_GRID;
             return T_HEAD;
         }
         public boolean isEnabled(int i) {
             Object o = rows.get(i);
-            return o instanceof App || o instanceof Commands.Cmd || o == SHOW_HIDDEN || (o instanceof String && Metro.isSection((String) o));
+            return o instanceof App || o == SHOW_HIDDEN || (o instanceof String && Metro.isSection((String) o));
         }
 
         public View getView(int i, View v, ViewGroup parent) {
@@ -1660,12 +1442,6 @@ public class HudLauncher extends Activity {
             boolean query = search.getText().length() > 0;
             if (o instanceof App) return metroRow((App) o, (LinearLayout) v, query && i == firstApp());
             if (o instanceof String && Metro.isSection((String) o)) return metroHeader((String) o, (LinearLayout) v);
-            if (o instanceof Commands.Cmd) {
-                TextView t = (TextView) v;
-                if (t == null) { t = tv("", 18, FG); t.setMinHeight(px(52)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(4), 0, px(8), 0); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); }
-                t.setText(commandLabel((Commands.Cmd) o, i == 1));
-                return t;
-            }
             if (o == SHOW_HIDDEN) {
                 TextView t = (TextView) v;
                 if (t == null) { t = tv("", 19, FG); t.setMinHeight(px(52)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(4), 0, px(8), 0); }
