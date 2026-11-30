@@ -62,18 +62,19 @@ With [Shizuku](https://shizuku.rikka.app/) running (shell rights, no root), Sett
 
 ### A cleaner One UI lock screen
 
-One UI's own lock screen parts that sit under or over TN-HUD's can be switched off over adb (they come back with the second value of each pair). Some only take effect after a restart.
+One UI's own lock screen parts that sit under or over TN-HUD's are switched off in Settings › Lock screen and AOD (Now bar, shortcuts, contact information) and in the fingerprint settings. Over adb, the Now bar's items (the media pill, flashlight, Do Not Disturb, routines and suggestions) and Now Brief are these keys (1 turns them back on):
 
 ```
-adb shell settings put system lockscreen_show_shortcut 0          # 1: camera and app shortcuts in the corners
-adb shell settings put system lock_application_shortcut '{"leftShortcut":{"component":"com.sec.android.app.camera/com.sec.android.app.camera.Camera","enable":false},"rightShortcut":{"component":"com.samsung.android.app.galaxyraw/com.samsung.android.app.galaxyraw.GalaxyRaw","enable":false},"version":"1.0"}'
-adb shell settings put system add_info_music_control 0            # 1: the music player / Now Bar on the lock screen
-adb shell settings put secure fingerprint_screen_on_icon_lock 0   # 2: the fingerprint icon while the screen is on
-adb shell settings put system charging_info_always 0              # 1: the charging text at the bottom
-adb shell settings put global show_brief_without_unlock 0         # 1: Now Brief cards before unlocking
+adb shell settings put system key_now_bar_servicebox_music 0
+adb shell settings put system key_now_bar_flash_light 0
+adb shell settings put system key_now_bar_do_not_disturb 0
+adb shell settings put system key_now_bar_com_samsung_android_app_routines 0
+adb shell settings put system key_now_bar_com_samsung_android_smartsuggestions 0
+adb shell settings put global nowbrief_enabled 0
+adb shell settings put secure fingerprint_screen_on_icon_lock 0   # the fingerprint icon while the screen is on (was 2)
 ```
 
-The padlock at the top has no setting. Owner information (Settings › Lock screen › Contact information) shows at the bottom if set.
+The corner shortcuts and contact information live outside these settings tables (One UI rewrites the shortcut entry at boot), so they are switched off in Settings. The padlock at the top and the charging text have no setting.
 
 ### Cards in place of the system pop-ups
 
