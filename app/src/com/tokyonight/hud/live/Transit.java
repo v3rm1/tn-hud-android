@@ -12,6 +12,7 @@ import java.util.Locale;
  * where the phone is:
  *   Norway   Entur (all public transport in Norway; the API asks for a client name), one GraphQL query
  *   Germany  EFA of NVBW / bwegt (Baden-Württemberg and its neighbours), a stop query by coordinate, then its departures
+ *   elsewhere nothing is asked, and the departure board doesn't appear
  * Asked at most once a minute while the lock screen shows it, a few KB each time.
  */
 final class Transit {
@@ -41,12 +42,21 @@ final class Transit {
         return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    /** roughly mainland Norway, Svalbard aside; everywhere else goes to EFA */
-    static boolean norway(double lat, double lon) { return lat > 57.8 && lat < 71.4 && lon > 4.4 && lon < 31.3 && !(lat < 59.0 && lon > 11.9); }
+    /** which planner covers this fix: Entur in Norway, NVBW's EFA in Germany (best in Baden-Württemberg), none elsewhere */
+    static final int NONE = 0, ENTUR = 1, EFA_BW = 2;
+
+    static int provider(double lat, double lon) {
+        if (lat > 57.8 && lat < 71.4 && lon > 4.4 && lon < 31.3 && !(lat < 59.0 && lon > 11.9) && !(lat < 61.5 && lon > 12.6)) return ENTUR;   // mainland Norway, not Sweden
+        if (lat > 47.2 && lat < 55.1 && lon > 5.8 && lon < 15.1) return EFA_BW;   // Germany (EFA answers everywhere, but its stops are BW's and around)
+        return NONE;
+    }
 
     static void fetch(final double lat, final double lon) {
-        busy = true; triedAt = System.currentTimeMillis();
-        if (!norway(lat, lon)) { fetchEfa(lat, lon); return; }
+        int pv = provider(lat, lon);
+        triedAt = System.currentTimeMillis();
+        if (pv == NONE) { atLat = lat; atLon = lon; fetchedAt = triedAt; stop = null; deps = new ArrayList<Dep>(); return; }
+        busy = true;
+        if (pv == EFA_BW) { fetchEfa(lat, lon); return; }
         new Thread(new Runnable() { public void run() {
             try {
                 String q = "{ nearest(latitude: " + lat + ", longitude: " + lon + ", maximumDistance: 120, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
