@@ -24,8 +24,8 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Device batteries and carry check: Bluetooth devices with the phone and their batteries on the lock screen, where and when your usual ones were last seen, and, a minute after you leave home Wi-Fi, a warning about any that aren't with you (home is learnt from where the phone spends the night; mark what you always carry in settings)
 - Situational lock: navigating (the next turn as one huge arrow with distance and street), a running timer (one huge countdown) and standing at a stop (its departures in real time: Entur in Norway, EFA in Germany) take the whole lock screen; driving, listening on headphones, walking or running, a meeting on now and late at home lead the status line above your tiles; dim red at night
 - Start tiles that act on the spot: a timer (drag sideways for minutes, tap to start it in Samsung Clock), ringer, speed dial (tap calls, the MSG corner messages), counters, checklists and a network tile (network, VPN, private DNS, connect times; tap to scan). Tap any tile's cut corner to turn it to a detail face; the music tile skips with its outer quarters and scrubs along its bottom; a short pull down at the top refreshes the pivot; hold a pivot title for that pivot's menu (pin, rename, refresh, move)
-- Dynamic start: a Now tile on top while something is happening (next turn, timer, the stop you're at, walk or run, driving, meeting), a Departures tile (the nearest stop within 500 m, live, only more than 200 m from home and work, which are learnt or set in settings) and a Devices tile (batteries, carry check, last seen)
-- Suggestions (pref msMorph): your home tab stays exactly as you placed it; up to two tiles from your other tabs and pivots (and departures and devices) sit on top while they matter, learnt from what you open where and when (hold one for "Pin here"); stacks show the face that fits; the app list's top row is "for now"
+- Dynamic tiles: Now (the situation), Departures (the nearest stop within 500 m, live, only more than 200 m from home and work) and Devices (batteries, carry check, last seen)
+- "now" (the first pivot after sys) is built, not arranged: every minute while it shows, and as soon as something changes (the situation, new data, notifications, a device), it scores every tile for the moment (time of day, weekday, home / work / out, situation, headphones, car, charging, battery, music, notifications, the next event, darkness and aurora, steps, a stop nearby, missing devices, plus what you open where and when) and lays out a hero tile, a context row, four apps for now and a few more; tiles slide to their new places, never under your finger, and a tile on the page stays unless something beats it clearly. Hold a tile for "Always here" or "Never here". Hand-arranged layouts live on your own pivots
 - Stacks: put tiles on top of one another (hold a tile, "Stack onto…") and swipe the stack sideways to flip through; with auto-arrange, a stack shows the tile that fits the moment
 - A level from steps and time away from the screen, privacy alerts while the camera or microphone is in use, a two-finger scanner over the tiles
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
@@ -175,7 +175,8 @@ app/
     Devices.java         Bluetooth devices: batteries, last seen, carry check
     Situ.java            situational lock: navigating, driving, timer, transit, moving, listening, meeting, ambient, night
     Transit.java         departures from the nearest stop (Entur, EFA)
-    Morph.java           auto-arrange: context, learnt usage, scores and the arrangement
+    Morph.java           what you open where and when: context, learnt usage, scores
+    Compose.java         the now page: rules, scores and the layout for the moment
     Places.java          home and work as places, and a fresh precise fix for departures
     Toggles.java         toggles reachable with WRITE_SETTINGS / WRITE_SECURE_SETTINGS, torch
     Tiles.java           quick settings tiles

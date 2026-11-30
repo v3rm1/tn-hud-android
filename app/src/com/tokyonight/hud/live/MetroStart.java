@@ -126,12 +126,7 @@ final class MetroStart {
     /** frozen start still arranges itself (freezing stops edits: no tiles added, moved by hand or removed) */
     boolean morphing() { return page == P_START && tab == 0 && Morph.on(sp) && grid != null && grid.dragging == null; }
     /** the page as drawn: on the home tab, the suggestions first, then your own tiles exactly as you placed them */
-    ArrayList<Tile> shown() {
-        if (!morphing() || morphed == null || morphed.isEmpty()) return cur();
-        ArrayList<Tile> L = new ArrayList<Tile>(morphed.size() + tiles.size());
-        L.addAll(morphed); L.addAll(tiles);
-        return L;
-    }
+    ArrayList<Tile> shown() { return cur(); }
 
     java.util.Set<String> pinnedSet() {
         java.util.HashSet<String> S = new java.util.HashSet<String>();
@@ -160,12 +155,31 @@ final class MetroStart {
         return ok;
     }
 
-    /** suggestions for now (on resume, when start appears, when the situation changes) */
-    void morph() {
-        if (!(page == P_START && tab == 0 && Morph.on(sp))) { morphed = null; return; }
-        morphed = Morph.suggest(l, tiles, guests(), HudBus.data, grid == null ? 0 : grid.situNow);
-        morphAt = SystemClock.uptimeMillis();
-        if (grid != null) { grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
+    void morph() { recompose(); }
+
+    // ---- "now" (Compose): the page is built for the moment and rebuilt as it changes
+    final ArrayList<Tile> nowTiles = new ArrayList<Tile>();
+    long composedAt;
+    final Runnable recomposeR = new Runnable() { public void run() { recompose(); } };
+
+    /** rebuild "now"; never under the finger (put off while a tile is held, dragged or was just touched) */
+    void recomposeNow() { if (grid != null) grid.downAt = 0; nowTiles.clear(); recompose(); }
+
+    void recompose() {
+        if (grid == null) return;
+        long up = SystemClock.uptimeMillis();
+        if (grid.dragging != null || grid.ctl != null || grid.stackT != null || grid.pressed != null || up - grid.downAt < 1500) {
+            grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 1500); return;
+        }
+        composedAt = up;
+        ArrayList<Tile> nw = Compose.build(this, HudBus.data, grid.situNow, nowTiles);
+        if (Compose.same(nw, nowTiles)) return;
+        java.util.HashMap<String, RectF> was = new java.util.HashMap<String, RectF>();
+        for (Tile t : nowTiles) if (t.r.width() > 0) was.put(Morph.key(t), new RectF(t.r));
+        for (Tile t : nw) t.from = was.get(Morph.key(t));
+        nowTiles.clear(); nowTiles.addAll(nw);
+        morphAt = up;
+        if (page == P_START) { grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
     }
 
     static boolean allowedSize(int kind, int size) {
@@ -179,7 +193,7 @@ final class MetroStart {
 
     ArrayList<Tile> cur() {
         if (isOwn(page) && extraTiles.containsKey(pivotName(page))) return extraTiles.get(pivotName(page));
-        return page == P_START ? tiles : isSky(page) ? skyTiles : sysTiles;
+        return page == P_START ? nowTiles : isSky(page) ? skyTiles : sysTiles;
     }
 
     void loadPivots() {
@@ -290,7 +304,7 @@ final class MetroStart {
     boolean frozen() { return sp.getBoolean("msFrozen", false); }
 
     /** every pivot on the grid (start, sky, your own) takes new tiles through the + tile, unless start is frozen */
-    boolean editable() { return page != P_SYS && !frozen(); }
+    boolean editable() { return page != P_SYS && page != P_START && !frozen(); }   // "now" builds itself: no + tile
 
     static void add(ArrayList<Tile> L, int kind, int size) { L.add(new Tile(kind, size, null)); }
 
@@ -343,7 +357,7 @@ final class MetroStart {
 
     /** saves whichever page was edited */
     void saveCur() {
-        if (page == P_START) save();
+        if (page == P_START) return;                              // "now" is built, not saved
         else if (isOwn(page)) sp.edit().putString("msPv_" + pivotName(page), flat(cur())).apply();
         else sp.edit().putString(isSky(page) ? "msSky" : "msSys", flat(cur())).apply();
     }
@@ -437,7 +451,7 @@ final class MetroStart {
         for (int i = 0; i < pivots.length; i++) pivots[i] = null;
         for (int i = 0; i < pivotNames.size(); i++) {
             final int pg = i;
-            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + pivotNames.get(i), 66, i == page ? Metro.TEXT : Metro.LINE, MetroShade.condL);
+            TextView pv = l.ctv((i == 0 ? "" : " \u00B7 ") + ("start".equals(pivotNames.get(i)) ? "now" : pivotNames.get(i)), 66, i == page ? Metro.TEXT : Metro.LINE, MetroShade.condL);
             pv.setLetterSpacing(-0.02f);
             pv.setSingleLine(true);
             pv.setContentDescription(pivotNames.get(i));
@@ -455,7 +469,7 @@ final class MetroStart {
     void paintTabs() {
         if (tabStrip == null) return;
         tabStrip.removeAllViews();
-        boolean show = page == P_START && tabNames.size() > 1;
+        boolean show = false;                                     // "now" has no tabs: it is one page, built for the moment
         ((View) tabStrip.getParent()).setVisibility(show ? View.VISIBLE : View.GONE);
         if (!show) return;
         for (int i = 0; i < tabNames.size(); i++) {
@@ -928,7 +942,13 @@ final class MetroStart {
     Cyber.Cred cred;
 
     /** start's share of the data: the sampler runs while start is on screen; new data redraws the tiles */
-    final Runnable dataIn = new Runnable() { public void run() { if (grid != null) grid.postInvalidate(); } };
+    long dataAt;
+    final Runnable dataIn = new Runnable() { public void run() {
+        if (grid == null) return;
+        grid.postInvalidate();
+        long up = SystemClock.uptimeMillis();
+        if (up - dataAt > 5000) { dataAt = up; grid.post(recomposeR); }   // fresh data: "now" may change (at most every 5 s)
+    } };
 
     void sensors(boolean on) {
         HudSampler hs = HudSampler.get(l);
@@ -961,6 +981,18 @@ final class MetroStart {
         final Tile t = t0.orig != null ? t0.orig : t0;            // auto-arranged: act on the saved tile
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        if (page == P_START && t.kind != K_SITU) {                // "now": steer the rules, nothing to arrange
+            final String key = Morph.key(t);
+            final HudLauncher.App na = t.kind == K_APP ? app(t.key) : null;
+            if (na != null) for (final Object[] sc : na.work ? new ArrayList<Object[]>() : l.shortcuts(na)) { items.add("\u203A " + sc[0]); acts.add(new Runnable() { public void run() { l.startShortcut(sc[1]); } }); }
+            final boolean pin = Compose.set(sp, "nwPin").contains(key);
+            items.add(pin ? "Let the moment decide" : "Always here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwPin", key, !pin); recomposeNow(); } });
+            items.add("Never here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwHide", key, true); Compose.toggle(sp, "nwPin", key, false); recomposeNow(); } });
+            if (!Compose.set(sp, "nwHide").isEmpty()) { items.add("Bring back hidden tiles"); acts.add(new Runnable() { public void run() { sp.edit().remove("nwHide").apply(); recomposeNow(); } }); }
+            if (na != null) { items.add("App info"); acts.add(new Runnable() { public void run() { try { l.la.startAppDetailsActivity(na.cn, na.user, null, null); } catch (Throwable ignored) { } } }); }
+            l.glass().list(na != null ? na.label : kindName(t.kind), items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
+            return;
+        }
         if (!frozen() && t0.kind != K_SITU && !t0.guest) {           // stacks: put this tile on another, take one out, undo
             final ArrayList<Tile> L0 = cur();
             items.add("Stack onto\u2026"); acts.add(new Runnable() { public void run() { stackOnto(t, L0); } });
@@ -1095,7 +1127,7 @@ final class MetroStart {
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
         if (editable()) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
-        if (page == P_START) {                                     // start's tabs (deliberate menu actions: allowed while frozen)
+        if (false) {                                               // (start's tabs: "now" has none)
             items.add("New tab\u2026"); acts.add(new Runnable() { public void run() {
                 askName("new tab", "", new NameCb() { public void on(String n) { tabNames.add(n); savePivots(); switchTab(tabNames.size() - 1); } });
             } });
@@ -2368,7 +2400,7 @@ final class MetroStart {
             if (t == null) { invalidate(); startMenu(); return; }
             if (t.kind == K_SITU) { invalidate(); return; }               // the situation tile can't be moved or pinned
             if (t.kind == K_ADD) { invalidate(); addMenu(); return; }
-            if (frozen() || t.guest) { invalidate(); tileMenu(t); return; }   // a suggestion can't be dragged: hold for "Pin here"
+            if (frozen() || t.guest || page == P_START) { invalidate(); tileMenu(t); return; }   // "now" isn't arranged by hand: hold for its menu   // a suggestion can't be dragged: hold for "Pin here"
             dragging = t; dragMoved = false;
             gx = dx0 - t.r.left; gy = dy0 - t.r.top; fx = dx0; fy = dy0;
             getParent().requestDisallowInterceptTouchEvent(true);
@@ -2399,7 +2431,7 @@ final class MetroStart {
             cell = (width - 3 * gap) / 4;
             ArrayList<boolean[]> occ = new ArrayList<boolean[]>();
             ArrayList<Tile> all = new ArrayList<Tile>(shown());
-            if (situNow != 0 && page == P_START) all.add(0, situT);
+            // (the situation is the "now" page's hero tile, from Compose)
             if (editable()) all.add(add);
             rowsN = 0;
             for (Tile t : all) {
@@ -2429,7 +2461,7 @@ final class MetroStart {
         }
 
         Tile at(float x, float y) {
-            if (situNow != 0 && page == P_START && situT.r.contains(x, y)) return situT;
+
             for (Tile t : shown()) if (t.r.contains(x, y)) return t;
             return editable() && add.r.contains(x, y) ? add : null;
         }
@@ -2808,6 +2840,7 @@ final class MetroStart {
                     if (was != Metro.ACCENT) post(new Runnable() { public void run() { glowPivots(); paintTabs(); } });
                 }
             }
+            if (page == P_START && up - composedAt > 60000) post(recomposeR);   // "now" re-thinks itself every minute while it shows
             int sn = startSitu(d, now);                           // a situation on now: the tile on top of start comes and goes
             if (sn != situNow) { situNow = sn; post(new Runnable() { public void run() { morph(); layout(getWidth()); requestLayout(); invalidate(); } }); }
             if (situNow != 0) nextWake = Math.min(nextWake, 1000);
@@ -2881,7 +2914,7 @@ final class MetroStart {
         }
 
         void drawAll(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
-            if (situNow != 0 && page == P_START && L == shown()) { int ks = c.save(); if (motion(c, situT, up)) drawTile(c, situT, 0, d, now); c.restoreToCount(ks); }
+            if (false) { int ks = c.save(); if (motion(c, situT, up)) drawTile(c, situT, 0, d, now); c.restoreToCount(ks); }
             for (int i = 0; i < L.size(); i++) {
                 Tile t = L.get(i);
                 if (t == dragging) continue;                       // drawn last, under the finger
