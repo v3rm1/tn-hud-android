@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
  *   parcel         a delivery app's notification (or any that says "out for delivery", "wird heute zugestellt", ...)
  *   rail ticket    a notification from a rail or transit app: departure time, platform, delay, coach and seat
  *   bedtime        the next alarm (any clock app), and the hours of sleep if you went to bed now
- *   travel         only when the time zone where you are (from the forecast for your location) differs from the phone's
+ *   travel         only when the time zone where you are (from the forecast for your location) differs from home's
+ *                  (learnt as the forecast's time zone while you are at home; pref plHomeTz)
  *
  * Everything here is read on demand from what is already on the phone; only the travel tile's exchange rate goes out to
  * the network (frankfurter.app, ECB rates, once a day, and only while the travel tile would show).
@@ -125,10 +126,24 @@ final class Moments {
     }
 
     // ---------------------------------------------------------------- travel
-    /** the time zone where you are differs from the phone's: the forecast's offset for your location against the phone's */
-    static boolean away(HudRenderer.Data d) {
+    /** home's time zone: learnt while at home, else the phone's own until then */
+    static String homeTz(Context c) {
+        String z = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("plHomeTz", null);
+        return z != null ? z : java.util.TimeZone.getDefault().getID();
+    }
+
+    /** at home: remember the forecast's time zone as home's */
+    static void learnHome(Context c, HudRenderer.Data d) {
+        if (d == null || d.locTz == null) return;
+        android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        if (!d.locTz.equals(p.getString("plHomeTz", null))) p.edit().putString("plHomeTz", d.locTz).apply();
+    }
+
+    /** the time zone where you are differs from home's (compared by their offsets now, so same-offset zones count as home) */
+    static boolean away(Context c, HudRenderer.Data d) {
         if (d == null || d.locTz == null || d.locOff == Integer.MIN_VALUE) return false;
-        return java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000 != d.locOff;
+        long now = System.currentTimeMillis();
+        return java.util.TimeZone.getTimeZone(homeTz(c)).getOffset(now) / 1000 != d.locOff;
     }
 
     static String localCurrency(Context c) { return currencyOf(country(c, false)); }

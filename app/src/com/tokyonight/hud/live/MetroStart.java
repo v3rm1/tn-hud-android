@@ -3467,7 +3467,7 @@ final class MetroStart {
                     stat(c, t, fg, hm(d.dryAt), "DRY FROM", t.size == S_SMALL ? new String[0] : new String[]{"IN " + m + " MIN", "FOR " + (d.dryMin >= 180 ? "3 H+" : d.dryMin + " MIN")});
                     return;
                 }
-                case K_TRAVEL: {                                   // another time zone than the phone's
+                case K_TRAVEL: {                                   // another time zone than home's: the time here and at home
                     if (d == null || d.locTz == null) { stat(c, t, fg, "--", "TRAVEL"); return; }
                     java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
                     f.setTimeZone(java.util.TimeZone.getTimeZone(d.locTz));
@@ -3476,7 +3476,9 @@ final class MetroStart {
                     float rt = Moments.rate(getContext());
                     String h = Moments.homeCurrency(getContext()), lc = Moments.localCurrency(getContext());
                     java.util.ArrayList<String> L = new java.util.ArrayList<String>();
-                    L.add("PHONE " + hm(System.currentTimeMillis()));
+                    java.text.SimpleDateFormat hf = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
+                    hf.setTimeZone(java.util.TimeZone.getTimeZone(Moments.homeTz(getContext())));
+                    L.add("HOME " + hf.format(new java.util.Date()));
                     if (!Float.isNaN(rt)) L.add(String.format(Locale.US, "1 %s = %.2f %s", h, rt, lc));
                     if (Moments.roaming(getContext())) L.add("ROAMING");
                     stat(c, t, fg, here, zone.toUpperCase(Locale.getDefault()), t.size == S_SMALL ? new String[0] : L.toArray(new String[0]));

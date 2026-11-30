@@ -168,7 +168,7 @@ final class Compose {
             case MetroStart.K_DRY:
                 if (d == null || d.dryAt == 0) return r(0f, "");
                 return !home || leaving != null ? r(0.88f, d.dryAt > 0 ? "raining: when it stops" : "raining for hours") : r(0.35f, "raining");
-            case MetroStart.K_TRAVEL: return Moments.away(d) ? r(0.8f, "this time zone isn't the phone's") : r(0f, "");
+            case MetroStart.K_TRAVEL: return Moments.away(c, d) ? r(0.8f, "a different time zone from home") : r(0f, "");
             default: return 0;
         }
     }
@@ -193,6 +193,7 @@ final class Compose {
         int hq = kq.get(Calendar.HOUR_OF_DAY);
         android.location.Location fx = Places.fix;
         boolean atHome = Situ.atHome() || (fx != null && "home".equals(Places.at(c, fx)));
+        if (atHome) Moments.learnHome(c, d);                      // home's time zone, for the travel tile
         int st = offset != 0 ? 0 : s.startSitu(d, nowMs);
         quiet = (hq >= 23 || hq < 6) && atHome && !Link.mediaActive() && st == 0;
         for (int k : LIVE) {
