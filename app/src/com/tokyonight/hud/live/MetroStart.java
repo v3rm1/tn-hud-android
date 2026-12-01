@@ -479,13 +479,26 @@ final class MetroStart {
             ArrayList<Tile> H = new ArrayList<Tile>(); horizon(H);
             sp.edit().putBoolean("msHorizon", true).putString("msSky", flat(H)).apply();
         }
-        if (parse(sp.getString("msSky", null), skyTiles) && parse(sp.getString("msSys", null), sysTiles)) return;
+        if (parse(sp.getString("msSky", null), skyTiles) && parse(sp.getString("msSys", null), sysTiles)) { sysShortcuts(); return; }
         skyTiles.clear(); sysTiles.clear();
         if (!parse(sp.getString("msSky", null), skyTiles)) horizon(skyTiles);
+        if (parse(sp.getString("msSys", null), sysTiles)) { sysShortcuts(); return; }
         add(sysTiles, K_BATT, S_MEDIUM); add(sysTiles, K_POWER, S_SMALL); add(sysTiles, K_TEMP, S_SMALL); add(sysTiles, K_RAM, S_SMALL);
         add(sysTiles, K_DISK, S_SMALL); add(sysTiles, K_NET, S_WIDE); add(sysTiles, K_BT, S_MEDIUM); add(sysTiles, K_UP, S_SMALL);
         add(sysTiles, K_THERM, S_SMALL); add(sysTiles, K_STEPS, S_SMALL); add(sysTiles, K_OS, S_SMALL);
+        sysShortcuts();
     }
+
+    /** once: insights and paths at the top of the sys sheet (swipe right on now, one tap) */
+    void sysShortcuts() {
+        if (sp.getBoolean("msSysIP", false)) return;
+        sp.edit().putBoolean("msSysIP", true).apply();
+        if (!hasIn(sysTiles, K_PATHS)) sysTiles.add(0, new Tile(K_PATHS, S_WIDE, null));
+        if (!hasIn(sysTiles, K_INSIGHT)) sysTiles.add(0, new Tile(K_INSIGHT, S_WIDE, null));
+        sp.edit().putString("msSys", flat(sysTiles)).apply();
+    }
+
+    static boolean hasIn(ArrayList<Tile> L, int k) { for (Tile t : L) if (t.kind == k) return true; return false; }
 
     /** "kind,size,key;..." into L; false if there is nothing stored */
     boolean parse(String s, ArrayList<Tile> L) {

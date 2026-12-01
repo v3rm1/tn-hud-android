@@ -61,3 +61,6 @@ One font everywhere: JetBrains Mono, a terminal face; one zero (dotted, never re
 
 190
 Page titles are smaller and one size everywhere; the app count fits, and the pivot name starts at the left edge.
+
+191
+Insights and Paths: at the top of the sys sheet (swipe right on now), or on a gesture.
