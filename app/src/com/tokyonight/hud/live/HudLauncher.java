@@ -851,11 +851,11 @@ public class HudLauncher extends Activity {
                 if (Morph.on(sp)) {
                     ArrayList<String> keys = new ArrayList<String>(); for (App a : apps) if (!hidden(a)) keys.add(a.key);
                     ArrayList<App> fn = new ArrayList<App>();
-                    for (String k : Morph.topApps(this, keys, 8)) for (App a : apps) if (a.key.equals(k)) { fn.add(a); break; }
-                    for (App a : fr) if (fn.size() < 8 && !fn.contains(a)) fn.add(a);
+                    for (String k : Morph.topApps(this, keys, 10)) for (App a : apps) if (a.key.equals(k)) { fn.add(a); break; }
+                    for (App a : fr) if (fn.size() < 10 && !fn.contains(a)) fn.add(a);
                     fr = fn;
                 }
-                nowApps.addAll(fr.subList(0, Math.min(8, fr.size())));   // the grid above the list, not rows in it
+                nowApps.addAll(fr.subList(0, Math.min(sp.getBoolean("msDrawerIcons", false) ? 10 : 8, fr.size())));   // the grid above the list, not rows in it
             }
             String cur = null;
             int nHidden = 0;
@@ -1350,7 +1350,7 @@ public class HudLauncher extends Activity {
         refreshSoon();
     }
 
-    final Runnable refresh = new Runnable() { public void run() { adapter.notifyDataSetChanged(); } };
+    final Runnable refresh = new Runnable() { public void run() { adapter.notifyDataSetChanged(); if (nowList != null) fillNow(nowList); } };   // colours and icons as they arrive
     void refreshSoon() { h.removeCallbacks(refresh); h.postDelayed(refresh, 120); }
 
     void prefetchIcons() { for (App a : apps) if (icons.get(a.key) == null && !hidden(a)) loadIcon(a, null); }
@@ -1641,7 +1641,7 @@ public class HudLauncher extends Activity {
         TextView sq0 = (TextView) r.getChildAt(0);
         if (android.os.SystemClock.uptimeMillis() < drawerDecUntil) Metro.decode(sq0, shown, drawerDecN++ * 25L); else { Metro.cancelDecode(sq0); sq0.setText(shown); }
         sq0.setTextColor(Metro.ACCENT);
-        sq0.setBackground(new Metro.Hex(Metro.accent(0x1A), Metro.ACCENT, px(2), 0.5f));   // a hex chip
+        sq0.setBackground(new Metro.Cut(Metro.ACCENT, px(9), Math.max(1, px(1.5f))));   // a cut-corner chip, like the app frames
         r.setContentDescription("Section " + shown + ", open the letter grid");
         return r;
     }
@@ -1726,8 +1726,11 @@ public class HudLauncher extends Activity {
         return t + (at != null ? " · " + at.toUpperCase(Locale.getDefault()) : Situ.atHome() ? " · HOME" : "");
     }
 
+    ArrayList<App> nowList;
+
     void fillNow(ArrayList<App> L) {
         if (nowBox == null) return;
+        nowList = L;
         nowBox.removeAllViews();
         nowBox.setVisibility(L.isEmpty() ? View.GONE : View.VISIBLE);
         if (L.isEmpty()) return;
@@ -1735,6 +1738,15 @@ public class HudLauncher extends Activity {
         hd.setLetterSpacing(0.12f);
         hd.setPadding(0, 0, 0, px(6));
         nowBox.addView(hd);
+        if (sp.getBoolean("msDrawerIcons", false)) {             // icons-only list: the same icons and frames as the rows below, 2 x 5
+            for (int r0 = 0; r0 < L.size() && r0 < 10; r0 += 5) {
+                App[] cells = L.subList(r0, Math.min(L.size(), r0 + 5)).toArray(new App[0]);
+                int keep = cols; cols = 5;
+                nowBox.addView(gridRow(cells, null, false));
+                cols = keep;
+            }
+            return;
+        }
         LinearLayout row = null;
         for (int i = 0; i < 8; i++) {
             if (i % 4 == 0) { row = new LinearLayout(this); nowBox.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)); }
