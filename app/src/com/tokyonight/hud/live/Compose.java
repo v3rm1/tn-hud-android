@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG, MetroStart.K_DRIFT, MetroStart.K_SEASON};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -205,6 +205,18 @@ final class Compose {
                 if (su != null && su[1] > nw && su[1] - nw < 60 * 60000L && su[3] - su[1] >= 2 * 60000L) return r(0.45f, "the sun goes behind the hills soon");
                 if (mo != null && mo[0] > nw && mo[0] - nw < 45 * 60000L && (evening || night)) return r(0.4f, "the moon comes over the hills soon");
                 return r(0f, "");
+            }
+            case MetroStart.K_DRIFT: {
+                if (offset != 0 || car || Sky.rainLine() != null) return r(0f, "");
+                long[] gh = Moments.golden(d); long nw = System.currentTimeMillis();
+                if (gh != null && gh[0] - nw > 20 * 60000L && gh[0] - nw < 2 * 3600000L && (weekend || evening || hr >= 14)) return r(0.5f, "golden hour soon: a photo walk");
+                return r(0f, "");
+            }
+            case MetroStart.K_SEASON: {
+                if (offset != 0) return r(0f, "");
+                if (Season.fogLine() != null && hr >= 17) return r(0.6f, "a fog sea tomorrow morning");
+                if (Season.fogLine() != null && hr < 10) return r(0.7f, "a fog sea now: go up");
+                return morning && hr < 9 ? r(0.15f, "the day's light") : r(0f, "");
             }
             case MetroStart.K_EXPLORE: return offset == 0 && out && !car && Explore.newToday(c) > 0 ? r(0.25f, "new ground today") : r(0f, "");
             case MetroStart.K_STORY: return offset == 0 && Stories.story != null ? r(0.7f, "a story where you are") : r(0f, "");

@@ -110,6 +110,13 @@ public class MomentsTest {
         check("explore: a western cell round-trips", Explore.cy(cw) == (long) Math.floor(51.5 / Explore.DY) && Explore.cx(cw) == (long) Math.floor(-0.12 / Explore.DX), cw);
         check("explore: 100 m north is another cell", Explore.cell(49.41 + 0.0015, 8.69) != ck, "");
 
+        // photo walk: Commons file titles cleaned into place names; the season's day-length change
+        check("photo: a Commons title cleaned", "Heidelberg - Alte Br\u00fccke".equals(Photo.title("File:Heidelberg - Alte Br\u00fccke 2019 (3).jpg")), Photo.title("File:Heidelberg - Alte Br\u00fccke 2019 (3).jpg"));
+        check("photo: camera numbers dropped", "Schloss".equals(Photo.title("File:Schloss IMG 1234.JPG")), Photo.title("File:Schloss IMG 1234.JPG"));
+        check("season: +2:14", "+2:14".equals(Season.change(134000)), Season.change(134000));
+        long dl0 = Season.dayLen(1781992800000L, 49.41, 8.69);   // 21 June 2026 local midnight
+        check("season: Heidelberg's midsummer day is about 16 h", Math.abs(dl0 / 60000 - 16 * 60) < 25, dl0 / 60000);
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

@@ -122,6 +122,10 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (pl != null) return new Object[]{pl, "OpenSky", 0xFF7DCFFF};
         Stories.Story sy = Stories.story;                            // the place you're passing
         if (sy != null) return new Object[]{"\u25C6 " + sy.title.toUpperCase(Locale.getDefault()) + " \u00B7 " + Math.round(sy.dist) + " M", "Wikipedia", 0xFFBB9AF7};
+        String fs = Season.fogLine();                                // a fog sea in the morning
+        if (fs != null && java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) < 11) return new Object[]{fs, "inversion forecast", 0xFFC0CAF5};
+        String pc = ctx == null ? null : Topo.postcardLine(ctx);     // the morning's postcard of yesterday
+        if (pc != null) return new Object[]{pc, "yesterday's paths", GREEN};
         if (prefs != null && prefs.getBoolean("lkHike", true)) {     // after a hike: the day's totals for the rest of the day
             float[] hk = ctx == null ? null : Topo.hikeToday(ctx);
             if (hk != null) { int mn = Math.round(hk[2] / 60000f);

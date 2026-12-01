@@ -253,16 +253,37 @@ final class Topo {
     }
 
     /** {lat0, lat1, lon0, lon1} of today's paths when together they make a hike (3 km or more, or 100 m climbed), else null */
-    static double[] hike(Context c) {
-        java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);
+    /** the day the lock map features: today after a hike; else, until 11 in the morning, yesterday's paths (1 km or
+     *  more) as the day's postcard. {start, end} or null */
+    static long[] featured(Context c) {
+        java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0);
         long t0 = k.getTimeInMillis();
+        if (hikeToday(c) != null) return new long[]{t0, t0 + 86400000L};
+        if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) >= 11 || !c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("lkPostcard", true)) return null;
+        float km = 0; for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= t0 - 86400000L && t.start < t0) km += t.km;
+        return km >= 1 ? new long[]{t0 - 86400000L, t0} : null;
+    }
+
+    /** "YESTERDAY · 8.4 KM · ↑ 420 M · 3 NEW BLOCKS" in the morning after a day with paths, else null */
+    static String postcardLine(Context c) {
+        long[] f = featured(c);
+        if (f == null || f[1] > System.currentTimeMillis()) return null;
+        float km = 0, up = 0; for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= f[0] && t.start < f[1]) { km += t.km; up += t.gain; }
+        int nb = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("exYesterday", 0);
+        return String.format(Locale.US, "YESTERDAY \u00B7 %.1f KM \u00B7 \u2191 %d M", km, Math.round(up)) + (nb > 0 ? " \u00B7 " + nb + " NEW BLOCKS" : "");
+    }
+
+    static double[] hike(Context c) {
+        long[] fw = featured(c);
+        if (fw == null) return null;
+        long t0 = fw[0];
         float km = 0, up = 0; double a0 = 90, a1 = -90, o0 = 180, o1 = -180;
         for (Tracker.Track t : Tracker.tracks(c)) {
-            if (t.start < t0) continue;
+            if (t.start < t0 || t.start >= fw[1]) continue;
             km += t.km; up += t.gain;
             for (double[] q : t.pts) { a0 = Math.min(a0, q[1]); a1 = Math.max(a1, q[1]); o0 = Math.min(o0, q[2]); o1 = Math.max(o1, q[2]); }
         }
-        return (km >= 3 || up >= 100) && a1 > a0 ? new double[]{a0, a1, o0, o1} : null;
+        return km >= 1 && a1 > a0 ? new double[]{a0, a1, o0, o1} : null;
     }
 
     /** the map around you, re-rendered when needed (worker thread); null until there is one */
@@ -364,7 +385,9 @@ final class Topo {
         long today = k0.getTimeInMillis();
         Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setStyle(Paint.Style.STROKE); rp.setStrokeCap(Paint.Cap.ROUND); rp.setStrokeJoin(Paint.Join.ROUND);
         java.util.ArrayList<java.util.List<double[]>> routes = new java.util.ArrayList<java.util.List<double[]>>(); java.util.ArrayList<Integer> bright = new java.util.ArrayList<Integer>();
-        for (Tracker.Track t : Tracker.week(c, 0)) { routes.add(t.pts); bright.add(t.start >= today ? 1 : 0); }
+        long[] fw = featured(c);                                      // the featured day (today's hike, or yesterday's postcard) bright
+        long from = Math.min(Moments.weekStart(), fw == null ? Long.MAX_VALUE : fw[0]);
+        for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= from) { routes.add(t.pts); bright.add(t.start >= today || fw != null && t.start >= fw[0] && t.start < fw[1] ? 1 : 0); }
         java.util.ArrayList<double[]> rec = Tracker.rec; if (rec != null) { routes.add(new java.util.ArrayList<double[]>(rec)); bright.add(2); }
         for (int ri = 0; ri < routes.size(); ri++) {
             java.util.List<double[]> pts = routes.get(ri); int br = bright.get(ri);

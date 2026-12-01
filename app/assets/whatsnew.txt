@@ -40,3 +40,10 @@ Explorer map: the share of the streets around you you've been in.
 Ghost race: against your best time on a route you know.
 Nearby stories from Wikipedia while you walk.
 Gigs: three weekly challenges from your own numbers, paying into your Level.
+
+186
+Photo walk: a loop through photographic places you haven't been, opened in Google Maps.
+The skyline tile's rain heartbeat: the next two hours of rain as a pulse line.
+The peak finder draws today's sun path over the skyline.
+Season tile: day length, the solstice, frost, snow and fog-sea mornings (and which peak rises above the fog).
+Mornings: the lock map shows yesterday's paths as a postcard until 11.

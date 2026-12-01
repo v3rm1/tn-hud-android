@@ -126,6 +126,11 @@ final class NowFaces {
                 case MetroStart.K_SKYLINE: {                       // the sun and the moon against the hills
                     long[] su = Terrain.sun(g.getContext()), mo = Terrain.moon(g.getContext());
                     long nw = System.currentTimeMillis();
+                    if (t.size != MetroStart.S_SMALL) {                // the next two hours of rain, as a heartbeat over the hills
+                        RectF hb = new RectF(r.centerX(), r.top + 12 * dp, r.right - 12 * dp, r.top + 46 * dp);
+                        Sky.heartbeat(c, hb, 0xFF7AA2F7, dp);
+                        g.text(c, Sky.rainLine() != null ? "RAIN 2 H" : "DRY 2 H", hb.right, hb.bottom + 10 * dp, 8, mono, 0x997AA2F7, Paint.Align.RIGHT);
+                    }
                     if (su == null) { g.stat(c, t, fg, "--", "SKYLINE \u00b7 READING THE TERRAIN"); return true; }
                     boolean before = su[1] > nw;
                     String sl = su[1] > 0 ? (before ? "SUN BEHIND THE HILLS " : "SUN WENT BEHIND THE HILLS ") + g.hm(su[1]) + (su[3] > su[1] ? " (" + (su[3] - su[1]) / 60000 + " MIN EARLY)" : "") : "";
@@ -133,6 +138,29 @@ final class NowFaces {
                             : mo[1] > 0 ? "MOON BEHIND THE HILLS " + g.hm(mo[1]) : "";
                     g.stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.5f), g.hm(before && su[1] > 0 ? su[1] : su[0] > nw ? su[0] : su[1]), before ? "SUN BEHIND THE HILLS" : "SKYLINE",
                             t.size == MetroStart.S_SMALL ? new String[0] : new String[]{ml, Terrain.setBehind != null && before ? Terrain.setBehind.toUpperCase(Locale.getDefault()) : sl});
+                    return true;
+                }
+                case MetroStart.K_SEASON: {                        // day length, the solstice, frost, snow, a fog sea
+                    android.location.Location fx = Places.fix;
+                    if (fx == null) { g.stat(c, t, fg, "--", "SEASON"); return true; }
+                    long[] dl = Season.daylight(fx.getLatitude(), fx.getLongitude());
+                    String fl = Season.fogLine();
+                    java.text.SimpleDateFormat dw = new java.text.SimpleDateFormat("EEE", Locale.getDefault());
+                    String fr = (Season.frostAt > 0 ? "FROST " + dw.format(new java.util.Date(Season.frostAt)).toUpperCase(Locale.getDefault()) + String.format(Locale.US, " %.0f\u00b0", Season.frostT) : "NO FROST IN 16 DAYS")
+                            + (Season.snowAt > 0 ? " \u00b7 SNOW " + dw.format(new java.util.Date(Season.snowAt)).toUpperCase(Locale.getDefault()) : "");
+                    g.stat(c, t, fl != null ? 0xFFC0CAF5 : fg, Season.change(dl[1]), "DAYLIGHT \u00b7 " + dl[0] / 3600000 + " H " + dl[0] / 60000 % 60 + " MIN \u00b7 " + dl[2] + " DAYS TO THE SOLSTICE",
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{fr, fl != null ? fl : ""});
+                    return true;
+                }
+                case MetroStart.K_DRIFT: {                         // a photo walk through places you haven't been
+                    java.util.ArrayList<Photo.Spot> W = Photo.walk(g.getContext());
+                    if (W == null || W.isEmpty()) { g.stat(c, t, fg, "--", W == null ? "PHOTO WALK \u00b7 FINDING SPOTS" : "PHOTO WALK \u00b7 NO SPOTS NEAR"); return true; }
+                    long[] gh = Moments.golden(d);
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    for (int k = 0; k < Math.min(2, W.size()); k++) L.add((W.get(k).view ? "\u25b2 " : "\u25c6 ") + W.get(k).name.toUpperCase(Locale.getDefault()));
+                    if (gh != null && gh[0] > System.currentTimeMillis()) L.set(L.size() - 1, "GOLDEN HOUR " + g.hm(gh[0]) + " \u00b7 " + L.get(L.size() - 1));
+                    java.util.Collections.reverse(L);
+                    g.stat(c, t, fg, String.format(Locale.US, "%.1f KM", Photo.walkKm), "PHOTO WALK \u00b7 " + W.size() + " SPOTS", t.size == MetroStart.S_SMALL ? new String[0] : L.toArray(new String[0]));
                     return true;
                 }
                 case MetroStart.K_EXPLORE: {                       // the fog of war: blocks with streets, the ones you've been in lit

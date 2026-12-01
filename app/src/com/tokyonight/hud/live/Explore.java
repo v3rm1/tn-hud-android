@@ -52,7 +52,7 @@ final class Explore {
         if (!p.getBoolean("exOn", true)) return;
         HashSet<Long> S = seen(c);
         int d = Moments.dayKey(java.util.Calendar.getInstance());
-        if (d != p.getInt("exDay", 0)) p.edit().putInt("exDay", d).putInt("exToday", 0).apply();
+        if (d != p.getInt("exDay", 0)) p.edit().putInt("exDay", d).putInt("exYesterday", p.getInt("exToday", 0)).putInt("exToday", 0).apply();
         if (Moments.weekStart() != p.getLong("exWeek", 0)) p.edit().putLong("exWeek", Moments.weekStart()).putInt("exWeekN", 0).apply();
         StringBuilder b = new StringBuilder(); int n = 0;
         android.location.Location f = Places.fix;

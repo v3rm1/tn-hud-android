@@ -121,6 +121,17 @@ public class PeakAct extends Activity implements SensorEventListener {
                 text(c, String.format(Locale.US, "%d M · %.1f KM", Math.round(p.ele), p.dist / 1000f), x, ty, 10, Metro.SUB, al, true);
                 lastX = x; shown++;
             }
+            // today's path of the sun over the skyline: golden below 6 degrees
+            android.graphics.Paint sp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            java.util.Calendar k0 = java.util.Calendar.getInstance(); k0.set(java.util.Calendar.HOUR_OF_DAY, 0); k0.set(java.util.Calendar.MINUTE, 0);
+            for (long tt = k0.getTimeInMillis(); tt < k0.getTimeInMillis() + 86400000L; tt += 6 * 60000L) {
+                double[] ps = Astro.pos(Astro.SUN, tt, hz.lat, hz.lon);
+                if (ps[0] < -6) continue;
+                float da = (float) (((ps[1] - az + 540) % 360) - 180);
+                if (Math.abs(da) > fov / 2 + 2) continue;
+                sp.setColor(ps[0] < Terrain.at(hz, ps[1]) ? 0x30FF9E64 : ps[0] < 6 ? 0xCCFF9E64 : 0x66E0AF68);
+                c.drawCircle(w / 2 + da * ppd, cy - ((float) ps[0] - pitch) * ppd, 1.6f * dp, sp);
+            }
             // the sun, when it is in view
             double[] s = Astro.pos(Astro.SUN, System.currentTimeMillis(), hz.lat, hz.lon);
             float ds = (float) (((s[1] - az + 540) % 360) - 180);

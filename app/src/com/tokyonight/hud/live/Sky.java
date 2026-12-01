@@ -67,6 +67,34 @@ final class Sky {
     // ================================================================ rain
     /** {start, end} of the next rain (start <= now: raining; end 0: past the two hours), peak mm/h; null: none in sight */
     static volatile long[] rain; static volatile float rainPeak; static volatile long rainChecked;
+    static volatile float[] series; static volatile long seriesAt;                // the next two hours, mm an hour every 5 min
+
+    /** the next two hours of rain as a heartbeat: flat while dry, a beat per 5 minutes of rain, as tall as it is heavy */
+    static void heartbeat(android.graphics.Canvas c, android.graphics.RectF r, int col, float dp) {
+        float[] s = series;
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1.4f * dp); p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        float base = r.bottom - r.height() * 0.3f;
+        android.graphics.Path path = new android.graphics.Path(); path.moveTo(r.left, base);
+        boolean any = false;
+        if (s != null && s.length > 1 && System.currentTimeMillis() - rainChecked < 40 * 60000L) {
+            float sw = r.width() / s.length;
+            for (int i = 0; i < s.length; i++) {
+                float x = r.left + i * sw, v = s[i];
+                if (v < 0.25f) { path.lineTo(x + sw, base); continue; }
+                any = true;
+                float a = (float) Math.min(1, Math.sqrt(v / 8f)) * (base - r.top);   // 8 mm an hour reaches the top
+                path.lineTo(x + sw * 0.30f, base);
+                path.lineTo(x + sw * 0.38f, base + a * 0.15f);
+                path.lineTo(x + sw * 0.50f, base - a);
+                path.lineTo(x + sw * 0.60f, base + a * 0.28f);
+                path.lineTo(x + sw * 0.70f, base);
+                path.lineTo(x + sw, base);
+            }
+        } else path.lineTo(r.right, base);
+        p.setColor(any ? col : (col & 0x00FFFFFF) | 0x50000000);
+        c.drawPath(path, p);
+    }
 
     static void rain(double lat, double lon) {
         try {
@@ -74,7 +102,8 @@ final class Sky {
             org.json.JSONArray r = d.getJSONArray("radar");
             org.json.JSONObject pos = d.optJSONObject("latlon_position");
             int gx = pos == null ? 1 : (int) Math.round(pos.optDouble("x", 1)), gy = pos == null ? 1 : (int) Math.round(pos.optDouble("y", 1));
-            long now = System.currentTimeMillis(), start = 0, end = 0; float peak = 0;
+            long now = System.currentTimeMillis(), start = 0, end = 0, s0 = 0; float peak = 0;
+            float[] ser = new float[r.length()]; int sn = 0;
             for (int i = 0; i < r.length(); i++) {
                 org.json.JSONObject o = r.getJSONObject(i);
                 long t = iso(o.getString("timestamp"));
@@ -82,11 +111,14 @@ final class Sky {
                 org.json.JSONArray g = o.getJSONArray("precipitation_5");
                 org.json.JSONArray row = g.getJSONArray(Math.min(g.length() - 1, Math.max(0, gy)));
                 float mm = (float) row.optDouble(Math.min(row.length() - 1, Math.max(0, gx)), 0) / 100f;
+                if (sn == 0) s0 = t;
+                ser[sn++] = mm * 12;                                        // mm an hour, every 5 minutes
                 boolean wet = mm >= 0.02f;                                  // about 0.25 mm an hour
                 if (wet) peak = Math.max(peak, mm * 12);
                 if (wet && start == 0) start = t;
-                else if (!wet && start != 0 && end == 0) { end = t; break; }
+                else if (!wet && start != 0 && end == 0) end = t;
             }
+            series = java.util.Arrays.copyOf(ser, sn); seriesAt = s0;
             rain = start == 0 ? null : new long[]{start, end};
             rainPeak = peak; rainChecked = now;
         } catch (Throwable ignored) { }
