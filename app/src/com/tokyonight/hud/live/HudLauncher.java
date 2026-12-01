@@ -1077,98 +1077,26 @@ public class HudLauncher extends Activity {
     /** the app sheet (hold an app): a Night City card from the bottom: the app's square, name and stats, its own
      *  shortcuts as rows, then the actions as chips */
     void appMenu(final App a) {
-        final boolean hid = hidden(a), orig = sp.getBoolean("lo_" + a.key, false);
-        final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Material_NoActionBar);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(px(18), px(18), px(18), px(18) + navBarH());
-        root.setBackgroundColor(0xF7000000);
-        root.setForeground(new PanelBox.Edge(1, dp));               // the neon line along its top
-        root.setClickable(true);
-        // header: square, name, stats
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView sq = monoBold(Metro.sym(a.label), 17, 0xFF000000);
-        sq.setGravity(Gravity.CENTER);
-        MetroIcons.Art art = metroArt(a);
-        int tc = art != null ? art.colour : Metro.TILE_BG;
-        int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */
-        if (Metro.outline(this) || tc == Metro.TILE_BG) { sq.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); sq.setTextColor(oc); }
-        else { sq.setBackground(new Metro.Cut(tc, px(10), 0)); sq.setTextColor(MetroIcons.on(tc)); }
-        head.addView(sq, new LinearLayout.LayoutParams(px(52), px(52)));
-        LinearLayout tx = new LinearLayout(this);
-        tx.setOrientation(LinearLayout.VERTICAL);
-        tx.setPadding(px(14), 0, 0, 0);
-        TextView nm = ctv("", 28, FG, MetroShade.light);
-        nm.setSingleLine(true); nm.setEllipsize(TextUtils.TruncateAt.END);
-        Metro.decode(nm, a.label.toLowerCase(Locale.getDefault()), 0);
-        tx.addView(nm);
-        int tier = rarity(a);
-        TextView st = tv(a.cn.getPackageName() + "  \u00b7  " + RARITY_NAME[tier].toUpperCase(Locale.ROOT) + "  \u00b7  " + a.launches + " RUNS", 10, RARITY[tier]);
-        st.setTypeface(mono); st.setSingleLine(true); st.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        tx.addView(st);
-        head.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        root.addView(head);
-        // shortcuts
+        // the same pop-up as a tile's menu on start (Glass): the app's shortcuts first, then what can be done with it
+        final boolean hid = hidden(a), orig = sp.getBoolean("lo_" + a.key, false), pinOk = !sp.getBoolean("msFrozen", false);
         final List<Object[]> sc = a.work ? new ArrayList<Object[]>() : shortcuts(a);
-        if (!sc.isEmpty()) {
-            TextView sh = tv("SHORTCUTS", 10, COMMENT); sh.setTypeface(mono); sh.setLetterSpacing(0.08f); sh.setPadding(0, px(16), 0, px(4));
-            root.addView(sh);
-            for (final Object[] s0 : sc) {
-                LinearLayout r = new LinearLayout(this);
-                r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setPadding(0, px(9), 0, px(9));
-                TextView ch = tv("\u203a", 20, Metro.ACCENT); ch.setPadding(0, 0, px(12), 0);
-                r.addView(ch);
-                r.addView(ctv(String.valueOf(s0[0]).toLowerCase(Locale.getDefault()), 19, FG, MetroShade.regular));
-                r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); startShortcut(s0[1]); } });
-                root.addView(r);
-            }
-        }
-        // actions as chips, three a row
-        TextView ah = tv("ACTIONS", 10, COMMENT); ah.setTypeface(mono); ah.setLetterSpacing(0.08f); ah.setPadding(0, px(16), 0, px(8));
-        root.addView(ah);
-        final boolean pinOk = !sp.getBoolean("msFrozen", false);
-        String[] labels = {"OPEN", "APP INFO", pinOk ? "PIN TO START" : null, "RENAME", hid ? "UNHIDE" : "HIDE", orig ? "DRAWER ICON" : "ORIGINAL ICON", "RESET RUNS", "UNINSTALL"};
-        LinearLayout row = null; int n = 0;
-        for (int k = 0; k < labels.length; k++) {
-            if (labels[k] == null) continue;
-            if (n % 3 == 0) { row = new LinearLayout(this); root.addView(row); }
-            final int w = k;
-            int col = k == 7 ? RED : k == 0 ? Metro.ACCENT : FG;
-            TextView c = monoBold(labels[k], 11, col);
-            c.setGravity(Gravity.CENTER);
-            c.setBackground(new Metro.Cut(k == 7 ? RED : k == 0 ? Metro.ACCENT : LINE, px(8), Math.max(1, px(1.2f))));
-            c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                d.dismiss();
-                if (w == 0) launch(a);
-                else if (w == 1) { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } }
-                else if (w == 2) { applyLook(); if (start != null) start.pin(a.key); }
-                else if (w == 3) rename(a);
-                else if (w == 4) { sp.edit().putBoolean("lh_" + a.key, !hid).apply(); filter(); }
-                else if (w == 5) setOriginalIcon(a, !orig);
-                else if (w == 6) { sp.edit().remove("lc_" + a.key).remove("lf_" + a.key).remove("lt_" + a.key).apply(); a.launches = 0; a.score = 0; a.last = 0; filter(); }
-                else {
-                    try { Intent i = new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.cn.getPackageName(), null)); i.putExtra("android.intent.extra.USER", a.user); startActivity(i); }
-                    catch (Exception ignored) { }
-                }
-            } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(44), 1f);
-            lp.setMargins(n % 3 == 0 ? 0 : px(4), px(4), n % 3 == 2 ? 0 : px(4), px(4));
-            row.addView(c, lp);
-            n++;
-        }
-        while (n % 3 != 0) { row.addView(new View(this), new LinearLayout.LayoutParams(0, px(44), 1f)); n++; }
-        d.setContentView(root);
-        android.view.Window wd = d.getWindow();
-        if (wd != null) {
-            wd.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-            wd.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            wd.setGravity(Gravity.BOTTOM);
-            wd.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); wd.setDimAmount(0.7f);
-            wd.setWindowAnimations(android.R.style.Animation_InputMethod);   // slides up from the bottom
-        }
-        d.show();
+        final ArrayList<String> items = new ArrayList<String>();
+        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        for (final Object[] s0 : sc) { items.add(String.valueOf(s0[0])); acts.add(new Runnable() { public void run() { startShortcut(s0[1]); } }); }
+        items.add("Open"); acts.add(new Runnable() { public void run() { launch(a); } });
+        if (pinOk) { items.add("Pin to start"); acts.add(new Runnable() { public void run() { applyLook(); if (start != null) start.pin(a.key); } }); }
+        items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
+        items.add("Rename"); acts.add(new Runnable() { public void run() { rename(a); } });
+        items.add(hid ? "Unhide" : "Hide from the list"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("lh_" + a.key, !hid).apply(); filter(); } });
+        items.add(orig ? "Use the drawer's icon style" : "Keep the original icon"); acts.add(new Runnable() { public void run() { setOriginalIcon(a, !orig); } });
+        items.add("Reset launch count"); acts.add(new Runnable() { public void run() { sp.edit().remove("lc_" + a.key).remove("lf_" + a.key).remove("lt_" + a.key).apply(); a.launches = 0; a.score = 0; a.last = 0; filter(); } });
+        items.add("Uninstall"); acts.add(new Runnable() { public void run() {
+            try { Intent i = new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.cn.getPackageName(), null)); i.putExtra("android.intent.extra.USER", a.user); startActivity(i); }
+            catch (Exception ignored) { }
+        } });
+        int tier = rarity(a);
+        String crumb = (a.work ? "WORK \u00b7 " : "") + (tier >= 0 ? RARITY_NAME[tier].toUpperCase(Locale.ROOT) + " \u00b7 " : "") + a.launches + " RUNS";
+        glass().list(a.label, crumb, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 
     int navBarH() { int id = getResources().getIdentifier("navigation_bar_height", "dimen", "android"); return id > 0 ? getResources().getDimensionPixelSize(id) : px(24); }

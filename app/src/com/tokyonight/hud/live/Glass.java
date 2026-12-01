@@ -280,7 +280,10 @@ final class Glass {
     }
 
     /** a tappable list; checked (or -1) is marked in the accent colour; a pick closes the dialog */
-    Dialog list(String head, String[] items, int checked, final Pick pick) {
+    Dialog list(String head, String[] items, int checked, final Pick pick) { return list(head, null, items, checked, pick); }
+
+    /** the same with a breadcrumb of its own ("APP · 42 RUNS") instead of MENU / SELECT */
+    Dialog list(String head, String crumb, String[] items, int checked, final Pick pick) {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         final Dialog[] ref = new Dialog[1];
@@ -294,7 +297,7 @@ final class Glass {
             } });
             col.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        ref[0] = sheet(head, checked >= 0 ? "SELECT" : "MENU", col, null, null);
+        ref[0] = sheet(head, crumb != null ? crumb : checked >= 0 ? "SELECT" : "MENU", col, null, null);
         return ref[0];
     }
 
