@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -199,6 +199,32 @@ final class Compose {
                 if (short_ && (plans || !home)) return r(0.88f, "at your usual pace the battery runs out about " + clock(until));
                 return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
             }
+            case MetroStart.K_PEAKS: return offset == 0 && out && !car && hr >= 8 && hr < 18 && Terrain.visibleCount() > 0 ? r(0.3f, "out with a view: name the peaks") : r(0f, "");
+            case MetroStart.K_RAIN: {
+                long[] rn = Sky.rain; String rl = Sky.rainLine();
+                if (offset != 0 || rl == null) return r(0f, "");
+                long dt = rn[0] - System.currentTimeMillis();
+                return dt > 60000L ? r(dt < 30 * 60000L ? 0.9f : 0.5f, "rain coming") : r(0.45f, "raining: when it stops");
+            }
+            case MetroStart.K_WARN: {
+                java.util.ArrayList<Object[]> W = Sky.warns;
+                if (W.isEmpty()) return r(0f, "");
+                int sv = (Integer) W.get(0)[2];
+                return r(sv >= 3 ? 0.98f : sv == 2 ? 0.6f : 0.3f, "an official warning here");
+            }
+            case MetroStart.K_ENERGY: {
+                long[] al = Body.alertness(c);
+                if (offset != 0 || al == null || al[0] < 0) return r(0f, "");
+                long nw = System.currentTimeMillis();
+                if (Math.abs(nw - al[1]) < 30 * 60000L) return r(0.45f, "the afternoon dip");
+                if (al[2] - nw > 0 && al[2] - nw < 30 * 60000L) return r(0.4f, "your best hours start soon");
+                return r(0f, "");
+            }
+            case MetroStart.K_SHIFT: return Body.shift(c) != null ? r(0.3f, "a habit has shifted") : r(0f, "");
+            case MetroStart.K_FLOOR: return offset == 0 && Body.floorAt != null && Body.floor != 0 ? r(0.3f, "upstairs") : r(0f, "");
+            case MetroStart.K_SPEND: return (evening && weekend || k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) && !Money.week(c).isEmpty() ? r(0.35f, "the week's spending") : r(0f, "");
+            case MetroStart.K_SUBS: return Money.soon(c) != null ? r(0.6f, "a subscription renews soon") : r(0f, "");
+            case MetroStart.K_PLANE: return offset == 0 && Sky.planeLine() != null ? r(0.35f, "a plane overhead") : r(0f, "");
             case MetroStart.K_TRAIL: {
                 if (offset != 0) return r(0f, "");
                 if (Tracker.manual) return r(0.97f, "recording your trail");

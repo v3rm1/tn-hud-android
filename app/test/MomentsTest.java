@@ -86,6 +86,24 @@ public class MomentsTest {
         while (m.find()) { String prev = seen.put(m.group(2), m.group(1)); if (prev != null && !prev.equals(m.group(1))) dup.append(prev).append('=').append(m.group(1)).append(' '); }
         check("tile kinds: " + seen.size() + " numbers, none shared", dup.length() == 0, dup);
 
+        // spending: payment notifications parsed, incoming ones skipped
+        String pay = "Kartenzahlung \u00fcber 23,45 \u20ac bei REWE Markt GmbH am 01.12.";
+        check("money: a card payment is a payment", Money.PAID.matcher(pay).find() && !Money.INCOMING.matcher(pay).find(), pay);
+        java.util.regex.Matcher am = Money.AMOUNT.matcher(pay); am.find();
+        check("money: 23,45 \u20ac read", Math.abs(Money.euros(am.group(1) != null ? am.group(1) : am.group(2)) - 23.45f) < 0.001f, am.group());
+        java.util.regex.Matcher sm = Money.SHOP.matcher(pay);
+        check("money: the shop is REWE Markt GmbH", sm.find() && sm.group(1).trim().startsWith("REWE"), sm.groupCount());
+        check("money: 1.234,50 \u20ac", Math.abs(Money.euros("1.234,50") - 1234.5f) < 0.01f, Money.euros("1.234,50"));
+        check("money: EUR 9.99", Math.abs(Money.euros("9.99") - 9.99f) < 0.001f, Money.euros("9.99"));
+        check("money: a refund is not spending", Money.INCOMING.matcher("Gutschrift: Erstattung 12,00 \u20ac").find(), "");
+        check("money: REWE is groceries", "Groceries".equals(Money.category("REWE Markt")), Money.category("REWE Markt"));
+        check("money: Spotify is a subscription", "Subscriptions".equals(Money.category("Spotify AB")), Money.category("Spotify AB"));
+        // the sky: times and the terrain's geometry
+        check("sky: ISO time with an offset", Sky.iso("2026-12-01T21:05:00+00:00") == 1796159100000L, Sky.iso("2026-12-01T21:05:00+00:00"));
+        double[] to = Terrain.toward(49.41, 8.69, 90, 1000);
+        check("terrain: 1 km east keeps the latitude", Math.abs(to[0] - 49.41) < 1e-9 && to[1] > 8.69, to[1]);
+        check("terrain: a hill 100 m up at 1 km is about 5.7 degrees", Math.abs(Terrain.angle(100, 1000, 0) - 5.71) < 0.05, Terrain.angle(100, 1000, 0));
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

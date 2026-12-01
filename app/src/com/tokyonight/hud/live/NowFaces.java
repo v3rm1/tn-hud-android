@@ -115,8 +115,67 @@ final class NowFaces {
                     if (gh == null) { g.stat(c, t, fg, "--", "GOLDEN HOUR"); return true; }
                     long nw = System.currentTimeMillis();
                     double cl = Moments.cloudAt(d, gh[1]);
-                    g.stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.6f), g.hm(gh[1]), "SUNSET", t.size == MetroStart.S_SMALL ? new String[0]
-                            : new String[]{nw >= gh[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + g.hm(gh[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
+                    long[] rs = Terrain.sun(g.getContext());               // the sun behind the hills, when they hide it earlier
+                    boolean hills = rs != null && rs[1] > 0 && rs[3] > 0 && rs[3] - rs[1] >= 2 * 60000L;
+                    String bh = Terrain.setBehind;
+                    g.stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.6f), g.hm(hills ? rs[1] : gh[1]), hills ? "SUN BEHIND THE HILLS" : "SUNSET", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{nw >= gh[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + g.hm(gh[0]),
+                            hills ? (bh == null ? "" : bh.toUpperCase(Locale.getDefault()) + " \u00b7 ") + (rs[3] - rs[1]) / 60000 + " MIN BEFORE SUNSET" : Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
+                    return true;
+                }
+                case MetroStart.K_PEAKS: {                         // the most prominent peak in view
+                    String tp = Terrain.topPeak(g.getContext());
+                    g.stat(c, t, fg, String.valueOf(Terrain.visibleCount()), "PEAKS IN VIEW", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{tp == null ? "READING THE TERRAIN" : tp, "TAP AND LOOK ALONG THE PHONE"});
+                    return true;
+                }
+                case MetroStart.K_RAIN: {
+                    String rl = Sky.rainLine(); long[] rn = Sky.rain;
+                    long nw = System.currentTimeMillis();
+                    String big = rn == null ? "--" : rn[0] <= nw + 60000L ? (rn[1] == 0 ? "1 H+" : (rn[1] - nw) / 60000 + "'") : (rn[0] - nw) / 60000 + "'";
+                    g.stat(c, t, 0xFF7AA2F7, big, rn == null ? "NO RAIN IN 2 H" : rn[0] <= nw + 60000L ? "UNTIL DRY" : "UNTIL RAIN", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{rl == null ? "DWD RADAR" : rl, "DWD RADAR \u00b7 NEXT 2 H"});
+                    return true;
+                }
+                case MetroStart.K_WARN: {
+                    java.util.ArrayList<Object[]> W = Sky.warns;
+                    if (W.isEmpty()) { g.stat(c, t, fg, "0", "WARNINGS HERE"); return true; }
+                    int sv = (Integer) W.get(0)[2];
+                    g.stat(c, t, sv >= 3 ? Metro.RED : sv == 2 ? 0xFFFF9E64 : 0xFFE0AF68, String.valueOf(W.size()), "WARNING" + (W.size() == 1 ? "" : "S") + " \u00b7 " + W.get(0)[1],
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{String.valueOf(W.get(0)[0]).toUpperCase(Locale.getDefault()), W.size() > 1 ? String.valueOf(W.get(1)[0]).toUpperCase(Locale.getDefault()) : ""});
+                    return true;
+                }
+                case MetroStart.K_ENERGY: {
+                    long[] al = Body.alertness(g.getContext());
+                    if (al == null || al[0] < 0) { g.stat(c, t, fg, "--", "ALERTNESS"); return true; }
+                    g.stat(c, t, fg, al[0] + "", "ALERTNESS \u00b7 MODEL", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"DIP " + g.hm(al[1]) + " \u00b7 BEST " + g.hm(al[2]), "DAYLIGHT " + Body.daylightToday(g.getContext()) + " MIN TODAY"});
+                    return true;
+                }
+                case MetroStart.K_SHIFT: {
+                    Object[] sh = Body.shift(g.getContext());
+                    if (sh == null) { g.stat(c, t, fg, "--", "HABITS STEADY"); return true; }
+                    g.stat(c, t, 0xFFE0AF68, "\u0394", "HABIT SHIFT", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{(String) sh[0], (String) sh[1]});
+                    return true;
+                }
+                case MetroStart.K_FLOOR: {
+                    g.stat(c, t, fg, (Body.floor > 0 ? "+" : "") + Body.floor, "FLOOR", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{Body.floorAt == null ? "" : Body.floorAt.toUpperCase(Locale.getDefault()), Body.floorsToday(g.getContext()) + " FLOORS CLIMBED TODAY"});
+                    return true;
+                }
+                case MetroStart.K_SPEND: {
+                    Object[] ws = Money.weekSum(g.getContext()); java.util.ArrayList<?> cs = (java.util.ArrayList<?>) ws[1];
+                    g.stat(c, t, fg, Money.eur((Float) ws[0]), "SPENT THIS WEEK", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{cs.size() > 0 ? String.valueOf(cs.get(0)).toUpperCase(Locale.getDefault()) : "FROM PAYMENT NOTIFICATIONS", cs.size() > 1 ? String.valueOf(cs.get(1)).toUpperCase(Locale.getDefault()) : ""});
+                    return true;
+                }
+                case MetroStart.K_SUBS: {
+                    Money.Sub sb = Money.soon(g.getContext());
+                    java.util.ArrayList<Money.Sub> all = Money.subs(g.getContext());
+                    if (sb == null) { g.stat(c, t, fg, String.valueOf(all.size()), "SUBSCRIPTIONS"); return true; }
+                    long dd = Math.max(0, (sb.next - System.currentTimeMillis()) / 86400000L);
+                    g.stat(c, t, 0xFFFF9E64, Money.eur(sb.eur), dd == 0 ? "DUE TODAY" : "IN " + dd + " DAY" + (dd == 1 ? "" : "S"), t.size == MetroStart.S_SMALL ? new String[0] : new String[]{sb.shop.toUpperCase(Locale.getDefault()), all.size() + " SUBSCRIPTIONS"});
+                    return true;
+                }
+                case MetroStart.K_PLANE: {
+                    Sky.Plane pl = Sky.plane;
+                    if (pl == null) { g.stat(c, t, fg, "--", "PLANE OVERHEAD"); return true; }
+                    g.stat(c, t, fg, String.format(Locale.US, "%.1f", pl.altKm), "KM UP \u00b7 " + Math.round(pl.km) + " KM AWAY", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"\u2708 " + (pl.route == null || pl.route.isEmpty() ? pl.call : pl.route), "OPENSKY"});
                     return true;
                 }
                 case MetroStart.K_INSIGHT: {                       // the way into insights

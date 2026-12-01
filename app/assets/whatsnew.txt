@@ -22,3 +22,13 @@ Settings: related switches are now one row each (Situations, Panels, Sky alerts)
 
 183
 Paths, Trail and a new Insights tile can be pinned to start (edit mode › Pin a tile).
+
+184
+Golden hour shows when the sun really drops behind the hills.
+Peaks tile: hold the phone up to name the peaks along the skyline.
+Floors from the barometer, and floors climbed today.
+Rain arriving from the DWD radar; official warnings (DWD and NINA) where you are.
+Alertness: your afternoon dip and best hours; daylight minutes.
+Habit shifts: a tile when sleep, steps, screen time or daylight change for days.
+Spending and subscriptions from payment notifications, on the phone only.
+Planes overhead on the lock screen.

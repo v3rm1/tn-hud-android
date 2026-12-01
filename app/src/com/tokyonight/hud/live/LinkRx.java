@@ -11,5 +11,6 @@ public class LinkRx extends BroadcastReceiver {
         if ("com.tokyonight.hud.LINK_CALL".equals(i.getAction())) { HoloCall.fromNote(c, i.getStringExtra("name"), i.getStringExtra("number")); return; }   // who is calling
         if ("com.tokyonight.hud.LINK_POP".equals(i.getAction())) { ShadeService s = ShadeService.instance; if (s != null) s.pop(i); return; }   // a pop-up, as a shard
         Link.update(i);
+        try { Money.scan(c); } catch (Throwable ignored) { }
     }
 }
