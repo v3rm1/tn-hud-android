@@ -85,7 +85,8 @@ final class Topo {
 
     // ================================================================ render
     static final class Map0 {
-        Bitmap bmp, fog; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN; long at; String key; int paths;
+        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths;
+        float[] E; int gw, gh, ridgeW;                            // the heights, for the ridgelines
         float[] dots = new float[0];                              // points on the lines, for rain ripples
     }
 
@@ -106,6 +107,7 @@ final class Topo {
         }
         if (miss > gw * gh / 4) return null;                        // the terrain isn't there (offline)
         Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you;
+        m.E = E; m.gw = gw; m.gh = gh; m.mn = mn; m.mx = mx;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         float dpx = c.getResources().getDisplayMetrics().density / 2;   // the bitmap is half the screen
@@ -153,8 +155,8 @@ final class Topo {
             boolean snow = !Float.isNaN(freeze) && lvl >= freeze;
             boolean climbed = climb != null && lvl >= climb[0] && lvl <= climb[1];
             int col = snow ? 0xFFE8ECF8 : accent;
-            int al = mine ? 0xE0 : (index ? (night ? 0x90 : 0x78) : (night ? 0x50 : 0x40)) + (climbed ? 0x50 : 0) + (snow ? 0x20 : 0);
-            ln.setStrokeWidth((mine ? 2.4f : index ? 1.6f : climbed ? 1.3f : 0.9f) * dpx * 2);
+            int al = mine ? 0xB0 : (index ? (night ? 0x60 : 0x50) : (night ? 0x34 : 0x2A)) + (climbed ? 0x40 : 0) + (snow ? 0x18 : 0);
+            ln.setStrokeWidth((mine ? 1.6f : index ? 1.1f : climbed ? 0.9f : 0.6f) * dpx * 2);   // hairlines: the lock screen's text sits over them
             ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
             Path p = new Path();
             int labels = 0; float lastLx = -999, lastLy = -999; boolean youLabel = false;
@@ -250,8 +252,60 @@ final class Topo {
     static boolean drawLock(Context c, Canvas cv, int W, int H, int accent) {
         Map0 m = ensure(c, W, H, accent);
         if (m == null || m.relief < 15) return false;
+        if (c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("lkTopoStyle", 1) == 1) { ridges(c, cv, m, W, H, accent); return true; }
         draw(c, cv, m, W, H, accent, 1f, true);
+        // the top half stays clear for the clock, the status line and the tiles: the map fades in below them
+        Paint fade = new Paint();
+        fade.setShader(new android.graphics.LinearGradient(0, 0, 0, H * 0.62f, new int[]{0xF2000000, 0xE6000000, 0x00000000}, new float[]{0, 0.55f, 1}, android.graphics.Shader.TileMode.CLAMP));
+        cv.drawRect(0, 0, W, H * 0.62f, fade);
         return true;
+    }
+
+    /** ridgelines: the terrain as stacked elevation profiles (west to east, rows from north at the back to south at the
+     *  front), in the lower half of the screen like a horizon; each row hides the ones behind it. Drawn once per map
+     *  into a bitmap; your row carries a dot, and the pulse and weather stay out of it (calm under the clock) */
+    static void ridges(Context c, Canvas cv, Map0 m, int W, int H, int accent) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        if (m.ridges == null || m.ridgeW != W) {
+            Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            Canvas rc = new Canvas(b);
+            int rows = 34;
+            float top = H * 0.66f, bot = H * 0.985f, amp = 54 * dp, relief = Math.max(1, m.mx - m.mn);   // below the tiles and the notification card
+            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG); fill.setColor(0xFF000000);
+            Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setStrokeJoin(Paint.Join.ROUND);
+            for (int r = 0; r < rows; r++) {                       // back (north) to front (south)
+                float f = r / (float) (rows - 1);
+                int j = Math.round((0.12f + f * 0.76f) * (m.gh - 1));
+                float base = top + (bot - top) * f;
+                float a = amp * (0.55f + 0.45f * f);                  // nearer rows stand taller
+                Path p = new Path(), area = new Path();
+                for (int i = 0; i < m.gw; i++) {
+                    float x = i * (W / (float) (m.gw - 1));
+                    float y = base - (m.E[j * m.gw + i] - m.mn) / relief * a;
+                    if (i == 0) { p.moveTo(x, y); area.moveTo(x, H); area.lineTo(x, y); } else { p.lineTo(x, y); area.lineTo(x, y); }
+                }
+                area.lineTo(W, H); area.close();
+                rc.drawPath(area, fill);                              // hide the rows behind
+                ln.setStrokeWidth((0.6f + 0.6f * f) * dp);
+                ln.setColor((accent & 0x00FFFFFF) | ((int) (0x30 + 0x70 * f) << 24));
+                rc.drawPath(p, ln);
+            }
+            m.ridges = b; m.ridgeW = W;
+        }
+        cv.drawBitmap(m.ridges, 0, 0, null);
+        android.location.Location fx = Places.fix;                   // you: a dot on your row
+        if (fx == null) return;
+        float fy = (float) ((m.lat1 - fx.getLatitude()) / (m.lat1 - m.lat0));
+        float f = Math.max(0, Math.min(1, (fy - 0.12f) / 0.76f));
+        int j = Math.round((0.12f + f * 0.76f) * (m.gh - 1)), i = Math.round((float) ((fx.getLongitude() - m.lon0) / (m.lon1 - m.lon0)) * (m.gw - 1));
+        if (i < 0 || i >= m.gw) return;
+        float top = H * 0.66f, bot = H * 0.985f, base = top + (bot - top) * f, a = 54 * dp * (0.55f + 0.45f * f);
+        float x = i * (W / (float) (m.gw - 1)), y = base - (m.E[j * m.gw + i] - m.mn) / Math.max(1, m.mx - m.mn) * a;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(accent);
+        cv.drawCircle(x, y, 3 * dp, p);
+        float ph = (android.os.SystemClock.uptimeMillis() % 3000) / 3000f;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 160) << 24));
+        cv.drawCircle(x, y, (4 + ph * 16) * dp, p);
     }
 
     /** the map with everything that moves on it; alpha 0..1 (start draws it faint) */
