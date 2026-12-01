@@ -78,6 +78,9 @@ public class TracksAct extends Activity {
             double[] box = Tracker.box(L);
             if (box == null) text(c, Tracker.on(cx) ? "no paths yet: walk, run or ride and they appear here" : "paths are off (Settings › Learning)", area.centerX(), area.centerY(), 13, MetroShade.light, Metro.SUB, Paint.Align.CENTER);
             else {
+                double[] ex = Tracker.extent(area, box);             // the terrain behind the paths
+                Topo.Map0 tm = Topo.area(cx, ex[0], ex[1], ex[2], ex[3], (int) area.width(), (int) area.height(), acc, new Runnable() { public void run() { postInvalidate(); } });
+                if (tm != null && tm.relief >= 10) { android.graphics.Paint bp = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG); bp.setAlpha(170); c.drawBitmap(tm.bmp, null, area, bp); }
                 int lay = c.saveLayer(area, null, Canvas.ALL_SAVE_FLAG);
                 q.setStrokeCap(Paint.Cap.ROUND); q.setStrokeJoin(Paint.Join.ROUND);
                 q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));   // overlaps add up: the routes you take most glow
@@ -105,6 +108,15 @@ public class TracksAct extends Activity {
                 text(c, dn[i], bx, top + bh + 14 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
             text(c, "← swipe for earlier weeks", w - m, h - 18 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
+            // gait: cadence and how even the steps are this week, against the weeks before (more uneven steps: tired legs)
+            float spm = 0, cv = 0, n0 = 0, cvB = 0, nB = 0;
+            for (Tracker.Track t : L) if (t.spm > 0) { spm += t.spm; cv += t.cv; n0++; }
+            for (int wk = 1; wk < 6; wk++) for (Tracker.Track t : Tracker.week(cx, back + wk)) if (t.spm > 0) { cvB += t.cv; nB++; }
+            if (n0 > 0) {
+                String g = String.format(Locale.US, "GAIT %.0f STEPS/MIN \u00b7 %.1f %% UNEVEN", spm / n0, cv / n0);
+                if (nB > 0 && cv / n0 > cvB / nB * 1.4f) g += " \u00b7 MORE THAN USUAL: REST?";
+                text(c, g, m, top - 44 * dp, 10, MetroShade.mono(cx), cv / n0 > (nB > 0 ? cvB / nB * 1.4f : 99) ? Metro.ORANGE : Metro.SUB, Paint.Align.LEFT);
+            }
             // walking pace, week by week (the last 8): min per km of the walks, a trend as dots
             float[] pace = new float[8];
             for (int wk = 0; wk < 8; wk++) {

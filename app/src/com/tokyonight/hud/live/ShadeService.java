@@ -65,6 +65,12 @@ public class ShadeService extends AccessibilityService {
         android.content.IntentFilter f = new android.content.IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(screenRx, f);
+        Care.installCrashLog(this);                               // a crash is kept for Diagnostics
+        Senses.startPocket(this); Senses.startTremor(this);
+        Senses.startPickup(this, new Runnable() { public void run() {   // picked up: now and the app list's guesses get ready before the unlock
+            final MetroStart ms = MetroStart.self;
+            if (ms != null && ms.grid != null) ms.grid.post(new Runnable() { public void run() { try { ms.recompose(); } catch (Throwable ignored) { } } });
+        } });
         lockLayer();
         android.content.IntentFilter g = new android.content.IntentFilter();   // daemon triggers
         g.addAction(Intent.ACTION_POWER_CONNECTED); g.addAction("android.net.conn.CONNECTIVITY_CHANGE");
@@ -103,6 +109,10 @@ public class ShadeService extends AccessibilityService {
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
                 Habits.routineTick(ShadeService.this);
                 Tracker.tick(ShadeService.this);                    // paths and climbing
+                Care.heal(ShadeService.this);                       // TN-HUD Link and Shizuku looked after
+                Senses.signal(ShadeService.this);                   // dead zones
+                Life.dwell(ShadeService.this);                      // time at places
+                if (System.currentTimeMillis() / 60000 % 10 == 5) Senses.learnCells(ShadeService.this);
                 Flow.startFlip(ShadeService.this);
                 if (System.currentTimeMillis() / 60000 % 10 == 0) Flow.learnWifi(ShadeService.this);
                 android.app.KeyguardManager km0 = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
@@ -299,8 +309,8 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); }
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); }
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; Senses.startPocket(ShadeService.this); Senses.startTremor(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };
@@ -337,6 +347,7 @@ public class ShadeService extends AccessibilityService {
             float x0, y0; boolean longed;
             final Runnable hold = new Runnable() { public void run() { longed = true; lockView.performHapticFeedback(0); onHold(x0, y0); } };
             public boolean onTouch(View v, MotionEvent e) {
+                if (Senses.inPocket()) return true;                 // in a pocket: touches on the lock screen are ignored
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_OUTSIDE: outside(); break;
                     case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); longed = false; ownDownAt = android.os.SystemClock.uptimeMillis(); hh.postDelayed(hold, 550); keepAwake(); break;

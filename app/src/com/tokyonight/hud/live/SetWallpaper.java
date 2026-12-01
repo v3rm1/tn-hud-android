@@ -353,6 +353,15 @@ public class SetWallpaper extends Activity {
         lrRefresh.run();
         lr.addView(switchItem("Paths and climbing", "Walks, runs and rides are recorded as paths (GPS while you move, nothing sent anywhere), and the barometer counts the metres you climb. Kept 90 days.", "trOn", true, null));
         lr.addView(button("Open paths", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, TracksAct.class)); } }));
+        lr.addView(button("Open insights", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, InsightAct.class)); } }));
+        lr.addView(switchItem("Pocket awareness", "Proximity covered and dark: pop-ups wait, the lock screen draws nothing and ignores touches.", "snPocket", true, null));
+        lr.addView(switchItem("Ready when picked up", "Samsung's pick-up sensor: now and the apps for now are worked out before you unlock.", "snPickup", true, null));
+        lr.addView(switchItem("Steadier taps", "When your hand shakes (cold, walking, tired), tiles take taps that land just beside them.", "snTremor", true, null));
+        final boolean teachOn = Features.teaching(this);
+        lr.addView(button(teachOn ? "Teach mode: on" : "Teach mode for 7 days", 2, new View.OnClickListener() { public void onClick(View v) {
+            sp.edit().putLong("lnTeachUntil", Features.teaching(SetWallpaper.this) ? 0 : System.currentTimeMillis() + 7 * 86400000L).remove("lnAskedDay").apply();
+            ((TextView) v).setText(Features.teaching(SetWallpaper.this) ? "TEACH MODE: ON" : "TEACH MODE FOR 7 DAYS");
+        } }));
         lr.addView(switchItem("Hold pop-ups while busy", "In a meeting or focus, walking, cycling, driving or with the phone face down, pop-ups that aren't messages, calls or important wait and come as one card at the next break.", "flHold", true, null));
         lr.addView(switchItem("Flip to quiet", "Face down and still for 5 seconds: Do Not Disturb until you pick it up (needs Shizuku).", "flFlip", true, null));
         lr.addView(switchItem("Quiet routines", "Where and when you usually silence the phone (three times at the same place and hour), TN-HUD sets vibrate on arrival and sound again when you leave.", "lnAutoQuiet", false, null));
@@ -553,6 +562,7 @@ public class SetWallpaper extends Activity {
         // ================================================================ lock
         page(host, "Lock screen", "Space weather, sky events and tiles");
         LinearLayout cl = card("Lock screen", "Aurora verdict, Kp trace, solar wind, X-ray flares and NOAA scales; ISS, Tiangong and Starlink-train passes; twilight, darkness, meteors, moon; time scales. Sky events need a city or live location (Home screen tab).");
+        cl.addView(switchItem("Topographic map", "The terrain around you as contour lines behind the lock screen, shaded by the Sun where it is, with your week's paths, home, work and you on it. Elevation tiles from the AWS open data set (fetched once per area).", "lkTopo", true, null));
         cl.addView(switchItem("The day's signature", "A faint flow field behind the lock screen, new every day and growing through it: the steps so far set its strands, the day's events how wild it turns, the wind its drift, the temperature its warmth.", "lkSignature", true, null));
         cl.addView(switchItem("Motion alert", "Flag movement after the phone has been still for 3 s.", "lockMotion", true, null));
         divider(cl);

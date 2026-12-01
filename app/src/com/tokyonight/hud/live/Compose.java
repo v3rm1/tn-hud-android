@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -199,6 +199,29 @@ final class Compose {
                 if (short_ && (plans || !home)) return r(0.88f, "at your usual pace the battery runs out about " + clock(until));
                 return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
             }
+            case MetroStart.K_PARK: return offset == 0 && Life.parked() != null && !car ? r(0.8f, "your car is parked near here") : r(0f, "");
+            case MetroStart.K_TRIP: return offset == 0 && Life.trip(c) != null ? r(0.55f, "a trip: far from home") : r(0f, "");
+            case MetroStart.K_LOAD: {
+                if (offset != 0 || !morning) return r(0f, "");
+                Life.Load ld = Life.load(c);
+                return ld != null && (ld.hours >= 3 || ld.backToBack >= 2) ? r(0.75f, "a heavy meeting day ahead") : r(0f, "");
+            }
+            case MetroStart.K_FOCUSWIN: {
+                long[] fw = offset == 0 ? Life.nextFocus(c) : null;
+                return fw != null && fw[0] - now < 45 * 60000L && fw[0] - now > 0 && !quiet ? r(0.55f, "a stretch that is usually quiet starts soon") : r(0f, "");
+            }
+            case MetroStart.K_SNOOP: return offset == 0 && !Privacy.snooping(c).isEmpty() ? r(0.85f, "an app used the camera, microphone or location in the background") : r(0f, "");
+            case MetroStart.K_UPDATES: {
+                if (offset != 0) return r(0f, "");
+                for (Care.Update u : Care.updates(c)) if (!u.added.isEmpty()) return r(0.6f, "an update asked for new permissions");
+                return r(0f, "");
+            }
+            case MetroStart.K_ASK: return offset == 0 && Features.question(c) != null && !quiet ? r(0.65f, "teach mode: one question today") : r(0f, "");
+            case MetroStart.K_DEAD: return offset == 0 && Senses.deadAhead(c) > 0 ? r(0.9f, "you usually lose signal just ahead") : r(0f, "");
+            case MetroStart.K_LOOPS: {
+                Life.Loops lp = offset == 0 && hr >= 12 ? Life.loops(c) : null;
+                return lp != null && lp.top != null && lp.topN >= 10 && lp.topN >= lp.topUsual * 1.5f ? r(0.5f, "a lot of quick checks today") : r(0f, "");
+            }
             case MetroStart.K_SLOT: {
                 if (offset != 0 || quiet || MetroStart.self == null) return r(0f, "");
                 java.util.ArrayList<String> td = MetroStart.self.todo();
@@ -299,12 +322,15 @@ final class Compose {
             if (less >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you asked for less of it here";
             if (pins.contains(key)) { v += 1; rs = "you keep it here"; }
             if (was.contains(key)) v += STICK;
+            conf.put(k, base >= 0.7f ? 1f : Features.confidence(cx));   // a strong rule is sure; a learnt guess as sure as its data
+            if (conf.get(k) < 0.9f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + Math.round(conf.get(k) * 100) + " % sure";
             float tf = Learn.tileFactor(c, cx[1], key);             // what taps and refusals here taught (Thompson sampling)
             if (tf > 1.1f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you tend to use it here";
             v *= tf;
             sc.put(k, v); why.put(key, rs);
         }
         ArrayList<MetroStart.Tile> L = new ArrayList<MetroStart.Tile>();
+        L0 = L;
         java.util.HashSet<Integer> used = new java.util.HashSet<Integer>();
         boolean walking = situ == Situ.MOVING;
         int ctxN = walking ? 2 : lowBat ? 1 : 2, appN = walking || quiet ? 2 : lowBat ? 2 : 4, moreN = walking || lowBat || quiet ? 0 : saving ? 2 : 4;
@@ -385,11 +411,18 @@ final class Compose {
             L.add(new MetroStart.Tile(k, size(k, sc.get(k), MetroStart.S_SMALL), null));
             used.add(k); more++;
         }
+        stamp(L);                                                 // each tile knows how sure it is
         return L;
     }
 
     /** size by importance: 0.85 and up wide, 0.55 and up medium, else small; never below the slot's own floor (the
      *  context row stays at least medium) and only sizes the tile allows */
+    static final HashMap<Integer, Float> conf = new HashMap<Integer, Float>();
+    static ArrayList<MetroStart.Tile> L0;
+
+    /** each live tile's confidence onto it, once the page is built */
+    static void stamp(ArrayList<MetroStart.Tile> L) { for (MetroStart.Tile t : L) { Float f = conf.get(t.kind); t.conf = f == null ? 1 : f; } }
+
     static String clock(long ms) { return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(ms)); }
 
     static int size(int kind, float score, int floor) {

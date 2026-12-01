@@ -82,6 +82,7 @@ final class Morph {
         synchronized (Morph.class) {
             totals.clear();
             for (String k : ctx(c, HudBus.data)) bump(k, key, t);
+            Features.record(c, key, t);                            // every feature of the moment learns it too
             if (!key.startsWith("-")) {
                 if (lastKey == null) { lastKey = p.getString("mfLast", null); lastAt = p.getLong("mfLastAt", 0); }
                 if (lastKey != null && !lastKey.equals(key) && now - lastAt < CHAIN_MS) bump("N" + lastKey, key, t);   // what follows what

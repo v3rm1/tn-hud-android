@@ -52,7 +52,7 @@ final class Learn {
             float[] v = raw.get(k);
             int sl = k.indexOf('/'), bk = Habits.bucket(sl > 0 ? k.substring(0, sl) : k);
             float prior = bk == 10 ? 0.3f : bk == 20 ? 0.15f : 0;
-            float e = (1 - learnt) * prior + v[0] + 0.6f * (chainT > 0 ? Math.min(1, v[1] / chainT * 3) : 0) + 0.4f * (rhyT > 0 ? Math.min(1, v[2] / rhyT * 3) : 0) + 0.3f * (chgT > 0 ? Math.min(1, v[3] / chgT * 3) : 0);
+            float e = (1 - learnt) * prior + 0.5f * Features.evidence(c, "a:" + k) + v[0] + 0.6f * (chainT > 0 ? Math.min(1, v[1] / chainT * 3) : 0) + 0.4f * (rhyT > 0 ? Math.min(1, v[2] / rhyT * 3) : 0) + 0.3f * (chgT > 0 ? Math.min(1, v[3] / chgT * 3) : 0);
             if (e > 0.05f) s.put(k, e);
         }
         ArrayList<String> L = new ArrayList<String>(s.keySet());
@@ -170,6 +170,7 @@ final class Learn {
         String from = p.getString("lnLeftFrom", null);
         long at = p.getLong("lnLeftAt", 0), now = System.currentTimeMillis();
         if (from == null || from.equals(place) || now - at > 3 * 3600000L || now - at < 3 * 60000L) return;
+        Life.trip(c, from, place, at, now);                        // each trip kept, for the commute stats
         String k = "lnTrip_" + from + "_" + place + "_" + block(at);
         float m = (now - at) / 60000f, old = p.getFloat(k, -1);
         int n = p.getInt(k + "_n", 0);
@@ -434,6 +435,8 @@ final class Learn {
         b.append("Quiet routines: ").append(rq == 0 ? "none yet" : rq + " learnt" + (sp(c).getBoolean("lnAutoQuiet", false) ? ", applied" : ", not applied")).append('\n');
         b.append("Moving: ").append(Habits.M_NAME[Habits.mode()].toLowerCase(Locale.ROOT)).append('\n');
         b.append("Now saved you about ").append(Flow.savedThisWeek(c)).append(" taps this week").append('\n');
+        b.append("Hand: ").append(Senses.tremor > 0.4f ? "a little unsteady lately" : "steady").append('\n');
+        b.append("Learning from ").append(Features.current(c).size()).append(" features of the moment").append('\n');
         b.append("Health Connect: ").append(!Health.available() ? "needs Android 14" : Health.granted(c) ? "sleep and steps read" : "not allowed");
         return b.toString();
     }

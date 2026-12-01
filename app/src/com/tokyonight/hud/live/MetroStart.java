@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -73,6 +73,8 @@ final class MetroStart {
             case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
             case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine"; case K_GO: return "Go home / to work"; case K_NAV: return "Arrival"; case K_PATHS: return "Paths"; case K_SLOT: return "Free slot"; case K_REMIND: return "Reminder here"; case K_DELAY: return "Delay";
+            case K_PARK: return "Parked car"; case K_TRIP: return "Trip"; case K_LOAD: return "Meeting load"; case K_FOCUSWIN: return "Focus window";
+            case K_SNOOP: return "Privacy"; case K_UPDATES: return "Updates"; case K_ASK: return "Teach"; case K_DEAD: return "Signal ahead"; case K_LOOPS: return "Quick checks";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -83,6 +85,7 @@ final class MetroStart {
 
     static final class Tile {
         int kind, size; String key;
+        float conf = 1;                                           // how sure now is about this tile (Features.confidence)
         final RectF r = new RectF();
         boolean back; long flipAt;                                // the detail face (tap the cut corner), and when it last turned
         Tile orig; boolean guest; RectF from;                     // auto-arrange: the saved tile behind a copy, a visitor from elsewhere, where it slides from
@@ -2028,6 +2031,20 @@ final class MetroStart {
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
             case K_NAV: openPkg(Situ.nav() >= 0 ? Link.nPkg[Situ.nav()] : "com.google.android.apps.maps"); break;
             case K_PATHS: startIntent(new Intent(l, TracksAct.class)); break;
+            case K_PARK: { double[] pk = Life.parked(); if (pk != null) startIntent(Moments.navigate("car", new double[]{pk[0], pk[1]}, "walk")); break; }
+            case K_SNOOP: startIntent(new Intent(l, InsightAct.class).putExtra("page", 0)); break;
+            case K_UPDATES: case K_LOOPS: startIntent(new Intent(l, InsightAct.class).putExtra("page", t.kind == K_UPDATES ? 2 : 3)); break;
+            case K_TRIP: case K_LOAD: case K_FOCUSWIN: startIntent(new Intent(l, InsightAct.class).putExtra("page", t.kind == K_TRIP ? 1 : 3)); break;
+            case K_DEAD: Metro.toast(l, "Signal usually drops just ahead: load what you need now"); break;
+            case K_ASK: {                                         // teach mode: today's question
+                final String[] qq = Features.question(l);
+                if (qq == null) break;
+                final java.util.ArrayList<String> keys = new java.util.ArrayList<String>(), names = new java.util.ArrayList<String>();
+                if ("morning".equals(qq[0])) for (HudLauncher.App a : l.apps) if (!l.hidden(a) && a.launches > 0) { keys.add(a.key); names.add(a.label); if (keys.size() >= 12) break; }
+                final String[] opts = Features.options(l, qq[0], names);
+                l.glass().list(qq[1], opts, -1, new Glass.Pick() { public void on(int w) { Features.answer(l, qq[0], opts[w], keys, w); Metro.toast(l, "Learnt"); recomposeNow(); } }).show();
+                break;
+            }
             case K_SLOT: case K_REMIND: {                          // the to-dos, in full
                 java.util.ArrayList<String> td = t.kind == K_REMIND ? Flow.reminders : todo();
                 if (!td.isEmpty()) l.glass().list(t.kind == K_REMIND ? "Here: to do" : "Free time: to do", td.toArray(new String[0]), -1, null).show();
@@ -2745,7 +2762,11 @@ final class MetroStart {
         Tile at(float x, float y) {
 
             for (Tile t : shown()) if (t.r.contains(x, y)) return t;
-            return editable() && add.r.contains(x, y) ? add : null;
+            if (editable() && add.r.contains(x, y)) return add;
+            float mg = Senses.margin() * dp;                       // an unsteady hand: the nearest tile within the margin
+            Tile best = null; float bd = mg;
+            if (mg > 0) for (Tile t : shown()) { float dx = Math.max(0, Math.max(t.r.left - x, x - t.r.right)), dy = Math.max(0, Math.max(t.r.top - y, y - t.r.bottom)), dd = (float) Math.hypot(dx, dy); if (dd <= bd) { bd = dd; best = t; } }
+            return best;
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -3249,6 +3270,13 @@ final class MetroStart {
         }
 
         void drawTile(Canvas c, Tile t, int idx, HudRenderer.Data d, long now) {
+            if (t.conf >= 0.4f || page != P_START) { drawTile0(c, t, idx, d, now); return; }
+            int k = c.saveLayerAlpha(t.r.left - 20 * dp, t.r.top - 20 * dp, t.r.right + 20 * dp, t.r.bottom + 20 * dp, 190, Canvas.ALL_SAVE_FLAG);   // not sure yet: a little dimmer
+            drawTile0(c, t, idx, d, now);
+            c.restoreToCount(k);
+        }
+
+        void drawTile0(Canvas c, Tile t, int idx, HudRenderer.Data d, long now) {
             RectF r = t.r;
             int[] sc = scheme(t, baseColour(t));
             int bg = sc[0], fg = sc[1], bd = sc[2];
@@ -3611,6 +3639,61 @@ final class MetroStart {
                     double cl = Moments.cloudAt(d, g[1]);
                     stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.6f), hm(g[1]), "SUNSET", t.size == S_SMALL ? new String[0]
                             : new String[]{nw >= g[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + hm(g[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
+                    return;
+                }
+                case K_PARK: {                                     // where the car is
+                    double[] pk = Life.parked();
+                    if (pk == null) { stat(c, t, fg, "--", "PARKED"); return; }
+                    long ago = (System.currentTimeMillis() - (long) pk[2]) / 60000;
+                    stat(c, t, fg, pk[3] >= 1000 ? String.format(Locale.US, "%.1f KM", pk[3] / 1000) : Math.round(pk[3]) + " M", "YOUR CAR \u00b7 TAP TO WALK THERE", t.size == S_SMALL ? new String[0] : new String[]{"PARKED " + (ago >= 60 ? ago / 60 + " H " : "") + ago % 60 + " MIN AGO"});
+                    return;
+                }
+                case K_TRIP: {                                     // far from home
+                    String tw = Life.trip(getContext());
+                    stat(c, t, fg, tw == null ? "--" : tw.toUpperCase(Locale.getDefault()), "TRIP", t.size == S_SMALL ? new String[0] : new String[]{"FAR FROM HOME", "TAP: YOUR PLACES"});
+                    return;
+                }
+                case K_LOAD: {                                     // the day's meetings
+                    Life.Load ld = Life.load(getContext());
+                    if (ld == null) { stat(c, t, fg, "--", "MEETINGS"); return; }
+                    stat(c, t, ld.backToBack >= 2 ? Metro.ORANGE : fg, String.format(Locale.US, "%.1f H", ld.hours), "IN MEETINGS TODAY", t.size == S_SMALL ? new String[0]
+                            : new String[]{ld.events + " EVENTS \u00b7 " + ld.backToBack + " BACK-TO-BACK", ld.longestRun >= 2 * 3600000L ? "LONGEST RUN " + ld.longestRun / 3600000L + " H: KEEP A BREAK" : ""});
+                    return;
+                }
+                case K_FOCUSWIN: {                                 // a stretch that is usually quiet
+                    long[] fw = Life.nextFocus(getContext());
+                    if (fw == null) { stat(c, t, fg, "--", "FOCUS WINDOW"); return; }
+                    stat(c, t, fg, hm(fw[0]), "FOCUS WINDOW \u00b7 UNTIL " + hm(fw[1]), t.size == S_SMALL ? new String[0] : new String[]{"USUALLY FEW INTERRUPTIONS", "A GOOD TIME FOR DEEP WORK"});
+                    return;
+                }
+                case K_SNOOP: {                                    // background use of camera, microphone, location
+                    java.util.ArrayList<Privacy.Access> sn = Privacy.snooping(getContext());
+                    if (sn.isEmpty()) { stat(c, t, fg, "--", "PRIVACY"); return; }
+                    Privacy.Access a = sn.get(0);
+                    stat(c, t, Metro.RED, Privacy.label(getContext(), a.pkg), Privacy.opName(a.op).toUpperCase(Locale.ROOT) + " IN THE BACKGROUND", t.size == S_SMALL ? new String[0] : new String[]{"AT " + hm(a.at) + (sn.size() > 1 ? " \u00b7 +" + (sn.size() - 1) + " MORE" : ""), "TAP: THE AUDIT"});
+                    return;
+                }
+                case K_UPDATES: {                                  // an update that asks for more
+                    Care.Update up = null;
+                    for (Care.Update u : Care.updates(getContext())) if (!u.added.isEmpty()) { up = u; break; }
+                    if (up == null) { stat(c, t, fg, "--", "UPDATES"); return; }
+                    stat(c, t, Metro.ORANGE, up.label, "UPDATED \u00b7 NEW PERMISSIONS", t.size == S_SMALL ? new String[0] : new String[]{android.text.TextUtils.join(", ", up.added).toLowerCase(Locale.ROOT)});
+                    return;
+                }
+                case K_ASK: {                                      // teach mode
+                    String[] qq = Features.question(getContext());
+                    stat(c, t, Metro.ACCENT, "?", "TEACH \u00b7 TAP TO ANSWER", t.size == S_SMALL || qq == null ? new String[0] : new String[]{qq[1].toUpperCase(Locale.getDefault())});
+                    return;
+                }
+                case K_DEAD: {                                     // the signal usually drops ahead
+                    int m = Senses.deadAhead(getContext());
+                    stat(c, t, Metro.ORANGE, m > 0 ? m + " M" : "--", "NO SIGNAL AHEAD", t.size == S_SMALL ? new String[0] : new String[]{"LOAD WHAT YOU NEED NOW"});
+                    return;
+                }
+                case K_LOOPS: {                                    // quick checks today
+                    Life.Loops lp = Life.loops(getContext());
+                    if (lp == null || lp.top == null) { stat(c, t, fg, "--", "QUICK CHECKS"); return; }
+                    stat(c, t, fg, lp.topN + "\u00d7", Privacy.label(getContext(), lp.top).toUpperCase(Locale.getDefault()) + " CHECKS TODAY", t.size == S_SMALL ? new String[0] : new String[]{String.format(Locale.US, "USUALLY %.0f A DAY", lp.topUsual), "SCREEN ON, ONE APP, OFF AGAIN"});
                     return;
                 }
                 case K_SLOT: {                                     // a gap in the calendar, and what is left to do

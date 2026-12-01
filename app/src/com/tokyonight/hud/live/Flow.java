@@ -38,7 +38,7 @@ final class Flow {
         HudRenderer.Data d = HudBus.data;
         long now = System.currentTimeMillis();
         if (d != null && Situ.meeting(d, now) >= 0) return true;
-        if (Moments.focusing(c) || faceDown) return true;
+        if (Moments.focusing(c) || faceDown || Senses.inPocket()) return true;
         int m = Habits.mode();
         return m == Habits.M_WALK || m == Habits.M_BIKE || m == Habits.M_CAR;
     }

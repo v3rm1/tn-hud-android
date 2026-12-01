@@ -108,6 +108,7 @@ final class Tracker {
         final LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
         if (lm == null) return;
         rec = new ArrayList<double[]>(); recStart = System.currentTimeMillis(); recGain = 0;
+        Senses.startGait(c);                                     // the step detector's rhythm, for the gait
         gps = new android.location.LocationListener() {
             public void onLocationChanged(Location l) {
                 ArrayList<double[]> r = rec;
@@ -128,12 +129,14 @@ final class Tracker {
         if (lm != null && gps != null) try { lm.removeUpdates(gps); } catch (Throwable ignored) { }
         gps = null;
         ArrayList<double[]> r = rec; rec = null;
+        float[] gait = Senses.stopGait(c);
         if (r == null || r.size() < 10) return;
         float km = length(r);
         long dur = (long) (r.get(r.size() - 1)[0] - r.get(0)[0]);
         if (km < 0.3f || dur < 5 * 60000L) return;
         File d = new File(c.getFilesDir(), "tracks"); d.mkdirs();
         StringBuilder b = new StringBuilder("# gain " + Math.round(recGain) + "\n");
+        if (gait != null) b.append(String.format(Locale.US, "# gait %.1f %.2f\n", gait[0], gait[1]));
         for (double[] q : r) b.append((long) q[0]).append(' ').append(String.format(Locale.US, "%.6f %.6f %.1f", q[1], q[2], q[3])).append('\n');
         try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(d, (long) r.get(0)[0] + ".trk")); o.write(b.toString().getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
         File[] old = d.listFiles();
@@ -142,7 +145,7 @@ final class Tracker {
     }
 
     // ================================================================ reading paths back
-    static final class Track { long start, end; ArrayList<double[]> pts = new ArrayList<double[]>(); float km, gain; String kind; }
+    static final class Track { long start, end; ArrayList<double[]> pts = new ArrayList<double[]>(); float km, gain, spm, cv; String kind; }
     static volatile ArrayList<Track> cache; static volatile long cacheAt;
 
     static float length(ArrayList<double[]> r) {
@@ -162,6 +165,7 @@ final class Tracker {
                 java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f));
                 for (String l; (l = r.readLine()) != null; ) {
                     if (l.startsWith("# gain ")) { t.gain = Float.parseFloat(l.substring(7).trim()); continue; }
+                    if (l.startsWith("# gait ")) { String[] g = l.substring(7).trim().split(" "); t.spm = Float.parseFloat(g[0]); t.cv = Float.parseFloat(g[1]); continue; }
                     String[] x = l.split(" ");
                     if (x.length >= 4) t.pts.add(new double[]{Long.parseLong(x[0]), Double.parseDouble(x[1]), Double.parseDouble(x[2]), Double.parseDouble(x[3])});
                 }
@@ -204,6 +208,16 @@ final class Tracker {
             }
             cv.drawPath(path, p);
         }
+    }
+
+    /** the lat/lon area that draw() fills in r for this box: {lat0, lat1, lon0, lon1} */
+    static double[] extent(android.graphics.RectF r, double[] box) {
+        double k = Math.cos(Math.toRadians((box[0] + box[1]) / 2));
+        double w = Math.max(1e-6, (box[3] - box[2]) * k), h = Math.max(1e-6, box[1] - box[0]);
+        double s = Math.min(r.width() / w, r.height() / h);
+        double cLon = (box[2] + box[3]) / 2, cLat = (box[0] + box[1]) / 2;
+        double halfLon = r.width() / s / k / 2, halfLat = r.height() / s / 2;
+        return new double[]{cLat - halfLat, cLat + halfLat, cLon - halfLon, cLon + halfLon};
     }
 
     /** {minLat, maxLat, minLon, maxLon} of the paths near the newest one (within 30 km), padded; null when none */

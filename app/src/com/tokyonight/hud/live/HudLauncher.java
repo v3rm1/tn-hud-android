@@ -329,6 +329,7 @@ public class HudLauncher extends Activity {
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         lastY = e.getRawY();
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Flow.touch(e.getEventTime());   // tempo
+        Senses.touching = e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE;   // the hand's steadiness is measured while touching
         int w = getResources().getDisplayMetrics().widthPixels;
         if (e.getActionMasked() == MotionEvent.ACTION_UP && w > 0) Learn.tap(this, e.getRawX() / w);
         if (holdApp != null) {

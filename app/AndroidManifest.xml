@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="171" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="172" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -142,6 +142,7 @@
     <!-- Metro lock screen: shows over the keyguard, asks for the unlock, then opens what was tapped -->
     <activity android:name=".UnlockAct" android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
         android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+    <activity android:name=".InsightAct" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".TracksAct" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".SetWallpaper" android:exported="true" android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.NoActionBar">
