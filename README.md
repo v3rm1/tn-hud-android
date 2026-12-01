@@ -18,7 +18,6 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Cut tile shape: a cut corner and a notch, scanlines, an edge strip and a data tag on the bottom edge; data rails show how fresh the data is (plain squares as an option)
 - Motion and effects (each can be switched off): turnstile, a press tilt toward the finger, text that decodes through glyphs whenever it changes and as a pivot, the app list, the sys sheet or the panel opens, neon glow with depth parallax, acid-rain and smog chips from the air-quality index, tiles that flicker on low cells
 - Day / night cycle: the accent follows the sun, cyan by day and a brighter night colour after dark (accents: cyan, purple, amber, red)
-- App list, made for the thumb: it opens on a 4 x 2 grid of apps for this moment ("NOW // MORNING · HOME") and an A–Z strip down the right edge. Slide along the letters and the list filters to the letter under your thumb (a tick per letter, the letter big beside it); slide left onto an app and lift to open it. Back clears the letter. The keyboard comes up only when you tap the search field (or always, with "Keyboard when it opens").
 - Situation accent (Tiles › Accent follows the situation): the accent turns violet in quiet hours at home, amber while saving battery, red on a low battery and teal while you are in another time zone than home's.
 - Scanline wipe (with Glitch FX): a band of accent scanlines sweeps down with each pivot change, as the app list opens, on each settings page, and when you come back to start after a while.
 - Compact (Tiles › Compact): rows 80 % as tall with smaller gaps on start, shorter rows in the app list.
@@ -45,7 +44,9 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Sys sheet: a neon terminal side sheet (from any edge, half or full size) with htop-style meters, a traffic trace and today's busiest apps
 
 **App list and panel**
-- Letter list with hex chips and a jump grid; apps tinted by item rarity from how much you use them (common, uncommon, rare, epic, legendary); fzf-style matching, shortcuts, rename, hide
+- Letter list with cut-corner chips, an A–Z strip and a jump grid; apps tinted by item rarity from how much you use them (common, uncommon, rare, epic, legendary); fzf-style matching, shortcuts, rename, hide
+- App list, made for the thumb: it opens on a 4 x 2 grid of apps for this moment ("NOW // MORNING · HOME") and an A–Z strip down the right edge. Slide along the letters and the list filters to the letter under your thumb (a tick per letter, the letter big beside it); slide left onto an app and lift to open it. Back clears the letter. The keyboard comes up only when you tap the search field (or always, with "Keyboard when it opens").
+- App list: hold an app and drag up to pin it to start; let go in place for its menu.
 - Notification panel in the launcher and over any app (TN-HUD pull-down service): grouped notifications, swipe to open or dismiss, quick toggles, brightness, inline replies
 - Replies: under a message (in the panel, on the cards and on the lock screen) the chips are only the replies Android suggests (the app's own choices and Android's smart replies, from TN-HUD Link 10); in the panel the conversation's earlier messages show dim above the newest and TYPE opens a box with the keyboard, then SENT.
 - Each notification's own buttons sit under it in the panel (pause or disconnect a VPN, close incognito tabs, mark as read, archive), up to three, sent as if tapped in One UI's shade; a button that opens a screen closes the panel first. Needs TN-HUD Link 9 or later.
@@ -96,30 +97,44 @@ TN-HUD's settings open on a text-first list in the launcher's look (Rajdhani and
 - Reach: the side your thumb taps on; the grid for now puts its best guesses in the lower row, on that side.
 - Search: what a short query ended in ranks first next time.
 - Unusual use: an app used today at least twice its daily average of the last two weeks (and for 30 min or more) gets a now tile.
-- App list: hold an app and drag up to pin it to start; let go in place for its menu.
 - Tracking: a Kalman filter over the location fixes (position and its uncertainty), so a jittery fix isn't a departure, and a speed from the filtered track.
 - Transport: still, walking, cycling, driving or on a bus or train, from the filtered speed, the step cadence and a car on Bluetooth, changing only after two agreeing readings; music leads on a bus or train, the weather while cycling, and the app list's heading names it.
 - Places: the visit cells clustered (200 m) into places named by Android's geocoder; learning contexts use them.
 - Quiet routines: silencing the phone at the same place and hour three times is offered on now; once allowed, TN-HUD sets vibrate there and sound again when you leave.
 - Junk filter: a naive Bayes over the words of notifications you open and swipe away; likely noise folds at the bottom of the panel and doesn't pop up (never a conversation or a message you can answer).
+- Senses: pocket awareness (proximity and light: pop-ups wait, the lock screen draws nothing and ignores touches), ready on pick-up (Samsung's pick-up sensor recomputes now before the unlock), steadier taps (hand shake measured while touching widens tile hit areas up to 10 dp), gait (cadence and step evenness per walk from the step detector, with a rest hint when steps get uneven), Wi-Fi crowd (access points and phone hotspots around), cell towers learnt per place (a place without GPS or Wi-Fi) and dead zones (where the signal dropped while moving: a warning ahead), Bluetooth devices as context.
+- One picture of the moment for every learner (Features): part of day, weekday, place, transport mode, Bluetooth devices, charging, headphones, quiet hours, a heavy meeting day, pocket, a busy place; every open is counted against each, so the apps for now draw on all of them. Now tiles carry how sure they are (dimmer under 40 %, "N % sure" in why). Teach mode asks one short question a day for a week (name this place, is this your car, bedtime, first app in the morning).
+
+### Attention and timing
+
 - While away: after two hours or more with the screen off, a now tile with what came in, conversations and the apps you open first on top (Android's conversation flag and ranking, from TN-HUD Link 11).
 - Scrolling nudges: from Android's usage events, a card after 30 minutes in one app, or 25 app switches in 15 minutes.
-- Paths and climbing (Settings › Learning): walks, runs and rides are recorded as GPS paths while you move (4 s / 4 m, stopping after four still minutes; kept when 300 m and 5 min or more, for 90 days), and the barometer counts the metres climbed all day while you move (3 m hysteresis, so the weather's pressure drift doesn't add up); Health Connect's elevation gained is used for a day when higher. Paths (from the paths tile or Settings) draws the week's paths over each other on black, adding up where they overlap, the newest brightest, with distance, climbing, moving time and climbing per day; swipe for earlier weeks.
-- Google Maps: navigation's arrival time and minutes left (from its notification, TN-HUD Link 12) lead now and the lock screen's navigating line, and reply chips offer "There by 18:32"; leave-now starts Maps' turn-by-turn in the mode that fits (walking, cycling, driving) or its transit route; around your usual departure from work or home a tile navigates the other way through Maps' own Home / Work shortcut; a Google Maps link as an event's place gives its coordinates (short links are followed once).
-- Public transport trips: in Baden-Württemberg leave-now asks the bwegt / NVBW journey planner (EFA, free, no key) for the real trip, so it shows when to leave, the first line and platform and the arrival.
 - Held pop-ups: while you are busy (a meeting or focus, walking, cycling, driving, face down), pop-ups that aren't messages, calls or important wait and come as one card at the next break.
 - Free slots and place reminders: the open items of your checklists, with the next free gap of 30 min or more in the calendar (15 min kept around events, within waking hours); an item that names a learnt place ("milk @rewe") shows when you arrive there.
-- Delays: the trip leave-now planned, or your stop's next departure around your usual departure, running late (EFA and Entur realtime).
 - Mistaken opens: an app left within 2.5 s of opening counts against it where it was opened; three times, a hint to move it. Fast taps or walking calm the motion (no glitch or sweeps) for 20 s.
 - Flip to quiet: face down and still for 5 s sets Do Not Disturb (through Shizuku) until picked up, never over one you set yourself.
-- Wi-Fi places: the access points seen at each place are learnt; without a fresh GPS fix the best match says where you are.
-- The day's signature: a faint flow field behind the lock screen, seeded by the day and grown by your steps, events, the wind and the temperature. The accent takes the album art's colour while music plays. Tile lines are fitted: the first ones kept, sizes stepped down before text is cut.
+
+### Maps, paths and travel
+
+- Paths and climbing (Settings › Learning): walks, runs and rides are recorded as GPS paths while you move (4 s / 4 m, stopping after four still minutes; kept when 300 m and 5 min or more, for 90 days), and the barometer counts the metres climbed all day while you move (3 m hysteresis, so the weather's pressure drift doesn't add up); Health Connect's elevation gained is used for a day when higher. Paths (from the paths tile or Settings) draws the week's paths over each other on black, adding up where they overlap, the newest brightest, with distance, climbing, moving time and climbing per day; swipe for earlier weeks.
 - Walking pace: the paths screen shows the week's walking pace and the trend over eight weeks. "Now saved you about N taps" is counted on the week tile and in Learning.
+- Google Maps: navigation's arrival time and minutes left (from its notification, TN-HUD Link 12) lead now and the lock screen's navigating line, and reply chips offer "There by 18:32"; leave-now starts Maps' turn-by-turn in the mode that fits (walking, cycling, driving) or its transit route; around your usual departure from work or home a tile navigates the other way through Maps' own Home / Work shortcut; a Google Maps link as an event's place gives its coordinates (short links are followed once).
+- Public transport trips: in Baden-Württemberg leave-now asks the bwegt / NVBW journey planner (EFA, free, no key) for the real trip, so it shows when to leave, the first line and platform and the arrival.
+- Delays: the trip leave-now planned, or your stop's next departure around your usual departure, running late (EFA and Entur realtime).
+- Wi-Fi places: the access points seen at each place are learnt; without a fresh GPS fix the best match says where you are.
+
+### Terrain and the lock screen's background
+
 - Topographic map (Lock screen › Topographic map; Tiles › Terrain behind the tiles): the terrain around you from the AWS open elevation tiles (Terrarium, free, no key, cached per tile) as contour lines at an interval that suits the relief and stays readable on steep slopes (every fifth heavier and labelled), softly hill-shaded by the Sun where it is now. Your line (the contour at the ground's height where you are, "YOU · 120 M"), the snow line (contours above the forecast's freezing level turn white) and today's climb (the contours your paths crossed glow). Moving: a tilt parallax, cloud shadows drifting with the wind's direction and speed as the cloud cover says, rain ripples along the lines, fog filling the valleys first, a light sweep at sunrise and sunset, the path recording now drawing itself, and a pulse where you are. Behind start's tiles it shows faint and fades as you scroll; on the paths screen it lies behind your paths. A flat place keeps the day's signature.
 - Lock screen map style (Lock screen › Map style): ridgelines (the default) draw the terrain as stacked elevation profiles, west to east and north at the back, in the lower third below the tiles, with a dot on your row, so the clock stays on plain black; contours draw the map from above in hairlines, fading in below the clock and tiles.
-- Senses: pocket awareness (proximity and light: pop-ups wait, the lock screen draws nothing and ignores touches), ready on pick-up (Samsung's pick-up sensor recomputes now before the unlock), steadier taps (hand shake measured while touching widens tile hit areas up to 10 dp), gait (cadence and step evenness per walk from the step detector, with a rest hint when steps get uneven), Wi-Fi crowd (access points and phone hotspots around), cell towers learnt per place (a place without GPS or Wi-Fi) and dead zones (where the signal dropped while moving: a warning ahead), Bluetooth devices as context.
+- The day's signature: a faint flow field behind the lock screen, seeded by the day and grown by your steps, events, the wind and the temperature. The accent takes the album art's colour while music plays. Tile lines are fitted: the first ones kept, sizes stepped down before text is cut.
+
+### Insights
+
 - Insights (Settings › Learning › Open insights): Privacy, the last time each app used location, camera, microphone, contacts, calendar, call log or SMS and how (open, foreground, service, background; Android's app-ops record through Shizuku), background camera, microphone or location use in the last 24 h (also a now tile), permissions unused for 60 days with one-tap revoke (asks first), and apps' data between 00:00 and 06:00; Places, time spent and visits per place with a weekday rhythm, commute time this week with the usually quickest departure, the parked car (where its Bluetooth disconnected; a now tile walks you there) and trips (50 km from every known place); Phone, TN-HUD's own health (caught crashes, TN-HUD Link and Shizuku woken again), apps updated today and the permissions an update added (also a now tile), files over 100 MB and downloads untouched for 90 days, near-duplicate photos (64-bit difference hash of thumbnails), screenshots by app with tickets kept apart and old ones offered for deleting (always asks first); Habits, quick checks (screen on, one app, off within 90 s) against your usual, the next usually-quiet two-hour focus window, today's meeting load.
-- One picture of the moment for every learner (Features): part of day, weekday, place, transport mode, Bluetooth devices, charging, headphones, quiet hours, a heavy meeting day, pocket, a busy place; every open is counted against each, so the apps for now draw on all of them. Now tiles carry how sure they are (dimmer under 40 %, "N % sure" in why). Teach mode asks one short question a day for a week (name this place, is this your car, bedtime, first app in the morning).
+
+### From the system
+
 - From the system: sleep and daily steps from Health Connect (Samsung Health writes them there; one permission in Settings › Learning) ahead of TN-HUD's own guesses; Android's text classifier picks the reply chips' language; Adaptive Battery's app buckets (through Shizuku) give the apps for now a first guess before a context is learnt.
 
 ### One UI takeovers (Shizuku)
@@ -288,7 +303,20 @@ extras/gboard/           Gboard theme images and their generator
 
 ## Privacy
 
-No accounts, no analytics. Network use: Entur (Norway) and NVBW's EFA (Baden-Württemberg) journey planners (the nearest stop and its departures, only while the lock screen shows them), Open-Meteo (weather and air quality; your coordinates or city), NOAA SWPC (space weather, every 15–30 min while something shows it), CelesTrak (orbital elements, once a day), OpenStreetMap's Overpass API (places for the minimap tile, only if pinned; after moving 300 m or once a day). Aurora, passes, twilight and everything else are computed on the phone. Calendar, steps, sensors, GNSS and Bluetooth data never leave the device.
+No accounts, no analytics, and nothing TN-HUD learns about you leaves the phone.
+
+Network use, each only while something needs it:
+- Open-Meteo: weather, the 15-minute rain forecast, cloud cover, wind direction, the freezing level and air quality, for your coordinates (rounded) or city.
+- Entur (Norway) and NVBW's EFA (Baden-Württemberg): the nearest stop's departures, and the trip to an event when leave-now plans it (both coordinates are sent).
+- AWS open elevation tiles (Terrarium): the terrain tiles around you for the topographic map, fetched once per tile and kept.
+- Android's geocoder (Google's): place names for learnt places and towns, and an event's place.
+- frankfurter.app: the exchange rate on the travel tile, once a day while abroad.
+- A Google Maps short link in an event is followed once to read its coordinates.
+- NOAA SWPC (space weather), CelesTrak (orbital elements, once a day) and OpenStreetMap's Overpass (the minimap tile, if pinned).
+
+On the phone only: calendar, contacts, call log, steps, sensors (including the barometer, proximity and light), GNSS, Bluetooth, Wi-Fi and cell towers seen, usage events, notifications (through TN-HUD Link), sleep and steps from Health Connect, and Android's app-ops record (read through Shizuku for the privacy audit). Everything learnt from them (places, trips, routines, sleep, habits, the notification filter, paths) stays in TN-HUD's own storage; Settings › Learning shows it and can forget it, and the backup includes it only when you leave "Include what TN-HUD learnt" on.
+
+Not part of the app: `scripts/` helpers run on a computer (the music cover fix used Deezer and the iTunes Search API with artist and song names only).
 
 ## License
 
