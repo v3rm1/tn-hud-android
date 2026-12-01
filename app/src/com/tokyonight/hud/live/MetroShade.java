@@ -38,7 +38,7 @@ final class MetroShade {
     static Typeface condL, condM, condS;
     static Typeface monoTf;
     /** data: JetBrains Mono Regular (the same font; digits are all one width) */
-    static Typeface mono(Context c) { if (monoTf == null) monoTf = font(c, "JetBrainsMono-Regular.ttf"); return monoTf; }                     // the same Rajdhani faces, by weight (Light, Medium, SemiBold)
+    static Typeface mono(Context c) { if (monoTf == null) monoTf = font(c, "JetBrainsMono-Regular.ttf"); return monoTf; }                     // the same JetBrains Mono faces, by weight (Light, Medium, SemiBold)
 
     final Context c;
     final Shade.Host host;
