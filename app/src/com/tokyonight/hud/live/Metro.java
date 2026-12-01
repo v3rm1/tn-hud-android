@@ -105,6 +105,9 @@ final class Metro {
     static final int DECODE_TAG = 0x7F0A7E57;
 
     /** a TextView decodes into t after delay ms (spans come back at the end); a newer call or set() cancels it */
+    /** the size of every page title (start's pivots, the app list, the dialler, insights), in sp */
+    static final float TITLE = 46f;
+
     static void decode(final android.widget.TextView tv, final CharSequence t, long delay) {
         cancelDecode(tv);
         if (t == null || t.length() == 0 || t.length() > 80 || !glitch(tv.getContext())) { tv.setText(t); return; }

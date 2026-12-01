@@ -575,7 +575,7 @@ final class MetroStart {
     android.animation.ValueAnimator slideAnim;
 
     /** header position for a page */
-    float headTx(int pg) { return px(56); }                        // the header stays put (where the current name always sat): its names decode instead
+    float headTx(int pg) { return 0; }                        // the header stays put (where the current name always sat): its names decode instead
 
     /** finger tracking: the content follows the drag; past the last page it only stretches a little */
     void drag(float dx) {
@@ -619,7 +619,7 @@ final class MetroStart {
     void fillHeader() {
         head.removeAllViews();
         head.setTranslationX(headTx(page));
-        title = l.ctv(label(page), 66, Metro.TEXT, MetroShade.condL);
+        title = l.ctv(label(page), Metro.TITLE, Metro.TEXT, MetroShade.condL);
         title.setLetterSpacing(-0.02f);
         title.setSingleLine(true);
         title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (page == P_START) peek(); } });   // on now: a peek an hour ahead

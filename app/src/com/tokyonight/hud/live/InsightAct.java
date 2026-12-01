@@ -38,7 +38,7 @@ public class InsightAct extends Activity {
         root.addView(t("TN-HUD // INSIGHTS", 11, Metro.ACCENT, MetroShade.mono(this)));
         tabs = new LinearLayout(this);                               // one title: the page you're on (swipe for the others)
         tabs.setPadding(0, px(8), 0, px(10));
-        title = t("", 40, Metro.TEXT, MetroShade.light); title.setSingleLine(true);
+        title = t("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true);
         title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % PAGES.length, 1); } });
         tabs.addView(title);
         root.addView(tabs);

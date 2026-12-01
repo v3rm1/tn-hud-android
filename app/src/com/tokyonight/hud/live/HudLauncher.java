@@ -1590,10 +1590,10 @@ public class HudLauncher extends Activity {
     void buildMetroTop() {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.BOTTOM);
-        TextView title = ctv("apps", 64, FG, MetroShade.light);
+        TextView title = ctv("apps", Metro.TITLE, FG, MetroShade.light);
         title.setLetterSpacing(-0.02f);
         top.addView(title);
-        count = ctv("", 64, LINE, MetroShade.light);
+        count = ctv("", Metro.TITLE, LINE, MetroShade.light);
         count.setLetterSpacing(-0.02f);
         count.setSingleLine(true); count.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

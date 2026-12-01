@@ -76,7 +76,7 @@ public class DialerAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         root.setPadding(px(16), px(44), px(16), px(30));        // under the status bar, above the gesture bar
         head = new LinearLayout(this);                               // one title: the page you're on (swipe for the others)
-        title = tv("", 40, Metro.TEXT, MetroShade.light); title.setSingleLine(true);
+        title = tv("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true);
         title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % 3, 1); } });
         head.addView(title);
         root.addView(head);

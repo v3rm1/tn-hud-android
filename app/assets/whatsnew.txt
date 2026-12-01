@@ -58,3 +58,6 @@ Rain and warnings outside Germany come from MET Norway.
 The peaks and skyline tiles say what they are waiting for.
 Horizon is now world. Only the pivot you're on is named; its name decodes as you swipe. The dialler and insights work the same way: one title, swipe for the other pages.
 One font everywhere: JetBrains Mono, a terminal face; one zero (dotted, never read as an 8) and digits that don't shift.
+
+190
+Page titles are smaller and one size everywhere; the app count fits, and the pivot name starts at the left edge.
