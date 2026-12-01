@@ -330,6 +330,7 @@ public class HudLauncher extends Activity {
         if (handleOpen(i)) return;
         if (panelOpen()) closePanel();
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
+        else if (drawer.getVisibility() == View.VISIBLE && letter != null) { letter = null; filter(); }
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
@@ -353,6 +354,7 @@ public class HudLauncher extends Activity {
     @Override public void onBackPressed() {
         if (panelOpen()) closePanel();
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
+        else if (drawer.getVisibility() == View.VISIBLE && letter != null) { letter = null; filter(); }
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
@@ -578,6 +580,11 @@ public class HudLauncher extends Activity {
         LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sclp.topMargin = px(8); sclp.rightMargin = px(12);
         drawer.addView(scStrip, sclp);
+        nowBox = new LinearLayout(this);                          // apps for this moment, a 4 x 2 grid, while nothing is typed
+        nowBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = px(10); nlp.rightMargin = px(30);
+        drawer.addView(nowBox, nlp);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
@@ -613,6 +620,9 @@ public class HudLauncher extends Activity {
             public void onScroll(AbsListView v, int a, int b, int c) { }
         });
         body.addView(list, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        scrub = new Scrub(this);                                    // A-Z down the right edge: slide to filter, slide left onto an app and lift to open
+        body.addView(scrub, new LinearLayout.LayoutParams(px(28), ViewGroup.LayoutParams.MATCH_PARENT));
+        body.setClipChildren(false); drawer.setClipChildren(false);
         {                                                          // rows sweep in from the right, one after another
             android.view.animation.AnimationSet in = new android.view.animation.AnimationSet(true);
             in.addAnimation(new android.view.animation.AlphaAnimation(0f, 1f));
@@ -650,6 +660,7 @@ public class HudLauncher extends Activity {
         drawerDecUntil = android.os.SystemClock.uptimeMillis() + 700; drawerDecN = 0;   // rows decode in as the list opens
         if (jump != null) jump.setVisibility(View.GONE);
         showHidden = false;
+        letter = null;
         search.setText("");
         filter();
         checkIconSig();
@@ -676,11 +687,13 @@ public class HudLauncher extends Activity {
         }
         command("tnhud.drawer", 0, 0, 1);
         if (wView != null) wView.setVisibility(View.GONE);
-        search.requestFocus();
-        h.postDelayed(new Runnable() { public void run() {
-            InputMethodManager im = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (im != null) im.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT);
-        } }, 120);
+        if (sp.getBoolean("lnKeyboard", false)) {                   // the keyboard only when asked for (pref, or a tap on the field)
+            search.requestFocus();
+            h.postDelayed(new Runnable() { public void run() {
+                InputMethodManager im = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (im != null) im.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT);
+            } }, 120);
+        } else { search.clearFocus(); drawer.setFocusableInTouchMode(true); drawer.requestFocus(); }
     }
 
     void closeDrawer() {
@@ -803,10 +816,21 @@ public class HudLauncher extends Activity {
         }
         String q = norm(raw);
         lastQ = q;
+        if (!q.isEmpty()) letter = null;
+        boolean letterMode = q.isEmpty() && letter != null;
         boolean showHidden = q.length() > 0 && sp.getBoolean("lnSearchHidden", true);
         int visible = 0;
         style = sp.getBoolean("msDrawerIcons", false) && q.isEmpty() ? ST_GRID_BARE : ST_TEXT;   // icons only, unless searching
-        if (q.isEmpty()) {
+        ArrayList<App> nowApps = new ArrayList<App>();
+        if (letterMode) {                                           // the scrubber's letter: only its apps, most used first
+            ArrayList<App> m = new ArrayList<App>();
+            final long now = System.currentTimeMillis();
+            for (App a : apps) if (!hidden(a) && firstLetter(a).equals(letter)) m.add(a);
+            Collections.sort(m, new Comparator<App>() { public int compare(App x, App y) { return Float.compare(y.now(now), x.now(now)); } });
+            rows.add(letter);
+            rows.addAll(m);
+            visible = m.size();
+        } else if (q.isEmpty()) {
             if (sp.getBoolean("lnFrequent", true)) {
                 ArrayList<App> fr = new ArrayList<App>();
                 final long now = System.currentTimeMillis();
@@ -818,7 +842,14 @@ public class HudLauncher extends Activity {
                     for (String k : Morph.topApps(this, keys, 5)) for (App a : apps) if (a.key.equals(k)) { fn.add(a); break; }
                     if (fn.size() >= 3) fr = fn;
                 }
-                if (!fr.isEmpty()) { rows.add(Morph.on(sp) ? "\u2605 FOR NOW" : "\u2605 FREQ"); rows.addAll(fr.subList(0, Math.min(5, fr.size()))); }
+                if (Morph.on(sp)) {
+                    ArrayList<String> keys = new ArrayList<String>(); for (App a : apps) if (!hidden(a)) keys.add(a.key);
+                    ArrayList<App> fn = new ArrayList<App>();
+                    for (String k : Morph.topApps(this, keys, 8)) for (App a : apps) if (a.key.equals(k)) { fn.add(a); break; }
+                    for (App a : fr) if (fn.size() < 8 && !fn.contains(a)) fn.add(a);
+                    fr = fn;
+                }
+                nowApps.addAll(fr.subList(0, Math.min(8, fr.size())));   // the grid above the list, not rows in it
             }
             String cur = null;
             int nHidden = 0;
@@ -860,6 +891,10 @@ public class HudLauncher extends Activity {
             if (!run.isEmpty()) g.add(run.toArray(new App[0]));
             rows.clear(); rows.addAll(g);
         }
+        fillNow(nowApps);
+        letters.clear();
+        for (App a : apps) if (!hidden(a)) letters.add(firstLetter(a));
+        if (scrub != null) scrub.invalidate();
         int total = 0;
         for (App a : apps) if (!hidden(a)) total++;
         lastVisible = visible;
@@ -1663,6 +1698,152 @@ public class HudLauncher extends Activity {
     }
 
     long drawerDecUntil; int drawerDecN;
+
+    // ---- the drawer's thumb parts: apps for now (a 4 x 2 grid) and the A-Z scrubber
+    String letter;                                                // the scrubber's letter, or null for everything
+    LinearLayout nowBox;
+    Scrub scrub;
+    final java.util.HashSet<String> letters = new java.util.HashSet<String>();
+
+    static String firstLetter(App a) {
+        String L = a.sortKey.isEmpty() ? "#" : a.sortKey.substring(0, 1);
+        return Character.isLetter(L.charAt(0)) ? L : "#";
+    }
+
+    /** "MORNING · HOME": the moment the grid is for */
+    String momentName() {
+        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        String t = hr < 5 ? "NIGHT" : hr < 11 ? "MORNING" : hr < 17 ? "DAY" : hr < 22 ? "EVENING" : "NIGHT";
+        android.location.Location fx = Places.fix;
+        String at = fx == null ? null : Places.at(this, fx);
+        return t + (at != null ? " · " + at.toUpperCase(Locale.getDefault()) : Situ.atHome() ? " · HOME" : "");
+    }
+
+    void fillNow(ArrayList<App> L) {
+        if (nowBox == null) return;
+        nowBox.removeAllViews();
+        nowBox.setVisibility(L.isEmpty() ? View.GONE : View.VISIBLE);
+        if (L.isEmpty()) return;
+        TextView hd = tv("NOW // " + momentName(), 10, Metro.ACCENT);
+        hd.setLetterSpacing(0.12f);
+        hd.setPadding(0, 0, 0, px(6));
+        nowBox.addView(hd);
+        LinearLayout row = null;
+        for (int i = 0; i < 8; i++) {
+            if (i % 4 == 0) { row = new LinearLayout(this); nowBox.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)); }
+            if (i >= L.size()) { row.addView(new View(this), new LinearLayout.LayoutParams(0, px(1), 1f)); continue; }
+            final App a = L.get(i);
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(0, px(4), 0, px(8));
+            TextView tile = monoBold(Metro.sym(a.label), 16, 0xFF000000);
+            tile.setGravity(Gravity.CENTER);
+            MetroIcons.Art art = metroArt(a);
+            int tc = art != null ? art.colour : Metro.TILE_BG;
+            if (Metro.outline(this)) { int oc = tc == Metro.TILE_BG || MetroIcons.lum(tc) < 0.22f ? FG : tc; tile.setTextColor(oc); tile.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); }
+            else { tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG); tile.setBackground(new Metro.Cut(tc, px(10), 0)); }
+            cell.addView(tile, new LinearLayout.LayoutParams(px(54), px(54)));
+            TextView nm = tv(a.label, 10, FG);
+            nm.setSingleLine(true); nm.setEllipsize(TextUtils.TruncateAt.END);
+            nm.setGravity(Gravity.CENTER);
+            nm.setPadding(px(2), px(4), px(2), 0);
+            cell.addView(nm, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            cell.setContentDescription(a.label);
+            cell.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); launch(a); } });
+            cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { appMenu(a); return true; } });
+            row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+    }
+
+    /** the A-Z strip on the drawer's right edge. Touch and slide: the list filters to the letter under the thumb (a tick
+     *  on each change, the letter big beside the thumb). Slide left off the strip onto an app and lift: it opens. Lift on
+     *  the strip: the letter stays (back or the star clears it). */
+    final class Scrub extends View {
+        final String[] L = {"★", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "#"};
+        final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int cur = -1, hot = -1; boolean touching, picking;
+        View lit;
+        Scrub(Context c) { super(c); setContentDescription("Letters: slide to filter the apps"); }
+
+        int at(float y) { return Math.max(0, Math.min(L.length - 1, (int) (y / Math.max(1, getHeight()) * L.length))); }
+
+        @Override protected void onDraw(Canvas c) {
+            float step = getHeight() / (float) L.length;
+            q.setStyle(Paint.Style.FILL);
+            q.setTypeface(MetroShade.mono(getContext())); q.setTextAlign(Paint.Align.CENTER); q.setTextSize(11 * dp);
+            String sel = letter == null ? "★" : letter;
+            for (int i = 0; i < L.length; i++) {
+                boolean has = i == 0 || letters.contains(L[i]), on = L[i].equals(sel);
+                q.setColor(on ? Metro.ACCENT : has ? FG : LINE);
+                c.drawText(L[i], getWidth() / 2f, step * i + step / 2 + 4 * dp, q);
+            }
+            if (touching && cur >= 0 && !picking) {                 // the letter big beside the thumb
+                float cy = step * cur + step / 2, bw = 56 * dp, bx = -bw - 14 * dp;
+                q.setColor(0xF2000000);
+                android.graphics.Path p = new android.graphics.Path();
+                p.moveTo(bx, cy - bw / 2); p.lineTo(bx + bw - 12 * dp, cy - bw / 2); p.lineTo(bx + bw, cy - bw / 2 + 12 * dp); p.lineTo(bx + bw, cy + bw / 2); p.lineTo(bx, cy + bw / 2); p.close();
+                c.drawPath(p, q);
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.ACCENT); c.drawPath(p, q);
+                q.setStyle(Paint.Style.FILL); q.setTypeface(MetroShade.semi); q.setTextSize(34 * dp); q.setColor(Metro.TEXT);
+                c.drawText(L[cur], bx + bw / 2, cy + 12 * dp, q);
+            }
+        }
+
+        void pick(int i) {
+            if (i == cur) return;
+            cur = i;
+            String want = i == 0 ? null : L[i];
+            if (want != null && !letters.contains(want)) { invalidate(); return; }   // an empty letter: nothing to show
+            letter = want;
+            filter();
+            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            invalidate();
+        }
+
+        View under(float rx, float ry) {
+            int[] o = new int[2]; list.getLocationOnScreen(o);
+            int pos = list.pointToPosition((int) (rx - o[0]), (int) (ry - o[1]));
+            if (pos < 0 || pos >= rows.size() || !(rows.get(pos) instanceof App)) { hot = -1; return null; }
+            hot = pos;
+            return list.getChildAt(pos - list.getFirstVisiblePosition());
+        }
+
+        void light(View v) { if (lit != null && lit != v) lit.setPressed(false); lit = v; if (v != null) v.setPressed(true); }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    hideKeyboard(); search.clearFocus();
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    touching = true; picking = false; cur = -1;
+                    pick(at(e.getY()));
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (e.getX() < -20 * dp) {                       // off the strip, over the list: the app under the thumb
+                        if (!picking) { picking = true; invalidate(); }
+                        View v = under(e.getRawX(), e.getRawY());
+                        if (v != lit && v != null) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                        light(v);
+                    } else {
+                        if (picking) { picking = false; light(null); }
+                        pick(at(e.getY()));
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    boolean go = e.getActionMasked() == MotionEvent.ACTION_UP && picking && hot >= 0 && hot < rows.size() && rows.get(hot) instanceof App;
+                    light(null);
+                    touching = false; picking = false;
+                    invalidate();
+                    if (go) launch((App) rows.get(hot));
+                    hot = -1;
+                    return true;
+            }
+            return super.onTouchEvent(e);
+        }
+    }
+
 
     // ---- inventory: each app gets an item rarity from how much it is used (frecency rank among the apps in use)
     static final int[] RARITY = {0xFF737AA2, 0xFF9ECE6A, 0xFF7AA2F7, 0xFFBB9AF7, 0xFFFF9E64};

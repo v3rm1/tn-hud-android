@@ -407,7 +407,8 @@ public class SetWallpaper extends Activity {
         cln.addView(rln);
 
         // ---- app drawer
-        LinearLayout cdr = card("App drawer", "The letter-grid app list. The search field is focused with the keyboard up; Enter opens the top match.");
+        LinearLayout cdr = card("App drawer", "Swipe up (by default). It opens on a 4 x 2 grid of apps for this moment and an A\u2013Z strip down the right edge: slide your thumb along the letters to filter the list, slide left onto an app and lift to open it. Back clears the letter. Tap the search field for the keyboard; Enter opens the top match.");
+        cdr.addView(switchItem("Keyboard when it opens", "Off: the drawer opens for the thumb, the keyboard comes up when you tap the search field.", "lnKeyboard", false, null));
         cdr.addView(switchItem("Frequent apps", "Top 5 at the start of the drawer, counted on this phone.", "lnFrequent", true, null));
         cdr.addView(switchItem("Search finds hidden apps", null, "lnSearchHidden", true, null));
         LinearLayout rln2 = row();
