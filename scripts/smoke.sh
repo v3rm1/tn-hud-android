@@ -33,8 +33,8 @@ shot() {                               # name, then the command that opens the s
   local name=$1; shift
   local said
   said=$("$@" 2>&1)
-  if printf '%s' "$said" | grep -qE "Error|Exception|Permission Denial|not started"; then
-    echo "FAIL  $name (did not open)"; printf '%s\n' "$said" | grep -E "Error|Exception|Denial|not started" | head -2 | sed 's/^/      /'
+  if printf '%s' "$said" | grep -qE "Error|Exception|Permission Denial|its current task has been brought to the front"; then
+    echo "FAIL  $name (did not open)"; printf '%s\n' "$said" | grep -E "Error|Exception|Denial|brought to the front" | head -2 | sed 's/^/      /'
     fails=$((fails + 1)); return
   fi
   sleep 2.5
@@ -60,7 +60,7 @@ shot paths        A shell am start -W -n $PKG/.TracksAct
 shot dialler      A shell am start -W -n $PKG/.DialerAct
 shot recent-calls A shell am start -W -n $PKG/.DialerAct --activity-single-top --es tab recent
 shot switcher     A shell am start -W -n $PKG/.SwitcherAct
-A shell input keyevent KEYCODE_HOME >/dev/null
+A shell input keyevent KEYCODE_BACK >/dev/null; A shell input keyevent KEYCODE_HOME >/dev/null   # the switcher is an overlay: back closes it
 
 echo "screenshots: $OUT"
 if [ "$fails" -gt 0 ]; then echo "FAILED: $fails screen(s)"; exit 1; fi
