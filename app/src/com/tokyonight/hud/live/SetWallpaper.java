@@ -392,6 +392,7 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
         cm.addView(chipItem("Accent", "The colour for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
         cm.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", false, null));
+        cm.addView(switchItem("Terrain behind the tiles", "The topographic map of where you are, faint behind start's tiles (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
         cm.addView(switchItem("Accent from the music", "While something plays, the accent takes the album art's colour (lifted to read on black).", "msArtAcc", true, null));
         cm.addView(switchItem("Accent follows the situation", "Violet in quiet hours at home, amber while saving battery, red on a low battery, teal while you are in another time zone than home's.", "msSituAcc", true, null));
         cm.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with faint scanlines and a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
@@ -562,7 +563,7 @@ public class SetWallpaper extends Activity {
         // ================================================================ lock
         page(host, "Lock screen", "Space weather, sky events and tiles");
         LinearLayout cl = card("Lock screen", "Aurora verdict, Kp trace, solar wind, X-ray flares and NOAA scales; ISS, Tiangong and Starlink-train passes; twilight, darkness, meteors, moon; time scales. Sky events need a city or live location (Home screen tab).");
-        cl.addView(switchItem("Topographic map", "The terrain around you as contour lines behind the lock screen, shaded by the Sun where it is, with your week's paths, home, work and you on it. Elevation tiles from the AWS open data set (fetched once per area).", "lkTopo", true, null));
+        cl.addView(switchItem("Topographic map", "The terrain around you as contour lines behind the lock screen: shaded by the Sun where it is, your height's line, the snow line, today's climb, cloud shadows drifting with the wind, rain ripples, valley fog, a light sweep at sunrise and sunset, a tilt parallax, your paths (the one recording draws itself), home, work and you. Elevation tiles from the AWS open data set (fetched once per area).", "lkTopo", true, null));
         cl.addView(switchItem("The day's signature", "A faint flow field behind the lock screen, new every day and growing through it: the steps so far set its strands, the day's events how wild it turns, the wind its drift, the temperature its warmth.", "lkSignature", true, null));
         cl.addView(switchItem("Motion alert", "Flag movement after the phone has been still for 3 s.", "lockMotion", true, null));
         divider(cl);

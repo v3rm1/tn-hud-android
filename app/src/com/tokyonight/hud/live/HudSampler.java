@@ -480,6 +480,8 @@ final class HudSampler {
             long[] tt = new long[t.length()]; float[] vv = new float[t.length()];
             for (int i = 0; i < tt.length; i++) { tt[i] = iso(t.getString(i), off); vv[i] = (float) Math.max(lo.optDouble(i, Double.NaN), mi.optDouble(i, Double.NaN)); }
             cT = tt; cV = vv; d.cloudT = tt; d.cloudV = vv;
+            org.json.JSONArray fz = hr.optJSONArray("freezing_level_height");   // the snow line for the map, at this hour
+            if (fz != null) { long nw = System.currentTimeMillis(); for (int i = 0; i < tt.length && i < fz.length(); i++) if (Math.abs(tt[i] - nw) <= 1800000L) d.freezeM = (float) fz.optDouble(i, Double.NaN); }
             StringBuilder a = new StringBuilder(), b = new StringBuilder();
             for (int i = 0; i < tt.length; i++) { if (i > 0) { a.append(','); b.append(','); } a.append(tt[i] / 1000); b.append(Float.isNaN(vv[i]) ? "NaN" : String.valueOf(Math.round(vv[i]))); }
             ctx.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putString("cloudT", a.toString()).putString("cloudV", b.toString()).apply();
@@ -1103,9 +1105,9 @@ final class HudSampler {
             try {
                 js = new JSONObject(SetWallpaper.get(new URL(String.format(Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-                    + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,pressure_msl"
+                    + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl"
                     + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&minutely_15=precipitation"
-                    + "&hourly=cloud_cover_low,cloud_cover_mid,temperature_2m,precipitation_probability"
+                    + "&hourly=cloud_cover_low,cloud_cover_mid,temperature_2m,precipitation_probability,freezing_level_height"
                     + "&wind_speed_unit=ms&timezone=auto&forecast_days=2", lat, lon))));
             } catch (Throwable t) { err = errText(t); }
             diag("wx", err);
@@ -1126,6 +1128,7 @@ final class HudSampler {
                     d.wxRh = cur.optInt("relative_humidity_2m", -1);
                     d.wxCode = cur.optInt("weather_code", -1);
                     d.wxWind = (float) cur.optDouble("wind_speed_10m", Double.NaN);
+                    d.wxWindDir = (float) cur.optDouble("wind_direction_10m", Double.NaN);
                     wxMsl = (float) cur.optDouble("pressure_msl", Double.NaN);
                     JSONObject dl = fj.optJSONObject("daily");
                     if (dl != null) {

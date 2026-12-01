@@ -646,7 +646,14 @@ final class MetroStart {
     }
     boolean loaded;
 
-    static volatile MetroStart self;                              // the start screen, for the now page's rules (to-dos)
+    static volatile MetroStart self;
+    Topo.Home topoBg;                                              // the terrain, faint, behind the tiles
+    /** while start shows: its background redrawn 4 times a second when something on the map moves */
+    final Runnable topoTick = new Runnable() { public void run() {
+        if (view == null) return;
+        if (view.isShown() && sp.getBoolean("msTopoHome", true) && Topo.moving()) view.invalidate();
+        view.postDelayed(this, 250);
+    } };                              // the start screen, for the now page's rules (to-dos)
 
     MetroStart(HudLauncher launcher) {
         self = this;
@@ -657,7 +664,8 @@ final class MetroStart {
         MetroShade.fonts(l);
 
         view = new FrameLayout(l);
-        view.setBackgroundColor(0xFF000000);
+        view.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));
+        view.post(topoTick);                                      // the map's moving parts
         view.setFitsSystemWindows(true);
 
         scroll = new StartScroll(l);
@@ -948,7 +956,7 @@ final class MetroStart {
     void applyTheme() {
         int a = tabAcc();
         if (a < 0 || a >= Metro.ACCENTS.length) Metro.loadAccent(sp); else { Metro.ACCENT = Metro.ACCENTS[a]; Metro.GLOW = Metro.GLOWS[a]; }
-        view.setBackgroundColor(0xFF000000);                     // always pure black (a tab's accent colours its glow and highlights only)
+        view.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));                     // always pure black (a tab's accent colours its glow and highlights only)
         focus();
     }
 
@@ -2118,6 +2126,8 @@ final class MetroStart {
         @Override protected void onScrollChanged(int x, int y, int ox, int oy) {
             super.onScrollChanged(x, y, ox, oy);
             float py = y * 0.45f;
+            Topo.homeDim = y / (float) Math.max(1, getHeight());   // the map fades as the tiles scroll over it
+            if (view != null) view.invalidate();
             if (head != null) head.setTranslationY(py);
             sub.setTranslationY(py * 0.8f);
         }

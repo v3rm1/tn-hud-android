@@ -10,25 +10,31 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * A topographic map of where you are, as the lock screen's background (pref lkTopo) and behind the paths:
+ * A topographic map of where you are, behind the lock screen (pref lkTopo), behind start's tiles (pref msTopoHome) and
+ * behind the paths:
  *
  *   terrain    elevation tiles in Mapzen's Terrarium encoding from the AWS open data set (elevation-tiles-prod, free,
  *              no key; height = R * 256 + G + B / 256 - 32768 m), fetched once per tile and kept in files/terrain
- *   contours   marching squares over the heights at an interval that suits the relief in view (5 to 100 m, so a
- *              valley and a mountain both get about 25 lines); every fifth one heavier, with its height written on it
- *   light      a hillshade lit from the Sun where it really is (azimuth and altitude now), faint; at night the lines
- *              glow a little in the accent instead
- *   on top     your paths of the week, home and work, and where you are (a slow pulse)
+ *   contours   marching squares over the heights; about 25 lines over the relief, never closer than ~5 px on the
+ *              steep slopes; every fifth one heavier and labelled
+ *   light      a soft hillshade lit from the Sun where it is now; at night the lines glow faintly in the accent
+ *   your line  the contour at the ground's height where you are, brighter, with "YOU · 230 M"
+ *   snow line  contours above the forecast's freezing level turn white when it is within the map's heights
+ *   climbed    the contours between the lowest and highest points of today's paths glow brighter
+ *   on top     the week's paths, home and work, and you (a slow pulse); while a path records, its trail live
  *
- * Rendered on a worker thread into a bitmap at half the screen's size, again when you move 3 km or the Sun has moved
- * (every 20 minutes); a flat place (under 15 m of relief) or no terrain yet leaves the day's signature showing.
+ * Moving, every frame (cheap): the map shifts a little as you tilt the phone; cloud shadows (as many as the cloud cover
+ * says) drift with the wind's direction and speed; rain sends ripples out along the lines; fog fills the valleys first;
+ * around sunrise and sunset a band of light sweeps across in the Sun's direction.
+ *
+ * The map is rendered on a worker thread at half the screen's size, again when you move 3 km, every 20 minutes (the
+ * Sun), or when today's paths change; a flat place (under 15 m of relief) or no terrain yet leaves the day's signature.
  */
 final class Topo {
     static final String URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/%d/%d/%d.png";
 
     // ================================================================ terrain tiles
     static final java.util.Map<String, float[]> tiles = new java.util.concurrent.ConcurrentHashMap<String, float[]>();
-    static final java.util.Set<String> loading = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
 
     /** the 256 x 256 heights of a tile, from memory, the file cache, or the network (blocking: worker thread only) */
     static float[] tile(Context c, int z, int x, int y) {
@@ -42,10 +48,12 @@ final class Topo {
                 java.net.HttpURLConnection u = (java.net.HttpURLConnection) new java.net.URL(String.format(Locale.US, URL, z, x, y)).openConnection();
                 u.setConnectTimeout(8000); u.setReadTimeout(12000);
                 java.io.InputStream in = u.getInputStream();
-                java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+                File tmp = new File(d, k + ".tmp");
+                java.io.FileOutputStream o = new java.io.FileOutputStream(tmp);
                 byte[] buf = new byte[16384]; int n;
                 while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
                 o.close(); in.close();
+                tmp.renameTo(f);
             }
             Bitmap b = android.graphics.BitmapFactory.decodeFile(f.getPath());
             if (b == null) { f.delete(); return null; }
@@ -63,7 +71,7 @@ final class Topo {
     static double tx(double lon, int z) { return (lon + 180) / 360 * (1 << z); }
     static double ty(double lat, int z) { double r = Math.toRadians(lat); return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * (1 << z); }
 
-    /** the height at lat/lon (bilinear within the tile grid), NaN when the tile isn't there */
+    /** the height at lat/lon (bilinear within the tile), NaN when the tile isn't there */
     static float height(Context c, double lat, double lon, int z) {
         double x = tx(lon, z), y = ty(lat, z);
         int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
@@ -76,13 +84,15 @@ final class Topo {
     }
 
     // ================================================================ render
-    static final class Map0 { Bitmap bmp; double lat0, lat1, lon0, lon1; int w, h; float relief; long at; String key; }
-    static volatile Map0 lock; static volatile boolean busy;
+    static final class Map0 {
+        Bitmap bmp, fog; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN; long at; String key; int paths;
+        float[] dots = new float[0];                              // points on the lines, for rain ripples
+    }
 
-    /** an area's map: heights sampled on a grid (every `step` px), hillshade, contours, labels; null when no terrain */
-    static Map0 render(Context c, double lat0, double lat1, double lon0, double lon1, int w, int h, int accent, long when) {
-        double mPerDegLat = 111320, mPerDegLon = 111320 * Math.cos(Math.toRadians((lat0 + lat1) / 2));
-        double mpp = (lon1 - lon0) * mPerDegLon / w;                // metres per output pixel
+    /** an area's map; you: the ground's height where you are (NaN for none); climb {low, high} of today's paths or null;
+     *  freeze: the freezing level (NaN for none). Null when no terrain */
+    static Map0 render(Context c, double lat0, double lat1, double lon0, double lon1, int w, int h, int accent, long when, float you, float[] climb, float freeze) {
+        double mpp = (lon1 - lon0) * 111320 * Math.cos(Math.toRadians((lat0 + lat1) / 2)) / w;   // metres per output pixel
         int z = Math.max(8, Math.min(13, (int) Math.round(Math.log(156543.0 * Math.cos(Math.toRadians((lat0 + lat1) / 2)) / Math.max(1, mpp * 1.5)) / Math.log(2))));
         int step = 3, gw = w / step + 2, gh = h / step + 2;
         float[] E = new float[gw * gh];
@@ -95,62 +105,66 @@ final class Topo {
             mn = Math.min(mn, e); mx = Math.max(mx, e);
         }
         if (miss > gw * gh / 4) return null;                        // the terrain isn't there (offline)
-        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.relief = mx - mn; m.at = when;
+        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
-        // ---- hillshade, lit from the Sun now (faint): one rect per grid cell
-        HudRenderer.Data d = HudBus.data;
+        float dpx = c.getResources().getDisplayMetrics().density / 2;   // the bitmap is half the screen
+        // ---- hillshade, lit from the Sun now: one pixel per grid cell, scaled up with filtering
         double sunAz = 135, sunAlt = 35;
-        try {
-            double la = (lat0 + lat1) / 2, lo = (lon0 + lon1) / 2;
-            double[] sp = Astro.pos(Astro.SUN, when, la, lo);
-            sunAlt = sp[0]; sunAz = sp.length > 1 ? sp[1] : 135;
-        } catch (Throwable ignored) { }
+        try { double[] sp = Astro.pos(Astro.SUN, when, (lat0 + lat1) / 2, (lon0 + lon1) / 2); sunAlt = sp[0]; sunAz = sp[1]; } catch (Throwable ignored) { }
         boolean night = sunAlt < -4;
         double az = Math.toRadians(sunAz), alt = Math.toRadians(Math.max(8, sunAlt));
         double lx = Math.sin(az) * Math.cos(alt), ly = -Math.cos(az) * Math.cos(alt), lz = Math.sin(alt);
         double cell = mpp * step;
-        int[] shade = new int[gw * gh];                          // one pixel per grid cell, scaled up with filtering: smooth
+        int[] shade = new int[gw * gh], fog = new int[gw * gh];
         float[] grad = new float[gw * gh];
         int base = (night ? accent : 0xFFC0CAF5) & 0x00FFFFFF;
         for (int j = 1; j < gh - 1; j++) for (int i = 1; i < gw - 1; i++) {
             double dzdx = (E[j * gw + i + 1] - E[j * gw + i - 1]) / (2 * cell), dzdy = (E[(j + 1) * gw + i] - E[(j - 1) * gw + i]) / (2 * cell);
             grad[j * gw + i] = (float) Math.hypot(dzdx, dzdy);
             double nx = -dzdx, ny = dzdy, nl = Math.sqrt(nx * nx + ny * ny + 1);
-            double s0 = (nx * lx + ny * ly + lz) / nl;               // 1 facing the Sun
-            int a = (int) Math.max(0, Math.min(night ? 26 : 46, (s0 - lz) * (night ? 30 : 90)));   // flat ground stays black
+            double s0 = (nx * lx + ny * ly + lz) / nl;
+            int a = (int) Math.max(0, Math.min(night ? 26 : 46, (s0 - lz) * (night ? 30 : 90)));
             shade[j * gw + i] = (a << 24) | base;
+            float lowness = 1 - (E[j * gw + i] - mn) / Math.max(1, mx - mn);   // fog: the valleys first
+            fog[j * gw + i] = ((int) (Math.max(0, lowness - 0.45f) / 0.55f * 150) << 24) | 0x1A1F2E;
         }
         Bitmap sh = Bitmap.createBitmap(shade, gw, gh, Bitmap.Config.ARGB_8888);
         cv.drawBitmap(sh, null, new android.graphics.RectF(-step, -step, (gw - 1) * step, (gh - 1) * step), new Paint(Paint.FILTER_BITMAP_FLAG));
         sh.recycle();
-        // ---- contours by marching squares
+        m.fog = Bitmap.createBitmap(fog, gw, gh, Bitmap.Config.ARGB_8888);
+        // ---- contours
         float relief = mx - mn;
-        // the interval: about 25 lines over the relief, but never closer than ~5 px on the steep slopes (90th percentile)
         float[] gs = grad.clone(); java.util.Arrays.sort(gs);
-        float steep = gs[(int) (gs.length * 0.9f)];
-        double minIv = steep * mpp * 5;
+        double minIv = gs[(int) (gs.length * 0.9f)] * mpp * 5;
         float[] nice = {5, 10, 20, 25, 50, 100, 200};
         float iv = nice[nice.length - 1];
         for (float n : nice) if (relief / n <= 28 && n >= minIv) { iv = n; break; }
         Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setStrokeCap(Paint.Cap.ROUND);
-        Paint lab = new Paint(Paint.ANTI_ALIAS_FLAG); lab.setTextSize(9 * c.getResources().getDisplayMetrics().density / 2 * 2); lab.setTypeface(MetroShade.mono(c));
-        float dpx = c.getResources().getDisplayMetrics().density / 2;   // the bitmap is half the screen
-        for (float lvl = (float) Math.ceil(mn / iv) * iv; lvl <= mx; lvl += iv) {
-            boolean index = Math.round(lvl / iv) % 5 == 0;
-            ln.setStrokeWidth((index ? 1.6f : 0.9f) * dpx * 2);
-            ln.setColor((accent & 0x00FFFFFF) | ((index ? (night ? 0x90 : 0x78) : (night ? 0x50 : 0x40)) << 24));
+        Paint lab = new Paint(Paint.ANTI_ALIAS_FLAG); lab.setTextSize(9 * dpx * 2); lab.setTypeface(MetroShade.mono(c));
+        java.util.ArrayList<Float> dots = new java.util.ArrayList<Float>();
+        java.util.ArrayList<Float> levels = new java.util.ArrayList<Float>();
+        for (float lvl = (float) Math.ceil(mn / iv) * iv; lvl <= mx; lvl += iv) levels.add(lvl);
+        if (!Float.isNaN(you) && you > mn && you < mx) levels.add(-1e9f);   // your line, drawn last
+        for (float lv0 : levels) {
+            boolean mine = lv0 == -1e9f;
+            float lvl = mine ? you : lv0;
+            boolean index = !mine && Math.round(lvl / iv) % 5 == 0;
+            boolean snow = !Float.isNaN(freeze) && lvl >= freeze;
+            boolean climbed = climb != null && lvl >= climb[0] && lvl <= climb[1];
+            int col = snow ? 0xFFE8ECF8 : accent;
+            int al = mine ? 0xE0 : (index ? (night ? 0x90 : 0x78) : (night ? 0x50 : 0x40)) + (climbed ? 0x50 : 0) + (snow ? 0x20 : 0);
+            ln.setStrokeWidth((mine ? 2.4f : index ? 1.6f : climbed ? 1.3f : 0.9f) * dpx * 2);
+            ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
             Path p = new Path();
-            int labels = 0; float lastLx = -999, lastLy = -999;
+            int labels = 0; float lastLx = -999, lastLy = -999; boolean youLabel = false;
             for (int j = 0; j < gh - 1; j++) for (int i = 0; i < gw - 1; i++) {
                 float a = E[j * gw + i], bb = E[j * gw + i + 1], cc = E[(j + 1) * gw + i + 1], dd = E[(j + 1) * gw + i];
                 int k = (a > lvl ? 8 : 0) | (bb > lvl ? 4 : 0) | (cc > lvl ? 2 : 0) | (dd > lvl ? 1 : 0);
                 if (k == 0 || k == 15) continue;
                 float x = i * step, y = j * step, s0 = step;
-                float tx = x + s0 * fr(lvl, a, bb), ty0 = y;                       // top edge
-                float rx = x + s0, ry = y + s0 * fr(lvl, bb, cc);                 // right
-                float bx = x + s0 * fr(lvl, dd, cc), by = y + s0;                 // bottom
-                float lx0 = x, ly0 = y + s0 * fr(lvl, a, dd);                     // left
+                float tx = x + s0 * fr(lvl, a, bb), ty0 = y, rx = x + s0, ry = y + s0 * fr(lvl, bb, cc);
+                float bx = x + s0 * fr(lvl, dd, cc), by = y + s0, lx0 = x, ly0 = y + s0 * fr(lvl, a, dd);
                 switch (k) {
                     case 1: case 14: seg(p, lx0, ly0, bx, by); break;
                     case 2: case 13: seg(p, bx, by, rx, ry); break;
@@ -161,14 +175,21 @@ final class Topo {
                     case 7: case 8: seg(p, lx0, ly0, tx, ty0); break;
                     case 10: seg(p, tx, ty0, rx, ry); seg(p, lx0, ly0, bx, by); break;
                 }
-                if (index && labels < 4 && (k == 3 || k == 12) && Math.hypot(x - lastLx, y - lastLy) > w / 3f && x > 20 && x < w - 40 && y > 40 && y < h - 20) {
-                    lab.setColor((accent & 0x00FFFFFF) | 0xA0000000);
+                if (!mine && ((i * 7 + j * 13) % 97 == 0) && dots.size() < 800) { dots.add(x); dots.add(y); }
+                boolean flat = k == 3 || k == 12;
+                if (index && labels < 4 && flat && Math.hypot(x - lastLx, y - lastLy) > w / 3f && x > 20 && x < w - 40 && y > 40 && y < h - 20) {
+                    lab.setColor((col & 0x00FFFFFF) | 0xA0000000);
                     cv.drawText(String.valueOf(Math.round(lvl)), x + 2, ly0 - 2, lab);
                     labels++; lastLx = x; lastLy = y;
+                }
+                if (mine && !youLabel && flat && Math.abs(x - w / 2f) < w / 5f && Math.abs(y - h / 2f) < h / 6f) {
+                    lab.setColor(accent); cv.drawText("YOU · " + Math.round(lvl) + " M", x + 4, ly0 - 4, lab); youLabel = true;
                 }
             }
             cv.drawPath(p, ln);
         }
+        m.dots = new float[dots.size()];
+        for (int i = 0; i < dots.size(); i++) m.dots[i] = dots.get(i);
         m.bmp = b;
         return m;
     }
@@ -176,65 +197,194 @@ final class Topo {
     static float fr(float lvl, float a, float b) { float d = b - a; return Math.abs(d) < 1e-3 ? 0.5f : Math.max(0, Math.min(1, (lvl - a) / d)); }
     static void seg(Path p, float x0, float y0, float x1, float y1) { p.moveTo(x0, y0); p.lineTo(x1, y1); }
 
-    // ================================================================ the lock screen
+    // ================================================================ the shared map: lock screen and start
+    static volatile Map0 lock; static volatile boolean busy;
     static double cLat = Double.NaN, cLon;
 
-    /** draws the map under the lock screen (true), or false when there is none yet (or the place is flat) */
-    static boolean drawLock(final Context c, Canvas cv, final int W, final int H, final int accent) {
+    /** {lowest, highest} ground under today's paths (and the one recording), or null */
+    static float[] climb(Context c, int z) {
+        float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
+        java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);
+        long t0 = k.getTimeInMillis();
+        java.util.ArrayList<java.util.List<double[]>> L = new java.util.ArrayList<java.util.List<double[]>>();
+        for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= t0) L.add(t.pts);
+        java.util.ArrayList<double[]> r = Tracker.rec; if (r != null) L.add(new java.util.ArrayList<double[]>(r));
+        for (java.util.List<double[]> pts : L) for (int i = 0; i < pts.size(); i += Math.max(1, pts.size() / 40)) {
+            float e = height(c, pts.get(i)[1], pts.get(i)[2], z);
+            if (!Float.isNaN(e)) { lo = Math.min(lo, e); hi = Math.max(hi, e); }
+        }
+        return hi - lo >= 5 ? new float[]{lo, hi} : null;
+    }
+
+    /** the map around you, re-rendered when needed (worker thread); null until there is one */
+    static Map0 ensure(final Context c, final int W, final int H, final int accent) {
         android.location.Location f = Places.fix;
         double[] home = Places.place(c, "home");
-        double la = f != null ? f.getLatitude() : home != null ? home[0] : Double.NaN, lo = f != null ? f.getLongitude() : home != null ? home[1] : 0;
-        if (Double.isNaN(la)) return false;
+        final double la = f != null ? f.getLatitude() : home != null ? home[0] : Double.NaN, lo = f != null ? f.getLongitude() : home != null ? home[1] : 0;
+        if (Double.isNaN(la) || W <= 0) return lock;
         final long now = System.currentTimeMillis();
         Map0 m = lock;
         boolean moved = Double.isNaN(cLat) || Transit.metres(cLat, cLon, la, lo) > 3000;
-        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2) && !busy) {
+        int paths = Tracker.tracks(c).size() + (Tracker.rec != null ? 1000 : 0);
+        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths) && !busy) {
             busy = true;
             if (moved) { cLat = la; cLon = lo; }
-            final double ca = cLat, co = cLon;
+            final double ca = cLat, co = cLon; final int pc = paths;
             new Thread(new Runnable() { public void run() {
                 try {
                     int w = W / 2, h = H / 2;
                     double spanLon = 0.11, spanLat = spanLon * h / w * Math.cos(Math.toRadians(ca));   // about 8 km across
-                    Map0 r = render(c, ca - spanLat / 2, ca + spanLat / 2, co - spanLon / 2, co + spanLon / 2, w, h, accent, now);
-                    if (r != null) lock = r;
+                    int z = 12;
+                    float you = height(c, la, lo, z);
+                    HudRenderer.Data d = HudBus.data;
+                    float frz = d == null ? Float.NaN : d.freezeM;
+                    Map0 r = render(c, ca - spanLat / 2, ca + spanLat / 2, co - spanLon / 2, co + spanLon / 2, w, h, accent, now, you, climb(c, z), frz);
+                    if (r != null) { r.paths = pc; lock = r; }
                 } catch (Throwable ignored) { } finally { busy = false; MetroLock.kickNow(); }
             } }).start();
         }
+        return m;
+    }
+
+    /** the lock screen: true when the map was drawn (else the day's signature shows) */
+    static boolean drawLock(Context c, Canvas cv, int W, int H, int accent) {
+        Map0 m = ensure(c, W, H, accent);
         if (m == null || m.relief < 15) return false;
-        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
-        cv.drawBitmap(m.bmp, null, new android.graphics.Rect(0, 0, W, H), p);
-        overlay(c, cv, m, W, H, la, lo, accent);
+        draw(c, cv, m, W, H, accent, 1f, true);
         return true;
     }
 
-    /** paths of the week, home and work, and you (a slow pulse), on a map drawn at W x H */
-    static void overlay(Context c, Canvas cv, Map0 m, int W, int H, double la, double lo, int accent) {
+    /** the map with everything that moves on it; alpha 0..1 (start draws it faint) */
+    static void draw(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha, boolean tilt) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        HudRenderer.Data d = HudBus.data;
+        long t = android.os.SystemClock.uptimeMillis();
+        float ox = 0, oy = 0;
+        if (tilt && d != null) { ox = d.tiltX * 14 * dp; oy = d.tiltY * 14 * dp; }   // parallax: the ground shifts as you tilt
+        int sv = cv.save();
+        cv.translate(ox, oy);
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        p.setAlpha(Math.round(255 * alpha));
+        android.graphics.RectF full = new android.graphics.RectF(-16 * dp, -16 * dp, W + 16 * dp, H + 16 * dp);   // a margin for the parallax
+        android.graphics.RectF dst = new android.graphics.RectF(0, 0, W, H);
+        cv.drawBitmap(m.bmp, null, dst, p);
+        // fog in the valleys
+        int code = d == null ? -1 : d.wxCode;
+        if ((code == 45 || code == 48) && m.fog != null) { p.setAlpha(Math.round(220 * alpha)); cv.drawBitmap(m.fog, null, dst, p); }
+        overlay(c, cv, m, W, H, accent, alpha);
+        cv.restoreToCount(sv);
+        // cloud shadows, drifting with the wind (they don't tilt: they are above the ground)
+        float cloud = d == null || Double.isNaN(d.cloud) ? 0 : (float) d.cloud / 100f;
+        if (cloud > 0.15f) {
+            double dir = d == null || Float.isNaN(d.wxWindDir) ? 250 : d.wxWindDir;   // where the wind comes from
+            float spd = d == null || Float.isNaN(d.wxWind) ? 3 : d.wxWind;
+            double toward = Math.toRadians(dir + 180);
+            float vx = (float) Math.sin(toward) * spd * 0.6f * dp, vy = (float) -Math.cos(toward) * spd * 0.6f * dp;   // px per second
+            int n = Math.round(cloud * 9);
+            Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            for (int i = 0; i < n; i++) {
+                float r0 = (120 + (i * 37) % 120) * dp;
+                float x = ((i * 271.7f + vx * t / 1000f) % (W + 2 * r0) + W + 2 * r0) % (W + 2 * r0) - r0;
+                float y = ((i * 613.3f + vy * t / 1000f) % (H + 2 * r0) + H + 2 * r0) % (H + 2 * r0) - r0;
+                cp.setShader(new android.graphics.RadialGradient(x, y, r0, (Math.round(90 * alpha * cloud) << 24), 0, android.graphics.Shader.TileMode.CLAMP));
+                cv.drawCircle(x, y, r0, cp);
+            }
+        }
+        // rain: ripples along the lines
+        boolean rain = d != null && ((d.wxCode >= 51 && d.wxCode <= 67) || (d.wxCode >= 80 && d.wxCode <= 82) || (d.wxCode >= 95));
+        if (rain && m.dots.length >= 2) {
+            Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setStyle(Paint.Style.STROKE); rp.setStrokeWidth(dp);
+            float sx = (float) W / m.w, sy = (float) H / m.h;
+            for (int i = 0; i < 14; i++) {
+                long cyc = t / 1400 + i * 7;                           // each ripple lives 1.4 s, then moves to another dot
+                int k = (int) ((cyc * 2654435761L >>> 8) % (m.dots.length / 2)) * 2;
+                float ph = ((t + i * 100) % 1400) / 1400f;
+                rp.setColor((accent & 0x00FFFFFF) | (Math.round((1 - ph) * 140 * alpha) << 24));
+                cv.drawCircle(m.dots[k] * sx + ox, m.dots[k + 1] * sy + oy, (2 + ph * 14) * dp, rp);
+            }
+        }
+        // sunrise and sunset: a band of light sweeping across in the Sun's direction
+        try {
+            double[] sp = Astro.pos(Astro.SUN, System.currentTimeMillis(), (m.lat0 + m.lat1) / 2, (m.lon0 + m.lon1) / 2);
+            if (sp[0] > -3 && sp[0] < 7) {
+                double a = Math.toRadians(sp[1]);
+                float ux = (float) Math.sin(a), uy = (float) -Math.cos(a);
+                float ph = (t % 9000) / 9000f;
+                float span = (float) Math.hypot(W, H);
+                float cx = W / 2f + ux * (ph - 0.5f) * span, cy = H / 2f + uy * (ph - 0.5f) * span;   // moves away from the Sun
+                Paint sw = new Paint();
+                int warm = 0xFFFF9E64 & 0x00FFFFFF;
+                sw.setShader(new android.graphics.LinearGradient(cx - ux * 120 * dp, cy - uy * 120 * dp, cx + ux * 120 * dp, cy + uy * 120 * dp,
+                        new int[]{0, (Math.round(46 * alpha) << 24) | warm, 0}, null, android.graphics.Shader.TileMode.CLAMP));
+                cv.drawRect(0, 0, W, H, sw);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /** paths of the week, the one recording (live), home and work, and you (a slow pulse) */
+    static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha) {
         float dp = c.getResources().getDisplayMetrics().density;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
-        p.setStrokeWidth(2 * dp); p.setColor((accent & 0x00FFFFFF) | 0xB0000000);
+        p.setStrokeWidth(2 * dp); p.setColor((accent & 0x00FFFFFF) | (Math.round(0xB0 * alpha) << 24));
         Path path = new Path();
-        for (Tracker.Track t : Tracker.week(c, 0)) {
-            path.reset();
-            for (int i = 0; i < t.pts.size(); i++) { double[] q = t.pts.get(i); float x = px(m, q[2], W), y = py(m, q[1], H); if (i == 0) path.moveTo(x, y); else path.lineTo(x, y); }
-            cv.drawPath(path, p);
+        for (Tracker.Track t : Tracker.week(c, 0)) { line(path, t.pts, m, W, H); cv.drawPath(path, p); }
+        java.util.ArrayList<double[]> rec = Tracker.rec;
+        if (rec != null && rec.size() > 1) {                        // the walk going on now, drawing itself
+            p.setStrokeWidth(3 * dp); p.setColor((0xFF9ECE6A & 0x00FFFFFF) | (Math.round(0xE0 * alpha) << 24));
+            line(path, new java.util.ArrayList<double[]>(rec), m, W, H); cv.drawPath(path, p);
         }
         p.setStyle(Paint.Style.FILL);
         for (String w : new String[]{"home", "work"}) {
             double[] pl = Places.place(c, w);
             if (pl == null) continue;
             float x = px(m, pl[1], W), y = py(m, pl[0], H);
-            p.setColor(Metro.TEXT); cv.drawRect(x - 3 * dp, y - 3 * dp, x + 3 * dp, y + 3 * dp, p);
+            p.setColor((Metro.TEXT & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawRect(x - 3 * dp, y - 3 * dp, x + 3 * dp, y + 3 * dp, p);
         }
+        android.location.Location f = Places.fix;
+        if (f == null) return;
         float ph = (android.os.SystemClock.uptimeMillis() % 3000) / 3000f;
-        float x = px(m, lo, W), y = py(m, la, H);
-        p.setColor(accent); cv.drawCircle(x, y, 3.5f * dp, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 200) << 24));
+        float x = px(m, f.getLongitude(), W), y = py(m, f.getLatitude(), H);
+        p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawCircle(x, y, 3.5f * dp, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 200 * alpha) << 24));
         cv.drawCircle(x, y, (4 + ph * 22) * dp, p);
+    }
+
+    static void line(Path path, java.util.List<double[]> pts, Map0 m, int W, int H) {
+        path.reset();
+        for (int i = 0; i < pts.size(); i++) { double[] q = pts.get(i); float x = px(m, q[2], W), y = py(m, q[1], H); if (i == 0) path.moveTo(x, y); else path.lineTo(x, y); }
     }
 
     static float px(Map0 m, double lon, int W) { return (float) ((lon - m.lon0) / (m.lon1 - m.lon0) * W); }
     static float py(Map0 m, double lat, int H) { return (float) ((m.lat1 - lat) / (m.lat1 - m.lat0) * H); }
+
+    // ================================================================ behind start's tiles
+    static volatile float homeDim;                                // 0 at the top of start, 1 a screen down (StartScroll)
+
+    /** start's background: black, the map faint (fainter as you scroll), the moving parts with it */
+    static final class Home extends android.graphics.drawable.Drawable {
+        final Context c;
+        Home(Context c) { this.c = c; }
+        @Override public void draw(Canvas cv) {
+            android.graphics.Rect r = getBounds();
+            cv.drawColor(0xFF000000);
+            if (!c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("msTopoHome", true)) return;
+            Map0 m = ensure(c, r.width(), r.height(), Metro.ACCENT);
+            if (m == null || m.relief < 15) return;
+            float a = 0.42f * (1 - 0.7f * Math.max(0, Math.min(1, homeDim)));   // tiles stay readable
+            Topo.draw(c, cv, m, r.width(), r.height(), Metro.ACCENT, a, true);
+        }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+    }
+
+    /** whether anything on the map moves now (start redraws its background only then) */
+    static boolean moving() {
+        HudRenderer.Data d = HudBus.data;
+        if (Tracker.rec != null) return true;
+        if (d != null && (!Double.isNaN(d.cloud) && d.cloud > 15 || d.wxCode >= 51)) return true;
+        return Places.fix != null;                                   // the pulse
+    }
 
     // ================================================================ behind the paths
     static volatile Map0 paths; static volatile boolean pathsBusy;
@@ -247,7 +397,7 @@ final class Topo {
         if (!pathsBusy) {
             pathsBusy = true;
             new Thread(new Runnable() { public void run() {
-                try { Map0 r = render(c, lat0, lat1, lon0, lon1, w / 2, h / 2, accent, System.currentTimeMillis()); if (r != null) { r.key = key; paths = r; } }
+                try { Map0 r = render(c, lat0, lat1, lon0, lon1, w / 2, h / 2, accent, System.currentTimeMillis(), Float.NaN, null, Float.NaN); if (r != null) { r.key = key; paths = r; } }
                 catch (Throwable ignored) { } finally { pathsBusy = false; if (ready != null) ready.run(); }
             } }).start();
         }
