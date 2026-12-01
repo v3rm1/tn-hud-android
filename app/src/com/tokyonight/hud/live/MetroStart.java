@@ -2657,7 +2657,7 @@ final class MetroStart {
             HudRenderer.Data d = HudBus.data;
             float y = top + sp(48) + 44 * dp;
             // the deep pages, first: insights and paths
-            String[][] quick = {{"insights \u203A", "privacy \u00b7 places \u00b7 phone \u00b7 habits"}, {"paths \u203A", "the week's walks and climbing"}};
+            String[][] quick = {{"insights \u203A", "privacy \u00b7 places \u00b7 habits"}, {"paths \u203A", "walks \u00b7 climbing"}};
             for (int k = 0; k < 2; k++) {
                 float qx = 20 * dp + k * (getWidth() - 40 * dp) / 2;
                 rowY.add(new float[]{y, y + 46 * dp, k == 0 ? K_INSIGHT : K_PATHS});
