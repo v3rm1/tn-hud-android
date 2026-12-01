@@ -72,7 +72,7 @@ public class TracksAct extends Activity {
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.getDefault());
             text(c, "TN-HUD // PATHS", m, 40 * dp, 11, MetroShade.mono(cx), acc, Paint.Align.LEFT);
             text(c, "SHARE GPX \u203a", w - m, 40 * dp, 11, MetroShade.mono(cx), L.isEmpty() ? Metro.LINE : acc, Paint.Align.RIGHT);
-            text(c, (back == 0 ? "THIS WEEK" : back == 1 ? "LAST WEEK" : df.format(new java.util.Date(t0)).toUpperCase(Locale.getDefault())), m, 72 * dp, 28, MetroShade.semi, Metro.TEXT, Paint.Align.LEFT);
+            text(c, (back == 0 ? "this week" : back == 1 ? "last week" : df.format(new java.util.Date(t0)).toLowerCase(Locale.getDefault())), m, 86 * dp, Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);   // the page title, as everywhere
             // ---- totals
             float km = 0, gain = 0; long mov = 0;
             for (Tracker.Track t : L) { km += t.km; mov += t.end - t.start; }
@@ -83,15 +83,21 @@ public class TracksAct extends Activity {
             String[] lab = {"KM", "M CLIMBED", "MOVING", L.size() == 1 ? "PATH" : "PATHS"};
             float cw = (w - 2 * m) / 4;
             for (int i = 0; i < 4; i++) {
-                text(c, big[i], m + i * cw, 116 * dp, 26, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);
-                text(c, lab[i], m + i * cw, 134 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
+                text(c, big[i], m + i * cw, 128 * dp, 26, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);
+                text(c, lab[i], m + i * cw, 146 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
             // ---- the paths
-            RectF area = new RectF(m, 150 * dp, w - m, h - 170 * dp);
+            RectF area = new RectF(m, 162 * dp, w - m, h - 170 * dp);
             q.setXfermode(null); q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE);
             c.drawRect(area, q);
             double[] box = Tracker.box(L);
-            if (box == null) text(c, Tracker.on(cx) ? "no paths yet: walk, run or ride and they appear here" : "paths are off (Settings › Learning)", area.centerX(), area.centerY(), 13, MetroShade.light, Metro.SUB, Paint.Align.CENTER);
+            if (box == null) {                                        // the empty box: its message on two lines, inside it
+                String[] ln = Tracker.on(cx) ? new String[]{"no paths yet", "walk, run or ride and they appear here"} : new String[]{"paths are off", "Settings \u203a Learning"};
+                float sz = 13; q.setTypeface(MetroShade.light);
+                while (sz > 8) { q.setTextSize(sz * dp); if (q.measureText(ln[1]) <= area.width() - 24 * dp) break; sz -= 0.5f; }
+                text(c, ln[0], area.centerX(), area.centerY() - 4 * dp, sz, MetroShade.light, Metro.SUB, Paint.Align.CENTER);
+                text(c, ln[1], area.centerX(), area.centerY() + (sz + 6) * dp, sz, MetroShade.light, Metro.SUB, Paint.Align.CENTER);
+            }
             else {
                 double[] ex = Tracker.extent(area, box);             // the terrain behind the paths
                 Topo.Map0 tm = Topo.area(cx, ex[0], ex[1], ex[2], ex[3], (int) area.width(), (int) area.height(), acc, new Runnable() { public void run() { postInvalidate(); } });
@@ -119,7 +125,7 @@ public class TracksAct extends Activity {
             k.setTimeInMillis(t0);
             for (int i = 0; i < 7; i++) { dn[i] = k.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()).toUpperCase(Locale.getDefault()); k.add(Calendar.DAY_OF_YEAR, 1); }
             for (int i = 0; i < 7; i++) {
-                float bx = m + i * bw + 4 * dp, hh = bh * day[i] / mx;
+                float bx = m + i * bw + 4 * dp, hh = (bh - 16 * dp) * day[i] / mx;   // room above the tallest bar for its number
                 q.setStyle(Paint.Style.FILL); q.setColor(day[i] > 0 ? acc : Metro.LINE);
                 c.drawRect(bx, top + bh - Math.max(1.5f * dp, hh), bx + bw - 8 * dp, top + bh, q);
                 if (day[i] > 0) text(c, String.valueOf(Math.round(day[i])), bx, top + bh - hh - 4 * dp, 9, MetroShade.mono(cx), Metro.TEXT, Paint.Align.LEFT);
