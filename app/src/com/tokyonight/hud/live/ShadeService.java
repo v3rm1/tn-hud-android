@@ -170,6 +170,8 @@ public class ShadeService extends AccessibilityService {
 
     void showSwitcher() {
         if (switcher != null) return;
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (km != null && km.isKeyguardLocked()) return;          // locked: no apps on show (it would bypass the lock)
         Switcher s = new Switcher(this, new Switcher.Host() { public void close(Switcher v) { try { wm.removeView(v); } catch (Throwable ignored) { } if (switcher == v) switcher = null; } });
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
@@ -227,7 +229,7 @@ public class ShadeService extends AccessibilityService {
         if (!i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && getSharedPreferences("hud", MODE_PRIVATE).getBoolean("lnNoteLearn", true)
                 && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
         popData.clear();
-        popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true)});
+        popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true), i.getStringExtra("pkg")});
         if (popView != null) { try { wm.removeView(popView); } catch (Throwable ignored) { } popView = null; }
         String[] smart = i.getStringArrayExtra("smart");
         if (smart != null && smart.length > 0) Moments.popSmart.put(key, smart); else Moments.popSmart.remove(key);
@@ -249,7 +251,7 @@ public class ShadeService extends AccessibilityService {
             Object[] o = popData.get(s.key);
             try {
                 android.app.PendingIntent pi = o == null ? null : (android.app.PendingIntent) o[0];
-                if (pi != null) Shade.sendPending(ShadeService.this, pi);
+                if (o != null) Shade.open(ShadeService.this, o.length > 2 ? (String) o[2] : null, (Boolean) o[1], pi);
                 if (o != null && (Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0);
             } catch (Throwable ignored) { }
         }
@@ -545,7 +547,7 @@ public class ShadeService extends AccessibilityService {
             final boolean clear = i < Link.nClear.length && Link.nClear[i];
             UnlockAct.run(this, new Runnable() { public void run() {
                 try {
-                    if (pi != null) Shade.sendPending(ShadeService.this, pi);
+                    if (pi != null || Shade.clear(i)) Shade.open(ShadeService.this, Shade.pkg(i), Shade.clear(i), pi);
                     else if (pkg != null) startActivity(getPackageManager().getLaunchIntentForPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     if (clear && key != null) Link.send(ShadeService.this, "dismiss", key, 0);
                 } catch (Throwable ignored) { }

@@ -24,7 +24,7 @@ import java.util.Locale;
  *   on top     the week's paths, home and work, and you (a slow pulse); while a path records, its trail live
  *
  * Moving, every frame (cheap): the map shifts a little as you tilt the phone; cloud shadows (as many as the cloud cover
- * says) drift with the wind's direction and speed; rain sends ripples out along the lines; fog fills the valleys first;
+ * says) drift with the wind's direction and speed; fog fills the valleys first;
  * around sunrise and sunset a band of light sweeps across in the Sun's direction.
  *
  * The map is rendered on a worker thread at half the screen's size, again when you move 3 km, every 20 minutes (the
@@ -344,19 +344,6 @@ final class Topo {
                 cv.drawCircle(x, y, r0, cp);
             }
         }
-        // rain: ripples along the lines
-        boolean rain = d != null && ((d.wxCode >= 51 && d.wxCode <= 67) || (d.wxCode >= 80 && d.wxCode <= 82) || (d.wxCode >= 95));
-        if (rain && m.dots.length >= 2) {
-            Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setStyle(Paint.Style.STROKE); rp.setStrokeWidth(dp);
-            float sx = (float) W / m.w, sy = (float) H / m.h;
-            for (int i = 0; i < 14; i++) {
-                long cyc = t / 1400 + i * 7;                           // each ripple lives 1.4 s, then moves to another dot
-                int k = (int) ((cyc * 2654435761L >>> 8) % (m.dots.length / 2)) * 2;
-                float ph = ((t + i * 100) % 1400) / 1400f;
-                rp.setColor((accent & 0x00FFFFFF) | (Math.round((1 - ph) * 140 * alpha) << 24));
-                cv.drawCircle(m.dots[k] * sx + ox, m.dots[k + 1] * sy + oy, (2 + ph * 14) * dp, rp);
-            }
-        }
         // sunrise and sunset: a band of light sweeping across in the Sun's direction
         try {
             double[] sp = Astro.pos(Astro.SUN, System.currentTimeMillis(), (m.lat0 + m.lat1) / 2, (m.lon0 + m.lon1) / 2);
@@ -436,7 +423,7 @@ final class Topo {
     static int moving() {
         HudRenderer.Data d = HudBus.data;
         if (Tracker.rec != null) return 2;
-        if (d != null && (!Double.isNaN(d.cloud) && d.cloud > 15 || d.wxCode >= 51)) return 2;
+        if (d != null && !Double.isNaN(d.cloud) && d.cloud > 15) return 2;
         return Places.fix != null ? 1 : 0;                           // the pulse alone: once a second is enough
     }
 

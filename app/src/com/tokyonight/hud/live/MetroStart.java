@@ -1545,7 +1545,7 @@ final class MetroStart {
     void openNote(int i) {
         try {
             android.app.PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
-            if (pi != null) Shade.sendPending(l, pi);
+            if (pi != null || Shade.clear(i)) Shade.open(l, Shade.pkg(i), Shade.clear(i), pi);
             else startIntent(l.getPackageManager().getLaunchIntentForPackage(Link.nPkg[i]));
             if (i < Link.nClear.length && Link.nClear[i]) Link.send(l, "dismiss", Link.nKey[i], 0);
         } catch (Throwable ignored) { }
@@ -1635,7 +1635,7 @@ final class MetroStart {
     void situTap() {
         int m = grid.situNow;
         int ni = m == Situ.NAVIGATING ? Situ.nav() : m == Situ.TIMER ? Situ.timerNote : -1;
-        if (ni >= 0 && ni < Link.nIntent.length && Link.nIntent[ni] != null) { try { Link.nIntent[ni].send(); return; } catch (Throwable ignored) { } }
+        if (ni >= 0 && ni < Link.nIntent.length && Link.nIntent[ni] != null) { try { Shade.open(l, Shade.pkg(ni), Shade.clear(ni), Link.nIntent[ni]); return; } catch (Throwable ignored) { } }
         if (m == Situ.TIMER) startIntent(new Intent("android.intent.action.SHOW_TIMERS"));
         else if (m == Situ.MEETING) startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR));
         else if (m == Situ.DRIVING && Link.mPkg != null) openPkg(Link.mPkg);

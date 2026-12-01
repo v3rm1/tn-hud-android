@@ -86,7 +86,7 @@ public class DialerAct extends Activity {
         String pre = null;
         Intent i = getIntent();
         if (i != null && i.getData() != null && "tel".equals(i.getData().getScheme())) pre = i.getData().getSchemeSpecificPart();
-        show(0);
+        show(i != null && "recent".equals(i.getStringExtra("tab")) ? 1 : 0);   // a missed call: the recent calls
         if (pre != null) number.setText(pre);
     }
 

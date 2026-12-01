@@ -693,7 +693,7 @@ final class MetroShade {
         item.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
             try {
-                if (pi != null) Shade.sendPending(c, pi);
+                if (pi != null || Shade.clear(i)) Shade.open(c, Shade.pkg(i), Shade.clear(i), pi);
                 else c.startActivity(c.getPackageManager().getLaunchIntentForPackage(Link.nPkg[i]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 Learn.noteOpen(c, Link.nPkg[i], i < Link.nWhen.length ? Link.nWhen[i] : System.currentTimeMillis());
                 Habits.learnWords(c, Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i), true);

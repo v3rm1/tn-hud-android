@@ -482,7 +482,7 @@ final class Shade {
         row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
             try {
-                if (pi != null) sendPending(c, pi);
+                if (pi != null || Shade.clear(i)) open(c, pkg(i), clear(i), pi);
                 else c.startActivity(c.getPackageManager().getLaunchIntentForPackage(Link.nPkg[i]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 if (i < Link.nClear.length && Link.nClear[i]) Link.send(c, "dismiss", Link.nKey[i], 0);
                 host.closeShade();
@@ -572,6 +572,21 @@ final class Shade {
     }
 
     /** a notification's content intent; on Android 14+ the sender has to opt in to lending its background-start rights */
+    static final String[] PHONE_PKGS = {"com.samsung.android.dialer", "com.google.android.dialer", "com.android.dialer", "com.android.server.telecom", "com.samsung.android.incallui", "com.android.phone"};
+
+    /** a notification opened: a phone app's missed-call or voicemail note (not an ongoing call) opens TN-HUD's dialler on
+     *  its recent calls; anything else its own intent */
+    static void open(Context c, String pkg, boolean clearable, PendingIntent pi) throws Exception {
+        if (pkg != null && clearable && c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("dlCalls", true)) for (String p : PHONE_PKGS) if (p.equals(pkg)) {
+            c.startActivity(new Intent(c, DialerAct.class).putExtra("tab", "recent").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            return;
+        }
+        if (pi != null) sendPending(c, pi);
+    }
+
+    static boolean clear(int i) { return i < Link.nClear.length && Link.nClear[i]; }
+    static String pkg(int i) { return i < Link.nPkg.length ? Link.nPkg[i] : null; }
+
     static void sendPending(Context c, PendingIntent pi) throws Exception {
         android.os.Bundle opt = null;
         if (android.os.Build.VERSION.SDK_INT >= 34) {
