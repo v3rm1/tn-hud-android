@@ -178,78 +178,6 @@ public class SetWallpaper extends Activity {
         c1.addView(r1);
 
         // ---- retired with the HUD home look (Tile start replaced it): still built so the code stays whole, never shown
-        LinearLayout keepCol = col; col = new LinearLayout(this);
-        // ---- layout: tabbed switch + module matrix
-        LinearLayout c2 = card("Layout", "Choose what appears on the single page and on each tab. A module can sit on several tabs; empty tabs are hidden.");
-        c2.addView(switchItem("Tabbed views", "Tabs under the header switch between views. Off: one page.", "splitPages", true, null));
-        divider(c2);
-        for (int m = 0; m < MOD_NAME.length; m++) {
-            if (m == 7) continue;                                  // retired: To-do
-            LinearLayout block = new LinearLayout(this);
-            block.setOrientation(LinearLayout.VERTICAL);
-            block.setPadding(0, px(10), 0, px(10));
-            block.addView(text(MOD_NAME[m], 16, onSurface, false));
-            TextView s2 = text(MOD_SUB[m], 14, onSurfaceVar, false); s2.setPadding(0, px(2), 0, px(8));
-            block.addView(s2);
-            LinearLayout chips = new LinearLayout(this);
-            chips.setOrientation(LinearLayout.HORIZONTAL);
-            String[] cn = {"Single", "Tab 1", "Tab 2", "Tab 3"};
-            for (int cc = 0; cc < 4; cc++) chips.addView(chip(cn[cc], "mod_" + cc + "_" + m, DEF_MODS[cc][m]));
-            block.addView(chips);
-            c2.addView(block);
-        }
-        TextView note = text("Modules that don’t fit are skipped and counted at the bottom of the page. Removed Samsung’s favourites bar? Turn on “No dock” under Display for more room.", 12, onSurfaceVar, false);
-        note.setPadding(0, px(8), 0, 0);
-        c2.addView(note);
-
-        // ---- arrange: per-view order with live preview
-        LinearLayout ca = card("Arrange", "Drag \u2261 to change the order of the modules under the header. Each view keeps its own order.");
-        LinearLayout vrow = new LinearLayout(this);
-        vrow.setOrientation(LinearLayout.HORIZONTAL);
-        final String[] vn = {"Single", "Tab 1", "Tab 2", "Tab 3"};
-        final TextView[] vchips = new TextView[4];
-        final LinearLayout homeList = new LinearLayout(this);
-        homeListV = homeList;
-        homeList.setOrientation(LinearLayout.VERTICAL);
-        homePrev = new PreviewView(this, false);
-        for (int v = 0; v < 4; v++) {
-            final int fv = v;
-            vchips[v] = text(vn[v], 14, onSurfaceVar, true);
-            vchips[v].setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(32), 1f);
-            lp.rightMargin = px(8); lp.topMargin = px(4); lp.bottomMargin = px(8);
-            vrow.addView(vchips[v], lp);
-            vchips[v].setOnClickListener(new View.OnClickListener() { public void onClick(View x) {
-                editView = fv; paintViewChips(vchips); fillHomeList(homeList); homePrev.reload(); } });
-        }
-        paintViewChips(vchips);
-        ca.addView(vrow);
-        ca.addView(previewFrame(homePrev));
-        ca.addView(homeList);
-        fillHomeList(homeList);
-        LinearLayout ra = row();
-        ra.addView(button("Reset order", 2, new View.OnClickListener() { public void onClick(View x) {
-            sp.edit().remove("order_" + editView).apply(); fillHomeList(homeList); } }));
-        ca.addView(ra);
-
-        // ---- taps
-        LinearLayout ck = card("Taps", "The HUD sits under your icons, so taps can land on it by accident. Taps are ignored after you swipe up to the app drawer, until you swipe down, go back or go home.");
-        ck.addView(switchItem("HUD taps", "Off: the wallpaper ignores touches completely (view tabs too).", "hudTaps", true, null));
-        ck.addView(switchItem("Haptic feedback", "A light tick when a HUD tap does something.", "haptic", true, null));
-        ck.addView(chipItem("System shortcuts", "Battery, storage, RAM clean, devices and network open Settings or Device care.", "sysTaps", 2,
-                new int[]{0, 1, 2}, new String[]{"Off", "Tap", "Double tap"}));
-
-        // ---- shortcut row
-        LinearLayout cs = card("Shortcuts", "Up to 4 text blocks above the dock area (or above the readouts with \u201cNo dock\u201d). One tap opens the app. Tap a row to change the app or its label; drag \u2261 to reorder.");
-        cs.addView(switchItem("Shortcut row", null, "scOn", true, null));
-        final LinearLayout scList = new LinearLayout(this);
-        scList.setOrientation(LinearLayout.VERTICAL);
-        cs.addView(scList);
-        final LinearLayout scActs = row();
-        cs.addView(scActs);
-        fillShortcuts(scList, scActs);
-
-        col = keepCol;
 
         // ---- weather & location
         LinearLayout c3 = card("Weather & location", null);
@@ -276,13 +204,6 @@ public class SetWallpaper extends Activity {
         c4.addView(body("Night: sun more than 6° below the horizon. Aurora: only when the aurora verdict is GO and it's dark."));
 
         // ---- automatic views
-        keepCol = col; col = new LinearLayout(this);              // retired: HUD home tabs
-        LinearLayout cv = card("Automatic views", "Switch to the tab that has the module, when tabbed views are on. Tapping a tab yourself wins until the screen turns off. Checked in this order:");
-        cv.addView(switchItem("Headphones \u2192 Media", "Bluetooth, wired or USB headphones connected.", "avHead", false, null));
-        cv.addView(switchItem("Charging \u2192 Device", null, "avCharge", false, null));
-        cv.addView(switchItem("After dark \u2192 Sky", "Sun more than 6° below the horizon.", "avNight", false, null));
-        cv.addView(switchItem("Morning \u2192 Calendar", "05:00\u201310:00.", "avMorning", false, null));
-        col = keepCol;
 
         // ================================================================ launcher
         page(host, "Launcher", "Tile start, home app, app drawer, panel and gestures");
@@ -549,14 +470,6 @@ public class SetWallpaper extends Activity {
         for (int gi : new int[]{1, 2, 5}) cgs.addView(gestureItem(gi));   // the ones start uses: down left, down right, home
 
         // ---- glyphs (drawn on the HUD home, which start now covers): retired, not shown
-        keepCol = col; col = new LinearLayout(this);
-        LinearLayout cg = card("Glyphs", "Draw a letter on the home screen to run an action. Bent strokes are read as glyphs, straight ones stay swipes. The letters work out of the box; \u201cTeach\u201d adds your own handwriting (up to 5 samples each).");
-        cg.addView(switchItem("Glyph gestures", null, "lnGlyphs", true, null));
-        cg.addView(switchItem("Show the trail", "Neon trace of your finger and the recognised glyph.", "lnTrail", true, null));
-        divider(cg);
-        for (String gl : Glyph.NAMES) cg.addView(glyphItem(gl));
-
-        col = keepCol;
 
         // ================================================================ lock
         page(host, "Lock screen", "Space weather, sky events and tiles");
@@ -1624,96 +1537,7 @@ public class SetWallpaper extends Activity {
         dlg.show();
     }
 
-    /** glyph row: big letter, assigned action (tap to change), Teach / Clear */
-    View glyphItem(final String g) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(px(56));
-        TextView big = text(g, 26, primary, false);
-        big.setTypeface(MetroShade.mono(this));
-        big.setGravity(Gravity.CENTER);
-        r.addView(big, new LinearLayout.LayoutParams(px(48), ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout tx = new LinearLayout(this); tx.setOrientation(LinearLayout.VERTICAL);
-        final TextView v = text("", 16, onSurface, false);
-        final TextView n = text("", 12, onSurfaceVar, false);
-        tx.addView(v); tx.addView(n);
-        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final Runnable paint = new Runnable() { public void run() {
-            int a = Gestures.glyphAction(sp, g);
-            String s = Gestures.ACTION_NAMES[a];
-            if (a == Gestures.OPEN_APP) {
-                String k = Gestures.glyphApp(sp, g);
-                s = "Open " + (k == null ? "(no app chosen)" : appLabel(k.substring(0, k.indexOf('/') > 0 ? k.indexOf('/') : k.length()), k));
-            }
-            v.setText(s); v.setTextColor(a == Gestures.NONE ? onSurfaceVar : onSurface);
-            int c = Glyph.taught(sp, g).size();
-            n.setText(c == 0 ? "built-in shape" : "built-in + " + c + " of your samples");
-        } };
-        paint.run();
-        tx.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
-        tx.setClickable(true);
-        tx.setOnClickListener(new View.OnClickListener() { public void onClick(View x) {
-            glass().list("Glyph " + g, Gestures.ACTION_NAMES, Gestures.glyphAction(sp, g), new Glass.Pick() {
-                public void on(int w) {
-                    if (w == Gestures.OPEN_APP) pickGestureApp("gm_" + g, paint);
-                    else { sp.edit().putInt("gm_" + g, w).apply(); paint.run(); }
-                }
-            }).show();
-        } });
-        r.addView(button("Teach", 2, new View.OnClickListener() { public void onClick(View x) { teachGlyph(g, paint); } }));
-        return r;
-    }
 
-    /** drawing pad: each stroke becomes a sample; shows what the recogniser currently reads */
-    void teachGlyph(final String g, final Runnable done) {
-        final android.app.Dialog dlg = new android.app.Dialog(this);
-        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(shape(surfHigh, 28, 0, 0));
-        box.setPadding(px(24), px(24), px(24), px(16));
-        box.addView(text("Teach " + g, 24, onSurface, false));
-        final TextView st = text("Draw " + g + " in the box, the way you'd draw it on the home screen. Each stroke is saved.", 14, onSurfaceVar, false);
-        st.setPadding(0, px(8), 0, px(12));
-        box.addView(st);
-        final View pad = new View(this) {
-            final android.graphics.Path path = new android.graphics.Path();
-            final Paint pa = new Paint(Paint.ANTI_ALIAS_FLAG);
-            final ArrayList<float[]> pts = new ArrayList<float[]>();
-            @Override protected void onDraw(Canvas c) {
-                pa.setStyle(Paint.Style.STROKE); pa.setStrokeWidth(4 * dp); pa.setColor(primary); pa.setStrokeCap(Paint.Cap.ROUND); pa.setStrokeJoin(Paint.Join.ROUND);
-                c.drawPath(path, pa);
-            }
-            @Override public boolean onTouchEvent(android.view.MotionEvent e) {
-                switch (e.getActionMasked()) {
-                    case android.view.MotionEvent.ACTION_DOWN: path.reset(); pts.clear(); path.moveTo(e.getX(), e.getY()); pts.add(new float[]{e.getX(), e.getY()}); getParent().requestDisallowInterceptTouchEvent(true); break;
-                    case android.view.MotionEvent.ACTION_MOVE: path.lineTo(e.getX(), e.getY()); pts.add(new float[]{e.getX(), e.getY()}); break;
-                    case android.view.MotionEvent.ACTION_UP:
-                        float[] v = Glyph.vector(pts);
-                        if (v != null && Glyph.pathLen(pts) > 60 * dp) {
-                            Object[] before = Glyph.recognise(sp, pts);
-                            Glyph.teach(sp, g, v);
-                            st.setText(String.format(Locale.US, "Saved (%d). Before this sample it read: %s (%.2f)", Glyph.taught(sp, g).size(),
-                                    before[0] == null ? "nothing" : before[0], (Float) before[1]));
-                        } else st.setText("Too short; draw it bigger.");
-                        break;
-                }
-                invalidate();
-                return true;
-            }
-        };
-        pad.setBackground(shape(surface, 16, outlineVar, 1));
-        box.addView(pad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(280)));
-        LinearLayout actions = new LinearLayout(this); actions.setGravity(Gravity.END);
-        actions.addView(button("Clear samples", 2, new View.OnClickListener() { public void onClick(View v) { sp.edit().remove("gt_" + g).apply(); st.setText("Samples cleared; the built-in shape remains."); } }));
-        actions.addView(button("Done", 2, new View.OnClickListener() { public void onClick(View v) { dlg.dismiss(); } }));
-        box.addView(actions);
-        dlg.setContentView(box);
-        dlg.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface d) { done.run(); } });
-        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        dlg.show();
-    }
 
     /** launcher gesture row: name, current action; tap to pick an action (and an app for "Open an app…") */
     View gestureItem(final int gi) {
