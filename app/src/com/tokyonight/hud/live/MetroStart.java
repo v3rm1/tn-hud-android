@@ -2999,7 +2999,7 @@ final class MetroStart {
                 deg = -80 * (1 - q);
                 if (q < 0.6f) gAmt = 1 - q / 0.6f;                 // ... and snap shut as it lands
             }
-            if (!glitchFx()) gAmt = 0;
+            gAmt = 0;                                              // no torn slices or cyan / magenta split on the turnstile
             if (deg != 0) {
                 cam.save(); cam.rotateY(deg); cam.getMatrix(mtx); cam.restore();
                 float cy = t.r.centerY();
@@ -3086,7 +3086,7 @@ final class MetroStart {
 
         void weatherFx(HudRenderer.Data d) {
             rainNow = 0; rainSnow = false;
-            if (d == null || d.wxCode < 0 || d.wallMs - d.wxUpd > 3 * 3600000L || !sp.getBoolean("msRain", true)) return;
+            if (true) return;                                      // rain and snow streaks on the tiles are gone
             int w = d.wxCode;
             if (w >= 51 && w <= 57) rainNow = 0.4f;
             else if (w == 61 || w == 80) rainNow = 0.6f;
@@ -3142,7 +3142,7 @@ final class MetroStart {
             ArrayList<Tile> L = shown();
             if (page == P_SYS) nextWake = Math.min(nextWake, 2000);  // live telemetry
             boolean heatOn = sp.getBoolean("msHeat", true) && d != null;
-            heatNow = heatOn && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
+            heatNow = 0;                                           // no heat tearing (the low-cells flicker stays)
             lowCells = heatOn && d.battery >= 0 && d.battery <= 15 && !d.charging;
             weatherFx(d);
             if (up - cycleAt > 60000) {                             // corpo / street: the accent follows the sun
@@ -3359,7 +3359,7 @@ final class MetroStart {
             long up = SystemClock.uptimeMillis();
             sh = shape(t, r);
             if (pressed == t) { p.setStyle(Paint.Style.FILL); p.setColor(0x33FFFFFF); c.drawPath(sh, p); }
-            if (t == releasedT && glitchFx()) {                     // release: a one-frame cyan / magenta blink
+            if (false && t == releasedT) {                          // (the cyan / magenta release blink is gone)
                 if (up - releasedAt < 70) {
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp);
                     int k = c.save(); c.translate(-3 * dp, 0); p.setColor(0xCC00E5FF); c.drawPath(sh, p); c.restoreToCount(k);
@@ -4008,7 +4008,7 @@ final class MetroStart {
             p.setTypeface(MetroShade.condL); p.setTextSize(ts * sd);
             Paint.FontMetrics fm = p.getFontMetrics();
             float base = y - fm.ascent * 0.78f;
-            float rl = relic(now);
+            float rl = 0;                                          // no chromatic split on the clock
             if (rl > 0) {                                          // relic: a brief chromatic split when a call or alarm arrives
                 float off = 3 * dp * rl;
                 text(c, time, x - off, base, ts, MetroShade.light, (Math.round(0x99 * rl) << 24) | 0xF7768E, Paint.Align.LEFT);

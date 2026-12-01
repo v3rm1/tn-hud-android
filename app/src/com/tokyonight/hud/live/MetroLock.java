@@ -991,7 +991,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
         float labBase = base + 76;                                // the status label, then its one or two lines
         float tilesTop = labBase + L.size() * 34 + 16;
-        if (rainNow > 0) rain(c, tilesTop - 40, tilesTop + ts + noteH + 40);
+        // (rain and snow streaks on the lock screen are gone)
         float clockY = base - 40;
         int lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop - 60, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- detailed status, above the tiles

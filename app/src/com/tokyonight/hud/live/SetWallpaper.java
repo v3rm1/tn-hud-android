@@ -396,9 +396,7 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Accent from the music", "While something plays, the accent takes the album art's colour (lifted to read on black).", "msArtAcc", true, null));
         cm.addView(switchItem("Accent follows the situation", "Violet in quiet hours at home, amber while saving battery, red on a low battery, teal while you are in another time zone than home's.", "msSituAcc", true, null));
         cm.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with faint scanlines and a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
-        cm.addView(switchItem("Glitch FX", "Tiles tear into slices with a cyan and magenta split as they turn in and out, blink on release, and changing text decodes through glyphs.", "msGlitch", true, null));
-        cm.addView(switchItem("Heat glitch", "Tiles tear now and then once the battery passes 39 \u00b0C, more as it heats up; at 15 % or less (not charging) they flicker.", "msHeat", true, null));
-        cm.addView(switchItem("Rain on tiles", "Rain streaks (or snow) run down the tiles while it rains where you are. Acid rain and smog chips come from the air quality index.", "msRain", true, null));
+        cm.addView(switchItem("Glitch FX", "Changing text decodes through glyphs, and a scanline sweep runs down with pivot changes, the app list and settings pages.", "msGlitch", true, null));
         cm.addView(switchItem("Notification cards", "New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
         cm.addView(switchItem("Cards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a card over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
         cm.addView(switchItem("HUD status bar", "TN-HUD's own status bar over One UI's (clock, notification squares in each app's colour, call / DND / ringer / VPN flags, network, battery cells). Takes no touches; hides while an app is fullscreen. Needs the TN-HUD pull-down service.", "sbOn", true, null));
@@ -642,7 +640,6 @@ public class SetWallpaper extends Activity {
             hsv.addView(pr);
             mBox.addView(hsv);
         }
-        mBox.addView(text("Rain on the lock screen and the low-cells warning follow \u201cRain on tiles\u201d and \u201cHeat glitch\u201d under Launcher \u203a Tiles. \u201cNext job\u201d is a tile above: the next timed event as a countdown that flips to where it is, else an open task.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Failed unlocks", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
                 new Runnable() { public void run() {
                     boolean on = sp.getBoolean("lkBreach", false), act = BreachAdmin.active(SetWallpaper.this);
