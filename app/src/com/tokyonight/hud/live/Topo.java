@@ -432,12 +432,12 @@ final class Topo {
         @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
     }
 
-    /** whether anything on the map moves now (start redraws its background only then) */
-    static boolean moving() {
+    /** what on the map moves now: 2 weather or a walk (4 frames a second), 1 only the pulse (1 a second), 0 nothing */
+    static int moving() {
         HudRenderer.Data d = HudBus.data;
-        if (Tracker.rec != null) return true;
-        if (d != null && (!Double.isNaN(d.cloud) && d.cloud > 15 || d.wxCode >= 51)) return true;
-        return Places.fix != null;                                   // the pulse
+        if (Tracker.rec != null) return 2;
+        if (d != null && (!Double.isNaN(d.cloud) && d.cloud > 15 || d.wxCode >= 51)) return 2;
+        return Places.fix != null ? 1 : 0;                           // the pulse alone: once a second is enough
     }
 
     // ================================================================ behind the paths

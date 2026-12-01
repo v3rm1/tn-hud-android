@@ -651,8 +651,10 @@ final class MetroStart {
     /** while start shows: its background redrawn 4 times a second when something on the map moves */
     final Runnable topoTick = new Runnable() { public void run() {
         if (view == null) return;
-        if (view.isShown() && sp.getBoolean("msTopoHome", true) && Topo.moving()) view.invalidate();
-        view.postDelayed(this, 250);
+        boolean on = view.isShown() && sp.getBoolean("msTopoHome", true);
+        int mv = on ? Topo.moving() : 0;                         // 2: weather or a walk moving, 1: only the pulse
+        if (mv > 0) view.invalidate();
+        view.postDelayed(this, mv == 2 ? 250 : 1000);
     } };                              // the start screen, for the now page's rules (to-dos)
 
     MetroStart(HudLauncher launcher) {
@@ -2040,9 +2042,9 @@ final class MetroStart {
             case K_NAV: openPkg(Situ.nav() >= 0 ? Link.nPkg[Situ.nav()] : "com.google.android.apps.maps"); break;
             case K_PATHS: startIntent(new Intent(l, TracksAct.class)); break;
             case K_PARK: { double[] pk = Life.parked(); if (pk != null) startIntent(Moments.navigate("car", new double[]{pk[0], pk[1]}, "walk")); break; }
-            case K_SNOOP: startIntent(new Intent(l, InsightAct.class).putExtra("page", 0)); break;
-            case K_UPDATES: case K_LOOPS: startIntent(new Intent(l, InsightAct.class).putExtra("page", t.kind == K_UPDATES ? 2 : 3)); break;
-            case K_TRIP: case K_LOAD: case K_FOCUSWIN: startIntent(new Intent(l, InsightAct.class).putExtra("page", t.kind == K_TRIP ? 1 : 3)); break;
+            case K_SNOOP: startIntent(new Intent(l, InsightAct.class).putExtra("page", 1)); break;
+            case K_UPDATES: case K_LOOPS: startIntent(new Intent(l, InsightAct.class).putExtra("page", t.kind == K_UPDATES ? 3 : 4)); break;
+            case K_TRIP: case K_LOAD: case K_FOCUSWIN: startIntent(new Intent(l, InsightAct.class).putExtra("page", t.kind == K_TRIP ? 2 : 4)); break;
             case K_DEAD: Metro.toast(l, "Signal usually drops just ahead: load what you need now"); break;
             case K_ASK: {                                         // teach mode: today's question
                 final String[] qq = Features.question(l);

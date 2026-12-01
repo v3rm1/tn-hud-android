@@ -22,7 +22,7 @@ public class InsightAct extends Activity {
     LinearLayout col, tabs;
     int page;
     float dp;
-    static final String[] PAGES = {"PRIVACY", "PLACES", "PHONE", "HABITS"};
+    static final String[] PAGES = {"SETUP", "PRIVACY", "PLACES", "PHONE", "HABITS"};
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -30,7 +30,7 @@ public class InsightAct extends Activity {
         MetroShade.fonts(this);
         Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
-        page = getIntent().getIntExtra("page", 0);
+        page = getIntent().getIntExtra("page", 1);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
@@ -98,8 +98,8 @@ public class InsightAct extends Activity {
     // ---- what each page reads (on a worker thread)
     Object load(int k) {
         try {
-            if (k == 0) { Privacy.readAt = 0; ArrayList<Privacy.Access> a = Privacy.accesses(this); for (int i = 0; i < 40 && Privacy.readAt > 0 && Privacy.last == a; i++) Thread.sleep(150); return new Object[]{Privacy.last, Privacy.unused(this), Privacy.night(this)}; }
-            if (k == 2) { Care.updatesAt = 0; Care.updates(this); Thread.sleep(800); return new Object[]{Care.updates, Care.bulky(), Care.duplicates(this), Care.screenshots(this)}; }
+            if (k == 1) { Privacy.readAt = 0; ArrayList<Privacy.Access> a = Privacy.accesses(this); for (int i = 0; i < 40 && Privacy.readAt > 0 && Privacy.last == a; i++) Thread.sleep(150); return new Object[]{Privacy.last, Privacy.unused(this), Privacy.night(this)}; }
+            if (k == 3) { Care.updatesAt = 0; Care.updates(this); Thread.sleep(800); return new Object[]{Care.updates, Care.bulky(), Care.duplicates(this), Care.screenshots(this), Cost.share(this)}; }
         } catch (Throwable ignored) { }
         return null;
     }
@@ -107,7 +107,8 @@ public class InsightAct extends Activity {
     @SuppressWarnings("unchecked")
     void fill(int k, Object data) {
         java.text.SimpleDateFormat when = new java.text.SimpleDateFormat("d MMM HH:mm", Locale.getDefault());
-        if (k == 0) {
+        if (k == 0) { setup(); return; }
+        if (k == 1) {
             Object[] o = (Object[]) data;
             if (!Priv.ready()) { note("Needs Shizuku: Android's record of which app used what is read through its shell."); }
             ArrayList<Privacy.Access> acc = o == null ? new ArrayList<Privacy.Access>() : (ArrayList<Privacy.Access>) o[0];
@@ -140,7 +141,7 @@ public class InsightAct extends Activity {
             ArrayList<Privacy.Night> ni = o == null ? new ArrayList<Privacy.Night>() : (ArrayList<Privacy.Night>) o[2];
             if (ni.isEmpty()) note("Nothing over a megabyte (needs usage access).");
             for (int i = 0; i < Math.min(10, ni.size()); i++) row(ni.get(i).label, Care.size(ni.get(i).bytes));
-        } else if (k == 1) {
+        } else if (k == 2) {
             head("Your places");
             ArrayList<Life.Stay> st = Life.stays(this);
             if (st.isEmpty()) note("Still learning: places appear after a few visits.");
@@ -164,10 +165,14 @@ public class InsightAct extends Activity {
             if (tr != null) { head("Trip"); row("You're away", tr.toUpperCase(Locale.getDefault())); }
             int[] cr = Senses.crowd(this);
             if (cr != null) { head("Around you"); row("Wi-Fi networks", cr[0] + " · " + cr[1] + " PHONE HOTSPOTS"); }
-        } else if (k == 2) {
+        } else if (k == 3) {
             Object[] o = (Object[]) data;
             head("TN-HUD itself");
             note(Care.health(this));
+            String share = o == null || o.length < 5 ? null : (String) o[4];
+            if (share != null) row("Battery", share.toUpperCase(Locale.getDefault()));
+            ArrayList<String[]> cs = Cost.today(this);
+            if (!cs.isEmpty()) { head("Work per feature today"); note("CPU time of TN-HUD's own tasks today (the minute tasks and composing now)."); for (String[] x : cs) row(x[0], x[1] + " MS"); }
             head("Updated today");
             ArrayList<Care.Update> up = o == null ? new ArrayList<Care.Update>() : (ArrayList<Care.Update>) o[0];
             if (up.isEmpty()) note("No app updates in the last 24 h.");
@@ -209,6 +214,49 @@ public class InsightAct extends Activity {
             head("What TN-HUD has learnt");
             note(Learn.summary(this));
         }
+    }
+
+    /** what TN-HUD can use: each permission or service, whether it is there, and a way to it */
+    void setup() {
+        head("What TN-HUD can use");
+        note("Everything is optional; each line says what it is for. Tap a missing one to set it up.");
+        final android.content.pm.PackageManager pm = getPackageManager();
+        Object[][] L = {
+                {"Shizuku", "takeovers, switches, privacy audit, debloat", Priv.ready(), Priv.available() ? null : pm.getLaunchIntentForPackage("moe.shizuku.privileged.api")},
+                {"TN-HUD Link", "notifications, replies, media, badges", Link.installed(this) && Link.live(), Link.installed(this) ? pm.getLaunchIntentForPackage(Link.PKG) : null},
+                {"Pull-down service", "the panel everywhere, the lock screen's touches", ShadeService.instance != null, new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)},
+                {"Usage access", "screen time, habits, focus windows, night traffic", usage(), new android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)},
+                {"Precise location", "places, trips, leave now, the map", has("android.permission.ACCESS_FINE_LOCATION"), app()},
+                {"Location all the time", "arrivals, departures and paths while TN-HUD is closed", has("android.permission.ACCESS_BACKGROUND_LOCATION"), app()},
+                {"Calendar", "events, meeting load, free slots, focus", has("android.permission.READ_CALENDAR"), app()},
+                {"Contacts and call log", "starred contacts, missed calls, the dialler", has("android.permission.READ_CONTACTS") && has("android.permission.READ_CALL_LOG"), app()},
+                {"Photos", "duplicate photos and screenshots", has("android.permission.READ_MEDIA_IMAGES"), app()},
+                {"Physical activity", "steps, gait", has("android.permission.ACTIVITY_RECOGNITION"), app()},
+                {"Health Connect", "sleep, steps and climbing from Samsung Health", Health.granted(this), new android.content.Intent(this, SetWallpaper.class)},
+                {"Do Not Disturb access", "focus and silent without Shizuku", ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).isNotificationPolicyAccessGranted(),
+                        new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)},
+                {"Modify system settings", "auto-rotate and brightness without Shizuku", android.provider.Settings.System.canWrite(this),
+                        new android.content.Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))},
+        };
+        for (final Object[] r : L) {
+            boolean ok = (Boolean) r[2];
+            TextView st = row((String) r[0], ok ? "READY" : "MISSING");
+            st.setTextColor(ok ? Metro.GREEN : Metro.ORANGE);
+            note((String) r[1]);
+            if (!ok && r[3] != null) {
+                final android.content.Intent i = (android.content.Intent) r[3];
+                col.addView(button("Set up " + r[0], new View.OnClickListener() { public void onClick(View v) { try { startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable t) { } } }));
+            }
+        }
+    }
+
+    boolean has(String p) { return checkSelfPermission(p) == 0; }
+
+    android.content.Intent app() { return new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())); }
+
+    boolean usage() {
+        try { android.app.AppOpsManager ao = (android.app.AppOpsManager) getSystemService(APP_OPS_SERVICE); return ao.checkOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), getPackageName()) == android.app.AppOpsManager.MODE_ALLOWED; }
+        catch (Throwable t) { return false; }
     }
 
     void deleteButton(String label, final ArrayList<Care.Item> L) {

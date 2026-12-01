@@ -282,6 +282,7 @@ final class Compose {
     /** the page for now; prev is what is shown (for stickiness) */
     static ArrayList<MetroStart.Tile> build(MetroStart s, HudRenderer.Data d, int situ, ArrayList<MetroStart.Tile> prev) {
         Context c = s.l;
+        long cpu0 = android.os.SystemClock.currentThreadTimeMillis();
         SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
         Morph.load(p); Morph.totals.clear();
         String[] cx = Morph.ctx(c, d);
@@ -412,6 +413,7 @@ final class Compose {
             used.add(k); more++;
         }
         stamp(L);                                                 // each tile knows how sure it is
+        Cost.add(c, "now page", android.os.SystemClock.currentThreadTimeMillis() - cpu0);
         return L;
     }
 

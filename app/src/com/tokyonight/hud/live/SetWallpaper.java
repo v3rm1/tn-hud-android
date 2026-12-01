@@ -703,6 +703,7 @@ public class SetWallpaper extends Activity {
 
         // ---- backup
         LinearLayout cb = card("Backup", "Save every setting (layouts, tile order, shortcuts, sizes, taps, alerts) to a file, or load one. Your city and location are left out, so a file is safe to share with friends.");
+        cb.addView(switchItem("Include what TN-HUD learnt", "Places, trips, sleep, habits, the notification filter, Wi-Fi and cell maps, climbing and your recorded paths go into the backup too, so a new install keeps them. Off: settings only.", "bkLearnt", true, null));
         backupStatus = text("", 14, onSurfaceVar, false);
         cb.addView(backupStatus);
         LinearLayout rb = row();
@@ -717,7 +718,7 @@ public class SetWallpaper extends Activity {
         } }));
         rb.addView(button("Share", 2, new View.OnClickListener() { public void onClick(View v) {
             try {
-                Intent i = new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, Backup.export(sp))
+                Intent i = new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, Backup.export(SetWallpaper.this, sp))
                         .putExtra(Intent.EXTRA_SUBJECT, "TN-HUD settings");
                 startActivity(Intent.createChooser(i, "Share TN-HUD settings"));
             } catch (Exception e) { backupStatus.setText("Could not share: " + e.getMessage()); }
@@ -1683,7 +1684,7 @@ public class SetWallpaper extends Activity {
         try {
             if (rc == RC_EXPORT) {
                 java.io.OutputStream o = getContentResolver().openOutputStream(u);
-                o.write(Backup.export(sp).getBytes("UTF-8")); o.close();
+                o.write(Backup.export(SetWallpaper.this, sp).getBytes("UTF-8")); o.close();
                 if (backupStatus != null) backupStatus.setText("Saved.");
             } else if (rc == RC_IMPORT) {
                 InputStream in = getContentResolver().openInputStream(u);
@@ -1691,7 +1692,7 @@ public class SetWallpaper extends Activity {
                 byte[] b = new byte[8192]; int n;
                 while ((n = in.read(b)) > 0) bo.write(b, 0, n);
                 in.close();
-                int k = Backup.apply(sp, bo.toString("UTF-8"));
+                int k = Backup.apply(SetWallpaper.this, sp, bo.toString("UTF-8"));
                 Alerts.ensureJob(this);
                 build();
                 if (backupStatus != null) backupStatus.setText("Loaded " + k + " settings.");

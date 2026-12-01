@@ -9,12 +9,20 @@ import java.util.Map;
 
 /**
  * Settings export / import as typed JSON. Leaves out location (city, coordinates, live-location state),
- * cached data (space weather, cloud, forecasts), diagnostics, counters and one-off flags.
+ * cached data (space weather, cloud, forecasts), diagnostics, counters and one-off flags. What TN-HUD has learnt
+ * (places, trips, sleep, habits, the junk filter's words, Wi-Fi and cell maps, climbing) and the recorded paths go in
+ * too unless the Backup card's "Include what TN-HUD learnt" is off (pref bkLearnt).
  */
 final class Backup {
     static final String[] SKIP_EXACT = {"city", "cityQuery", "lat", "lon", "liveloc", "obsLat", "obsLon", "swUpd", "kp", "bz", "swV", "xr", "xrMax",
             "xrMaxAt", "scR", "scS", "scG", "kpSeries", "kpFc", "kpFcAt", "cloudT", "cloudV", "cmdTap", "vPage", "uiTab", "uiTabV", "lastUnlock", "unlCount", "unlDay", "wgId", "wgLabel", "wgLabelPending"};
     static final String[] SKIP_PREFIX = {"dg_", "asked_", "alLast", "steps", "lc_", "lf_", "lt_"};
+
+    static final String[] LEARNT = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX",
+            "lnQ_", "mfUse", "mfLast", "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lfDwell_", "lfVisits_", "lfLast_", "lfRhythm_", "lfPlaces", "lfTrips",
+            "snCells_", "snCellPlaces", "snDead", "flWifi_", "flWifiPlaces", "flSaved", "flMiss_", "trElev", "trHcElev_", "stepLog", "plVisits", "plLeave_"};
+
+    static boolean learnt(String k) { for (String p : LEARNT) if (k.startsWith(p)) return true; return false; }
 
     static boolean skip(String k) {
         for (String s : SKIP_EXACT) if (s.equals(k)) return true;
@@ -22,11 +30,12 @@ final class Backup {
         return false;
     }
 
-    static String export(SharedPreferences sp) {
+    static String export(android.content.Context c, SharedPreferences sp) {
         try {
             JSONObject root = new JSONObject(), p = new JSONObject();
+            boolean withLearnt = sp.getBoolean("bkLearnt", true);
             for (Map.Entry<String, ?> e : sp.getAll().entrySet()) {
-                if (skip(e.getKey()) || e.getValue() == null) continue;
+                if (skip(e.getKey()) || e.getValue() == null || (!withLearnt && learnt(e.getKey()))) continue;
                 Object v = e.getValue();
                 String t = v instanceof Boolean ? "b" : v instanceof Integer ? "i" : v instanceof Long ? "l" : v instanceof Float ? "f" : v instanceof String ? "s" : null;
                 if (t == null) continue;
@@ -38,12 +47,22 @@ final class Backup {
             root.put("app", "tn-hud-live");
             root.put("format", 1);
             root.put("prefs", p);
+            if (withLearnt) {                                     // the recorded paths, as their text
+                JSONObject tr = new JSONObject();
+                java.io.File[] fs = new java.io.File(c.getFilesDir(), "tracks").listFiles();
+                if (fs != null) for (java.io.File f : fs) {
+                    byte[] b = new byte[(int) f.length()];
+                    java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f)); in.readFully(b); in.close();
+                    tr.put(f.getName(), new String(b, "UTF-8"));
+                }
+                root.put("tracks", tr);
+            }
             return root.toString(2);
         } catch (Exception e) { return "{}"; }
     }
 
     /** returns how many settings were applied; throws on a file that isn't a TN-HUD backup */
-    static int apply(SharedPreferences sp, String json) throws Exception {
+    static int apply(android.content.Context c, SharedPreferences sp, String json) throws Exception {
         JSONObject root = new JSONObject(json);
         if (!"tn-hud-live".equals(root.optString("app"))) throw new Exception("not a TN-HUD settings file");
         JSONObject p = root.getJSONObject("prefs");
@@ -64,6 +83,18 @@ final class Backup {
             n++;
         }
         ed.apply();
+        JSONObject tr = root.optJSONObject("tracks");
+        if (tr != null) {
+            java.io.File d = new java.io.File(c.getFilesDir(), "tracks"); d.mkdirs();
+            for (Iterator<String> it = tr.keys(); it.hasNext(); ) {
+                String k = it.next();
+                if (!k.matches("\\d+\\.trk")) continue;
+                java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, k)); o.write(tr.getString(k).getBytes("UTF-8")); o.close();
+                n++;
+            }
+            Tracker.cache = null;
+        }
+        Morph.use = null; Learn.ab = null; Habits.words = null; Habits.places = null;   // read again from what came back
         return n;
     }
 }

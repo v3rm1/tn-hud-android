@@ -107,21 +107,22 @@ public class ShadeService extends AccessibilityService {
                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
                 if (am != null) Habits.ringer(ShadeService.this, am.getRingerMode());   // learnt quiet routines
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
-                Habits.routineTick(ShadeService.this);
-                Tracker.tick(ShadeService.this);                    // paths and climbing
-                Care.heal(ShadeService.this);                       // TN-HUD Link and Shizuku looked after
-                Senses.signal(ShadeService.this);                   // dead zones
-                Life.dwell(ShadeService.this);                      // time at places
-                if (System.currentTimeMillis() / 60000 % 10 == 5) Senses.learnCells(ShadeService.this);
+                final Context cx = ShadeService.this;               // each minute task timed (CPU), for Insights › Phone
+                Cost.run(cx, "quiet routines", new Runnable() { public void run() { Habits.routineTick(cx); } });
+                Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx); } });
+                Cost.run(cx, "self-healing", new Runnable() { public void run() { Care.heal(cx); } });
+                Cost.run(cx, "signal", new Runnable() { public void run() { Senses.signal(cx); } });
+                Cost.run(cx, "places", new Runnable() { public void run() { Life.dwell(cx); } });
+                if (System.currentTimeMillis() / 60000 % 10 == 5) Cost.run(cx, "cell towers", new Runnable() { public void run() { Senses.learnCells(cx); } });
                 Flow.startFlip(ShadeService.this);
-                if (System.currentTimeMillis() / 60000 % 10 == 0) Flow.learnWifi(ShadeService.this);
+                if (System.currentTimeMillis() / 60000 % 10 == 0) Cost.run(cx, "Wi-Fi places", new Runnable() { public void run() { Flow.learnWifi(cx); } });
                 android.app.KeyguardManager km0 = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
                 if (km0 == null || !km0.isKeyguardLocked()) {
                     String[] hl = Flow.release(ShadeService.this, screenBack); screenBack = false;
                     if (hl != null) pop(new Intent().putExtra("key", "tnhud:held").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
                             .putExtra("title", hl[0]).putExtra("text", hl[1]).putExtra("when", System.currentTimeMillis()).putExtra("clear", true).putExtra("reply", false));
                 }
-                Health.refresh(ShadeService.this);
+                Cost.run(cx, "Health Connect", new Runnable() { public void run() { Health.refresh(cx); } });
                 String[] sc = Habits.scroll(ShadeService.this);
                 if (sc != null) {                                    // a nudge as a card over the app
                     Intent pi = new Intent().putExtra("key", "tnhud:scroll").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
