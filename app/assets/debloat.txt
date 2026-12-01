@@ -1,0 +1,45 @@
+# Packages TN-HUD keeps switched off for user 0 (pm disable-user), checked against the Universal Android Debloater
+# (UAD-ng) list: every entry is rated "Recommended" or "Advanced" there, none "Expert" or "Unsafe".
+# scripts/debloat.sh applies, undoes or checks this list over adb; TN-HUD (Settings > Launcher > Debloat) checks it
+# through Shizuku and switches off again anything a One UI update turned back on.
+# One package per line; text after # is a comment. Deliberately left on: Dual Messenger (da.daagent), Device Health
+# Services (apps.turbo, Expert), Google Partner Setup, Microsoft 365 (its Copilot tiles are in use), Quick Share
+# (mdx.kit), Google ARCore and Lens, Game Tools and Game Optimizing Service, Hiya, Samsung Pass, Samsung Cloud.
+
+# ---- tracking and telemetry
+com.sec.android.diagmonagent                    # Samsung diagnostic monitoring agent (Advanced)
+com.samsung.android.dqagent                     # Samsung device quality agent, Wi-Fi quality reports (Advanced)
+com.samsung.android.knox.analytics.uploader     # Knox analytics uploader
+com.samsung.android.rubin.app                   # Customization Service, usage profiling
+com.samsung.android.smartsuggestions            # smart suggestions
+com.samsung.android.ipsgeofence                 # Samsung Visit In, geofencing
+com.samsung.android.beaconmanager               # beacon manager
+com.samsung.android.sdm.config                  # Samsung Deskphone Manager configuration
+com.samsung.android.mapsagent                   # app recommendations, auto-installs suggested apps
+com.samsung.android.app.tips                    # Tips
+com.google.android.feedback                     # Google crash-report feedback
+com.facebook.appmanager                         # Facebook app manager (preinstalled updater)
+com.facebook.services                           # Facebook services
+com.facebook.system                             # Facebook app installer stub
+com.microsoft.appmanager                        # Link to Windows
+com.samsung.android.mdx                         # Link to Windows service
+
+# ---- ads
+com.google.android.adservices.api               # Privacy Sandbox ad services (topics, ad measurement)
+com.google.android.ondevicepersonalization.services   # on-device ad personalisation
+
+# ---- Bixby
+com.samsung.android.bixby.agent                 # Bixby voice (the side key no longer opens it)
+com.samsung.android.bixby.wakeup                # "Hi, Bixby" wake-up
+com.samsung.android.bixby.ondevice.dede         # Bixby on-device German
+com.samsung.android.bixby.ondevice.engb         # Bixby on-device English (UK)
+com.samsung.android.bixby.ondevice.plpl         # Bixby on-device Polish
+com.samsung.android.bixbyvision.framework       # Bixby Vision framework
+com.samsung.android.visionintelligence          # Bixby Vision
+
+# ---- AR
+com.samsung.android.arzone                      # AR Zone
+com.samsung.android.ardrawing                   # AR Doodle
+com.samsung.android.aremoji                     # AR Emoji
+com.samsung.android.aremojieditor               # AR Emoji editor
+com.samsung.android.app.camera.sticker.facearavatar.preload   # AR Emoji camera stickers

@@ -116,13 +116,45 @@ final class Moments {
     }
 
     // ---------------------------------------------------------------- bedtime
-    /** the next alarm set in any clock app (ms), or 0 */
+    /** the next wake-up alarm set in any clock app (ms), or 0. Samsung Clock registers its bedtime reminder as an alarm
+     *  clock too (SCHEDULE_BEDTIME_NOTIFY, shown with a broadcast rather than an activity), so when that is next, the real
+     *  alarm behind it comes from the alarm dump through Shizuku; without Shizuku there is no time rather than a wrong one */
     static long nextAlarm(Context c) {
         try {
             android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             android.app.AlarmManager.AlarmClockInfo a = am.getNextAlarmClock();
-            return a == null ? 0 : a.getTriggerTime();
+            if (a == null) return 0;
+            if (!reminder(a)) return a.getTriggerTime();
+            long now = System.currentTimeMillis();
+            if (now - wakeAt > 15 * 60000L || (wake > 0 && wake < now)) { wakeAt = now; new Thread(new Runnable() { public void run() { wake = wakeFromDump(); } }).start(); }
+            return wake > a.getTriggerTime() ? wake : 0;
         } catch (Throwable t) { return 0; }
+    }
+
+    static volatile long wake, wakeAt;
+
+    /** an alarm clock entry that opens no screen (PendingIntent.isActivity, API 31) is a reminder, not an alarm */
+    static boolean reminder(android.app.AlarmManager.AlarmClockInfo a) {
+        android.app.PendingIntent pi = a.getShowIntent();
+        if (pi == null) return false;
+        try { return !(Boolean) pi.getClass().getMethod("isActivity").invoke(pi); } catch (Throwable t) { return false; }
+    }
+
+    static final Pattern TRIGGER = Pattern.compile("triggerTime=(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d)");
+
+    /** the earliest future alarm clock in dumpsys alarm whose show intent opens an activity, or 0. Blocking. */
+    static long wakeFromDump() {
+        if (!Priv.ready()) return 0;
+        String o = Priv.run("dumpsys alarm | grep -A2 'Alarm clock:'");
+        if (o == null) return 0;
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT);
+        long now = System.currentTimeMillis(), best = 0, t = 0;
+        for (String l : o.split("\n")) {
+            Matcher m = TRIGGER.matcher(l);
+            if (m.find()) { try { t = f.parse(m.group(1)).getTime(); } catch (Throwable e) { t = 0; } continue; }
+            if (l.contains("showIntent=") && l.contains("startActivity") && t > now && (best == 0 || t < best)) best = t;
+        }
+        return best;
     }
 
     // ---------------------------------------------------------------- travel

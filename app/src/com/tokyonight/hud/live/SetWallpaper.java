@@ -310,6 +310,35 @@ public class SetWallpaper extends Activity {
             recreate();
         } }));
 
+        // ---- debloat: the list in assets/debloat.txt, kept off through Shizuku
+        LinearLayout db = card("Debloat", "Telemetry, ad services, Bixby and AR apps switched off for your user (pm disable-user): nothing is removed from the system, Play Integrity is unaffected, and it survives restarts. The list is checked against the Universal Android Debloater's ratings. After a One UI update TN-HUD checks it through Shizuku and switches off whatever came back on. scripts/debloat.sh does the same over adb.");
+        final TextView dbState = text("", 14, onSurfaceVar, false);
+        dbState.setPadding(0, px(4), 0, px(8));
+        db.addView(dbState);
+        final Runnable dbRefresh = new Runnable() { public void run() {
+            if (!Priv.ready()) { dbState.setText("Needs Shizuku (see One UI takeovers)"); return; }
+            dbState.setText("Checking\u2026");
+            new Thread(new Runnable() { public void run() {
+                final java.util.List<java.util.List<String>> s = Debloat.state(SetWallpaper.this);
+                dbState.post(new Runnable() { public void run() {
+                    if (s == null) { dbState.setText("Shizuku didn't answer"); return; }
+                    StringBuilder b = new StringBuilder(s.get(0).size() + " off \u00b7 " + s.get(1).size() + " on \u00b7 " + s.get(2).size() + " not on this phone");
+                    for (String p : s.get(1)) b.append("\non: ").append(p);
+                    dbState.setText(b);
+                } });
+            } }).start();
+        } };
+        onResumeHooks.add(dbRefresh);
+        dbRefresh.run();
+        db.addView(button("Switch the list off again", 1, new View.OnClickListener() { public void onClick(View v) {
+            dbState.setText("Switching off\u2026");
+            new Thread(new Runnable() { public void run() { Debloat.reapply(SetWallpaper.this); dbState.post(dbRefresh); } }).start();
+        } }));
+        db.addView(button("Restore all", 0, new View.OnClickListener() { public void onClick(View v) {
+            dbState.setText("Switching on\u2026");
+            new Thread(new Runnable() { public void run() { Debloat.restore(SetWallpaper.this); dbState.post(dbRefresh); } }).start();
+        } }));
+
         LinearLayout cm = card("Tiles", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a tile-style panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
         cm.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, scanlines, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
