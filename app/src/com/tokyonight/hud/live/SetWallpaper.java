@@ -319,7 +319,7 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Accent from the music", "While something plays, the accent takes the album art's colour (lifted to read on black).", "msArtAcc", true, null));
         cm.addView(switchItem("Accent follows the situation", "Violet in quiet hours at home, amber while saving battery, red on a low battery, teal while you are in another time zone than home's.", "msSituAcc", true, null));
         cm.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with faint scanlines and a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
-        cm.addView(switchItem("Glitch FX", "Changing text decodes through glyphs, and a scanline sweep runs down with pivot changes, the app list and settings pages.", "msGlitch", true, null));
+        cm.addView(switchItem("Glitch FX", "Changing text decodes through glyphs: pivot names, settings pages, tiles as they arrive.", "msGlitch", true, null));
         cm.addView(switchItem("Notification cards", "New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
         cm.addView(switchItem("Cards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a card over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
         cm.addView(switchItem("HUD status bar", "TN-HUD's own status bar over One UI's (clock, notification squares in each app's colour, call / DND / ringer / VPN flags, network, battery cells). Takes no touches; hides while an app is fullscreen. Needs the TN-HUD pull-down service.", "sbOn", true, null));
@@ -1078,10 +1078,21 @@ public class SetWallpaper extends Activity {
 
     void select(int k) {
         if (k == tab && pageViews.get(k).getVisibility() == View.VISIBLE) { ((ScrollView) pageViews.get(k)).smoothScrollTo(0, 0); return; }
+        final int dir = k >= tab ? 1 : -1;
         tab = k;
         sp.edit().putInt("uiTab", k).apply();
         for (int i = 0; i < pageViews.size(); i++) pageViews.get(i).setVisibility(i == k ? View.VISIBLE : View.GONE);
-        if (k < pageViews.size()) { final View pv = pageViews.get(k); ((ScrollView) pv).scrollTo(0, 0); pv.post(new Runnable() { public void run() { Metro.wipe(pv); } }); }
+        if (k < pageViews.size()) {                                 // the same pair as the pivots: parallax (the heading slower) and decode
+            final View pv = pageViews.get(k); ((ScrollView) pv).scrollTo(0, 0);
+            android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
+            pv.setTranslationX(dir * px(56)); pv.animate().translationX(0).setDuration(280).setInterpolator(dec).start();
+            LinearLayout col = pageCols.get(k);
+            for (int i = 0; i < Math.min(2, col.getChildCount()); i++) {
+                View hv = col.getChildAt(i);
+                hv.setTranslationX(-dir * px(28)); hv.animate().translationX(0).setDuration(320).setInterpolator(dec).start();
+                if (hv instanceof TextView) Metro.decode((TextView) hv, ((TextView) hv).getText(), i * 60L);
+            }
+        }
         if (k == 0 && search != null) { search.setText(""); search.clearFocus(); }
     }
 

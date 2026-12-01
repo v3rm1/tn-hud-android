@@ -539,7 +539,6 @@ final class MetroStart {
         if (pg == P_SYS) { springBack(); openSys(); return; }        // sys is a side sheet over start, not a page
         if (sysOpen) closeSys();
         if (pg == page) { springBack(); return; }
-        Metro.wipe(view);                                         // a scanline sweep with every pivot change
         final int dir = pg > page ? 1 : -1;
         final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
         final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
@@ -3168,25 +3167,16 @@ final class MetroStart {
             int col = Math.round(t.r.left / (cell + gap)), row = Math.round(t.r.top / (rowH + gap));
             float deg = 0;
             gAmt = 0;
-            if (exitAt > 0) {
-                float q = HudLauncher.smooth((up - exitAt - (row * 18 + col * 28)) / 160f);
-                deg = 88 * q;
+            float W = getWidth() > 0 ? getWidth() : 1080, depth = 0.10f + 0.07f * col;   // parallax: each column a layer further back
+            if (exitAt > 0) {                                       // leaving: the tiles slide off left, the far columns faster
+                float q = HudLauncher.smooth((up - exitAt - row * 14) / 180f);
                 if (q < 1) nextWake = 0; else return false;
-                if (q <= 0) deg = 0;
-                else if (q < 0.75f) gAmt = (float) Math.sin(Math.PI * q / 0.75f);   // glitch turnstile: slices tear mid-flip
-            } else if (enterAt > 0) {
-                float q = HudLauncher.smooth((up - enterAt - (row * 22 + col * 34)) / 300f);
+                if (q > 0) c.translate(-q * W * depth * 2.2f, 0);
+            } else if (enterAt > 0) {                               // arriving: they slide in from the right and settle (the text decodes)
+                float q = HudLauncher.smooth((up - enterAt - row * 18) / 300f);
                 if (q < 1) nextWake = 0;
                 if (q <= 0) return false;
-                deg = -80 * (1 - q);
-                if (q < 0.6f) gAmt = 1 - q / 0.6f;                 // ... and snap shut as it lands
-            }
-            gAmt = 0;                                              // no torn slices or cyan / magenta split on the turnstile
-            if (deg != 0) {
-                cam.save(); cam.rotateY(deg); cam.getMatrix(mtx); cam.restore();
-                float cy = t.r.centerY();
-                mtx.preTranslate(0, -cy); mtx.postTranslate(0, cy);  // hinge: the screen's left edge
-                c.concat(mtx);
+                if (q < 1) c.translate((1 - q) * W * depth * 1.6f, 0);
             }
             if (pressed == t && dragging == null) tilt(c, t);
             return true;

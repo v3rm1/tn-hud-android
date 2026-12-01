@@ -79,37 +79,6 @@ final class Metro {
         GLOW = 0.75f + (GLOWS[i] * 1.1f - 0.75f) * s;
     }
 
-    // ---- scanline wipe (Glitch FX): a band of accent scanlines with a bright leading edge sweeps down the view once
-    static void wipe(final android.view.View v) {
-        if (v == null || v.getWidth() == 0 || !glitch(v.getContext())) return;
-        final float dp = v.getResources().getDisplayMetrics().density;
-        final int w = v.getWidth(), h = v.getHeight();
-        final float[] y = {-60 * dp};
-        final android.graphics.drawable.Drawable band = new android.graphics.drawable.Drawable() {
-            final android.graphics.Paint q = new android.graphics.Paint();
-            @Override public void draw(android.graphics.Canvas c) {
-                float b = 64 * dp, top = y[0] - b;
-                for (float k = 0; k < b; k += 3 * dp) {                  // scanlines, fading in toward the edge
-                    q.setColor((ACCENT & 0x00FFFFFF) | ((int) (0x10 + 0x30 * k / b) << 24));
-                    c.drawRect(0, top + k, w, top + k + Math.max(1, dp), q);
-                }
-                q.setColor((ACCENT & 0x00FFFFFF) | 0xB0000000);
-                c.drawRect(0, y[0], w, y[0] + Math.max(1, 1.5f * dp), q);
-            }
-            @Override public void setAlpha(int a) { }
-            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
-            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-        };
-        band.setBounds(0, 0, w, h);
-        v.getOverlay().add(band);
-        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0, h + 64 * dp);
-        a.setDuration(280);
-        a.setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f));
-        a.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(android.animation.ValueAnimator an) { y[0] = (Float) an.getAnimatedValue(); band.invalidateSelf(); v.invalidate(); } });
-        a.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator an) { v.getOverlay().remove(band); } });
-        a.start();
-    }
-
     // ---- decode (Glitch FX, pref msGlitch): text scrambles through glyphs and resolves left to right
     static final String GLYPHS = "01<>/\\[]{}#$%&*+=?ABCDEF";
 

@@ -51,3 +51,4 @@ Mornings: the lock map shows yesterday's paths as a postcard until 11.
 187
 Pivot names stay put and decode when you switch; the tiles still slide.
 Sky and terrain are one pivot, horizon: a few stacks that show what fits the moment (swipe a stack for the rest).
+No scanline sweep and no turnstile: every change of screen is parallax and decoding text.

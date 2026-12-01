@@ -339,7 +339,7 @@ public class HudLauncher extends Activity {
         resumed = true;
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
         if (pausedAt > 0 && android.os.SystemClock.uptimeMillis() - pausedAt > 5000 && start != null && start.view.getVisibility() == View.VISIBLE)
-            start.view.postDelayed(new Runnable() { public void run() { Metro.wipe(start.view); } }, 80);   // back after a while (an unlock, an app): a sweep
+            start.grid.turnstileIn();                                // back after a while (an unlock, an app): slide and decode in: a sweep
         command("tnhud.launcher", 0, 0, 1);
         applyLook();
         h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); sendCovered(); } }, 400);   // window token may not exist yet
@@ -756,7 +756,6 @@ public class HudLauncher extends Activity {
             if (start != null) start.sensors(false);
         }
         command("tnhud.drawer", 0, 0, 1);
-        drawer.postDelayed(new Runnable() { public void run() { Metro.wipe(drawer); } }, 60);
         if (wView != null) wView.setVisibility(View.GONE);
         if (sp.getBoolean("lnKeyboard", false)) {                   // the keyboard only when asked for (pref, or a tap on the field)
             search.requestFocus();
