@@ -203,6 +203,7 @@ public class LinkListener extends NotificationListenerService {
         try { rmap = getCurrentRanking(); } catch (Throwable ignored) { }
         replies.clear();
         ArrayList<PendingIntent> intent = new ArrayList<PendingIntent>();
+        ArrayList<String> sub = new ArrayList<String>();             // the sub text: navigation puts "12 min · 4.2 km · 18:32" there
         ArrayList<Boolean> conv = new ArrayList<Boolean>(); ArrayList<Integer> rank = new ArrayList<Integer>();   // Android's own: a conversation, its rank
         ArrayList<Integer> smN = new ArrayList<Integer>(), thN = new ArrayList<Integer>();   // suggested replies; the conversation's last messages
         ArrayList<String> smT = new ArrayList<String>(), thT = new ArrayList<String>();
@@ -238,6 +239,9 @@ public class LinkListener extends NotificationListenerService {
                 try { cv = (Boolean) Ranking.class.getMethod("isConversation").invoke(rk); } catch (Throwable ignored) { }   // API 30
                 try { rn = rk.getRank(); } catch (Throwable ignored) { }
                 conv.add(cv); rank.add(rn);
+                CharSequence st = x == null ? null : x.getCharSequence(Notification.EXTRA_SUB_TEXT);
+                CharSequence si = x == null ? null : x.getCharSequence(Notification.EXTRA_INFO_TEXT);
+                sub.add(clip((st == null ? "" : st.toString()) + (si == null ? "" : " " + si), 120));
                 Notification.Action ra = replyAction(n);
                 reply.add(ra != null);
                 if (ra != null) replies.put(s.getKey(), ra);
@@ -289,7 +293,7 @@ public class LinkListener extends NotificationListenerService {
         for (int k = 0; k < tn.length; k++) tn[k] = thN.get(k);
         boolean[] cvA = new boolean[conv.size()]; int[] rkA = new int[rank.size()];
         for (int k = 0; k < cvA.length; k++) { cvA[k] = conv.get(k); rkA[k] = rank.get(k); }
-        i.putExtra("nConv", cvA).putExtra("nRank", rkA);
+        i.putExtra("nConv", cvA).putExtra("nRank", rkA).putExtra("nSub", sub.toArray(new String[0]));
         i.putExtra("nSmN", sn).putExtra("nSmT", smT.toArray(new String[0])).putExtra("nThN", tn).putExtra("nThT", thT.toArray(new String[0]));
         i.putExtra("nActN", an).putExtra("nActT", actT.toArray(new String[0])).putExtra("nActI", actI.toArray(new Parcelable[0]));
         i.putExtra("nWhen", w).putExtra("nClear", cl).putExtra("nReply", rp).putExtra("nIntent", intent.toArray(new Parcelable[0]));

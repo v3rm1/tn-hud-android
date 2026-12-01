@@ -1,0 +1,110 @@
+package com.tokyonight.hud.live;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RectF;
+import android.os.Bundle;
+import android.view.MotionEvent;
+import android.view.View;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Locale;
+
+/**
+ * Paths: the week's walks, runs and rides drawn over each other on black, in the accent, adding up where they overlap
+ * (where you go most glows brightest), the newest brightest with its start and end; the week's distance, climbing and
+ * moving time; climbing per day as bars (the barometer all day, or Health Connect's when higher). Swipe sideways for
+ * earlier weeks; back closes.
+ */
+public class TracksAct extends Activity {
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
+        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        setContentView(new V(this));
+    }
+
+    static final class V extends View {
+        final float dp; int back; float x0;
+        final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); return true; }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                float dx = e.getX() - x0;
+                if (dx > 80 * dp) back++; else if (dx < -80 * dp && back > 0) back--;
+                invalidate();
+            }
+            return true;
+        }
+
+        void text(Canvas c, String s, float x, float y, float sz, android.graphics.Typeface tf, int col, Paint.Align al) {
+            q.setXfermode(null); q.setStyle(Paint.Style.FILL); q.setTypeface(tf); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
+            c.drawText(s, x, y, q);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            Context cx = getContext();
+            float w = getWidth(), h = getHeight(), m = 16 * dp;
+            int acc = Metro.ACCENT;
+            ArrayList<Tracker.Track> L = Tracker.week(cx, back);
+            long t0 = Moments.weekStart() - back * 7 * 86400000L;
+            java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.getDefault());
+            text(c, "TN-HUD // PATHS", m, 40 * dp, 11, MetroShade.mono(cx), acc, Paint.Align.LEFT);
+            text(c, (back == 0 ? "THIS WEEK" : back == 1 ? "LAST WEEK" : df.format(new java.util.Date(t0)).toUpperCase(Locale.getDefault())), m, 72 * dp, 28, MetroShade.semi, Metro.TEXT, Paint.Align.LEFT);
+            // ---- totals
+            float km = 0, gain = 0; long mov = 0;
+            for (Tracker.Track t : L) { km += t.km; mov += t.end - t.start; }
+            float[] day = new float[7];
+            Calendar k = Calendar.getInstance(); k.setTimeInMillis(t0);
+            for (int i = 0; i < 7; i++) { day[i] = Tracker.logged(cx, Moments.dayKey(k)); gain += day[i]; k.add(Calendar.DAY_OF_YEAR, 1); }
+            String[] big = {String.format(Locale.US, "%.1f", km), String.valueOf(Math.round(gain)), (mov / 3600000) + ":" + String.format(Locale.US, "%02d", mov / 60000 % 60), String.valueOf(L.size())};
+            String[] lab = {"KM", "M CLIMBED", "MOVING", L.size() == 1 ? "PATH" : "PATHS"};
+            float cw = (w - 2 * m) / 4;
+            for (int i = 0; i < 4; i++) {
+                text(c, big[i], m + i * cw, 116 * dp, 26, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);
+                text(c, lab[i], m + i * cw, 134 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
+            }
+            // ---- the paths
+            RectF area = new RectF(m, 150 * dp, w - m, h - 170 * dp);
+            q.setXfermode(null); q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE);
+            c.drawRect(area, q);
+            double[] box = Tracker.box(L);
+            if (box == null) text(c, Tracker.on(cx) ? "no paths yet: walk, run or ride and they appear here" : "paths are off (Settings › Learning)", area.centerX(), area.centerY(), 13, MetroShade.light, Metro.SUB, Paint.Align.CENTER);
+            else {
+                int lay = c.saveLayer(area, null, Canvas.ALL_SAVE_FLAG);
+                q.setStrokeCap(Paint.Cap.ROUND); q.setStrokeJoin(Paint.Join.ROUND);
+                q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));   // overlaps add up: the routes you take most glow
+                q.setStrokeWidth(2.2f * dp); q.setColor((acc & 0x00FFFFFF) | 0x70000000);
+                Tracker.draw(c, area, L.subList(Math.min(1, L.size()), L.size()), q, box);
+                q.setStrokeWidth(3f * dp); q.setColor(acc);
+                Tracker.draw(c, area, L.subList(0, 1), q, box);
+                c.restoreToCount(lay);
+                q.setXfermode(null);
+                text(c, L.get(0).kind + " · " + String.format(Locale.US, "%.1f KM · ↑ %d M", L.get(0).km, Math.round(L.get(0).gain)) + " · " + df.format(new java.util.Date(L.get(0).start)).toUpperCase(Locale.getDefault()),
+                        area.left + 8 * dp, area.bottom - 8 * dp, 10, MetroShade.mono(cx), acc, Paint.Align.LEFT);
+            }
+            // ---- climbing per day
+            float top = h - 140 * dp, bh = 80 * dp, bw = (w - 2 * m) / 7;
+            text(c, "CLIMBING PER DAY", m, top - 8 * dp, 10, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
+            float mx = 30; for (float v : day) mx = Math.max(mx, v);
+            String[] dn = new String[7];
+            k.setTimeInMillis(t0);
+            for (int i = 0; i < 7; i++) { dn[i] = k.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()).toUpperCase(Locale.getDefault()); k.add(Calendar.DAY_OF_YEAR, 1); }
+            for (int i = 0; i < 7; i++) {
+                float bx = m + i * bw + 4 * dp, hh = bh * day[i] / mx;
+                q.setStyle(Paint.Style.FILL); q.setColor(day[i] > 0 ? acc : Metro.LINE);
+                c.drawRect(bx, top + bh - Math.max(1.5f * dp, hh), bx + bw - 8 * dp, top + bh, q);
+                if (day[i] > 0) text(c, String.valueOf(Math.round(day[i])), bx, top + bh - hh - 4 * dp, 9, MetroShade.mono(cx), Metro.TEXT, Paint.Align.LEFT);
+                text(c, dn[i], bx, top + bh + 14 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
+            }
+            text(c, "← swipe for earlier weeks", w - m, h - 18 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
+        }
+    }
+}

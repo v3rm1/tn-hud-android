@@ -351,11 +351,13 @@ public class SetWallpaper extends Activity {
         final Runnable lrRefresh = new Runnable() { public void run() { lrState.setText(Learn.summary(SetWallpaper.this)); } };
         onResumeHooks.add(lrRefresh);
         lrRefresh.run();
+        lr.addView(switchItem("Paths and climbing", "Walks, runs and rides are recorded as paths (GPS while you move, nothing sent anywhere), and the barometer counts the metres you climb. Kept 90 days.", "trOn", true, null));
+        lr.addView(button("Open paths", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, TracksAct.class)); } }));
         lr.addView(switchItem("Quiet routines", "Where and when you usually silence the phone (three times at the same place and hour), TN-HUD sets vibrate on arrival and sound again when you leave.", "lnAutoQuiet", false, null));
         lr.addView(switchItem("Scrolling nudges", "A card after 30 minutes in one app, or a burst of app switching (from Android's usage events).", "lnScroll", true, null));
         if (Health.available()) lr.addView(button(Health.granted(this) ? "Health Connect: allowed" : "Use sleep and steps from Health Connect", 2, new View.OnClickListener() { public void onClick(View v) {
             // Samsung Health writes sleep and steps to Health Connect when its sync is on; Android 14 asks like any permission
-            try { requestPermissions(new String[]{Health.SLEEP, Health.STEPS}, 77); }
+            try { requestPermissions(new String[]{Health.SLEEP, Health.STEPS, Health.ELEV}, 77); }
             catch (Throwable t) { try { startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra("android.intent.extra.PACKAGE_NAME", getPackageName())); } catch (Throwable ignored) { } }
         } }));
         lr.addView(switchItem("Notifications learn from you", "The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up.", "lnNoteLearn", true, null));

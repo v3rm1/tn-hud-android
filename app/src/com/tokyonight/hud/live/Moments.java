@@ -247,12 +247,14 @@ final class Moments {
     }
 
     // ---------------------------------------------------------------- leave now: the next event with a place
-    static final class Leave { String title, place, mode; long start, by; float km; int min; }
+    static final class Leave { String title, place, mode; long start, by; float km; int min; double[] ll; Trip trip; }
     static final java.util.Map<String, double[]> geo = new java.util.concurrent.ConcurrentHashMap<String, double[]>();
     static final double[] NOWHERE = new double[0];
 
     /** where an event's location is ({lat, lon}), looked up once on a worker thread; null until known or not found */
     static double[] geocode(final Context c, final String q) {
+        double[] lk = mapsLink(q);                                 // a Google Maps link carries its own coordinates
+        if (lk != null) return lk;
         double[] ll = geo.get(q);
         if (ll != null) return ll.length == 2 ? ll : null;
         if (!android.location.Geocoder.isPresent()) return null;
@@ -269,6 +271,7 @@ final class Moments {
     static boolean placeLike(String s) {
         if (s == null || s.trim().length() < 3) return false;
         String l = s.toLowerCase(Locale.ROOT);
+        if (mapsLink(s) != null || l.contains("maps.app.goo.gl") || l.contains("google.com/maps") || l.contains("goo.gl/maps")) return true;   // a Maps link is a place
         return !(l.contains("://") || l.contains("teams") || l.contains("zoom") || l.contains("meet.google") || l.contains("webex") || l.contains("online") || l.contains("skype"));
     }
 
@@ -289,8 +292,10 @@ final class Moments {
             if (km > 300) continue;                                // a geocoding miss, or not a trip to make now
             Leave lv = new Leave();
             lv.title = d.calT[i]; lv.place = d.calLoc[i].trim(); lv.start = d.calB[i]; lv.km = km;
-            lv.mode = km <= 1.5f ? "walk" : car ? "drive" : "transit";
-            lv.min = (int) Math.ceil(km <= 1.5f ? km * 1.3f / 5f * 60f : car ? km * 1.3f / 40f * 60f + 5 : km * 1.4f / 25f * 60f + 10);
+            lv.ll = ll;
+            int hm0 = Habits.mode();
+            lv.mode = km <= 1.5f ? "walk" : car || hm0 == Habits.M_CAR ? "drive" : hm0 == Habits.M_BIKE && km < 15 ? "bike" : "transit";
+            lv.min = (int) Math.ceil("walk".equals(lv.mode) ? km * 1.3f / 5f * 60f : "drive".equals(lv.mode) ? km * 1.3f / 40f * 60f + 5 : "bike".equals(lv.mode) ? km * 1.3f / 16f * 60f : km * 1.4f / 25f * 60f + 10);
             String to = null;                                      // home or work: the learnt trip time, when there is one
             for (String w : new String[]{"home", "work"}) {
                 double[] pl = Places.place(c, w);
@@ -302,6 +307,10 @@ final class Moments {
                 if (learnt > 0) { lv.min = learnt; lv.mode = "usual"; }
             }
             lv.by = lv.start - (lv.min + 5) * 60000L;
+            if ("transit".equals(lv.mode)) {                        // the planner's real trip (arriving five minutes early)
+                Trip tp = trip(f.getLatitude(), f.getLongitude(), ll[0], ll[1], lv.start - 5 * 60000L);
+                if (tp != null && tp.leave > 0) { lv.trip = tp; lv.by = tp.leave; lv.min = (int) ((tp.arrive - tp.leave) / 60000); }
+            }
             return lv;
         }
         return null;
@@ -666,6 +675,8 @@ final class Moments {
         if (car) out.add(de ? "Fahre gerade, melde mich gleich" : no ? "Kjører, svarer snart" : "Driving, I'll reply soon");
         Leave lv = null;
         try { if (c != null) lv = leave(c, HudBus.data, car); } catch (Throwable ignored) { }
+        long[] nav = navEta();
+        if (nav != null) out.add(de ? "Bin um " + hm.format(new java.util.Date(nav[0])) + " da" : no ? "Er der " + hm.format(new java.util.Date(nav[0])) : "There by " + hm.format(new java.util.Date(nav[0])));   // the navigation's arrival
         if (WHERE.matcher(msg).find()) {
             if (lv != null) out.add(de ? "Bin um " + hm.format(new java.util.Date(lv.start)) + " da" : no ? "Er der " + hm.format(new java.util.Date(lv.start)) : "There by " + hm.format(new java.util.Date(lv.start)));
             out.add(de ? "Bin unterwegs" : no ? "Er på vei" : "On my way");
@@ -680,6 +691,124 @@ final class Moments {
         for (String s : own.split("\\|")) if (!s.trim().isEmpty()) out.add(s.trim());
         java.util.ArrayList<String> L = new java.util.ArrayList<String>(out);
         return L.subList(0, Math.min(4, L.size())).toArray(new String[0]);
+    }
+
+    // ---------------------------------------------------------------- navigation: the arrival from the notification
+    static final Pattern NAV_MIN = Pattern.compile("(?i)(\\d+)\\s*(h|std|t)\\b\\s*(\\d+)?\\s*min|(\\d+)\\s*min");
+    static final Pattern NAV_KM = Pattern.compile("(?i)([\\d]+[.,]?\\d*)\\s*(km|mi)\\b");
+    static final Pattern NAV_ETA = Pattern.compile("(?i)(?:eta|ankunft|arrival|ank\\.?|ankomst)?\\s*([01]?\\d|2[0-3]):([0-5]\\d)");
+
+    /** {arrival ms, minutes left, metres} from a navigation app's notification (title, text and sub text); null without */
+    static long[] navEta() {
+        int i = Situ.nav();
+        if (i < 0) return null;
+        String s = str(Link.nTitle, i) + " \n" + str(Link.nText, i) + " \n" + str(Link.nSub, i);
+        long eta = 0, min = -1, m = -1;
+        Matcher x = NAV_MIN.matcher(str(Link.nSub, i) + " " + str(Link.nText, i));
+        if (x.find()) min = x.group(4) != null ? Long.parseLong(x.group(4)) : Long.parseLong(x.group(1)) * 60 + (x.group(3) != null ? Long.parseLong(x.group(3)) : 0);
+        x = NAV_KM.matcher(str(Link.nSub, i));
+        if (x.find()) try { m = Math.round(Double.parseDouble(x.group(1).replace(',', '.')) * (x.group(2).equalsIgnoreCase("mi") ? 1609 : 1000)); } catch (NumberFormatException ignored) { }
+        x = NAV_ETA.matcher(str(Link.nSub, i));
+        if (x.find()) eta = today(Integer.parseInt(x.group(1)), Integer.parseInt(x.group(2)));
+        if (eta == 0 && min >= 0) eta = System.currentTimeMillis() + min * 60000L;
+        if (eta == 0) return null;
+        if (min < 0) min = Math.max(0, (eta - System.currentTimeMillis()) / 60000);
+        return new long[]{eta, min, m};
+    }
+
+    // ---------------------------------------------------------------- Maps links in an event's place
+    static final Pattern LL = Pattern.compile("(?:[?&](?:q|query|ll|destination|daddr)=|@|/place/[^/]*/@|!3d)(-?\\d{1,2}\\.\\d+)(?:,|%2C|!4d)\\s*(-?\\d{1,3}\\.\\d+)");
+
+    /** {lat, lon} written in a maps link, or null (a short maps.app.goo.gl link is followed once, on a worker thread) */
+    static double[] mapsLink(final String q) {
+        if (q == null || !(q.contains("google.") || q.contains("goo.gl") || q.contains("maps.app") || q.contains("geo:"))) return null;
+        Matcher m = LL.matcher(q);
+        if (m.find()) return new double[]{Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2))};
+        Matcher g = Pattern.compile("geo:(-?\\d{1,2}\\.\\d+),(-?\\d{1,3}\\.\\d+)").matcher(q);
+        if (g.find()) return new double[]{Double.parseDouble(g.group(1)), Double.parseDouble(g.group(2))};
+        final Matcher u = Pattern.compile("https?://(?:maps\\.app\\.goo\\.gl|goo\\.gl/maps)/\\S+").matcher(q);
+        if (u.find() && !geo.containsKey("link:" + u.group())) {
+            final String link = u.group();
+            geo.put("link:" + link, NOWHERE);
+            new Thread(new Runnable() { public void run() {
+                try {
+                    String at = link;
+                    for (int k = 0; k < 4; k++) {                   // follow the redirects to the long link, read its coordinates
+                        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(at).openConnection();
+                        h.setInstanceFollowRedirects(false); h.setRequestMethod("HEAD"); h.setConnectTimeout(6000); h.setReadTimeout(6000);
+                        String loc = h.getHeaderField("Location"); h.disconnect();
+                        if (loc == null) break;
+                        at = loc;
+                        Matcher mm = LL.matcher(java.net.URLDecoder.decode(at, "UTF-8"));
+                        if (mm.find()) { geo.put("link:" + link, new double[]{Double.parseDouble(mm.group(1)), Double.parseDouble(mm.group(2))}); break; }
+                    }
+                } catch (Throwable ignored) { }
+            } }).start();
+        }
+        if (u.find(0)) { double[] r = geo.get("link:" + u.group()); return r != null && r.length == 2 ? r : null; }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- public transport: the trip itself (EFA, Baden-Württemberg)
+    static final class Trip { long leave, arrive; String line, from, platform, summary; }
+    static final java.util.Map<String, Trip> trips = new java.util.concurrent.ConcurrentHashMap<String, Trip>();
+    static final java.util.Map<String, Long> tripAt = new java.util.concurrent.ConcurrentHashMap<String, Long>();
+
+    static boolean inBW(double la, double lo) { return la > 47.4 && la < 49.9 && lo > 7.4 && lo < 10.6; }
+
+    /** the public-transport trip to be there by `by` from the nwbw journey planner (free, no key), fetched at most every
+     *  5 minutes per event on a worker thread; null until known or outside Baden-Württemberg */
+    static Trip trip(final double la0, final double lo0, final double la1, final double lo1, final long by) {
+        if (!inBW(la0, lo0) || !inBW(la1, lo1)) return null;
+        final String key = String.format(Locale.US, "%.3f,%.3f>%.3f,%.3f@%d", la0, lo0, la1, lo1, by / 60000);
+        Long at = tripAt.get(key);
+        if (at == null || System.currentTimeMillis() - at > 5 * 60000L) {
+            tripAt.put(key, System.currentTimeMillis());
+            new Thread(new Runnable() { public void run() {
+                try {
+                    java.text.SimpleDateFormat dd = new java.text.SimpleDateFormat("yyyyMMdd", Locale.US), tt = new java.text.SimpleDateFormat("HHmm", Locale.US);
+                    String u = "https://www.efa-bw.de/nvbw/XML_TRIP_REQUEST2?outputFormat=rapidJSON&coordOutputFormat=WGS84%5BDD.DDDDD%5D&useRealtime=1&calcNumberOfTrips=1"
+                            + String.format(Locale.US, "&type_origin=coord&name_origin=%.5f:%.5f:WGS84%%5BDD.DDDDD%%5D&type_destination=coord&name_destination=%.5f:%.5f:WGS84%%5BDD.DDDDD%%5D", lo0, la0, lo1, la1)
+                            + "&itdTripDateTimeDepArr=arr&itdDate=" + dd.format(new java.util.Date(by)) + "&itdTime=" + tt.format(new java.util.Date(by));
+                    org.json.JSONObject js = new org.json.JSONObject(SetWallpaper.get(new java.net.URL(u)));
+                    org.json.JSONArray legs = js.getJSONArray("journeys").getJSONObject(0).getJSONArray("legs");
+                    Trip t = new Trip();
+                    java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+                    iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                    org.json.JSONObject o0 = legs.getJSONObject(0).getJSONObject("origin"), dl = legs.getJSONObject(legs.length() - 1).getJSONObject("destination");
+                    t.leave = iso.parse(o0.optString("departureTimeEstimated", o0.getString("departureTimePlanned"))).getTime();
+                    t.arrive = iso.parse(dl.optString("arrivalTimeEstimated", dl.getString("arrivalTimePlanned"))).getTime();
+                    StringBuilder sum = new StringBuilder();
+                    for (int k = 0; k < legs.length(); k++) {
+                        org.json.JSONObject lg = legs.getJSONObject(k), tr = lg.optJSONObject("transportation");
+                        String nm = tr == null ? null : tr.optString("disassembledName", tr.optString("number", null));
+                        if (nm == null || nm.isEmpty() || tr.optJSONObject("product") != null && "footpath".equals(tr.getJSONObject("product").optString("name"))) continue;
+                        if (t.line == null) {
+                            org.json.JSONObject o = lg.getJSONObject("origin");
+                            t.line = nm; t.from = o.optString("name", "");
+                            if (t.from.contains(",")) t.from = t.from.substring(t.from.lastIndexOf(',') + 1).trim();
+                            t.platform = o.optString("disassembledName", null);
+                            String dep = o.optString("departureTimeEstimated", o.optString("departureTimePlanned", null));
+                            if (dep != null) { java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()); sum.append(hm.format(iso.parse(dep))).append(' '); }
+                        }
+                        sum.append(sum.length() > 6 ? " › " : "").append(nm);
+                    }
+                    t.summary = sum.toString().trim();
+                    trips.put(key, t);
+                } catch (Throwable ignored) { }
+            } }).start();
+        }
+        return trips.get(key);
+    }
+
+    /** navigation to a place in the mode that fits: Maps' turn-by-turn for walking, cycling and driving, its route for transit */
+    static android.content.Intent navigate(String place, double[] ll, String mode) {
+        String dest = ll != null ? ll[0] + "," + ll[1] : place;
+        if ("transit".equals(mode)) return new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + android.net.Uri.encode(dest) + "&travelmode=transit"));
+        String m = "walk".equals(mode) ? "w" : "bike".equals(mode) ? "b" : "d";
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(dest) + "&mode=" + m));
+        i.setPackage("com.google.android.apps.maps");
+        return i;
     }
 
     static String str(String[] a, int i) { return i < a.length && a[i] != null ? a[i] : ""; }

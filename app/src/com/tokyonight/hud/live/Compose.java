@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -199,6 +199,15 @@ final class Compose {
                 if (short_ && (plans || !home)) return r(0.88f, "at your usual pace the battery runs out about " + clock(until));
                 return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
             }
+            case MetroStart.K_GO: return offset == 0 && leaving != null && !(nextEv >= 0 && nextEv <= 120) ? r(0.8f, "you usually leave " + leaving + " about now: navigate") : r(0f, "");
+            case MetroStart.K_NAV: return offset == 0 && Moments.navEta() != null ? r(0.97f, "navigating: when you arrive") : r(0f, "");
+            case MetroStart.K_PATHS: {
+                if (!Tracker.on(c)) return r(0f, "");
+                java.util.ArrayList<Tracker.Track> wk = Tracker.week(c, 0);
+                boolean fresh = !wk.isEmpty() && System.currentTimeMillis() - wk.get(0).end < 3 * 3600000L;
+                boolean sunday = k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY && hr >= 16;
+                return fresh ? r(0.75f, "your " + wk.get(0).kind.toLowerCase(java.util.Locale.ROOT) + " just now") : sunday ? r(0.5f, "the week's paths and climbing") : evening && !wk.isEmpty() ? r(0.3f, "this week's paths") : r(0f, "");
+            }
             case MetroStart.K_AWAY: return offset == 0 && Habits.digest(c).size() >= 3 ? r(0.93f, "back after a while: what came in") : r(0f, "");
             case MetroStart.K_ROUTINE: {
                 SharedPreferences pp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
@@ -300,7 +309,7 @@ final class Compose {
         else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
         else {
             int hero = MetroStart.K_CLOCK; float hv = quiet ? 9f : 0.9f;   // quiet hours: the clock, unless a sign-in code arrives
-            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_AWAY, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
+            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_NAV, MetroStart.K_AWAY, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
                 if (sc.containsKey(k) && sc.get(k) - (was.contains("k:" + k) ? STICK : 0) >= hv) { hero = k; hv = sc.get(k); }
             if (quiet && sc.containsKey(MetroStart.K_CODE) && sc.get(MetroStart.K_CODE) >= 0.75f) hero = MetroStart.K_CODE;
             if (hides.contains("k:" + hero)) hero = MetroStart.K_CLOCK;

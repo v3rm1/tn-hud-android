@@ -20,7 +20,29 @@ import java.util.List;
  * Read every six hours on a worker thread, only once READ_SLEEP / READ_STEPS are granted (Settings › Learning).
  */
 final class Health {
-    static final String SLEEP = "android.permission.health.READ_SLEEP", STEPS = "android.permission.health.READ_STEPS";
+    static final String SLEEP = "android.permission.health.READ_SLEEP", STEPS = "android.permission.health.READ_STEPS", ELEV = "android.permission.health.READ_ELEVATION_GAINED";
+
+    /** metres gained per day (the largest source), for the paths' climbing */
+    static void elevation(Context c, List<?> L) {
+        java.util.HashMap<String, Double> per = new java.util.HashMap<String, Double>();
+        for (Object r : L) {
+            try {
+                long s = ms(r.getClass().getMethod("getStartTime").invoke(r));
+                Object len = r.getClass().getMethod("getElevation").invoke(r);
+                double m = (Double) len.getClass().getMethod("getInMeters").invoke(len);
+                String src = "";
+                try { Object md = r.getClass().getMethod("getMetadata").invoke(r); Object o = md.getClass().getMethod("getDataOrigin").invoke(md); src = (String) o.getClass().getMethod("getPackageName").invoke(o); } catch (Throwable ignored) { }
+                Calendar k = Calendar.getInstance(); k.setTimeInMillis(s);
+                String key = Moments.dayKey(k) + "|" + src;
+                Double v = per.get(key); per.put(key, (v == null ? 0 : v) + m);
+            } catch (Throwable ignored) { }
+        }
+        SharedPreferences.Editor e = Learn.sp(c).edit();
+        java.util.HashMap<Integer, Double> day = new java.util.HashMap<Integer, Double>();
+        for (java.util.Map.Entry<String, Double> x : per.entrySet()) { int dk = Integer.parseInt(x.getKey().substring(0, x.getKey().indexOf('|'))); Double v = day.get(dk); if (v == null || x.getValue() > v) day.put(dk, x.getValue()); }
+        for (java.util.Map.Entry<Integer, Double> x : day.entrySet()) e.putFloat("trHcElev_" + x.getKey(), x.getValue().floatValue());
+        e.apply();
+    }
     static volatile long readAt;
 
     static boolean available() { return android.os.Build.VERSION.SDK_INT >= 34; }
@@ -33,6 +55,7 @@ final class Health {
         final Context app = c.getApplicationContext();
         read(app, "android.health.connect.datatypes.SleepSessionRecord", 21, new Got() { public void on(List<?> L) { sleep(app, L); } });
         read(app, "android.health.connect.datatypes.StepsRecord", 7, new Got() { public void on(List<?> L) { steps(app, L); } });
+        if (c.checkSelfPermission(ELEV) == 0) read(app, "android.health.connect.datatypes.ElevationGainedRecord", 14, new Got() { public void on(List<?> L) { elevation(app, L); } });
     }
 
     interface Got { void on(List<?> records); }

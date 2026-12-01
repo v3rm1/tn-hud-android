@@ -102,6 +102,7 @@ public class ShadeService extends AccessibilityService {
                 if (am != null) Habits.ringer(ShadeService.this, am.getRingerMode());   // learnt quiet routines
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
                 Habits.routineTick(ShadeService.this);
+                Tracker.tick(ShadeService.this);                    // paths and climbing
                 Health.refresh(ShadeService.this);
                 String[] sc = Habits.scroll(ShadeService.this);
                 if (sc != null) {                                    // a nudge as a card over the app

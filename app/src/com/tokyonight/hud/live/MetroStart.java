@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -72,7 +72,7 @@ final class MetroStart {
             case K_BED: return "Bedtime"; case K_CODE: return "Sign-in code"; case K_PARCEL: return "Parcel"; case K_RAIL: return "Ticket";
             case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
-            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine";
+            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine"; case K_GO: return "Go home / to work"; case K_NAV: return "Arrival"; case K_PATHS: return "Paths";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -917,6 +917,8 @@ final class MetroStart {
     }
 
     boolean has(int kind) { for (Tile t : cur()) if (t.kind == kind) return true; return false; }
+
+    boolean carNow() { for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) return true; return false; }
 
     void pin(String key) {
         if (frozen()) { Metro.toast(l, "Start is frozen: unfreeze it to pin"); return; }
@@ -1985,8 +1987,18 @@ final class MetroStart {
             }
             case K_LEAVE: {
                 Moments.Leave lv = Moments.leave(l, HudBus.data, false);
-                if (lv != null) startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + android.net.Uri.encode(lv.place)
-                        + "&travelmode=" + ("walk".equals(lv.mode) ? "walking" : "drive".equals(lv.mode) ? "driving" : "transit"))));
+                if (lv != null) startIntent(Moments.navigate(lv.place, lv.ll, lv.mode));   // straight into Maps' navigation in the mode that fits
+                break;
+            }
+            case K_GO: {                                          // Maps' own Home / Work shortcut, else navigation to TN-HUD's
+                String to = "work".equals(Places.leavingSoon(l)) ? "home" : "work";
+                HudLauncher.App mp = byPkg("com.google.android.apps.maps");
+                boolean done = false;
+                if (mp != null) for (Object[] sc : l.shortcuts(mp)) {
+                    String lb = String.valueOf(sc[0]).toLowerCase(Locale.ROOT);
+                    if (lb.contains(to) || (to.equals("home") && (lb.contains("zuhause") || lb.contains("hjem"))) || (to.equals("work") && (lb.contains("arbeit") || lb.contains("jobb")))) { l.startShortcut(sc[1]); done = true; break; }
+                }
+                if (!done) { double[] pl = Places.place(l, to); if (pl != null) startIntent(Moments.navigate(to, pl, Habits.mode() == Habits.M_BIKE ? "bike" : HudBus.data != null && Devices.connected().size() > 0 && carNow() ? "drive" : "walk")); }
                 break;
             }
             case K_FLIGHT: { Moments.Flight fl = Moments.flight(); if (fl != null) openNote(fl.note); break; }
@@ -1998,6 +2010,8 @@ final class MetroStart {
                 break;
             }
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
+            case K_NAV: openPkg(Situ.nav() >= 0 ? Link.nPkg[Situ.nav()] : "com.google.android.apps.maps"); break;
+            case K_PATHS: startIntent(new Intent(l, TracksAct.class)); break;
             case K_AWAY: l.openPanel(); Habits.awayShownUntil = 0; recompose(); break;   // read: the digest goes
             case K_ROUTINE: {
                 sp.edit().putBoolean("lnAutoQuiet", true).putBoolean("lnAutoQuietAsked", true).apply();
@@ -3530,9 +3544,10 @@ final class MetroStart {
                     if (lv == null) { stat(c, t, fg, "--", "LEAVE NOW", "no trip ahead"); return; }
                     long m = (lv.by - System.currentTimeMillis()) / 60000;
                     String km = lv.km < 10 ? String.format(Locale.US, "%.1f KM", lv.km) : Math.round(lv.km) + " KM";
-                    stat(c, t, fg, hm(lv.by), "LEAVE BY", t.size == S_SMALL ? new String[0]
-                            : new String[]{m <= 0 ? "LEAVE NOW" : "IN " + m + " MIN", km + " \u00b7 " + lv.mode.toUpperCase(Locale.ROOT) + " ~" + lv.min + " MIN",
-                            (lv.title == null ? "" : lv.title.toUpperCase(Locale.getDefault())) + " " + hm(lv.start)});
+                    String how = lv.trip != null && lv.trip.summary != null ? lv.trip.summary + (lv.trip.platform != null ? " \u00b7 GL " + lv.trip.platform : "") + " \u00b7 ARR " + hm(lv.trip.arrive)
+                            : km + " \u00b7 " + lv.mode.toUpperCase(Locale.ROOT) + " ~" + lv.min + " MIN";
+                    stat(c, t, fg, hm(lv.by), "LEAVE BY \u00b7 TAP TO GO", t.size == S_SMALL ? new String[0]
+                            : new String[]{m <= 0 ? "LEAVE NOW" : "IN " + m + " MIN", how, (lv.title == null ? "" : lv.title.toUpperCase(Locale.getDefault())) + " " + hm(lv.start)});
                     return;
                 }
                 case K_FLIGHT: {                                   // boarding or departure, gate, flight number, delay
@@ -3574,6 +3589,36 @@ final class MetroStart {
                     double cl = Moments.cloudAt(d, g[1]);
                     stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.6f), hm(g[1]), "SUNSET", t.size == S_SMALL ? new String[0]
                             : new String[]{nw >= g[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + hm(g[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
+                    return;
+                }
+                case K_GO: {                                       // about to leave work (or home): one tap to navigate the other way
+                    String to = "work".equals(Places.leavingSoon(getContext())) ? "HOME" : "WORK";
+                    int tm = Learn.trip(getContext(), "work".equals(to.toLowerCase(Locale.ROOT)) ? "home" : "work", to.toLowerCase(Locale.ROOT), System.currentTimeMillis());
+                    stat(c, t, fg, to.equals("HOME") ? "\u2302" : "\u25a3", "GO " + to + " \u00b7 TAP", t.size == S_SMALL ? new String[0] : new String[]{tm > 0 ? "USUALLY " + tm + " MIN" : "", "MAPS NAVIGATION"});
+                    return;
+                }
+                case K_NAV: {                                      // on the way: the navigation's arrival
+                    long[] nv = Moments.navEta();
+                    if (nv == null) { stat(c, t, fg, "--", "ARRIVAL"); return; }
+                    stat(c, t, fg, hm(nv[0]), "ARRIVE", t.size == S_SMALL ? new String[0] : new String[]{nv[1] + " MIN" + (nv[2] > 0 ? String.format(Locale.US, " \u00b7 %.1f KM", nv[2] / 1000f) : ""), Situ.nav() >= 0 ? Moments.str(Link.nTitle, Situ.nav()) : ""});
+                    return;
+                }
+                case K_PATHS: {                                    // the latest path, drawn, and the week's climbing
+                    java.util.ArrayList<Tracker.Track> wk = Tracker.week(getContext(), 0);
+                    float gain = 0; java.util.Calendar kk = java.util.Calendar.getInstance(); kk.setTimeInMillis(Moments.weekStart());
+                    for (int q = 0; q < 7; q++) { gain += Tracker.logged(getContext(), Moments.dayKey(kk)); kk.add(java.util.Calendar.DAY_OF_YEAR, 1); }
+                    if (!wk.isEmpty() && t.size != S_SMALL) {
+                        RectF ar = new RectF(r.left + 10 * dp, r.top + 10 * dp, r.right - 10 * dp, r.bottom - 34 * dp);
+                        Paint pp = new Paint(Paint.ANTI_ALIAS_FLAG); pp.setStyle(Paint.Style.STROKE); pp.setStrokeWidth(1.6f * dp); pp.setStrokeCap(Paint.Cap.ROUND);
+                        pp.setColor((Metro.ACCENT & 0x00FFFFFF) | 0x60000000);
+                        double[] bx = Tracker.box(wk);
+                        Tracker.draw(c, ar, wk, pp, bx);
+                        pp.setColor(Metro.ACCENT); pp.setStrokeWidth(2.2f * dp);
+                        Tracker.draw(c, ar, wk.subList(0, 1), pp, bx);
+                    }
+                    float km = 0; for (Tracker.Track tk : wk) km += tk.km;
+                    text(c, fit(String.format(Locale.US, "%.1f KM \u00b7 \u2191 %d M THIS WEEK", km, Math.round(gain)), 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    if (wk.isEmpty() || t.size == S_SMALL) text(c, String.valueOf(Math.round(gain)), r.left + 12 * dp, r.top + 44 * dp, 34, MetroShade.light, fg, Paint.Align.LEFT);
                     return;
                 }
                 case K_AWAY: {                                     // what came in while away, most important first

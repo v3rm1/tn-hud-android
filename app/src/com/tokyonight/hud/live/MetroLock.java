@@ -956,7 +956,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (sm == Situ.NAVIGATING) {
             int ni0 = Situ.nav();
             String step = Link.nTitle[ni0] + (ni0 < Link.nText.length && Link.nText[ni0] != null && !Link.nText[ni0].isEmpty() ? " \u00B7 " + Link.nText[ni0] : "");
-            st = new Object[]{"NAVIGATING \u00B7 " + label(Link.nPkg[ni0]).toUpperCase(Locale.getDefault()), step, Metro.ACCENT};
+            long[] nv = Moments.navEta();
+            st = new Object[]{"NAVIGATING \u00B7 " + label(Link.nPkg[ni0]).toUpperCase(Locale.getDefault()) + (nv != null ? " \u00B7 ARRIVE " + hm(d, nv[0]) + " \u00B7 " + nv[1] + " MIN" : ""), step, Metro.ACCENT};
         } else if (sm == Situ.MEETING) {
             int mi = Situ.meeting(d, now);
             st = new Object[]{"IN A MEETING \u00B7 ENDS " + hm(d, d.calE[mi]) + " \u00B7 " + Situ.left(d.calE[mi] - now), d.calT[mi] == null ? "busy" : d.calT[mi], YELLOW};

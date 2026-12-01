@@ -1,0 +1,221 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.location.Location;
+import android.location.LocationManager;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Locale;
+
+/**
+ * Paths and climbing, on the phone only (pref trOn):
+ *
+ *   climbing   the barometer (pressure altitude, smoothed) counts metres gained all day, but only while you move (steps
+ *              or a moving transport mode), so the weather's pressure drift doesn't add up; 3 m hysteresis. Per day in
+ *              pref trElev ("dayKey:metres,..."), the last 60 days; Health Connect's elevation gained (Samsung Health) is
+ *              used for a day when it is higher
+ *   paths      walking, running and cycling (step cadence, or the transport mode) start a GPS track, 4 s / 4 m; it stops
+ *              after four still minutes and is kept when it is 300 m and 5 minutes or more: files/tracks/<start>.trk,
+ *              "time lat lon altitude" per point, the last 90 days
+ *
+ * TracksAct draws the week's paths over each other (a heat map of where you go) with the climbing per day.
+ */
+final class Tracker {
+    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static boolean on(Context c) { return sp(c).getBoolean("trOn", true); }
+
+    // ================================================================ climbing: the barometer
+    static volatile float alt = Float.NaN, ref = Float.NaN, gainToday; static volatile int gainDay;
+    static SensorEventListener baro;
+
+    static void start(final Context c) {
+        if (baro != null || !on(c)) return;
+        SensorManager sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+        Sensor s = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_PRESSURE);
+        if (s == null) return;
+        final Context app = c.getApplicationContext();
+        int today = Moments.dayKey(Calendar.getInstance());
+        gainDay = today; gainToday = logged(app, today);
+        baro = new SensorEventListener() {
+            public void onSensorChanged(SensorEvent e) { pressure(app, SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, e.values[0])); }
+            public void onAccuracyChanged(Sensor x, int a) { }
+        };
+        try { sm.registerListener(baro, s, 1000000, 30000000); } catch (Throwable t) { sm.registerListener(baro, s, SensorManager.SENSOR_DELAY_NORMAL); }   // 1 Hz, batched 30 s
+    }
+
+    static void stop(Context c) {
+        SensorManager sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+        if (sm != null && baro != null) sm.unregisterListener(baro);
+        baro = null;
+    }
+
+    static long savedAt;
+
+    static synchronized void pressure(Context c, float a) {
+        alt = Float.isNaN(alt) ? a : alt + 0.15f * (a - alt);         // about 7 s of smoothing at 1 Hz
+        int day = Moments.dayKey(Calendar.getInstance());
+        if (day != gainDay) { log(c, gainDay, gainToday); gainDay = day; gainToday = 0; }
+        boolean moving = Situ.cadence() >= 20 || Habits.mode() != Habits.M_STILL || rec != null;
+        if (Float.isNaN(ref) || !moving) { ref = alt; return; }      // still: the reference follows the weather
+        if (alt - ref >= 3) { gainToday += alt - ref; if (rec != null) recGain += alt - ref; ref = alt; }
+        else if (alt < ref - 3) ref = alt;
+        if (System.currentTimeMillis() - savedAt > 5 * 60000L) { savedAt = System.currentTimeMillis(); log(c, day, gainToday); }
+    }
+
+    static void log(Context c, int day, float m) {
+        SharedPreferences p = sp(c);
+        StringBuilder b = new StringBuilder(day + ":" + Math.round(m));
+        int n = 1;
+        for (String e : p.getString("trElev", "").split(",")) if (!e.isEmpty() && !e.startsWith(day + ":") && n++ < 60) b.append(',').append(e);
+        p.edit().putString("trElev", b.toString()).apply();
+    }
+
+    /** metres climbed on day (dayKey): TN-HUD's barometer count, or Health Connect's when higher */
+    static float logged(Context c, int day) {
+        float v = 0;
+        for (String e : sp(c).getString("trElev", "").split(",")) if (e.startsWith(day + ":")) try { v = Float.parseFloat(e.substring(e.indexOf(':') + 1)); } catch (NumberFormatException ignored) { }
+        float hc = sp(c).getFloat("trHcElev_" + day, 0);
+        if (day == gainDay) v = Math.max(v, gainToday);
+        return Math.max(v, hc);
+    }
+
+    // ================================================================ paths: GPS while walking, running, cycling
+    static volatile ArrayList<double[]> rec;                     // {time, lat, lon, alt}
+    static volatile long recStart, stillSince; static volatile float recGain;
+    static android.location.LocationListener gps;
+
+    /** every minute (ShadeService): start a path when you set off, end it after four still minutes */
+    static void tick(final Context c) {
+        if (!on(c)) { if (rec != null) end(c); return; }
+        start(c);
+        int md = Habits.mode();
+        boolean active = Situ.cadence() >= 60 || md == Habits.M_WALK || md == Habits.M_BIKE;
+        long now = System.currentTimeMillis();
+        if (active) stillSince = 0; else if (stillSince == 0) stillSince = now;
+        if (rec == null && active) begin(c);
+        else if (rec != null && !active && now - stillSince > 4 * 60000L) end(c);
+    }
+
+    static void begin(Context c) {
+        if (c.checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != 0) return;
+        final LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return;
+        rec = new ArrayList<double[]>(); recStart = System.currentTimeMillis(); recGain = 0;
+        gps = new android.location.LocationListener() {
+            public void onLocationChanged(Location l) {
+                ArrayList<double[]> r = rec;
+                if (r == null || (l.hasAccuracy() && l.getAccuracy() > 35)) return;
+                if (!r.isEmpty()) { double[] q = r.get(r.size() - 1); if (Transit.metres(q[1], q[2], l.getLatitude(), l.getLongitude()) < 4) return; }
+                r.add(new double[]{l.getTime(), l.getLatitude(), l.getLongitude(), Float.isNaN(alt) ? l.getAltitude() : alt});
+                Places.fix = Habits.filter(l);                      // the transport mode and places get the good fixes too
+            }
+            public void onStatusChanged(String p, int s, android.os.Bundle b) { }
+            public void onProviderEnabled(String p) { }
+            public void onProviderDisabled(String p) { }
+        };
+        try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 4000, 4, gps, android.os.Looper.getMainLooper()); } catch (Throwable t) { rec = null; gps = null; }
+    }
+
+    static void end(Context c) {
+        LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        if (lm != null && gps != null) try { lm.removeUpdates(gps); } catch (Throwable ignored) { }
+        gps = null;
+        ArrayList<double[]> r = rec; rec = null;
+        if (r == null || r.size() < 10) return;
+        float km = length(r);
+        long dur = (long) (r.get(r.size() - 1)[0] - r.get(0)[0]);
+        if (km < 0.3f || dur < 5 * 60000L) return;
+        File d = new File(c.getFilesDir(), "tracks"); d.mkdirs();
+        StringBuilder b = new StringBuilder("# gain " + Math.round(recGain) + "\n");
+        for (double[] q : r) b.append((long) q[0]).append(' ').append(String.format(Locale.US, "%.6f %.6f %.1f", q[1], q[2], q[3])).append('\n');
+        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(d, (long) r.get(0)[0] + ".trk")); o.write(b.toString().getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+        File[] old = d.listFiles();
+        if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 90 * 86400000L) f.delete();
+        cache = null;
+    }
+
+    // ================================================================ reading paths back
+    static final class Track { long start, end; ArrayList<double[]> pts = new ArrayList<double[]>(); float km, gain; String kind; }
+    static volatile ArrayList<Track> cache; static volatile long cacheAt;
+
+    static float length(ArrayList<double[]> r) {
+        double m = 0;
+        for (int i = 1; i < r.size(); i++) m += Transit.metres(r.get(i - 1)[1], r.get(i - 1)[2], r.get(i)[1], r.get(i)[2]);
+        return (float) (m / 1000);
+    }
+
+    /** every kept path, newest first (cached a minute) */
+    static ArrayList<Track> tracks(Context c) {
+        if (cache != null && System.currentTimeMillis() - cacheAt < 60000L) return cache;
+        ArrayList<Track> out = new ArrayList<Track>();
+        File[] fs = new File(c.getFilesDir(), "tracks").listFiles();
+        if (fs != null) for (File f : fs) {
+            Track t = new Track();
+            try {
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f));
+                for (String l; (l = r.readLine()) != null; ) {
+                    if (l.startsWith("# gain ")) { t.gain = Float.parseFloat(l.substring(7).trim()); continue; }
+                    String[] x = l.split(" ");
+                    if (x.length >= 4) t.pts.add(new double[]{Long.parseLong(x[0]), Double.parseDouble(x[1]), Double.parseDouble(x[2]), Double.parseDouble(x[3])});
+                }
+                r.close();
+            } catch (Throwable ignored) { continue; }
+            if (t.pts.size() < 2) continue;
+            t.start = (long) t.pts.get(0)[0]; t.end = (long) t.pts.get(t.pts.size() - 1)[0];
+            t.km = length(t.pts);
+            float kmh = t.km / Math.max(0.01f, (t.end - t.start) / 3600000f);
+            t.kind = kmh >= 13 ? "RIDE" : kmh >= 7.5f ? "RUN" : "WALK";
+            out.add(t);
+        }
+        java.util.Collections.sort(out, new java.util.Comparator<Track>() { public int compare(Track a, Track b) { return Long.compare(b.start, a.start); } });
+        cache = out; cacheAt = System.currentTimeMillis();
+        return out;
+    }
+
+    /** the paths from Monday 00:00 of the week `back` weeks ago to its Sunday's end */
+    static ArrayList<Track> week(Context c, int back) {
+        long t0 = Moments.weekStart() - back * 7 * 86400000L, t1 = t0 + 7 * 86400000L;
+        ArrayList<Track> L = new ArrayList<Track>();
+        for (Track t : tracks(c)) if (t.start >= t0 && t.start < t1) L.add(t);
+        return L;
+    }
+
+    /** a path as a line in r (equirectangular around its middle), into paint p */
+    static void draw(android.graphics.Canvas cv, android.graphics.RectF r, java.util.List<Track> L, android.graphics.Paint p, double[] box) {
+        double la0 = box[0], la1 = box[1], lo0 = box[2], lo1 = box[3];
+        double k = Math.cos(Math.toRadians((la0 + la1) / 2));
+        double w = Math.max(1e-6, (lo1 - lo0) * k), h = Math.max(1e-6, la1 - la0);
+        double s = Math.min(r.width() / w, r.height() / h);
+        float ox = (float) (r.centerX() - w * s / 2), oy = (float) (r.centerY() + h * s / 2);
+        android.graphics.Path path = new android.graphics.Path();
+        for (Track t : L) {
+            path.reset();
+            for (int i = 0; i < t.pts.size(); i++) {
+                double[] q = t.pts.get(i);
+                float x = (float) (ox + (q[2] - lo0) * k * s), y = (float) (oy - (q[1] - la0) * s);
+                if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+            }
+            cv.drawPath(path, p);
+        }
+    }
+
+    /** {minLat, maxLat, minLon, maxLon} of the paths near the newest one (within 30 km), padded; null when none */
+    static double[] box(java.util.List<Track> L) {
+        if (L.isEmpty()) return null;
+        double[] c0 = L.get(0).pts.get(0);
+        double a0 = 90, a1 = -90, o0 = 180, o1 = -180;
+        for (Track t : L) {
+            if (Transit.metres(c0[1], c0[2], t.pts.get(0)[1], t.pts.get(0)[2]) > 30000) continue;
+            for (double[] q : t.pts) { a0 = Math.min(a0, q[1]); a1 = Math.max(a1, q[1]); o0 = Math.min(o0, q[2]); o1 = Math.max(o1, q[2]); }
+        }
+        double pa = (a1 - a0) * 0.08 + 0.0005, po = (o1 - o0) * 0.08 + 0.0005;
+        return new double[]{a0 - pa, a1 + pa, o0 - po, o1 + po};
+    }
+}
