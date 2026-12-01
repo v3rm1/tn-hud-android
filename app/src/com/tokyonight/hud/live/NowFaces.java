@@ -1,0 +1,306 @@
+package com.tokyonight.hud.live;
+
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+
+import java.util.Locale;
+
+/**
+ * The faces of the now page's moment tiles (bedtime, sign-in codes, parcels, trips, flights, charging, the week,
+ * focus, places, privacy, teach mode and the rest): drawn with the start grid's helpers, kept out of MetroStart so
+ * that file stays about the start screen itself. Each tile's rule is in Compose, its tap in MetroStart.tap.
+ */
+final class NowFaces {
+    /** draws t when it is one of these kinds; false for any other kind */
+    static boolean draw(MetroStart s, MetroStart.Grid g, Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg) {
+        final float dp = s.dp, sd = s.sd;
+        final HudLauncher l = s.l;
+        final SharedPreferences sp = s.sp;
+        RectF r = t.r;
+        Typeface mono = MetroShade.mono(g.getContext());
+        switch (t.kind) {
+                case MetroStart.K_BED: {                                      // the next alarm, and the sleep you'd get going now
+                    long al = Moments.nextAlarm(g.getContext()), m = (al - System.currentTimeMillis()) / 60000;
+                    if (al <= 0) { g.stat(c, t, fg, "--", "BEDTIME", "no alarm set"); return true; }
+                    g.stat(c, t, fg, g.hm(al), "ALARM", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{(m / 60) + " H " + (m % 60) + " MIN SLEEP", "IF YOU GO NOW"});
+                    return true;
+                }
+                case MetroStart.K_CODE: {                                     // a sign-in code: big, tap copies
+                    String[] cd = Moments.code();
+                    if (cd == null) { g.stat(c, t, fg, "--", "CODE", "gone"); return true; }
+                    g.text(c, cd[0], r.left + 12 * dp, r.top + 12 * dp + (t.size == MetroStart.S_SMALL ? 22 : 44) * sd, t.size == MetroStart.S_SMALL ? 22 : 44, MetroShade.light, Metro.ACCENT, Paint.Align.LEFT);
+                    g.text(c, g.fit((cd[1] == null ? "" : cd[1].toUpperCase(Locale.getDefault())) + " \u00b7 TAP TO COPY", 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
+                    return true;
+                }
+                case MetroStart.K_PARCEL: {                                   // a delivery today, or a parcel to pick up
+                    int pi = Moments.parcel();
+                    if (pi < 0) { g.stat(c, t, fg, "--", "PARCEL", "nothing on its way"); return true; }
+                    if (Moments.pickupNote(pi)) {                  // the pickup code big (tap copies it), the station under it
+                        String[] pk = Moments.pickup(pi);
+                        String ap = Moments.str(Link.nApp, pi).toUpperCase(Locale.getDefault());
+                        float bz = t.size == MetroStart.S_SMALL ? 22 : 40;
+                        g.text(c, g.fit(pk[0] != null ? pk[0] : "PICK UP", bz, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 12 * dp + bz * sd, bz, MetroShade.light, pk[0] != null ? Metro.ACCENT : fg, Paint.Align.LEFT);
+                        if (t.size != MetroStart.S_SMALL) g.text(c, g.fit(pk[1] != null ? pk[1] : Moments.str(Link.nText, pi).replace('\n', ' '), 13, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 26 * dp + bz * sd, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+                        g.text(c, g.fit(ap + " \u00b7 PICKUP" + (pk[0] != null ? " \u00b7 TAP TO COPY" : ""), 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                        return true;
+                    }
+                    String app = Moments.str(Link.nApp, pi), win = Moments.window(pi);
+                    g.text(c, g.fit(win != null ? win : "today", 26, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 38 * dp, 26, MetroShade.light, fg, Paint.Align.LEFT);
+                    if (t.size != MetroStart.S_SMALL) g.text(c, g.fit(Moments.str(Link.nText, pi).replace('\n', ' '), 13, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 60 * dp, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+                    g.text(c, g.fit(app.toUpperCase(Locale.getDefault()) + " \u00b7 PARCEL", 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    return true;
+                }
+                case MetroStart.K_RAIL: {                                     // a trip: departure, platform, delay, coach and seat
+                    Moments.Rail rl = Moments.rail();
+                    if (rl == null) { g.stat(c, t, fg, "--", "TICKET", "no trip"); return true; }
+                    String big = rl.dep > 0 ? g.hm(rl.dep) : "GL " + rl.platform;
+                    g.text(c, big, r.left + 12 * dp, r.top + 12 * dp + 34 * sd, 34, MetroShade.light, fg, Paint.Align.LEFT);
+                    if (rl.delay > 0) g.text(c, "+" + rl.delay, r.right - 12 * dp, r.top + 12 * dp + 26 * sd, 26, MetroShade.light, Metro.RED, Paint.Align.RIGHT);
+                    StringBuilder b = new StringBuilder();
+                    if (rl.platform != null && rl.dep > 0) b.append("PLATFORM ").append(rl.platform);
+                    if (rl.coach != null) b.append(b.length() > 0 ? " \u00b7 " : "").append("COACH ").append(rl.coach);
+                    if (rl.seat != null) b.append(b.length() > 0 ? " \u00b7 " : "").append("SEAT ").append(rl.seat);
+                    if (t.size != MetroStart.S_SMALL) g.text(c, g.fit(rl.title, 14, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 70 * dp, 14, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+                    g.text(c, g.fit(b.length() > 0 ? b.toString() : "TICKET", 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    return true;
+                }
+                case MetroStart.K_LEAVE: {                                    // the next event with a place: when to set off
+                    Moments.Leave lv = Moments.leave(g.getContext(), d, false);
+                    if (lv == null) { g.stat(c, t, fg, "--", "LEAVE NOW", "no trip ahead"); return true; }
+                    long m = (lv.by - System.currentTimeMillis()) / 60000;
+                    String km = lv.km < 10 ? String.format(Locale.US, "%.1f KM", lv.km) : Math.round(lv.km) + " KM";
+                    String how = lv.trip != null && lv.trip.summary != null ? lv.trip.summary + (lv.trip.platform != null ? " \u00b7 GL " + lv.trip.platform : "") + " \u00b7 ARR " + g.hm(lv.trip.arrive)
+                            : km + " \u00b7 " + lv.mode.toUpperCase(Locale.ROOT) + " ~" + lv.min + " MIN";
+                    g.stat(c, t, fg, g.hm(lv.by), "LEAVE BY \u00b7 TAP TO GO", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{m <= 0 ? "LEAVE NOW" : "IN " + m + " MIN", how, (lv.title == null ? "" : lv.title.toUpperCase(Locale.getDefault())) + " " + g.hm(lv.start)});
+                    return true;
+                }
+                case MetroStart.K_FLIGHT: {                                   // boarding or departure, gate, flight number, delay
+                    Moments.Flight fl = Moments.flight();
+                    if (fl == null) { g.stat(c, t, fg, "--", "FLIGHT", "no flight"); return true; }
+                    String big = fl.board > 0 ? g.hm(fl.board) : fl.dep > 0 ? g.hm(fl.dep) : "GATE " + fl.gate;
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    if (fl.gate != null && (fl.board > 0 || fl.dep > 0)) L.add("GATE " + fl.gate);
+                    if (fl.board > 0 && fl.dep > 0) L.add("DEPARTS " + g.hm(fl.dep));
+                    if (fl.delayed) L.add("DELAYED");
+                    g.stat(c, t, fl.delayed ? Metro.RED : fg, big, (fl.board > 0 ? "BOARDING" : fl.dep > 0 ? "DEPARTS" : "FLIGHT") + (fl.no != null ? " \u00b7 " + fl.no : ""),
+                            t.size == MetroStart.S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return true;
+                }
+                case MetroStart.K_CHARGE: {                                   // charging: 80 % and full; else a low battery before a day out
+                    if (d == null) { g.stat(c, t, fg, "--", "CHARGING"); return true; }
+                    if (!d.charging) {
+                        long until = Learn.batteryUntil(g.getContext(), d);
+                        g.stat(c, t, d.battery <= 20 ? Metro.RED : fg, d.battery + " %", "CHARGE NOW", t.size == MetroStart.S_SMALL ? new String[0]
+                                : new String[]{until > 0 ? "LASTS UNTIL ABOUT " + g.hm(until) : "BEFORE YOU HEAD OUT", d.calN > 0 && !d.calAll[0] ? "FIRST " + g.hm(d.calB[0]) : ""});
+                        return true;
+                    }
+                    long a80 = Moments.at80(g.getContext(), d), full = Moments.toFull(g.getContext());
+                    g.stat(c, t, fg, d.battery + " %", "CHARGING", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{a80 == 0 ? "PAST 80 %" : a80 > 0 ? "80 % AT " + g.hm(a80) : "", full > 0 ? "FULL AT " + g.hm(System.currentTimeMillis() + full) : ""});
+                    return true;
+                }
+                case MetroStart.K_UNANS: {                                    // a starred contact waiting for an answer
+                    Moments.Unans u = Moments.unanswered(g.getContext());
+                    if (u == null) { g.stat(c, t, fg, "--", "UNANSWERED"); return true; }
+                    long h = (System.currentTimeMillis() - u.when) / 3600000L;
+                    g.stat(c, t, fg, u.name, u.how, t.size == MetroStart.S_SMALL ? new String[0] : new String[]{u.text, h + " H AGO"});
+                    return true;
+                }
+                case MetroStart.K_GOLDEN: {                                   // golden hour, and sunset
+                    long[] gh = Moments.golden(d);
+                    if (gh == null) { g.stat(c, t, fg, "--", "GOLDEN HOUR"); return true; }
+                    long nw = System.currentTimeMillis();
+                    double cl = Moments.cloudAt(d, gh[1]);
+                    g.stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.6f), g.hm(gh[1]), "SUNSET", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{nw >= gh[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + g.hm(gh[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
+                    return true;
+                }
+                case MetroStart.K_PARK: {                                     // where the car is
+                    double[] pk = Life.parked();
+                    if (pk == null) { g.stat(c, t, fg, "--", "PARKED"); return true; }
+                    long ago = (System.currentTimeMillis() - (long) pk[2]) / 60000;
+                    g.stat(c, t, fg, pk[3] >= 1000 ? String.format(Locale.US, "%.1f KM", pk[3] / 1000) : Math.round(pk[3]) + " M", "YOUR CAR \u00b7 TAP TO WALK THERE", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"PARKED " + (ago >= 60 ? ago / 60 + " H " : "") + ago % 60 + " MIN AGO"});
+                    return true;
+                }
+                case MetroStart.K_TRIP: {                                     // far from home
+                    String tw = Life.trip(g.getContext());
+                    g.stat(c, t, fg, tw == null ? "--" : tw.toUpperCase(Locale.getDefault()), "TRIP", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"FAR FROM HOME", "TAP: YOUR PLACES"});
+                    return true;
+                }
+                case MetroStart.K_LOAD: {                                     // the day's meetings
+                    Life.Load ld = Life.load(g.getContext());
+                    if (ld == null) { g.stat(c, t, fg, "--", "MEETINGS"); return true; }
+                    g.stat(c, t, ld.backToBack >= 2 ? Metro.ORANGE : fg, String.format(Locale.US, "%.1f H", ld.hours), "IN MEETINGS TODAY", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{ld.events + " EVENTS \u00b7 " + ld.backToBack + " BACK-TO-BACK", ld.longestRun >= 2 * 3600000L ? "LONGEST RUN " + ld.longestRun / 3600000L + " H: KEEP A BREAK" : ""});
+                    return true;
+                }
+                case MetroStart.K_FOCUSWIN: {                                 // a stretch that is usually quiet
+                    long[] fw = Life.nextFocus(g.getContext());
+                    if (fw == null) { g.stat(c, t, fg, "--", "FOCUS WINDOW"); return true; }
+                    g.stat(c, t, fg, g.hm(fw[0]), "FOCUS WINDOW \u00b7 UNTIL " + g.hm(fw[1]), t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"USUALLY FEW INTERRUPTIONS", "A GOOD TIME FOR DEEP WORK"});
+                    return true;
+                }
+                case MetroStart.K_SNOOP: {                                    // background use of camera, microphone, location
+                    java.util.ArrayList<Privacy.Access> sn = Privacy.snooping(g.getContext());
+                    if (sn.isEmpty()) { g.stat(c, t, fg, "--", "PRIVACY"); return true; }
+                    Privacy.Access a = sn.get(0);
+                    g.stat(c, t, Metro.RED, Privacy.label(g.getContext(), a.pkg), Privacy.opName(a.op).toUpperCase(Locale.ROOT) + " IN THE BACKGROUND", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"AT " + g.hm(a.at) + (sn.size() > 1 ? " \u00b7 +" + (sn.size() - 1) + " MORE" : ""), "TAP: THE AUDIT"});
+                    return true;
+                }
+                case MetroStart.K_UPDATES: {                                  // an update that asks for more
+                    Care.Update up = null;
+                    for (Care.Update u : Care.updates(g.getContext())) if (!u.added.isEmpty()) { up = u; break; }
+                    if (up == null) { g.stat(c, t, fg, "--", "UPDATES"); return true; }
+                    g.stat(c, t, Metro.ORANGE, up.label, "UPDATED \u00b7 NEW PERMISSIONS", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{android.text.TextUtils.join(", ", up.added).toLowerCase(Locale.ROOT)});
+                    return true;
+                }
+                case MetroStart.K_ASK: {                                      // teach mode
+                    String[] qq = Features.question(g.getContext());
+                    g.stat(c, t, Metro.ACCENT, "?", "TEACH \u00b7 TAP TO ANSWER", t.size == MetroStart.S_SMALL || qq == null ? new String[0] : new String[]{qq[1].toUpperCase(Locale.getDefault())});
+                    return true;
+                }
+                case MetroStart.K_DEAD: {                                     // the signal usually drops ahead
+                    int m = Senses.deadAhead(g.getContext());
+                    g.stat(c, t, Metro.ORANGE, m > 0 ? m + " M" : "--", "NO SIGNAL AHEAD", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"LOAD WHAT YOU NEED NOW"});
+                    return true;
+                }
+                case MetroStart.K_LOOPS: {                                    // quick checks today
+                    Life.Loops lp = Life.loops(g.getContext());
+                    if (lp == null || lp.top == null) { g.stat(c, t, fg, "--", "QUICK CHECKS"); return true; }
+                    g.stat(c, t, fg, lp.topN + "\u00d7", Privacy.label(g.getContext(), lp.top).toUpperCase(Locale.getDefault()) + " CHECKS TODAY", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{String.format(Locale.US, "USUALLY %.0f A DAY", lp.topUsual), "SCREEN ON, ONE APP, OFF AGAIN"});
+                    return true;
+                }
+                case MetroStart.K_SLOT: {                                     // a gap in the calendar, and what is left to do
+                    Flow.Slot sl = Flow.slot(g.getContext(), s.todo());
+                    if (sl == null) { g.stat(c, t, fg, "--", "FREE SLOT"); return true; }
+                    long mn = (sl.to - sl.from) / 60000;
+                    g.stat(c, t, fg, g.hm(sl.from), "FREE \u00b7 " + (mn >= 120 ? mn / 60 + " H" : mn + " MIN") + " \u00b7 " + sl.todo.size() + " TO DO",
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{sl.todo.get(0), sl.todo.size() > 1 ? sl.todo.get(1) : ""});
+                    return true;
+                }
+                case MetroStart.K_REMIND: {                                   // arrived where a to-do belongs
+                    java.util.ArrayList<String> rm = Flow.reminders;
+                    if (rm.isEmpty()) { g.stat(c, t, fg, "--", "HERE"); return true; }
+                    g.stat(c, t, Metro.ACCENT, rm.get(0), "HERE \u00b7 " + (Flow.lastPlace == null ? "" : Flow.lastPlace.toUpperCase(Locale.getDefault())), t.size == MetroStart.S_SMALL ? new String[0] : new String[]{rm.size() > 1 ? rm.get(1) : "", rm.size() > 2 ? "+" + (rm.size() - 2) + " MORE" : ""});
+                    return true;
+                }
+                case MetroStart.K_DELAY: {                                    // your connection is running late
+                    long[] dl = Flow.delay(g.getContext(), Moments.leave(g.getContext(), d, false));
+                    if (dl == null) { g.stat(c, t, fg, "--", "ON TIME"); return true; }
+                    g.stat(c, t, Metro.RED, "+" + dl[0], "MIN LATE \u00b7 " + Flow.delayLine(Moments.leave(g.getContext(), d, false)).toUpperCase(Locale.getDefault()),
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"DEPARTS " + g.hm(dl[2]), dl[1] == 0 ? "LEAVE A LITTLE LATER" : "AT YOUR STOP"});
+                    return true;
+                }
+                case MetroStart.K_GO: {                                       // about to leave work (or home): one tap to navigate the other way
+                    String to = "work".equals(Places.leavingSoon(g.getContext())) ? "HOME" : "WORK";
+                    int tm = Learn.trip(g.getContext(), "work".equals(to.toLowerCase(Locale.ROOT)) ? "home" : "work", to.toLowerCase(Locale.ROOT), System.currentTimeMillis());
+                    g.stat(c, t, fg, to.equals("HOME") ? "\u2302" : "\u25a3", "GO " + to + " \u00b7 TAP", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{tm > 0 ? "USUALLY " + tm + " MIN" : "", "MAPS NAVIGATION"});
+                    return true;
+                }
+                case MetroStart.K_NAV: {                                      // on the way: the navigation's arrival
+                    long[] nv = Moments.navEta();
+                    if (nv == null) { g.stat(c, t, fg, "--", "ARRIVAL"); return true; }
+                    g.stat(c, t, fg, g.hm(nv[0]), "ARRIVE", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{nv[1] + " MIN" + (nv[2] > 0 ? String.format(Locale.US, " \u00b7 %.1f KM", nv[2] / 1000f) : ""), Situ.nav() >= 0 ? Moments.str(Link.nTitle, Situ.nav()) : ""});
+                    return true;
+                }
+                case MetroStart.K_PATHS: {                                    // the latest path, drawn, and the week's climbing
+                    java.util.ArrayList<Tracker.Track> wk = Tracker.week(g.getContext(), 0);
+                    float gain = 0; java.util.Calendar kk = java.util.Calendar.getInstance(); kk.setTimeInMillis(Moments.weekStart());
+                    for (int q = 0; q < 7; q++) { gain += Tracker.logged(g.getContext(), Moments.dayKey(kk)); kk.add(java.util.Calendar.DAY_OF_YEAR, 1); }
+                    if (!wk.isEmpty() && t.size != MetroStart.S_SMALL) {
+                        RectF ar = new RectF(r.left + 10 * dp, r.top + 10 * dp, r.right - 10 * dp, r.bottom - 34 * dp);
+                        Paint pp = new Paint(Paint.ANTI_ALIAS_FLAG); pp.setStyle(Paint.Style.STROKE); pp.setStrokeWidth(1.6f * dp); pp.setStrokeCap(Paint.Cap.ROUND);
+                        pp.setColor((Metro.ACCENT & 0x00FFFFFF) | 0x60000000);
+                        double[] bx = Tracker.box(wk);
+                        Tracker.draw(c, ar, wk, pp, bx);
+                        pp.setColor(Metro.ACCENT); pp.setStrokeWidth(2.2f * dp);
+                        Tracker.draw(c, ar, wk.subList(0, 1), pp, bx);
+                    }
+                    float km = 0; for (Tracker.Track tk : wk) km += tk.km;
+                    g.text(c, g.fit(String.format(Locale.US, "%.1f KM \u00b7 \u2191 %d M THIS WEEK", km, Math.round(gain)), 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    if (wk.isEmpty() || t.size == MetroStart.S_SMALL) g.text(c, String.valueOf(Math.round(gain)), r.left + 12 * dp, r.top + 44 * dp, 34, MetroShade.light, fg, Paint.Align.LEFT);
+                    return true;
+                }
+                case MetroStart.K_AWAY: {                                     // what came in while away, most important first
+                    java.util.ArrayList<Integer> dg = Habits.digest(g.getContext());
+                    if (dg.isEmpty()) { g.stat(c, t, fg, "--", "WHILE AWAY"); return true; }
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    for (int k = 0; k < Math.min(3, dg.size()); k++) {
+                        int ni = dg.get(k);
+                        L.add(Moments.str(Link.nApp, ni).toUpperCase(Locale.getDefault()) + " \u00b7 " + Moments.str(Link.nTitle, ni) + (Moments.str(Link.nText, ni).isEmpty() ? "" : ": " + Moments.str(Link.nText, ni).replace('\n', ' ')));
+                    }
+                    java.util.Collections.reverse(L);                 // stat draws its lines bottom-up: the most important on top
+                    g.stat(c, t, fg, String.valueOf(dg.size()), "WHILE AWAY \u00b7 TAP FOR THE PANEL", t.size == MetroStart.S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return true;
+                }
+                case MetroStart.K_ROUTINE: {                                  // a learnt quiet routine, offered once
+                    g.stat(c, t, fg, "\u224b", "QUIET ROUTINE", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"YOU SILENCE IT HERE NOW", "TAP: DO IT FOR ME"});
+                    return true;
+                }
+                case MetroStart.K_UNUSUAL: {                                  // an app far beyond its usual today
+                    Learn.Unusual u = Learn.unusual(g.getContext());
+                    if (u == null) { g.stat(c, t, fg, "--", "UNUSUAL USE"); return true; }
+                    long mn = u.today / 60000;
+                    g.stat(c, t, fg, u.label, "UNUSUAL TODAY", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{String.format(Locale.US, "%.1f\u00d7 YOUR USUAL DAY", u.ratio), (mn / 60 > 0 ? (mn / 60) + " H " : "") + (mn % 60) + " MIN SO FAR"});
+                    return true;
+                }
+                case MetroStart.K_WEEK: {                                     // the week so far
+                    Moments.Week wk = Moments.week(g.getContext(), d);
+                    if (wk == null) { g.stat(c, t, fg, "--", "THIS WEEK", "adding it up"); return true; }
+                    String big = wk.steps >= 10000 ? String.format(Locale.US, "%.1fK", wk.steps / 1000f) : String.valueOf(wk.steps);
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    if (wk.screen >= 0) {
+                        long mn = wk.screen / 60000;
+                        String ch = wk.screenPrev > 0 ? String.format(Locale.US, " (%+d %%)", Math.round((wk.screen - wk.screenPrev) * 100f / wk.screenPrev)) : "";
+                        L.add("SCREEN " + (mn / 60) + " H " + (mn % 60) + " MIN" + ch);
+                    }
+                    if (wk.busiest != null) L.add("BUSIEST " + wk.busiest + " \u00b7 " + wk.busiestN + " EVENTS");
+                    float acc = Learn.accuracy(g.getContext());
+                    if (acc >= 0) L.add("APPS FOR NOW RIGHT " + Math.round(acc * 100) + " %");
+                    int sv = Flow.savedThisWeek(g.getContext());
+                    if (sv > 0) L.add("NOW SAVED YOU ~" + sv + " TAPS");
+                    g.stat(c, t, fg, big, "STEPS THIS WEEK" + (wk.stepDays > 0 && wk.stepDays < 7 ? " \u00b7 " + wk.stepDays + " DAYS" : ""), t.size == MetroStart.S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return true;
+                }
+                case MetroStart.K_FOCUS: {                                    // a busy block: focus on, or tap to set it
+                    Moments.Busy bz = Moments.busyNow(g.getContext());
+                    boolean on = Moments.focusing(g.getContext());
+                    long end = on ? Moments.focusUntil(g.getContext()) : bz != null ? bz.end : 0;
+                    if (end == 0) { g.stat(c, t, fg, "--", "FOCUS"); return true; }
+                    long m = Math.max(0, (end - System.currentTimeMillis()) / 60000);
+                    g.stat(c, t, on ? Metro.ACCENT : fg, g.hm(end), on ? "FOCUS ON" : "FOCUS", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{bz != null && bz.title != null ? bz.title.toUpperCase(Locale.getDefault()) : "", on ? m + " MIN LEFT \u00b7 TAP TO END" : "TAP: SILENCE AND HIDE FEEDS"});
+                    return true;
+                }
+                case MetroStart.K_DRY: {                                      // raining now: when it stops
+                    if (d == null || d.dryAt == 0) { g.stat(c, t, fg, "--", "DRY SPELL", "not raining"); return true; }
+                    if (d.dryAt < 0) { g.stat(c, t, fg, "6 H+", "RAIN", "no dry spell soon"); return true; }
+                    long m = Math.max(0, (d.dryAt - System.currentTimeMillis()) / 60000);
+                    g.stat(c, t, fg, g.hm(d.dryAt), "DRY FROM", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"IN " + m + " MIN", "FOR " + (d.dryMin >= 180 ? "3 H+" : d.dryMin + " MIN")});
+                    return true;
+                }
+                case MetroStart.K_TRAVEL: {                                   // another time zone than home's: the time here and at home
+                    if (d == null || d.locTz == null) { g.stat(c, t, fg, "--", "TRAVEL"); return true; }
+                    java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
+                    f.setTimeZone(java.util.TimeZone.getTimeZone(d.locTz));
+                    String here = f.format(new java.util.Date());
+                    String zone = d.locTz.substring(d.locTz.lastIndexOf('/') + 1).replace('_', ' ');
+                    float rt = Moments.rate(g.getContext());
+                    String h = Moments.homeCurrency(g.getContext()), lc = Moments.localCurrency(g.getContext());
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    java.text.SimpleDateFormat hf = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
+                    hf.setTimeZone(java.util.TimeZone.getTimeZone(Moments.homeTz(g.getContext())));
+                    L.add("HOME " + hf.format(new java.util.Date()));
+                    if (!Float.isNaN(rt)) L.add(String.format(Locale.US, "1 %s = %.2f %s", h, rt, lc));
+                    if (Moments.roaming(g.getContext())) L.add("ROAMING");
+                    g.stat(c, t, fg, here, zone.toUpperCase(Locale.getDefault()), t.size == MetroStart.S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return true;
+                }
+        }
+        return false;
+    }
+}

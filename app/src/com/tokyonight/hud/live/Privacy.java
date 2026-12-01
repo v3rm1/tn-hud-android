@@ -41,7 +41,17 @@ final class Privacy {
             new Thread(new Runnable() { public void run() {
                 String o = Priv.run("dumpsys appops | grep -E '^    Package |^      [A-Z_]+ \\(|Access: \\['");
                 if (o == null) return;
-                ArrayList<Access> L = new ArrayList<Access>();
+                ArrayList<Access> L = parse(o);
+                java.util.Collections.sort(L, new java.util.Comparator<Access>() { public int compare(Access a, Access b) { return Long.compare(b.at, a.at); } });
+                last = L;
+            } }).start();
+        }
+        return last;
+    }
+
+    /** the sensitive ops' accesses in dumpsys appops output (its Package, op and Access lines), newest first */
+    static ArrayList<Access> parse(String o) {
+        ArrayList<Access> L = new ArrayList<Access>();
                 java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
                 java.util.Set<String> want = new java.util.HashSet<String>(java.util.Arrays.asList(OPS));
                 String pkg = null, op = null;
@@ -58,11 +68,8 @@ final class Privacy {
                         L.add(a);
                     } catch (Throwable ignored) { }
                 }
-                java.util.Collections.sort(L, new java.util.Comparator<Access>() { public int compare(Access a, Access b) { return Long.compare(b.at, a.at); } });
-                last = L;
-            } }).start();
-        }
-        return last;
+        java.util.Collections.sort(L, new java.util.Comparator<Access>() { public int compare(Access a, Access b) { return Long.compare(b.at, a.at); } });
+        return L;
     }
 
     static String opName(String op) { for (int i = 0; i < OPS.length; i++) if (OPS[i].equals(op)) return OP_NAME[i]; return op.toLowerCase(Locale.ROOT); }

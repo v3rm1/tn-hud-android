@@ -5,5 +5,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf build/test && mkdir -p build/test
 S=app/src/com/tokyonight/hud/live
-javac -nowarn -d build/test $S/Sgp4.java $S/Sat.java $S/Astro.java $S/SpaceWx.java app/test/*.java
+javac -nowarn -d build/test $S/Sgp4.java $S/Sat.java $S/Astro.java $S/SpaceWx.java $(ls app/test/*.java | grep -v MomentsTest)
 for t in SatTest AstroV20 SwTest FcTest; do echo "== $t"; java -cp build/test $t; done
+# the text parsers (flights, parcels, navigation, app-ops) and tile kinds: compiled against the android-23 jar, run on
+# plain Java (only Java code runs); skipped when no SDK is found
+AJ=${ANDROID_JAR:-${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}/platforms/android-23/android.jar}
+if [ -f "$AJ" ]; then
+  rm -rf build/mtest build/mstubs && mkdir -p build/mtest build/mstubs
+  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d build/mstubs $(find app/stubs -name '*.java')
+  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -cp build/mstubs -d build/mtest $(find app/src -name '*.java') app/test/MomentsTest.java
+  echo "== MomentsTest"; java -cp "build/mtest:build/mstubs:$AJ" com.tokyonight.hud.live.MomentsTest
+else echo "== MomentsTest skipped (no android-23 jar: set ANDROID_JAR)"; fi
