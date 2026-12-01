@@ -7,7 +7,7 @@ import java.io.File;
 public class AodPreview {
   public static void main(String[] a) throws Exception {
     HudRenderer r = new HudRenderer(); r.setSize(1440, 3120);
-    r.setClockTypeface(android.graphics.Typeface.createFromFile("app/assets/ShareTechMono-Regular.ttf"));
+    r.setClockTypeface(android.graphics.Typeface.createFromFile("app/assets/TNTechMono-Regular.ttf"));
     HudRenderer.Data d = new HudRenderer.Data();
     d.wallMs = 1793822400000L + 3 * 3600000L; d.h24 = true; d.charging = true; d.battery = 64;
     java.util.Random R = new java.util.Random(3);

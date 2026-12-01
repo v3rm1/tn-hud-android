@@ -105,7 +105,7 @@ public class HudLauncher extends Activity {
         sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
         la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
         dp = getResources().getDisplayMetrics().density;
-        try { mono = Typeface.createFromAsset(getAssets(), "ShareTechMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }
+        try { mono = Typeface.createFromAsset(getAssets(), "TNTechMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }
         MetroShade.fonts(this);                                   // Rajdhani for the Metro look
         // Opaque and black: the Metro start screen is home, and the wallpaper (which only draws the lock screen now) is never
         // behind it, so no transition (app launch, recents, a paused launcher) can show it. The data that used to come from

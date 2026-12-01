@@ -937,7 +937,7 @@ public class SetWallpaper extends Activity {
             android.util.DisplayMetrics m = new android.util.DisplayMetrics();
             getWindowManager().getDefaultDisplay().getRealMetrics(m);
             ratio = Math.max(m.heightPixels, m.widthPixels) / (float) Math.min(m.heightPixels, m.widthPixels);
-            try { r.setClockTypeface(Typeface.createFromAsset(c.getAssets(), "ShareTechMono-Regular.ttf")); } catch (Exception ignored) { }
+            try { r.setClockTypeface(Typeface.createFromAsset(c.getAssets(), "TNTechMono-Regular.ttf")); } catch (Exception ignored) { }
             r.lockPainter = MetroLock.create(c);
             try {
                 InputStream in = c.getAssets().open("stars.bin");

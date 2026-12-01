@@ -38,7 +38,7 @@ final class MetroShade {
     static Typeface condL, condM, condS;
     static Typeface monoTf;
     /** Share Tech Mono, for data */
-    static Typeface mono(Context c) { if (monoTf == null) monoTf = font(c, "ShareTechMono-Regular.ttf"); return monoTf; }                     // the same Rajdhani faces, by weight (Light, Medium, SemiBold)
+    static Typeface mono(Context c) { if (monoTf == null) monoTf = font(c, "TNTechMono-Regular.ttf"); return monoTf; }                     // the same Rajdhani faces, by weight (Light, Medium, SemiBold)
 
     final Context c;
     final Shade.Host host;

@@ -80,7 +80,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 
 ### Settings
 
-TN-HUD's settings open on a text-first list in the launcher's look (Rajdhani and Share Tech Mono, upper case, numbered rows with a status on the right): Start & tiles, Wallpaper & display, Lock screen, Panel & gestures, Apps, Weather & location, Screen saver, System (Shizuku takeovers and debloat), Privacy & access, Backup & about. Each row opens a page of its cards; the search box above the list finds any card by its title or by text inside it. Back, or tapping the breadcrumb, returns to the list.
+TN-HUD's settings open on a text-first list in the launcher's look (Rajdhani and TN Tech Mono, upper case, numbered rows with a status on the right): Start & tiles, Wallpaper & display, Lock screen, Panel & gestures, Apps, Weather & location, Screen saver, System (Shizuku takeovers and debloat), Privacy & access, Backup & about. Each row opens a page of its cards; the search box above the list finds any card by its title or by text inside it. Back, or tapping the breadcrumb, returns to the list.
 
 ### Learning (on the phone only)
 
@@ -314,7 +314,7 @@ app/
     HudBus.java          in-process hand-off between the wallpaper and the launcher (widget slot)
     Glyph.java, Gestures.java  glyph recogniser, gesture / action mapping
     Backup.java, Shortcuts.java
-  res/, assets/          resources, fonts (Rajdhani, Share Tech Mono), packed star catalogue
+  res/, assets/          resources, fonts (Rajdhani, TN Tech Mono: Share Tech Mono with a plain zero), packed star catalogue
   stubs/                 compile-only API stubs (not packaged)
   shim/                  AWT shim + preview mains
   test/                  pure-Java checks

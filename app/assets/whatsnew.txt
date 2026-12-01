@@ -57,3 +57,4 @@ No scanline sweep and no turnstile: every change of screen is parallax and decod
 Rain and warnings outside Germany come from MET Norway.
 The peaks and skyline tiles say what they are waiting for.
 Horizon is now world. Only the pivot you're on is named; its name decodes as you swipe. The dialler and insights work the same way: one title, swipe for the other pages.
+One zero everywhere: the data font's zero lost its slash, so it no longer reads as an 8.

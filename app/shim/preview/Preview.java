@@ -9,7 +9,7 @@ public class Preview {
     int w = Integer.parseInt(a[1]), h = Integer.parseInt(a[2]);
     String out = a[0];
     HudRenderer r = new HudRenderer(); r.setSize(w, h);
-    r.setClockTypeface(android.graphics.Typeface.createFromFile("app/assets/ShareTechMono-Regular.ttf"));
+    r.setClockTypeface(android.graphics.Typeface.createFromFile("app/assets/TNTechMono-Regular.ttf"));
     r.setStars(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/assets/stars.bin")));
     HudRenderer.Data d = new HudRenderer.Data();
     d.alarm = "ALARM TUE 07:30"; d.battery = 78;
