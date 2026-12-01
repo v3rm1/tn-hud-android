@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -199,6 +199,19 @@ final class Compose {
                 if (short_ && (plans || !home)) return r(0.88f, "at your usual pace the battery runs out about " + clock(until));
                 return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
             }
+            case MetroStart.K_SLOT: {
+                if (offset != 0 || quiet || MetroStart.self == null) return r(0f, "");
+                java.util.ArrayList<String> td = MetroStart.self.todo();
+                Flow.Slot sl = Flow.slot(c, td);
+                if (sl == null || td.isEmpty()) return r(0f, "");
+                long in = (sl.from - now) / 60000;
+                return in <= 30 ? r(0.6f, "free time coming, and " + td.size() + " things to do") : r(0.3f, "a gap later today");
+            }
+            case MetroStart.K_REMIND: {
+                if (offset != 0 || MetroStart.self == null) return r(0f, "");
+                return !Flow.arrived(c, MetroStart.self.todo()).isEmpty() ? r(0.96f, "you're where a to-do belongs") : r(0f, "");
+            }
+            case MetroStart.K_DELAY: return offset == 0 && Flow.delay(c, Moments.leave(c, d, car)) != null ? r(0.95f, "your connection is running late") : r(0f, "");
             case MetroStart.K_GO: return offset == 0 && leaving != null && !(nextEv >= 0 && nextEv <= 120) ? r(0.8f, "you usually leave " + leaving + " about now: navigate") : r(0f, "");
             case MetroStart.K_NAV: return offset == 0 && Moments.navEta() != null ? r(0.97f, "navigating: when you arrive") : r(0f, "");
             case MetroStart.K_PATHS: {
@@ -309,7 +322,7 @@ final class Compose {
         else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
         else {
             int hero = MetroStart.K_CLOCK; float hv = quiet ? 9f : 0.9f;   // quiet hours: the clock, unless a sign-in code arrives
-            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_NAV, MetroStart.K_AWAY, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
+            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_NAV, MetroStart.K_AWAY, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
                 if (sc.containsKey(k) && sc.get(k) - (was.contains("k:" + k) ? STICK : 0) >= hv) { hero = k; hv = sc.get(k); }
             if (quiet && sc.containsKey(MetroStart.K_CODE) && sc.get(MetroStart.K_CODE) >= 0.75f) hero = MetroStart.K_CODE;
             if (hides.contains("k:" + hero)) hero = MetroStart.K_CLOCK;

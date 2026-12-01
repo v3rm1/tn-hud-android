@@ -105,6 +105,22 @@ public class TracksAct extends Activity {
                 text(c, dn[i], bx, top + bh + 14 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
             text(c, "← swipe for earlier weeks", w - m, h - 18 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
+            // walking pace, week by week (the last 8): min per km of the walks, a trend as dots
+            float[] pace = new float[8];
+            for (int wk = 0; wk < 8; wk++) {
+                float km0 = 0; long ms0 = 0;
+                for (Tracker.Track t : Tracker.week(cx, back + wk)) if ("WALK".equals(t.kind)) { km0 += t.km; ms0 += t.end - t.start; }
+                pace[wk] = km0 > 0.5f ? ms0 / 60000f / km0 : 0;
+            }
+            if (pace[0] > 0) {
+                float base = 0; int nb = 0; for (int wk = 1; wk < 8; wk++) if (pace[wk] > 0) { base += pace[wk]; nb++; }
+                String tr = nb > 0 ? String.format(Locale.US, "  %s%.0f S/KM vs before", pace[0] <= base / nb ? "\u25bc " : "\u25b2 +", Math.abs(pace[0] - base / nb) * 60) : "";
+                text(c, String.format(Locale.US, "WALKING PACE %d:%02d /KM", (int) pace[0], Math.round((pace[0] % 1) * 60)) + tr, m, top - 26 * dp, 10, MetroShade.mono(cx), acc, Paint.Align.LEFT);
+                for (int wk = 0; wk < 8; wk++) if (pace[wk] > 0) {
+                    float px0 = w - m - wk * 10 * dp, py = top - 30 * dp - Math.max(0, Math.min(14, (16 - pace[wk]))) * dp;
+                    q.setStyle(Paint.Style.FILL); q.setColor(wk == 0 ? acc : Metro.SUB); c.drawCircle(px0, py, 2 * dp, q);
+                }
+            }
         }
     }
 }

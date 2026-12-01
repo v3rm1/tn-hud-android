@@ -103,6 +103,14 @@ public class ShadeService extends AccessibilityService {
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
                 Habits.routineTick(ShadeService.this);
                 Tracker.tick(ShadeService.this);                    // paths and climbing
+                Flow.startFlip(ShadeService.this);
+                if (System.currentTimeMillis() / 60000 % 10 == 0) Flow.learnWifi(ShadeService.this);
+                android.app.KeyguardManager km0 = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                if (km0 == null || !km0.isKeyguardLocked()) {
+                    String[] hl = Flow.release(ShadeService.this, screenBack); screenBack = false;
+                    if (hl != null) pop(new Intent().putExtra("key", "tnhud:held").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
+                            .putExtra("title", hl[0]).putExtra("text", hl[1]).putExtra("when", System.currentTimeMillis()).putExtra("clear", true).putExtra("reply", false));
+                }
                 Health.refresh(ShadeService.this);
                 String[] sc = Habits.scroll(ShadeService.this);
                 if (sc != null) {                                    // a nudge as a card over the app
@@ -191,6 +199,7 @@ public class ShadeService extends AccessibilityService {
         catch (Throwable t) { return false; }
     }
 
+    volatile boolean screenBack;                                  // the screen came on: a break for held pop-ups
     ShardView popView;
     final java.util.HashMap<String, Object[]> popData = new java.util.HashMap<String, Object[]>();   // key -> {PendingIntent, clearable}
 
@@ -203,6 +212,7 @@ public class ShadeService extends AccessibilityService {
         String key = i.getStringExtra("key");
         if (key == null) return;
         if (Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
+        if (Flow.hold(this, i)) return;                           // busy: it waits for the next break
         if (!i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && getSharedPreferences("hud", MODE_PRIVATE).getBoolean("lnNoteLearn", true)
                 && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
         popData.clear();
@@ -290,7 +300,7 @@ public class ShadeService extends AccessibilityService {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); }
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };

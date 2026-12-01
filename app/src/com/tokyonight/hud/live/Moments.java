@@ -750,7 +750,7 @@ final class Moments {
     }
 
     // ---------------------------------------------------------------- public transport: the trip itself (EFA, Baden-Württemberg)
-    static final class Trip { long leave, arrive; String line, from, platform, summary; }
+    static final class Trip { long leave, arrive; String line, from, platform, summary; int delay; }
     static final java.util.Map<String, Trip> trips = new java.util.concurrent.ConcurrentHashMap<String, Trip>();
     static final java.util.Map<String, Long> tripAt = new java.util.concurrent.ConcurrentHashMap<String, Long>();
 
@@ -788,6 +788,8 @@ final class Moments {
                             t.line = nm; t.from = o.optString("name", "");
                             if (t.from.contains(",")) t.from = t.from.substring(t.from.lastIndexOf(',') + 1).trim();
                             t.platform = o.optString("disassembledName", null);
+                            String pl0 = o.optString("departureTimePlanned", null), es0 = o.optString("departureTimeEstimated", null);
+                            if (pl0 != null && es0 != null) t.delay = (int) Math.max(0, (iso.parse(es0).getTime() - iso.parse(pl0).getTime()) / 60000);
                             String dep = o.optString("departureTimeEstimated", o.optString("departureTimePlanned", null));
                             if (dep != null) { java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()); sum.append(hm.format(iso.parse(dep))).append(' '); }
                         }

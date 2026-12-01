@@ -118,7 +118,10 @@ final class Places {
     /** "h", "w", a frequent place's cell ("c" + cell, visited on three occasions or more) or "o" (out); for learning */
     static String placeId(Context c) {
         Location f = fix;
-        if (f == null || System.currentTimeMillis() - f.getTime() > 10 * 60000L) return null;
+        if (f == null || System.currentTimeMillis() - f.getTime() > 10 * 60000L) {   // no fresh fix: the Wi-Fi seen says where
+            String w = Flow.wifiPlace(c);
+            return w == null ? null : "home".equals(w) ? "h" : "work".equals(w) ? "w" : w;
+        }
         String a = at(c, f);
         if ("home".equals(a)) return "h";
         if ("work".equals(a)) return "w";

@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -72,7 +72,7 @@ final class MetroStart {
             case K_BED: return "Bedtime"; case K_CODE: return "Sign-in code"; case K_PARCEL: return "Parcel"; case K_RAIL: return "Ticket";
             case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
-            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine"; case K_GO: return "Go home / to work"; case K_NAV: return "Arrival"; case K_PATHS: return "Paths";
+            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine"; case K_GO: return "Go home / to work"; case K_NAV: return "Arrival"; case K_PATHS: return "Paths"; case K_SLOT: return "Free slot"; case K_REMIND: return "Reminder here"; case K_DELAY: return "Delay";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -643,7 +643,10 @@ final class MetroStart {
     }
     boolean loaded;
 
+    static volatile MetroStart self;                              // the start screen, for the now page's rules (to-dos)
+
     MetroStart(HudLauncher launcher) {
+        self = this;
         l = launcher;
         sp = l.sp;
         dp = l.dp;
@@ -917,6 +920,14 @@ final class MetroStart {
     }
 
     boolean has(int kind) { for (Tile t : cur()) if (t.kind == kind) return true; return false; }
+
+    /** the open items of the checklists on your tabs */
+    java.util.ArrayList<String> todo() {
+        java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+        for (Tile t : tiles) if (t.kind == K_CHECK) for (String[] x : checks(t)) if (!"1".equals(x[0]) && !x[1].trim().isEmpty()) L.add(x[1].trim());
+        for (java.util.ArrayList<Tile> tab : extraTiles.values()) for (Tile t : tab) if (t.kind == K_CHECK) for (String[] x : checks(t)) if (!"1".equals(x[0]) && !x[1].trim().isEmpty()) L.add(x[1].trim());
+        return L;
+    }
 
     boolean carNow() { for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) return true; return false; }
 
@@ -1889,6 +1900,11 @@ final class MetroStart {
 
     void tap(Tile t) {
         if (t.kind != K_ADD && t.kind != K_SITU) { Morph.record(l, Morph.key(t)); if (page == P_START) Learn.tileYes(l, Morph.key(t), 1); }
+        if (page == P_START && t.kind != K_ADD) {                  // taps now saved: an app not on your own tabs, or a live tile
+            boolean own = false;
+            if (t.kind == K_APP) for (Tile o : tiles) if (o.kind == K_APP && t.key != null && t.key.equals(o.key)) own = true;
+            if (!own) Flow.saved(l, t.kind == K_APP ? 2 : 1);
+        }
         if (t.orig != null) { Tile o = t.orig; o.back = t.back; t = o; }   // auto-arranged copies act on the saved tile
         switch (t.kind) {
             case K_APP: {
@@ -2012,6 +2028,12 @@ final class MetroStart {
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
             case K_NAV: openPkg(Situ.nav() >= 0 ? Link.nPkg[Situ.nav()] : "com.google.android.apps.maps"); break;
             case K_PATHS: startIntent(new Intent(l, TracksAct.class)); break;
+            case K_SLOT: case K_REMIND: {                          // the to-dos, in full
+                java.util.ArrayList<String> td = t.kind == K_REMIND ? Flow.reminders : todo();
+                if (!td.isEmpty()) l.glass().list(t.kind == K_REMIND ? "Here: to do" : "Free time: to do", td.toArray(new String[0]), -1, null).show();
+                break;
+            }
+            case K_DELAY: { Moments.Leave lv = Moments.leave(l, HudBus.data, carNow()); if (lv != null) startIntent(Moments.navigate(lv.place, lv.ll, "transit")); else setPage(P_START); break; }
             case K_AWAY: l.openPanel(); Habits.awayShownUntil = 0; recompose(); break;   // read: the digest goes
             case K_ROUTINE: {
                 sp.edit().putBoolean("lnAutoQuiet", true).putBoolean("lnAutoQuietAsked", true).apply();
@@ -3591,6 +3613,27 @@ final class MetroStart {
                             : new String[]{nw >= g[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + hm(g[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
                     return;
                 }
+                case K_SLOT: {                                     // a gap in the calendar, and what is left to do
+                    Flow.Slot sl = Flow.slot(getContext(), todo());
+                    if (sl == null) { stat(c, t, fg, "--", "FREE SLOT"); return; }
+                    long mn = (sl.to - sl.from) / 60000;
+                    stat(c, t, fg, hm(sl.from), "FREE \u00b7 " + (mn >= 120 ? mn / 60 + " H" : mn + " MIN") + " \u00b7 " + sl.todo.size() + " TO DO",
+                            t.size == S_SMALL ? new String[0] : new String[]{sl.todo.get(0), sl.todo.size() > 1 ? sl.todo.get(1) : ""});
+                    return;
+                }
+                case K_REMIND: {                                   // arrived where a to-do belongs
+                    java.util.ArrayList<String> rm = Flow.reminders;
+                    if (rm.isEmpty()) { stat(c, t, fg, "--", "HERE"); return; }
+                    stat(c, t, Metro.ACCENT, rm.get(0), "HERE \u00b7 " + (Flow.lastPlace == null ? "" : Flow.lastPlace.toUpperCase(Locale.getDefault())), t.size == S_SMALL ? new String[0] : new String[]{rm.size() > 1 ? rm.get(1) : "", rm.size() > 2 ? "+" + (rm.size() - 2) + " MORE" : ""});
+                    return;
+                }
+                case K_DELAY: {                                    // your connection is running late
+                    long[] dl = Flow.delay(getContext(), Moments.leave(getContext(), d, false));
+                    if (dl == null) { stat(c, t, fg, "--", "ON TIME"); return; }
+                    stat(c, t, Metro.RED, "+" + dl[0], "MIN LATE \u00b7 " + Flow.delayLine(Moments.leave(getContext(), d, false)).toUpperCase(Locale.getDefault()),
+                            t.size == S_SMALL ? new String[0] : new String[]{"DEPARTS " + hm(dl[2]), dl[1] == 0 ? "LEAVE A LITTLE LATER" : "AT YOUR STOP"});
+                    return;
+                }
                 case K_GO: {                                       // about to leave work (or home): one tap to navigate the other way
                     String to = "work".equals(Places.leavingSoon(getContext())) ? "HOME" : "WORK";
                     int tm = Learn.trip(getContext(), "work".equals(to.toLowerCase(Locale.ROOT)) ? "home" : "work", to.toLowerCase(Locale.ROOT), System.currentTimeMillis());
@@ -3657,6 +3700,8 @@ final class MetroStart {
                     if (wk.busiest != null) L.add("BUSIEST " + wk.busiest + " \u00b7 " + wk.busiestN + " EVENTS");
                     float acc = Learn.accuracy(getContext());
                     if (acc >= 0) L.add("APPS FOR NOW RIGHT " + Math.round(acc * 100) + " %");
+                    int sv = Flow.savedThisWeek(getContext());
+                    if (sv > 0) L.add("NOW SAVED YOU ~" + sv + " TAPS");
                     stat(c, t, fg, big, "STEPS THIS WEEK" + (wk.stepDays > 0 && wk.stepDays < 7 ? " \u00b7 " + wk.stepDays + " DAYS" : ""), t.size == S_SMALL ? new String[0] : L.toArray(new String[0]));
                     return;
                 }
@@ -4273,13 +4318,21 @@ final class MetroStart {
             text(c, big, x, r.top + (t.size == S_SMALL ? 8 : 10) * dp + z * 0.84f * sd, z, MetroShade.light, fg, Paint.Align.LEFT);
             float y = r.bottom - (t.size == S_SMALL ? 8 : 10) * dp;
             bold(c, fit(label, 10, l.mono, w), x, y, 10, fg, Paint.Align.LEFT);
-            int n = 0;
-            for (int i = lines.length - 1; i >= 0; i--) {
-                if (lines[i] == null || lines[i].length() == 0) continue;
-                if (t.size == S_SMALL && n >= 1) break;
-                y -= 14 * sd;
-                text(c, fit(lines[i], 11, l.mono, w), x, y, 11, l.mono, fg, Paint.Align.LEFT);
-                n++;
+            // fit the lines: as many as the room under the big text holds, the first ones first (they matter most);
+            // a line that doesn't fit at 11 tries 10 and 9.5 before it is cut, and a crowded tile steps the size down
+            java.util.ArrayList<String> want = new java.util.ArrayList<String>();
+            for (String s0 : lines) if (s0 != null && s0.length() > 0) want.add(s0);
+            float topY = r.top + (t.size == S_SMALL ? 8 : 10) * dp + z * 0.84f * sd + 4 * dp;
+            float sz = 11, step = 14;
+            int room = (int) ((y - topY) / (step * sd)) ;
+            if (want.size() > room) { sz = 9.5f; step = 12; room = (int) ((y - topY) / (step * sd)); }
+            int keep = Math.max(0, Math.min(want.size(), t.size == S_SMALL ? 1 : room));
+            for (int i = keep - 1; i >= 0; i--) {
+                y -= step * sd;
+                float s1 = sz;
+                Paint mp = new Paint(); mp.setTypeface(l.mono);
+                while (s1 > 9) { mp.setTextSize(s1 * sd); if (mp.measureText(want.get(i)) <= w) break; s1 -= 0.5f; }
+                text(c, fit(want.get(i), s1, l.mono, w), x, y, s1, l.mono, fg, Paint.Align.LEFT);
             }
         }
 

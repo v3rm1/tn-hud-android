@@ -925,6 +925,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         lastDraw = up0;
         Metro.loadAccent(prefs);
         size(c.getWidth(), c.getHeight());
+        if (prefs == null || prefs.getBoolean("lkSignature", true)) Signature.draw(c, d, c.getWidth(), c.getHeight(), Metro.ACCENT);   // the day's flow field, faint
         long now = d.wallMs;
         float H = h / k;                                          // screen height in design units
         float x = 16, wd = 358;

@@ -313,6 +313,7 @@ public class HudLauncher extends Activity {
         }
         super.onResume();
         resumed = true;
+        Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
         if (pausedAt > 0 && android.os.SystemClock.uptimeMillis() - pausedAt > 5000 && start != null && start.view.getVisibility() == View.VISIBLE)
             start.view.postDelayed(new Runnable() { public void run() { Metro.wipe(start.view); } }, 80);   // back after a while (an unlock, an app): a sweep
         command("tnhud.launcher", 0, 0, 1);
@@ -327,6 +328,7 @@ public class HudLauncher extends Activity {
      *  place it opens its menu */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         lastY = e.getRawY();
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Flow.touch(e.getEventTime());   // tempo
         int w = getResources().getDisplayMetrics().widthPixels;
         if (e.getActionMasked() == MotionEvent.ACTION_UP && w > 0) Learn.tap(this, e.getRawX() / w);
         if (holdApp != null) {
@@ -1000,7 +1002,11 @@ public class HudLauncher extends Activity {
             long now = System.currentTimeMillis();
             a.score = a.now(now) + 1; a.last = now; a.launches++;
             Morph.record(this, "a:" + a.key);                       // auto-arrange learns what you open, and when
-            Learn.launched(this, a.key, drawer != null && drawer.getVisibility() == View.VISIBLE ? (lastQ == null ? "" : lastQ) : null);
+            boolean fromList = drawer != null && drawer.getVisibility() == View.VISIBLE;
+            boolean inGrid = false; for (String k0 : Learn.shownSet) if (k0.equals(a.key)) inGrid = true;
+            if (fromList && inGrid && (lastQ == null || lastQ.isEmpty())) Flow.saved(this, 2);   // no letters typed, no scrolling
+            Learn.launched(this, a.key, fromList ? (lastQ == null ? "" : lastQ) : null);
+            Flow.opened("a:" + a.key, fromList ? "the app list" : start != null && start.page == MetroStart.P_START ? "now" : "start");
             sp.edit().putInt("lc_" + a.key, a.launches).putFloat("lf_" + a.key, a.score).putLong("lt_" + a.key, now).apply();
             h.postDelayed(new Runnable() { public void run() { drawer.setVisibility(View.GONE); hideKeyboard(); command("tnhud.drawer", 0, 0, 0); } }, 250);
         } catch (Throwable t) {

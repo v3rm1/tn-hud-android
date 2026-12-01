@@ -433,6 +433,7 @@ final class Learn {
         int rq = Habits.routines(c);
         b.append("Quiet routines: ").append(rq == 0 ? "none yet" : rq + " learnt" + (sp(c).getBoolean("lnAutoQuiet", false) ? ", applied" : ", not applied")).append('\n');
         b.append("Moving: ").append(Habits.M_NAME[Habits.mode()].toLowerCase(Locale.ROOT)).append('\n');
+        b.append("Now saved you about ").append(Flow.savedThisWeek(c)).append(" taps this week").append('\n');
         b.append("Health Connect: ").append(!Health.available() ? "needs Android 14" : Health.granted(c) ? "sleep and steps read" : "not allowed");
         return b.toString();
     }

@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Transit {
     static final String URL = "https://api.entur.io/journey-planner/v3/graphql";
 
-    static final class Dep { String line, dest, mode; long at; boolean live; }
+    static final class Dep { String line, dest, mode; long at; boolean live; int delay; }   // delay: minutes late (realtime)
 
     static volatile String stop;                                  // the stop's name, or null when none is near
     static volatile double stopM;                                 // how far it is, metres
@@ -61,7 +61,7 @@ final class Transit {
             try {
                 String q = "{ nearest(latitude: " + lat + ", longitude: " + lon + ", maximumDistance: 500, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
                         + "{ edges { node { distance place { ... on StopPlace { name estimatedCalls(numberOfDepartures: 6, timeRange: 7200) "
-                        + "{ expectedDepartureTime realtime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } } } } } }";
+                        + "{ expectedDepartureTime aimedDepartureTime realtime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } } } } } }";
                 java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();
                 h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(10000); h.setReadTimeout(15000);
                 h.setRequestProperty("Content-Type", "application/json");
@@ -80,6 +80,7 @@ final class Transit {
                     JSONObject c = calls.getJSONObject(i);
                     Dep d = new Dep();
                     d.at = iso(c.optString("expectedDepartureTime"));
+                    if (c.has("aimedDepartureTime")) d.delay = (int) Math.max(0, (d.at - iso(c.optString("aimedDepartureTime"))) / 60000);
                     d.live = c.optBoolean("realtime");
                     d.dest = c.optJSONObject("destinationDisplay") == null ? "" : c.getJSONObject("destinationDisplay").optString("frontText");
                     JSONObject line = c.optJSONObject("serviceJourney") == null ? null : c.getJSONObject("serviceJourney").optJSONObject("line");
@@ -135,6 +136,7 @@ final class Transit {
                     Dep d = new Dep();
                     String est = e.optString("departureTimeEstimated", "");
                     d.at = iso(est.isEmpty() ? e.optString("departureTimePlanned") : est);
+                    if (!est.isEmpty()) d.delay = (int) Math.max(0, (d.at - iso(e.optString("departureTimePlanned"))) / 60000);
                     d.live = !est.isEmpty();
                     d.line = t.optString("number", t.optString("disassembledName", ""));
                     d.dest = t.optJSONObject("destination") == null ? "" : t.getJSONObject("destination").optString("name");

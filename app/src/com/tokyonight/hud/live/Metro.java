@@ -39,10 +39,29 @@ final class Metro {
 
     static void loadAccent(android.content.SharedPreferences sp) {
         loadAccent0(sp);
+        if (situAcc != SA_LOWBAT && (sp == null || sp.getBoolean("msArtAcc", true)) && Link.mediaActive() && Link.mArt != null) {
+            int a = artAccent(Link.mArt);                          // the album's colour while it plays (a low battery still shows red)
+            if (a != 0) { ACCENT = a; return; }
+        }
         if (situAcc > 0 && situAcc < SA_COL.length && (sp == null || sp.getBoolean("msSituAcc", true))) {
             ACCENT = blend(ACCENT, SA_COL[situAcc], 0.85f);
             if (situAcc == SA_QUIET || situAcc == SA_SAVING) GLOW = Math.min(GLOW, 0.8f);   // softer at night and on a low budget
         }
+    }
+
+    static android.graphics.Bitmap artFor; static int artCol;
+
+    /** the album art's dominant colour, lifted until it reads on black (luminance 0.45 or more); 0 for grey art */
+    static int artAccent(android.graphics.Bitmap b) {
+        if (b == artFor) return artCol;
+        artFor = b; artCol = 0;
+        try {
+            android.graphics.Bitmap s = android.graphics.Bitmap.createScaledBitmap(b, 48, 48, true);
+            int c = MetroIcons.dominant(s);
+            if (s != b) s.recycle();
+            if (c != 0) { for (int i = 0; i < 10 && MetroIcons.lum(c) < 0.45f; i++) c = blend(c, 0xFFFFFFFF, 0.15f); artCol = c; }
+        } catch (Throwable ignored) { }
+        return artCol;
     }
 
     static void loadAccent0(android.content.SharedPreferences sp) {
@@ -94,7 +113,10 @@ final class Metro {
     // ---- decode (Glitch FX, pref msGlitch): text scrambles through glyphs and resolves left to right
     static final String GLYPHS = "01<>/\\[]{}#$%&*+=?ABCDEF";
 
+    static volatile long calmUntil;                               // in a hurry (Flow.touch): motion calms down
+
     static boolean glitch(android.content.Context c) {
+        if (android.os.SystemClock.uptimeMillis() < calmUntil) return false;
         return c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).getBoolean("msGlitch", true);
     }
 
