@@ -195,6 +195,9 @@ public class LinkListener extends NotificationListenerService {
         try { rmap = getCurrentRanking(); } catch (Throwable ignored) { }
         replies.clear();
         ArrayList<PendingIntent> intent = new ArrayList<PendingIntent>();
+        ArrayList<Integer> actN = new ArrayList<Integer>();         // each notification's own buttons: count, then titles and intents flat
+        ArrayList<String> actT = new ArrayList<String>();
+        ArrayList<PendingIntent> actI = new ArrayList<PendingIntent>();
         if (all != null) {
             java.util.Arrays.sort(all, new java.util.Comparator<StatusBarNotification>() {
                 public int compare(StatusBarNotification a, StatusBarNotification b) { return Long.compare(b.getPostTime(), a.getPostTime()); }
@@ -223,6 +226,14 @@ public class LinkListener extends NotificationListenerService {
                 Notification.Action ra = replyAction(n);
                 reply.add(ra != null);
                 if (ra != null) replies.put(s.getKey(), ra);
+                int na = 0;
+                if (n.actions != null) for (Notification.Action a : n.actions) {
+                    if (na >= 3 || a == null || a.actionIntent == null || a.title == null || a == ra) continue;
+                    android.app.RemoteInput[] ri = a.getRemoteInputs();
+                    if (ri != null && ri.length > 0) continue;              // needs typed input: the reply box covers that
+                    actT.add(clip(a.title.toString(), 24)); actI.add(a.actionIntent); na++;
+                }
+                actN.add(na);
             }
         }
         String[] bp = badge.keySet().toArray(new String[0]);
@@ -234,6 +245,8 @@ public class LinkListener extends NotificationListenerService {
         long[] w = new long[when.size()]; boolean[] cl = new boolean[clear.size()], rp = new boolean[reply.size()]; int[] ip = new int[imp.size()];
         for (int k = 0; k < w.length; k++) { w[k] = when.get(k); cl[k] = clear.get(k); rp[k] = reply.get(k); ip[k] = imp.get(k); }
         i.putExtra("nImp", ip);
+        int[] an = new int[actN.size()]; for (int k = 0; k < an.length; k++) an[k] = actN.get(k);
+        i.putExtra("nActN", an).putExtra("nActT", actT.toArray(new String[0])).putExtra("nActI", actI.toArray(new Parcelable[0]));
         i.putExtra("nWhen", w).putExtra("nClear", cl).putExtra("nReply", rp).putExtra("nIntent", intent.toArray(new Parcelable[0]));
         // media
         MediaController m = media;

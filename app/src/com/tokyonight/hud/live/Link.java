@@ -24,7 +24,8 @@ final class Link {
     static final Map<String, Integer> badges = new HashMap<String, Integer>();
     static String[] nKey = new String[0], nPkg = new String[0], nApp = new String[0], nTitle = new String[0], nText = new String[0];
     static long[] nWhen = new long[0];
-    static boolean[] nClear = new boolean[0], nReply = new boolean[0];   // nReply: has an inline-reply action
+    static boolean[] nClear = new boolean[0], nReply = new boolean[0];
+    static String[][] nActT = new String[0][]; static PendingIntent[][] nActI = new PendingIntent[0][];   // each notification's own buttons   // nReply: has an inline-reply action
     static int[] nImp = new int[0];                                       // importance 1 min .. 4 high (TN-HUD Link 8+)
     static PendingIntent[] nIntent = new PendingIntent[0];
     static String mPkg, mApp, mTitle, mArtist, mAlbum;
@@ -67,6 +68,20 @@ final class Link {
             boolean[] cl = i.getBooleanArrayExtra("nClear"); nClear = cl == null ? new boolean[0] : cl;
             boolean[] rp = i.getBooleanArrayExtra("nReply"); nReply = rp == null ? new boolean[0] : rp;   // absent from Link v1
             int[] ip = i.getIntArrayExtra("nImp"); nImp = ip == null ? new int[0] : ip;
+            int[] an = i.getIntArrayExtra("nActN");                 // the notifications' own buttons (Link v10+)
+            String[] at = orEmpty(i.getStringArrayExtra("nActT"));
+            Parcelable[] ai = i.getParcelableArrayExtra("nActI");
+            int nn = nKey.length, pos = 0;
+            String[][] T = new String[nn][]; PendingIntent[][] P = new PendingIntent[nn][];
+            for (int k = 0; k < nn; k++) {
+                int c = an != null && k < an.length ? an[k] : 0;
+                T[k] = new String[0]; P[k] = new PendingIntent[0];
+                if (c <= 0 || ai == null || pos + c > at.length || pos + c > ai.length) { pos += Math.max(0, c); continue; }
+                T[k] = new String[c]; P[k] = new PendingIntent[c];
+                for (int q = 0; q < c; q++) { T[k][q] = at[pos + q]; P[k][q] = ai[pos + q] instanceof PendingIntent ? (PendingIntent) ai[pos + q] : null; }
+                pos += c;
+            }
+            nActT = T; nActI = P;
             Parcelable[] pi = i.getParcelableArrayExtra("nIntent");
             nIntent = new PendingIntent[pi == null ? 0 : pi.length];
             for (int k = 0; k < nIntent.length; k++) nIntent[k] = pi[k] instanceof PendingIntent ? (PendingIntent) pi[k] : null;
@@ -83,6 +98,7 @@ final class Link {
             dnd = i.getIntExtra("dnd", 1);
         } else {
             synchronized (badges) { badges.clear(); }
+            nActT = new String[0][]; nActI = new PendingIntent[0][];
             nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nWhen = new long[0]; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
             mTitle = null; mPkg = null; mArt = null; mArtBytes = null;
         }

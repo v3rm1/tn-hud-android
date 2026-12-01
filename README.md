@@ -47,6 +47,8 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 **App list and panel**
 - Letter list with hex chips and a jump grid; apps tinted by item rarity from how much you use them (common, uncommon, rare, epic, legendary); fzf-style matching, shortcuts, rename, hide
 - Notification panel in the launcher and over any app (TN-HUD pull-down service): grouped notifications, swipe to open or dismiss, quick toggles, brightness, inline replies
+- Each notification's own buttons sit under it in the panel (pause or disconnect a VPN, close incognito tabs, mark as read, archive), up to three, sent as if tapped in One UI's shade; a button that opens a screen closes the panel first. Needs TN-HUD Link 9.
+- With Shizuku the panel's squares switch directly: Wi-Fi, Bluetooth, mobile data, airplane mode, NFC, location, battery saver, auto-rotate, and Private DNS (shown when a hostname is set, such as AdGuard DNS; off and back on to the same hostname). A long press opens Android's own page for Wi-Fi, Bluetooth, data, location and battery saver.
 
 **Notification cards and calls**
 - New notifications drop in as cards in their app's colour, typing themselves out; tap opens, swipe up collects, swipe sideways clears, quick-reply chips on messages

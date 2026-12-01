@@ -336,6 +336,22 @@ final class MetroShade {
         quick.addView(q, p);
     }
 
+    /** a long press on the square just added opens Android's own page for it */
+    void hold(final String action) {
+        if (quick.getChildCount() == 0) return;
+        quick.getChildAt(quick.getChildCount() - 1).setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+            v.performHapticFeedback(0);
+            panelIntent(action).onClick(v);
+            return true;
+        } });
+    }
+
+    /** the Wi-Fi radio is on (connected or not) */
+    boolean wifiEnabled() {
+        try { android.net.wifi.WifiManager w = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE); return w != null ? w.isWifiEnabled() : wifiOn(); }
+        catch (Throwable t) { return wifiOn(); }
+    }
+
     /** a shell command through Shizuku, then the squares again */
     View.OnClickListener shell(final String cmd) {
         return new View.OnClickListener() { public void onClick(View v) {
@@ -360,8 +376,12 @@ final class MetroShade {
         status();
         fillBrightness();
         quick.removeAllViews();
-        square(Metro.I_WIFI, "WI-FI", wifiOn(), panelIntent("android.settings.panel.action.WIFI"));
-        square(Metro.I_BT, "BT", btOn(), panelIntent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+        // Wi-Fi and Bluetooth switch directly with Shizuku (svc as shell); without it, or on a long press, Android's own page
+        final boolean wifi = wifiEnabled(), bt = btOn(), sh = Priv.ready();
+        square(Metro.I_WIFI, "WI-FI", wifi, sh ? shell("svc wifi " + (wifi ? "disable" : "enable")) : panelIntent("android.settings.panel.action.WIFI"));
+        hold("android.settings.WIFI_SETTINGS");
+        square(Metro.I_BT, "BT", bt, sh ? shell("svc bluetooth " + (bt ? "disable" : "enable")) : panelIntent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+        hold(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS);
         final boolean dndOn = Link.live() && Link.dnd > 1;
         square(Metro.I_MOON, "DND", dndOn, new View.OnClickListener() { public void onClick(View v) {
             if (Link.live()) { Link.send(c, "dnd", null, dndOn ? 1 : 2); refillSoon(); }
@@ -383,19 +403,38 @@ final class MetroShade {
         final boolean rot = Toggles.autoRotate(c);
         square(-1, "\u21bb", "ROTATE", rot, new View.OnClickListener() { public void onClick(View v) {
             if (Toggles.canWrite(c)) { Toggles.setAutoRotate(c, !rot); refillSoon(); }
+            else if (Priv.ready()) shell("settings put system accelerometer_rotation " + (rot ? 0 : 1)).onClick(v);
             else try { c.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Throwable ignored) { }
         } });
         final boolean saver = Toggles.saver(c);
         square(-1, "\u25ae", "SAVER", saver, new View.OnClickListener() { public void onClick(View v) {
-            if (Toggles.canSecure(c) && Toggles.setSaver(c, !saver)) refillSoon(); else panelIntent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).onClick(v);
+            if (Toggles.canSecure(c) && Toggles.setSaver(c, !saver)) refillSoon();
+            else if (Priv.ready()) shell("cmd power set-mode " + (saver ? 0 : 1)).onClick(v);
+            else panelIntent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).onClick(v);
         } });
+        hold(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS);
         final boolean loc = Toggles.location(c);
         square(-1, "\u2316", "LOCATION", loc, new View.OnClickListener() { public void onClick(View v) {
-            if (Toggles.canSecure(c) && Toggles.setLocation(c, !loc)) refillSoon(); else panelIntent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).onClick(v);
+            if (Toggles.canSecure(c) && Toggles.setLocation(c, !loc)) refillSoon();
+            else if (Priv.ready()) shell("cmd location set-location-enabled " + !loc).onClick(v);
+            else panelIntent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).onClick(v);
         } });
+        hold(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS);
         // with Shizuku these switch directly (svc / cmd as shell); without, they open Android's own panel
         final boolean data = android.provider.Settings.Global.getInt(c.getContentResolver(), "mobile_data", 1) == 1;
         square(-1, "\u21c5", "DATA", data, Priv.ready() ? shell("svc data " + (data ? "disable" : "enable")) : panelIntent("android.settings.panel.action.INTERNET_CONNECTIVITY"));
+        hold("android.settings.DATA_USAGE_SETTINGS");
+        // Private DNS (an ad and tracker filter such as AdGuard DNS): off, or back to the hostname set before
+        final String dnsHost = android.provider.Settings.Global.getString(c.getContentResolver(), "private_dns_specifier");
+        final boolean dns = "hostname".equals(android.provider.Settings.Global.getString(c.getContentResolver(), "private_dns_mode"));
+        if (dnsHost != null && !dnsHost.isEmpty()) {
+            square(-1, "\u29bf", "PRIVATE DNS", dns, new View.OnClickListener() { public void onClick(View v) {
+                String to = dns ? "off" : "hostname";
+                if (Toggles.canSecure(c)) { android.provider.Settings.Global.putString(c.getContentResolver(), "private_dns_mode", to); refillSoon(); }
+                else if (Priv.ready()) shell("settings put global private_dns_mode " + to).onClick(v);
+                else panelIntent(android.provider.Settings.ACTION_WIRELESS_SETTINGS).onClick(v);
+            } });
+        }
         final boolean plane = android.provider.Settings.Global.getInt(c.getContentResolver(), "airplane_mode_on", 0) == 1;
         square(-1, "\u2708", "AIRPLANE", plane, Priv.ready() ? shell("cmd connectivity airplane-mode " + (plane ? "disable" : "enable")) : panelIntent(android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS));
         square(-1, "\u25ce", "HOTSPOT", false, new View.OnClickListener() { public void onClick(View v) {
@@ -501,6 +540,35 @@ final class MetroShade {
             tx.setMaxLines(2); tx.setEllipsize(TextUtils.TruncateAt.END);
             tx.setLineSpacing(0, 1.15f);
             item.addView(tx);
+        }
+        if (i < Link.nActT.length && Link.nActT[i].length > 0) {     // the app's own buttons: pause the VPN, close incognito tabs, mark as read
+            LinearLayout acts = new LinearLayout(c);
+            acts.setPadding(0, px(6), 0, px(2));
+            for (int k = 0; k < Link.nActT[i].length; k++) {
+                final PendingIntent api = k < Link.nActI[i].length ? Link.nActI[i][k] : null;
+                if (api == null) continue;
+                TextView b = ctv(Link.nActT[i][k].toUpperCase(Locale.getDefault()), 10, Metro.ACCENT, mono);
+                b.setLetterSpacing(0.08f);
+                b.setSingleLine(true); b.setEllipsize(TextUtils.TruncateAt.END);
+                b.setGravity(Gravity.CENTER);
+                b.setPadding(px(10), px(7), px(12), px(7));
+                b.setBackground(new Glass.Cut(0, LINE, px(6), Math.max(1, px(1)), 0, 0, 0));
+                b.setContentDescription(Link.nActT[i][k]);
+                b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                    MetroFx.both(v, MetroFx.TICK);
+                    boolean act = false;
+                    try { act = (Boolean) api.getClass().getMethod("isActivity").invoke(api); } catch (Throwable ignored) { }
+                    try { Shade.sendPending(c, api); } catch (Throwable t) { Metro.toast(c, "That button no longer works"); }
+                    if (act) host.closeShade(); else refillSoon();   // a screen of its own: the panel steps aside
+                } });
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32));
+                bl.rightMargin = px(6);
+                acts.addView(b, bl);
+            }
+            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
+            hs.setHorizontalScrollBarEnabled(false);
+            hs.addView(acts);
+            item.addView(hs);
         }
         final TextView hint = fixer ? ctv("\u2192 take the job" + (i < Link.nClear.length && Link.nClear[i] ? "   \u2190 decline" : ""), 9, DIM, mono) : null;
         if (hint != null) { hint.setPadding(0, px(3), 0, 0); item.addView(hint); }
