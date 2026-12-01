@@ -1,6 +1,6 @@
 # Packages TN-HUD keeps switched off for user 0 (pm disable-user), checked against the Universal Android Debloater
 # (UAD-ng) list: every entry is rated "Recommended" or "Advanced" there, none "Expert" or "Unsafe".
-# scripts/debloat.sh applies, undoes or checks this list over adb; TN-HUD (Settings > Launcher > Debloat) checks it
+# scripts/debloat.sh applies, undoes or checks this list over adb; TN-HUD (Settings > System > Debloat) checks it
 # through Shizuku and switches off again anything a One UI update turned back on.
 # One package per line; text after # is a comment. Deliberately left on: Dual Messenger (da.daagent), Device Health
 # Services (apps.turbo, Expert), Google Partner Setup, Microsoft 365 (its Copilot tiles are in use), Quick Share

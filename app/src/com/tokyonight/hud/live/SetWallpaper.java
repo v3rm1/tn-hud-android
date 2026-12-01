@@ -76,8 +76,11 @@ public class SetWallpaper extends Activity {
         super.onCreate(b);
         sp = getSharedPreferences("hud", MODE_PRIVATE);
         dp = getResources().getDisplayMetrics().density;
+        if (b == null) sp.edit().putInt("uiTab", 0).apply();     // a fresh start opens the root list; a recreate stays put
         build();
     }
+
+    @Override public void onBackPressed() { if (tab > 0) select(0); else super.onBackPressed(); }
 
     @Override protected void onResume() { super.onResume(); for (Runnable r : onResumeHooks) r.run(); }
 
@@ -164,7 +167,7 @@ public class SetWallpaper extends Activity {
         root.setBackgroundColor(surface);
         final FrameLayout host = new FrameLayout(this);
         root.addView(host, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        pageViews.clear(); pageCols.clear();
+        pageViews.clear(); pageCols.clear(); sections.clear();
 
         page(host, "Wallpaper & data", "The live wallpaper behind start and the lock screen, and where you are");
 
@@ -673,7 +676,7 @@ public class SetWallpaper extends Activity {
         LinearLayout c4b = card("TN-HUD · GNSS", "Charging-only HUD: a live sky plot of every navigation satellite in view (GPS, Galileo, GLONASS, BeiDou, QZSS), their signal strengths, dual-band status, and the Voyagers' distance and light-time. GPS runs only while it is showing.");
         c4b.addView(body("Needs precise location to read satellite status, and possibly “all the time”: Android may treat a screen saver as a background app. Both are on the Permissions tab."));
         LinearLayout r4p = row();
-        r4p.addView(button("Permissions", 2, new View.OnClickListener() { public void onClick(View v) { select(4); } }));
+        r4p.addView(button("Permissions", 2, new View.OnClickListener() { public void onClick(View v) { select(group("Privacy & access")); } }));
         c4b.addView(r4p);
         LinearLayout r4b = row();
         r4b.addView(button("Screen saver settings", 1, new View.OnClickListener() { public void onClick(View v) {
@@ -787,23 +790,10 @@ public class SetWallpaper extends Activity {
         c7.addView(body("On the home screen, taps work like widgets: clock \u2192 alarms, events \u2192 calendar, + \u2192 new event, search \u2192 Google; weather \u2192 weather app if switched on; battery / storage / diagnostics \u2192 settings, devices \u2192 Bluetooth, network \u2192 internet panel as set under Taps (off, tap or double tap). Chips switch views: UTC, DAY / WEEK / MONTH, NOW / 22:00 / PLANETS; the 24 h dial toggles Sun / Moon and the motion graphs 15 s / 60 s."));
         c7.addView(body("Credits: weather Open-Meteo.com (CC BY 4.0). Star data d3-celestial © Olaf Frohn (BSD-3-Clause), Hipparcos / Yale Bright Star. Clock font Share Tech Mono © Carrois Type Design (SIL OFL 1.1, licence bundled). Space weather: NOAA Space Weather Prediction Center (public domain). Orbital elements: CelesTrak. SGP4 after Vallado et al. (2006). Voyager distances: linear model calibrated to NASA/JPL figures."));
 
-        // M3 navigation bar
-        final LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(surf);
-        String[] lab = {"Home", "Launcher", "Lock", "Dream", "Permissions", "About"};
-        int[] icon = {0, 5, 1, 2, 3, 4};
-        navItems.clear();
-        for (int i = 0; i < lab.length; i++) {
-            final int k = i;
-            View it = navItem(lab[i], icon[i], new View.OnClickListener() { public void onClick(View v) { select(k); } });
-            nav.addView(it, new LinearLayout.LayoutParams(0, px(80), 1f));
-        }
-        root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        tree(host);                                              // the cards, regrouped: a text-first root list and one page per group
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
-                for (LinearLayout c : pageCols) c.setPadding(px(16), in.getSystemWindowInsetTop(), px(16), px(24));
-                nav.setPadding(0, 0, 0, in.getSystemWindowInsetBottom());
+                for (LinearLayout c : pageCols) c.setPadding(px(16), in.getSystemWindowInsetTop(), px(16), px(24) + in.getSystemWindowInsetBottom());
                 return in;
             }
         });
@@ -818,9 +808,7 @@ public class SetWallpaper extends Activity {
         sp.registerOnSharedPreferenceChangeListener(prefL);
         jumpChips();
         setContentView(root);
-        if (sp.getInt("uiTabV", 0) < 2) {                          // v36 inserted the Launcher tab at 1
-            int t = sp.getInt("uiTab", 0); sp.edit().putInt("uiTab", t >= 1 ? t + 1 : t).putInt("uiTabV", 2).apply();
-        }
+        if (sp.getInt("uiTabV", 0) < 3) sp.edit().putInt("uiTab", 0).putInt("uiTabV", 3).apply();   // v157: the tree's root first
         select(Math.max(0, Math.min(pageViews.size() - 1, sp.getInt("uiTab", 0))));
         for (Runnable r : onResumeHooks) r.run();
     }
@@ -1110,15 +1098,30 @@ public class SetWallpaper extends Activity {
         col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         sv.addView(col);
-        MetroShade.fonts(this);                                   // Metro first: big light lowercase page titles
-        TextView h = text(title.toLowerCase(Locale.getDefault()), 52, onSurface, false);
-        h.setTypeface(MetroShade.light);
+        MetroShade.fonts(this);
+        LinearLayout hd = new LinearLayout(this);                 // breadcrumb, then the title: mono, upper case, an accent rule
+        hd.setOrientation(LinearLayout.VERTICAL);
+        hd.setPadding(0, px(28), 0, px(6));
+        TextView crumb = text(title.isEmpty() ? "TN-HUD // SYSTEM" : "SETTINGS // " + title.toUpperCase(Locale.getDefault()), 11, primary, false);
+        crumb.setTypeface(MetroShade.mono(this));
+        crumb.setLetterSpacing(0.12f);
+        hd.addView(crumb);
+        TextView h = text(title.isEmpty() ? "SETTINGS" : title.toUpperCase(Locale.getDefault()), 34, onSurface, false);
+        h.setTypeface(MetroShade.semi);
         h.setIncludeFontPadding(false);
-        h.setLetterSpacing(-0.02f);
-        h.setPadding(px(0), px(40), 0, px(6));
-        col.addView(h);
-        TextView sub = text(subtitle, 14, onSurfaceVar, false);
-        sub.setPadding(px(4), 0, 0, px(20));
+        h.setLetterSpacing(0.04f);
+        h.setPadding(0, px(6), 0, px(8));
+        hd.addView(h);
+        View rule = new View(this);
+        rule.setBackground(cutRule());
+        hd.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(8)));
+        if (!title.isEmpty()) {                                    // a sub page: tap the breadcrumb (or go back) for the list
+            hd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { select(0); } });
+            crumb.setText("\u2039 " + crumb.getText());
+        }
+        col.addView(hd);
+        TextView sub = text(subtitle, 13, onSurfaceVar, false);
+        sub.setPadding(0, px(6), 0, px(18));
         col.addView(sub);
         sv.setVisibility(View.GONE);
         host.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1130,18 +1133,200 @@ public class SetWallpaper extends Activity {
         tab = k;
         sp.edit().putInt("uiTab", k).apply();
         for (int i = 0; i < pageViews.size(); i++) pageViews.get(i).setVisibility(i == k ? View.VISIBLE : View.GONE);
-        for (int i = 0; i < navItems.size(); i++) {
-            boolean on = i == k;
-            View[] v = navItems.get(i);
-            GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL);   // Metro app bar: circled icons
-            ring.setStroke(Math.max(1, px(1.5f)), on ? primary : onSurfaceVar);
-            if (on) ring.setColor(primary);
-            v[0].setBackground(ring);
-            ((NavIcon) v[1]).set(on ? onPrimary : onSurfaceVar, on, primary);
-            ((TextView) v[2]).setTextColor(on ? onSurface : onSurfaceVar);
-            ((TextView) v[2]).setTypeface(MetroShade.regular);
-            v[3].setSelected(on);
+        if (k < pageViews.size()) ((ScrollView) pageViews.get(k)).scrollTo(0, 0);
+        if (k == 0 && search != null) { search.setText(""); search.clearFocus(); }
+    }
+
+    // ------------------------------------------------------------------ the settings tree (v157)
+    /** {title, summary, card titles...}: Samsung-style groups, text first */
+    static final String[][] TREE = {
+            {"Start & tiles", "tile look, glow, glitch, rain, notification cards", "Tiles"},
+            {"Wallpaper & display", "live wallpaper, brightness and the HUD's look", "Wallpaper", "Display"},
+            {"Lock screen", "space weather, tile order, alerts", "Lock screen", "Arrange tiles", "Alerts"},
+            {"Panel & gestures", "the pull-down panel everywhere, edge and swipe gestures", "Panel everywhere", "Gestures"},
+            {"Apps", "home app, app drawer, icons", "Home app", "App drawer"},
+            {"Weather & location", "where you are, forecast and city", "Weather & location", "Location"},
+            {"Screen saver", "GNSS receiver and deep space while charging", "TN-HUD · GNSS"},
+            {"System", "One UI takeovers and debloat, through Shizuku", "One UI takeovers", "Debloat"},
+            {"Privacy & access", "notification link, permissions, data on this phone", "Notification link", "Notifications", "Data on this phone", "Always granted"},
+            {"Backup & about", "backup, diagnostics, privacy and credits", "Backup", "Diagnostics", "About & privacy"},
+    };
+    final ArrayList<TextView> groupState = new ArrayList<TextView>();
+    EditText search;
+
+    int group(String title) { for (int i = 0; i < TREE.length; i++) if (TREE[i][0].equals(title)) return i + 1; return 0; }
+
+    /** the cards built on the old pages, moved into one page per group behind a root list; a card no group names lands in "More" */
+    void tree(FrameLayout host) {
+        java.util.HashSet<View> shown = new java.util.HashSet<View>(pageCols);
+        java.util.LinkedHashMap<String, View> cards = new java.util.LinkedHashMap<String, View>();
+        for (Object[] sc : sections) { View c = (View) sc[2]; if (c.getParent() != null && shown.contains(c.getParent())) cards.put((String) sc[1], c); }
+        host.removeAllViews(); pageViews.clear(); pageCols.clear();
+        java.util.ArrayList<Object[]> moved = new java.util.ArrayList<Object[]>();
+        page(host, "", "");                                       // 0: the root list
+        LinearLayout rootCol = col;
+        ArrayList<String[]> groups = new ArrayList<String[]>(java.util.Arrays.asList(TREE));
+        java.util.HashSet<String> named = new java.util.HashSet<String>();
+        for (String[] g : TREE) for (int i = 2; i < g.length; i++) named.add(g[i]);
+        ArrayList<String> rest = new ArrayList<String>();
+        for (String t : cards.keySet()) if (!named.contains(t)) rest.add(t);
+        if (!rest.isEmpty()) { rest.add(0, "everything else"); rest.add(0, "More"); groups.add(rest.toArray(new String[0])); }
+        for (int gi = 0; gi < groups.size(); gi++) {
+            String[] g = groups.get(gi);
+            page(host, g[0], g[1]);
+            for (int i = 2; i < g.length; i++) {
+                View c = cards.get(g[i]);
+                if (c == null) continue;
+                ViewGroup.LayoutParams lp = c.getLayoutParams();
+                ((ViewGroup) c.getParent()).removeView(c);
+                col.addView(c, lp);
+                moved.add(new Object[]{gi + 1, g[i], c});
+            }
         }
+        sections.clear(); sections.addAll(moved);
+        // the root: search, then one row per group
+        search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("SEARCH SETTINGS");
+        search.setHintTextColor(onSurfaceVar);
+        search.setTextColor(onSurface);
+        search.setTypeface(MetroShade.mono(this));
+        search.setTextSize(14);
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        search.setPadding(px(14), px(12), px(14), px(12));
+        search.setBackground(new Metro.Chamfer(outlineVar, Math.max(1, px(1))));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.bottomMargin = px(14);
+        rootCol.addView(search, slp);
+        final LinearLayout list = new LinearLayout(this), hits = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL); hits.setOrientation(LinearLayout.VERTICAL);
+        hits.setVisibility(View.GONE);
+        rootCol.addView(list); rootCol.addView(hits);
+        groupState.clear();
+        for (int gi = 0; gi < groups.size(); gi++) {
+            final int k = gi + 1;
+            String[] g = groups.get(gi);
+            groupState.add(treeRow(list, String.format(Locale.US, "%02d", k), g[0], g[1], new View.OnClickListener() { public void onClick(View v) { select(k); } }));
+        }
+        final Runnable states = new Runnable() { public void run() {
+            for (int gi = 0; gi < groupState.size(); gi++) {
+                int n = 0; for (Object[] sc : sections) if ((Integer) sc[0] == gi + 1) n++;
+                String st = String.format(Locale.US, "[%02d]", n);
+                if (gi + 1 == group("System")) st = Priv.ready() ? "SHIZUKU OK" : Priv.available() ? "NOT ALLOWED" : "NO SHIZUKU";
+                if (gi + 1 == group("Privacy & access")) st = Link.installed(SetWallpaper.this) ? "LINK ON" : "NO LINK";
+                groupState.get(gi).setText(st);
+                groupState.get(gi).setTextColor(st.startsWith("NO") ? error : gi + 1 == group("System") || gi + 1 == group("Privacy & access") ? primary : onSurfaceVar);
+            }
+        } };
+        onResumeHooks.add(states);
+        // search: card titles and every text inside the cards
+        final java.util.ArrayList<String> index = new java.util.ArrayList<String>();
+        for (Object[] sc : sections) { StringBuilder b = new StringBuilder(); texts((View) sc[2], b); index.add(b.toString().toLowerCase(Locale.getDefault())); }
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence a, int b, int c, int d) { }
+            public void onTextChanged(CharSequence a, int b, int c, int d) { }
+            public void afterTextChanged(android.text.Editable e) {
+                String q = e.toString().trim().toLowerCase(Locale.getDefault());
+                list.setVisibility(q.isEmpty() ? View.VISIBLE : View.GONE);
+                hits.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+                hits.removeAllViews();
+                if (q.isEmpty()) return;
+                int n = 0;
+                for (int i = 0; i < sections.size(); i++) {
+                    String tx = index.get(i);
+                    int at = tx.indexOf(q);
+                    if (at < 0) continue;
+                    final Object[] sc = sections.get(i);
+                    int a0 = Math.max(0, at - 30), a1 = Math.min(tx.length(), at + q.length() + 40);
+                    String snip = (a0 > 0 ? "…" : "") + tx.substring(a0, a1).replace('\n', ' ').trim() + (a1 < tx.length() ? "…" : "");
+                    final int pg = (Integer) sc[0];
+                    treeRow(hits, String.format(Locale.US, "%02d", pg), groups(pg) + " // " + sc[1], snip, new View.OnClickListener() { public void onClick(View v) {
+                        select(pg);
+                        final View card0 = (View) sc[2];
+                        card0.post(new Runnable() { public void run() { ((ScrollView) pageViews.get(pg)).smoothScrollTo(0, Math.max(0, card0.getTop() - px(8))); } });
+                    } });
+                    n++;
+                }
+                if (n == 0) { TextView none = text("NO MATCH", 12, onSurfaceVar, false); none.setTypeface(MetroShade.mono(SetWallpaper.this)); none.setPadding(px(4), px(12), 0, 0); hits.addView(none); }
+            }
+        });
+    }
+
+    String groups(int page) { return page >= 1 && page <= TREE.length ? TREE[page - 1][0].toUpperCase(Locale.getDefault()) : "MORE"; }
+
+    static void texts(View v, StringBuilder b) {
+        if (v instanceof TextView) b.append(((TextView) v).getText()).append('\n');
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) texts(((ViewGroup) v).getChildAt(i), b);
+    }
+
+    /** a root row: index, upper-case mono title with a status on the right, a dim summary, a hairline with a cut end; returns the status */
+    TextView treeRow(LinearLayout parent, String idx, String title, String summary, View.OnClickListener l) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, px(14), 0, px(14));
+        row.setBackground(ripple(rowLine(), 0, onSurface));
+        Typeface mono = MetroShade.mono(this);
+        TextView ix = text(idx, 13, primary, false);
+        ix.setTypeface(mono);
+        row.addView(ix, new LinearLayout.LayoutParams(px(40), ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        TextView tt = text(title.toUpperCase(Locale.getDefault()), 16, onSurface, false);
+        tt.setTypeface(MetroShade.semi);
+        tt.setLetterSpacing(0.06f);
+        mid.addView(tt);
+        TextView sm = text(summary, 13, onSurfaceVar, false);
+        sm.setPadding(0, px(2), 0, 0);
+        sm.setMaxLines(2);
+        mid.addView(sm);
+        row.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView st = text("", 11, onSurfaceVar, false);
+        st.setTypeface(mono);
+        st.setLetterSpacing(0.08f);
+        st.setPadding(px(8), px(3), 0, 0);
+        row.addView(st);
+        row.setOnClickListener(l);
+        row.setContentDescription(title + ", " + summary);
+        parent.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return st;
+    }
+
+    /** a row's foot: a hairline that steps up at a cut near its right end, an accent tick at its start */
+    Drawable rowLine() {
+        return new Drawable() {
+            final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(Canvas c) {
+                android.graphics.Rect r = getBounds();
+                float y = r.bottom - Math.max(1, dp), k = 10 * dp;
+                q.setStrokeWidth(Math.max(1, dp)); q.setColor(outlineVar);
+                c.drawLine(r.left, y, r.right - 2 * k, y, q);
+                c.drawLine(r.right - 2 * k, y, r.right - k, y - k * 0.6f, q);
+                c.drawLine(r.right - k, y - k * 0.6f, r.right, y - k * 0.6f, q);
+                q.setColor(primary); c.drawRect(r.left, y - Math.max(1, dp), r.left + 16 * dp, y + Math.max(1, dp), q);
+            }
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    /** the header's rule: accent for a third, then a notch down into a hairline */
+    Drawable cutRule() {
+        return new Drawable() {
+            final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(Canvas c) {
+                android.graphics.Rect r = getBounds();
+                float w = r.width() / 3f, y0 = r.top + 2 * dp, y1 = r.bottom - 2 * dp;
+                q.setStrokeWidth(2 * dp); q.setColor(primary);
+                c.drawLine(r.left, y0, r.left + w, y0, q);
+                c.drawLine(r.left + w, y0, r.left + w + 4 * dp, y1, q);
+                q.setStrokeWidth(Math.max(1, dp)); q.setColor(outlineVar);
+                c.drawLine(r.left + w + 4 * dp, y1, r.right, y1, q);
+            }
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
     }
 
     /** M3 navigation bar destination: 64x32 dp active indicator with a 24 dp icon, 12 sp label */

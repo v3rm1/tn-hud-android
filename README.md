@@ -70,13 +70,17 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 
 **Ringtone**: *TN-HUD Breach*, a cello-led dynamic-combat loop written in Tidal Cycles (`tones/tidal`)
 
+### Settings
+
+TN-HUD's settings open on a text-first list in the launcher's look (Rajdhani and Share Tech Mono, upper case, numbered rows with a status on the right): Start & tiles, Wallpaper & display, Lock screen, Panel & gestures, Apps, Weather & location, Screen saver, System (Shizuku takeovers and debloat), Privacy & access, Backup & about. Each row opens a page of its cards; the search box above the list finds any card by its title or by text inside it. Back, or tapping the breadcrumb, returns to the list.
+
 ### One UI takeovers (Shizuku)
 
-With [Shizuku](https://shizuku.rikka.app/) running (shell rights, no root), Settings › Launcher › One UI takeovers switches parts of One UI off so TN-HUD's own take over: the status bar's icons and clock, the pull-down shade and quick settings (the whole status bar then pulls TN-HUD's panel), notification pop-ups, and the recents screen. TN-HUD sets them again after a restart once Shizuku is up, and *Give everything back* returns them at once. With Shizuku the app switcher reads the system's recents list and really closes apps, and data, airplane mode and NFC switch directly. The lock screen, navigation gestures, power menu and Settings stay Samsung's.
+With [Shizuku](https://shizuku.rikka.app/) running (shell rights, no root), Settings › System › One UI takeovers switches parts of One UI off so TN-HUD's own take over: the status bar's icons and clock, the pull-down shade and quick settings (the whole status bar then pulls TN-HUD's panel), notification pop-ups, and the recents screen. TN-HUD sets them again after a restart once Shizuku is up, and *Give everything back* returns them at once. With Shizuku the app switcher reads the system's recents list and really closes apps, and data, airplane mode and NFC switch directly. The lock screen, navigation gestures, power menu and Settings stay Samsung's.
 
 ### Debloat
 
-`app/assets/debloat.txt` lists the packages kept switched off for user 0 (`pm disable-user`): Samsung and Google telemetry, the Privacy Sandbox ad services, the Facebook and Link to Windows preinstalls, Bixby and the AR apps. Every entry is rated Recommended or Advanced in the [Universal Android Debloater](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) list. Nothing is removed from the system partition, so Play Integrity is unaffected, and the state survives restarts. `scripts/debloat.sh status|apply|undo` works over adb; Settings › Launcher › Debloat shows the same through Shizuku, and after a One UI update TN-HUD switches off again whatever the update turned back on.
+`app/assets/debloat.txt` lists the packages kept switched off for user 0 (`pm disable-user`): Samsung and Google telemetry, the Privacy Sandbox ad services, the Facebook and Link to Windows preinstalls, Bixby and the AR apps. Every entry is rated Recommended or Advanced in the [Universal Android Debloater](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) list. Nothing is removed from the system partition, so Play Integrity is unaffected, and the state survives restarts. `scripts/debloat.sh status|apply|undo` works over adb; Settings › System › Debloat shows the same through Shizuku, and after a One UI update TN-HUD switches off again whatever the update turned back on.
 
 ### A cleaner One UI lock screen
 
@@ -214,7 +218,7 @@ app/
     Priv.java            Shizuku client (shell commands) and the One UI takeovers
     Debloat.java         the debloat list (assets/debloat.txt), checked and kept off through Shizuku
     BreachAdmin.java     failed unlocks: device admin (login watch only) counting failed unlock attempts
-    SetWallpaper.java    Material 3 settings app
+    SetWallpaper.java    settings app: a text-first root list of groups, a page per group, search
     Astro.java           Sun / Moon / planets, twilight, lunar events, meteors, Voyager model
     Sgp4.java, Sat.java  SGP4 propagator, look angles, visible-pass and Starlink-train detection
     SpaceWx.java         NOAA SWPC feeds, aurora verdict

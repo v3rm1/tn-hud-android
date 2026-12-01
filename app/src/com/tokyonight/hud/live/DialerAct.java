@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * TN-HUD's phone app (when it is the default phone app; Settings › Launcher, or Android's Default apps): Metro pivots
+ * TN-HUD's phone app (when it is the default phone app; Settings › Apps, or Android's Default apps): Metro pivots
  * keypad · recent · contacts, in black. The keypad suggests contacts as you type (number or T9 name), recent shows the
  * call log, contacts searches everyone with a number. Calls go through Telecom, so emergency numbers, Wi-Fi calling and
  * dual SIM work as the system sets them up.
