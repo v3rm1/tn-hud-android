@@ -47,18 +47,20 @@ final class Terrain {
     // ================================================================ horizon
     static final class Horizon { double lat, lon; float h0; float[] ang = new float[RAYS], dist = new float[RAYS]; }
     static volatile Horizon hz; static volatile boolean hzBusy;
+    /** what the terrain is doing, for the tiles: "NO LOCATION YET", "READING THE TERRAIN 40 %", "NO TERRAIN DATA" ... */
+    static volatile String state = "WAITING";
 
     /** the skyline where you are, or null while it is worked out (on a worker thread) */
     static Horizon horizon(final Context c) {
         final android.location.Location f = Places.fix;
-        if (f == null) return hz;
+        if (f == null) { if (hz == null) state = "NO LOCATION YET"; return hz; }
         Horizon h = hz;
         if (h != null && Transit.metres(h.lat, h.lon, f.getLatitude(), f.getLongitude()) < 400) return h;
         if (hzBusy) return h;
         hzBusy = true;
         new Thread(new Runnable() { public void run() {
-            try { Horizon n = compute(c, f.getLatitude(), f.getLongitude()); if (n != null) { hz = n; sunFor = 0; } }
-            catch (Throwable ignored) { } finally { hzBusy = false; }
+            try { Horizon n = compute(c, f.getLatitude(), f.getLongitude()); if (n != null) { hz = n; sunFor = 0; state = "LOADING THE PEAKS"; } else state = "NO TERRAIN DATA (OFFLINE?)"; }
+            catch (Throwable e) { state = "TERRAIN FAILED: " + e.getClass().getSimpleName(); } finally { hzBusy = false; }
         } }).start();
         return h;
     }
@@ -69,6 +71,7 @@ final class Terrain {
         if (Float.isNaN(g)) return null;
         Horizon h = new Horizon(); h.lat = lat; h.lon = lon; h.h0 = g + 1.6f;
         for (int r = 0; r < RAYS; r++) {
+            if (r % 36 == 0) state = "READING THE TERRAIN " + r * 100 / RAYS + " %";
             double az = r * 360.0 / RAYS, best = -90, bd = 0;
             for (double d = 60; d <= 30000; d += d < 2000 ? 60 : d < 10000 ? 120 : 250) {
                 double[] p = toward(lat, lon, az, d);
@@ -184,7 +187,8 @@ final class Terrain {
                 }
                 java.util.Collections.sort(L, new java.util.Comparator<Peak>() { public int compare(Peak a, Peak b) { return Float.compare(b.ang, a.ang); } });
                 peaks = L; pkLat = h.lat; pkLon = h.lon; sunFor = 0;
-            } catch (Throwable ignored) { } finally { pkBusy = false; }
+                state = L.isEmpty() ? "NO NAMED PEAKS WITHIN 30 KM" : visibleCount() + " OF " + L.size() + " NAMED PEAKS IN VIEW";
+            } catch (Throwable e) { state = "PEAKS: " + (e instanceof java.io.IOException ? "OFFLINE, RETRYING" : e.getClass().getSimpleName()); pkLat = Double.NaN; } finally { pkBusy = false; }
         } }).start();
         return peaks;
     }

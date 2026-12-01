@@ -131,7 +131,7 @@ final class NowFaces {
                         Sky.heartbeat(c, hb, 0xFF7AA2F7, dp);
                         g.text(c, Sky.rainLine() != null ? "RAIN 2 H" : "DRY 2 H", hb.right, hb.bottom + 10 * dp, 8, mono, 0x997AA2F7, Paint.Align.RIGHT);
                     }
-                    if (su == null) { g.stat(c, t, fg, "--", "SKYLINE \u00b7 READING THE TERRAIN"); return true; }
+                    if (su == null) { g.stat(c, t, fg, "--", "SKYLINE \u00b7 " + Terrain.state); return true; }
                     boolean before = su[1] > nw;
                     String sl = su[1] > 0 ? (before ? "SUN BEHIND THE HILLS " : "SUN WENT BEHIND THE HILLS ") + g.hm(su[1]) + (su[3] > su[1] ? " (" + (su[3] - su[1]) / 60000 + " MIN EARLY)" : "") : "";
                     String ml = mo == null ? "" : mo[0] > 0 && (mo[1] == 0 || mo[0] < mo[1]) ? "MOON OVER THE HILLS " + g.hm(mo[0]) + (mo[2] > 0 && mo[0] > mo[2] ? " (" + (mo[0] - mo[2]) / 60000 + " MIN LATE)" : "")
@@ -204,7 +204,7 @@ final class NowFaces {
                 }
                 case MetroStart.K_PEAKS: {                         // the most prominent peak in view
                     String tp = Terrain.topPeak(g.getContext());
-                    g.stat(c, t, fg, String.valueOf(Terrain.visibleCount()), "PEAKS IN VIEW", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{tp == null ? "READING THE TERRAIN" : tp, "TAP AND LOOK ALONG THE PHONE"});
+                    g.stat(c, t, fg, String.valueOf(Terrain.visibleCount()), "PEAKS IN VIEW", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{tp == null ? Terrain.state : tp, "TAP AND LOOK ALONG THE PHONE"});
                     return true;
                 }
                 case MetroStart.K_RAIN: {

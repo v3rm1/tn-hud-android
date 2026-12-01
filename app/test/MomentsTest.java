@@ -99,6 +99,8 @@ public class MomentsTest {
         check("money: REWE is groceries", "Groceries".equals(Money.category("REWE Markt")), Money.category("REWE Markt"));
         check("money: Spotify is a subscription", "Subscriptions".equals(Money.category("Spotify AB")), Money.category("Spotify AB"));
         // the sky: times and the terrain's geometry
+        check("sky: ISO time in UTC (MET Norway)", Sky.iso("2026-12-01T21:05:00Z") == 1796159100000L, Sky.iso("2026-12-01T21:05:00Z"));
+        check("sky: Grimstad is outside Germany, Heidelberg inside", !Sky.germany(58.34, 8.59) && Sky.germany(49.41, 8.69), "");
         check("sky: ISO time with an offset", Sky.iso("2026-12-01T21:05:00+00:00") == 1796159100000L, Sky.iso("2026-12-01T21:05:00+00:00"));
         double[] to = Terrain.toward(49.41, 8.69, 90, 1000);
         check("terrain: 1 km east keeps the latitude", Math.abs(to[0] - 49.41) < 1e-9 && to[1] > 8.69, to[1]);

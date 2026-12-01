@@ -10,6 +10,7 @@ import java.util.Locale;
 /**
  * What is coming from the sky, checked from the minute tick (each on its own thread, each on its own interval):
  *
+ *   (outside Germany: MET Norway's radar nowcast and alerts instead of the DWD's and NINA's)
  *   rain        the German weather service's radar nowcast through Bright Sky (5-minute frames for the next two
  *               hours, the cell over you): when rain starts or stops and how long it lasts. Every 10 minutes while
  *               the screen is on; Germany only
@@ -96,7 +97,11 @@ final class Sky {
         c.drawPath(path, p);
     }
 
+    /** inside Germany (the DWD's radar and warnings, and NINA); elsewhere MET Norway's nowcast and alerts */
+    static boolean germany(double lat, double lon) { return lat > 47.2 && lat < 55.1 && lon > 5.8 && lon < 15.1; }
+
     static void rain(double lat, double lon) {
+        if (!germany(lat, lon)) { metRain(lat, lon); return; }
         try {
             org.json.JSONObject d = new org.json.JSONObject(get(String.format(Locale.US, "https://api.brightsky.dev/radar?lat=%.4f&lon=%.4f&distance=1000&format=plain", lat, lon)));
             org.json.JSONArray r = d.getJSONArray("radar");
@@ -115,6 +120,32 @@ final class Sky {
                 ser[sn++] = mm * 12;                                        // mm an hour, every 5 minutes
                 boolean wet = mm >= 0.02f;                                  // about 0.25 mm an hour
                 if (wet) peak = Math.max(peak, mm * 12);
+                if (wet && start == 0) start = t;
+                else if (!wet && start != 0 && end == 0) end = t;
+            }
+            series = java.util.Arrays.copyOf(ser, sn); seriesAt = s0;
+            rain = start == 0 ? null : new long[]{start, end};
+            rainPeak = peak; rainChecked = now;
+        } catch (Throwable ignored) { }
+    }
+
+    /** MET Norway's radar nowcast (the Nordic countries): precipitation rate every 5 minutes, about 2 hours ahead */
+    static void metRain(double lat, double lon) {
+        try {
+            org.json.JSONObject p = new org.json.JSONObject(get(String.format(Locale.US, "https://api.met.no/weatherapi/nowcast/2.0/complete?lat=%.4f&lon=%.4f", lat, lon))).getJSONObject("properties");
+            if (!"ok".equals(p.optJSONObject("meta") == null ? "" : p.getJSONObject("meta").optString("radar_coverage"))) { rain = null; series = null; return; }
+            org.json.JSONArray ts = p.getJSONArray("timeseries");
+            long now = System.currentTimeMillis(), start = 0, end = 0, s0 = 0; float peak = 0;
+            float[] ser = new float[ts.length()]; int sn = 0;
+            for (int i = 0; i < ts.length(); i++) {
+                org.json.JSONObject o = ts.getJSONObject(i);
+                long t = iso(o.getString("time"));
+                if (t + 5 * 60000L < now) continue;
+                float mmh = (float) o.getJSONObject("data").getJSONObject("instant").getJSONObject("details").optDouble("precipitation_rate", 0);
+                if (sn == 0) s0 = t;
+                ser[sn++] = mmh;
+                boolean wet = mmh >= 0.25f;
+                if (wet) peak = Math.max(peak, mmh);
                 if (wet && start == 0) start = t;
                 else if (!wet && start != 0 && end == 0) end = t;
             }
@@ -146,6 +177,19 @@ final class Sky {
 
     static void warnings(double lat, double lon) {
         ArrayList<Object[]> L = new ArrayList<Object[]>();
+        if (!germany(lat, lon)) {                                           // MET Norway's alerts for the point
+            try {
+                org.json.JSONArray fs = new org.json.JSONObject(get(String.format(Locale.US, "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=%.4f&lon=%.4f", lat, lon))).getJSONArray("features");
+                for (int i = 0; i < fs.length(); i++) {
+                    org.json.JSONObject pr = fs.getJSONObject(i).getJSONObject("properties");
+                    String t = pr.optString("eventAwarenessName", pr.optString("title", "Weather warning"));
+                    L.add(new Object[]{t, "MET", sev(pr.optString("severity"))});
+                }
+            } catch (Throwable ignored) { }
+            java.util.Collections.sort(L, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) { return (Integer) b[2] - (Integer) a[2]; } });
+            warns = L;
+            return;
+        }
         try {                                                               // the weather service, for your district
             org.json.JSONArray a = new org.json.JSONObject(get(String.format(Locale.US, "https://api.brightsky.dev/alerts?lat=%.4f&lon=%.4f", lat, lon))).getJSONArray("alerts");
             for (int i = 0; i < a.length(); i++) {
