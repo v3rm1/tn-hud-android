@@ -45,7 +45,8 @@ final class Compose {
     static final int[] LIVE = {MetroStart.K_CLOCK, MetroStart.K_WX, MetroStart.K_CAL, MetroStart.K_MUSIC, MetroStart.K_DEPART, MetroStart.K_DEVS,
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
-            MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL};
+            MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -139,7 +140,7 @@ final class Compose {
             case MetroStart.K_FEED:
                 if ("work".equals(arr)) return r(0.8f, "just arrived at work");
                 return notes >= 3 ? r(Math.min(0.85f, 0.4f + 0.05f * notes), notes + " notifications") : r(0.15f, "few notifications");
-            case MetroStart.K_BATT: return d != null && !d.charging && d.battery >= 0 && d.battery <= 20 ? r(0.92f, "battery " + d.battery + " %") : d != null && d.charging ? r(0.55f, "charging") : r(0.1f, "battery fine");
+            case MetroStart.K_BATT: return d != null && !d.charging && d.battery >= 0 && d.battery <= 20 ? r(0.92f, "battery " + d.battery + " %") : d != null && d.charging ? r(0.3f, "charging") : r(0.1f, "battery fine");
             case MetroStart.K_STEPS: return situ == Situ.MOVING ? r(0.9f, "you're walking") : evening ? r(0.4f, "the day's steps") : r(0.2f, "now and then");
             case MetroStart.K_AURORA: return dark && d != null && d.aur == 2 ? r(0.95f, "aurora likely") : dark && d != null && d.aur == 1 ? r(0.6f, "aurora possible") : r(0.02f, "no aurora");
             case MetroStart.K_ISS: return dark ? r(0.4f, "dark: passes visible") : r(0.05f, "daylight");
@@ -156,7 +157,11 @@ final class Compose {
                 return (night || hr >= 22) && home ? r(0.8f, "late at home: your alarm and the sleep left") : r(0.02f, "");
             }
             case MetroStart.K_CODE: return offset == 0 && Moments.code() != null ? r(0.99f, "a sign-in code just arrived") : r(0f, "");
-            case MetroStart.K_PARCEL: return Moments.parcel() >= 0 ? (home ? r(0.85f, "a parcel today, and you're home") : r(0.7f, "a parcel on its way today")) : r(0f, "");
+            case MetroStart.K_PARCEL: {
+                int pi = Moments.parcel();
+                if (pi >= 0 && Moments.pickupNote(pi)) return home ? r(0.6f, "a parcel waiting to be picked up") : r(0.9f, "a parcel to pick up while you're out");
+                return pi >= 0 ? (home ? r(0.85f, "a parcel today, and you're home") : r(0.7f, "a parcel on its way today")) : r(0f, "");
+            }
             case MetroStart.K_RAIL: {
                 Moments.Rail rl = Moments.rail();
                 if (rl == null) return r(0f, "");
@@ -168,6 +173,33 @@ final class Compose {
             case MetroStart.K_DRY:
                 if (d == null || d.dryAt == 0) return r(0f, "");
                 return !home || leaving != null ? r(0.88f, d.dryAt > 0 ? "raining: when it stops" : "raining for hours") : r(0.35f, "raining");
+            case MetroStart.K_LEAVE: {
+                Moments.Leave lv = offset != 0 ? null : Moments.leave(c, d, car);
+                if (lv == null || now >= lv.start) return r(0f, "");
+                long m = (lv.by - now) / 60000;
+                return m <= 20 ? r(0.97f, "leave by " + clock(lv.by) + " for " + lv.title) : m <= 60 ? r(0.85f, "an event with a place within the hour") : m <= 120 ? r(0.5f, "an event with a place later") : r(0f, "");
+            }
+            case MetroStart.K_FLIGHT: {
+                Moments.Flight fl = Moments.flight();
+                if (fl == null) return r(0f, "");
+                long t = fl.board > 0 ? fl.board : fl.dep;
+                long m = t > 0 ? (t - now) / 60000 : -1;
+                return m >= -30 && m <= 90 ? r(0.97f, "boarding within 90 min") : m >= 0 && m <= 360 ? r(0.9f, "a flight today") : r(0.6f, "a flight");
+            }
+            case MetroStart.K_CHARGE: {
+                if (d == null || d.battery < 0) return r(0f, "");
+                if (d.charging) return d.battery >= 99 ? r(0.1f, "") : r(0.7f, "charging: when it reaches 80 %");
+                boolean plans = leaving != null || (nextEv >= 0 && nextEv <= 14 * 60);
+                return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
+            }
+            case MetroStart.K_UNANS: return offset == 0 && Moments.unanswered(c) != null ? r(0.8f, "a starred contact waiting over 3 h") : r(0f, "");
+            case MetroStart.K_GOLDEN: {
+                long[] g = Moments.golden(d);
+                if (g == null || now < g[0] - 30 * 60000L || now >= g[1]) return r(0f, "");
+                double cl = Moments.cloudAt(d, g[1]);
+                if (Double.isNaN(cl) || cl >= 40) return r(0f, "");
+                return out ? r(0.75f, "golden hour, clear sky, and you're out") : r(0.5f, "golden hour, clear sky");
+            }
             case MetroStart.K_TRAVEL: return Moments.away(c, d) ? r(0.8f, "a different time zone from home") : r(0f, "");
             default: return 0;
         }
@@ -232,7 +264,7 @@ final class Compose {
         else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
         else {
             int hero = MetroStart.K_CLOCK; float hv = quiet ? 9f : 0.9f;   // quiet hours: the clock, unless a sign-in code arrives
-            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_RAIL, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
+            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
                 if (sc.containsKey(k) && sc.get(k) - (was.contains("k:" + k) ? STICK : 0) >= hv) { hero = k; hv = sc.get(k); }
             if (quiet && sc.containsKey(MetroStart.K_CODE) && sc.get(MetroStart.K_CODE) >= 0.75f) hero = MetroStart.K_CODE;
             if (hides.contains("k:" + hero)) hero = MetroStart.K_CLOCK;
@@ -300,6 +332,8 @@ final class Compose {
 
     /** size by importance: 0.85 and up wide, 0.55 and up medium, else small; never below the slot's own floor (the
      *  context row stays at least medium) and only sizes the tile allows */
+    static String clock(long ms) { return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(ms)); }
+
     static int size(int kind, float score, int floor) {
         int want = score >= 0.85f ? MetroStart.S_WIDE : score >= 0.55f ? MetroStart.S_MEDIUM : MetroStart.S_SMALL;
         if (floor == MetroStart.S_MEDIUM && want == MetroStart.S_SMALL) want = MetroStart.S_MEDIUM;

@@ -43,7 +43,8 @@ final class MetroStart {
     // dynamic: the situation tile (not pinned: it appears on top of start while a situation is on, pref msSitu), the
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
-    static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -70,6 +71,8 @@ final class MetroStart {
             case K_JOIN: return "Join meeting"; case K_CHAT: return "Conversation";
             case K_BED: return "Bedtime"; case K_CODE: return "Sign-in code"; case K_PARCEL: return "Parcel"; case K_RAIL: return "Ticket";
             case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
+            case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
+            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -1968,7 +1971,29 @@ final class MetroStart {
                 }
                 break;
             }
-            case K_PARCEL: { int pi = Moments.parcel(); if (pi >= 0) openNote(pi); break; }
+            case K_PARCEL: {
+                int pi = Moments.parcel();
+                if (pi < 0) break;
+                String pc = Moments.pickupNote(pi) ? Moments.pickup(pi)[0] : null;   // a pickup code: on the clipboard as well
+                if (pc != null) { ((android.content.ClipboardManager) l.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("code", pc)); Metro.toast(l, "Copied " + pc); }
+                openNote(pi);
+                break;
+            }
+            case K_LEAVE: {
+                Moments.Leave lv = Moments.leave(l, HudBus.data, false);
+                if (lv != null) startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + android.net.Uri.encode(lv.place)
+                        + "&travelmode=" + ("walk".equals(lv.mode) ? "walking" : "drive".equals(lv.mode) ? "driving" : "transit"))));
+                break;
+            }
+            case K_FLIGHT: { Moments.Flight fl = Moments.flight(); if (fl != null) openNote(fl.note); break; }
+            case K_CHARGE: startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); break;
+            case K_UNANS: {
+                Moments.Unans u = Moments.unanswered(l);
+                if (u == null) break;
+                if (u.note >= 0) openNote(u.note); else if (u.number != null) startIntent(new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + u.number)));
+                break;
+            }
+            case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
             case K_RAIL: { Moments.Rail rl = Moments.rail(); if (rl != null) openNote(rl.note); break; }
             case K_DRY: { HudRenderer.Data dd = HudBus.data; if (dd != null && dd.lkRain != null) Metro.toast(l, dd.lkRain.toLowerCase(Locale.getDefault())); break; }
             case K_TRAVEL: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
@@ -3437,9 +3462,18 @@ final class MetroStart {
                     text(c, fit((cd[1] == null ? "" : cd[1].toUpperCase(Locale.getDefault())) + " \u00b7 TAP TO COPY", 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
                     return;
                 }
-                case K_PARCEL: {                                   // a delivery today
+                case K_PARCEL: {                                   // a delivery today, or a parcel to pick up
                     int pi = Moments.parcel();
                     if (pi < 0) { stat(c, t, fg, "--", "PARCEL", "nothing on its way"); return; }
+                    if (Moments.pickupNote(pi)) {                  // the pickup code big (tap copies it), the station under it
+                        String[] pk = Moments.pickup(pi);
+                        String ap = Moments.str(Link.nApp, pi).toUpperCase(Locale.getDefault());
+                        float bz = t.size == S_SMALL ? 22 : 40;
+                        text(c, fit(pk[0] != null ? pk[0] : "PICK UP", bz, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 12 * dp + bz * sd, bz, MetroShade.light, pk[0] != null ? Metro.ACCENT : fg, Paint.Align.LEFT);
+                        if (t.size != S_SMALL) text(c, fit(pk[1] != null ? pk[1] : Moments.str(Link.nText, pi).replace('\n', ' '), 13, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 26 * dp + bz * sd, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
+                        text(c, fit(ap + " \u00b7 PICKUP" + (pk[0] != null ? " \u00b7 TAP TO COPY" : ""), 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                        return;
+                    }
                     String app = Moments.str(Link.nApp, pi), win = Moments.window(pi);
                     text(c, fit(win != null ? win : "today", 26, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 38 * dp, 26, MetroShade.light, fg, Paint.Align.LEFT);
                     if (t.size != S_SMALL) text(c, fit(Moments.str(Link.nText, pi).replace('\n', ' '), 13, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 60 * dp, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
@@ -3458,6 +3492,52 @@ final class MetroStart {
                     if (rl.seat != null) b.append(b.length() > 0 ? " \u00b7 " : "").append("SEAT ").append(rl.seat);
                     if (t.size != S_SMALL) text(c, fit(rl.title, 14, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 70 * dp, 14, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
                     text(c, fit(b.length() > 0 ? b.toString() : "TICKET", 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    return;
+                }
+                case K_LEAVE: {                                    // the next event with a place: when to set off
+                    Moments.Leave lv = Moments.leave(getContext(), d, false);
+                    if (lv == null) { stat(c, t, fg, "--", "LEAVE NOW", "no trip ahead"); return; }
+                    long m = (lv.by - System.currentTimeMillis()) / 60000;
+                    String km = lv.km < 10 ? String.format(Locale.US, "%.1f KM", lv.km) : Math.round(lv.km) + " KM";
+                    stat(c, t, fg, hm(lv.by), "LEAVE BY", t.size == S_SMALL ? new String[0]
+                            : new String[]{m <= 0 ? "LEAVE NOW" : "IN " + m + " MIN", km + " \u00b7 " + lv.mode.toUpperCase(Locale.ROOT) + " ~" + lv.min + " MIN",
+                            (lv.title == null ? "" : lv.title.toUpperCase(Locale.getDefault())) + " " + hm(lv.start)});
+                    return;
+                }
+                case K_FLIGHT: {                                   // boarding or departure, gate, flight number, delay
+                    Moments.Flight fl = Moments.flight();
+                    if (fl == null) { stat(c, t, fg, "--", "FLIGHT", "no flight"); return; }
+                    String big = fl.board > 0 ? hm(fl.board) : fl.dep > 0 ? hm(fl.dep) : "GATE " + fl.gate;
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    if (fl.gate != null && (fl.board > 0 || fl.dep > 0)) L.add("GATE " + fl.gate);
+                    if (fl.board > 0 && fl.dep > 0) L.add("DEPARTS " + hm(fl.dep));
+                    if (fl.delayed) L.add("DELAYED");
+                    stat(c, t, fl.delayed ? Metro.RED : fg, big, (fl.board > 0 ? "BOARDING" : fl.dep > 0 ? "DEPARTS" : "FLIGHT") + (fl.no != null ? " \u00b7 " + fl.no : ""),
+                            t.size == S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return;
+                }
+                case K_CHARGE: {                                   // charging: 80 % and full; else a low battery before a day out
+                    if (d == null) { stat(c, t, fg, "--", "CHARGING"); return; }
+                    if (!d.charging) { stat(c, t, d.battery <= 20 ? Metro.RED : fg, d.battery + " %", "CHARGE NOW", t.size == S_SMALL ? new String[0] : new String[]{"BEFORE YOU HEAD OUT", d.calN > 0 && !d.calAll[0] ? "FIRST " + hm(d.calB[0]) : ""}); return; }
+                    long a80 = Moments.at80(getContext(), d), full = Moments.toFull(getContext());
+                    stat(c, t, fg, d.battery + " %", "CHARGING", t.size == S_SMALL ? new String[0]
+                            : new String[]{a80 == 0 ? "PAST 80 %" : a80 > 0 ? "80 % AT " + hm(a80) : "", full > 0 ? "FULL AT " + hm(System.currentTimeMillis() + full) : ""});
+                    return;
+                }
+                case K_UNANS: {                                    // a starred contact waiting for an answer
+                    Moments.Unans u = Moments.unanswered(getContext());
+                    if (u == null) { stat(c, t, fg, "--", "UNANSWERED"); return; }
+                    long h = (System.currentTimeMillis() - u.when) / 3600000L;
+                    stat(c, t, fg, u.name, u.how, t.size == S_SMALL ? new String[0] : new String[]{u.text, h + " H AGO"});
+                    return;
+                }
+                case K_GOLDEN: {                                   // golden hour, and sunset
+                    long[] g = Moments.golden(d);
+                    if (g == null) { stat(c, t, fg, "--", "GOLDEN HOUR"); return; }
+                    long nw = System.currentTimeMillis();
+                    double cl = Moments.cloudAt(d, g[1]);
+                    stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.6f), hm(g[1]), "SUNSET", t.size == S_SMALL ? new String[0]
+                            : new String[]{nw >= g[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + hm(g[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
                     return;
                 }
                 case K_DRY: {                                      // raining now: when it stops

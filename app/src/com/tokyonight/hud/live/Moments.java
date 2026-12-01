@@ -14,6 +14,12 @@ import java.util.regex.Pattern;
  *   parcel         a delivery app's notification (or any that says "out for delivery", "wird heute zugestellt", ...)
  *   rail ticket    a notification from a rail or transit app: departure time, platform, delay, coach and seat
  *   bedtime        the next alarm (any clock app), and the hours of sleep if you went to bed now
+ *   pickup         a parcel waiting at a Packstation, parcel shop or locker: its pickup code and station (the parcel tile)
+ *   leave now      the next event within 3 h with a place: when to leave, from the straight-line distance (walk, transit, car)
+ *   flight         an airline, travel or Wallet notification: boarding time, departure, gate, flight number, delay
+ *   charge         while charging, when it reaches 80 % and full; a low battery on a morning with plans
+ *   unanswered     a starred contact's message still unread after 3 h, or their missed call not returned
+ *   golden hour    from half an hour before golden hour until sunset, when the sky is mostly clear
  *   travel         only when the time zone where you are (from the forecast for your location) differs from home's
  *                  (learnt as the forecast's time zone while you are at home; pref plHomeTz)
  *
@@ -34,7 +40,7 @@ final class Moments {
         for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length; i++) {
             if (now - Link.nWhen[i] > CODE_MS || Link.nWhen[i] <= best) continue;
             String s = str(Link.nTitle, i) + " " + str(Link.nText, i);
-            if (!CODE_KW.matcher(s).find()) continue;
+            if (!CODE_KW.matcher(s).find() || pickupNote(i)) continue;
             Matcher m = CODE.matcher(s);
             String pick = null;
             while (m.find()) { String g = m.group(1); if (pick == null || g.length() == 6) pick = g; if (g.length() == 6) break; }
@@ -64,6 +70,8 @@ final class Moments {
 
     /** the notification about a parcel arriving, or -1 */
     static int parcel() {
+        for (int i = 0; i < Link.nKey.length; i++)                // a parcel waiting to be picked up comes first
+            if ((pkgIn(str(Link.nPkg, i), PARCEL_PKGS) || STATION.matcher(str(Link.nTitle, i) + " " + str(Link.nText, i)).find()) && pickupNote(i)) return i;
         for (int i = 0; i < Link.nKey.length; i++) {
             String s = str(Link.nTitle, i) + " " + str(Link.nText, i);
             if (PARCEL.matcher(s).find()) return i;
@@ -216,6 +224,260 @@ final class Moments {
             } catch (Throwable ignored) { }
         } }).start();
         return Float.NaN;
+    }
+
+    // ---------------------------------------------------------------- parcel pickup (Packstation, parcel shop, locker)
+    static final Pattern PICKUP = Pattern.compile("(?i)(packstation|paketshop|paketbox|postfiliale|abholbereit|zur abholung|abholen|liegt bereit|ready for (pick-?up|collection)"
+            + "|pick-?up code|abholcode|abholnummer|parcel locker|hentekode|klar til henting|pakkeboks|hentested)");
+    static final Pattern PICKUP_CODE = Pattern.compile("(?i)(abholcode|abhol-code|abholnummer|pick-?up code|collection code|hentekode|code|pin)\\D{0,15}(\\d{4,8})");
+    static final Pattern STATION = Pattern.compile("(?i)(packstation|paketshop|postfiliale|parcel locker|pakkeboks|hentested)(\\s*(nr\\.?|no\\.?)?\\s*(\\d{2,4}))?");
+
+    static boolean pickupNote(int i) { return PICKUP.matcher(str(Link.nTitle, i) + " " + str(Link.nText, i)).find(); }
+
+    /** {pickup code or null, "PACKSTATION 123" or null} from a pickup notification */
+    static String[] pickup(int i) {
+        String s = str(Link.nTitle, i) + " " + str(Link.nText, i);
+        Matcher m = PICKUP_CODE.matcher(s);
+        String code = m.find() && !looksLikeYear(m.group(2)) ? m.group(2) : null;
+        m = STATION.matcher(s);
+        String st = m.find() ? (m.group(1) + (m.group(4) != null ? " " + m.group(4) : "")).toUpperCase(Locale.getDefault()) : null;
+        return new String[]{code, st};
+    }
+
+    // ---------------------------------------------------------------- leave now: the next event with a place
+    static final class Leave { String title, place, mode; long start, by; float km; int min; }
+    static final java.util.Map<String, double[]> geo = new java.util.concurrent.ConcurrentHashMap<String, double[]>();
+    static final double[] NOWHERE = new double[0];
+
+    /** where an event's location is ({lat, lon}), looked up once on a worker thread; null until known or not found */
+    static double[] geocode(final Context c, final String q) {
+        double[] ll = geo.get(q);
+        if (ll != null) return ll.length == 2 ? ll : null;
+        if (!android.location.Geocoder.isPresent()) return null;
+        geo.put(q, NOWHERE);                                   // one lookup per place (a miss stays a miss until restart)
+        new Thread(new Runnable() { public void run() {
+            try {
+                java.util.List<android.location.Address> a = new android.location.Geocoder(c, Locale.getDefault()).getFromLocationName(q, 1);
+                if (a != null && !a.isEmpty()) geo.put(q, new double[]{a.get(0).getLatitude(), a.get(0).getLongitude()});
+            } catch (Throwable ignored) { }
+        } }).start();
+        return null;
+    }
+
+    static boolean placeLike(String s) {
+        if (s == null || s.trim().length() < 3) return false;
+        String l = s.toLowerCase(Locale.ROOT);
+        return !(l.contains("://") || l.contains("teams") || l.contains("zoom") || l.contains("meet.google") || l.contains("webex") || l.contains("online") || l.contains("skype"));
+    }
+
+    /** the next timed event within 3 h that has a place you aren't at: when to leave, walking under 1.5 km, else by
+     *  transit (or by car while a car is connected), estimated from the straight-line distance; null when there is none */
+    static Leave leave(Context c, HudRenderer.Data d, boolean car) {
+        android.location.Location f = Places.fix;
+        if (d == null || f == null) return null;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < Math.min(2, d.calN); i++) {
+            if (d.calAll[i] || d.calB[i] <= now || d.calB[i] - now > 3 * 3600000L || !placeLike(d.calLoc[i])) continue;
+            double[] ll = geocode(c, d.calLoc[i].trim());
+            if (ll == null) continue;
+            float[] res = new float[1];
+            android.location.Location.distanceBetween(f.getLatitude(), f.getLongitude(), ll[0], ll[1], res);
+            float km = res[0] / 1000f;
+            if (km < 0.25f) return null;                           // there already
+            if (km > 300) continue;                                // a geocoding miss, or not a trip to make now
+            Leave lv = new Leave();
+            lv.title = d.calT[i]; lv.place = d.calLoc[i].trim(); lv.start = d.calB[i]; lv.km = km;
+            lv.mode = km <= 1.5f ? "walk" : car ? "drive" : "transit";
+            lv.min = (int) Math.ceil(km <= 1.5f ? km * 1.3f / 5f * 60f : car ? km * 1.3f / 40f * 60f + 5 : km * 1.4f / 25f * 60f + 10);
+            lv.by = lv.start - (lv.min + 5) * 60000L;
+            return lv;
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- flights
+    static final String[] AIR_PKGS = {"com.lufthansa", "com.lh.", "com.eurowings", "com.ryanair", "com.easyjet", "com.klm", "com.airfrance", "com.afklm",
+            "com.sas.", "no.sas", "se.sas", "com.norwegian", "no.norwegian", "com.wizzair", "com.condor", "com.ba.", "com.britishairways", "com.emirates",
+            "com.qatarairways", "com.turkishairlines", "com.swiss", "com.austrian", "com.finnair", "no.wideroe", "com.wideroe", "com.tripit",
+            "com.app.flighty", "com.flightaware", "com.google.android.apps.walletnfcrel", "com.google.android.apps.travel", "com.kayak", "com.skyscanner"};
+    static final Pattern FLIGHT_KW = Pattern.compile("(?i)(flight|flug|\\bfly\\b|boarding|\\bgate\\b|flugsteig|abflug|departure|avgang|ombordstigning)");
+    static final Pattern FLIGHT_NO = Pattern.compile("\\b([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])\\s?([0-9]{2,4})\\b");
+    static final Pattern GATE = Pattern.compile("(?i)\\b(gate|flugsteig|utgang)\\s*:?\\s*([A-Z]?[0-9]{1,3}[A-Z]?)\\b");
+    static final Pattern BOARD = Pattern.compile("(?i)(boarding|einstieg|ombordstigning)\\D{0,25}?([01]?\\d|2[0-3])[:.]([0-5]\\d)");
+    static final Pattern DELAYED = Pattern.compile("(?i)(delayed|verspätet|verspätung|forsinket|new departure|neue abflugzeit)");
+
+    static final class Flight { int note; String no, gate, title; long board, dep; boolean delayed; }
+
+    /** a flight in an airline, travel or Wallet notification: boarding, departure, gate; null when there is none */
+    static Flight flight() {
+        for (int i = 0; i < Link.nKey.length; i++) {
+            if (!pkgIn(str(Link.nPkg, i), AIR_PKGS)) continue;
+            String s = str(Link.nTitle, i) + " \n" + str(Link.nText, i);
+            if (!FLIGHT_KW.matcher(s).find()) continue;
+            Flight fl = new Flight();
+            fl.note = i; fl.title = str(Link.nTitle, i);
+            Matcher m = BOARD.matcher(s);
+            if (m.find()) fl.board = today(Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+            m = TIME.matcher(s);
+            while (m.find()) {
+                long t = today(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+                if (t != fl.board) { fl.dep = t; break; }
+            }
+            m = GATE.matcher(s); if (m.find()) fl.gate = m.group(2).toUpperCase(Locale.ROOT);
+            m = FLIGHT_NO.matcher(s); if (m.find()) fl.no = m.group(1) + " " + m.group(2);
+            fl.delayed = DELAYED.matcher(s).find();
+            if (fl.board == 0 && fl.dep == 0 && fl.gate == null) continue;
+            return fl;
+        }
+        return null;
+    }
+
+    /** hh:mm as the next such time (today, or tomorrow when it was more than 3 h ago) */
+    static long today(int h, int m) {
+        Calendar k = Calendar.getInstance();
+        k.set(Calendar.HOUR_OF_DAY, h); k.set(Calendar.MINUTE, m); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        if (k.getTimeInMillis() < System.currentTimeMillis() - 3 * 3600000L) k.add(Calendar.DAY_OF_YEAR, 1);
+        return k.getTimeInMillis();
+    }
+
+    // ---------------------------------------------------------------- charging
+    static volatile int plugLvl = -1; static volatile long plugAt;
+
+    /** time to a full charge as Android estimates it (ms), or -1 */
+    static long toFull(Context c) {
+        try {
+            android.os.BatteryManager bm = (android.os.BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
+            return (Long) bm.getClass().getMethod("computeChargeTimeRemaining").invoke(bm);
+        } catch (Throwable t) { return -1; }
+    }
+
+    /** when the battery reaches 80 % (ms; 0 when it is past it, -1 when not charging or unknown): from the rate since
+     *  plugging in once it has gained 2 %, else from Android's time-to-full */
+    static long at80(Context c, HudRenderer.Data d) {
+        long now = System.currentTimeMillis();
+        if (d == null || !d.charging || d.battery < 0) { plugLvl = -1; return -1; }
+        if (plugLvl < 0 || d.battery < plugLvl) { plugLvl = d.battery; plugAt = now; }
+        if (d.battery >= 80) return 0;
+        if (d.battery - plugLvl >= 2) return now + (long) ((80 - d.battery) * (double) (now - plugAt) / (d.battery - plugLvl));
+        long full = toFull(c);
+        return full > 0 ? now + full * (80 - d.battery) / Math.max(1, 100 - d.battery) : -1;
+    }
+
+    // ---------------------------------------------------------------- unanswered: a starred contact, over 3 hours
+    static final String[] MSG_PKGS = {"com.whatsapp", "org.thoughtcrime.securesms", "org.telegram", "com.samsung.android.messaging", "com.google.android.apps.messaging",
+            "ch.threema", "com.facebook.orca", "com.instagram.android", "com.discord", "com.microsoft.teams"};
+    static final long UNANS_MS = 3 * 3600000L;
+
+    static final class Unans { String name, how, text, number; long when; int note = -1; }
+    static volatile java.util.Map<String, String> starred = new java.util.HashMap<String, String>();   // number tail -> name; "n:" + lower-case name -> name
+    static volatile long starAt, callsAt; static volatile Unans call;
+
+    static String tail(String n) { String s = n == null ? "" : n.replaceAll("[^0-9]", ""); return s.length() > 9 ? s.substring(s.length() - 9) : s; }
+
+    static void loadStarred(final Context c) {
+        if (System.currentTimeMillis() - starAt < 30 * 60000L) return;
+        starAt = System.currentTimeMillis();
+        if (c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != 0) return;
+        new Thread(new Runnable() { public void run() {
+            java.util.Map<String, String> m = new java.util.HashMap<String, String>();
+            android.database.Cursor q = null;
+            try {
+                q = c.getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME},
+                        android.provider.ContactsContract.CommonDataKinds.Phone.STARRED + "=1", null, null);
+                while (q != null && q.moveToNext()) {
+                    String name = q.getString(1);
+                    if (name == null) continue;
+                    String t = tail(q.getString(0));
+                    if (t.length() >= 6) m.put(t, name);
+                    m.put("n:" + name.toLowerCase(Locale.getDefault()), name);
+                }
+            } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+            starred = m;
+            callsAt = 0;                                       // the calls again, now that the names are known
+        } }).start();
+    }
+
+    /** the latest call from a starred contact, missed more than 3 h (and under a day) ago and not called back since */
+    static void loadCalls(final Context c) {
+        if (System.currentTimeMillis() - callsAt < 5 * 60000L) return;
+        callsAt = System.currentTimeMillis();
+        if (c.checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) != 0) return;
+        new Thread(new Runnable() { public void run() {
+            Unans best = null;
+            java.util.Set<String> seen = new java.util.HashSet<String>();
+            android.database.Cursor q = null;
+            long now = System.currentTimeMillis();
+            try {
+                q = c.getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI,
+                        new String[]{android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.TYPE, android.provider.CallLog.Calls.DATE},
+                        android.provider.CallLog.Calls.DATE + ">?", new String[]{String.valueOf(now - 86400000L)}, android.provider.CallLog.Calls.DATE + " DESC");
+                while (q != null && q.moveToNext()) {
+                    String num = q.getString(0), t = tail(num);
+                    if (t.length() < 6 || !seen.add(t)) continue;                 // only each number's latest call counts
+                    String name = starred.get(t);
+                    if (name == null || q.getInt(1) != android.provider.CallLog.Calls.MISSED_TYPE) continue;
+                    long when = q.getLong(2);
+                    if (now - when < UNANS_MS) continue;
+                    if (best == null || when > best.when) { best = new Unans(); best.name = name; best.how = "MISSED CALL"; best.number = num; best.when = when; }
+                }
+            } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+            call = best;
+        } }).start();
+    }
+
+    static final Pattern COUNT_SUFFIX = Pattern.compile("\\s*\\(\\d+[^)]*\\)\\s*$");
+
+    /** a message from a starred contact still in the shade after 3 h (under a day), else their missed call; null when none */
+    static Unans unanswered(Context c) {
+        loadStarred(c); loadCalls(c);
+        java.util.Map<String, String> st = starred;
+        long now = System.currentTimeMillis();
+        Unans best = null;
+        for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length; i++) {
+            if (!pkgIn(str(Link.nPkg, i), MSG_PKGS)) continue;
+            long age = now - Link.nWhen[i];
+            if (age < UNANS_MS || age > 86400000L) continue;
+            String who = COUNT_SUFFIX.matcher(str(Link.nTitle, i)).replaceAll("").trim();
+            String name = st.get("n:" + who.toLowerCase(Locale.getDefault()));
+            if (name == null) continue;
+            if (best == null || Link.nWhen[i] > best.when) {
+                best = new Unans(); best.name = name; best.how = str(Link.nApp, i).toUpperCase(Locale.getDefault()); best.when = Link.nWhen[i];
+                best.text = str(Link.nText, i).replace('\n', ' '); best.note = i;
+            }
+        }
+        return best != null ? best : call;
+    }
+
+    // ---------------------------------------------------------------- golden hour
+    static volatile long[] gold; static volatile long goldAt;
+
+    /** {golden hour start (the Sun down through 6 degrees), sunset (-0.83 degrees)} for this evening while sunset is
+     *  ahead within 3 h; null otherwise or without a location */
+    static long[] golden(HudRenderer.Data d) {
+        long now = System.currentTimeMillis();
+        if (d == null || Double.isNaN(d.obsLat)) return null;
+        if (now - goldAt < 5 * 60000L) { long[] g = gold; return g != null && g[1] > now ? g : null; }
+        goldAt = now;
+        long gs = 0, ss = 0;
+        double prev = Double.NaN;
+        for (long t = now - 2 * 3600000L; t <= now + 3 * 3600000L; t += 120000L) {
+            double alt = Astro.pos(Astro.SUN, t, d.obsLat, d.obsLon)[0];
+            if (!Double.isNaN(prev)) {
+                if (prev >= 6 && alt < 6) gs = t;
+                if (prev >= -0.83 && alt < -0.83 && gs > 0) { ss = t; break; }
+            }
+            prev = alt;
+        }
+        gold = gs > 0 && ss > now ? new long[]{gs, ss} : null;
+        return gold;
+    }
+
+    /** cloud cover (%) at time t from the hourly forecast, else now's; NaN when unknown */
+    static double cloudAt(HudRenderer.Data d, long t) {
+        if (d.cloudT != null && d.cloudV != null)
+            for (int i = 0; i < d.cloudT.length && i < d.cloudV.length; i++) if (Math.abs(d.cloudT[i] - t) <= 1800000L) return d.cloudV[i];
+        return d.cloud;
     }
 
     static String str(String[] a, int i) { return i < a.length && a[i] != null ? a[i] : ""; }
