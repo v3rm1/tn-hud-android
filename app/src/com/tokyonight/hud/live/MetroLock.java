@@ -117,7 +117,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             String when = d.calAll[0] ? (b <= now || sameDay(b, now) ? "today" : sameDay(b, now + 86400000L) ? "tomorrow" : new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(b)).toLowerCase(Locale.getDefault())) + ", all day"
                     : b <= now ? "now, until " + hm(d, d.calE[0])
                     : (sameDay(b, now) ? "today " : sameDay(b, now + 86400000L) ? "tomorrow " : "") + hm(d, b)
-                      + ((b - now) < 3600000L ? " \u00B7 in " + Math.max(1, (b - now) / 60000) + " min" : "");
+                      + ((b - now) < 3600000L ? " \u00B7 in " + Math.max(1, (b - now) / 60000) + " min"
+                         : (b - now) < 10 * 3600000L ? String.format(Locale.US, " \u00B7 in %dh%02d", (b - now) / 3600000L, (b - now) / 60000 % 60) : "");   // the countdown here, not in a tile too
             return new Object[]{"CALENDAR \u00B7 " + when.toUpperCase(Locale.getDefault()), d.calT[0].isEmpty() ? "(no title)" : d.calT[0], ORANGE};
         }
         if (!Float.isNaN(d.wxTemp)) return new Object[]{"WEATHER" + (d.wxCity != null ? " \u00B7 " + d.wxCity.toUpperCase(Locale.getDefault()) : ""),
@@ -285,6 +286,12 @@ final class MetroLock implements HudRenderer.LockPainter {
     }
 
     /** two faces of a tile kind: {bigA, labA, bigB, labB, colour} */
+    /** the next-job tile would count down to the event the status line shows (the first timed one still to end) */
+    static boolean jobIsFirst(HudRenderer.Data d, long now) {
+        for (int j = 0; j < d.calN && j < 2; j++) if (d.calT[j] != null && !d.calAll[j] && d.calE[j] > now) return j == 0;
+        return false;
+    }
+
     Object[] faces(HudRenderer.Data d, int kind, long now) {
         String wx = Float.isNaN(d.wxTemp) ? "--\u00B0" : String.format(Locale.US, "%.0f\u00B0", d.wxTemp).replace('-', '\u2212');
         String sky = Float.isNaN(d.wxTemp) ? "WEATHER" : MetroStart.wmo(d.wxCode).toUpperCase(Locale.getDefault());
@@ -994,9 +1001,25 @@ final class MetroLock implements HudRenderer.LockPainter {
         //      between two faces on its own beat, or at once when tapped (TN-HUD pull-down service)
         boolean daytime = isDay(d);
         float[] xs = {x, x + ts + 8, x + 2 * (ts + 8), x + 3 * (ts + 8)};
+        // one thing once: the event the status line already names (with its countdown) doesn't get a tile as well, and a
+        // kind isn't shown twice; such a slot takes the first other kind that has something to say
+        boolean evUp = ((String) st[0]).startsWith("CALENDAR") || sm == Situ.MEETING || (sm == Situ.DRIVING && d.calN > 0 && d.calB[0] > now);
+        int[] kinds = new int[4];
+        for (int i = 0; i < 4; i++) { int k0 = prefs == null ? 0 : prefs.getInt("lkT" + i, 0); kinds[i] = k0 == 0 ? autoKind(i, d, now) : k0; }
+        int[] spare = {T_STEPS, T_MOON, T_DARK, T_AURORA, T_CLOUD, T_WIND, T_BATT, T_ISS};
         for (int i = 0; i < 4; i++) {
-            int kind = prefs == null ? 0 : prefs.getInt("lkT" + i, 0);
-            if (kind == 0) kind = autoKind(i, d, now);                // auto: what fits the moment (autoKind)
+            boolean dup = false;
+            for (int j = 0; j < i; j++) if (kinds[j] == kinds[i]) dup = true;
+            boolean same = evUp && (kinds[i] == T_EVENT || (kinds[i] == T_JOB && jobIsFirst(d, now)));
+            if (!dup && !same) continue;
+            for (int sk : spare) {
+                boolean used = false;
+                for (int j = 0; j < 4; j++) if (kinds[j] == sk) used = true;
+                if (!used && (Integer) faces(d, sk, now)[4] != 0) { kinds[i] = sk; break; }   // colour 0: nothing to show
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            int kind = kinds[i];
             Object[] f = faces(d, kind, now);
             live(c, xs[i], tilesTop, ts, i, (String) f[0], (String) f[1], (String) f[2], (String) f[3], (Integer) f[4]);
             long up = android.os.SystemClock.uptimeMillis();
