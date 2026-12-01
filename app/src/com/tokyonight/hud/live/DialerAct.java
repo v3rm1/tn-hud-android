@@ -90,6 +90,14 @@ public class DialerAct extends Activity {
         if (pre != null) number.setText(pre);
     }
 
+    /** opened again while it is already up (a missed call from the panel, say): the tab it asks for */
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if ("recent".equals(i.getStringExtra("tab"))) show(1);
+        else if (i.getData() != null && "tel".equals(i.getData().getScheme())) { show(0); number.setText(i.getData().getSchemeSpecificPart()); }
+    }
+
     int px(float v) { return Math.round(v * dp); }
 
     TextView tv(String s, float sp, int col, android.graphics.Typeface tf) {

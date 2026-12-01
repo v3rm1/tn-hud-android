@@ -6,7 +6,8 @@
 # Screens: home (start and the app list), settings, insights (each page), paths, the dialler (keypad and recent
 # calls), the switcher. After each one it checks that the process is alive and reads Android's crash buffer for
 # com.tokyonight.hud.live. Screenshots land in out-dir (default: $TMPDIR/tnhud-smoke); they show personal data, so
-# keep them out of the repository. Exit code 1 when anything crashed.
+# keep them out of the repository. Exit code 1 when anything crashed or a screen did not open. Insights and paths
+# are exported only to holders of DUMP (the adb shell has it; apps can't get it).
 set -u
 PKG=com.tokyonight.hud.live
 OUT=${1:-${TMPDIR:-/tmp}/tnhud-smoke}
@@ -30,7 +31,12 @@ A logcat -b crash -c 2>/dev/null
 fails=0
 shot() {                               # name, then the command that opens the screen
   local name=$1; shift
-  "$@" >/dev/null 2>&1
+  local said
+  said=$("$@" 2>&1)
+  if printf '%s' "$said" | grep -qE "Error|Exception|Permission Denial|not started"; then
+    echo "FAIL  $name (did not open)"; printf '%s\n' "$said" | grep -E "Error|Exception|Denial|not started" | head -2 | sed 's/^/      /'
+    fails=$((fails + 1)); return
+  fi
   sleep 2.5
   A exec-out screencap -p > "$OUT/$name.png" 2>/dev/null
   local pid crash
@@ -52,7 +58,7 @@ for p in 0 1 2 3 4; do
 done
 shot paths        A shell am start -W -n $PKG/.TracksAct
 shot dialler      A shell am start -W -n $PKG/.DialerAct
-shot recent-calls A shell am start -W -n $PKG/.DialerAct --es tab recent
+shot recent-calls A shell am start -W -n $PKG/.DialerAct --activity-single-top --es tab recent
 shot switcher     A shell am start -W -n $PKG/.SwitcherAct
 A shell input keyevent KEYCODE_HOME >/dev/null
 
