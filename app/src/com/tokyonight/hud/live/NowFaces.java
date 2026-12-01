@@ -119,6 +119,10 @@ final class NowFaces {
                             : new String[]{nw >= gh[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + g.hm(gh[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
                     return true;
                 }
+                case MetroStart.K_INSIGHT: {                       // the way into insights
+                    g.stat(c, t, fg, "\u25c8", "INSIGHTS", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"SETUP \u00b7 PRIVACY \u00b7 PLACES", "PHONE \u00b7 HABITS"});
+                    return true;
+                }
                 case MetroStart.K_TRAIL: {                         // a trail: live distance, time and climb; else an offer to start one
                     float[] lv = Tracker.live();
                     if (lv == null) { g.stat(c, t, fg, "\u25b6", "TRAIL \u00b7 TAP TO RECORD", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"FROM THE FIRST STEP", "TAP AGAIN TO END"}); return true; }

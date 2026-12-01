@@ -19,3 +19,6 @@ Free slot: tap it and pick a to-do to block the slot in Google Calendar.
 Checklist (hold): speak a to-do, speak a note to Samsung Notes, or copy the list to Samsung Notes.
 "When are you home?": TYPE starts with your likely arrival time.
 Settings: related switches are now one row each (Situations, Panels, Sky alerts).
+
+183
+Paths, Trail and a new Insights tile can be pinned to start (edit mode › Pin a tile).

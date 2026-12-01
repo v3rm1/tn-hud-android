@@ -330,6 +330,7 @@ public class HudLauncher extends Activity {
 
     @Override protected void onResume() {
         h.postDelayed(new Runnable() { public void run() { whatsNew(); } }, 800);
+        if (MetroStart.pendingPin >= 0 && start != null) { int k = MetroStart.pendingPin; MetroStart.pendingPin = -1; start.pinKind(k); }
         if (!rebound) {                                             // first resume after a start or update: the pull-down service bound?
             rebound = true;
             h.postDelayed(new Runnable() { public void run() { if (ShadeService.instance == null) ShadeService.rebind(HudLauncher.this); } }, 4000);

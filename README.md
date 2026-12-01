@@ -135,6 +135,7 @@ TN-HUD's settings open on a text-first list in the launcher's look (Rajdhani and
 ### Insights
 
 - Insights (Settings › Learning › Open insights): Privacy, the last time each app used location, camera, microphone, contacts, calendar, call log or SMS and how (open, foreground, service, background; Android's app-ops record through Shizuku), background camera, microphone or location use in the last 24 h (also a now tile), permissions unused for 60 days with one-tap revoke (asks first), and apps' data between 00:00 and 06:00; Places, time spent and visits per place with a weekday rhythm, commute time this week with the usually quickest departure, the parked car (where its Bluetooth disconnected; a now tile walks you there) and trips (50 km from every known place); Phone, TN-HUD's own health (caught crashes, TN-HUD Link and Shizuku woken again), apps updated today and the permissions an update added (also a now tile), files over 100 MB and downloads untouched for 90 days, near-duplicate photos (64-bit difference hash of thumbnails), screenshots by app with tickets kept apart and old ones offered for deleting (always asks first); Habits, quick checks (screen on, one app, off within 90 s) against your usual, the next usually-quiet two-hour focus window, today's meeting load.
+- Pinning: the Paths, Trail and Insights tiles are in start's Pin a tile list; from a computer, `adb shell am start -n com.tokyonight.hud.live/.PinAct --es kind paths|trail|insights` pins one (PinAct is open only to the adb shell).
 
 ### From the system
 
