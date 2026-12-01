@@ -1232,6 +1232,13 @@ final class MetroStart {
         }
         if (t.kind == K_CHECK) {
             items.add("Add item\u2026"); acts.add(new Runnable() { public void run() { addCheck(t); } });
+            items.add("Speak a to-do"); acts.add(new Runnable() { public void run() { speak(t, false); } });
+            items.add("Speak a note to Samsung Notes"); acts.add(new Runnable() { public void run() { speak(t, true); } });
+            items.add("Copy the list to Samsung Notes"); acts.add(new Runnable() { public void run() {
+                StringBuilder b = new StringBuilder();
+                for (String[] x : checks(t)) if (!x[1].trim().isEmpty()) b.append("1".equals(x[0]) ? "\u2611 " : "\u2610 ").append(x[1].trim()).append('\n');
+                toNotes(l, "To do", b.toString().trim());
+            } });
             items.add("Clear done"); acts.add(new Runnable() { public void run() {
                 ArrayList<String[]> L = checks(t), K = new ArrayList<String[]>(); for (String[] x : L) if (!"1".equals(x[0])) K.add(x); saveChecks(t, K);
             } });
@@ -1774,6 +1781,48 @@ final class MetroStart {
         t.key = enc(b.toString()); saveCur(); grid.invalidate();
     }
 
+    /** a to-do into the free slot: Google Calendar's new-event screen, filled in (it saves to your Google calendar) */
+    void blockSlot(String what, long from, long to) {
+        Intent i = new Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, from).putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, to)
+                .putExtra(android.provider.CalendarContract.Events.TITLE, what)
+                .putExtra(android.provider.CalendarContract.Events.AVAILABILITY, android.provider.CalendarContract.Events.AVAILABILITY_BUSY)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { l.startActivity(new Intent(i).setPackage("com.google.android.calendar")); }
+        catch (Throwable e) { try { l.startActivity(i); } catch (Throwable ignored) { Metro.toast(l, "No calendar app"); } }
+    }
+
+    // ---- voice to-dos and Samsung Notes
+    static final int RC_SPEAK = 61, RC_SPEAK_NOTE = 62;
+    Tile speakTo;
+
+    void speak(Tile t, boolean note) {
+        speakTo = t;
+        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, note ? "A note for Samsung Notes" : "A to-do");
+        try { l.startActivityForResult(i, note ? RC_SPEAK_NOTE : RC_SPEAK); } catch (Throwable e) { Metro.toast(l, "No speech recognition on this phone"); }
+    }
+
+    /** the recogniser's answer: onto the checklist, or into Samsung Notes */
+    void spoken(int rc, Intent data) {
+        java.util.ArrayList<String> r = data == null ? null : data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+        if (r == null || r.isEmpty() || r.get(0).trim().isEmpty()) return;
+        String s = r.get(0).trim();
+        s = Character.toUpperCase(s.charAt(0)) + s.substring(1);
+        if (rc == RC_SPEAK_NOTE) { toNotes(l, s, s); return; }
+        if (speakTo == null) return;
+        ArrayList<String[]> L = checks(speakTo); L.add(new String[]{"0", s}); saveChecks(speakTo, L);
+        Metro.toast(l, "Added: " + s);
+    }
+
+    /** text into a new Samsung Notes note (its editor opens with it; back saves); another notes app if it is missing */
+    static void toNotes(Context c, String title, String text) {
+        Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { c.startActivity(new Intent(i).setPackage("com.samsung.android.app.notes")); }
+        catch (Throwable e) { try { c.startActivity(Intent.createChooser(i, "Save note").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } }
+    }
+
     void addCheck(final Tile t) {
         askText("new item", "", new NameCb() { public void on(String n) { ArrayList<String[]> L = checks(t); L.add(new String[]{"0", n}); saveChecks(t, L); } });
     }
@@ -2062,8 +2111,10 @@ final class MetroStart {
                 break;
             }
             case K_SLOT: case K_REMIND: {                          // the to-dos, in full
-                java.util.ArrayList<String> td = t.kind == K_REMIND ? Flow.reminders : todo();
-                if (!td.isEmpty()) l.glass().list(t.kind == K_REMIND ? "Here: to do" : "Free time: to do", td.toArray(new String[0]), -1, null).show();
+                final java.util.ArrayList<String> td = t.kind == K_REMIND ? Flow.reminders : todo();
+                final Flow.Slot sl = t.kind == K_SLOT ? Flow.slot(l, td) : null;
+                if (!td.isEmpty()) l.glass().list(t.kind == K_REMIND ? "Here: to do" : "Free time: to do", sl == null ? null : "PICK ONE TO BLOCK THE SLOT", td.toArray(new String[0]), -1,
+                        sl == null ? null : new Glass.Pick() { public void on(int w) { blockSlot(td.get(w), sl.from, Math.min(sl.to, sl.from + 90 * 60000L)); } }).show();
                 break;
             }
             case K_DELAY: { Moments.Leave lv = Moments.leave(l, HudBus.data, carNow()); if (lv != null) startIntent(Moments.navigate(lv.place, lv.ll, "transit")); else setPage(P_START); break; }

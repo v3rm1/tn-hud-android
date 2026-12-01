@@ -1,0 +1,21 @@
+178
+Missed calls open TN-HUD's dialler on its recent calls.
+The switcher no longer opens over the lock screen.
+
+179
+Trails from OpenStreetMap on the map, with their names; your routes on the ridgelines.
+After a hike the map frames the whole route for the rest of the day.
+Repeated routes are recognised: "3rd time, 2 min faster".
+Trail tile: record a walk by hand from the first step.
+The app-switch nudge only counts quick hops between real apps.
+
+180
+Holding an app in the app list opens the same pop-up as a tile on start.
+
+181
+Paths: SHARE GPX (top right) sends the newest path or the week to Strava, Komoot or any app.
+After a hike the lock screen's status line shows the day's distance, climb and time.
+Free slot: tap it and pick a to-do to block the slot in Google Calendar.
+Checklist (hold): speak a to-do, speak a note to Samsung Notes, or copy the list to Samsung Notes.
+"When are you home?": TYPE starts with your likely arrival time.
+Settings: related switches are now one row each (Situations, Panels, Sky alerts).

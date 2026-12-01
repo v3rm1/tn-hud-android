@@ -363,7 +363,7 @@ final class MetroShade {
             b.setBackground(new Glass.Cut(0, type ? LINE : Metro.ACCENT, px(6), Math.max(1, px(1)), 0, 0, 0));
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 MetroFx.both(v, MetroFx.TICK);
-                if (type) { replyKey = key.equals(replyKey) ? null : key; replyDraft = ""; fill(); return; }
+                if (type) { replyKey = key.equals(replyKey) ? null : key; String hr = Life.homeReply(c, i < Link.nText.length ? Link.nText[i] : null); replyDraft = hr == null ? "" : hr; fill(); return; }
                 send(key, t);
             } });
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32));

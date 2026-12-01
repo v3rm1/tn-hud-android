@@ -38,10 +38,24 @@ public class TracksAct extends Activity {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); return true; }
             if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                 float dx = e.getX() - x0;
+                if (Math.abs(dx) < 12 * dp && e.getY() < 60 * dp && e.getX() > getWidth() - 120 * dp) { gpx(); return true; }   // SHARE GPX, top right
                 if (dx > 80 * dp) back++; else if (dx < -80 * dp && back > 0) back--;
                 invalidate();
             }
             return true;
+        }
+
+        /** share as GPX: the newest path, or the week shown */
+        void gpx() {
+            final Context cx = getContext();
+            final ArrayList<Tracker.Track> L = Tracker.week(cx, back);
+            if (L.isEmpty()) { Metro.toast(cx, "No paths this week"); return; }
+            final java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            new Glass(cx, true, null).list("Share as GPX", "PATHS", new String[]{"Newest path (" + L.get(0).kind.toLowerCase(Locale.getDefault()) + ", " + String.format(Locale.US, "%.1f km", L.get(0).km) + ")",
+                    "All " + L.size() + " of the week"}, -1, new Glass.Pick() { public void on(int w) {
+                if (w == 0) { ArrayList<Tracker.Track> one = new ArrayList<Tracker.Track>(); one.add(L.get(0)); Gpx.share(cx, one, "tn-hud-" + L.get(0).kind.toLowerCase(Locale.ROOT) + "-" + f.format(new java.util.Date(L.get(0).start))); }
+                else Gpx.share(cx, L, "tn-hud-week-" + f.format(new java.util.Date(L.get(L.size() - 1).start)));
+            } }).show();
         }
 
         void text(Canvas c, String s, float x, float y, float sz, android.graphics.Typeface tf, int col, Paint.Align al) {
@@ -57,6 +71,7 @@ public class TracksAct extends Activity {
             long t0 = Moments.weekStart() - back * 7 * 86400000L;
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.getDefault());
             text(c, "TN-HUD // PATHS", m, 40 * dp, 11, MetroShade.mono(cx), acc, Paint.Align.LEFT);
+            text(c, "SHARE GPX \u203a", w - m, 40 * dp, 11, MetroShade.mono(cx), L.isEmpty() ? Metro.LINE : acc, Paint.Align.RIGHT);
             text(c, (back == 0 ? "THIS WEEK" : back == 1 ? "LAST WEEK" : df.format(new java.util.Date(t0)).toUpperCase(Locale.getDefault())), m, 72 * dp, 28, MetroShade.semi, Metro.TEXT, Paint.Align.LEFT);
             // ---- totals
             float km = 0, gain = 0; long mov = 0;

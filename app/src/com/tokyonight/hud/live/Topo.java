@@ -240,6 +240,18 @@ final class Topo {
         return hi - lo >= 5 ? new float[]{lo, hi} : null;
     }
 
+    /** {km, metres climbed, moving ms} of today's paths when together they make a hike, else null (cached a minute) */
+    static volatile float[] hikeT; static volatile long hikeTAt;
+    static float[] hikeToday(Context c) {
+        long now = System.currentTimeMillis();
+        if (now - hikeTAt < 60000L) return hikeT;
+        java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);
+        float km = 0, up = 0, ms = 0;
+        for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= k.getTimeInMillis()) { km += t.km; up += t.gain; ms += t.end - t.start; }
+        hikeT = km >= 3 || up >= 100 ? new float[]{km, up, ms} : null; hikeTAt = now;
+        return hikeT;
+    }
+
     /** {lat0, lat1, lon0, lon1} of today's paths when together they make a hike (3 km or more, or 100 m climbed), else null */
     static double[] hike(Context c) {
         java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);

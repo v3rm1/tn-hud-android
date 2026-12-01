@@ -233,6 +233,40 @@ final class Life {
         return out;
     }
 
+    static final java.util.regex.Pattern WHEN_HOME = java.util.regex.Pattern.compile(
+            "(when|what time)\\b.{0,25}\\b(home|back)\\b|\\bwann\\b.{0,25}\\b(zu ?hause|daheim|da|zur\u00fcck)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** a message asking when you'll be home: a draft from your trips ("Home around 18:40"), else null. Learnt from the
+     *  trips you made to home: their median length from where you are (or left from), after your usual departure */
+    static String homeReply(Context c, String msg) {
+        if (msg == null || !WHEN_HOME.matcher(msg).find()) return null;
+        SharedPreferences p = sp(c);
+        boolean de = msg.matches("(?is).*\\b(wann|bist|du|zu ?hause|daheim)\\b.*");
+        String at = p.getString("plNow", "");
+        if ("home".equals(at)) return de ? "Bin schon zu Hause." : "Already home.";
+        String from = at.isEmpty() ? p.getString("lnLeftFrom", null) : at;
+        long leftAt = at.isEmpty() ? p.getLong("lnLeftAt", 0) : 0;
+        ArrayList<Integer> durs = new ArrayList<Integer>();
+        for (String x : p.getString("lfTrips", "").split(";")) {
+            String[] f = x.split(":");
+            if (f.length != 4 || !f[0].endsWith(">home") || from != null && !f[0].startsWith(from + ">")) continue;
+            try { durs.add(Integer.parseInt(f[2])); } catch (NumberFormatException ignored) { }
+        }
+        if (durs.size() < 2) return null;
+        java.util.Collections.sort(durs);
+        long dur = durs.get(durs.size() / 2) * 60000L, now = System.currentTimeMillis(), go = now;
+        if (leftAt > 0 && now - leftAt < 3 * 3600000L) go = leftAt;                     // on the way
+        else if (from != null) {                                                        // still there: after the usual departure
+            Commute cm = commute(c, from);
+            java.util.Calendar k = java.util.Calendar.getInstance();
+            int nowMin = k.get(java.util.Calendar.HOUR_OF_DAY) * 60 + k.get(java.util.Calendar.MINUTE);
+            if (cm.usualDep > nowMin) go = now + (cm.usualDep - nowMin) * 60000L;
+        }
+        long eta = (go + dur + 4 * 60000L) / (5 * 60000L) * (5 * 60000L);              // to the next 5 minutes
+        String hm = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(eta));
+        return de ? "Gegen " + hm + " zu Hause." : "Home around " + hm + ".";
+    }
+
     // ================================================================ trip
     static volatile String town; static volatile long townAt;
 

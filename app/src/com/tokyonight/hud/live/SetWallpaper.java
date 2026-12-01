@@ -502,13 +502,9 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
         mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
         mBox.addView(text("Hold the status line for glyphs: draw a letter to open an app (C camera, M music, P phone, S messages, B browser, L maps, Z settings, O home). Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", 13, onSurfaceVar, false));
+        mBox.addView(switchItem("Hike summary", "After a hike (3 km or 100 m climbed today) the status line shows the day's distance, climb and time.", "lkHike", true, null));
         mBox.addView(switchItem("Situational lock", "The lock screen becomes what the phone is doing: navigating (the next turn, full screen), driving (a car's Bluetooth: the track and the next event, no message text), listening on headphones (three huge bands for previous, play / pause and next, drag for volume), a meeting on now (its time left), late at home (a quiet clock and the one message that matters), and dim red at night elsewhere. Nothing changes the ringer by itself.", "lkSitu", true, null));
-        mBox.addView(switchItem("Timer: big countdown", "While a clock app's timer (or one TN-HUD started) runs.", "lkSituTimer", true, null));
-        mBox.addView(switchItem("At a stop: departures", "Standing within 120 m of a stop away from home: its next departures in real time (Entur in Norway, EFA of NVBW in Germany; a small query a minute while shown).", "lkSituTransit", true, null));
-        mBox.addView(switchItem("Walking or running", "Brisk walking or running (from the step counter): time, steps, cadence and distance, with big media keys.", "lkSituMove", true, null));
-        mBox.addView(switchItem("Listening: transport bands", "With headphones on and something playing.", "lkSituListen", true, null));
-        mBox.addView(switchItem("Late at home: ambient", "On home Wi-Fi from 21:00 to 07:00.", "lkSituAmbient", true, null));
-        mBox.addView(switchItem("Night: dim red", "Between 23:00 and 06:00 the lock screen turns dim red.", "lkSituNight", true, null));
+        mBox.addView(multiItem("Situations", "Which moments change the lock screen.", new String[]{"Timer: big countdown", "At a stop: departures (EFA / Entur)", "Walking or running", "Listening: transport bands", "Late at home: ambient", "Night (23\u201306): dim red"}, new String[]{"lkSituTimer", "lkSituTransit", "lkSituMove", "lkSituListen", "lkSituAmbient", "lkSituNight"}, null, null));
         mBox.addView(switchItem("Device batteries", "Bluetooth devices with the phone (earbuds, watch, car) and their batteries, and where and when the usual ones were last seen. Kept on the phone only.", "dvOn", true, new Runnable() { public void run() {
             if (sp.getBoolean("dvOn", true) && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != 0) requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"}, 61);
         } }));
@@ -593,22 +589,14 @@ public class SetWallpaper extends Activity {
             e.apply(); fillLockList(lockList); } }));
         hBox.addView(rt);
         divider(hBox);
-        hBox.addView(switchItem("Clock & weather header", "The home-screen header on the lock screen. Hide Samsung's own clock with Good Lock ClockFace (blank clock).", "lkClock", true, null));
-        hBox.addView(switchItem("Tonight timeline", "Next 12 h: twilight depth, Moon above the horizon, cloud cover, visible passes.", "lkNight", true, null));
-        hBox.addView(switchItem("Kp trace", "6-hour Kp seismograph left of the ring.", "lkKp", true, null));
-        hBox.addView(switchItem("Solar wind panel", "Speed, Bz, X-ray class and NOAA scales right of the ring.", "lkWind", true, null));
-        hBox.addView(switchItem("Time scales", "UTC, TAI, GPS, Unix, JD, sidereal and sundial time.", "lkTime", true, null));
-        hBox.addView(switchItem("Charging row", "Power, percentage and time to full while charging.", "lkCharge", true, null));
+        hBox.addView(multiItem("Panels", "What the HUD look shows on the lock screen.", new String[]{"Clock & weather header", "Tonight timeline", "Kp trace", "Solar wind panel", "Time scales", "Charging row"}, new String[]{"lkClock", "lkNight", "lkKp", "lkWind", "lkTime", "lkCharge"}, null, null));
         divider(hBox);
         hBox.addView(textSizeItem("textScaleLock", -1, new int[]{-1, 85, 100, 115, 125}, "Home"));
 
         // ---- alerts
         LinearLayout cal = card("Alerts", "Notifications, checked every 15 minutes in the background (needs a connection). Satellite alerts arrive about 10 minutes before the visible part of the pass; Android may delay them a few minutes to save battery.");
         Runnable job = new Runnable() { public void run() { Alerts.ensureJob(SetWallpaper.this); } };
-        cal.addView(switchItem("Aurora GO", "Once per night at most, when Kp, Bz, darkness and clouds line up.", "alAurora", false, job));
-        cal.addView(switchItem("Geomagnetic storms", "NOAA G2 or stronger.", "alStorm", false, job));
-        cal.addView(switchItem("ISS & Tiangong passes", "Visible passes only.", "alPass", false, job));
-        cal.addView(switchItem("Starlink trains", "Freshly launched, still bunched up.", "alStarlink", false, job));
+        cal.addView(multiItem("Sky alerts", "Aurora GO at most once a night; storms G2 or stronger; visible passes only; fresh Starlink trains.", new String[]{"Aurora GO", "Geomagnetic storms", "ISS & Tiangong passes", "Starlink trains"}, new String[]{"alAurora", "alStorm", "alPass", "alStarlink"}, new boolean[]{false, false, false, false}, job));
         divider(cal);
         cal.addView(switchItem("Quiet hours", null, "alQuiet", true, null));
         cal.addView(chipItem("Quiet from", null, "alQuietFrom", 23, new int[]{21, 22, 23, 0}, new String[]{"21:00", "22:00", "23:00", "00:00"}));
@@ -1478,22 +1466,12 @@ public class SetWallpaper extends Activity {
     /** dialog: optional label + app list (phone first); slot -1 adds a new shortcut */
     void editShortcut(final int slot, final LinearLayout list, final LinearLayout acts) {
         final String[][] cur = Shortcuts.load(sp);
-        final android.app.Dialog dlg = new android.app.Dialog(this);
-        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(shape(surfHigh, 28, 0, 0));
-        box.setPadding(px(24), px(24), px(24), px(16));
-        TextView h = text(slot < 0 ? "Add shortcut" : "Edit shortcut", 24, onSurface, false); h.setPadding(0, 0, 0, px(12));
-        box.addView(h);
-        final EditText lab = outlinedField(box, "Label (optional, max 12)", slot >= 0 && slot < cur.length ? cur[slot][1] : "");
+        final Glass g = glass();
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        final EditText lab = g.field(slot >= 0 && slot < cur.length ? cur[slot][1] : "");
+        lab.setHint("LABEL (OPTIONAL, MAX 12)"); lab.setSingleLine(true);
         lab.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12), new android.text.InputFilter.AllCaps()});
-        TextView hint = text("Pick the app; leave the label empty to use the app name.", 14, onSurfaceVar, false);
-        hint.setPadding(0, px(4), 0, px(8));
-        box.addView(hint);
-        ScrollView sc = new ScrollView(this);
-        LinearLayout lst = new LinearLayout(this); lst.setOrientation(LinearLayout.VERTICAL);
-        sc.addView(lst);
+        box.addView(g.padded(lab));
         Intent q = new Intent(Intent.ACTION_MAIN); q.addCategory(Intent.CATEGORY_LAUNCHER);
         java.util.List<android.content.pm.ResolveInfo> apps = getPackageManager().queryIntentActivities(q, 0);
         final ArrayList<String[]> items = new ArrayList<String[]>();
@@ -1505,38 +1483,32 @@ public class SetWallpaper extends Activity {
             public int compare(String[] a, String[] b) { return a[1].compareToIgnoreCase(b[1]); }
         });
         final String curPkg = slot >= 0 && slot < cur.length ? cur[slot][0] : null;
-        for (final String[] it : items) {
+        final android.app.Dialog[] dlg = new android.app.Dialog[1];
+        for (int k = 0; k < items.size(); k++) {
+            final String[] it = items.get(k);
             boolean sel = it[0].equals(curPkg);
-            TextView row = text((sel ? "◉  " : "○  ") + it[1], 16, sel ? primary : onSurface, false);
-            row.setMinHeight(px(48)); row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(px(8), 0, px(8), 0);
-            row.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
+            LinearLayout row = g.row(k, it[1], sel ? "\u25a0" : "\u25a1", sel);
             row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 String l = lab.getText().toString().trim();
-                boolean keepOld = slot >= 0 && slot < cur.length && it[0].equals(cur[slot][0]) && l.equals(cur[slot][1]);
-                String label = l.isEmpty() || (!keepOld && slot >= 0 && slot < cur.length && l.equals(cur[slot][1]) && !it[0].equals(cur[slot][0]))
+                boolean same = slot >= 0 && slot < cur.length && it[0].equals(cur[slot][0]);
+                String label = l.isEmpty() || (!same && slot >= 0 && slot < cur.length && l.equals(cur[slot][1]))
                         ? (Shortcuts.DIAL.equals(it[0]) ? "PHONE" : Shortcuts.label(it[1])) : l;
                 ArrayList<String[]> L = new ArrayList<String[]>(java.util.Arrays.asList(cur));
                 String[] ent = {it[0], label};
                 if (slot >= 0 && slot < L.size()) L.set(slot, ent); else if (L.size() < HudRenderer.Data.SCMAX) L.add(ent);
-                Shortcuts.save(sp, L); fillShortcuts(list, acts); dlg.dismiss();
+                Shortcuts.save(sp, L); fillShortcuts(list, acts); if (dlg[0] != null) dlg[0].dismiss();
             } });
-            lst.addView(row);
+            box.addView(row);
         }
-        box.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(320)));
-        LinearLayout actions = new LinearLayout(this); actions.setGravity(Gravity.END);
-        if (slot >= 0 && slot < cur.length)
-            actions.addView(button("Save label", 2, new View.OnClickListener() { public void onClick(View v) {
-                String l = lab.getText().toString().trim();
-                ArrayList<String[]> L = new ArrayList<String[]>(java.util.Arrays.asList(cur));
-                L.set(slot, new String[]{cur[slot][0], l.isEmpty() ? cur[slot][1] : l});
-                Shortcuts.save(sp, L); fillShortcuts(list, acts); dlg.dismiss();
-            } }));
-        actions.addView(button("Cancel", 2, new View.OnClickListener() { public void onClick(View v) { dlg.dismiss(); } }));
-        box.addView(actions);
-        dlg.setContentView(box);
-        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        dlg.show();
+        final boolean edit = slot >= 0 && slot < cur.length;
+        dlg[0] = g.sheet(edit ? "Edit shortcut" : "Add shortcut", "PICK THE APP", box, edit ? new String[]{"Cancel", "Save label"} : null, new Glass.Pick() { public void on(int w) {
+            if (w != 1) return;
+            String l = lab.getText().toString().trim();
+            ArrayList<String[]> L = new ArrayList<String[]>(java.util.Arrays.asList(cur));
+            L.set(slot, new String[]{cur[slot][0], l.isEmpty() ? cur[slot][1] : l});
+            Shortcuts.save(sp, L); fillShortcuts(list, acts);
+        } });
+        dlg[0].show();
     }
 
 
@@ -1979,6 +1951,36 @@ public class SetWallpaper extends Activity {
                 updateLocStatus();
             }
         });
+        r.setContentDescription(headline);
+        return r;
+    }
+
+    /** several related switches as one row: "4 of 6 on"; tap for the list (the shared pop-up) */
+    View multiItem(final String headline, String supporting, final String[] labels, final String[] keys, final boolean[] defs, final Runnable after) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(px(72));
+        r.setPadding(0, px(8), 0, px(8));
+        LinearLayout tx = new LinearLayout(this); tx.setOrientation(LinearLayout.VERTICAL);
+        tx.addView(text(headline, 16, onSurface, false));
+        if (supporting != null) tx.addView(text(supporting, 14, onSurfaceVar, false));
+        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView n = text("", 14, primary, false); n.setPadding(px(16), 0, 0, 0);
+        final Runnable count = new Runnable() { public void run() {
+            int k = 0; for (int i = 0; i < keys.length; i++) if (sp.getBoolean(keys[i], defs == null || defs[i])) k++;
+            n.setText(k + " of " + keys.length + " \u203a");
+        } };
+        count.run();
+        r.addView(n);
+        r.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
+        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            boolean[] on = new boolean[keys.length];
+            for (int i = 0; i < keys.length; i++) on[i] = sp.getBoolean(keys[i], defs == null || defs[i]);
+            glass().multi(headline, labels, on, new String[]{"Cancel", "Save"}, new Glass.Multi() { public void on(boolean[] c) {
+                SharedPreferences.Editor e = sp.edit(); for (int i = 0; i < keys.length; i++) e.putBoolean(keys[i], c[i]); e.apply();
+                count.run(); if (after != null) after.run();
+            } }).show();
+        } });
         r.setContentDescription(headline);
         return r;
     }

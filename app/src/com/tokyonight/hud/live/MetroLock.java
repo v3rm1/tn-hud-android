@@ -112,6 +112,11 @@ final class MetroLock implements HudRenderer.LockPainter {
                 return new Object[]{HudRenderer.PNAMES[i] + " \u00B7 OVERHEAD", String.format(Locale.US, "max %.0f\u00B0, %s to %s", ps.maxEl,
                         Sat.compass(ps.azVisStart), Sat.compass(ps.azVisEnd)).toLowerCase(Locale.US), Metro.ACCENT};
         }
+        if (prefs != null && prefs.getBoolean("lkHike", true)) {     // after a hike: the day's totals for the rest of the day
+            float[] hk = ctx == null ? null : Topo.hikeToday(ctx);
+            if (hk != null) { int mn = Math.round(hk[2] / 60000f);
+                return new Object[]{String.format(Locale.US, "HIKE \u00B7 %.1f KM \u00B7 \u2191 %d M \u00B7 %d:%02d", hk[0], Math.round(hk[1]), mn / 60, mn % 60), "today's paths", GREEN}; }
+        }
         if (d.calN > 0 && d.calT[0] != null) {
             long b = d.calB[0];
             String when = d.calAll[0] ? (b <= now || sameDay(b, now) ? "today" : sameDay(b, now + 86400000L) ? "tomorrow" : new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(b)).toLowerCase(Locale.getDefault())) + ", all day"

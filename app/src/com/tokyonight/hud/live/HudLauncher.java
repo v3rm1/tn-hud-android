@@ -298,6 +298,7 @@ public class HudLauncher extends Activity {
 
     @Override protected void onActivityResult(int rc, int res, Intent data) {
         super.onActivityResult(rc, res, data);
+        if (rc == MetroStart.RC_SPEAK || rc == MetroStart.RC_SPEAK_NOTE) { if (res == RESULT_OK && start != null) start.spoken(rc, data); return; }
         if (pendingId < 0) return;
         if (res != RESULT_OK) { host.deleteAppWidgetId(pendingId); pendingId = -1; pendingMetro = false; return; }
         if (rc == RC_BIND) configureWidget(awm.getAppWidgetInfo(pendingId));
@@ -306,7 +307,29 @@ public class HudLauncher extends Activity {
 
     static boolean rebound;
 
+    /** after an update: what changed since the last version seen, from assets/whatsnew.txt, once */
+    void whatsNew() {
+        try {
+            int v = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode, seen = sp.getInt("wnSeen", 0);
+            if (seen >= v) return;
+            sp.edit().putInt("wnSeen", v).apply();
+            if (seen == 0) return;                                  // a fresh install: nothing is "new"
+            java.io.InputStream in = getAssets().open("whatsnew.txt");
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;
+            while ((n = in.read(b)) > 0) o.write(b, 0, n); in.close();
+            StringBuilder out = new StringBuilder();
+            for (String sec : o.toString("UTF-8").split("\n\\s*\n")) {
+                String[] ln = sec.trim().split("\n");
+                int sv; try { sv = Integer.parseInt(ln[0].trim()); } catch (Exception e) { continue; }
+                if (sv <= seen || sv > v) continue;
+                for (int k = 1; k < ln.length; k++) out.append("\u203a ").append(ln[k].trim()).append('\n');
+            }
+            if (out.length() > 0) glass().message("What's new", out.toString().trim(), new String[]{"OK"}, null).show();
+        } catch (Throwable ignored) { }
+    }
+
     @Override protected void onResume() {
+        h.postDelayed(new Runnable() { public void run() { whatsNew(); } }, 800);
         if (!rebound) {                                             // first resume after a start or update: the pull-down service bound?
             rebound = true;
             h.postDelayed(new Runnable() { public void run() { if (ShadeService.instance == null) ShadeService.rebind(HudLauncher.this); } }, 4000);

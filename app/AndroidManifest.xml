@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="180" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="181" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -106,6 +106,8 @@
       <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
     </service>
     <receiver android:name=".TermuxRx" android:exported="false"/>
+    <!-- recorded paths shared as GPX files (read access granted per share) -->
+    <provider android:name=".Gpx" android:authorities="com.tokyonight.hud.live.gpx" android:exported="false" android:grantUriPermissions="true"/>
     <!-- Shizuku's server hands its binder to this provider (shell only can call it) -->
     <provider android:name=".Priv$Rx" android:authorities="com.tokyonight.hud.live.shizuku" android:exported="true"
         android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
