@@ -565,9 +565,9 @@ public class SetWallpaper extends Activity {
             br.setPadding(px(16), 0, px(16), px(8));
             br.addView(button("This Wi-Fi is home", 2, new View.OnClickListener() { public void onClick(View v) {
                 String s = Devices.ssid(SetWallpaper.this);
-                if (s == null) { android.widget.Toast.makeText(SetWallpaper.this, "Not on Wi-Fi (or location is off)", android.widget.Toast.LENGTH_SHORT).show(); return; }
+                if (s == null) { Metro.toast(SetWallpaper.this, "Not on Wi-Fi (or location is off)"); return; }
                 sp.edit().putString("dvHome", s).apply();
-                android.widget.Toast.makeText(SetWallpaper.this, "Home: " + s, android.widget.Toast.LENGTH_SHORT).show();
+                Metro.toast(SetWallpaper.this, "Home: " + s);
             } }));
             br.addView(button("What I carry…", 2, new View.OnClickListener() { public void onClick(View v) { carryPicker(); } }));
             mBox.addView(br);
@@ -582,14 +582,14 @@ public class SetWallpaper extends Activity {
                 final String cap = w.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + w.substring(1);
                 pr.addView(button(cap + " is here", 2, new View.OnClickListener() { public void onClick(View v) {
                     android.location.Location f = Places.fresh(SetWallpaper.this);
-                    if (f == null) { android.widget.Toast.makeText(SetWallpaper.this, "Finding where you are… try again in a few seconds", android.widget.Toast.LENGTH_SHORT).show(); return; }
+                    if (f == null) { Metro.toast(SetWallpaper.this, "Finding where you are… try again in a few seconds"); return; }
                     Places.set(SetWallpaper.this, w, f);
-                    android.widget.Toast.makeText(SetWallpaper.this, cap + " set (±" + Math.round(f.getAccuracy()) + " m)", android.widget.Toast.LENGTH_SHORT).show();
+                    Metro.toast(SetWallpaper.this, cap + " set (±" + Math.round(f.getAccuracy()) + " m)");
                 } }));
             }
             pr.addView(button("Forget both", 2, new View.OnClickListener() { public void onClick(View v) {
                 sp.edit().remove("pl_home").remove("pl_work").remove("plL_home").remove("plL_work").apply();
-                android.widget.Toast.makeText(SetWallpaper.this, "Home and work forgotten", android.widget.Toast.LENGTH_SHORT).show();
+                Metro.toast(SetWallpaper.this, "Home and work forgotten");
             } }));
             android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
             hsv.setHorizontalScrollBarEnabled(false);
@@ -1738,15 +1738,16 @@ public class SetWallpaper extends Activity {
             int cur = sp.getInt(key, def);
             for (int i = 0; i < ch.length; i++) {
                 boolean on = val[i] == cur;
-                ch[i].setText(on ? "✓ " + lab[i] : lab[i]);
-                ch[i].setTextColor(on ? onSecC : onSurfaceVar);
-                ch[i].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 0, outlineVar, on ? 0 : 1), 0, onSurface));
+                ch[i].setText((on ? "\u25A0 " : "") + lab[i].toUpperCase(Locale.getDefault()));
+                ch[i].setTextColor(on ? onPrimary : onSurfaceVar);
+                ch[i].setBackground(ripple(new Glass.Cut(on ? primary : Color.TRANSPARENT, on ? 0 : outlineVar, px(6), Math.max(1, px(1)), 0, 0, 0), 0, onSurface));
                 ch[i].setContentDescription(headline + ": " + lab[i] + (on ? ", selected" : ""));
             }
         } };
         for (int i = 0; i < val.length; i++) {
             final int v = val[i];
-            ch[i] = text("", 14, onSurfaceVar, true);
+            ch[i] = text("", 12, onSurfaceVar, false);
+            ch[i].setTypeface(MetroShade.mono(this)); ch[i].setLetterSpacing(0.06f);
             ch[i].setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(32), 1f);
             lp.rightMargin = px(6); lp.topMargin = px(8); lp.bottomMargin = px(4);
@@ -1774,9 +1775,9 @@ public class SetWallpaper extends Activity {
             for (int i = 0; i < ch.length; i++) {
                 boolean on = val[i] == cur;
                 String l = i == 0 ? firstLabel : val[i] + "%";
-                ch[i].setText(on ? "✓ " + l : l);
-                ch[i].setTextColor(on ? onSecC : onSurfaceVar);
-                ch[i].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 0, outlineVar, on ? 0 : 1), 0, onSurface));
+                ch[i].setText((on ? "\u25A0 " : "") + l.toUpperCase(Locale.getDefault()));
+                ch[i].setTextColor(on ? onPrimary : onSurfaceVar);
+                ch[i].setBackground(ripple(new Glass.Cut(on ? primary : Color.TRANSPARENT, on ? 0 : outlineVar, px(6), Math.max(1, px(1)), 0, 0, 0), 0, onSurface));
                 ch[i].setContentDescription("Text size " + l + (on ? ", selected" : ""));
             }
             float sys = getResources().getConfiguration().fontScale;
@@ -1787,7 +1788,8 @@ public class SetWallpaper extends Activity {
         } };
         for (int i = 0; i < val.length; i++) {
             final int v = val[i];
-            ch[i] = text("", 14, onSurfaceVar, true);
+            ch[i] = text("", 12, onSurfaceVar, false);
+            ch[i].setTypeface(MetroShade.mono(this)); ch[i].setLetterSpacing(0.06f);
             ch[i].setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(32), i == 0 ? 1.4f : 1f);
             lp.rightMargin = px(6); lp.topMargin = px(8); lp.bottomMargin = px(4);
@@ -2030,8 +2032,8 @@ public class SetWallpaper extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = px(12);
         col.addView(c, lp);
-        TextView ct0 = text(title.toLowerCase(Locale.getDefault()), 22, onSurface, false);
-        ct0.setTypeface(MetroShade.light);
+        TextView ct0 = text(title.toUpperCase(Locale.getDefault()), 18, onSurface, true);
+        ct0.setLetterSpacing(0.06f);
         c.addView(ct0);
         if (supporting != null) { TextView s2 = text(supporting, 14, onSurfaceVar, false); s2.setPadding(0, px(4), 0, px(8)); c.addView(s2); }
         return c;
@@ -2057,24 +2059,25 @@ public class SetWallpaper extends Activity {
     void carryPicker() {
         Devices.load(this);
         final java.util.ArrayList<Devices.D> L = Devices.list();
-        if (L.isEmpty()) { android.widget.Toast.makeText(this, "No Bluetooth devices seen yet", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (L.isEmpty()) { Metro.toast(this, "No Bluetooth devices seen yet"); return; }
         String[] names = new String[L.size()]; final boolean[] on = new boolean[L.size()];
         for (int i = 0; i < names.length; i++) { names[i] = L.get(i).name + "  ·  " + Devices.KIND[L.get(i).kind].toLowerCase(java.util.Locale.ROOT); on[i] = L.get(i).carry; }
-        new android.app.AlertDialog.Builder(this).setTitle("What I carry")
-                .setMultiChoiceItems(names, on, new android.content.DialogInterface.OnMultiChoiceClickListener() { public void onClick(android.content.DialogInterface d, int w, boolean c) { on[w] = c; } })
-                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
-                    for (int i = 0; i < on.length; i++) L.get(i).carry = on[i];
-                    Devices.save(SetWallpaper.this);
-                } }).setNegativeButton("Cancel", null).show();
+        glass().multi("What I carry", names, on, new String[]{"Cancel", "Save"}, new Glass.Multi() { public void on(boolean[] ch) {
+            for (int i = 0; i < ch.length; i++) L.get(i).carry = ch[i];
+            Devices.save(SetWallpaper.this);
+        } }).show();
     }
 
     TextView button(String label, int kind, View.OnClickListener l) {
-        TextView b = text(label, 14, kind == 0 ? onPrimary : kind == 1 ? onSecC : primary, true);
+        // the pop-ups' button: mono upper case on a cut-corner plate (0 filled, 1 tonal, 2 outlined)
+        TextView b = text(label.toUpperCase(Locale.getDefault()), 12, kind == 0 ? onPrimary : kind == 1 ? onSecC : primary, false);
+        b.setTypeface(MetroShade.mono(this));
+        b.setLetterSpacing(0.1f);
         b.setGravity(Gravity.CENTER);
         b.setMinHeight(px(40)); b.setMinimumHeight(px(40));
-        b.setPadding(px(24), 0, px(24), 0);
+        b.setPadding(px(16), 0, px(18), 0);
         int fill = kind == 0 ? primary : kind == 1 ? secC : Color.TRANSPARENT;
-        b.setBackground(ripple(shape(fill, 20, outline, kind == 2 ? 1 : 0), 20, kind == 0 ? onPrimary : onSurface));
+        b.setBackground(ripple(new Glass.Cut(fill, kind == 2 ? outlineVar : 0, px(8), Math.max(1, px(1)), 0, 0, 0), 0, kind == 0 ? onPrimary : onSurface));
         b.setClickable(true); b.setFocusable(true);
         b.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(40));
@@ -2283,17 +2286,6 @@ public class SetWallpaper extends Activity {
 
     /** M3 dialog: 28 dp corners, surface container high, headline, scrolling list, text button */
     void pickApp(final TextView sub) {
-        final android.app.Dialog dlg = new android.app.Dialog(this);
-        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(shape(surfHigh, 28, 0, 0));
-        box.setPadding(px(24), px(24), px(24), px(16));
-        TextView h = text("Open weather in", 24, onSurface, false); h.setPadding(0, 0, 0, px(16));
-        box.addView(h);
-        ScrollView sc = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
-        sc.addView(list);
         Intent q = new Intent(Intent.ACTION_MAIN); q.addCategory(Intent.CATEGORY_LAUNCHER);
         java.util.List<android.content.pm.ResolveInfo> apps = getPackageManager().queryIntentActivities(q, 0);
         final ArrayList<String[]> items = new ArrayList<String[]>();
@@ -2303,27 +2295,13 @@ public class SetWallpaper extends Activity {
             public int compare(String[] a, String[] b) { return a[1].compareToIgnoreCase(b[1]); }
         });
         String cur = sp.getString("wxApp", null);
-        for (final String[] it : items) {
-            boolean sel = cur == null ? it[0] == null : cur.equals(it[0]);
-            TextView row = text((sel ? "\u25C9  " : "\u25CB  ") + it[1], 16, sel ? primary : onSurface, false);
-            row.setMinHeight(px(48)); row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(px(8), 0, px(8), 0);
-            row.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
-            row.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    if (it[0] == null) sp.edit().remove("wxApp").apply(); else sp.edit().putString("wxApp", it[0]).apply();
-                    sub.setText(it[1]); dlg.dismiss();
-                }
-            });
-            list.addView(row);
-        }
-        box.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(360)));
-        LinearLayout actions = new LinearLayout(this); actions.setGravity(Gravity.END);
-        actions.addView(button("Cancel", 2, new View.OnClickListener() { public void onClick(View v) { dlg.dismiss(); } }));
-        box.addView(actions);
-        dlg.setContentView(box);
-        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        dlg.show();
+        String[] names = new String[items.size()]; int sel = 0;
+        for (int i = 0; i < names.length; i++) { names[i] = items.get(i)[1]; if (cur == null ? items.get(i)[0] == null : cur.equals(items.get(i)[0])) sel = i; }
+        glass().list("Open weather in", names, sel, new Glass.Pick() { public void on(int w) {
+            String[] it = items.get(w);
+            if (it[0] == null) sp.edit().remove("wxApp").apply(); else sp.edit().putString("wxApp", it[0]).apply();
+            sub.setText(it[1]);
+        } }).show();
     }
 
     // ------------------------------------------------------------------ actions

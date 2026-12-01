@@ -305,8 +305,7 @@ public class DialerAct extends Activity {
                 Metro.toast(DialerAct.this, "Number copied"); } });
         }
         if (items.isEmpty()) return;
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle(name.toLowerCase(Locale.getDefault()))
-                .setItems(items.toArray(new String[0]), new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { acts.get(w).run(); } }).show();
+        new Glass(this, true, null).list(name, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 
     /** an action row (a hairline square with a glyph): "+ new contact", "+ save number" */
@@ -349,8 +348,7 @@ public class DialerAct extends Activity {
     void pick(String name, final ArrayList<String[]> L) {
         String[] rows = new String[L.size()];
         for (int i = 0; i < rows.length; i++) rows[i] = L.get(i)[0] + "  " + L.get(i)[1];
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle(name.toLowerCase(Locale.getDefault()))
-                .setItems(rows, new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { call(L.get(w)[1]); } }).show();
+        new Glass(this, true, null).list(name, rows, -1, new Glass.Pick() { public void on(int w) { call(L.get(w)[1]); } }).show();
     }
 
     // ---- recent
