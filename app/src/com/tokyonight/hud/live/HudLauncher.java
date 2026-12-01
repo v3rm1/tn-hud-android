@@ -634,7 +634,10 @@ public class HudLauncher extends Activity {
         body.setOrientation(LinearLayout.HORIZONTAL);
         list = new DrawerList(this);
         list.setDivider(null);
-        list.setSelector(new android.graphics.drawable.ColorDrawable(0x22_BB9AF7));
+        StateListDrawable sel = new StateListDrawable();             // a press tint only: no "selected" row left lit after a hold or a filter
+        sel.addState(new int[]{android.R.attr.state_pressed}, new android.graphics.drawable.ColorDrawable(0x22_BB9AF7));
+        sel.addState(new int[0], new android.graphics.drawable.ColorDrawable(0));
+        list.setSelector(sel);
         list.setVerticalScrollBarEnabled(false);
         list.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list.setAdapter(adapter);
@@ -1199,6 +1202,9 @@ public class HudLauncher extends Activity {
     final class DrawerList extends ListView {
         float y0; boolean atTop;
         DrawerList(Context c) { super(c); }
+        // the scrubber's letter bubble needs its parent unclipped; the list itself stays inside its own bounds, so rows
+        // scrolled off the top never draw over the grid for now above it
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); setClipBounds(new Rect(0, 0, w, h)); }
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { y0 = e.getRawY(); atTop = listAtTop(); }
             else if (e.getActionMasked() == MotionEvent.ACTION_UP && atTop && e.getRawY() - y0 > 120 * dp) {
