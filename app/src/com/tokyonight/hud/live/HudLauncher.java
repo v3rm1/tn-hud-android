@@ -313,13 +313,18 @@ public class HudLauncher extends Activity {
         }
         super.onResume();
         resumed = true;
+        if (pausedAt > 0 && android.os.SystemClock.uptimeMillis() - pausedAt > 5000 && start != null && start.view.getVisibility() == View.VISIBLE)
+            start.view.postDelayed(new Runnable() { public void run() { Metro.wipe(start.view); } }, 80);   // back after a while (an unlock, an app): a sweep
         command("tnhud.launcher", 0, 0, 1);
         applyLook();
         h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); sendCovered(); } }, 400);   // window token may not exist yet
     }
 
+    long pausedAt;
+
     @Override protected void onPause() {
         resumed = false;
+        pausedAt = android.os.SystemClock.uptimeMillis();
         if (start != null) start.sensors(false);
         command("tnhud.launcher", 0, 0, 0);
         super.onPause();
@@ -686,6 +691,7 @@ public class HudLauncher extends Activity {
             if (start != null) start.sensors(false);
         }
         command("tnhud.drawer", 0, 0, 1);
+        drawer.postDelayed(new Runnable() { public void run() { Metro.wipe(drawer); } }, 60);
         if (wView != null) wView.setVisibility(View.GONE);
         if (sp.getBoolean("lnKeyboard", false)) {                   // the keyboard only when asked for (pref, or a tap on the field)
             search.requestFocus();
@@ -1645,13 +1651,14 @@ public class HudLauncher extends Activity {
         if (r == null) {
             r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setMinimumHeight(px(56));
-            TextView tile = monoBold("", 15, 0xFF000000);
+            boolean compact = sp.getBoolean("msCompact", false);
+            r.setMinimumHeight(px(compact ? 44 : 56));
+            TextView tile = monoBold("", compact ? 13 : 15, 0xFF000000);
             tile.setGravity(Gravity.CENTER);
-            r.addView(tile, new LinearLayout.LayoutParams(px(44), px(44)));
+            r.addView(tile, new LinearLayout.LayoutParams(px(compact ? 34 : 44), px(compact ? 34 : 44)));
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
-            TextView name = ctv("", 22, FG, MetroShade.light);
+            TextView name = ctv("", compact ? 18 : 22, FG, MetroShade.light);
             name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(name);
             TextView sub = tv("", 11, COMMENT);
@@ -1743,7 +1750,8 @@ public class HudLauncher extends Activity {
             int tc = art != null ? art.colour : Metro.TILE_BG;
             if (Metro.outline(this)) { int oc = tc == Metro.TILE_BG || MetroIcons.lum(tc) < 0.22f ? FG : tc; tile.setTextColor(oc); tile.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); }
             else { tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG); tile.setBackground(new Metro.Cut(tc, px(10), 0)); }
-            cell.addView(tile, new LinearLayout.LayoutParams(px(54), px(54)));
+            int ts = sp.getBoolean("msCompact", false) ? 44 : 54;
+            cell.addView(tile, new LinearLayout.LayoutParams(px(ts), px(ts)));
             TextView nm = tv(a.label, 10, FG);
             nm.setSingleLine(true); nm.setEllipsize(TextUtils.TruncateAt.END);
             nm.setGravity(Gravity.CENTER);

@@ -228,6 +228,8 @@ final class Compose {
         if (atHome) Moments.learnHome(c, d);                      // home's time zone, for the travel tile
         int st = offset != 0 ? 0 : s.startSitu(d, nowMs);
         quiet = (hq >= 23 || hq < 6) && atHome && !Link.mediaActive() && st == 0;
+        int sa = lowBat ? Metro.SA_LOWBAT : saving ? Metro.SA_SAVING : quiet ? Metro.SA_QUIET : Moments.away(c, d) ? Metro.SA_TRAVEL : 0;
+        if (sa != Metro.situAcc) { Metro.situAcc = sa; Metro.loadAccent(p); }   // the accent follows the situation
         for (int k : LIVE) {
             String key = "k:" + k;
             if (hides.contains(key) || isAway(cx[0], key)) continue;

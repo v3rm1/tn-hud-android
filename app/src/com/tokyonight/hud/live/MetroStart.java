@@ -501,6 +501,7 @@ final class MetroStart {
         if (pg == P_SYS) { springBack(); openSys(); return; }        // sys is a side sheet over start, not a page
         if (sysOpen) closeSys();
         if (pg == page) { springBack(); return; }
+        Metro.wipe(view);                                         // a scanline sweep with every pivot change
         final int dir = pg > page ? 1 : -1;
         final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
         final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
@@ -2588,7 +2589,7 @@ final class MetroStart {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path path = new Path();
         final RectF tmp = new RectF();
-        float cell, gap;
+        float cell, gap, rowH;
         int rowsN;
         final Tile add = new Tile(K_ADD, S_SMALL, null);
         Tile pressed;
@@ -2642,8 +2643,10 @@ final class MetroStart {
 
         /** lays the tiles out row by row, each at the first free spot that fits it (4 columns) */
         void layout(float width) {
-            gap = 8 * dp;
+            boolean compact = sp.getBoolean("msCompact", false);   // compact: tighter gaps, rows 80 % as tall as wide
+            gap = (compact ? 5 : 8) * dp;
             cell = (width - 3 * gap) / 4;
+            rowH = compact ? cell * 0.8f : cell;
             ArrayList<boolean[]> occ = new ArrayList<boolean[]>();
             ArrayList<Tile> all = new ArrayList<Tile>(shown());
             // (the situation is the "now" page's hero tile, from Compose)
@@ -2659,8 +2662,8 @@ final class MetroStart {
                         for (int y = r; y < r + h && free; y++) for (int x = c; x < c + w; x++) if (occ.get(y)[x]) { free = false; break; }
                         if (!free) continue;
                         for (int y = r; y < r + h; y++) for (int x = c; x < c + w; x++) occ.get(y)[x] = true;
-                        float l0 = c * (cell + gap), t0 = r * (cell + gap);
-                        t.r.set(l0, t0, l0 + w * cell + (w - 1) * gap, t0 + h * cell + (h - 1) * gap);
+                        float l0 = c * (cell + gap), t0 = r * (rowH + gap);
+                        t.r.set(l0, t0, l0 + w * cell + (w - 1) * gap, t0 + h * rowH + (h - 1) * gap);
                         rowsN = Math.max(rowsN, r + h);
                         placed = true;
                     }
@@ -2671,7 +2674,7 @@ final class MetroStart {
         @Override protected void onMeasure(int ws, int hs) {
             int w = MeasureSpec.getSize(ws);
             layout(w);
-            setMeasuredDimension(w, Math.round(rowsN * cell + Math.max(0, rowsN - 1) * gap + 8 * dp));   // room for the last row's data tags, which sit half below the tiles
+            setMeasuredDimension(w, Math.round(rowsN * rowH + Math.max(0, rowsN - 1) * gap + 8 * dp));   // room for the last row's data tags, which sit half below the tiles
             removeCallbacks(syncWidgets); post(syncWidgets);
         }
 
@@ -2885,7 +2888,7 @@ final class MetroStart {
 
         /** applies the tile's motion transform; false when it is fully swung away (nothing to draw) */
         boolean motion(Canvas c, Tile t, long up) {
-            int col = Math.round(t.r.left / (cell + gap)), row = Math.round(t.r.top / (cell + gap));
+            int col = Math.round(t.r.left / (cell + gap)), row = Math.round(t.r.top / (rowH + gap));
             float deg = 0;
             gAmt = 0;
             if (exitAt > 0) {

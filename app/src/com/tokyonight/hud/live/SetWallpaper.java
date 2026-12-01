@@ -347,6 +347,8 @@ public class SetWallpaper extends Activity {
         cm.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, scanlines, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
         cm.addView(switchItem("Neon glow", "The cyberpunk layer: tiles glow past their edges in their own colour, big type and the active pivot glow, the sys sheet has a neon edge.", "msCyber", true, null));
         cm.addView(chipItem("Accent", "The colour for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
+        cm.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", false, null));
+        cm.addView(switchItem("Accent follows the situation", "Violet in quiet hours at home, amber while saving battery, red on a low battery, teal while you are in another time zone than home's.", "msSituAcc", true, null));
         cm.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with faint scanlines and a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
         cm.addView(switchItem("Glitch FX", "Tiles tear into slices with a cyan and magenta split as they turn in and out, blink on release, and changing text decodes through glyphs.", "msGlitch", true, null));
         cm.addView(switchItem("Heat glitch", "Tiles tear now and then once the battery passes 39 \u00b0C, more as it heats up; at 15 % or less (not charging) they flicker.", "msHeat", true, null));
@@ -472,7 +474,7 @@ public class SetWallpaper extends Activity {
         ssState.setPadding(0, px(8), 0, px(4));
         csh.addView(ssState);
         TextView adb = text(Toggles.ADB_GRANT, 12, onSurface, false);
-        adb.setTypeface(Typeface.MONOSPACE);
+        adb.setTypeface(MetroShade.mono(this));
         adb.setTextIsSelectable(true);
         csh.addView(adb);
         LinearLayout rss = row();
@@ -772,7 +774,7 @@ public class SetWallpaper extends Activity {
         // ---- diagnostics
         LinearLayout cdg = card("Diagnostics", null);
         final TextView dg = text("", 14, onSurfaceVar, false);
-        dg.setTypeface(Typeface.MONOSPACE);
+        dg.setTypeface(MetroShade.mono(this));
         dg.setTextIsSelectable(true);
         cdg.addView(dg);
         onResumeHooks.add(new Runnable() { public void run() { dg.setText(diagText()); } });
@@ -1134,7 +1136,7 @@ public class SetWallpaper extends Activity {
         tab = k;
         sp.edit().putInt("uiTab", k).apply();
         for (int i = 0; i < pageViews.size(); i++) pageViews.get(i).setVisibility(i == k ? View.VISIBLE : View.GONE);
-        if (k < pageViews.size()) ((ScrollView) pageViews.get(k)).scrollTo(0, 0);
+        if (k < pageViews.size()) { final View pv = pageViews.get(k); ((ScrollView) pv).scrollTo(0, 0); pv.post(new Runnable() { public void run() { Metro.wipe(pv); } }); }
         if (k == 0 && search != null) { search.setText(""); search.clearFocus(); }
     }
 
@@ -1589,7 +1591,7 @@ public class SetWallpaper extends Activity {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(px(56));
         TextView big = text(g, 26, primary, false);
-        big.setTypeface(Typeface.MONOSPACE);
+        big.setTypeface(MetroShade.mono(this));
         big.setGravity(Gravity.CENTER);
         r.addView(big, new LinearLayout.LayoutParams(px(48), ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout tx = new LinearLayout(this); tx.setOrientation(LinearLayout.VERTICAL);
