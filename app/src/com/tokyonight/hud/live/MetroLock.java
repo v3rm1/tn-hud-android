@@ -536,23 +536,6 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     static float rnd(int i, int salt) { long h = i * 2654435761L + salt * 40503L; h ^= h >>> 13; h *= 0x5bd1e995L; h ^= h >>> 15; return (h & 0xFFFF) / 65535f; }
 
-    void rain(Canvas c, float top, float bot) {
-        long up = android.os.SystemClock.uptimeMillis() % 100000000L;
-        int n = Math.round((rainSnow ? 26 : 44) * (0.5f + 0.5f * rainNow));
-        float len = rainSnow ? 0 : 16;
-        double speed = rainSnow ? 0.02 : 0.42;                    // design units per ms
-        p.setStrokeWidth(Math.max(1, u(1)));
-        p.setColor(rainSnow ? 0x55FFFFFF : 0x2EC0CAF5);
-        for (int i = 0; i < n; i++) {
-            double span = bot - top + len;
-            float y = (float) (top - len + (rnd(i, 2) * span + up * speed * (0.75 + 0.5 * rnd(i, 3))) % span);
-            float x0 = rnd(i, 1) * 400;
-            if (rainSnow) { x0 += (float) Math.sin(up / 900.0 + i) * 3; p.setStyle(Paint.Style.FILL); c.drawCircle(u(x0), u(y), u(1.4f), p); }
-            else { p.setStyle(Paint.Style.STROKE); c.drawLine(u(x0), u(y), u(x0 - len * 0.25f), u(y + len), p); }
-        }
-        p.setStyle(Paint.Style.FILL);
-        schedule(50);
-    }
 
     /** acid rain (raining, AQI 40+) or smog (AQI 60+), right-aligned at xr on baseline y */
     void airChip(Canvas c, HudRenderer.Data d, float xr, float y) {
@@ -991,7 +974,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
         float labBase = base + 76;                                // the status label, then its one or two lines
         float tilesTop = labBase + L.size() * 34 + 16;
-        // (rain and snow streaks on the lock screen are gone)
         float clockY = base - 40;
         int lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop - 60, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- detailed status, above the tiles

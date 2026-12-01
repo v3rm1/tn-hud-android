@@ -3035,31 +3035,6 @@ final class MetroStart {
         Tile releasedT; long releasedAt;
         boolean glitchFx() { return sp.getBoolean("msGlitch", true); }
 
-        /** the tile in horizontal slices pushed sideways by up to 16 dp, over a cyan and a magenta copy of its outline */
-        void glitched(Canvas c, Tile t, int idx, HudRenderer.Data d, long now, long up, float g) {
-            RectF r = t.r;
-            java.util.Random rnd = new java.util.Random((up / 45) * 31 + System.identityHashCode(t));
-            Path sh = shape(t, r);
-            float off = 4 * dp * g;
-            int a = Math.round(0x70 * g) << 24;
-            p.setStyle(Paint.Style.FILL);
-            int k = c.save(); c.translate(-off, 0); p.setColor(a | 0x00E5FF); c.drawPath(sh, p); c.restoreToCount(k);
-            k = c.save(); c.translate(off, 0); p.setColor(a | 0xFF2A6D); c.drawPath(sh, p); c.restoreToCount(k);
-            int n = 5;
-            float bh = (r.height() + 14 * dp) / n;
-            noGlow = true;
-            for (int i = 0; i < n; i++) {
-                int kb = c.save();
-                float top = r.top - 2 * dp + i * bh;
-                c.clipRect(r.left - 60 * dp, top, r.right + 60 * dp, top + bh);
-                float dx = rnd.nextFloat() < 0.35f ? 0 : (rnd.nextFloat() * 2 - 1) * 16 * dp * g;
-                c.translate(dx, 0);
-                drawTile(c, t, idx, d, now);
-                c.restoreToCount(kb);
-            }
-            noGlow = false;
-            nextWake = 0;
-        }
 
         // ---- heat glitch (pref msHeat): as the battery passes 39 C tiles tear now and then, more often and harder as it climbs
         //      to 46 C; low cells (15 % or less, not charging): tiles flicker dark for a moment
@@ -3086,7 +3061,6 @@ final class MetroStart {
 
         void weatherFx(HudRenderer.Data d) {
             rainNow = 0; rainSnow = false;
-            if (true) return;                                      // rain and snow streaks on the tiles are gone
             int w = d.wxCode;
             if (w >= 51 && w <= 57) rainNow = 0.4f;
             else if (w == 61 || w == 80) rainNow = 0.6f;
@@ -3095,26 +3069,6 @@ final class MetroStart {
             else if ((w >= 71 && w <= 77) || w == 85 || w == 86) { rainNow = w == 75 || w == 86 ? 1f : 0.6f; rainSnow = true; }
         }
 
-        void rain(Canvas c, Tile t, int idx) {
-            RectF r = t.r;
-            long up = SystemClock.uptimeMillis() % 100000000L;
-            int n = Math.max(3, Math.round(r.width() * r.height() / (dp * dp) / (rainSnow ? 1100 : 700) * (0.5f + 0.5f * rainNow)));
-            float len = rainSnow ? 0 : 11 * dp;
-            double speed = (rainSnow ? 0.025 : 0.45) * dp;
-            p.setStrokeWidth(Math.max(1, dp));
-            p.setColor(rainSnow ? 0x55FFFFFF : 0x30C0CAF5);
-            for (int i = 0; i < n; i++) {
-                float f1 = slotRnd(t, i, 7), f2 = slotRnd(t, i, 11), f3 = slotRnd(t, i, 13);
-                double span = r.height() + len;
-                float y = (float) (r.top - len + (f2 * span + up * speed * (0.75 + 0.5 * f3)) % span);
-                float x = r.left + f1 * (r.width() + len * 0.3f);
-                if (rainSnow) {
-                    x += (float) Math.sin(up / 900.0 + i) * 3 * dp;
-                    p.setStyle(Paint.Style.FILL); c.drawCircle(x, y, 1.3f * dp, p);
-                } else { p.setStyle(Paint.Style.STROKE); c.drawLine(x, y, x - len * 0.25f, y + len, p); }
-            }
-            p.setStyle(Paint.Style.FILL);
-        }
 
         /** air quality chip, right-aligned: acid rain (raining, AQI 40+) or smog (AQI 60+) */
         void airChip(Canvas c, HudRenderer.Data d, float xr, float y0) {
@@ -3167,7 +3121,6 @@ final class MetroStart {
             c.translate(newX(), 0);
             drawAll(c, L, d, now, up);
             c.restoreToCount(k0);
-            if (rainNow > 0 && leaving == null) nextWake = Math.min(nextWake, 50);
             if (lowCells) nextWake = Math.min(nextWake, 2300 - up % 2300);
 
             if (exitAt > 0 && up - exitAt > 900) exitAt = 0;      // the app didn't open: bring the tiles back
@@ -3242,7 +3195,7 @@ final class MetroStart {
                 }
                 if (motion(c, t, up)) {
                     float g = Math.max(gAmt, heatAmt(t, up));
-                    if (g > 0.02f) glitched(c, t, i, d, now, up, g); else drawFace(c, t, i, d, now, up);
+                    drawFace(c, t, i, d, now, up);
                 }
                 if ((page == P_START || isOwn(page)) && t.bornAt > 0 && up - t.bornAt < 4000) {   // trace: a fading accent edge
                     float fa = 1 - (up - t.bornAt) / 4000f;
@@ -3340,7 +3293,6 @@ final class MetroStart {
                     else appTile(c, t, fg, bg, idx, now);
                     break;
             }
-            if (rainNow > 0 && t != add && t.kind != K_WIDGET) rain(c, t, idx);
             if (nc() && t != add) ncDecor(c, t, fg, bg);
             if (t.kind == K_WX && t.size != S_SMALL && !showBack) airChip(c, d, r.right - 22 * dp, r.top + 8 * dp);
             if (t.kind == K_MUSIC && t == ctl && scrubF >= 0 && !showBack) {   // scrubbing: a bar across the tile and the time it lands on
@@ -3359,15 +3311,6 @@ final class MetroStart {
             long up = SystemClock.uptimeMillis();
             sh = shape(t, r);
             if (pressed == t) { p.setStyle(Paint.Style.FILL); p.setColor(0x33FFFFFF); c.drawPath(sh, p); }
-            if (false && t == releasedT) {                          // (the cyan / magenta release blink is gone)
-                if (up - releasedAt < 70) {
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp);
-                    int k = c.save(); c.translate(-3 * dp, 0); p.setColor(0xCC00E5FF); c.drawPath(sh, p); c.restoreToCount(k);
-                    k = c.save(); c.translate(3 * dp, 0); p.setColor(0xCCFF2A6D); c.drawPath(sh, p); c.restoreToCount(k);
-                    p.setStyle(Paint.Style.FILL);
-                    nextWake = 0;
-                } else releasedT = null;
-            }
             if (lowCells && t != add && slotRnd(t, up / 2300, 3) < 0.22f && up % 2300 < 90) {   // low cells: a dark flicker
                 p.setStyle(Paint.Style.FILL); p.setColor(0xB0000000); c.drawPath(sh, p); nextWake = 0;
             }
@@ -4008,13 +3951,7 @@ final class MetroStart {
             p.setTypeface(MetroShade.condL); p.setTextSize(ts * sd);
             Paint.FontMetrics fm = p.getFontMetrics();
             float base = y - fm.ascent * 0.78f;
-            float rl = 0;                                          // no chromatic split on the clock
-            if (rl > 0) {                                          // relic: a brief chromatic split when a call or alarm arrives
-                float off = 3 * dp * rl;
-                text(c, time, x - off, base, ts, MetroShade.light, (Math.round(0x99 * rl) << 24) | 0xF7768E, Paint.Align.LEFT);
-                text(c, time, x + off, base + off * 0.3f, ts, MetroShade.light, (Math.round(0x99 * rl) << 24) | 0x7DCFFF, Paint.Align.LEFT);
-                postInvalidateOnAnimation();
-            }
+            relic(now);                                            // a call or alarm arriving: its haptic (the colour split is gone)
             text(c, time, x, base, ts, MetroShade.light, fg, Paint.Align.LEFT);
             String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault())
                     + " \u00b7 w" + k.get(Calendar.WEEK_OF_YEAR);

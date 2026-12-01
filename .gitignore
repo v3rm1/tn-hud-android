@@ -28,3 +28,6 @@ graphify-out/
 tones/tidal/samples/
 tones/tidal/.sclang.log
 tones/tidal/.boot.scd
+
+# graphify output (permanent)
+graphify-out/
