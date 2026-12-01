@@ -109,23 +109,30 @@ final class Topo {
         boolean night = sunAlt < -4;
         double az = Math.toRadians(sunAz), alt = Math.toRadians(Math.max(8, sunAlt));
         double lx = Math.sin(az) * Math.cos(alt), ly = -Math.cos(az) * Math.cos(alt), lz = Math.sin(alt);
-        Paint f = new Paint();
         double cell = mpp * step;
+        int[] shade = new int[gw * gh];                          // one pixel per grid cell, scaled up with filtering: smooth
+        float[] grad = new float[gw * gh];
+        int base = (night ? accent : 0xFFC0CAF5) & 0x00FFFFFF;
         for (int j = 1; j < gh - 1; j++) for (int i = 1; i < gw - 1; i++) {
             double dzdx = (E[j * gw + i + 1] - E[j * gw + i - 1]) / (2 * cell), dzdy = (E[(j + 1) * gw + i] - E[(j - 1) * gw + i]) / (2 * cell);
-            double nx = -dzdx, ny = dzdy, nz = 1, nl = Math.sqrt(nx * nx + ny * ny + 1);
-            double s = (nx * lx + ny * ly + nz * lz) / nl;          // 1 facing the Sun
-            double flat = lz;                                        // a flat cell's light, so flat ground stays black
-            int a = (int) Math.max(0, Math.min(255, (s - flat) * (night ? 40 : 160) + (night ? 0 : 0)));
-            if (a < 3) continue;
-            f.setColor(((night ? accent : 0xFFC0CAF5) & 0x00FFFFFF) | (Math.min(60, a) << 24));
-            cv.drawRect((i - 1) * step, (j - 1) * step, i * step, j * step, f);
+            grad[j * gw + i] = (float) Math.hypot(dzdx, dzdy);
+            double nx = -dzdx, ny = dzdy, nl = Math.sqrt(nx * nx + ny * ny + 1);
+            double s0 = (nx * lx + ny * ly + lz) / nl;               // 1 facing the Sun
+            int a = (int) Math.max(0, Math.min(night ? 26 : 46, (s0 - lz) * (night ? 30 : 90)));   // flat ground stays black
+            shade[j * gw + i] = (a << 24) | base;
         }
+        Bitmap sh = Bitmap.createBitmap(shade, gw, gh, Bitmap.Config.ARGB_8888);
+        cv.drawBitmap(sh, null, new android.graphics.RectF(-step, -step, (gw - 1) * step, (gh - 1) * step), new Paint(Paint.FILTER_BITMAP_FLAG));
+        sh.recycle();
         // ---- contours by marching squares
         float relief = mx - mn;
+        // the interval: about 25 lines over the relief, but never closer than ~5 px on the steep slopes (90th percentile)
+        float[] gs = grad.clone(); java.util.Arrays.sort(gs);
+        float steep = gs[(int) (gs.length * 0.9f)];
+        double minIv = steep * mpp * 5;
         float[] nice = {5, 10, 20, 25, 50, 100, 200};
         float iv = nice[nice.length - 1];
-        for (float n : nice) if (relief / n <= 28) { iv = n; break; }
+        for (float n : nice) if (relief / n <= 28 && n >= minIv) { iv = n; break; }
         Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setStrokeCap(Paint.Cap.ROUND);
         Paint lab = new Paint(Paint.ANTI_ALIAS_FLAG); lab.setTextSize(9 * c.getResources().getDisplayMetrics().density / 2 * 2); lab.setTypeface(MetroShade.mono(c));
         float dpx = c.getResources().getDisplayMetrics().density / 2;   // the bitmap is half the screen
