@@ -119,6 +119,14 @@ final class NowFaces {
                             : new String[]{nw >= gh[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + g.hm(gh[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
                     return true;
                 }
+                case MetroStart.K_TRAIL: {                         // a trail: live distance, time and climb; else an offer to start one
+                    float[] lv = Tracker.live();
+                    if (lv == null) { g.stat(c, t, fg, "\u25b6", "TRAIL \u00b7 TAP TO RECORD", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"FROM THE FIRST STEP", "TAP AGAIN TO END"}); return true; }
+                    int mn = Math.round(lv[1]);
+                    g.stat(c, t, Tracker.manual ? Metro.GREEN : fg, String.format(Locale.US, "%.2f KM", lv[0]), (Tracker.manual ? "TRAIL" : "RECORDING") + " \u00b7 " + mn / 60 + ":" + String.format(Locale.US, "%02d", mn % 60),
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"\u2191 " + Math.round(lv[2]) + " M", Tracker.manual ? "TAP TO END" : "AUTO \u00b7 TAP TO KEEP IT GOING"});
+                    return true;
+                }
                 case MetroStart.K_PARK: {                                     // where the car is
                     double[] pk = Life.parked();
                     if (pk == null) { g.stat(c, t, fg, "--", "PARKED"); return true; }
@@ -221,7 +229,8 @@ final class NowFaces {
                         Tracker.draw(c, ar, wk.subList(0, 1), pp, bx);
                     }
                     float km = 0; for (Tracker.Track tk : wk) km += tk.km;
-                    g.text(c, g.fit(String.format(Locale.US, "%.1f KM \u00b7 \u2191 %d M THIS WEEK", km, Math.round(gain)), 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    String rl = Trails.latestLine(g.getContext());   // a route done before: how this run compares
+                    g.text(c, g.fit(rl != null ? rl : String.format(Locale.US, "%.1f KM \u00b7 \u2191 %d M THIS WEEK", km, Math.round(gain)), 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, rl != null ? Metro.GREEN : Metro.ACCENT, Paint.Align.LEFT);
                     if (wk.isEmpty() || t.size == MetroStart.S_SMALL) g.text(c, String.valueOf(Math.round(gain)), r.left + 12 * dp, r.top + 44 * dp, 34, MetroShade.light, fg, Paint.Align.LEFT);
                     return true;
                 }

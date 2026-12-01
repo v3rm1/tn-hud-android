@@ -89,6 +89,17 @@ final class Tracker {
     // ================================================================ paths: GPS while walking, running, cycling
     static volatile ArrayList<double[]> rec;                     // {time, lat, lon, alt}
     static volatile long recStart, stillSince; static volatile float recGain;
+    static volatile boolean manual;                               // started from the trail tile: only the tile ends it
+
+    static void startManual(Context c) { manual = true; if (rec == null) begin(c); }
+    static void stopManual(Context c) { manual = false; if (rec != null) end(c); }
+
+    /** {km, minutes, metres climbed} of the path recording now, or null */
+    static float[] live() {
+        ArrayList<double[]> r = rec;
+        if (r == null) return null;
+        return new float[]{length(new ArrayList<double[]>(r)), (System.currentTimeMillis() - recStart) / 60000f, recGain};
+    }
     static android.location.LocationListener gps;
 
     /** every minute (ShadeService): start a path when you set off, end it after four still minutes */
@@ -99,6 +110,7 @@ final class Tracker {
         boolean active = Situ.cadence() >= 60 || md == Habits.M_WALK || md == Habits.M_BIKE;
         long now = System.currentTimeMillis();
         if (active) stillSince = 0; else if (stillSince == 0) stillSince = now;
+        if (manual) { if (rec == null) begin(c); return; }          // a trail started by hand runs until the tile ends it
         if (rec == null && active) begin(c);
         else if (rec != null && !active && now - stillSince > 4 * 60000L) end(c);
     }
@@ -133,7 +145,7 @@ final class Tracker {
         if (r == null || r.size() < 10) return;
         float km = length(r);
         long dur = (long) (r.get(r.size() - 1)[0] - r.get(0)[0]);
-        if (km < 0.3f || dur < 5 * 60000L) return;
+        if (km < (manual ? 0.1f : 0.3f) || dur < (manual ? 60000L : 5 * 60000L)) return;
         File d = new File(c.getFilesDir(), "tracks"); d.mkdirs();
         StringBuilder b = new StringBuilder("# gain " + Math.round(recGain) + "\n");
         if (gait != null) b.append(String.format(Locale.US, "# gait %.1f %.2f\n", gait[0], gait[1]));

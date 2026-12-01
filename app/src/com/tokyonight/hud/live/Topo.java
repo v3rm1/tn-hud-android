@@ -190,6 +190,28 @@ final class Topo {
             }
             cv.drawPath(p, ln);
         }
+        // trails from OpenStreetMap: faint dashes, a few names
+        try {
+            java.util.ArrayList<Trails.Trail> tr = Trails.trails(c, Math.floor(lat0 * 50) / 50, Math.ceil(lat1 * 50) / 50, Math.floor(lon0 * 50) / 50, Math.ceil(lon1 * 50) / 50);
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setStyle(Paint.Style.STROKE); tp.setStrokeWidth(0.9f * dpx * 2);
+            tp.setColor((0xFFE0AF68 & 0x00FFFFFF) | ((night ? 0x48 : 0x3C) << 24));
+            tp.setPathEffect(new android.graphics.DashPathEffect(new float[]{4 * dpx * 2, 3 * dpx * 2}, 0));
+            Paint tl = new Paint(Paint.ANTI_ALIAS_FLAG); tl.setTextSize(8 * dpx * 2); tl.setTypeface(MetroShade.mono(c)); tl.setColor((0xFFE0AF68 & 0x00FFFFFF) | 0x80000000);
+            java.util.HashSet<String> named = new java.util.HashSet<String>();
+            for (Trails.Trail t : tr) {
+                Path p = new Path();
+                for (int i = 0; i < t.lat.length; i++) {
+                    float x = (float) ((t.lon[i] - lon0) / (lon1 - lon0) * w), y = (float) ((lat1 - t.lat[i]) / (lat1 - lat0) * h);
+                    if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
+                }
+                cv.drawPath(p, tp);
+                if (t.name != null && !t.name.isEmpty() && named.size() < 6 && named.add(t.name) && t.lat.length > 6) {
+                    int mi = t.lat.length / 2;
+                    float x = (float) ((t.lon[mi] - lon0) / (lon1 - lon0) * w), y = (float) ((lat1 - t.lat[mi]) / (lat1 - lat0) * h);
+                    if (x > 10 && x < w - 60 && y > 20 && y < h - 10) cv.drawText(t.name.toUpperCase(Locale.getDefault()), x + 3, y - 3, tl);
+                }
+            }
+        } catch (Throwable ignored) { }
         m.dots = new float[dots.size()];
         for (int i = 0; i < dots.size(); i++) m.dots[i] = dots.get(i);
         m.bmp = b;
@@ -218,6 +240,19 @@ final class Topo {
         return hi - lo >= 5 ? new float[]{lo, hi} : null;
     }
 
+    /** {lat0, lat1, lon0, lon1} of today's paths when together they make a hike (3 km or more, or 100 m climbed), else null */
+    static double[] hike(Context c) {
+        java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);
+        long t0 = k.getTimeInMillis();
+        float km = 0, up = 0; double a0 = 90, a1 = -90, o0 = 180, o1 = -180;
+        for (Tracker.Track t : Tracker.tracks(c)) {
+            if (t.start < t0) continue;
+            km += t.km; up += t.gain;
+            for (double[] q : t.pts) { a0 = Math.min(a0, q[1]); a1 = Math.max(a1, q[1]); o0 = Math.min(o0, q[2]); o1 = Math.max(o1, q[2]); }
+        }
+        return (km >= 3 || up >= 100) && a1 > a0 ? new double[]{a0, a1, o0, o1} : null;
+    }
+
     /** the map around you, re-rendered when needed (worker thread); null until there is one */
     static Map0 ensure(final Context c, final int W, final int H, final int accent) {
         android.location.Location f = Places.fix;
@@ -236,11 +271,19 @@ final class Topo {
                 try {
                     int w = W / 2, h = H / 2;
                     double spanLon = 0.11, spanLat = spanLon * h / w * Math.cos(Math.toRadians(ca));   // about 8 km across
+                    double[] hk = hike(c);                         // after a hike today: its whole route, for the rest of the day
+                    double ca2 = ca, co2 = co;
+                    if (hk != null) {
+                        ca2 = (hk[0] + hk[1]) / 2; co2 = (hk[2] + hk[3]) / 2;
+                        double k = Math.cos(Math.toRadians(ca2));
+                        spanLon = Math.max(0.04, Math.max((hk[3] - hk[2]) * 1.25, (hk[1] - hk[0]) * 1.25 * w / h / k));
+                        spanLat = spanLon * h / w * k;
+                    }
                     int z = 12;
                     float you = height(c, la, lo, z);
                     HudRenderer.Data d = HudBus.data;
                     float frz = d == null ? Float.NaN : d.freezeM;
-                    Map0 r = render(c, ca - spanLat / 2, ca + spanLat / 2, co - spanLon / 2, co + spanLon / 2, w, h, accent, now, you, climb(c, z), frz);
+                    Map0 r = render(c, ca2 - spanLat / 2, ca2 + spanLat / 2, co2 - spanLon / 2, co2 + spanLon / 2, w, h, accent, now, you, climb(c, z), frz);
                     if (r != null) { r.paths = pc; lock = r; }
                 } catch (Throwable ignored) { } finally { busy = false; MetroLock.kickNow(); }
             } }).start();
@@ -259,6 +302,17 @@ final class Topo {
         fade.setShader(new android.graphics.LinearGradient(0, 0, 0, H * 0.62f, new int[]{0xF2000000, 0xE6000000, 0x00000000}, new float[]{0, 0.55f, 1}, android.graphics.Shader.TileMode.CLAMP));
         cv.drawRect(0, 0, W, H * 0.62f, fade);
         return true;
+    }
+
+    /** where a point lies on the ridgelines (its row, its height), or null outside the rows */
+    static float[] ridgeXY(Context c, Map0 m, int W, int H, double lat, double lon) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        float fy = (float) ((m.lat1 - lat) / (m.lat1 - m.lat0)), fx = (float) ((lon - m.lon0) / (m.lon1 - m.lon0));
+        float f = (fy - 0.12f) / 0.76f;
+        if (f < 0 || f > 1 || fx < 0 || fx > 1) return null;
+        int j = Math.round((0.12f + f * 0.76f) * (m.gh - 1)), i = Math.round(fx * (m.gw - 1));
+        float top = H * 0.66f, bot = H * 0.985f, base = top + (bot - top) * f, a = 54 * dp * (0.55f + 0.45f * f);
+        return new float[]{fx * W, base - (m.E[j * m.gw + i] - m.mn) / Math.max(1, m.mx - m.mn) * a};
     }
 
     /** ridgelines: the terrain as stacked elevation profiles (west to east, rows from north at the back to south at the
@@ -293,6 +347,25 @@ final class Topo {
             m.ridges = b; m.ridgeW = W;
         }
         cv.drawBitmap(m.ridges, 0, 0, null);
+        // your routes on the ridgelines: each point on its row at its height; the week's faint, today's and the one recording bright
+        java.util.Calendar k0 = java.util.Calendar.getInstance(); k0.set(java.util.Calendar.HOUR_OF_DAY, 0); k0.set(java.util.Calendar.MINUTE, 0);
+        long today = k0.getTimeInMillis();
+        Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setStyle(Paint.Style.STROKE); rp.setStrokeCap(Paint.Cap.ROUND); rp.setStrokeJoin(Paint.Join.ROUND);
+        java.util.ArrayList<java.util.List<double[]>> routes = new java.util.ArrayList<java.util.List<double[]>>(); java.util.ArrayList<Integer> bright = new java.util.ArrayList<Integer>();
+        for (Tracker.Track t : Tracker.week(c, 0)) { routes.add(t.pts); bright.add(t.start >= today ? 1 : 0); }
+        java.util.ArrayList<double[]> rec = Tracker.rec; if (rec != null) { routes.add(new java.util.ArrayList<double[]>(rec)); bright.add(2); }
+        for (int ri = 0; ri < routes.size(); ri++) {
+            java.util.List<double[]> pts = routes.get(ri); int br = bright.get(ri);
+            rp.setStrokeWidth((br > 0 ? 2.2f : 1.4f) * dp);
+            rp.setColor(br == 2 ? 0xE09ECE6A : br == 1 ? (accent & 0x00FFFFFF) | 0xE0000000 : (accent & 0x00FFFFFF) | 0x60000000);
+            Path p = new Path(); boolean pen = false;
+            for (double[] q : pts) {
+                float[] xy = ridgeXY(c, m, W, H, q[1], q[2]);
+                if (xy == null) { pen = false; continue; }
+                if (!pen) { p.moveTo(xy[0], xy[1]); pen = true; } else p.lineTo(xy[0], xy[1]);
+            }
+            cv.drawPath(p, rp);
+        }
         android.location.Location fx = Places.fix;                   // you: a dot on your row
         if (fx == null) return;
         float fy = (float) ((m.lat1 - fx.getLatitude()) / (m.lat1 - m.lat0));

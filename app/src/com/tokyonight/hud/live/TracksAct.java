@@ -92,6 +92,9 @@ public class TracksAct extends Activity {
                 q.setXfermode(null);
                 text(c, L.get(0).kind + " · " + String.format(Locale.US, "%.1f KM · ↑ %d M", L.get(0).km, Math.round(L.get(0).gain)) + " · " + df.format(new java.util.Date(L.get(0).start)).toUpperCase(Locale.getDefault()),
                         area.left + 8 * dp, area.bottom - 8 * dp, 10, MetroShade.mono(cx), acc, Paint.Align.LEFT);
+                String rl = back == 0 ? Trails.latestLine(cx) : null;   // a route you've done before: how this run compares
+                if (rl != null) text(c, rl, area.left + 8 * dp, area.bottom - 24 * dp, 10, MetroShade.mono(cx), Metro.GREEN, Paint.Align.LEFT);
+                else if (back == 0) postDelayed(new Runnable() { public void run() { invalidate(); } }, 1500);
             }
             // ---- climbing per day
             float top = h - 140 * dp, bh = 80 * dp, bw = (w - 2 * m) / 7;

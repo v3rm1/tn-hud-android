@@ -298,11 +298,19 @@ final class Habits {
             android.app.usage.UsageEvents ev = um.queryEvents(now - 90 * 60000L, now);
             android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
             String fg = null; long since = 0; int switches = 0;
+            java.util.Set<String> distinct = new java.util.HashSet<String>();
             while (ev.hasNextEvent()) {
                 ev.getNextEvent(e);
                 int t = e.getEventType();
                 if (t == 1) {                                       // MOVE_TO_FOREGROUND (ACTIVITY_RESUMED)
-                    if (!e.getPackageName().equals(fg)) { if (e.getTimeStamp() > now - 15 * 60000L) switches++; fg = e.getPackageName(); since = e.getTimeStamp(); }
+                    String pk = e.getPackageName();
+                    if (pk.equals(c.getPackageName()) || pk.contains("launcher") || pk.contains("systemui") || pk.contains("inputmethod") || pk.contains("honeyboard")
+                            || pk.contains("permissioncontroller") || pk.equals("android") || pk.startsWith("com.android.") || pk.contains("resolver")) continue;   // the home screen, the shade, keyboards and dialogs aren't apps you switch to
+                    if (!pk.equals(fg)) {
+                        long ts = e.getTimeStamp();
+                        if (ts > now - 10 * 60000L && fg != null && ts - since < 60000L) { switches++; distinct.add(pk); }   // straight from one app to another within a minute
+                        fg = pk; since = ts;
+                    }
                 } else if (t == 16 || t == 26) { fg = null; }        // SCREEN_NON_INTERACTIVE, DEVICE_SHUTDOWN
             }
             if (fg == null || fg.equals(c.getPackageName()) || fg.contains("launcher") || fg.contains("systemui")) return null;
@@ -315,9 +323,9 @@ final class Habits {
                 p.edit().putString("lnScrollNudged", key).apply();
                 return new String[]{mn + " min in " + label, "Still worth it? A break, a walk, a glass of water."};
             }
-            if (switches >= 25 && now - p.getLong("lnSwitchNudged", 0) > 60 * 60000L) {
+            if (switches >= 30 && distinct.size() >= 4 && now - p.getLong("lnSwitchNudged", 0) > 2 * 3600000L) {   // 30 quick hops among 4+ apps in 10 min
                 p.edit().putLong("lnSwitchNudged", now).apply();
-                return new String[]{switches + " app switches in 15 min", "Looking for something? Focus on one thing for a bit."};
+                return new String[]{switches + " quick app switches in 10 min", "Looking for something? Focus on one thing for a bit."};
             }
         } catch (Throwable ignored) { }
         return null;
