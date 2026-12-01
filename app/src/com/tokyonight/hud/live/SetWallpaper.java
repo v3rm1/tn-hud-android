@@ -736,7 +736,7 @@ public class SetWallpaper extends Activity {
         c7.addView(body("Network use, each only while something needs it: weather, rain, cloud, wind, freezing level and air quality from Open-Meteo (rounded coordinates or your city); departures and trips from Entur (Norway) and NVBW's EFA (Baden-W\u00fcrttemberg); terrain tiles for the map from the AWS open elevation data (once per tile); place names via Android\u2019s geocoder; the exchange rate from frankfurter.app while abroad; space weather from NOAA SWPC and orbital elements from CelesTrak (these two receive only your IP address). Aurora, twilight, meteors, moon and satellite passes are computed on the phone. No analytics, no accounts."));
         c7.addView(body("On the phone only: calendar, contacts, call log, steps, sensors, GNSS, Bluetooth, Wi-Fi and cell towers seen, usage events, notifications (through TN-HUD Link), Health Connect, and Android\u2019s app-ops record (through Shizuku, for the privacy audit). What TN-HUD learns from them never leaves the phone; Settings \u203a Start & tiles \u203a Learning shows it and can forget it."));
         c7.addView(body("On the home screen, taps work like widgets: clock \u2192 alarms, events \u2192 calendar, + \u2192 new event, search \u2192 Google; weather \u2192 weather app if switched on; battery / storage / diagnostics \u2192 settings, devices \u2192 Bluetooth, network \u2192 internet panel as set under Taps (off, tap or double tap). Chips switch views: UTC, DAY / WEEK / MONTH, NOW / 22:00 / PLANETS; the 24 h dial toggles Sun / Moon and the motion graphs 15 s / 60 s."));
-        c7.addView(body("Credits: weather Open-Meteo.com (CC BY 4.0). Star data d3-celestial © Olaf Frohn (BSD-3-Clause), Hipparcos / Yale Bright Star. Clock font Share Tech Mono © Carrois Type Design (SIL OFL 1.1, licence bundled). Space weather: NOAA Space Weather Prediction Center (public domain). Orbital elements: CelesTrak. SGP4 after Vallado et al. (2006). Voyager distances: linear model calibrated to NASA/JPL figures."));
+        c7.addView(body("Credits: weather Open-Meteo.com (CC BY 4.0). Star data d3-celestial © Olaf Frohn (BSD-3-Clause), Hipparcos / Yale Bright Star. Font JetBrains Mono © The JetBrains Mono Project Authors (SIL OFL 1.1, licence bundled). Space weather: NOAA Space Weather Prediction Center (public domain). Orbital elements: CelesTrak. SGP4 after Vallado et al. (2006). Voyager distances: linear model calibrated to NASA/JPL figures."));
 
         tree(host);                                              // the cards, regrouped: a text-first root list and one page per group
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -937,7 +937,7 @@ public class SetWallpaper extends Activity {
             android.util.DisplayMetrics m = new android.util.DisplayMetrics();
             getWindowManager().getDefaultDisplay().getRealMetrics(m);
             ratio = Math.max(m.heightPixels, m.widthPixels) / (float) Math.min(m.heightPixels, m.widthPixels);
-            try { r.setClockTypeface(Typeface.createFromAsset(c.getAssets(), "TNTechMono-Regular.ttf")); } catch (Exception ignored) { }
+            try { r.setClockTypeface(Typeface.createFromAsset(c.getAssets(), "JetBrainsMono-Regular.ttf")); } catch (Exception ignored) { }
             r.lockPainter = MetroLock.create(c);
             try {
                 InputStream in = c.getAssets().open("stars.bin");

@@ -70,10 +70,10 @@ public class HudDream extends DreamService {
         setInteractive(false);
         setFullscreen(true);
         setScreenBright(false);
-        try { r.setClockTypeface(android.graphics.Typeface.createFromAsset(getAssets(), "TNTechMono-Regular.ttf")); } catch (Exception ignored) { }
+        try { r.setClockTypeface(android.graphics.Typeface.createFromAsset(getAssets(), "JetBrainsMono-Regular.ttf")); } catch (Exception ignored) { }
         MetroShade.fonts(this);
         android.graphics.Typeface monoTf = null;
-        try { monoTf = android.graphics.Typeface.createFromAsset(getAssets(), "TNTechMono-Regular.ttf"); } catch (Exception ignored) { }
+        try { monoTf = android.graphics.Typeface.createFromAsset(getAssets(), "JetBrainsMono-Regular.ttf"); } catch (Exception ignored) { }
         md.setTypefaces(MetroShade.light, monoTf);
         md.nightCity = Metro.nightCity(this);
         view = new View(this) {

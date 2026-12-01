@@ -58,7 +58,7 @@ public class ShadeService extends AccessibilityService {
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
         dp = getResources().getDisplayMetrics().density;
-        try { mono = Typeface.createFromAsset(getAssets(), "TNTechMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }
+        try { mono = Typeface.createFromAsset(getAssets(), "JetBrainsMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }
         sp.registerOnSharedPreferenceChangeListener(prefL);
         Link.listen(linkL, true);
         addStrip();

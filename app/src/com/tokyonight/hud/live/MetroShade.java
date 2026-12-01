@@ -33,12 +33,12 @@ import java.util.Map;
 final class MetroShade {
     static final int FG = Metro.TEXT, DIM = Metro.DIM, SUB = Metro.SUB, LINE = Metro.LINE, RED = Metro.RED;
 
-    /** one family everywhere TN-HUD draws text (start, panel, sys sheet, lock, sheets, settings): Rajdhani; data in Share Tech Mono */
+    /** one font everywhere TN-HUD draws text (start, panel, sys sheet, lock, sheets, settings, data): JetBrains Mono, in four weights */
     static Typeface light, regular, semi;
     static Typeface condL, condM, condS;
     static Typeface monoTf;
-    /** Share Tech Mono, for data */
-    static Typeface mono(Context c) { if (monoTf == null) monoTf = font(c, "TNTechMono-Regular.ttf"); return monoTf; }                     // the same Rajdhani faces, by weight (Light, Medium, SemiBold)
+    /** data: JetBrains Mono Regular (the same font; digits are all one width) */
+    static Typeface mono(Context c) { if (monoTf == null) monoTf = font(c, "JetBrainsMono-Regular.ttf"); return monoTf; }                     // the same Rajdhani faces, by weight (Light, Medium, SemiBold)
 
     final Context c;
     final Shade.Host host;
@@ -57,8 +57,8 @@ final class MetroShade {
 
     static void fonts(Context c) {
         if (light != null) return;
-        light = font(c, "Rajdhani-Light.ttf"); regular = font(c, "Rajdhani-Regular.ttf"); semi = font(c, "Rajdhani-SemiBold.ttf");
-        condL = font(c, "Rajdhani-Light.ttf"); condM = font(c, "Rajdhani-Medium.ttf"); condS = font(c, "Rajdhani-SemiBold.ttf");
+        light = font(c, "JetBrainsMono-Light.ttf"); regular = font(c, "JetBrainsMono-Regular.ttf"); semi = font(c, "JetBrainsMono-SemiBold.ttf");
+        condL = font(c, "JetBrainsMono-Light.ttf"); condM = font(c, "JetBrainsMono-Medium.ttf"); condS = font(c, "JetBrainsMono-SemiBold.ttf");
     }
 
     MetroShade(Context ctx, Shade.Host h, Typeface tf, boolean overlay, int topPad) {

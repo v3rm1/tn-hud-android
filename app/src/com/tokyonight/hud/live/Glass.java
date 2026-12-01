@@ -25,7 +25,7 @@ import android.widget.TextView;
 /**
  * Every pop-up and long-press menu in TN-HUD, in one look (the settings' look): a black panel near the bottom of the
  * screen (in thumb reach) with a hairline edge, the top-right corner cut and an accent tick; a mono breadcrumb
- * ("TN-HUD // MENU"), an upper-case Rajdhani title, an accent rule with a notch; numbered rows with hairlines; mono
+ * ("TN-HUD // MENU"), an upper-case JetBrains Mono title, an accent rule with a notch; numbered rows with hairlines; mono
  * upper-case buttons on cut-corner plates, the primary one filled with the accent.
  *
  * On Android 12+ with cross-window blur enabled what is behind is blurred a little; the panel itself stays near-opaque
@@ -44,7 +44,7 @@ final class Glass {
 
     Glass(Context c, boolean dark, Typeface tf) { this(c, dark, tf, true); }
 
-    /** dark and tf are kept for callers: TN-HUD is black everywhere, in Rajdhani and Share Tech Mono */
+    /** dark and tf are kept for callers: TN-HUD is black everywhere, in JetBrains Mono */
     Glass(Context c, boolean dark, Typeface tf, boolean metro) {
         MetroShade.fonts(c);
         this.c = c;

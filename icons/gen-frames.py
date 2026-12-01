@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Regenerate the icon-pack frame art: python3 icons/gen-frames.py icons/res/drawable-nodpi app/assets/TNTechMono-Regular.ttf  (needs Pillow)
+# Regenerate the icon-pack frame art: python3 icons/gen-frames.py icons/res/drawable-nodpi app/assets/JetBrainsMono-Regular.ttf  (needs Pillow)
 # Concept "periodic element" icon frame: tile chamfered 20 % at top-left and bottom-right.
 # Outline look (like the launcher's outline tiles): a thin line in Tokyo Night's comment colour, a black gap, then the
 # icon, dimmed slightly by a veil so full-colour icons sit quieter; no neon ring.

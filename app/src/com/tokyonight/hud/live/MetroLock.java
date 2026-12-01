@@ -29,14 +29,14 @@ final class MetroLock implements HudRenderer.LockPainter {
     Typeface light = Typeface.DEFAULT, regular = Typeface.DEFAULT, semi = Typeface.DEFAULT_BOLD, mono = Typeface.MONOSPACE;
     float k = 1, w, h;                                            // k = px per design unit (390 units across)
 
-    /** loads Rajdhani and Share Tech Mono from the app's assets */
+    /** loads JetBrains Mono from the app's assets */
     static MetroLock create(android.content.Context c) {
         MetroShade.fonts(c);
         MetroLock m = new MetroLock();
         m.ctx = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         m.prefs = m.ctx.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE);
         Typeface mono = null;
-        try { mono = Typeface.createFromAsset(c.getAssets(), "TNTechMono-Regular.ttf"); } catch (Exception ignored) { }
+        try { mono = Typeface.createFromAsset(c.getAssets(), "JetBrainsMono-Regular.ttf"); } catch (Exception ignored) { }
         m.setTypefaces(MetroShade.light, MetroShade.regular, MetroShade.semi, mono);
         return m;
     }

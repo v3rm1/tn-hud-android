@@ -195,7 +195,7 @@ public class HudWallpaper extends WallpaperService {
                 in.close();
                 r.setStars(bo.toByteArray());
             } catch (Exception ignored) { }
-            try { r.setClockTypeface(android.graphics.Typeface.createFromAsset(getAssets(), "TNTechMono-Regular.ttf")); }
+            try { r.setClockTypeface(android.graphics.Typeface.createFromAsset(getAssets(), "JetBrainsMono-Regular.ttf")); }
             catch (Exception ignored) { }
             r.lockPainter = MetroLock.create(HudWallpaper.this);
             if (!isPreview()) MetroLock.kick = new Runnable() { public void run() { h.post(new Runnable() { public void run() { if (visible) { h.removeCallbacks(tick); h.post(tick); } } }); } };

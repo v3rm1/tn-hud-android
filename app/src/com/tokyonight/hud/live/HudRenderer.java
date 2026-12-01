@@ -313,7 +313,7 @@ public final class HudRenderer {
         return x0;
     }
 
-    // ---- header font: Share Tech Mono (SIL OFL 1.1), clock in "scanline hologram" style
+    // ---- header font: JetBrains Mono (SIL OFL 1.1), clock in "scanline hologram" style
     private Typeface clockTf;
     public void setClockTypeface(Typeface t) { clockTf = t; }
 
