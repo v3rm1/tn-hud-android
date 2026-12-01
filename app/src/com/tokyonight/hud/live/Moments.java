@@ -291,6 +291,16 @@ final class Moments {
             lv.title = d.calT[i]; lv.place = d.calLoc[i].trim(); lv.start = d.calB[i]; lv.km = km;
             lv.mode = km <= 1.5f ? "walk" : car ? "drive" : "transit";
             lv.min = (int) Math.ceil(km <= 1.5f ? km * 1.3f / 5f * 60f : car ? km * 1.3f / 40f * 60f + 5 : km * 1.4f / 25f * 60f + 10);
+            String to = null;                                      // home or work: the learnt trip time, when there is one
+            for (String w : new String[]{"home", "work"}) {
+                double[] pl = Places.place(c, w);
+                if (pl != null && Places.metres(pl[0], pl[1], ll[0], ll[1]) < 300) to = w;
+            }
+            String from = Places.nowAt;
+            if (to != null && from != null && !to.equals(from)) {
+                int learnt = Learn.trip(c, from, to, lv.start - lv.min * 60000L);
+                if (learnt > 0) { lv.min = learnt; lv.mode = "usual"; }
+            }
             lv.by = lv.start - (lv.min + 5) * 60000L;
             return lv;
         }

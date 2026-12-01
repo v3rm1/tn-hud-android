@@ -54,9 +54,15 @@ final class MetroIcons {
             bins[k] += wgt;
             sum[k][0] += wgt * ((p >> 16) & 255); sum[k][1] += wgt * ((p >> 8) & 255); sum[k][2] += wgt * (p & 255);
         }
-        int best = 0;
-        for (int k = 1; k < 24; k++) if (bins[k] > bins[best]) best = k;
-        if (bins[best] < 25) return 0;
+        // the peak of the hue histogram smoothed around the circle (a hue split across two bins still wins), and only
+        // when it holds a fair share of the coloured weight: a few tinted pixels on a grey icon don't make it coloured
+        int best = 0; float bestV = -1, total = 0;
+        for (int k = 0; k < 24; k++) {
+            total += bins[k];
+            float v = bins[k] + 0.5f * (bins[(k + 23) % 24] + bins[(k + 1) % 24]);
+            if (v > bestV) { bestV = v; best = k; }
+        }
+        if (bins[best] < 25 || bins[best] < 0.08f * total) return 0;
         float t = bins[best];
         return 0xFF000000 | (Math.round(sum[best][0] / t) << 16) | (Math.round(sum[best][1] / t) << 8) | Math.round(sum[best][2] / t);
     }

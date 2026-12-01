@@ -19,6 +19,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -567,7 +568,13 @@ final class MetroShade {
             g.add(i);
         }
         java.text.DateFormat tf = android.text.format.DateFormat.getTimeFormat(c);
-        for (Map.Entry<String, ArrayList<Integer>> e : groups.entrySet()) {
+        ArrayList<Map.Entry<String, ArrayList<Integer>>> order = new ArrayList<Map.Entry<String, ArrayList<Integer>>>(groups.entrySet());
+        if (sp.getBoolean("lnNoteLearn", true)) {                   // apps you open first, the ones you swipe away last (stable: newest within a level)
+            final HashMap<String, Float> pr = new HashMap<String, Float>();
+            for (Map.Entry<String, ArrayList<Integer>> e : order) pr.put(e.getKey(), Math.round(Learn.notePriority(c, e.getKey()) * 4) / 4f);
+            java.util.Collections.sort(order, new java.util.Comparator<Map.Entry<String, ArrayList<Integer>>>() { public int compare(Map.Entry<String, ArrayList<Integer>> a, Map.Entry<String, ArrayList<Integer>> b) { return Float.compare(pr.get(b.getKey()), pr.get(a.getKey())); } });
+        }
+        for (Map.Entry<String, ArrayList<Integer>> e : order) {
             final String pkg = e.getKey();
             ArrayList<Integer> idx = e.getValue();
             int first = idx.get(0);
@@ -677,6 +684,7 @@ final class MetroShade {
             try {
                 if (pi != null) Shade.sendPending(c, pi);
                 else c.startActivity(c.getPackageManager().getLaunchIntentForPackage(Link.nPkg[i]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                Learn.noteOpen(c, Link.nPkg[i], i < Link.nWhen.length ? Link.nWhen[i] : System.currentTimeMillis());
                 if (i < Link.nClear.length && Link.nClear[i]) Link.send(c, "dismiss", Link.nKey[i], 0);
                 host.closeShade();
             } catch (Throwable ignored) { }
@@ -716,6 +724,7 @@ final class MetroShade {
                         } else if (e.getActionMasked() == MotionEvent.ACTION_UP && clearable && Math.abs(dx) > v.getWidth() * 0.35f) {
                             v.animate().translationX(Math.signum(dx) * v.getWidth()).alpha(0).setDuration(140).start();
                             Link.send(c, "dismiss", Link.nKey[i], 0);
+                            Learn.noteDismiss(c, i < Link.nPkg.length ? Link.nPkg[i] : null);
                         } else {
                             v.animate().translationX(0).alpha(1).setDuration(140).start();
                             if (fixer) { v.setBackgroundColor(0); hint.setText("\u2192 take the job" + (clearable ? "   \u2190 decline" : "")); hint.setTextColor(DIM); }

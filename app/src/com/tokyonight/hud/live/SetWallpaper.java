@@ -342,6 +342,29 @@ public class SetWallpaper extends Activity {
             new Thread(new Runnable() { public void run() { Debloat.restore(SetWallpaper.this); dbState.post(dbRefresh); } }).start();
         } }));
 
+        // ---- what has been learnt (Learn): on the phone only
+        LinearLayout lr = card("Learning", "TN-HUD learns from how you use the phone, on the phone only: which apps you open where and when, which now tiles you tap or turn away, your sleep window (quiet hours follow it), trips between home and work, the battery's drain by hour, which side your thumb taps, what short searches end in, and which apps' notifications you open or swipe away.");
+        final TextView lrState = text("", 14, onSurfaceVar, false);
+        lrState.setTypeface(MetroShade.mono(this));
+        lrState.setPadding(0, px(4), 0, px(8));
+        lr.addView(lrState);
+        final Runnable lrRefresh = new Runnable() { public void run() { lrState.setText(Learn.summary(SetWallpaper.this)); } };
+        onResumeHooks.add(lrRefresh);
+        lrRefresh.run();
+        lr.addView(switchItem("Notifications learn from you", "The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up.", "lnNoteLearn", true, null));
+        lr.addView(button("Forget what was learnt", 2, new View.OnClickListener() { public void onClick(View v) {
+            glass().message("Forget what was learnt", "Usage, tile feedback, sleep, trips, battery, reach, search and notification learning all start again from nothing. Your tiles, pins and settings stay.", new String[]{"Cancel", "Forget"}, new Glass.Pick() { public void on(int w) {
+                if (w != 1) return;
+                SharedPreferences.Editor e = sp.edit();
+                String[] learnt = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX", "lnQ_", "mfUse", "mfLast"};
+                for (String k : sp.getAll().keySet()) for (String pre : learnt) if (k.startsWith(pre)) { e.remove(k); break; }   // only what was learnt, never a setting
+                e.apply();
+                Learn.ab = null; Morph.use = null;
+                lrRefresh.run();
+                Metro.toast(SetWallpaper.this, "Forgotten");
+            } }).show();
+        } }));
+
         LinearLayout cm = card("Tiles", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a tile-style panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
         cm.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2}, new String[]{"Solid", "Outline", "Mono"}));
         cm.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, scanlines, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
@@ -1143,7 +1166,7 @@ public class SetWallpaper extends Activity {
     // ------------------------------------------------------------------ the settings tree (v157)
     /** {title, summary, card titles...}: Samsung-style groups, text first */
     static final String[][] TREE = {
-            {"Start & tiles", "tile look, glow, glitch, rain, notification cards", "Tiles"},
+            {"Start & tiles", "tile look, glow, glitch, rain, notification cards, what it learnt", "Tiles", "Learning"},
             {"Wallpaper & display", "live wallpaper, brightness and the HUD's look", "Wallpaper", "Display"},
             {"Lock screen", "space weather, tile order, alerts", "Lock screen", "Arrange tiles", "Alerts"},
             {"Panel & gestures", "the pull-down panel everywhere, edge and swipe gestures", "Panel everywhere", "Gestures"},

@@ -78,8 +78,9 @@ final class Places {
         SharedPreferences p = sp(c);
         String at = at(c, f), was = p.getString("plNow", "");
         if (!(at == null ? "" : at).equals(was)) {
-            if (at != null) { arrivedAt = System.currentTimeMillis(); arrived = at; }
+            if (at != null) { arrivedAt = System.currentTimeMillis(); arrived = at; Learn.arrived(c, at); }
             if (!was.isEmpty() && at == null) {
+                Learn.left(c, was);
                 Calendar k = Calendar.getInstance();
                 String key = "plLeave_" + was + (weekend() ? "_W" : "_w");
                 String L = p.getString(key, "");
@@ -139,12 +140,20 @@ final class Places {
         if (parts.length < 3) return null;                         // three departures before it guesses
         int[] v = new int[parts.length];
         for (int i = 0; i < v.length; i++) try { v[i] = Integer.parseInt(parts[i]); } catch (NumberFormatException e) { v[i] = -1; }
-        java.util.Arrays.sort(v);
-        int med = v[v.length / 2];
+        int med = median(v);
+        if (v.length >= 6) {                                       // a routine that moved: the last three agree, away from the rest
+            int[] last = java.util.Arrays.copyOf(v, 3), rest = java.util.Arrays.copyOfRange(v, 3, v.length);
+            int ml = median(last), mr = median(rest);
+            boolean same = true;
+            for (int x : last) if (Math.abs(x - ml) > 30) same = false;
+            if (same && Math.abs(ml - mr) > 40) med = ml;           // re-learnt from the new pattern
+        }
         Calendar k = Calendar.getInstance();
         int nowM = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE);
         return nowM >= med - 15 && nowM <= med + 5 ? at : null;
     }
+
+    static int median(int[] a) { int[] b = a.clone(); java.util.Arrays.sort(b); return b[b.length / 2]; }
 
     static void loud(Context c) {
         track(c);

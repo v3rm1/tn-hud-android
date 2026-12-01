@@ -321,6 +321,37 @@ public class HudLauncher extends Activity {
     }
 
     long pausedAt;
+    App holdApp; float holdY, lastY;
+
+    /** every tap's side is counted (reach); a held app in the list that is dragged up is pinned to start, released in
+     *  place it opens its menu */
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        lastY = e.getRawY();
+        int w = getResources().getDisplayMetrics().widthPixels;
+        if (e.getActionMasked() == MotionEvent.ACTION_UP && w > 0) Learn.tap(this, e.getRawX() / w);
+        if (holdApp != null) {
+            if (e.getActionMasked() == MotionEvent.ACTION_MOVE && holdY - e.getRawY() > 90 * dp) {
+                final App a = holdApp; holdApp = null;
+                if (start != null) { start.pin(a.key); Metro.toast(this, a.label + " pinned to start"); MetroFx.both(drawer, MetroFx.TICK); }
+                MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
+                return true;
+            }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                final App a = holdApp; holdApp = null;
+                MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
+                appMenu(a);
+                return true;
+            }
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
+    /** a long press on an app in the list: drag up to pin it, or let go for its menu */
+    void hold(App a) {
+        holdApp = a; holdY = lastY;
+        int n = sp.getInt("lnHoldTips", 0);
+        if (n < 3) { sp.edit().putInt("lnHoldTips", n + 1).apply(); Metro.toast(this, "Drag up to pin \u00b7 let go for the menu"); }   // the first few times
+    }
 
     @Override protected void onPause() {
         resumed = false;
@@ -616,7 +647,7 @@ public class HudLauncher extends Activity {
         list.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
             public boolean onItemLongClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
                 Object o = rows.get(pos);
-                if (o instanceof App) appMenu((App) o);
+                if (o instanceof App) { v.performHapticFeedback(0); hold((App) o); }
                 return true;
             }
         });
@@ -661,13 +692,17 @@ public class HudLauncher extends Activity {
         } }, 120);
     }
 
+    boolean drawerOpening;
+
     void openDrawer() {
+        drawerOpening = true;
         drawerDecUntil = android.os.SystemClock.uptimeMillis() + 700; drawerDecN = 0;   // rows decode in as the list opens
         if (jump != null) jump.setVisibility(View.GONE);
         showHidden = false;
         letter = null;
         search.setText("");
         filter();
+        drawerOpening = false;
         checkIconSig();
         if (sp.getBoolean("msDrawerIcons", false)) prefetchIcons();
         if (drawerUp) {                                             // up: start pushed off the top by a screen, the list rising behind it
@@ -851,11 +886,13 @@ public class HudLauncher extends Activity {
                 if (Morph.on(sp)) {
                     ArrayList<String> keys = new ArrayList<String>(); for (App a : apps) if (!hidden(a)) keys.add(a.key);
                     ArrayList<App> fn = new ArrayList<App>();
-                    for (String k : Morph.topApps(this, keys, 10)) for (App a : apps) if (a.key.equals(k)) { fn.add(a); break; }
+                    for (String k : Learn.predict(this, keys, 10)) for (App a : apps) if (a.key.equals(k)) { fn.add(a); break; }
                     for (App a : fr) if (fn.size() < 10 && !fn.contains(a)) fn.add(a);
                     fr = fn;
                 }
-                nowApps.addAll(fr.subList(0, Math.min(sp.getBoolean("msDrawerIcons", false) ? 10 : 8, fr.size())));   // the grid above the list, not rows in it
+                nowApps.addAll(fr.subList(0, Math.min(sp.getBoolean("msDrawerIcons", false) ? 10 : 8, fr.size())));
+                ArrayList<String> sk = new ArrayList<String>(); for (App a : nowApps) sk.add(a.key);
+                if (drawer != null && drawer.getVisibility() == View.VISIBLE || drawerOpening) Learn.shown(sk);   // scored against the next launch   // the grid above the list, not rows in it
             }
             String cur = null;
             int nHidden = 0;
@@ -876,7 +913,8 @@ public class HudLauncher extends Activity {
             for (App a : apps) {
                 if (hidden(a) && !showHidden) continue;
                 int s = score(a.label, q);
-                if (s > 0) { m.add(a); sc.add(s * 100000 + Math.min(99999, Math.round(a.now(System.currentTimeMillis()) * 100))); }
+                float mem = Learn.memory(this, q, a.key);            // what this query ended in before
+                if (s > 0 || mem > 0) { m.add(a); sc.add(Math.max(1, s) * 100000 + Math.round(mem * 250000) + Math.min(99999, Math.round(a.now(System.currentTimeMillis()) * 100))); }
             }
             Integer[] idx = new Integer[m.size()];
             for (int i = 0; i < idx.length; i++) idx[i] = i;
@@ -962,6 +1000,7 @@ public class HudLauncher extends Activity {
             long now = System.currentTimeMillis();
             a.score = a.now(now) + 1; a.last = now; a.launches++;
             Morph.record(this, "a:" + a.key);                       // auto-arrange learns what you open, and when
+            Learn.launched(this, a.key, drawer != null && drawer.getVisibility() == View.VISIBLE ? (lastQ == null ? "" : lastQ) : null);
             sp.edit().putInt("lc_" + a.key, a.launches).putFloat("lf_" + a.key, a.score).putLong("lt_" + a.key, now).apply();
             h.postDelayed(new Runnable() { public void run() { drawer.setVisibility(View.GONE); hideKeyboard(); command("tnhud.drawer", 0, 0, 0); } }, 250);
         } catch (Throwable t) {
@@ -1043,7 +1082,7 @@ public class HudLauncher extends Activity {
         sq.setGravity(Gravity.CENTER);
         MetroIcons.Art art = metroArt(a);
         int tc = art != null ? art.colour : Metro.TILE_BG;
-        int oc = tc == Metro.TILE_BG || MetroIcons.lum(tc) < 0.22f ? FG : tc;
+        int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */
         if (Metro.outline(this) || tc == Metro.TILE_BG) { sq.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); sq.setTextColor(oc); }
         else { sq.setBackground(new Metro.Cut(tc, px(10), 0)); sq.setTextColor(MetroIcons.on(tc)); }
         head.addView(sq, new LinearLayout.LayoutParams(px(52), px(52)));
@@ -1554,7 +1593,7 @@ public class HudLauncher extends Activity {
             cell.setBackground(!(iconTint() == 3 && iconSigFrame) ? new Metro.Chamfer(Metro.outline(this) ? (a.work ? BLUE : LINE) : 0x00000000, Math.max(1, px(1))) : pressBg(firstIsTop && k == 0));   // outline icons in a frame carry their own edge
             cell.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
             cell.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { launch(a); } });
-            cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View x) { x.performHapticFeedback(0); appMenu(a); return true; } });
+            cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View x) { x.performHapticFeedback(0); hold(a); return true; } });
         }
         return r;
     }
@@ -1674,7 +1713,7 @@ public class HudLauncher extends Activity {
         int tc = art != null ? art.colour : Metro.TILE_BG;
         tile.setText(Metro.sym(a.label));
         if (Metro.outline(this)) {                                 // outline look: the app's colour as the edge and the letters
-            int oc = tc == Metro.TILE_BG || MetroIcons.lum(tc) < 0.22f ? FG : tc;
+            int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */
             tile.setTextColor(oc);
             tile.setBackground(new Metro.Cut(oc, px(9), Math.max(1, px(1.5f))));
         } else {
@@ -1738,6 +1777,7 @@ public class HudLauncher extends Activity {
         hd.setLetterSpacing(0.12f);
         hd.setPadding(0, 0, 0, px(6));
         nowBox.addView(hd);
+        L = Learn.thumbOrder(this, L, sp.getBoolean("msDrawerIcons", false) ? 5 : 4);   // the best guesses nearest the thumb
         if (sp.getBoolean("msDrawerIcons", false)) {             // icons-only list: the same icons and frames as the rows below, 2 x 5
             for (int r0 = 0; r0 < L.size() && r0 < 10; r0 += 5) {
                 App[] cells = L.subList(r0, Math.min(L.size(), r0 + 5)).toArray(new App[0]);
@@ -1760,7 +1800,7 @@ public class HudLauncher extends Activity {
             tile.setGravity(Gravity.CENTER);
             MetroIcons.Art art = metroArt(a);
             int tc = art != null ? art.colour : Metro.TILE_BG;
-            if (Metro.outline(this)) { int oc = tc == Metro.TILE_BG || MetroIcons.lum(tc) < 0.22f ? FG : tc; tile.setTextColor(oc); tile.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); }
+            if (Metro.outline(this)) { int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */ tile.setTextColor(oc); tile.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); }
             else { tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG); tile.setBackground(new Metro.Cut(tc, px(10), 0)); }
             int ts = sp.getBoolean("msCompact", false) ? 44 : 54;
             cell.addView(tile, new LinearLayout.LayoutParams(px(ts), px(ts)));
@@ -1771,7 +1811,7 @@ public class HudLauncher extends Activity {
             cell.addView(nm, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             cell.setContentDescription(a.label);
             cell.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); launch(a); } });
-            cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { appMenu(a); return true; } });
+            cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); hold(a); return true; } });
             row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
     }

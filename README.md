@@ -82,6 +82,22 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 
 TN-HUD's settings open on a text-first list in the launcher's look (Rajdhani and Share Tech Mono, upper case, numbered rows with a status on the right): Start & tiles, Wallpaper & display, Lock screen, Panel & gestures, Apps, Weather & location, Screen saver, System (Shizuku takeovers and debloat), Privacy & access, Backup & about. Each row opens a page of its cards; the search box above the list finds any card by its title or by text inside it. Back, or tapping the breadcrumb, returns to the list.
 
+### Learning (on the phone only)
+
+`Learn.java` keeps what TN-HUD learns in its own preferences; nothing leaves the phone. Settings › Start & tiles › Learning shows it and can forget it.
+
+- Apps for now: context usage, what follows the last app, the weekly rhythm and charging added as weighted evidence; the hit rate of the grid against the next launch is tracked (and shown on the week tile).
+- Now tiles: each tile's rule score is scaled by a draw from Beta(1 + taps, 1 + refusals) for that tile in that place and part of the day (Thompson sampling), so "Not now", "Less of this here" and the new "More of this here" teach it; the hand-set rule constants are only starting guesses.
+- Trips: minutes from home to work and back by three-hour block, from departures and arrivals; leave-now uses them when the event is at home or work.
+- Routines: a departure time that moved (the last three agree, more than 40 min from the rest) is re-learnt from the new pattern.
+- Sleep: bedtime and wake-up from the night's screen-off gap, per weeknight / weekend; quiet hours run from half an hour before bedtime to wake-up once five nights are known (23:00 to 06:00 before).
+- Notifications: per app, opened (faster counts more) or swiped away; the panel lists apps you open first, and apps you nearly always dismiss stop popping up.
+- Battery: drain per hour of day; the charging tile says when it would run out at that pace and nudges when that is before the evening.
+- Reach: the side your thumb taps on; the grid for now puts its best guesses in the lower row, on that side.
+- Search: what a short query ended in ranks first next time.
+- Unusual use: an app used today at least twice its daily average of the last two weeks (and for 30 min or more) gets a now tile.
+- App list: hold an app and drag up to pin it to start; let go in place for its menu.
+
 ### One UI takeovers (Shizuku)
 
 With [Shizuku](https://shizuku.rikka.app/) running (shell rights, no root), Settings › System › One UI takeovers switches parts of One UI off so TN-HUD's own take over: the status bar's icons and clock, the pull-down shade and quick settings (the whole status bar then pulls TN-HUD's panel), notification pop-ups, and the recents screen. TN-HUD sets them again after a restart once Shizuku is up, and *Give everything back* returns them at once. With Shizuku the app switcher reads the system's recents list and really closes apps, and data, airplane mode and NFC switch directly. The lock screen, navigation gestures, power menu and Settings stay Samsung's.

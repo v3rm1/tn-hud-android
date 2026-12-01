@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -191,7 +191,15 @@ final class Compose {
                 if (d == null || d.battery < 0) return r(0f, "");
                 if (d.charging) return d.battery >= 99 ? r(0.1f, "") : r(0.7f, "charging: when it reaches 80 %");
                 boolean plans = leaving != null || (nextEv >= 0 && nextEv <= 14 * 60);
+                long until = Learn.batteryUntil(c, d);
+                Calendar ev = Calendar.getInstance(); ev.set(Calendar.HOUR_OF_DAY, 22); ev.set(Calendar.MINUTE, 0);
+                boolean short_ = until > 0 && until < ev.getTimeInMillis() && hr < 20;   // at this pace it won't last the evening
+                if (short_ && (plans || !home)) return r(0.88f, "at your usual pace the battery runs out about " + clock(until));
                 return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
+            }
+            case MetroStart.K_UNUSUAL: {
+                Learn.Unusual u = offset != 0 ? null : Learn.unusual(c);
+                return u != null && hr >= 12 ? r(evening ? 0.6f : 0.45f, u.label + " far more than usual today") : r(0f, "");
             }
             case MetroStart.K_WEEK: {
                 boolean sunday = k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY;
@@ -240,7 +248,8 @@ final class Compose {
         boolean atHome = Situ.atHome() || (fx != null && "home".equals(Places.at(c, fx)));
         if (atHome) Moments.learnHome(c, d);                      // home's time zone, for the travel tile
         int st = offset != 0 ? 0 : s.startSitu(d, nowMs);
-        quiet = (hq >= 23 || hq < 6) && atHome && !Link.mediaActive() && st == 0;
+        quiet = Learn.quiet(c, nowMs) && atHome && !Link.mediaActive() && st == 0;   // learnt sleep window, else 23-06
+        if (offset == 0) Learn.battery(c, d);
         int sa = lowBat ? Metro.SA_LOWBAT : saving ? Metro.SA_SAVING : quiet ? Metro.SA_QUIET : Moments.away(c, d) ? Metro.SA_TRAVEL : 0;
         if (sa != Metro.situAcc) { Metro.situAcc = sa; Metro.loadAccent(p); }   // the accent follows the situation
         for (int k : LIVE) {
@@ -260,6 +269,9 @@ final class Compose {
             if (less >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you asked for less of it here";
             if (pins.contains(key)) { v += 1; rs = "you keep it here"; }
             if (was.contains(key)) v += STICK;
+            float tf = Learn.tileFactor(c, cx[1], key);             // what taps and refusals here taught (Thompson sampling)
+            if (tf > 1.1f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you tend to use it here";
+            v *= tf;
             sc.put(k, v); why.put(key, rs);
         }
         ArrayList<MetroStart.Tile> L = new ArrayList<MetroStart.Tile>();

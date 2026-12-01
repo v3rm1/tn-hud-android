@@ -185,6 +185,7 @@ public class ShadeService extends AccessibilityService {
         if (fullscreen && !sp.getBoolean("popFull", false)) return;
         String key = i.getStringExtra("key");
         if (key == null) return;
+        if (Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
         popData.clear();
         popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true)});
         if (popView != null) { try { wm.removeView(popView); } catch (Throwable ignored) { } popView = null; }
@@ -269,7 +270,8 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) layersOffUntil = 0;   // next wake: the layers are back
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); }
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) Learn.screen(ShadeService.this, true);   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };

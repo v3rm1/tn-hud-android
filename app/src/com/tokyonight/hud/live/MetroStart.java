@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -72,7 +72,7 @@ final class MetroStart {
             case K_BED: return "Bedtime"; case K_CODE: return "Sign-in code"; case K_PARCEL: return "Parcel"; case K_RAIL: return "Ticket";
             case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
-            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus";
+            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -272,6 +272,7 @@ final class MetroStart {
         String key = Morph.key(t), cx0 = Morph.ctx(l, HudBus.data)[0];
         Compose.away.put(cx0 + "|" + key, System.currentTimeMillis() + 3 * 3600000L);
         Morph.record(l, "-" + key); Morph.record(l, "-" + key);
+        Learn.tileNo(l, key, 2);
         MetroFx.both(grid, MetroFx.TICK);
         Metro.toast(l, "Off now here for a while \u00b7 hold a tile for more");
         recomposeNow();
@@ -1121,7 +1122,8 @@ final class MetroStart {
             if (nowTiles.indexOf(t0) == 0) { items.add("Peek an hour ahead"); acts.add(new Runnable() { public void run() { peek(); } }); }
             String wh = Compose.why.get(key);
             if (wh != null && !wh.isEmpty()) { final String w0 = wh; items.add("Why: " + wh); acts.add(new Runnable() { public void run() { Metro.toast(l, w0); } }); }
-            items.add("Less of this here"); acts.add(new Runnable() { public void run() { Morph.record(l, "-" + key); Morph.record(l, "-" + key); recomposeNow(); } });   // counts against it in this context
+            items.add("More of this here"); acts.add(new Runnable() { public void run() { Learn.tileYes(l, key, 3); Morph.record(l, key); recomposeNow(); } });
+            items.add("Less of this here"); acts.add(new Runnable() { public void run() { Morph.record(l, "-" + key); Morph.record(l, "-" + key); Learn.tileNo(l, key, 3); recomposeNow(); } });   // counts against it in this context
             final boolean pin = Compose.set(sp, "nwPin").contains(key);
             items.add(pin ? "Let the moment decide" : "Always here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwPin", key, !pin); recomposeNow(); } });
             items.add("Never here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwHide", key, true); Compose.toggle(sp, "nwPin", key, false); recomposeNow(); } });
@@ -1883,7 +1885,7 @@ final class MetroStart {
     }
 
     void tap(Tile t) {
-        if (t.kind != K_ADD && t.kind != K_SITU) Morph.record(l, Morph.key(t));
+        if (t.kind != K_ADD && t.kind != K_SITU) { Morph.record(l, Morph.key(t)); if (page == P_START) Learn.tileYes(l, Morph.key(t), 1); }
         if (t.orig != null) { Tile o = t.orig; o.back = t.back; t = o; }   // auto-arranged copies act on the saved tile
         switch (t.kind) {
             case K_APP: {
@@ -1995,6 +1997,7 @@ final class MetroStart {
                 break;
             }
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
+            case K_UNUSUAL:
             case K_WEEK: {                                        // the phone's own screen-time screen
                 Intent wi = null;
                 for (String pk : new String[]{"com.samsung.android.forest", "com.google.android.apps.wellbeing"}) { wi = l.getPackageManager().getLaunchIntentForPackage(pk); if (wi != null) break; }
@@ -3537,7 +3540,12 @@ final class MetroStart {
                 }
                 case K_CHARGE: {                                   // charging: 80 % and full; else a low battery before a day out
                     if (d == null) { stat(c, t, fg, "--", "CHARGING"); return; }
-                    if (!d.charging) { stat(c, t, d.battery <= 20 ? Metro.RED : fg, d.battery + " %", "CHARGE NOW", t.size == S_SMALL ? new String[0] : new String[]{"BEFORE YOU HEAD OUT", d.calN > 0 && !d.calAll[0] ? "FIRST " + hm(d.calB[0]) : ""}); return; }
+                    if (!d.charging) {
+                        long until = Learn.batteryUntil(getContext(), d);
+                        stat(c, t, d.battery <= 20 ? Metro.RED : fg, d.battery + " %", "CHARGE NOW", t.size == S_SMALL ? new String[0]
+                                : new String[]{until > 0 ? "LASTS UNTIL ABOUT " + hm(until) : "BEFORE YOU HEAD OUT", d.calN > 0 && !d.calAll[0] ? "FIRST " + hm(d.calB[0]) : ""});
+                        return;
+                    }
                     long a80 = Moments.at80(getContext(), d), full = Moments.toFull(getContext());
                     stat(c, t, fg, d.battery + " %", "CHARGING", t.size == S_SMALL ? new String[0]
                             : new String[]{a80 == 0 ? "PAST 80 %" : a80 > 0 ? "80 % AT " + hm(a80) : "", full > 0 ? "FULL AT " + hm(System.currentTimeMillis() + full) : ""});
@@ -3559,6 +3567,13 @@ final class MetroStart {
                             : new String[]{nw >= g[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + hm(g[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
                     return;
                 }
+                case K_UNUSUAL: {                                  // an app far beyond its usual today
+                    Learn.Unusual u = Learn.unusual(getContext());
+                    if (u == null) { stat(c, t, fg, "--", "UNUSUAL USE"); return; }
+                    long mn = u.today / 60000;
+                    stat(c, t, fg, u.label, "UNUSUAL TODAY", t.size == S_SMALL ? new String[0] : new String[]{String.format(Locale.US, "%.1f\u00d7 YOUR USUAL DAY", u.ratio), (mn / 60 > 0 ? (mn / 60) + " H " : "") + (mn % 60) + " MIN SO FAR"});
+                    return;
+                }
                 case K_WEEK: {                                     // the week so far
                     Moments.Week wk = Moments.week(getContext(), d);
                     if (wk == null) { stat(c, t, fg, "--", "THIS WEEK", "adding it up"); return; }
@@ -3570,6 +3585,8 @@ final class MetroStart {
                         L.add("SCREEN " + (mn / 60) + " H " + (mn % 60) + " MIN" + ch);
                     }
                     if (wk.busiest != null) L.add("BUSIEST " + wk.busiest + " \u00b7 " + wk.busiestN + " EVENTS");
+                    float acc = Learn.accuracy(getContext());
+                    if (acc >= 0) L.add("APPS FOR NOW RIGHT " + Math.round(acc * 100) + " %");
                     stat(c, t, fg, big, "STEPS THIS WEEK" + (wk.stepDays > 0 && wk.stepDays < 7 ? " \u00b7 " + wk.stepDays + " DAYS" : ""), t.size == S_SMALL ? new String[0] : L.toArray(new String[0]));
                     return;
                 }
