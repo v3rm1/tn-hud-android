@@ -12,7 +12,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 ## What's in it
 
 **Start screen** (TN-HUD Launcher, set it as the home app)
-- Pivots, panorama style: *sys* (a side sheet) · *start* · *sky* · your own pivots (presets: media, time, net, comms, feed, night, power, fit, focus, tools, travel, or a name of your own); reorder them, and every pivot takes new tiles through its **+** tile
+- Pivots: *sys* (a side sheet) · *now* · *horizon* · your own pivots; the names stay put, the current one first, and decode into place when you switch (the tiles still slide) (presets: media, time, net, comms, feed, night, power, fit, focus, tools, travel, or a name of your own); reorder them, and every pivot takes new tiles through its **+** tile
 - Tabs on start (home, work, …) that can open by themselves (weekdays, headphones, charging, evening, morning) and turn on Do Not Disturb while open
 - Live tiles: clock and weather, apps (unread count, the latest message peeking in), aurora, calendar, music, photos, notification feed, Termux shell output, alert level, task board, directions, minimap, actions, diagnostics, replay, every sky and sys readout, and real Android widgets
 - Cut tile shape: a cut corner and a notch, scanlines, an edge strip and a data tag on the bottom edge; data rails show how fresh the data is (plain squares as an option)
@@ -139,7 +139,7 @@ TN-HUD's settings open on a text-first list in the launcher's look (Rajdhani and
 - Real sunrise and sunset: the skyline around you is worked out from the elevation tiles (720 directions, out to 30 km, the earth's curve and refraction allowed for); the golden-hour tile shows when the sun actually drops behind the hills ("KÖNIGSTUHL · 21 MIN BEFORE SUNSET").
 - Peak finder (Peaks tile): hold the phone up and look along it; the skyline in that direction is drawn with the named peaks from OpenStreetMap, their height and distance, and the sun when it is in view.
 - Floors: the barometer (corrected for the weather by the sea-level pressure) against its reading when you arrived at a place gives the floor you're on and the floors climbed today.
-- The terrain pivot (added once, or Pivots › add › terrain): the skyline tile (when the sun goes behind the hills and the moon comes over them, against the flat-horizon times), peaks, floor, the explorer map, paths, the trail, gigs and nearby stories in one place.
+- Horizon (the sky pivot and the terrain in one): a few tiles, each a stack whose face is whichever fits the moment (swipe sideways for the rest): the sky over the hills (skyline, weather, rain, season, warnings), peaks and floor, the night (darkness, moon, meteors, cloud), space weather (aurora, Bz, solar wind, X-rays), what passes overhead (ISS, Tiangong, Starlink, planes), gigs, the explorer map, where to go (photo walk, nearby story) and where you went (paths, trail).
 - Explorer map: the land in blocks of about 150 m; the blocks with streets or paths (OpenStreetMap, once per area) show dim, the ones you've been in (a good GPS fix or a recorded path) lit; the share of the streets around you explored and the new blocks today.
 - Ghost race: recording a route you've done before, the trail tile and the lock screen show how you stand against your best time at that point ("0:40 AHEAD OF YOUR BEST").
 - Nearby stories: while you walk, the Wikipedia article about the place you're passing (English, else German; within 200 m, each at most once a month), on a tile and the lock screen.

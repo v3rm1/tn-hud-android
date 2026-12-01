@@ -193,7 +193,7 @@ final class MetroStart {
 
     /** your own pivots stay as you arranged them; their stacks show the tile that fits now (unless flipped in the last minute) */
     void ownFaces() {
-        if (!isOwn(page)) return;
+        if (!isOwn(page) && !isSky(page)) return;                  // horizon's stacks follow the moment too
         HudRenderer.Data d = HudBus.data;
         String[] cx = Morph.ctx(l, d);
         int situ = grid == null ? 0 : grid.situNow;
@@ -334,9 +334,9 @@ final class MetroStart {
         pivotNames.add("sys"); pivotNames.add("start");
         String order = sp.getString("msPivots", "");               // everything after start, in order; "sky" is one of them
         if (!(("," + order + ",").contains(",sky,"))) order = "sky" + (order.isEmpty() ? "" : "," + order);
-        if (!sp.getBoolean("msTerrainPv", false)) {                 // once: the terrain pivot, ready made
-            sp.edit().putBoolean("msTerrainPv", true).apply();
-            if (!(("," + order + ",").contains(",terrain,"))) { order = order + ",terrain"; sp.edit().putString("msPivots", order).apply(); }
+        if (("," + order + ",").contains(",terrain,") && !sp.getBoolean("msHorizon", false)) {   // the terrain pivot is part of horizon now
+            order = ("," + order + ",").replace(",terrain,", ",").replaceAll("^,|,$", "");
+            sp.edit().putString("msPivots", order).remove("msPv_terrain").apply();
         }
         for (String n : order.split(",")) {
             n = n.trim().toLowerCase(Locale.getDefault());
@@ -360,7 +360,7 @@ final class MetroStart {
         {"night", "aurora, darkness, moon, cloud, passes, meteors"}, {"power", "battery, power, heat, memory, storage"},
         {"fit", "steps, weather, daylight"}, {"focus", "clock, calendar, actions"}, {"tools", "actions, diagnostics, replay"},
         {"shell", "Termux tiles: weather and sysinfo output, actions"},
-        {"travel", "maps, weather, transit and ride apps"}, {"terrain", "skyline, peaks, explorer map, photo walk, season, paths, trail, stories, gigs"}};
+        {"travel", "maps, weather, transit and ride apps"}};
 
     /** a new pivot's first tiles, by name (presets above; any other name starts with a clock) */
     void template(String n, ArrayList<Tile> L) {
@@ -451,13 +451,37 @@ final class MetroStart {
 
     static void add(ArrayList<Tile> L, int kind, int size) { L.add(new Tile(kind, size, null)); }
 
+    /** a tile with others stacked under it: the stack shows whichever fits the moment (swipe sideways for the rest) */
+    static Tile stack(int kind, int size, int... under) {
+        Tile t = new Tile(kind, size, null);
+        t.stack = new ArrayList<Tile>();
+        for (int k : under) t.stack.add(new Tile(k, size, null));
+        return t;
+    }
+
+    /** horizon: the sky and the land around you. Few tiles on show, each a stack whose face follows the moment */
+    static void horizon(ArrayList<Tile> L) {
+        L.clear();
+        L.add(stack(K_SKYLINE, S_WIDE, K_WX, K_RAIN, K_SEASON, K_WARN));          // the sky over the hills: sun, moon, rain, weather
+        L.add(stack(K_PEAKS, S_MEDIUM, K_FLOOR));
+        L.add(stack(K_DARK, S_MEDIUM, K_MOON, K_METEOR, K_CLOUD));                 // the night
+        L.add(stack(K_AURORA, S_WIDE, K_BZ, K_WIND, K_XRAY));                      // space weather
+        L.add(stack(K_ISS, S_MEDIUM, K_CSS, K_TRAIN, K_PLANE));                    // what passes overhead
+        L.add(stack(K_GIG, S_MEDIUM));
+        L.add(new Tile(K_EXPLORE, S_LARGE, null));
+        L.add(stack(K_DRIFT, S_WIDE, K_STORY));                                    // where to go
+        L.add(stack(K_PATHS, S_WIDE, K_TRAIL));                                    // where you went
+    }
+
     void buildPages() {
         loadPivots();
+        if (!sp.getBoolean("msHorizon", false)) {                  // once: sky becomes horizon (sky plus terrain, in stacks)
+            ArrayList<Tile> H = new ArrayList<Tile>(); horizon(H);
+            sp.edit().putBoolean("msHorizon", true).putString("msSky", flat(H)).apply();
+        }
         if (parse(sp.getString("msSky", null), skyTiles) && parse(sp.getString("msSys", null), sysTiles)) return;
         skyTiles.clear(); sysTiles.clear();
-        add(skyTiles, K_AURORA, S_WIDE); add(skyTiles, K_ISS, S_MEDIUM); add(skyTiles, K_WIND, S_SMALL); add(skyTiles, K_BZ, S_SMALL);
-        add(skyTiles, K_CLOUD, S_SMALL); add(skyTiles, K_XRAY, S_SMALL); add(skyTiles, K_DARK, S_MEDIUM); add(skyTiles, K_MOON, S_MEDIUM);
-        add(skyTiles, K_CSS, S_SMALL); add(skyTiles, K_TRAIN, S_SMALL); add(skyTiles, K_METEOR, S_MEDIUM); add(skyTiles, K_WX, S_WIDE);
+        if (!parse(sp.getString("msSky", null), skyTiles)) horizon(skyTiles);
         add(sysTiles, K_BATT, S_MEDIUM); add(sysTiles, K_POWER, S_SMALL); add(sysTiles, K_TEMP, S_SMALL); add(sysTiles, K_RAM, S_SMALL);
         add(sysTiles, K_DISK, S_SMALL); add(sysTiles, K_NET, S_WIDE); add(sysTiles, K_BT, S_MEDIUM); add(sysTiles, K_UP, S_SMALL);
         add(sysTiles, K_THERM, S_SMALL); add(sysTiles, K_STEPS, S_SMALL); add(sysTiles, K_OS, S_SMALL);
@@ -529,8 +553,9 @@ final class MetroStart {
         MetroFx.both(grid, MetroFx.SWEEP);
         glowPivots();
         hintText();
-        placeHeader(true);
+        labelHeader(true);
         refresh();
+        Metro.decode(sub, sub.getText(), 80);                       // the line under the names decodes too
         scroll.smoothScrollTo(0, 0);
         grid.animate().cancel();
         grid.setTranslationX(0);
@@ -545,15 +570,13 @@ final class MetroStart {
             @Override public void onAnimationEnd(android.animation.Animator a) { grid.leaving = null; grid.slideP = 1; grid.invalidate(); }
         });
         slideAnim.start();
-        sub.setTranslationX(dir * w * 0.5f + offset * 0.8f);
-        sub.animate().translationX(0).setDuration(dur + 60).setInterpolator(dec).start();
         compass(startOn && has(K_MAP));
     }
 
     android.animation.ValueAnimator slideAnim;
 
     /** header position for a page */
-    float headTx(int pg) { return pivots[pg] == null || pg == P_SYS ? 0 : -(pivots[pg].getLeft() - px(56)); }
+    float headTx(int pg) { return px(56); }                        // the header stays put (where the current name always sat): its names decode instead
 
     /** finger tracking: the content follows the drag; past the last page it only stretches a little */
     void drag(float dx) {
@@ -561,22 +584,18 @@ final class MetroStart {
         boolean edge = dx < 0 && page == lastPage();
         float d = edge ? dx * 0.3f : dx;
         grid.setTranslationX(d);
-        sub.setTranslationX(d * 0.8f);
-        head.setTranslationX(headTx(page) + d * 0.4f);
     }
 
     void springBack() {
         android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2f);
         grid.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
-        sub.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
-        head.animate().translationX(headTx(page)).setDuration(260).setInterpolator(dec).start();
     }
 
     void hintText() {
         if (hint == null) return;
         quietLook();
         if (page == P_SYS) hint.setText("\u2190 start   \u21e3 panel");
-        else hint.setText((page < lastPage() ? "\u2190 " + pivotName(page + 1) + "   " : "") + "\u2192 " + (page == P_START ? "sys" : pivotName(page - 1)) + "   \u21e3 panel");
+        else hint.setText((page < lastPage() ? "\u2190 " + label(page + 1) + "   " : "") + "\u2192 " + (page == P_START ? "sys" : label(page - 1)) + "   \u21e3 panel");
         paintTabs();
     }
 
@@ -592,27 +611,53 @@ final class MetroStart {
 
     /** header position for the active pivot (the pivot before it peeks in from the left) */
     /** the pivot titles: sys · start · sky · the user's own */
+    /** a pivot's name as shown: start is "now", sky is "horizon" (the sky and the land around you) */
+    String label(int p) { String n = pivotName(p); return "start".equals(n) ? "now" : "sky".equals(n) ? "horizon" : n; }
+
+    final int[] slotPage = new int[12];
+    final ArrayList<TextView> slots = new ArrayList<TextView>();
+
+    /** the header: one slot per pivot, the current pivot always first; the names stay put and decode when they change */
     void fillHeader() {
-        head.removeAllViews();
-        for (int i = 0; i < pivots.length; i++) pivots[i] = null;
+        head.removeAllViews(); slots.clear();
+        head.setTranslationX(headTx(page));
         for (int i = 0; i < pivotNames.size(); i++) {
             if (i == P_SYS) continue;                              // sys is the left side sheet, not a pivot: swipe right on now
-            final int pg = i;
-            TextView pv = l.ctv((i == P_START ? "" : " \u00B7 ") + ("start".equals(pivotNames.get(i)) ? "now" : pivotNames.get(i)), 66, i == page ? Metro.TEXT : Metro.LINE, MetroShade.condL);
+            final int j = slots.size();
+            TextView pv = l.ctv("", 66, Metro.LINE, MetroShade.condL);
             pv.setLetterSpacing(-0.02f);
             pv.setSingleLine(true);
-            pv.setContentDescription(pivotNames.get(i));
             pv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                int pg = slotPage[j];
                 if (pg == P_START && page == P_START) peek();             // tap "now" while on it: a peek an hour ahead
                 else setPage(pg);
             } });
             pv.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {   // the held pivot's own menu
                 v.performHapticFeedback(0);
+                int pg = slotPage[j];
                 if (pg != page && pg != P_SYS) setPage(pg);
                 startMenu(); return true; } });
-            pivots[i] = pv;
-            head.addView(pv);                                      // header wider than the screen: a panorama
+            slots.add(pv);
+            head.addView(pv);
         }
+        labelHeader(false);
+    }
+
+    /** the names in order from the current pivot (wrapping round), decoding into place when animate */
+    void labelHeader(boolean animate) {
+        for (int i = 0; i < pivots.length; i++) pivots[i] = null;
+        int n = slots.size(), last = lastPage();
+        for (int j = 0; j < n; j++) {
+            int p = page < P_START ? P_START : page;
+            p = P_START + ((p - P_START + j) % Math.max(1, last - P_START + 1));
+            slotPage[j] = p;
+            TextView pv = slots.get(j);
+            String t = (j == 0 ? "" : " \u00B7 ") + label(p);
+            pv.setContentDescription(label(p));
+            if (animate && !t.contentEquals(pv.getText())) Metro.decode(pv, t, j * 40L); else { Metro.cancelDecode(pv); pv.setText(t); }
+            pivots[p] = pv;
+        }
+        glowPivots();
     }
 
     /** start's tab strip: lowercase names, the open one bright with an accent underline */
@@ -651,8 +696,7 @@ final class MetroStart {
     void placeHeader(boolean animate) {
         if (pivots[page] == null) return;
         float tx = headTx(page);
-        if (animate) head.animate().translationX(tx).setDuration(460).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
-        else head.setTranslationX(tx);
+        head.setTranslationX(headTx(page));
     }
     boolean loaded;
 

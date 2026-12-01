@@ -47,3 +47,7 @@ The skyline tile's rain heartbeat: the next two hours of rain as a pulse line.
 The peak finder draws today's sun path over the skyline.
 Season tile: day length, the solstice, frost, snow and fog-sea mornings (and which peak rises above the fog).
 Mornings: the lock map shows yesterday's paths as a postcard until 11.
+
+187
+Pivot names stay put and decode when you switch; the tiles still slide.
+Sky and terrain are one pivot, horizon: a few stacks that show what fits the moment (swipe a stack for the rest).
