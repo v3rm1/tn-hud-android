@@ -438,7 +438,10 @@ final class HudSampler {
         int day = dayKey(System.currentTimeMillis());
         long base = sp.getLong("stepBase", -1), last = sp.getLong("stepLast", -1), off = sp.getLong("stepOff", 0);
         int sday = sp.getInt("stepDay", 0);
-        if (sday != day) { base = (last >= 0 && last <= v) ? last : v; off = 0; sday = day; }   // new day
+        if (sday != day) {                                           // new day: yesterday's total into the log (the week tile)
+            if (sday != 0 && last >= 0 && base >= 0) Moments.stepLog(sp, sday, Math.max(0, off + last - base));
+            base = (last >= 0 && last <= v) ? last : v; off = 0; sday = day;
+        }
         else if (last >= 0 && v < last) { off += last - base; base = 0; }                        // counter reset by reboot
         else if (base < 0) base = v;
         d.steps = (int) Math.max(0, off + v - base);

@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -72,7 +72,7 @@ final class MetroStart {
             case K_BED: return "Bedtime"; case K_CODE: return "Sign-in code"; case K_PARCEL: return "Parcel"; case K_RAIL: return "Ticket";
             case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
-            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour";
+            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -1995,6 +1995,22 @@ final class MetroStart {
                 break;
             }
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
+            case K_WEEK: {                                        // the phone's own screen-time screen
+                Intent wi = null;
+                for (String pk : new String[]{"com.samsung.android.forest", "com.google.android.apps.wellbeing"}) { wi = l.getPackageManager().getLaunchIntentForPackage(pk); if (wi != null) break; }
+                startIntent(wi != null ? wi : new Intent(android.provider.Settings.ACTION_SETTINGS));
+                break;
+            }
+            case K_FOCUS: {                                       // focus on until the block ends, or off again
+                Moments.Busy bz = Moments.busyNow(l);
+                if (Moments.focusing(l)) { Moments.focus(l, 0); Metro.toast(l, "Focus off"); }
+                else if (bz != null) {
+                    if (Moments.focus(l, bz.end)) Metro.toast(l, "Focus until " + Compose.clock(bz.end));
+                    else startIntent(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                }
+                recompose();
+                break;
+            }
             case K_RAIL: { Moments.Rail rl = Moments.rail(); if (rl != null) openNote(rl.note); break; }
             case K_DRY: { HudRenderer.Data dd = HudBus.data; if (dd != null && dd.lkRain != null) Metro.toast(l, dd.lkRain.toLowerCase(Locale.getDefault())); break; }
             case K_TRAVEL: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
@@ -3541,6 +3557,30 @@ final class MetroStart {
                     double cl = Moments.cloudAt(d, g[1]);
                     stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.6f), hm(g[1]), "SUNSET", t.size == S_SMALL ? new String[0]
                             : new String[]{nw >= g[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + hm(g[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
+                    return;
+                }
+                case K_WEEK: {                                     // the week so far
+                    Moments.Week wk = Moments.week(getContext(), d);
+                    if (wk == null) { stat(c, t, fg, "--", "THIS WEEK", "adding it up"); return; }
+                    String big = wk.steps >= 10000 ? String.format(Locale.US, "%.1fK", wk.steps / 1000f) : String.valueOf(wk.steps);
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    if (wk.screen >= 0) {
+                        long mn = wk.screen / 60000;
+                        String ch = wk.screenPrev > 0 ? String.format(Locale.US, " (%+d %%)", Math.round((wk.screen - wk.screenPrev) * 100f / wk.screenPrev)) : "";
+                        L.add("SCREEN " + (mn / 60) + " H " + (mn % 60) + " MIN" + ch);
+                    }
+                    if (wk.busiest != null) L.add("BUSIEST " + wk.busiest + " \u00b7 " + wk.busiestN + " EVENTS");
+                    stat(c, t, fg, big, "STEPS THIS WEEK" + (wk.stepDays > 0 && wk.stepDays < 7 ? " \u00b7 " + wk.stepDays + " DAYS" : ""), t.size == S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return;
+                }
+                case K_FOCUS: {                                    // a busy block: focus on, or tap to set it
+                    Moments.Busy bz = Moments.busyNow(getContext());
+                    boolean on = Moments.focusing(getContext());
+                    long end = on ? Moments.focusUntil(getContext()) : bz != null ? bz.end : 0;
+                    if (end == 0) { stat(c, t, fg, "--", "FOCUS"); return; }
+                    long m = Math.max(0, (end - System.currentTimeMillis()) / 60000);
+                    stat(c, t, on ? Metro.ACCENT : fg, hm(end), on ? "FOCUS ON" : "FOCUS", t.size == S_SMALL ? new String[0]
+                            : new String[]{bz != null && bz.title != null ? bz.title.toUpperCase(Locale.getDefault()) : "", on ? m + " MIN LEFT \u00b7 TAP TO END" : "TAP: SILENCE AND HIDE FEEDS"});
                     return;
                 }
                 case K_DRY: {                                      // raining now: when it stops

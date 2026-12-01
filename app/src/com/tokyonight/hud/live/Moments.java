@@ -19,6 +19,8 @@ import java.util.regex.Pattern;
  *   flight         an airline, travel or Wallet notification: boarding time, departure, gate, flight number, delay
  *   charge         while charging, when it reaches 80 % and full; a low battery on a morning with plans
  *   unanswered     a starred contact's message still unread after 3 h, or their missed call not returned
+ *   week           Sunday evening: the week's steps, screen time against last week, the busiest day
+ *   focus          during a calendar block marked busy: one tap sets Do Not Disturb (priority) and hides feeds until it ends
  *   golden hour    from half an hour before golden hour until sunset, when the sky is mostly clear
  *   travel         only when the time zone where you are (from the forecast for your location) differs from home's
  *                  (learnt as the forecast's time zone while you are at home; pref plHomeTz)
@@ -478,6 +480,147 @@ final class Moments {
         if (d.cloudT != null && d.cloudV != null)
             for (int i = 0; i < d.cloudT.length && i < d.cloudV.length; i++) if (Math.abs(d.cloudT[i] - t) <= 1800000L) return d.cloudV[i];
         return d.cloud;
+    }
+
+    // ---------------------------------------------------------------- the week (Sunday evening)
+    static final class Week { long steps; int stepDays; long screen, screenPrev; String busiest; int busiestN; }
+    static volatile Week week; static volatile long weekAt;
+
+    /** one day's step total, kept for 14 days (pref stepLog "dayKey:count,..."), written when the step counter rolls over */
+    static void stepLog(android.content.SharedPreferences sp, int dayKey, long steps) {
+        StringBuilder b = new StringBuilder(dayKey + ":" + steps);
+        int n = 1;
+        for (String e : sp.getString("stepLog", "").split(",")) {
+            if (e.isEmpty() || e.startsWith(dayKey + ":") || n >= 14) continue;
+            b.append(',').append(e); n++;
+        }
+        sp.edit().putString("stepLog", b.toString()).apply();
+    }
+
+    static int dayKey(Calendar k) { return k.get(Calendar.YEAR) * 1000 + k.get(Calendar.DAY_OF_YEAR); }
+
+    /** Monday 00:00 of this week */
+    static long weekStart() {
+        Calendar k = Calendar.getInstance();
+        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        while (k.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) k.add(Calendar.DAY_OF_YEAR, -1);
+        return k.getTimeInMillis();
+    }
+
+    /** this week so far: steps (logged days plus today), screen time against the same span last week, the busiest day by
+     *  timed events; worked out on a worker thread at most every 30 min, null until then */
+    static Week week(final Context c, final HudRenderer.Data d) {
+        if (System.currentTimeMillis() - weekAt < 30 * 60000L) return week;
+        weekAt = System.currentTimeMillis();
+        new Thread(new Runnable() { public void run() {
+            Week w = new Week();
+            long t0 = weekStart(), now = System.currentTimeMillis();
+            android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+            java.util.HashSet<Integer> days = new java.util.HashSet<Integer>();
+            Calendar k = Calendar.getInstance(); k.setTimeInMillis(t0);
+            for (int i = 0; i < 7 && k.getTimeInMillis() < now; i++) { days.add(dayKey(k)); k.add(Calendar.DAY_OF_YEAR, 1); }
+            int today = dayKey(Calendar.getInstance());
+            for (String e : sp.getString("stepLog", "").split(",")) {
+                int at = e.indexOf(':');
+                if (at < 0) continue;
+                try { int dk = Integer.parseInt(e.substring(0, at)); if (days.contains(dk) && dk != today) { w.steps += Long.parseLong(e.substring(at + 1)); w.stepDays++; } } catch (Exception ignored) { }
+            }
+            if (d != null && d.steps > 0) { w.steps += d.steps; w.stepDays++; }
+            w.screen = screen(c, t0, now); w.screenPrev = screen(c, t0 - 7 * 86400000L, now - 7 * 86400000L);
+            if (c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == 0) {
+                int[] per = new int[8];
+                android.database.Cursor q = null;
+                try {
+                    android.net.Uri.Builder u = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
+                    android.content.ContentUris.appendId(u, t0); android.content.ContentUris.appendId(u, t0 + 7 * 86400000L);
+                    q = c.getContentResolver().query(u.build(), new String[]{android.provider.CalendarContract.Instances.BEGIN, android.provider.CalendarContract.Instances.ALL_DAY}, null, null, null);
+                    Calendar e = Calendar.getInstance();
+                    while (q != null && q.moveToNext()) { if (q.getInt(1) != 0) continue; e.setTimeInMillis(q.getLong(0)); per[e.get(Calendar.DAY_OF_WEEK)]++; }
+                } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+                int best = 0;
+                for (int i = 1; i < 8; i++) if (per[i] > per[best]) best = i;
+                if (per[best] > 0) {
+                    Calendar e = Calendar.getInstance(); e.set(Calendar.DAY_OF_WEEK, best);
+                    w.busiest = e.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()).toUpperCase(Locale.getDefault());
+                    w.busiestN = per[best];
+                }
+            }
+            week = w;
+        } }).start();
+        return week;
+    }
+
+    /** time in the foreground of every app but the launcher between a and b (ms), from usage access; -1 without it */
+    static long screen(Context c, long a, long b) {
+        try {
+            android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+            java.util.Map<String, android.app.usage.UsageStats> m = um.queryAndAggregateUsageStats(a, b);
+            if (m == null || m.isEmpty()) return -1;
+            long t = 0;
+            for (java.util.Map.Entry<String, android.app.usage.UsageStats> e : m.entrySet())
+                if (!e.getKey().equals(c.getPackageName()) && !e.getKey().contains("launcher")) t += e.getValue().getTotalTimeInForeground();
+            return t;
+        } catch (Throwable t) { return -1; }
+    }
+
+    // ---------------------------------------------------------------- focus: a busy calendar block
+    static final class Busy { String title; long begin, end; }
+    static volatile Busy busy; static volatile long busyAt;
+
+    /** the timed event going on now that is marked busy, looked up at most every 2 min on a worker thread */
+    static Busy busyNow(final Context c) {
+        long now = System.currentTimeMillis();
+        Busy b = busy;
+        if (b != null && now >= b.end) busy = b = null;
+        if (now - busyAt < 2 * 60000L) return b;
+        busyAt = now;
+        if (c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != 0) return b;
+        new Thread(new Runnable() { public void run() {
+            Busy out = null;
+            android.database.Cursor q = null;
+            long t = System.currentTimeMillis();
+            try {
+                android.net.Uri.Builder u = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
+                android.content.ContentUris.appendId(u, t - 12 * 3600000L); android.content.ContentUris.appendId(u, t + 60000L);
+                q = c.getContentResolver().query(u.build(), new String[]{android.provider.CalendarContract.Instances.TITLE, android.provider.CalendarContract.Instances.BEGIN,
+                        android.provider.CalendarContract.Instances.END, android.provider.CalendarContract.Instances.ALL_DAY, android.provider.CalendarContract.Instances.AVAILABILITY}, null, null, null);
+                while (q != null && q.moveToNext()) {
+                    if (q.getInt(3) != 0 || q.getInt(4) != android.provider.CalendarContract.Events.AVAILABILITY_BUSY) continue;
+                    long b0 = q.getLong(1), b1 = q.getLong(2);
+                    if (b0 > t || b1 <= t || b1 - b0 < 20 * 60000L) continue;        // on now, and at least 20 min long
+                    if (out == null || b1 < out.end) { out = new Busy(); out.title = q.getString(0); out.begin = b0; out.end = b1; }
+                }
+            } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+            busy = out;
+        } }).start();
+        return b;
+    }
+
+    /** focus on until (ms; pref fcUntil): Do Not Disturb (priority) set by TN-HUD, feeds hidden on now */
+    static long focusUntil(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getLong("fcUntil", 0); }
+    static boolean focusing(Context c) { return focusUntil(c) > System.currentTimeMillis(); }
+
+    /** focus on until end, or off (end 0): Do Not Disturb through Shizuku, else the app's own policy access, else that
+     *  settings screen; false when it couldn't be set */
+    static boolean focus(Context c, long end) {
+        boolean on = end > System.currentTimeMillis();
+        boolean done = false;
+        if (Priv.ready()) { Priv.runAsync("cmd notification set_dnd " + (on ? "priority" : "off"), null); done = true; }
+        else {
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.isNotificationPolicyAccessGranted()) {
+                nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY : android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
+                done = true;
+            }
+        }
+        if (done) c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putLong("fcUntil", on ? end : 0).apply();
+        return done;
+    }
+
+    /** a focus TN-HUD set that has run past its end: Do Not Disturb off again */
+    static void focusExpire(Context c) {
+        long u = focusUntil(c);
+        if (u > 0 && System.currentTimeMillis() >= u) focus(c, 0);
     }
 
     static String str(String[] a, int i) { return i < a.length && a[i] != null ? a[i] : ""; }

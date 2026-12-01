@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -138,6 +138,7 @@ final class Compose {
                 return phones ? r(0.45f, "headphones on") : r(0.1f, "now and then");
             }
             case MetroStart.K_FEED:
+                if (Moments.focusing(c)) return r(0f, "focus: feeds hidden");
                 if ("work".equals(arr)) return r(0.8f, "just arrived at work");
                 return notes >= 3 ? r(Math.min(0.85f, 0.4f + 0.05f * notes), notes + " notifications") : r(0.15f, "few notifications");
             case MetroStart.K_BATT: return d != null && !d.charging && d.battery >= 0 && d.battery <= 20 ? r(0.92f, "battery " + d.battery + " %") : d != null && d.charging ? r(0.3f, "charging") : r(0.1f, "battery fine");
@@ -192,7 +193,19 @@ final class Compose {
                 boolean plans = leaving != null || (nextEv >= 0 && nextEv <= 14 * 60);
                 return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
             }
-            case MetroStart.K_UNANS: return offset == 0 && Moments.unanswered(c) != null ? r(0.8f, "a starred contact waiting over 3 h") : r(0f, "");
+            case MetroStart.K_WEEK: {
+                boolean sunday = k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY;
+                if (!sunday || hr < 16) return r(0f, "");
+                Moments.week(c, d);                                  // started early, ready by the time it shows
+                return home ? r(0.7f, "Sunday evening: the week") : r(0.4f, "Sunday evening");
+            }
+            case MetroStart.K_FOCUS: {
+                if (offset != 0) return r(0f, "");
+                if (Moments.focusing(c)) return r(0.9f, "focus on until the block ends");
+                return Moments.busyNow(c) != null ? r(0.85f, "a busy block in the calendar") : r(0f, "");
+            }
+            case MetroStart.K_UNANS: if (Moments.focusing(c)) return r(0f, "");
+                return offset == 0 && Moments.unanswered(c) != null ? r(0.8f, "a starred contact waiting over 3 h") : r(0f, "");
             case MetroStart.K_GOLDEN: {
                 long[] g = Moments.golden(d);
                 if (g == null || now < g[0] - 30 * 60000L || now >= g[1]) return r(0f, "");
@@ -261,7 +274,8 @@ final class Compose {
         // hero: a meeting to join, the situation, a live conversation, else what scores 0.9, else the clock
         int join = -1;
         if (d != null) for (int i = 0; i < Math.min(2, d.calN); i++) if (d.calLink[i] != null && !d.calAll[i] && d.calB[i] - nowMs < 5 * 60000L && d.calE[i] > nowMs) { join = i; break; }
-        String chat = lowBat || offset != 0 ? null : chatKey();
+        Moments.focusExpire(c);                                   // a focus past its block's end: Do Not Disturb off again
+        String chat = lowBat || offset != 0 || Moments.focusing(c) ? null : chatKey();
         if (join >= 0) { L.add(new MetroStart.Tile(MetroStart.K_JOIN, MetroStart.S_WIDE, MetroStart.enc(d.calLink[join] + "|" + (d.calT[join] == null ? "" : d.calT[join])))); why.put("k:" + MetroStart.K_JOIN, "a meeting with a link starts within 5 min"); }
         else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
         else {
