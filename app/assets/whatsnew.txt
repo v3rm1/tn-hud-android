@@ -50,9 +50,10 @@ Mornings: the lock map shows yesterday's paths as a postcard until 11.
 
 187
 Pivot names stay put and decode when you switch; the tiles still slide.
-Sky and terrain are one pivot, horizon: a few stacks that show what fits the moment (swipe a stack for the rest).
+Sky and terrain are one pivot, world: a few stacks that show what fits the moment (swipe a stack for the rest).
 No scanline sweep and no turnstile: every change of screen is parallax and decoding text.
 
 188
 Rain and warnings outside Germany come from MET Norway.
 The peaks and skyline tiles say what they are waiting for.
+Horizon is now world. Only the pivot you're on is named; its name decodes as you swipe. The dialler and insights work the same way: one title, swipe for the other pages.

@@ -75,11 +75,12 @@ public class DialerAct extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
         root.setPadding(px(16), px(44), px(16), px(30));        // under the status bar, above the gesture bar
-        head = new LinearLayout(this);
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);   // a panorama header, one line
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(head);
-        root.addView(hs);
+        head = new LinearLayout(this);                               // one title: the page you're on (swipe for the others)
+        title = tv("", 40, Metro.TEXT, MetroShade.light); title.setSingleLine(true);
+        title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % 3, 1); } });
+        head.addView(title);
+        root.addView(head);
+        rootView = root;
         body = new FrameLayout(this);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
@@ -106,18 +107,22 @@ public class DialerAct extends Activity {
         return t;
     }
 
+    static final String[] NAMES = {"keypad", "recent", "contacts"};
+    TextView title; View rootView;
+
+    PageSwipe sw;
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (sw == null) sw = new PageSwipe(this, new PageSwipe.Pages() {
+            public int page() { return page; } public int count() { return 3; } public void go(int p, int d) { DialerAct.this.go(p, d); } });
+        return sw.onTouch(e, rootView) || super.dispatchTouchEvent(e);
+    }
+
+    void go(int pg, int dir) { if (pg != page) { show(pg); PageSwipe.change(title, NAMES[pg], body, dir, dp); } }
+
     void show(int pg) {
         page = pg;
         openedAt = android.os.SystemClock.uptimeMillis(); decN = 0;
-        head.removeAllViews();
-        String[] names = {"keypad", "recent", "contacts"};
-        for (int k = 0; k < names.length; k++) {
-            final int kk = k;
-            TextView t = tv((k == 0 ? "" : " · ") + names[k], 40, k == pg ? Metro.TEXT : Metro.LINE, MetroShade.light);
-            t.setSingleLine(true);
-            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { show(kk); } });
-            head.addView(t);
-        }
+        if (title != null && !NAMES[pg].contentEquals(title.getText())) Metro.decode(title, NAMES[pg], 0);
         body.removeAllViews();
         if (pg == 0) keypad(); else if (pg == 1) recent(); else contacts("");
     }

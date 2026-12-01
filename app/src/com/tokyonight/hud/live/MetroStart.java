@@ -594,7 +594,7 @@ final class MetroStart {
         if (hint == null) return;
         quietLook();
         if (page == P_SYS) hint.setText("\u2190 start   \u21e3 panel");
-        else hint.setText((page < lastPage() ? "\u2190 " + label(page + 1) + "   " : "") + "\u2192 " + (page == P_START ? "sys" : label(page - 1)) + "   \u21e3 panel");
+        else hint.setText((page < lastPage() ? "\u2190 " : "") + "\u2192 " + (page == P_START ? "sys" : "") + "   \u21e3 panel");   // only the pivot you're on is named
         paintTabs();
     }
 
@@ -610,52 +610,31 @@ final class MetroStart {
 
     /** header position for the active pivot (the pivot before it peeks in from the left) */
     /** the pivot titles: sys · start · sky · the user's own */
-    /** a pivot's name as shown: start is "now", sky is "horizon" (the sky and the land around you) */
-    String label(int p) { String n = pivotName(p); return "start".equals(n) ? "now" : "sky".equals(n) ? "horizon" : n; }
+    /** a pivot's name as shown: start is "now", sky is "world" (the sky and the land around you) */
+    String label(int p) { String n = pivotName(p); return "start".equals(n) ? "now" : "sky".equals(n) ? "world" : n; }
 
-    final int[] slotPage = new int[12];
-    final ArrayList<TextView> slots = new ArrayList<TextView>();
+    TextView title;                                                // the one name in the header: the pivot you're on
 
-    /** the header: one slot per pivot, the current pivot always first; the names stay put and decode when they change */
+    /** the header: only the current pivot's name; on a switch it decodes into the next one's */
     void fillHeader() {
-        head.removeAllViews(); slots.clear();
+        head.removeAllViews();
         head.setTranslationX(headTx(page));
-        for (int i = 0; i < pivotNames.size(); i++) {
-            if (i == P_SYS) continue;                              // sys is the left side sheet, not a pivot: swipe right on now
-            final int j = slots.size();
-            TextView pv = l.ctv("", 66, Metro.LINE, MetroShade.condL);
-            pv.setLetterSpacing(-0.02f);
-            pv.setSingleLine(true);
-            pv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                int pg = slotPage[j];
-                if (pg == P_START && page == P_START) peek();             // tap "now" while on it: a peek an hour ahead
-                else setPage(pg);
-            } });
-            pv.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {   // the held pivot's own menu
-                v.performHapticFeedback(0);
-                int pg = slotPage[j];
-                if (pg != page && pg != P_SYS) setPage(pg);
-                startMenu(); return true; } });
-            slots.add(pv);
-            head.addView(pv);
-        }
+        title = l.ctv(label(page), 66, Metro.TEXT, MetroShade.condL);
+        title.setLetterSpacing(-0.02f);
+        title.setSingleLine(true);
+        title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (page == P_START) peek(); } });   // on now: a peek an hour ahead
+        title.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); startMenu(); return true; } });   // the pivot's own menu
+        head.addView(title);
         labelHeader(false);
     }
 
-    /** the names in order from the current pivot (wrapping round), decoding into place when animate */
     void labelHeader(boolean animate) {
         for (int i = 0; i < pivots.length; i++) pivots[i] = null;
-        int n = slots.size(), last = lastPage();
-        for (int j = 0; j < n; j++) {
-            int p = page < P_START ? P_START : page;
-            p = P_START + ((p - P_START + j) % Math.max(1, last - P_START + 1));
-            slotPage[j] = p;
-            TextView pv = slots.get(j);
-            String t = (j == 0 ? "" : " \u00B7 ") + label(p);
-            pv.setContentDescription(label(p));
-            if (animate && !t.contentEquals(pv.getText())) Metro.decode(pv, t, j * 40L); else { Metro.cancelDecode(pv); pv.setText(t); }
-            pivots[p] = pv;
-        }
+        if (title == null) return;
+        String t = label(page);
+        title.setContentDescription(t);
+        if (animate && !t.contentEquals(title.getText())) Metro.decode(title, t, 0); else { Metro.cancelDecode(title); title.setText(t); }
+        if (page >= 0 && page < pivots.length) pivots[page] = title;
         glowPivots();
     }
 

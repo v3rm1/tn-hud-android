@@ -36,9 +36,13 @@ public class InsightAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         root.setPadding(px(16), px(28), px(16), 0);
         root.addView(t("TN-HUD // INSIGHTS", 11, Metro.ACCENT, MetroShade.mono(this)));
-        tabs = new LinearLayout(this);
+        tabs = new LinearLayout(this);                               // one title: the page you're on (swipe for the others)
         tabs.setPadding(0, px(8), 0, px(10));
+        title = t("", 40, Metro.TEXT, MetroShade.light); title.setSingleLine(true);
+        title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % PAGES.length, 1); } });
+        tabs.addView(title);
         root.addView(tabs);
+        rootView = root;
         ScrollView sv = new ScrollView(this);
         col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); col.setPadding(0, 0, 0, px(40));
         sv.addView(col);
@@ -77,16 +81,20 @@ public class InsightAct extends Activity {
         return b;
     }
 
+    TextView title; View rootView; PageSwipe sw;
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (sw == null) sw = new PageSwipe(this, new PageSwipe.Pages() {
+            public int page() { return page; } public int count() { return PAGES.length; } public void go(int p, int d) { InsightAct.this.go(p, d); } });
+        return sw.onTouch(e, rootView) || super.dispatchTouchEvent(e);
+    }
+
+    void go(int k, int dir) { if (k != page) { show(k); PageSwipe.change(null, null, col, dir, dp); } }
+
     void show(int k) {
         page = k;
-        tabs.removeAllViews();
-        for (int i = 0; i < PAGES.length; i++) {
-            final int n = i;
-            TextView tb = t(PAGES[i], 12, i == k ? Metro.ACCENT : Metro.SUB, MetroShade.mono(this));
-            tb.setPadding(0, px(6), px(16), px(6));
-            tb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { show(n); } });
-            tabs.addView(tb);
-        }
+        String nm = PAGES[k].toLowerCase(java.util.Locale.ROOT);
+        if (title != null && !nm.contentEquals(title.getText())) { if (title.getText().length() == 0) title.setText(nm); else Metro.decode(title, nm, 0); }
         col.removeAllViews();
         final TextView wait = t("reading…", 13, Metro.SUB, MetroShade.light); col.addView(wait);
         new Thread(new Runnable() { public void run() {
