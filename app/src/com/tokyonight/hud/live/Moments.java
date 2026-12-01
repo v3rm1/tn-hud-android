@@ -655,7 +655,8 @@ final class Moments {
         String msg = i >= 0 ? str(Link.nText, i) : "";
         String[][] th = Link.nThread;
         if (i >= 0 && i < th.length && th[i].length > 0) { String last = th[i][th[i].length - 1]; int k = last.indexOf('\u0001'); msg = k >= 0 ? last.substring(k + 1) : last; }
-        boolean de = GERMAN.matcher(msg).find(), no = !de && NORSK.matcher(msg).find();
+        String tl = c != null ? Habits.language(c, msg) : null;   // Android's text classifier, when it has answered
+        boolean de = tl != null ? tl.equals("de") : GERMAN.matcher(msg).find(), no = tl != null ? (tl.equals("nb") || tl.equals("no") || tl.equals("nn")) : !de && NORSK.matcher(msg).find();
         java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
         // now: a busy block, driving, on the way to an event
         Busy b = busy;

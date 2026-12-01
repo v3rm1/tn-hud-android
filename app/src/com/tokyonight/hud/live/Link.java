@@ -25,6 +25,7 @@ final class Link {
     static String[] nKey = new String[0], nPkg = new String[0], nApp = new String[0], nTitle = new String[0], nText = new String[0];
     static long[] nWhen = new long[0];
     static boolean[] nClear = new boolean[0], nReply = new boolean[0];
+    static boolean[] nConv = new boolean[0]; static int[] nRank = new int[0];   // Android's conversation flag and ranking
     static String[][] nSmart = new String[0][], nThread = new String[0][];   // suggested replies; last messages ("who\u0001text")
 
     /** a flat list cut into n runs by counts */
@@ -97,6 +98,8 @@ final class Link {
                 pos += c;
             }
             nActT = T; nActI = P;
+            boolean[] cv = i.getBooleanArrayExtra("nConv"); nConv = cv == null ? new boolean[0] : cv;   // Link v12+
+            int[] rk = i.getIntArrayExtra("nRank"); nRank = rk == null ? new int[0] : rk;
             nSmart = nest(nn, i.getIntArrayExtra("nSmN"), orEmpty(i.getStringArrayExtra("nSmT")));    // Link v11+
             nThread = nest(nn, i.getIntArrayExtra("nThN"), orEmpty(i.getStringArrayExtra("nThT")));
             Parcelable[] pi = i.getParcelableArrayExtra("nIntent");

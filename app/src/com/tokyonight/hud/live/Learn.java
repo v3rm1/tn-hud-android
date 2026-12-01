@@ -47,9 +47,12 @@ final class Learn {
             float[] v = {Morph.usage(cx, a), Morph.chain(c, a), Morph.rhythm(a), chg ? Morph.count("Fchg", a) : 0};
             raw.put(k, v); chainT += v[1]; rhyT += v[2]; chgT += v[3];
         }
+        float learnt = Math.min(1, Morph.total(cx[0]) / 12f);       // until this context is learnt, Android's Adaptive Battery buckets help
         for (String k : keys) {
             float[] v = raw.get(k);
-            float e = v[0] + 0.6f * (chainT > 0 ? Math.min(1, v[1] / chainT * 3) : 0) + 0.4f * (rhyT > 0 ? Math.min(1, v[2] / rhyT * 3) : 0) + 0.3f * (chgT > 0 ? Math.min(1, v[3] / chgT * 3) : 0);
+            int sl = k.indexOf('/'), bk = Habits.bucket(sl > 0 ? k.substring(0, sl) : k);
+            float prior = bk == 10 ? 0.3f : bk == 20 ? 0.15f : 0;
+            float e = (1 - learnt) * prior + v[0] + 0.6f * (chainT > 0 ? Math.min(1, v[1] / chainT * 3) : 0) + 0.4f * (rhyT > 0 ? Math.min(1, v[2] / rhyT * 3) : 0) + 0.3f * (chgT > 0 ? Math.min(1, v[3] / chgT * 3) : 0);
             if (e > 0.05f) s.put(k, e);
         }
         ArrayList<String> L = new ArrayList<String>(s.keySet());
@@ -221,6 +224,7 @@ final class Learn {
     static int[] sleep(Context c, long ms) {
         SharedPreferences p = sp(c);
         String w = weekendNight(ms) ? "W" : "w";
+        if (p.getInt("lnHcN" + w, 0) >= 3) return new int[]{Math.round(p.getFloat("lnHcBed" + w, 23 * 60)), Math.round(p.getFloat("lnHcWake" + w, 6 * 60))};   // Samsung Health's sleep, via Health Connect
         if (p.getInt("lnSleepN" + w, 0) < 5) return null;
         return new int[]{Math.round(p.getFloat("lnBed" + w, 23 * 60)), Math.round(p.getFloat("lnWake" + w, 6 * 60))};
     }
@@ -421,7 +425,15 @@ final class Learn {
         b.append("Thumb: ").append(hd > 0 ? "right" : hd < 0 ? "left" : "not clear yet").append('\n');
         loadAB(sp(c));
         int n; synchronized (Learn.class) { n = ab.size(); }
-        b.append("Tile feedback: ").append(n).append(" tile and place pairs");
+        b.append("Tile feedback: ").append(n).append(" tile and place pairs").append('\n');
+        java.util.ArrayList<Habits.Place> pl = Habits.places(c);
+        StringBuilder nm = new StringBuilder();
+        if (pl != null) for (Habits.Place x : pl) if (x.name != null && nm.length() < 60) nm.append(nm.length() > 0 ? ", " : "").append(x.name);
+        b.append("Places: ").append(pl == null || pl.isEmpty() ? "none yet" : pl.size() + (nm.length() > 0 ? " (" + nm + ")" : "")).append('\n');
+        int rq = Habits.routines(c);
+        b.append("Quiet routines: ").append(rq == 0 ? "none yet" : rq + " learnt" + (sp(c).getBoolean("lnAutoQuiet", false) ? ", applied" : ", not applied")).append('\n');
+        b.append("Moving: ").append(Habits.M_NAME[Habits.mode()].toLowerCase(Locale.ROOT)).append('\n');
+        b.append("Health Connect: ").append(!Health.available() ? "needs Android 14" : Health.granted(c) ? "sleep and steps read" : "not allowed");
         return b.toString();
     }
 

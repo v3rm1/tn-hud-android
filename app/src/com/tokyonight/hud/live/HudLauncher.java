@@ -1762,7 +1762,10 @@ public class HudLauncher extends Activity {
         String t = hr < 5 ? "NIGHT" : hr < 11 ? "MORNING" : hr < 17 ? "DAY" : hr < 22 ? "EVENING" : "NIGHT";
         android.location.Location fx = Places.fix;
         String at = fx == null ? null : Places.at(this, fx);
-        return t + (at != null ? " · " + at.toUpperCase(Locale.getDefault()) : Situ.atHome() ? " · HOME" : "");
+        Habits.Place pl = at == null && fx != null ? Habits.at(this, fx) : null;
+        String where = at != null ? at : Situ.atHome() ? "home" : pl != null && pl.name != null ? pl.name : null;
+        int md = Habits.mode();
+        return t + (where != null ? " \u00b7 " + where.toUpperCase(Locale.getDefault()) : "") + (md != Habits.M_STILL ? " \u00b7 " + Habits.M_NAME[md] : "");
     }
 
     ArrayList<App> nowList;

@@ -38,7 +38,7 @@ final class Places {
         LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
         if (lm == null || c.checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") != 0) return null;
         for (String pv : new String[]{LocationManager.NETWORK_PROVIDER, "fused", LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER}) {
-            try { Location l = lm.getLastKnownLocation(pv); if (l != null && (fix == null || l.getTime() > fix.getTime())) fix = l; } catch (Throwable ignored) { }
+            try { Location l = lm.getLastKnownLocation(pv); if (l != null && (fix == null || l.getTime() > fix.getTime())) fix = Habits.filter(l); } catch (Throwable ignored) { }   // Kalman-filtered
         }
         Location f = fix;
         if (f != null) learn(c, f);
@@ -48,7 +48,7 @@ final class Places {
             try {
                 if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
                     lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, new android.location.LocationListener() {
-                        public void onLocationChanged(Location l) { fix = l; learn(c, l); MetroLock.kickNow(); }
+                        public void onLocationChanged(Location l) { fix = Habits.filter(l); learn(c, fix); MetroLock.kickNow(); }
                         public void onStatusChanged(String p, int s, android.os.Bundle b) { }
                         public void onProviderEnabled(String p) { }
                         public void onProviderDisabled(String p) { }
@@ -122,9 +122,8 @@ final class Places {
         String a = at(c, f);
         if ("home".equals(a)) return "h";
         if ("work".equals(a)) return "w";
-        String cl = cell(f);
-        Integer n = counts(sp(c).getString("plVisits", "")).get(cl);
-        return n != null && n >= 3 ? "c" + cl : "o";
+        Habits.Place pl = Habits.at(c, f);                         // a learnt place (visit cells clustered within 200 m)
+        return pl != null ? Habits.id(pl) : "o";
     }
 
     /** arrived at home or work in the last 15 minutes: which, else null */

@@ -561,7 +561,9 @@ final class MetroShade {
         int n = Link.nKey.length;
         if (n == 0) { TextView m = ctv("all clear", 22, DIM, light); m.setPadding(0, px(16), 0, 0); notes.addView(m); return; }
         LinkedHashMap<String, ArrayList<Integer>> groups = new LinkedHashMap<String, ArrayList<Integer>>();   // newest app first
+        final ArrayList<Integer> noise = new ArrayList<Integer>();   // likely noise (its words): folded at the bottom
         for (int i = 0; i < n; i++) {
+            if (Habits.noise(c, i)) { noise.add(i); continue; }
             String p = i < Link.nPkg.length ? Link.nPkg[i] : "";
             ArrayList<Integer> g = groups.get(p);
             if (g == null) { g = new ArrayList<Integer>(); groups.put(p, g); }
@@ -606,6 +608,15 @@ final class MetroShade {
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); bl.leftMargin = px(10);
             g.addView(body, bl);
             notes.addView(g, lp(14));
+        }
+        if (!noise.isEmpty()) {
+            final boolean open = expanded.contains("\u0000noise");
+            TextView nh = bold("LIKELY NOISE \u00b7 " + noise.size() + (open ? "  \u25b4" : "  \u25be"), 10, DIM);
+            nh.setLetterSpacing(0.06f);
+            nh.setPadding(0, px(10), 0, px(6));
+            nh.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (open) expanded.remove("\u0000noise"); else expanded.add("\u0000noise"); fill(); } });
+            notes.addView(nh);
+            if (open) for (int i : noise) { View it = item(i); it.setAlpha(0.6f); notes.addView(it); }
         }
     }
 
@@ -685,6 +696,7 @@ final class MetroShade {
                 if (pi != null) Shade.sendPending(c, pi);
                 else c.startActivity(c.getPackageManager().getLaunchIntentForPackage(Link.nPkg[i]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 Learn.noteOpen(c, Link.nPkg[i], i < Link.nWhen.length ? Link.nWhen[i] : System.currentTimeMillis());
+                Habits.learnWords(c, Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i), true);
                 if (i < Link.nClear.length && Link.nClear[i]) Link.send(c, "dismiss", Link.nKey[i], 0);
                 host.closeShade();
             } catch (Throwable ignored) { }
@@ -725,6 +737,7 @@ final class MetroShade {
                             v.animate().translationX(Math.signum(dx) * v.getWidth()).alpha(0).setDuration(140).start();
                             Link.send(c, "dismiss", Link.nKey[i], 0);
                             Learn.noteDismiss(c, i < Link.nPkg.length ? Link.nPkg[i] : null);
+                            Habits.learnWords(c, Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i), false);
                         } else {
                             v.animate().translationX(0).alpha(1).setDuration(140).start();
                             if (fixer) { v.setBackgroundColor(0); hint.setText("\u2192 take the job" + (clearable ? "   \u2190 decline" : "")); hint.setTextColor(DIM); }

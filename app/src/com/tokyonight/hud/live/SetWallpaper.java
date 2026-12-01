@@ -351,15 +351,23 @@ public class SetWallpaper extends Activity {
         final Runnable lrRefresh = new Runnable() { public void run() { lrState.setText(Learn.summary(SetWallpaper.this)); } };
         onResumeHooks.add(lrRefresh);
         lrRefresh.run();
+        lr.addView(switchItem("Quiet routines", "Where and when you usually silence the phone (three times at the same place and hour), TN-HUD sets vibrate on arrival and sound again when you leave.", "lnAutoQuiet", false, null));
+        lr.addView(switchItem("Scrolling nudges", "A card after 30 minutes in one app, or a burst of app switching (from Android's usage events).", "lnScroll", true, null));
+        if (Health.available()) lr.addView(button(Health.granted(this) ? "Health Connect: allowed" : "Use sleep and steps from Health Connect", 2, new View.OnClickListener() { public void onClick(View v) {
+            // Samsung Health writes sleep and steps to Health Connect when its sync is on; Android 14 asks like any permission
+            try { requestPermissions(new String[]{Health.SLEEP, Health.STEPS}, 77); }
+            catch (Throwable t) { try { startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra("android.intent.extra.PACKAGE_NAME", getPackageName())); } catch (Throwable ignored) { } }
+        } }));
         lr.addView(switchItem("Notifications learn from you", "The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up.", "lnNoteLearn", true, null));
         lr.addView(button("Forget what was learnt", 2, new View.OnClickListener() { public void onClick(View v) {
             glass().message("Forget what was learnt", "Usage, tile feedback, sleep, trips, battery, reach, search and notification learning all start again from nothing. Your tiles, pins and settings stay.", new String[]{"Cancel", "Forget"}, new Glass.Pick() { public void on(int w) {
                 if (w != 1) return;
                 SharedPreferences.Editor e = sp.edit();
-                String[] learnt = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX", "lnQ_", "mfUse", "mfLast"};
+                String[] learnt = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX", "lnQ_", "mfUse", "mfLast",
+                        "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lnScroll" + "Nudged", "lnSwitchNudged"};
                 for (String k : sp.getAll().keySet()) for (String pre : learnt) if (k.startsWith(pre)) { e.remove(k); break; }   // only what was learnt, never a setting
                 e.apply();
-                Learn.ab = null; Morph.use = null;
+                Learn.ab = null; Morph.use = null; Habits.words = null; Habits.places = null;
                 lrRefresh.run();
                 Metro.toast(SetWallpaper.this, "Forgotten");
             } }).show();

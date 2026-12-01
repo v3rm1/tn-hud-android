@@ -47,7 +47,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 **App list and panel**
 - Letter list with hex chips and a jump grid; apps tinted by item rarity from how much you use them (common, uncommon, rare, epic, legendary); fzf-style matching, shortcuts, rename, hide
 - Notification panel in the launcher and over any app (TN-HUD pull-down service): grouped notifications, swipe to open or dismiss, quick toggles, brightness, inline replies
-- Replies that fit the message: under a message (in the panel, on the cards and on the lock screen) the chips are the app's and Android's own suggested replies first, then ones from the message (a question gets yes / no, "where are you" gets "on my way" and when you'll be there from the leave-now estimate, thanks, call me) and from now (in a busy block until when, driving), in the message's language (English, German, Norwegian), then your own list. In the panel the conversation's earlier messages show dim above the newest, and TYPE opens a box with the keyboard; it shows SENT, then the suggestions for the next message. Needs TN-HUD Link 10.
+- Replies that fit the message: under a message (in the panel, on the cards and on the lock screen) the chips are the app's and Android's own suggested replies first, then ones from the message (a question gets yes / no, "where are you" gets "on my way" and when you'll be there from the leave-now estimate, thanks, call me) and from now (in a busy block until when, driving), in the message's language (English, German, Norwegian), then your own list. In the panel the conversation's earlier messages show dim above the newest, and TYPE opens a box with the keyboard; it shows SENT, then the suggestions for the next message. Needs TN-HUD Link 10 or later.
 - Each notification's own buttons sit under it in the panel (pause or disconnect a VPN, close incognito tabs, mark as read, archive), up to three, sent as if tapped in One UI's shade; a button that opens a screen closes the panel first. Needs TN-HUD Link 9 or later.
 - With Shizuku the panel's squares switch directly: Wi-Fi, Bluetooth, mobile data, airplane mode, NFC, location, battery saver, auto-rotate, and Private DNS (shown when a hostname is set, such as AdGuard DNS; off and back on to the same hostname). A long press opens Android's own page for Wi-Fi, Bluetooth, data, location and battery saver.
 
@@ -97,6 +97,14 @@ TN-HUD's settings open on a text-first list in the launcher's look (Rajdhani and
 - Search: what a short query ended in ranks first next time.
 - Unusual use: an app used today at least twice its daily average of the last two weeks (and for 30 min or more) gets a now tile.
 - App list: hold an app and drag up to pin it to start; let go in place for its menu.
+- Tracking: a Kalman filter over the location fixes (position and its uncertainty), so a jittery fix isn't a departure, and a speed from the filtered track.
+- Transport: still, walking, cycling, driving or on a bus or train, from the filtered speed, the step cadence and a car on Bluetooth, changing only after two agreeing readings; music leads on a bus or train, the weather while cycling, and the app list's heading names it.
+- Places: the visit cells clustered (200 m) into places named by Android's geocoder; learning contexts use them.
+- Quiet routines: silencing the phone at the same place and hour three times is offered on now; once allowed, TN-HUD sets vibrate there and sound again when you leave.
+- Junk filter: a naive Bayes over the words of notifications you open and swipe away; likely noise folds at the bottom of the panel and doesn't pop up (never a conversation or a message you can answer).
+- While away: after two hours or more with the screen off, a now tile with what came in, conversations and the apps you open first on top (Android's conversation flag and ranking, from TN-HUD Link 11).
+- Scrolling nudges: from Android's usage events, a card after 30 minutes in one app, or 25 app switches in 15 minutes.
+- From the system: sleep and daily steps from Health Connect (Samsung Health writes them there; one permission in Settings › Learning) ahead of TN-HUD's own guesses; Android's text classifier picks the reply chips' language; Adaptive Battery's app buckets (through Shizuku) give the apps for now a first guess before a context is learnt.
 
 ### One UI takeovers (Shizuku)
 

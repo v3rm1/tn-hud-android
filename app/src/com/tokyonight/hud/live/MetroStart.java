@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -72,7 +72,7 @@ final class MetroStart {
             case K_BED: return "Bedtime"; case K_CODE: return "Sign-in code"; case K_PARCEL: return "Parcel"; case K_RAIL: return "Ticket";
             case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
-            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use";
+            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -1126,6 +1126,7 @@ final class MetroStart {
             items.add("Less of this here"); acts.add(new Runnable() { public void run() { Morph.record(l, "-" + key); Morph.record(l, "-" + key); Learn.tileNo(l, key, 3); recomposeNow(); } });   // counts against it in this context
             final boolean pin = Compose.set(sp, "nwPin").contains(key);
             items.add(pin ? "Let the moment decide" : "Always here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwPin", key, !pin); recomposeNow(); } });
+            if (t.kind == K_ROUTINE) { items.add("No thanks"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("lnAutoQuietAsked", true).apply(); recomposeNow(); } }); }
             items.add("Never here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwHide", key, true); Compose.toggle(sp, "nwPin", key, false); recomposeNow(); } });
             if (!Compose.set(sp, "nwHide").isEmpty()) { items.add("Bring back hidden tiles"); acts.add(new Runnable() { public void run() { sp.edit().remove("nwHide").apply(); recomposeNow(); } }); }
             if (na != null) { items.add("App info"); acts.add(new Runnable() { public void run() { try { l.la.startAppDetailsActivity(na.cn, na.user, null, null); } catch (Throwable ignored) { } } }); }
@@ -1997,6 +1998,14 @@ final class MetroStart {
                 break;
             }
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
+            case K_AWAY: l.openPanel(); Habits.awayShownUntil = 0; recompose(); break;   // read: the digest goes
+            case K_ROUTINE: {
+                sp.edit().putBoolean("lnAutoQuiet", true).putBoolean("lnAutoQuietAsked", true).apply();
+                Habits.routineTick(l);
+                Metro.toast(l, "TN-HUD will silence the phone here at this hour, and turn the sound back on when you leave");
+                recompose();
+                break;
+            }
             case K_UNUSUAL:
             case K_WEEK: {                                        // the phone's own screen-time screen
                 Intent wi = null;
@@ -3565,6 +3574,22 @@ final class MetroStart {
                     double cl = Moments.cloudAt(d, g[1]);
                     stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.6f), hm(g[1]), "SUNSET", t.size == S_SMALL ? new String[0]
                             : new String[]{nw >= g[0] ? "GOLDEN HOUR NOW" : "GOLDEN FROM " + hm(g[0]), Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
+                    return;
+                }
+                case K_AWAY: {                                     // what came in while away, most important first
+                    java.util.ArrayList<Integer> dg = Habits.digest(getContext());
+                    if (dg.isEmpty()) { stat(c, t, fg, "--", "WHILE AWAY"); return; }
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    for (int k = 0; k < Math.min(3, dg.size()); k++) {
+                        int ni = dg.get(k);
+                        L.add(Moments.str(Link.nApp, ni).toUpperCase(Locale.getDefault()) + " \u00b7 " + Moments.str(Link.nTitle, ni) + (Moments.str(Link.nText, ni).isEmpty() ? "" : ": " + Moments.str(Link.nText, ni).replace('\n', ' ')));
+                    }
+                    java.util.Collections.reverse(L);                 // stat draws its lines bottom-up: the most important on top
+                    stat(c, t, fg, String.valueOf(dg.size()), "WHILE AWAY \u00b7 TAP FOR THE PANEL", t.size == S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return;
+                }
+                case K_ROUTINE: {                                  // a learnt quiet routine, offered once
+                    stat(c, t, fg, "\u224b", "QUIET ROUTINE", t.size == S_SMALL ? new String[0] : new String[]{"YOU SILENCE IT HERE NOW", "TAP: DO IT FOR ME"});
                     return;
                 }
                 case K_UNUSUAL: {                                  // an app far beyond its usual today

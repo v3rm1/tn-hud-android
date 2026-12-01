@@ -94,7 +94,23 @@ public class ShadeService extends AccessibilityService {
     // ---- HUD status bar (pref sbOn): HudBar over One UI's status bar, above the pull-down strip, taking no touches
     HudBar bar;
     final android.content.BroadcastReceiver barRx = new android.content.BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { if (bar != null) bar.refresh(); }
+        @Override public void onReceive(Context c, Intent i) {
+            if (bar != null) bar.refresh();
+            String a = i.getAction();
+            if (android.media.AudioManager.RINGER_MODE_CHANGED_ACTION.equals(a)) {
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) Habits.ringer(ShadeService.this, am.getRingerMode());   // learnt quiet routines
+            } else if (Intent.ACTION_TIME_TICK.equals(a)) {
+                Habits.routineTick(ShadeService.this);
+                Health.refresh(ShadeService.this);
+                String[] sc = Habits.scroll(ShadeService.this);
+                if (sc != null) {                                    // a nudge as a card over the app
+                    Intent pi = new Intent().putExtra("key", "tnhud:scroll").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
+                            .putExtra("title", sc[0]).putExtra("text", sc[1]).putExtra("when", System.currentTimeMillis()).putExtra("clear", true).putExtra("reply", false);
+                    pop(pi);
+                }
+            }
+        }
     };
     final Runnable barTick = new Runnable() { public void run() {   // every 3 s while the screen is on (the data rate)
         if (bar == null) return;
@@ -186,6 +202,8 @@ public class ShadeService extends AccessibilityService {
         String key = i.getStringExtra("key");
         if (key == null) return;
         if (Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
+        if (!i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && getSharedPreferences("hud", MODE_PRIVATE).getBoolean("lnNoteLearn", true)
+                && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
         popData.clear();
         popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true)});
         if (popView != null) { try { wm.removeView(popView); } catch (Throwable ignored) { } popView = null; }
@@ -271,7 +289,7 @@ public class ShadeService extends AccessibilityService {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); }
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) Learn.screen(ShadeService.this, true);   // next wake: the layers are back
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };

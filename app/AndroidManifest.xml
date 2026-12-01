@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="166" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="167" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -49,6 +49,8 @@
   <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>  <!-- app switcher: terminate -->
   <uses-permission android:name="android.permission.CALL_PHONE"/>                 <!-- TN-HUD phone app -->
   <uses-permission android:name="android.permission.WAKE_LOCK"/>                  <!-- proximity: screen off at the ear -->
+  <uses-permission android:name="android.permission.health.READ_SLEEP"/>          <!-- Health Connect: sleep for quiet hours (optional) -->
+  <uses-permission android:name="android.permission.health.READ_STEPS"/>          <!-- Health Connect: the week's steps (optional) -->
   <queries>
     <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     <package android:name="com.tokyonight.hud.link"/>
@@ -144,6 +146,13 @@
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+      <intent-filter>                                    <!-- Health Connect's "why this app" link: the settings, privacy section -->
+        <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+        <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
       </intent-filter>
     </activity>
   </application>

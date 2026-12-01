@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -113,6 +113,7 @@ final class Compose {
             case MetroStart.K_CLOCK: return r(0.5f, "always near the top");
             case MetroStart.K_WX:
                 if (rain >= 0 && rain <= 30 && !home) return r(0.95f, rain == 0 ? "raining now" : "rain in " + rain + " min");
+                if (Habits.mode() == Habits.M_BIKE) return r(0.9f, "cycling: the weather");
                 if (ext != null) return r(0.9f, ext);
                 if (leaving != null) return r(0.85f, "you usually leave " + leaving + " about now");
                 return morning ? r(0.8f, "morning") : out ? r(0.6f, "you're out") : evening && !weekend ? r(0.45f, "evening") : r(0.35f, "now and then");
@@ -123,6 +124,7 @@ final class Compose {
                 return nextEv >= 0 && nextEv <= 180 ? r(0.7f, "event within three hours") : morning ? r(0.6f, "morning") : d != null && d.calN > 0 ? r(0.3f, "events later") : r(0.05f, "no events");
             case MetroStart.K_MUSIC:
                 if (Link.mediaActive()) return r(0.95f, "something is playing");
+                if (Habits.mode() == Habits.M_TRANSIT) return r(0.85f, "on a bus or train");
                 if (car) return r(0.9f, "car connected");
                 if (phones) return r(0.8f, "headphones on");
                 if ("home".equals(arr)) return r(0.8f, "just home");
@@ -148,7 +150,7 @@ final class Compose {
             case MetroStart.K_MOON: return dark && night ? r(0.3f, "night") : r(0.02f, "day");
             case MetroStart.K_DARK: return evening && !home ? r(0.2f, "evening out") : r(0.02f, "");
             case MetroStart.K_TIMER: return "home".equals(arr) ? r(0.5f, "just home") : evening && home ? r(0.35f, "evening at home") : r(0.12f, "now and then");
-            case MetroStart.K_MAP: return car ? r(0.6f, "driving") : out && situ == Situ.MOVING ? r(0.5f, "walking out") : r(0.05f, "");
+            case MetroStart.K_MAP: return car || Habits.mode() == Habits.M_CAR ? r(0.6f, "driving") : out && situ == Situ.MOVING ? r(0.5f, "walking out") : r(0.05f, "");
             case MetroStart.K_PHOTOS: return weekend ? r(0.3f, "weekend") : r(0.08f, "");
             case MetroStart.K_RINGER: return nextEv >= 0 && nextEv <= 15 ? r(0.7f, "event in " + nextEv + " min: silence?") : night ? r(0.4f, "night") : r(0.08f, "");
             case MetroStart.K_NETW: return out ? r(0.15f, "you're out") : r(0.05f, "");
@@ -196,6 +198,12 @@ final class Compose {
                 boolean short_ = until > 0 && until < ev.getTimeInMillis() && hr < 20;   // at this pace it won't last the evening
                 if (short_ && (plans || !home)) return r(0.88f, "at your usual pace the battery runs out about " + clock(until));
                 return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
+            }
+            case MetroStart.K_AWAY: return offset == 0 && Habits.digest(c).size() >= 3 ? r(0.93f, "back after a while: what came in") : r(0f, "");
+            case MetroStart.K_ROUTINE: {
+                SharedPreferences pp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+                return offset == 0 && !pp.getBoolean("lnAutoQuiet", false) && !pp.getBoolean("lnAutoQuietAsked", false) && Habits.routineHere(c)
+                        ? r(0.8f, "you usually silence the phone here at this hour") : r(0f, "");
             }
             case MetroStart.K_UNUSUAL: {
                 Learn.Unusual u = offset != 0 ? null : Learn.unusual(c);
@@ -292,7 +300,7 @@ final class Compose {
         else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
         else {
             int hero = MetroStart.K_CLOCK; float hv = quiet ? 9f : 0.9f;   // quiet hours: the clock, unless a sign-in code arrives
-            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
+            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_AWAY, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
                 if (sc.containsKey(k) && sc.get(k) - (was.contains("k:" + k) ? STICK : 0) >= hv) { hero = k; hv = sc.get(k); }
             if (quiet && sc.containsKey(MetroStart.K_CODE) && sc.get(MetroStart.K_CODE) >= 0.75f) hero = MetroStart.K_CODE;
             if (hides.contains("k:" + hero)) hero = MetroStart.K_CLOCK;

@@ -203,6 +203,7 @@ public class LinkListener extends NotificationListenerService {
         try { rmap = getCurrentRanking(); } catch (Throwable ignored) { }
         replies.clear();
         ArrayList<PendingIntent> intent = new ArrayList<PendingIntent>();
+        ArrayList<Boolean> conv = new ArrayList<Boolean>(); ArrayList<Integer> rank = new ArrayList<Integer>();   // Android's own: a conversation, its rank
         ArrayList<Integer> smN = new ArrayList<Integer>(), thN = new ArrayList<Integer>();   // suggested replies; the conversation's last messages
         ArrayList<String> smT = new ArrayList<String>(), thT = new ArrayList<String>();
         ArrayList<Integer> actN = new ArrayList<Integer>();         // each notification's own buttons: count, then titles and intents flat
@@ -233,6 +234,10 @@ public class LinkListener extends NotificationListenerService {
                 if (rmap != null && rmap.getRanking(s.getKey(), rk)) im = importance(rk);
                 if (im < 0) im = n.priority >= Notification.PRIORITY_HIGH ? 4 : n.priority == Notification.PRIORITY_DEFAULT ? 3 : n.priority == Notification.PRIORITY_LOW ? 2 : 1;
                 imp.add(Math.min(4, im));
+                boolean cv = false; int rn = key.size();
+                try { cv = (Boolean) Ranking.class.getMethod("isConversation").invoke(rk); } catch (Throwable ignored) { }   // API 30
+                try { rn = rk.getRank(); } catch (Throwable ignored) { }
+                conv.add(cv); rank.add(rn);
                 Notification.Action ra = replyAction(n);
                 reply.add(ra != null);
                 if (ra != null) replies.put(s.getKey(), ra);
@@ -282,6 +287,9 @@ public class LinkListener extends NotificationListenerService {
         int[] sn = new int[smN.size()], tn = new int[thN.size()];
         for (int k = 0; k < sn.length; k++) sn[k] = smN.get(k);
         for (int k = 0; k < tn.length; k++) tn[k] = thN.get(k);
+        boolean[] cvA = new boolean[conv.size()]; int[] rkA = new int[rank.size()];
+        for (int k = 0; k < cvA.length; k++) { cvA[k] = conv.get(k); rkA[k] = rank.get(k); }
+        i.putExtra("nConv", cvA).putExtra("nRank", rkA);
         i.putExtra("nSmN", sn).putExtra("nSmT", smT.toArray(new String[0])).putExtra("nThN", tn).putExtra("nThT", thT.toArray(new String[0]));
         i.putExtra("nActN", an).putExtra("nActT", actT.toArray(new String[0])).putExtra("nActI", actI.toArray(new Parcelable[0]));
         i.putExtra("nWhen", w).putExtra("nClear", cl).putExtra("nReply", rp).putExtra("nIntent", intent.toArray(new Parcelable[0]));
