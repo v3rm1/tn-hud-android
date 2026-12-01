@@ -123,6 +123,57 @@ final class NowFaces {
                             hills ? (bh == null ? "" : bh.toUpperCase(Locale.getDefault()) + " \u00b7 ") + (rs[3] - rs[1]) / 60000 + " MIN BEFORE SUNSET" : Double.isNaN(cl) ? "" : "CLOUD " + Math.round(cl) + " %"});
                     return true;
                 }
+                case MetroStart.K_SKYLINE: {                       // the sun and the moon against the hills
+                    long[] su = Terrain.sun(g.getContext()), mo = Terrain.moon(g.getContext());
+                    long nw = System.currentTimeMillis();
+                    if (su == null) { g.stat(c, t, fg, "--", "SKYLINE \u00b7 READING THE TERRAIN"); return true; }
+                    boolean before = su[1] > nw;
+                    String sl = su[1] > 0 ? (before ? "SUN BEHIND THE HILLS " : "SUN WENT BEHIND THE HILLS ") + g.hm(su[1]) + (su[3] > su[1] ? " (" + (su[3] - su[1]) / 60000 + " MIN EARLY)" : "") : "";
+                    String ml = mo == null ? "" : mo[0] > 0 && (mo[1] == 0 || mo[0] < mo[1]) ? "MOON OVER THE HILLS " + g.hm(mo[0]) + (mo[2] > 0 && mo[0] > mo[2] ? " (" + (mo[0] - mo[2]) / 60000 + " MIN LATE)" : "")
+                            : mo[1] > 0 ? "MOON BEHIND THE HILLS " + g.hm(mo[1]) : "";
+                    g.stat(c, t, Metro.blend(fg, 0xFFFF9E64, 0.5f), g.hm(before && su[1] > 0 ? su[1] : su[0] > nw ? su[0] : su[1]), before ? "SUN BEHIND THE HILLS" : "SKYLINE",
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{ml, Terrain.setBehind != null && before ? Terrain.setBehind.toUpperCase(Locale.getDefault()) : sl});
+                    return true;
+                }
+                case MetroStart.K_EXPLORE: {                       // the fog of war: blocks with streets, the ones you've been in lit
+                    android.location.Location fx = Places.fix;
+                    java.util.HashSet<Long> st = fx == null ? null : Explore.streets(g.getContext(), fx.getLatitude(), fx.getLongitude());
+                    java.util.HashSet<Long> se = Explore.seen(g.getContext());
+                    if (fx != null && t.size != MetroStart.S_SMALL) {
+                        long c0 = Explore.cell(fx.getLatitude(), fx.getLongitude());
+                        float cs = 4.5f * dp; int nx = (int) ((r.width() - 20 * dp) / cs), ny = (int) ((r.height() - 40 * dp) / cs);
+                        float ox = r.centerX() - nx * cs / 2, oy = r.top + 10 * dp;
+                        Paint cp = new Paint();
+                        for (int yy = 0; yy < ny; yy++) for (int xx = 0; xx < nx; xx++) {
+                            long k = (Explore.cy(c0) + ny / 2 - yy) * Explore.M + (Explore.cx(c0) - nx / 2 + xx + 200000L);
+                            boolean been = se.contains(k), street = st != null && st.contains(k);
+                            if (!been && !street) continue;
+                            cp.setColor(been ? (street ? Metro.ACCENT : (Metro.ACCENT & 0x00FFFFFF) | 0x80000000) : 0x22FFFFFF);
+                            c.drawRect(ox + xx * cs + 0.5f, oy + yy * cs + 0.5f, ox + (xx + 1) * cs - 0.5f, oy + (yy + 1) * cs - 0.5f, cp);
+                        }
+                        cp.setColor(Metro.GREEN); c.drawCircle(ox + (nx / 2 + 0.5f) * cs, oy + (ny / 2 + 0.5f) * cs, 2.6f * dp, cp);
+                    }
+                    int[] sh = Explore.share(g.getContext());
+                    String ln = (sh == null ? "READING THE STREETS" : Math.round(sh[0] * 100f / Math.max(1, sh[1])) + " % OF THE STREETS AROUND") + " \u00b7 +" + Explore.newToday(g.getContext()) + " TODAY";
+                    if (t.size == MetroStart.S_SMALL) g.stat(c, t, fg, sh == null ? "--" : Math.round(sh[0] * 100f / Math.max(1, sh[1])) + "%", "EXPLORED");
+                    else g.text(c, g.fit(ln, 9, mono, r.width() - 24 * dp), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.ACCENT, Paint.Align.LEFT);
+                    return true;
+                }
+                case MetroStart.K_STORY: {                         // the place you're passing, from Wikipedia
+                    Stories.Story st = Stories.story;
+                    if (st == null) { g.stat(c, t, fg, "--", "NEARBY STORY \u00b7 WHILE YOU WALK"); return true; }
+                    g.stat(c, t, fg, Math.round(st.dist) + " M", st.title.toUpperCase(Locale.getDefault()), t.size == MetroStart.S_SMALL ? new String[0] : new String[]{st.line, "WIKIPEDIA \u00b7 TAP TO READ"});
+                    return true;
+                }
+                case MetroStart.K_GIG: {                           // this week's three challenges
+                    java.util.ArrayList<Gigs.Gig> G = Gigs.week(g.getContext());
+                    int done = 0; for (Gigs.Gig x : G) if (x.done) done++;
+                    java.util.ArrayList<String> L = new java.util.ArrayList<String>();
+                    for (Gigs.Gig x : G) L.add((x.done ? "\u2713 " : Math.round(Math.min(1, x.have / Math.max(1e-6f, x.need)) * 100) + "% ") + x.text.toUpperCase(Locale.getDefault()));
+                    java.util.Collections.reverse(L);
+                    g.stat(c, t, done == G.size() && done > 0 ? Metro.GREEN : fg, done + "/" + G.size(), "GIGS THIS WEEK", t.size == MetroStart.S_SMALL ? new String[0] : L.toArray(new String[0]));
+                    return true;
+                }
                 case MetroStart.K_PEAKS: {                         // the most prominent peak in view
                     String tp = Terrain.topPeak(g.getContext());
                     g.stat(c, t, fg, String.valueOf(Terrain.visibleCount()), "PEAKS IN VIEW", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{tp == null ? "READING THE TERRAIN" : tp, "TAP AND LOOK ALONG THE PHONE"});
@@ -187,7 +238,7 @@ final class NowFaces {
                     if (lv == null) { g.stat(c, t, fg, "\u25b6", "TRAIL \u00b7 TAP TO RECORD", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"FROM THE FIRST STEP", "TAP AGAIN TO END"}); return true; }
                     int mn = Math.round(lv[1]);
                     g.stat(c, t, Tracker.manual ? Metro.GREEN : fg, String.format(Locale.US, "%.2f KM", lv[0]), (Tracker.manual ? "TRAIL" : "RECORDING") + " \u00b7 " + mn / 60 + ":" + String.format(Locale.US, "%02d", mn % 60),
-                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"\u2191 " + Math.round(lv[2]) + " M", Tracker.manual ? "TAP TO END" : "AUTO \u00b7 TAP TO KEEP IT GOING"});
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"\u2191 " + Math.round(lv[2]) + " M", Trails.ghost(g.getContext()) != null ? Trails.ghost(g.getContext()) : Tracker.manual ? "TAP TO END" : "AUTO \u00b7 TAP TO KEEP IT GOING"});
                     return true;
                 }
                 case MetroStart.K_PARK: {                                     // where the car is

@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122, K_SKYLINE = 123, K_EXPLORE = 124, K_STORY = 125, K_GIG = 126;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -74,13 +74,13 @@ final class MetroStart {
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
             case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine"; case K_GO: return "Go home / to work"; case K_NAV: return "Arrival"; case K_PATHS: return "Paths"; case K_SLOT: return "Free slot"; case K_REMIND: return "Reminder here"; case K_DELAY: return "Delay";
             case K_PARK: return "Parked car"; case K_TRIP: return "Trip"; case K_LOAD: return "Meeting load"; case K_FOCUSWIN: return "Focus window";
-            case K_SNOOP: return "Privacy"; case K_UPDATES: return "Updates"; case K_ASK: return "Teach"; case K_DEAD: return "Signal ahead"; case K_LOOPS: return "Quick checks"; case K_TRAIL: return "Trail"; case K_INSIGHT: return "Insights"; case K_PEAKS: return "Peaks"; case K_RAIN: return "Rain"; case K_WARN: return "Warnings"; case K_ENERGY: return "Alertness"; case K_SHIFT: return "Habit shift"; case K_FLOOR: return "Floor"; case K_SPEND: return "Spending"; case K_SUBS: return "Subscriptions"; case K_PLANE: return "Plane overhead";
+            case K_SNOOP: return "Privacy"; case K_UPDATES: return "Updates"; case K_ASK: return "Teach"; case K_DEAD: return "Signal ahead"; case K_LOOPS: return "Quick checks"; case K_TRAIL: return "Trail"; case K_INSIGHT: return "Insights"; case K_PEAKS: return "Peaks"; case K_RAIN: return "Rain"; case K_WARN: return "Warnings"; case K_ENERGY: return "Alertness"; case K_SHIFT: return "Habit shift"; case K_FLOOR: return "Floor"; case K_SPEND: return "Spending"; case K_SUBS: return "Subscriptions"; case K_PLANE: return "Plane overhead"; case K_SKYLINE: return "Skyline"; case K_EXPLORE: return "Explorer"; case K_STORY: return "Nearby story"; case K_GIG: return "Gigs";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
 
     static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_RINGER, K_CONTACT, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
-            K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS};
+            K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS, K_SKYLINE, K_EXPLORE, K_STORY, K_GIG};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
     static final class Tile {
@@ -334,6 +334,10 @@ final class MetroStart {
         pivotNames.add("sys"); pivotNames.add("start");
         String order = sp.getString("msPivots", "");               // everything after start, in order; "sky" is one of them
         if (!(("," + order + ",").contains(",sky,"))) order = "sky" + (order.isEmpty() ? "" : "," + order);
+        if (!sp.getBoolean("msTerrainPv", false)) {                 // once: the terrain pivot, ready made
+            sp.edit().putBoolean("msTerrainPv", true).apply();
+            if (!(("," + order + ",").contains(",terrain,"))) { order = order + ",terrain"; sp.edit().putString("msPivots", order).apply(); }
+        }
         for (String n : order.split(",")) {
             n = n.trim().toLowerCase(Locale.getDefault());
             if (n.isEmpty() || pivotNames.contains(n) || pivotNames.size() >= pivots.length) continue;
@@ -356,10 +360,15 @@ final class MetroStart {
         {"night", "aurora, darkness, moon, cloud, passes, meteors"}, {"power", "battery, power, heat, memory, storage"},
         {"fit", "steps, weather, daylight"}, {"focus", "clock, calendar, actions"}, {"tools", "actions, diagnostics, replay"},
         {"shell", "Termux tiles: weather and sysinfo output, actions"},
-        {"travel", "maps, weather, transit and ride apps"}};
+        {"travel", "maps, weather, transit and ride apps"}, {"terrain", "skyline, peaks, explorer map, paths, trail, stories, gigs"}};
 
     /** a new pivot's first tiles, by name (presets above; any other name starts with a clock) */
     void template(String n, ArrayList<Tile> L) {
+        if (n.contains("terrain") || n.contains("hike") || n.contains("outdoor")) {   // everything about the land around you
+            add(L, K_SKYLINE, S_WIDE); add(L, K_PEAKS, S_MEDIUM); add(L, K_FLOOR, S_MEDIUM); add(L, K_EXPLORE, S_LARGE);
+            add(L, K_PATHS, S_WIDE); add(L, K_TRAIL, S_MEDIUM); add(L, K_GIG, S_MEDIUM); add(L, K_STORY, S_WIDE);
+            return;
+        }
         if (n.contains("media") || n.contains("music") || n.contains("play")) { add(L, K_MUSIC, S_WIDE); add(L, K_PHOTOS, S_WIDE); }
         else if (n.contains("time") || n.contains("day") || n.contains("cal") || n.contains("agenda")) { add(L, K_CLOCK, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_WX, S_WIDE); }
         else if (n.contains("net") || n.contains("hack")) { add(L, K_HACK, S_MEDIUM); add(L, K_NET, S_WIDE); add(L, K_BT, S_MEDIUM); add(L, K_SHELL, S_WIDE); }
@@ -2099,7 +2108,20 @@ final class MetroStart {
             case K_NAV: openPkg(Situ.nav() >= 0 ? Link.nPkg[Situ.nav()] : "com.google.android.apps.maps"); break;
             case K_PATHS: startIntent(new Intent(l, TracksAct.class)); break;
             case K_INSIGHT: startIntent(new Intent(l, InsightAct.class).putExtra("page", 0)); break;
-            case K_PEAKS: startIntent(new Intent(l, PeakAct.class)); break;
+            case K_PEAKS: case K_SKYLINE: startIntent(new Intent(l, PeakAct.class)); break;
+            case K_STORY: { Stories.Story st = Stories.story; if (st != null) startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(st.url))); break; }
+            case K_EXPLORE: {
+                int[] sh = Explore.share(l);
+                l.glass().message("Explorer", (sh == null ? "Reading the streets around you\u2026" : sh[0] + " of " + sh[1] + " blocks with streets or paths around here explored (" + Math.round(sh[0] * 100f / Math.max(1, sh[1])) + " %).")
+                        + "\nNew today: " + Explore.newToday(l) + ". This week: " + Explore.newThisWeek(l) + ".\nA block is about 150 m; one counts once you've been in it with a good GPS fix.", new String[]{"OK"}, null).show();
+                break;
+            }
+            case K_GIG: {
+                java.util.ArrayList<Gigs.Gig> G = Gigs.week(l); String[] it = new String[G.size()];
+                for (int i = 0; i < it.length; i++) { Gigs.Gig x = G.get(i); it[i] = (x.done ? "\u2713 " : "") + x.text + "  " + Math.round(Math.min(x.have, x.need)) + "/" + Math.round(x.need) + " \u00b7 " + x.xp + " XP"; }
+                l.glass().list("Gigs this week", "LEVEL " + Cyber.level(Cyber.xp(l)), it, -1, null).show();
+                break;
+            }
             case K_SHIFT: startIntent(new Intent(l, InsightAct.class).putExtra("page", 4)); break;
             case K_RAIN: startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.dwd.de/DE/leistungen/radarbild_film/radarbild_film.html"))); break;
             case K_WARN: {

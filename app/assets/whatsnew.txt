@@ -32,3 +32,11 @@ Alertness: your afternoon dip and best hours; daylight minutes.
 Habit shifts: a tile when sleep, steps, screen time or daylight change for days.
 Spending and subscriptions from payment notifications, on the phone only.
 Planes overhead on the lock screen.
+
+185
+A terrain pivot: skyline, peaks, floor, explorer map, paths, trail, gigs and nearby stories together.
+Skyline: the sun behind the hills and the moon over them.
+Explorer map: the share of the streets around you you've been in.
+Ghost race: against your best time on a route you know.
+Nearby stories from Wikipedia while you walk.
+Gigs: three weekly challenges from your own numbers, paying into your Level.

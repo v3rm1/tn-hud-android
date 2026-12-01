@@ -177,5 +177,38 @@ final class Trails {
         return latest;
     }
 
+    // ================================================================ ghost race
+    /** recording a route you've done before: how you stand against your best time at this point, else null.
+     *  Earlier paths that start within 80 m are followed point by point (every sample within 45 m, moving forward
+     *  along them); the fastest that matches is the ghost. Worked out every 15 s */
+    static volatile String ghost; static volatile long ghostAt;
+
+    static String ghost(Context c) {
+        ArrayList<double[]> r = Tracker.rec;
+        if (r == null || r.size() < 6) { ghost = null; return null; }
+        long now = System.currentTimeMillis();
+        if (now - ghostAt < 15000L) return ghost;
+        ghostAt = now;
+        ArrayList<double[]> cur = new ArrayList<double[]>(r);
+        double[] s0 = cur.get(0), here = cur.get(cur.size() - 1);
+        long elapsed = (long) (here[0] - s0[0]), bestDur = Long.MAX_VALUE, diff = 0;
+        for (Tracker.Track o : Tracker.tracks(c)) {
+            if (o.pts.size() < 6 || Transit.metres(s0[1], s0[2], o.pts.get(0)[1], o.pts.get(0)[2]) > 80) continue;
+            int j = 0; boolean ok = true;
+            for (int i = 0; i < cur.size() && ok; i += Math.max(1, cur.size() / 60)) {
+                double[] q = cur.get(i); double bd = 1e9; int bk = j;
+                for (int k = j; k < Math.min(o.pts.size(), j + 300); k++) { double d = Transit.metres(q[1], q[2], o.pts.get(k)[1], o.pts.get(k)[2]); if (d < bd) { bd = d; bk = k; } }
+                if (bd > 45) ok = false; else j = bk;
+            }
+            if (!ok) continue;
+            long dur = o.end - o.start;
+            if (dur < bestDur) { bestDur = dur; diff = elapsed - (long) (o.pts.get(j)[0] - o.pts.get(0)[0]); }
+        }
+        if (bestDur == Long.MAX_VALUE) { ghost = null; return null; }
+        long a = Math.abs(diff) / 1000;
+        ghost = String.format(Locale.US, "%d:%02d %s YOUR BEST", a / 60, a % 60, diff <= 0 ? "AHEAD OF" : "BEHIND");
+        return ghost;
+    }
+
     static String ord(int n) { return n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th"); }
 }

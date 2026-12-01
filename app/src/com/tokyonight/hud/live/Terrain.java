@@ -132,6 +132,33 @@ final class Terrain {
         return best;
     }
 
+    // ================================================================ the moon over the skyline
+    /** {next rise over the skyline, next set behind it, flat rise, flat set} within 24 h (ms, 0: none), every 10 min */
+    static volatile long[] moon; static volatile long moonAt;
+
+    static long[] moon(Context c) {
+        Horizon h = horizon(c);
+        if (h == null) return null;
+        long now = System.currentTimeMillis();
+        if (moon != null && now - moonAt < 10 * 60000L) return moon;
+        long[] out = new long[4];
+        boolean was = mseen(Astro.pos(Astro.MOON, now, h.lat, h.lon), h, true), wasF = mseen(Astro.pos(Astro.MOON, now, h.lat, h.lon), h, false);
+        for (long t = now + 120000L; t < now + 86400000L; t += 120000L) {
+            double[] p = Astro.pos(Astro.MOON, t, h.lat, h.lon);
+            boolean v = mseen(p, h, true), vf = mseen(p, h, false);
+            if (v && !was && out[0] == 0) out[0] = t; if (!v && was && out[1] == 0) out[1] = t;
+            if (vf && !wasF && out[2] == 0) out[2] = t; if (!vf && wasF && out[3] == 0) out[3] = t;
+            was = v; wasF = vf;
+        }
+        moon = out; moonAt = now;
+        return out;
+    }
+
+    static boolean mseen(double[] p, Horizon h, boolean hills) {
+        double alt = p[0], ref = alt > -1.5 ? 1.02 / Math.tan(Math.toRadians(alt + 10.3 / (alt + 5.11))) / 60.0 : 0.6;
+        return alt + ref + 0.26 > (hills ? at(h, p[1]) : 0);
+    }
+
     // ================================================================ peaks
     static final class Peak { String name; double lat, lon; float ele, az, dist, ang; boolean visible; }
     static volatile ArrayList<Peak> peaks; static volatile double pkLat, pkLon; static volatile boolean pkBusy;

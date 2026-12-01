@@ -104,6 +104,12 @@ public class MomentsTest {
         check("terrain: 1 km east keeps the latitude", Math.abs(to[0] - 49.41) < 1e-9 && to[1] > 8.69, to[1]);
         check("terrain: a hill 100 m up at 1 km is about 5.7 degrees", Math.abs(Terrain.angle(100, 1000, 0) - 5.71) < 0.05, Terrain.angle(100, 1000, 0));
 
+        // explorer cells: a cell's row and column come back out of its key, west of Greenwich too
+        long ck = Explore.cell(49.41, 8.69), cw = Explore.cell(51.5, -0.12);
+        check("explore: cell row and column round-trip", Explore.cy(ck) == (long) Math.floor(49.41 / Explore.DY) && Explore.cx(ck) == (long) Math.floor(8.69 / Explore.DX), ck);
+        check("explore: a western cell round-trips", Explore.cy(cw) == (long) Math.floor(51.5 / Explore.DY) && Explore.cx(cw) == (long) Math.floor(-0.12 / Explore.DX), cw);
+        check("explore: 100 m north is another cell", Explore.cell(49.41 + 0.0015, 8.69) != ck, "");
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

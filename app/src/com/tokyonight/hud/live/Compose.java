@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -198,6 +198,20 @@ final class Compose {
                 boolean short_ = until > 0 && until < ev.getTimeInMillis() && hr < 20;   // at this pace it won't last the evening
                 if (short_ && (plans || !home)) return r(0.88f, "at your usual pace the battery runs out about " + clock(until));
                 return d.battery <= 40 && morning && home && plans ? r(0.9f, "low battery before a day with plans") : r(0f, "");
+            }
+            case MetroStart.K_SKYLINE: {
+                if (offset != 0) return r(0f, "");
+                long[] su = Terrain.sun(c), mo = Terrain.moon(c); long nw = System.currentTimeMillis();
+                if (su != null && su[1] > nw && su[1] - nw < 60 * 60000L && su[3] - su[1] >= 2 * 60000L) return r(0.45f, "the sun goes behind the hills soon");
+                if (mo != null && mo[0] > nw && mo[0] - nw < 45 * 60000L && (evening || night)) return r(0.4f, "the moon comes over the hills soon");
+                return r(0f, "");
+            }
+            case MetroStart.K_EXPLORE: return offset == 0 && out && !car && Explore.newToday(c) > 0 ? r(0.25f, "new ground today") : r(0f, "");
+            case MetroStart.K_STORY: return offset == 0 && Stories.story != null ? r(0.7f, "a story where you are") : r(0f, "");
+            case MetroStart.K_GIG: {
+                if (offset != 0) return r(0f, "");
+                for (Gigs.Gig x : Gigs.week(c)) if (!x.done && x.have / Math.max(1e-6f, x.need) >= 0.75f) return r(0.35f, "a gig nearly done");
+                return weekend && morning ? r(0.25f, "this week's gigs") : r(0f, "");
             }
             case MetroStart.K_PEAKS: return offset == 0 && out && !car && hr >= 8 && hr < 18 && Terrain.visibleCount() > 0 ? r(0.3f, "out with a view: name the peaks") : r(0f, "");
             case MetroStart.K_RAIN: {
