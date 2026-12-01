@@ -493,9 +493,7 @@ final class MetroStart {
     void sysShortcuts() {
         if (sp.getBoolean("msSysIP", false)) return;
         sp.edit().putBoolean("msSysIP", true).apply();
-        if (!hasIn(sysTiles, K_PATHS)) sysTiles.add(0, new Tile(K_PATHS, S_WIDE, null));
-        if (!hasIn(sysTiles, K_INSIGHT)) sysTiles.add(0, new Tile(K_INSIGHT, S_WIDE, null));
-        sp.edit().putString("msSys", flat(sysTiles)).apply();
+        // (the sys sheet draws its own readouts: insights and paths are links at its top, see Sys.onDraw)
     }
 
     static boolean hasIn(ArrayList<Tile> L, int k) { for (Tile t : L) if (t.kind == k) return true; return false; }
@@ -2142,8 +2140,8 @@ final class MetroStart {
             }
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
             case K_NAV: openPkg(Situ.nav() >= 0 ? Link.nPkg[Situ.nav()] : "com.google.android.apps.maps"); break;
-            case K_PATHS: startIntent(new Intent(l, TracksAct.class)); break;
-            case K_INSIGHT: startIntent(new Intent(l, InsightAct.class).putExtra("page", 0)); break;
+            case K_PATHS: if (sysOpen) closeSys(); startIntent(new Intent(l, TracksAct.class)); break;
+            case K_INSIGHT: if (sysOpen) closeSys(); startIntent(new Intent(l, InsightAct.class).putExtra("page", 0)); break;
             case K_PEAKS: case K_SKYLINE: startIntent(new Intent(l, PeakAct.class)); break;
             case K_STORY: { Stories.Story st = Stories.story; if (st != null) startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(st.url))); break; }
             case K_EXPLORE: {
@@ -2624,11 +2622,18 @@ final class MetroStart {
         String rate(float bps) { return bps >= 1e6f ? String.format(Locale.US, "%.1f MB/s", bps / 1e6f) : String.format(Locale.US, "%.0f kB/s", bps / 1e3f); }
         String dur(long ms) { long m = Math.max(0, ms) / 60000; return m >= 1440 ? (m / 1440) + "d " + (m / 60) % 24 + "h" : (m / 60) + "h " + (m % 60) + "m"; }
 
+        /** the largest size up to sz (sp) at which s fits in width w: values never run into the meters */
+        float fit(String s, float sz, float w) {
+            p.setTypeface(MetroShade.light);
+            while (sz > 12) { p.setTextSize(sp(sz)); if (p.measureText(s) <= w) break; sz -= 1; }
+            return sz;
+        }
+
         void row(Canvas c, float top, int kind, String label, String value, String sub, float frac, int col, float[] spk) {
             float x = 20 * dp, w = getWidth() - 40 * dp, h = 66 * dp;
             rowY.add(new float[]{top, top + h, kind});
             txt(c, label, x, top + 16 * dp, 10, l.mono, Metro.DIM, Paint.Align.LEFT, true, false);
-            txt(c, dec(value), x, top + 16 * dp + sp(26), 24, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
+            txt(c, dec(value), x, top + 16 * dp + sp(26), fit(value, 24, frac >= 0 ? w * 0.52f - 10 * dp : w), MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
             if (sub != null && sub.length() > 0) txt(c, sub, x + w, top + 16 * dp, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
             float mx = x + w * 0.52f, mw = w * 0.48f;
             if (frac >= 0) meter(c, mx, top + 32 * dp, mw, frac, col, kind);
@@ -2640,7 +2645,7 @@ final class MetroStart {
             float W = getWidth(), H = getHeight();
             // header: big light "sys" and a shell prompt
             float top = 64 * dp;
-            txt(c, "sys", 18 * dp, top + sp(48), 60, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
+            txt(c, "sys", 18 * dp, top + sp(48), Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
             String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
             txt(c, "tn@" + model + ":~$ sys --live", 20 * dp, top + sp(48) + 24 * dp, 11, l.mono, Metro.ACCENT, Paint.Align.LEFT, false, false);
             if ((SystemClock.uptimeMillis() / 530) % 2 == 0) {        // blinking block cursor
@@ -2651,6 +2656,15 @@ final class MetroStart {
             rowY.clear();
             HudRenderer.Data d = HudBus.data;
             float y = top + sp(48) + 44 * dp;
+            // the deep pages, first: insights and paths
+            String[][] quick = {{"insights \u203A", "privacy \u00b7 places \u00b7 phone \u00b7 habits"}, {"paths \u203A", "the week's walks and climbing"}};
+            for (int k = 0; k < 2; k++) {
+                float qx = 20 * dp + k * (getWidth() - 40 * dp) / 2;
+                rowY.add(new float[]{y, y + 46 * dp, k == 0 ? K_INSIGHT : K_PATHS});
+                txt(c, quick[k][0], qx, y + 22 * dp, 20, MetroShade.light, Metro.ACCENT, Paint.Align.LEFT, false, false);
+                txt(c, quick[k][1], qx, y + 38 * dp, 9, l.mono, Metro.SUB, Paint.Align.LEFT, false, false);
+            }
+            y += 56 * dp;
             if (d == null) txt(c, "waiting for the HUD\u2026", 20 * dp, y + 20 * dp, 14, l.mono, Metro.DIM, Paint.Align.LEFT, false, false);
             else {
                 int bc = d.charging ? Metro.GREEN : d.battery <= 15 ? Metro.RED : d.battery <= 30 ? Metro.ORANGE : Metro.GREEN;
@@ -2666,7 +2680,7 @@ final class MetroStart {
                 rowY.add(new float[]{y, y + 66 * dp, K_NET});
                 txt(c, "NETWORK", 20 * dp, y + 16 * dp, 10, l.mono, Metro.DIM, Paint.Align.LEFT, true, false);
                 txt(c, "\u2193 " + rate(d.rxBps) + "  \u2191 " + rate(d.txBps), getWidth() - 20 * dp, y + 16 * dp, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
-                txt(c, dec(net), 20 * dp, y + 16 * dp + sp(26), 20, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
+                txt(c, dec(net), 20 * dp, y + 16 * dp + sp(26), fit(net, 20, (getWidth() - 40 * dp) * 0.52f - 10 * dp), MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
                 spark(c, 20 * dp + (getWidth() - 40 * dp) * 0.52f, y + 26 * dp, (getWidth() - 40 * dp) * 0.48f, 22 * dp, d.hRx, d.hLen, d.hHead, Metro.ACCENT);
                 p.setColor(0xFF15161E); c.drawRect(20 * dp, y + 66 * dp - 1, getWidth() - 20 * dp, y + 66 * dp, p);
                 y += 66 * dp;
