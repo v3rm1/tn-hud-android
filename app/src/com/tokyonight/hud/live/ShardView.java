@@ -41,10 +41,11 @@ final class ShardView extends View {
     ShardView(Context c, Host host, String key, String app, String title, String body, long at, boolean reply) {
         super(c);
         this.host = host; this.key = key; this.app = app == null ? "" : app; this.title = title == null ? "" : title;
-        this.body = body == null ? "" : body; this.at = at; this.reply = reply;
+        this.body = body == null ? "" : body; this.at = at;
+        String[] ch = reply ? Moments.replies(c, c.getSharedPreferences("hud", Context.MODE_PRIVATE), Moments.indexOf(key), key) : new String[0];
+        chips = ch; this.reply = ch.length > 0;                   // Android's suggested replies only; no chips row without them
         dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(c);
-        if (reply) chips = Moments.replies(c, c.getSharedPreferences("hud", Context.MODE_PRIVATE), Moments.indexOf(key), key);   // suggestions for this message, then your own
         setContentDescription("New notification from " + this.app + ": " + this.title + ". " + this.body);
     }
 

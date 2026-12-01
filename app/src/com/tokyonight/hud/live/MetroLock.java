@@ -178,7 +178,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     static final int[] tileKind = new int[4];
     static volatile RectF noteR, areaR;
     static volatile int noteShown = -1, noteSel = -1;
-    // quick replies under a message (pref lkReply, texts in lkReplies "a|b|c"): chip rects in screen pixels, filled while drawn
+    // quick replies under a message (pref lkReply; Android's suggested replies): chip rects in screen pixels, filled while drawn
     static volatile RectF[] replyR = new RectF[0];
     static volatile String[] replyTxt = new String[0];
     static volatile long sentAt; static volatile String sentTo;

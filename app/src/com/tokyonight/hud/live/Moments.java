@@ -643,54 +643,18 @@ final class Moments {
     }
 
     // ---------------------------------------------------------------- replies: what to offer under a message
-    static final Pattern QUESTION = Pattern.compile("(?i)(\\?\\s*$|^(are|is|do|does|did|can|could|will|would|have|has|should|bist|hast|kannst|kommst|willst|magst|gehst|hast du|ist|sind|kommt|er du|har du|kan du|skal du)\\b)");
-    static final Pattern WHERE = Pattern.compile("(?i)\\b(where are you|when (are|will) you|eta|how long|wo bist du|wann kommst|wann bist du|hvor er du|når kommer)\\b");
-    static final Pattern THANKS = Pattern.compile("(?i)\\b(thanks|thank you|thx|danke|vielen dank|takk)\\b");
-    static final Pattern CALLME = Pattern.compile("(?i)\\b(call me|ring me|ruf mich an|ruf an|kannst du anrufen|ring meg)\\b");
-    static final Pattern GERMAN = Pattern.compile("(?i)\\b(ich|du|und|nicht|ist|bist|wir|heute|morgen|noch|schon|gerne?|kommst)\\b");
-    static final Pattern NORSK = Pattern.compile("(?i)\\b(jeg|du|ikke|og|er|vi|i dag|kommer|hva|hvor)\\b");
     static final java.util.Map<String, String[]> popSmart = new java.util.concurrent.ConcurrentHashMap<String, String[]>();   // a pop-up's suggestions, by key
 
     static int indexOf(String key) { if (key != null) for (int i = 0; i < Link.nKey.length; i++) if (key.equals(Link.nKey[i])) return i; return -1; }
 
-    /** up to four replies for notification i (or a pop-up's key): the app's and Android's suggestions first, then ones
-     *  from the message (a question, where are you, thanks, call me) and from now (in a busy block, driving, on the way),
-     *  in the message's language (English, German, Norwegian), then your own list (pref lkReplies) */
+    /** the replies Android offers for notification i (or a pop-up's key): the app's own choices and Android's smart
+     *  replies, as TN-HUD Link forwards them; none of TN-HUD's own. Up to three; empty when there are none */
     static String[] replies(Context c, android.content.SharedPreferences p, int i, String key) {
         java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<String>();
         String[] sm = key != null ? popSmart.get(key) : null;
         if (sm == null && i >= 0 && i < Link.nSmart.length) sm = Link.nSmart[i];
-        if (sm != null) for (String s : sm) if (s != null && !s.trim().isEmpty()) out.add(s.trim());
-        String msg = i >= 0 ? str(Link.nText, i) : "";
-        String[][] th = Link.nThread;
-        if (i >= 0 && i < th.length && th[i].length > 0) { String last = th[i][th[i].length - 1]; int k = last.indexOf('\u0001'); msg = k >= 0 ? last.substring(k + 1) : last; }
-        String tl = c != null ? Habits.language(c, msg) : null;   // Android's text classifier, when it has answered
-        boolean de = tl != null ? tl.equals("de") : GERMAN.matcher(msg).find(), no = tl != null ? (tl.equals("nb") || tl.equals("no") || tl.equals("nn")) : !de && NORSK.matcher(msg).find();
-        java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
-        // now: a busy block, driving, on the way to an event
-        Busy b = busy;
-        if (b != null && b.end > System.currentTimeMillis()) out.add(de ? "Bin bis " + hm.format(new java.util.Date(b.end)) + " im Termin" : no ? "I møte til " + hm.format(new java.util.Date(b.end)) : "In a meeting until " + hm.format(new java.util.Date(b.end)));
-        boolean car = false;
-        try { for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) car = true; } catch (Throwable ignored) { }
-        if (car) out.add(de ? "Fahre gerade, melde mich gleich" : no ? "Kjører, svarer snart" : "Driving, I'll reply soon");
-        Leave lv = null;
-        try { if (c != null) lv = leave(c, HudBus.data, car); } catch (Throwable ignored) { }
-        long[] nav = navEta();
-        if (nav != null) out.add(de ? "Bin um " + hm.format(new java.util.Date(nav[0])) + " da" : no ? "Er der " + hm.format(new java.util.Date(nav[0])) : "There by " + hm.format(new java.util.Date(nav[0])));   // the navigation's arrival
-        if (WHERE.matcher(msg).find()) {
-            if (lv != null) out.add(de ? "Bin um " + hm.format(new java.util.Date(lv.start)) + " da" : no ? "Er der " + hm.format(new java.util.Date(lv.start)) : "There by " + hm.format(new java.util.Date(lv.start)));
-            out.add(de ? "Bin unterwegs" : no ? "Er på vei" : "On my way");
-        }
-        if (CALLME.matcher(msg).find()) out.add(de ? "Rufe dich in 10 Min an" : no ? "Ringer deg om 10 min" : "I'll call you in 10 min");
-        if (THANKS.matcher(msg).find()) out.add(de ? "Gern geschehen" : no ? "Bare hyggelig" : "You're welcome");
-        if (QUESTION.matcher(msg.trim()).find()) {
-            out.add(de ? "Ja" : no ? "Ja" : "Yes");
-            out.add(de ? "Nein" : no ? "Nei" : "No");
-        }
-        String own = p == null ? "On my way|Call you later|OK" : p.getString("lkReplies", "On my way|Call you later|OK");
-        for (String s : own.split("\\|")) if (!s.trim().isEmpty()) out.add(s.trim());
-        java.util.ArrayList<String> L = new java.util.ArrayList<String>(out);
-        return L.subList(0, Math.min(4, L.size())).toArray(new String[0]);
+        if (sm != null) for (String s : sm) if (s != null && !s.trim().isEmpty() && out.size() < 3) out.add(s.trim());
+        return out.toArray(new String[0]);
     }
 
     // ---------------------------------------------------------------- navigation: the arrival from the notification

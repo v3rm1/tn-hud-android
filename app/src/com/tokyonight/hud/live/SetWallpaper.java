@@ -574,13 +574,7 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
         mBox.addView(switchItem("Show titles", "Off: the app name only, no sender, subject or message on the lock screen.", "lkNoteTitle", true, null));
         mBox.addView(switchItem("Show message text", "Two lines of the message under the sender. Anyone holding the phone can read them.", "lkNoteText", true, null));
-        mBox.addView(switchItem("Quick replies", "Chips under a message you can answer; a tap sends it through TN-HUD Link without unlocking.", "lkReply", true, null));
-        final EditText qr = outlinedField(mBox, "Replies, separated by |", sp.getString("lkReplies", "On my way|Call you later|OK"));
-        qr.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence a, int b, int c2, int d) { }
-            public void onTextChanged(CharSequence a, int b, int c2, int d) { }
-            public void afterTextChanged(android.text.Editable e) { String v = e.toString().trim(); if (!v.isEmpty()) sp.edit().putString("lkReplies", v).apply(); }
-        });
+        mBox.addView(switchItem("Quick replies", "The replies Android suggests for a message (the app's own and Android's smart replies) as chips; a tap sends one through TN-HUD Link without unlocking.", "lkReply", true, null));
         mBox.addView(switchItem("Notification cards", "A notification that comes in while the lock screen is up drops in as a card, types itself out, then settles into the notification tile.", "lkShard", true, null));
         mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
         mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
