@@ -44,7 +44,7 @@ final class ShardView extends View {
         this.body = body == null ? "" : body; this.at = at; this.reply = reply;
         dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(c);
-        if (reply) chips = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("lkReplies", "On my way|Call you later|OK").split("\\|");
+        if (reply) chips = Moments.replies(c, c.getSharedPreferences("hud", Context.MODE_PRIVATE), Moments.indexOf(key), key);   // suggestions for this message, then your own
         setContentDescription("New notification from " + this.app + ": " + this.title + ". " + this.body);
     }
 

@@ -188,6 +188,8 @@ public class ShadeService extends AccessibilityService {
         popData.clear();
         popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true)});
         if (popView != null) { try { wm.removeView(popView); } catch (Throwable ignored) { } popView = null; }
+        String[] smart = i.getStringArrayExtra("smart");
+        if (smart != null && smart.length > 0) Moments.popSmart.put(key, smart); else Moments.popSmart.remove(key);
         ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), i.getStringExtra("title"), i.getStringExtra("text"),
                 i.getLongExtra("when", System.currentTimeMillis()), i.getBooleanExtra("reply", false));
         s.col = ShardView.appColour(this, i.getStringExtra("pkg"));

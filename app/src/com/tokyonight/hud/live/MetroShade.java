@@ -336,6 +336,92 @@ final class MetroShade {
         quick.addView(q, p);
     }
 
+    // ---- replies in the panel: suggestions for this message as chips, then TYPE for a box with the keyboard
+    String replyKey, replyDraft = "", sentKey; long sentAt;
+
+    View replyRow(final int i) {
+        final String key = Link.nKey[i];
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        if (key.equals(sentKey) && android.os.SystemClock.uptimeMillis() - sentAt < 4000) {
+            TextView ok = ctv("\u21a9 SENT", 10, Metro.GREEN, mono);
+            ok.setPadding(0, px(6), 0, px(2));
+            col.addView(ok);
+            return col;
+        }
+        LinearLayout chips = new LinearLayout(c);
+        chips.setPadding(0, px(6), 0, px(2));
+        String[] sug = Moments.replies(c, sp, i, null);
+        for (int k = 0; k <= sug.length; k++) {
+            final boolean type = k == sug.length;
+            final String t = type ? null : sug[k];
+            TextView b = ctv(type ? (key.equals(replyKey) ? "\u2715 CLOSE" : "\u270e TYPE") : t, type ? 10 : 13, type ? DIM : Metro.TEXT, type ? mono : regular);
+            b.setSingleLine(true); b.setEllipsize(TextUtils.TruncateAt.END);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(px(10), px(6), px(12), px(6));
+            b.setBackground(new Glass.Cut(0, type ? LINE : Metro.ACCENT, px(6), Math.max(1, px(1)), 0, 0, 0));
+            b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                MetroFx.both(v, MetroFx.TICK);
+                if (type) { replyKey = key.equals(replyKey) ? null : key; replyDraft = ""; fill(); return; }
+                send(key, t);
+            } });
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32));
+            bl.rightMargin = px(6);
+            chips.addView(b, bl);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(chips);
+        col.addView(hs);
+        if (key.equals(replyKey)) {                                // the box: a chip's text can be edited before sending
+            LinearLayout r = new LinearLayout(c);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(0, px(6), 0, px(2));
+            final android.widget.EditText e = new android.widget.EditText(c);
+            e.setTypeface(regular); e.setTextColor(Metro.TEXT); e.setHintTextColor(DIM);
+            e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            e.setHint("reply to " + (i < Link.nTitle.length ? Link.nTitle[i] : ""));
+            e.setText(replyDraft); e.setSelection(e.length());
+            e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
+            e.setMaxLines(4);
+            e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+            e.setBackground(new Glass.Cut(0xFF000000, Metro.ACCENT, px(8), Math.max(1, px(1)), 0, 0, 0));
+            e.setPadding(px(12), px(8), px(12), px(8));
+            e.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
+                public void onTextChanged(CharSequence s, int a, int b, int n) { }
+                public void afterTextChanged(android.text.Editable s) { replyDraft = s.toString(); }
+            });
+            r.addView(e, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView go = ctv("SEND", 11, Metro.ACCENT, mono);
+            go.setPadding(px(14), px(10), px(4), px(10));
+            final Runnable sendIt = new Runnable() { public void run() {
+                String t = e.getText().toString().trim();
+                if (t.isEmpty()) return;
+                ((android.view.inputmethod.InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(e.getWindowToken(), 0);
+                send(key, t);
+            } };
+            go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sendIt.run(); } });
+            e.setOnEditorActionListener(new TextView.OnEditorActionListener() { public boolean onEditorAction(TextView v, int id, android.view.KeyEvent ev) { sendIt.run(); return true; } });
+            r.addView(go);
+            col.addView(r);
+            e.post(new Runnable() { public void run() {
+                e.requestFocus();
+                ((android.view.inputmethod.InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(e, 0);
+            } });
+        }
+        return col;
+    }
+
+    void send(String key, String text) {
+        Link.reply(c, key, text);
+        MetroFx.pattern(c, MetroFx.SENT);
+        sentKey = key; sentAt = android.os.SystemClock.uptimeMillis();
+        replyKey = null; replyDraft = "";
+        fill();
+        view.postDelayed(refill, 4200);                            // the SENT mark goes, the suggestions for the next message come
+    }
+
     /** a long press on the square just added opens Android's own page for it */
     void hold(final String action) {
         if (quick.getChildCount() == 0) return;
@@ -541,6 +627,20 @@ final class MetroShade {
             tx.setLineSpacing(0, 1.15f);
             item.addView(tx);
         }
+        if (i < Link.nThread.length && Link.nThread[i].length > 1) {   // the conversation so far: earlier messages, dim, above the reply
+            LinearLayout th = new LinearLayout(c);
+            th.setOrientation(LinearLayout.VERTICAL);
+            th.setPadding(px(8), px(4), 0, px(2));
+            th.setBackground(new Glass.Cut(0, 0, 0, Math.max(1, px(1)), LINE, 0, px(400)));
+            for (int k = 0; k < Link.nThread[i].length - 1; k++) {
+                String m = Link.nThread[i][k]; int s0 = m.indexOf('\u0001');
+                TextView tl = ctv((s0 >= 0 ? m.substring(0, s0).toUpperCase(Locale.getDefault()) + "  " : "") + (s0 >= 0 ? m.substring(s0 + 1) : m), 13, DIM, light);
+                tl.setMaxLines(2); tl.setEllipsize(TextUtils.TruncateAt.END);
+                th.addView(tl);
+            }
+            item.addView(th, 1);                                   // under the title, before the newest message
+        }
+        if (i < Link.nReply.length && Link.nReply[i]) item.addView(replyRow(i));
         if (i < Link.nActT.length && Link.nActT[i].length > 0) {     // the app's own buttons: pause the VPN, close incognito tabs, mark as read
             LinearLayout acts = new LinearLayout(c);
             acts.setPadding(0, px(6), 0, px(2));

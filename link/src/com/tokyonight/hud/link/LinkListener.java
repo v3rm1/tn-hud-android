@@ -134,11 +134,19 @@ public class LinkListener extends NotificationListenerService {
             while (alerted.size() > 300) { java.util.Iterator<String> it = alerted.iterator(); it.next(); it.remove(); }
             Notification.Action ra = replyAction(n);
             if (ra != null) replies.put(key, ra);
+            ArrayList<String> sm = new ArrayList<String>();
+            if (ra != null) {
+                for (android.app.RemoteInput rin : ra.getRemoteInputs()) { CharSequence[] ch = rin.getChoices(); if (ch != null) for (CharSequence q : ch) if (q != null && sm.size() < 3) sm.add(clip(q.toString(), 40)); }
+                if (rm != null && sm.size() < 3) try {
+                    Ranking rk = new Ranking();
+                    if (rm.getRanking(key, rk)) { Object o = Ranking.class.getMethod("getSmartReplies").invoke(rk); if (o instanceof java.util.List) for (Object q : (java.util.List<?>) o) if (q != null && sm.size() < 3 && !sm.contains(q.toString())) sm.add(clip(q.toString(), 40)); }
+                } catch (Throwable ignored) { }
+            }
             Intent i = new Intent(POP).setComponent(new ComponentName(HUD, HUD + ".LinkRx"));
             i.putExtra("v", 1).putExtra("key", key).putExtra("pkg", pk).putExtra("app", label(pk, new HashMap<String, String>()))
                     .putExtra("title", t == null ? "" : clip(t.toString(), 120)).putExtra("text", b == null ? "" : clip(b.toString(), 300))
                     .putExtra("when", n.when > 0 ? n.when : sbn.getPostTime()).putExtra("clear", sbn.isClearable()).putExtra("reply", ra != null)
-                    .putExtra("intent", n.contentIntent);
+                    .putExtra("intent", n.contentIntent).putExtra("smart", sm.toArray(new String[0]));
             send(i);
         } catch (Throwable ignored) { }
     }
@@ -195,6 +203,8 @@ public class LinkListener extends NotificationListenerService {
         try { rmap = getCurrentRanking(); } catch (Throwable ignored) { }
         replies.clear();
         ArrayList<PendingIntent> intent = new ArrayList<PendingIntent>();
+        ArrayList<Integer> smN = new ArrayList<Integer>(), thN = new ArrayList<Integer>();   // suggested replies; the conversation's last messages
+        ArrayList<String> smT = new ArrayList<String>(), thT = new ArrayList<String>();
         ArrayList<Integer> actN = new ArrayList<Integer>();         // each notification's own buttons: count, then titles and intents flat
         ArrayList<String> actT = new ArrayList<String>();
         ArrayList<PendingIntent> actI = new ArrayList<PendingIntent>();
@@ -234,6 +244,29 @@ public class LinkListener extends NotificationListenerService {
                     actT.add(clip(a.title.toString(), 24)); actI.add(a.actionIntent); na++;
                 }
                 actN.add(na);
+                java.util.LinkedHashSet<String> sm = new java.util.LinkedHashSet<String>();
+                if (ra != null) for (android.app.RemoteInput r : ra.getRemoteInputs()) {
+                    CharSequence[] ch = r.getChoices();
+                    if (ch != null) for (CharSequence q : ch) if (q != null && sm.size() < 3) sm.add(clip(q.toString(), 40));
+                }
+                if (ra != null && sm.size() < 3) try {                     // Android's own suggestions (API 29 Ranking.getSmartReplies)
+                    Object o = Ranking.class.getMethod("getSmartReplies").invoke(rk);
+                    if (o instanceof java.util.List) for (Object q : (java.util.List<?>) o) if (q != null && sm.size() < 3) sm.add(clip(q.toString(), 40));
+                } catch (Throwable ignored) { }
+                smN.add(sm.size()); smT.addAll(sm);
+                int nt = 0;
+                try {
+                    Parcelable[] ms = x == null ? null : x.getParcelableArray("android.messages");
+                    if (ms != null) for (int q = Math.max(0, ms.length - 3); q < ms.length; q++) {
+                        if (!(ms[q] instanceof Bundle)) continue;
+                        Bundle mb = (Bundle) ms[q];
+                        CharSequence tx = mb.getCharSequence("text"), who = mb.getCharSequence("sender");
+                        if (who == null) { Object p = mb.get("sender_person"); if (p != null) try { who = (CharSequence) p.getClass().getMethod("getName").invoke(p); } catch (Throwable ignored) { } }
+                        if (tx == null) continue;
+                        thT.add((who == null ? "me" : clip(who.toString(), 24)) + "\u0001" + clip(tx.toString(), 140)); nt++;
+                    }
+                } catch (Throwable ignored) { }
+                thN.add(nt);
             }
         }
         String[] bp = badge.keySet().toArray(new String[0]);
@@ -246,6 +279,10 @@ public class LinkListener extends NotificationListenerService {
         for (int k = 0; k < w.length; k++) { w[k] = when.get(k); cl[k] = clear.get(k); rp[k] = reply.get(k); ip[k] = imp.get(k); }
         i.putExtra("nImp", ip);
         int[] an = new int[actN.size()]; for (int k = 0; k < an.length; k++) an[k] = actN.get(k);
+        int[] sn = new int[smN.size()], tn = new int[thN.size()];
+        for (int k = 0; k < sn.length; k++) sn[k] = smN.get(k);
+        for (int k = 0; k < tn.length; k++) tn[k] = thN.get(k);
+        i.putExtra("nSmN", sn).putExtra("nSmT", smT.toArray(new String[0])).putExtra("nThN", tn).putExtra("nThT", thT.toArray(new String[0]));
         i.putExtra("nActN", an).putExtra("nActT", actT.toArray(new String[0])).putExtra("nActI", actI.toArray(new Parcelable[0]));
         i.putExtra("nWhen", w).putExtra("nClear", cl).putExtra("nReply", rp).putExtra("nIntent", intent.toArray(new Parcelable[0]));
         // media

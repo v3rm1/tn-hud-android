@@ -437,7 +437,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         boolean hk = hacking(key);
         if (!hk && !(i < Link.nReply.length && Link.nReply[i])) return;
-        String[] t = hk ? HACKS : (prefs == null ? "On my way|Call you later|OK" : prefs.getString("lkReplies", "On my way|Call you later|OK")).split("\\|");
+        String[] t = hk ? HACKS : Moments.replies(null, prefs, i, key);   // suggestions for this message, then your own
         RectF[] R = new RectF[t.length];
         float cx = x + 12, cy = y + h - 26;
         p.setTypeface(regular); p.setTextSize(u(12));

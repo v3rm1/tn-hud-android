@@ -25,6 +25,21 @@ final class Link {
     static String[] nKey = new String[0], nPkg = new String[0], nApp = new String[0], nTitle = new String[0], nText = new String[0];
     static long[] nWhen = new long[0];
     static boolean[] nClear = new boolean[0], nReply = new boolean[0];
+    static String[][] nSmart = new String[0][], nThread = new String[0][];   // suggested replies; last messages ("who\u0001text")
+
+    /** a flat list cut into n runs by counts */
+    static String[][] nest(int n, int[] cnt, String[] flat) {
+        String[][] o = new String[n][];
+        int pos = 0;
+        for (int k = 0; k < n; k++) {
+            int c = cnt != null && k < cnt.length ? Math.max(0, cnt[k]) : 0;
+            if (pos + c > flat.length) c = Math.max(0, flat.length - pos);
+            o[k] = java.util.Arrays.copyOfRange(flat, pos, pos + c);
+            pos += c;
+        }
+        return o;
+    }
+
     static String[][] nActT = new String[0][]; static PendingIntent[][] nActI = new PendingIntent[0][];   // each notification's own buttons   // nReply: has an inline-reply action
     static int[] nImp = new int[0];                                       // importance 1 min .. 4 high (TN-HUD Link 8+)
     static PendingIntent[] nIntent = new PendingIntent[0];
@@ -82,6 +97,8 @@ final class Link {
                 pos += c;
             }
             nActT = T; nActI = P;
+            nSmart = nest(nn, i.getIntArrayExtra("nSmN"), orEmpty(i.getStringArrayExtra("nSmT")));    // Link v11+
+            nThread = nest(nn, i.getIntArrayExtra("nThN"), orEmpty(i.getStringArrayExtra("nThT")));
             Parcelable[] pi = i.getParcelableArrayExtra("nIntent");
             nIntent = new PendingIntent[pi == null ? 0 : pi.length];
             for (int k = 0; k < nIntent.length; k++) nIntent[k] = pi[k] instanceof PendingIntent ? (PendingIntent) pi[k] : null;
