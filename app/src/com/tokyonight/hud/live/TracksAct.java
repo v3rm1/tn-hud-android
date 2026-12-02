@@ -30,7 +30,7 @@ public class TracksAct extends Activity {
     }
 
     static final class V extends View {
-        final float dp; int back; float x0;
+        final float dp; int back; float x0; boolean months;           // months: every path of the last 120 days, as one heat map
         final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
 
@@ -39,6 +39,7 @@ public class TracksAct extends Activity {
             if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                 float dx = e.getX() - x0;
                 if (Math.abs(dx) < 12 * dp && e.getY() < 60 * dp && e.getX() > getWidth() - 120 * dp) { gpx(); return true; }   // SHARE GPX, top right
+                if (Math.abs(dx) < 12 * dp && e.getY() > 50 * dp && e.getY() < 100 * dp) { months = !months; invalidate(); return true; }   // the title: this week / the months
                 if (dx > 80 * dp) back++; else if (dx < -80 * dp && back > 0) back--;
                 invalidate();
             }
@@ -69,10 +70,12 @@ public class TracksAct extends Activity {
             int acc = Metro.ACCENT;
             ArrayList<Tracker.Track> L = Tracker.week(cx, back);
             long t0 = Moments.weekStart() - back * 7 * 86400000L;
+            if (months) { L = new ArrayList<Tracker.Track>(); for (Tracker.Track t : Tracker.tracks(cx)) if (System.currentTimeMillis() - t.start < 120 * 86400000L) L.add(t); }
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.getDefault());
             text(c, "TN-HUD // PATHS", m, 40 * dp, 11, MetroShade.mono(cx), acc, Paint.Align.LEFT);
             text(c, "SHARE GPX \u203a", w - m, 40 * dp, 11, MetroShade.mono(cx), L.isEmpty() ? Metro.LINE : acc, Paint.Align.RIGHT);
-            text(c, (back == 0 ? "this week" : back == 1 ? "last week" : df.format(new java.util.Date(t0)).toLowerCase(Locale.getDefault())), m, 86 * dp, Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);   // the page title, as everywhere
+            if (months) text(c, "120 days", m, 86 * dp, Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);
+            else text(c, (back == 0 ? "this week" : back == 1 ? "last week" : df.format(new java.util.Date(t0)).toLowerCase(Locale.getDefault())), m, 86 * dp, Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);   // the page title, as everywhere
             // ---- totals
             float km = 0, gain = 0; long mov = 0;
             for (Tracker.Track t : L) { km += t.km; mov += t.end - t.start; }
@@ -105,7 +108,7 @@ public class TracksAct extends Activity {
                 int lay = c.saveLayer(area, null, Canvas.ALL_SAVE_FLAG);
                 q.setStrokeCap(Paint.Cap.ROUND); q.setStrokeJoin(Paint.Join.ROUND);
                 q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));   // overlaps add up: the routes you take most glow
-                q.setStrokeWidth(2.2f * dp); q.setColor((acc & 0x00FFFFFF) | 0x70000000);
+                q.setStrokeWidth(months ? 3f * dp : 2.2f * dp); q.setColor((acc & 0x00FFFFFF) | (months ? 0x30000000 : 0x70000000));   // months: fainter each, so only the routes you repeat glow
                 Tracker.draw(c, area, L.subList(Math.min(1, L.size()), L.size()), q, box);
                 q.setStrokeWidth(3f * dp); q.setColor(acc);
                 Tracker.draw(c, area, L.subList(0, 1), q, box);
@@ -131,7 +134,7 @@ public class TracksAct extends Activity {
                 if (day[i] > 0) text(c, String.valueOf(Math.round(day[i])), bx, top + bh - hh - 4 * dp, 9, MetroShade.mono(cx), Metro.TEXT, Paint.Align.LEFT);
                 text(c, dn[i], bx, top + bh + 14 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
-            text(c, "← swipe for earlier weeks", w - m, h - 18 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
+            text(c, months ? "tap the title for this week" : "← swipe for earlier weeks · tap the title for 120 days", w - m, h - 18 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
             // gait: cadence and how even the steps are this week, against the weeks before (more uneven steps: tired legs)
             float spm = 0, cv = 0, n0 = 0, cvB = 0, nB = 0;
             for (Tracker.Track t : L) if (t.spm > 0) { spm += t.spm; cv += t.cv; n0++; }

@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG, MetroStart.K_DRIFT, MetroStart.K_SEASON, MetroStart.K_WINDOW, MetroStart.K_WALKED, MetroStart.K_BRIEF, MetroStart.K_SHUT};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG, MetroStart.K_DRIFT, MetroStart.K_SEASON, MetroStart.K_WINDOW, MetroStart.K_WALKED, MetroStart.K_BRIEF, MetroStart.K_SHUT, MetroStart.K_REPORT};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -230,6 +230,7 @@ final class Compose {
                 return r(0f, "");
             }
             case MetroStart.K_BRIEF: return offset == 0 && Day.briefing(c) ? r(0.93f, "the first unlock of the day") : r(0f, "");
+            case MetroStart.K_REPORT: return offset == 0 && k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY && hr >= 16 ? r(0.6f, "Sunday: your week in review") : r(0f, "");
             case MetroStart.K_SHUT: return offset == 0 && Day.shutdown(c) ? r(0.7f, "evening at home: tomorrow, ready") : r(0f, "");
             case MetroStart.K_WALKED: {
                 if (offset != 0 || !Tracker.on(c)) return r(0f, "");
@@ -511,7 +512,7 @@ final class Compose {
 
     static int group(int k) {
         switch (k) {
-            case MetroStart.K_CLOCK: case MetroStart.K_CAL: case MetroStart.K_WEEK: case MetroStart.K_LOAD: case MetroStart.K_SLOT: case MetroStart.K_FOCUSWIN: case MetroStart.K_FOCUS: case MetroStart.K_BED: case MetroStart.K_TIMER: case MetroStart.K_REMIND: case MetroStart.K_COUNT: case MetroStart.K_CHECK: case MetroStart.K_GIGS: case MetroStart.K_ROUTINE: case MetroStart.K_BRIEF: case MetroStart.K_SHUT: return G_TIME;
+            case MetroStart.K_CLOCK: case MetroStart.K_CAL: case MetroStart.K_WEEK: case MetroStart.K_LOAD: case MetroStart.K_SLOT: case MetroStart.K_FOCUSWIN: case MetroStart.K_FOCUS: case MetroStart.K_BED: case MetroStart.K_TIMER: case MetroStart.K_REMIND: case MetroStart.K_COUNT: case MetroStart.K_CHECK: case MetroStart.K_GIGS: case MetroStart.K_ROUTINE: case MetroStart.K_BRIEF: case MetroStart.K_SHUT: case MetroStart.K_REPORT: return G_TIME;
             case MetroStart.K_LEAVE: case MetroStart.K_DEPART: case MetroStart.K_DELAY: case MetroStart.K_NAV: case MetroStart.K_GO: case MetroStart.K_RAIL: case MetroStart.K_FLIGHT: case MetroStart.K_TRIP: case MetroStart.K_PARK: case MetroStart.K_AWAY: case MetroStart.K_PLACE: case MetroStart.K_MAP: case MetroStart.K_TRAVEL: return G_GO;
             case MetroStart.K_WX: case MetroStart.K_RAIN: case MetroStart.K_WARN: case MetroStart.K_WINDOW: case MetroStart.K_CLOUD: case MetroStart.K_WIND: case MetroStart.K_SEASON: case MetroStart.K_SKYLINE: case MetroStart.K_GOLDEN: return G_SKY;
             case MetroStart.K_AURORA: case MetroStart.K_BZ: case MetroStart.K_XRAY: case MetroStart.K_DARK: case MetroStart.K_MOON: case MetroStart.K_METEOR: case MetroStart.K_ISS: case MetroStart.K_CSS: case MetroStart.K_TRAIN: case MetroStart.K_PLANE: return G_NIGHT;

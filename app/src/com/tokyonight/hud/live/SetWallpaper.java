@@ -681,6 +681,8 @@ public class SetWallpaper extends Activity {
         divider(c4b);
         c4b.addView(multiItem("Night", "What the nightstand shows.", new String[]{"Alarm and the sleep you'd get", "Sleep debt this week", "Tomorrow: first event, leave-by, frost", "Charging: time to full, watts, heat", "Quiet: Do Not Disturb, missed calls, messages to answer (names only)"},
                 new String[]{"dsAlarm", "dsDebt", "dsTomorrow", "dsCharge", "dsQuiet"}, null, null));
+        c4b.addView(multiItem("Morning", "Before and for the alarm.", new String[]{"Wake light: the screen brightens warm over the 15 minutes before the alarm", "Don't forget: to-dos tied to a place and what you carry", "Sunday night: the week's sleep as a chart"},
+                new String[]{"dsSunrise", "dsForget", "dsWeek"}, null, null));
         c4b.addView(multiItem("Sky at night", "Shown only when there is something to see.", new String[]{"Moon over the hills", "Aurora chance", "ISS passes", "Voyager 1's distance"},
                 new String[]{"dsMoon", "dsAurora", "dsIss", "dsVoyager"}, new boolean[]{true, false, false, false}, null));
         c4b.addView(multiItem("Day", "What the desk deck shows.", new String[]{"Weather, rain and a dry window", "Next event and when to leave", "The newest notifications (lock-screen privacy)", "Music and its keys", "Today: steps, walked, screen time, unlocks", "Phone: charge, battery cycles and capacity, earbuds", "Waiting: parcels, renewals, tickets"},
@@ -753,6 +755,14 @@ public class SetWallpaper extends Activity {
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
                     .putExtra(Intent.EXTRA_TITLE, "tn-hud-settings.json");
             try { startActivityForResult(i, RC_EXPORT); } catch (Exception e) { backupStatus.setText("No file picker available."); }
+        } }));
+        rb.addView(button("Export encrypted", 2, new View.OnClickListener() { public void onClick(View v) {
+            askPassword("Protect the backup", true, new Backup.Pass() { public void on(char[] pw) {
+                backupPass = pw;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
+                        .putExtra(Intent.EXTRA_TITLE, "tn-hud-settings.tnhud");
+                try { startActivityForResult(i, RC_EXPORT_ENC); } catch (Exception e) { backupStatus.setText("No file picker available."); }
+            } });
         } }));
         rb.addView(button("Import", 2, new View.OnClickListener() { public void onClick(View v) {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
@@ -1246,7 +1256,36 @@ public class SetWallpaper extends Activity {
                 hits.removeAllViews();
                 if (q.isEmpty()) return;
                 int n = 0;
-                for (int i = 0; i < sections.size(); i++) {
+                String[] terms = q.split("\\s+");
+                for (int i = 0; i < sections.size() && n < 40; i++) {   // every row of every card: its title, and its description
+                    final Object[] sc = sections.get(i);
+                    final ViewGroup card = (ViewGroup) sc[2];
+                    final int pg0 = (Integer) sc[0];
+                    for (int r = 0; r < card.getChildCount() && n < 40; r++) {
+                        final View rowV = card.getChildAt(r);
+                        StringBuilder rb = new StringBuilder(); texts(rowV, rb);
+                        String rt = rb.toString().trim(), low = rt.toLowerCase(Locale.getDefault());
+                        boolean all = !rt.isEmpty();
+                        for (String tm : terms) if (!low.contains(tm)) { all = false; break; }
+                        if (!all || r == 0) continue;                   // r 0: the card's own title (the card result below covers it)
+                        String[] ln = rt.split("\n", 2);
+                        String rest = ln.length > 1 ? ln[1].replace('\n', ' ').trim() : "";
+                        int at = rest.toLowerCase(Locale.getDefault()).indexOf(terms[0]);
+                        String snip = rest.isEmpty() ? "" : at < 0 ? (rest.length() > 70 ? rest.substring(0, 70) + "\u2026" : rest)
+                                : (at > 30 ? "\u2026" : "") + rest.substring(Math.max(0, at - 30), Math.min(rest.length(), at + 50)) + (at + 50 < rest.length() ? "\u2026" : "");
+                        treeRow(hits, String.format(Locale.US, "%02d", pg0), groups(pg0) + " // " + sc[1] + " // " + ln[0], snip, new View.OnClickListener() { public void onClick(View v) {
+                            select(pg0);
+                            rowV.post(new Runnable() { public void run() {
+                                ((ScrollView) pageViews.get(pg0)).smoothScrollTo(0, Math.max(0, card.getTop() + rowV.getTop() - px(24)));
+                                rowV.setBackgroundColor(0x337AA2F7);           // a moment's highlight on the row found
+                                rowV.postDelayed(new Runnable() { public void run() { rowV.setBackgroundColor(0); } }, 1400);
+                            } });
+                        } });
+                        n++;
+                    }
+                }
+                final boolean anyRow = n > 0;
+                for (int i = 0; i < sections.size() && !anyRow; i++) {   // nothing in a single row: whole cards, as before
                     String tx = index.get(i);
                     int at = tx.indexOf(q);
                     if (at < 0) continue;
@@ -1715,25 +1754,57 @@ public class SetWallpaper extends Activity {
     }
 
     // ------------------------------------------------------------------ backup + diagnostics (v31)
-    static final int RC_EXPORT = 9101, RC_IMPORT = 9102;
+    static final int RC_EXPORT = 9101, RC_IMPORT = 9102, RC_EXPORT_ENC = 9103;
     TextView backupStatus;
+    char[] backupPass;                                             // the password for the encrypted export, until it is written
+
+    /** a password, twice when it protects a new file */
+    void askPassword(final String title, final boolean twice, final Backup.Pass then) {
+        final LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(px(20), px(8), px(20), 0);
+        final android.widget.EditText a = new android.widget.EditText(this), b = new android.widget.EditText(this);
+        for (android.widget.EditText e : new android.widget.EditText[]{a, b}) e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        a.setHint("password"); b.setHint("again");
+        box.addView(a); if (twice) box.addView(b);
+        new android.app.AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton("Cancel", null)
+                .setPositiveButton("OK", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
+                    String p = a.getText().toString();
+                    if (p.length() < 8) { backupStatus.setText("A password of eight characters or more."); return; }
+                    if (twice && !p.equals(b.getText().toString())) { backupStatus.setText("The two passwords differ."); return; }
+                    then.on(p.toCharArray());
+                } }).show();
+    }
 
     @Override protected void onActivityResult(int rc, int res, Intent data) {
         super.onActivityResult(rc, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
         android.net.Uri u = data.getData();
         try {
-            if (rc == RC_EXPORT) {
+            if (rc == RC_EXPORT || rc == RC_EXPORT_ENC) {
                 java.io.OutputStream o = getContentResolver().openOutputStream(u);
-                o.write(Backup.export(SetWallpaper.this, sp).getBytes("UTF-8")); o.close();
-                if (backupStatus != null) backupStatus.setText("Saved.");
+                String js = Backup.export(SetWallpaper.this, sp);
+                if (rc == RC_EXPORT_ENC && backupPass != null) { js = Backup.seal(js, backupPass); java.util.Arrays.fill(backupPass, '\0'); backupPass = null; }
+                o.write(js.getBytes("UTF-8")); o.close();
+                if (backupStatus != null) backupStatus.setText(rc == RC_EXPORT_ENC ? "Saved, encrypted (AES-256-GCM). Without the password it can't be read, by anyone." : "Saved.");
             } else if (rc == RC_IMPORT) {
                 InputStream in = getContentResolver().openInputStream(u);
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
                 byte[] b = new byte[8192]; int n;
                 while ((n = in.read(b)) > 0) bo.write(b, 0, n);
                 in.close();
-                int k = Backup.apply(SetWallpaper.this, sp, bo.toString("UTF-8"));
+                final String txt = bo.toString("UTF-8");
+                if (Backup.sealed(txt)) {                          // an encrypted backup: its password first
+                    askPassword("Backup password", false, new Backup.Pass() { public void on(char[] pw) {
+                        try {
+                            String js = Backup.open(txt, pw);
+                            int k = Backup.apply(SetWallpaper.this, sp, js);
+                            Alerts.ensureJob(SetWallpaper.this); build();
+                            if (backupStatus != null) backupStatus.setText("Loaded " + k + " settings.");
+                        } catch (Exception e) { if (backupStatus != null) backupStatus.setText("Wrong password, or not a TN-HUD backup."); }
+                        finally { java.util.Arrays.fill(pw, '\0'); }
+                    } });
+                    return;
+                }
+                int k = Backup.apply(SetWallpaper.this, sp, txt);
                 Alerts.ensureJob(this);
                 build();
                 if (backupStatus != null) backupStatus.setText("Loaded " + k + " settings.");

@@ -148,3 +148,10 @@ Hold a notification in the panel: "@home" brings it back when you get home (any 
 One person writing in two apps is one thread in the panel.
 Apps you always swipe away arrive quietly after a week: no pop-up, in the lock digest.
 Calls: their last message, a shared event and when you last spoke on the call screen; unknown numbers labelled from your history; "later" declines with a text and reminds you; the dialler suggests who you usually call now.
+
+215
+Screen saver: a wake light brightens warm over the 15 minutes before your alarm; "don't forget" lists place to-dos and what you carry; Sunday nights show the week's sleep.
+Insights › Week: this week against last (sleep, steps, screen time, daylight, walking, spending) and when the battery will likely run out, with the app using the most. A Week in review tile on Sunday evenings.
+Paths: tap the title for a 120-day heat map of where you go.
+Settings search finds single settings by their description too. Insights › Setup shows a setup score and what each feature costs, with switches.
+Backups can be encrypted with a password.

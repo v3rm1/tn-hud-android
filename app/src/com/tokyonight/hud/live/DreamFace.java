@@ -141,6 +141,8 @@ final class DreamFace {
             if (debt != Integer.MIN_VALUE) y = block(cv, "THIS WEEK", new String[]{debt > 20 ? "SLEEP DEBT " + debt / 60 + " H " + debt % 60 + " MIN" : debt < -20 ? "AHEAD ON SLEEP " + (-debt) / 60 + " H " + (-debt) % 60 + " MIN" : "SLEEP ON TRACK"}, x, y, w);
         }
         if (on("dsTomorrow")) y = block(cv, "TOMORROW", tomorrow(now), x, y, w);
+        if (on("dsForget")) { String[] f = forget(); if (f.length > 0) y = block(cv, "DON'T FORGET", f, x, y, w); }
+        if (on("dsWeek") && Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) y = weekChart(cv, x, y, w);
         if (on("dsCharge")) y = block(cv, "CHARGING", chargeLines(d, charge), x, y, w);
         if (on("dsQuiet")) y = block(cv, "QUIET", quiet(), x, y, w);
         ArrayList<String> sky = new ArrayList<String>();
@@ -153,6 +155,35 @@ final class DreamFace {
             sky.add(String.format(Locale.US, "VOYAGER 1 · %.2f BN KM · %.1f H OF LIGHT", km / 1e9, km / 299792.458 / 3600));
         }
         return block(cv, "SKY", sky.toArray(new String[0]), x, y, w);
+    }
+
+    /** for the morning: to-dos tied to a place ("keys @home", "towel @gym") and the devices you usually carry */
+    String[] forget() {
+        ArrayList<String> L = new ArrayList<String>();
+        MetroStart ms = MetroStart.self;
+        if (ms != null) for (String t : ms.todo()) if (t.contains("@")) { L.add(up(t)); if (L.size() >= 3) break; }
+        ArrayList<String> take = new ArrayList<String>();
+        for (Devices.D dv : Devices.list()) if (dv.usual() && !take.contains(Devices.shortName(dv.name))) take.add(Devices.shortName(dv.name));
+        if (!take.isEmpty()) L.add("TAKE " + up(android.text.TextUtils.join(", ", take.subList(0, Math.min(4, take.size())))));
+        return L.toArray(new String[0]);
+    }
+
+    /** Sunday night: the week's sleep as seven bars, the usual night as a line */
+    float weekChart(Canvas cv, float x, float y, float w) {
+        float[] n = Body.nights(c, 7);
+        float sum = 0; int k = 0; for (float v : n) if (v > 0) { sum += v; k++; }
+        if (k < 3) return y;
+        text(cv, "SLEEP THIS WEEK \u00b7 " + String.format(Locale.US, "%.1f H A NIGHT", sum / k / 60f), x, y, 11, mono, ACC, false);
+        float top = y + 10 * dp, bh = 56 * dp, bw = Math.min(28 * dp, (w - 6 * 6 * dp) / 7);
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < 7; i++) {
+            float hgt = Math.min(1, n[i] / 600f) * bh, bx = x + i * (bw + 6 * dp);
+            p.setColor(n[i] == 0 ? DIM : n[i] < 360 && !night ? 0xFFE0AF68 : SUB);   // short nights amber (not on the red night face)
+            cv.drawRect(bx, top + bh - Math.max(1.5f * dp, hgt), bx + bw, top + bh, p);
+        }
+        float avg = sum / k / 600f * bh;
+        p.setColor(ACC); cv.drawRect(x, top + bh - avg - dp / 2, x + 7 * (bw + 6 * dp) - 6 * dp, top + bh - avg + dp / 2, p);
+        return top + bh + 26 * dp;
     }
 
     /** tomorrow's first timed event: when, where, when to leave (from home, as now's leave-now does), and frost */

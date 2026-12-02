@@ -227,6 +227,13 @@ final class NowFaces {
                             t.size == MetroStart.S_SMALL ? new String[0] : new String[]{why, Tracker.manual ? "RECORDING" : "TAP TO RECORD THE WALK"});
                     return true;
                 }
+                case MetroStart.K_REPORT: {                        // Sunday: the week against the one before
+                    java.util.ArrayList<String[]> R = Report.week(g.getContext());
+                    String[] a = R.size() > 0 ? R.get(0) : null, b = R.size() > 1 ? R.get(1) : null;
+                    g.stat(c, t, fg, a == null ? "--" : a[1].toUpperCase(Locale.getDefault()), "YOUR WEEK \u00b7 " + (a == null ? "TAP FOR MORE" : a[0].toUpperCase(Locale.getDefault())),
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{a == null || a[2].isEmpty() ? "" : a[2].toUpperCase(Locale.getDefault()) + " ON LAST WEEK", b == null ? "" : (b[0] + " " + b[1]).toUpperCase(Locale.getDefault())});
+                    return true;
+                }
                 case MetroStart.K_BRIEF: {                         // the first unlock: weather, first event, leaving, overnight
                     String[] b = Day.brief(g.getContext(), d);
                     g.stat(c, t, Metro.ACCENT, b[0], b[1], t.size == MetroStart.S_SMALL ? new String[0] : new String[]{b[2], b[3]});

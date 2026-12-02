@@ -22,7 +22,7 @@ public class InsightAct extends Activity {
     LinearLayout col, tabs;
     int page;
     float dp;
-    static final String[] PAGES = {"SETUP", "PRIVACY", "PLACES", "PHONE", "HABITS"};
+    static final String[] PAGES = {"SETUP", "PRIVACY", "PLACES", "PHONE", "HABITS", "WEEK"};
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -108,6 +108,8 @@ public class InsightAct extends Activity {
         try {
             if (k == 1) { Privacy.readAt = 0; ArrayList<Privacy.Access> a = Privacy.accesses(this); for (int i = 0; i < 40 && Privacy.readAt > 0 && Privacy.last == a; i++) Thread.sleep(150); return new Object[]{Privacy.last, Privacy.unused(this), Privacy.night(this)}; }
             if (k == 2) return Spots.byPlace(this);
+            if (k == 5) return Report.week(this);
+            if (k == 0) return Cost.share(this);                       // TN-HUD's own drain, to scale each feature's share
             if (k == 3) { Care.updatesAt = 0; Care.updates(this); Thread.sleep(800); return new Object[]{Care.updates, Care.bulky(), Care.duplicates(this), Care.screenshots(this), Cost.share(this)}; }
         } catch (Throwable ignored) { }
         return null;
@@ -116,7 +118,18 @@ public class InsightAct extends Activity {
     @SuppressWarnings("unchecked")
     void fill(int k, Object data) {
         java.text.SimpleDateFormat when = new java.text.SimpleDateFormat("d MMM HH:mm", Locale.getDefault());
-        if (k == 0) { setup(); return; }
+        if (k == 0) { setup(); features((String) data); return; }
+        if (k == 5) {
+            head("This week");
+            note("The last seven days against the seven before, from what TN-HUD keeps on the phone.");
+            ArrayList<String[]> R = data == null ? new ArrayList<String[]>() : (ArrayList<String[]>) data;
+            if (R.isEmpty()) note("Still collecting: a few days of history first.");
+            for (String[] r : R) row(r[0], (r[1] + (r[2].isEmpty() ? "" : " \u00b7 " + r[2])).toUpperCase(Locale.getDefault()));
+            head("Battery");
+            String fc = Report.forecast(this, HudBus.data);
+            note(fc != null ? fc.toLowerCase(Locale.getDefault()) : HudBus.data != null && HudBus.data.charging ? "Charging." : "Still learning how fast it drains at each hour.");
+            return;
+        }
         if (k == 1) {
             Object[] o = (Object[]) data;
             if (!Priv.ready()) { note("Needs Shizuku: Android's record of which app used what is read through its shell."); }
@@ -234,11 +247,40 @@ public class InsightAct extends Activity {
         }
     }
 
+    /** each feature's work today (Cost), its share of TN-HUD's battery use, and a switch where it has one */
+    static final String[][] FEATURE_PREF = {{"paths and climbing", "trOn", "Paths"}, {"commute", "cmOn", "Commute"}, {"arrivals", "gfOn", "Arrivals at once"},
+            {"explorer, stories, gigs", "exOn", "Explorer"}, {"Wi-Fi places", "flWifi", "Wi-Fi places"}, {"cell towers", "snCells", "Cell towers"}};
+
+    void features(String share) {
+        ArrayList<String[]> cs = Cost.today(this);
+        if (cs.isEmpty()) return;
+        head("Features and what they cost");
+        float mah = Float.NaN;
+        if (share != null) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9.]+) mAh").matcher(share); if (m.find()) try { mah = Float.parseFloat(m.group(1)); } catch (NumberFormatException ignored) { } }
+        long tot = 0; for (String[] x : cs) tot += Long.parseLong(x[1]);
+        note("CPU time of each of TN-HUD's own tasks today" + (Float.isNaN(mah) ? "" : ", and its share of TN-HUD's " + String.format(Locale.US, "%.1f mAh", mah) + " since the last charge") + ". Switch off what you don't use.");
+        final android.content.SharedPreferences sp = getSharedPreferences("hud", MODE_PRIVATE);
+        for (String[] x : cs) {
+            long ms = Long.parseLong(x[1]);
+            String cost = ms + " MS" + (Float.isNaN(mah) || tot == 0 ? "" : String.format(Locale.US, " \u00b7 ~%.1f MAH", mah * ms / tot));
+            row(x[0], cost);
+            for (final String[] fp : FEATURE_PREF) if (fp[0].equals(x[0])) {
+                final boolean on = sp.getBoolean(fp[1], true);
+                col.addView(button((on ? "Turn off " : "Turn on ") + fp[2], new View.OnClickListener() { public void onClick(View v) {
+                    sp.edit().putBoolean(fp[1], !on).apply();
+                    if (fp[1].equals("gfOn")) Fences.arm(InsightAct.this);
+                    ((TextView) v).setText(on ? fp[2].toUpperCase(Locale.getDefault()) + " OFF" : fp[2].toUpperCase(Locale.getDefault()) + " ON"); v.setEnabled(false);
+                } }));
+            }
+        }
+    }
+
     /** what TN-HUD can use: each permission or service, whether it is there, and a way to it */
     void setup() {
         head("What TN-HUD can use");
         note("Everything is optional; each line says what it is for. Tap a missing one to set it up.");
         final android.content.pm.PackageManager pm = getPackageManager();
+        boolean placesKnown = Places.place(this, "home") != null || Places.wifiOf(this, "home") != null;
         Object[][] L = {
                 {"Shizuku", "takeovers, switches, privacy audit, debloat", Priv.ready(), Priv.available() ? null : pm.getLaunchIntentForPackage("moe.shizuku.privileged.api")},
                 {"TN-HUD Link", "notifications, replies, media, badges", Link.installed(this) && Link.live(), Link.installed(this) ? pm.getLaunchIntentForPackage(Link.PKG) : null},
@@ -255,7 +297,14 @@ public class InsightAct extends Activity {
                         new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)},
                 {"Modify system settings", "auto-rotate and brightness without Shizuku", android.provider.Settings.System.canWrite(this),
                         new android.content.Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))},
+                {"Home known", "departures, leave-by, place profiles, the commute and the carry check", placesKnown,
+                        new android.content.Intent(this, SetWallpaper.class).putExtra("group", "Places")},
         };
+        int okN = 0; for (Object[] r : L) if ((Boolean) r[2]) okN++;
+        int score = Math.round(100f * okN / L.length);                 // the setup's health: what is ready out of what could be
+        TextView sc = row("Setup health", score + " / 100 \u00b7 " + okN + " OF " + L.length + " READY");
+        sc.setTextColor(score >= 80 ? Metro.GREEN : score >= 50 ? Metro.ORANGE : Metro.RED);
+        if (Link.installed(this) && !Link.live()) note("TN-HUD Link is installed but not connected: open it and allow notification access.");
         for (final Object[] r : L) {
             boolean ok = (Boolean) r[2];
             TextView st = row((String) r[0], ok ? "READY" : "MISSING");

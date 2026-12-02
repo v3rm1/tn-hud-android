@@ -22,6 +22,39 @@ final class Backup {
             "lnQ_", "mfUse", "mfLast", "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lfDwell_", "lfVisits_", "lfLast_", "lfRhythm_", "lfPlaces", "lfTrips",
             "snCells_", "snCellPlaces", "snDead", "flWifi_", "flWifiPlaces", "flSaved", "flMiss_", "trElev", "trHcElev_", "stepLog", "plVisits", "plLeave_"};
 
+    interface Pass { void on(char[] pw); }
+
+    static final String SEAL = "TNHUD-AES1:";
+
+    static boolean sealed(String s) { return s != null && s.startsWith(SEAL); }
+
+    /** AES-256-GCM with a key from the password (PBKDF2-HMAC-SHA256, 210,000 rounds, a random 16-byte salt) */
+    static javax.crypto.SecretKey key(char[] pw, byte[] salt) throws Exception {
+        javax.crypto.SecretKeyFactory f = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+        byte[] k = f.generateSecret(new javax.crypto.spec.PBEKeySpec(pw, salt, 210000, 256)).getEncoded();
+        return new javax.crypto.spec.SecretKeySpec(k, "AES");
+    }
+
+    static String seal(String json, char[] pw) throws Exception {
+        java.security.SecureRandom r = new java.security.SecureRandom();
+        byte[] salt = new byte[16], iv = new byte[12]; r.nextBytes(salt); r.nextBytes(iv);
+        javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE, key(pw, salt), new javax.crypto.spec.GCMParameterSpec(128, iv));
+        byte[] ct = c.doFinal(json.getBytes("UTF-8"));
+        byte[] all = new byte[16 + 12 + ct.length];
+        System.arraycopy(salt, 0, all, 0, 16); System.arraycopy(iv, 0, all, 16, 12); System.arraycopy(ct, 0, all, 28, ct.length);
+        return SEAL + android.util.Base64.encodeToString(all, android.util.Base64.NO_WRAP);
+    }
+
+    static String open(String sealed, char[] pw) throws Exception {
+        byte[] all = android.util.Base64.decode(sealed.substring(SEAL.length()).trim(), android.util.Base64.NO_WRAP);
+        if (all.length < 29) throw new IllegalArgumentException("short");
+        byte[] salt = java.util.Arrays.copyOfRange(all, 0, 16), iv = java.util.Arrays.copyOfRange(all, 16, 28);
+        javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(javax.crypto.Cipher.DECRYPT_MODE, key(pw, salt), new javax.crypto.spec.GCMParameterSpec(128, iv));
+        return new String(c.doFinal(all, 28, all.length - 28), "UTF-8");
+    }
+
     static boolean learnt(String k) { for (String p : LEARNT) if (k.startsWith(p)) return true; return false; }
 
     static boolean skip(String k) {

@@ -153,6 +153,19 @@ final class Body {
         return Math.round(debt);
     }
 
+    /** the last n nights' sleep in minutes, oldest first (0 for a night with nothing kept) */
+    static float[] nights(Context c, int n) {
+        ArrayList<Float> all = new ArrayList<Float>();
+        for (String x : sp(c).getString("bdHist", "").split(";")) {
+            String[] f = x.split(":");
+            if (f.length < 3) continue;
+            try { float v = Float.parseFloat(f[2]); all.add(v > 60 && v < 16 * 60 ? v : 0); } catch (NumberFormatException ignored) { }
+        }
+        float[] r = new float[n];
+        for (int i = 0; i < n; i++) { int j = all.size() - n + i; r[i] = j >= 0 ? all.get(j) : 0; }
+        return r;
+    }
+
     /** the step count as the day goes (the last one before midnight is the day's) */
     static void steps(Context c, int n) { if (n >= 0) sp(c).edit().putFloat("bdStepsLast", n).apply(); }
 

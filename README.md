@@ -61,6 +61,11 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Status bar: ROAM on mobile data abroad, SAVER with Android's data saver on (METERED on a metered Wi-Fi); tap the battery figure for its time to empty (learnt drain) or to full; an event shows its countdown from 15 minutes before.
 - Panel: hold a notification for chips: "@home", "@work" and your named places dismiss it and bring it back as a TN-HUD notification when you next arrive there (kept on the phone a week, left out of backups); QUIET / NOT QUIET sets how the app's notifications arrive. One person writing in two apps is one thread. An app whose notifications you swipe away eight times or more and open under 15 % of the time arrives quietly after a week (no pop-up card, no drop-in on the lock screen, in the lock digest).
 - Calls: the call screen shows the caller's last message, an event in the next week with their first name in it and when you last spoke; an unknown number is labelled from your own history with it (declined or cut short three times or more: likely spam). Incoming: LATER 30 MIN or 1 H declines with a text ("Can't talk now, I'll call you back at 18:30.") and reminds you then. The dialler's list ends with who you usually call at this time and place (learnt per context like apps; until then, the call log's calls at this hour).
+- Screen saver: a wake light (the screen brightens from deep red to warm white over the 15 minutes before the alarm, and the window's brightness rises with it); "don't forget" on the night face (to-dos tied to a place and the devices you usually carry); on Sunday nights the week's sleep as seven bars with the average as a line.
+- Insights › Week: the last seven days against the seven before (sleep, steps, screen time and daylight from the daily history), screen time by place, distance on foot and wheels, spending; and the battery forecast (likely empty time at the learnt drain per hour, and the app that used the most since the last charge, through Shizuku). On Sunday evenings a Week in review tile on now. The battery tile shows the forecast too.
+- Paths: tap the title for every path of the last 120 days as one heat map (each line faint, so only the routes you repeat glow).
+- Settings search finds single rows by their title and description (all words), scrolls to the row and highlights it. Insights › Setup opens with a setup health score (what is ready out of what could be, home included) and lists each feature's CPU time today with its share of TN-HUD's battery use, with a switch for paths, the commute, arrivals, the explorer, Wi-Fi places and cell towers.
+- Backup: Export encrypted protects the file with a password (AES-256-GCM, the key from PBKDF2-HMAC-SHA256 with 210,000 rounds and a random salt); Import asks for the password when the file is encrypted.
 - The app list's grid for now also counts what you open at a place whatever the time (a sixth, place-only context level).
 - Insights › Places, by place over the last 7 days: time there, screen time, the apps used most and the battery drain per hour on battery (from a 14-day timeline of place changes kept on the phone).
 - Insights and Paths are entries in the app list (so also in search, the switcher, and pinnable to start).
@@ -314,6 +319,7 @@ app/
     Compose.java         the now page: rules, scores and the layout for the moment
     Places.java          home and work as places, and a fresh precise fix for departures
     Fences.java          proximity alerts round each place (FenceRx wakes on a crossing)
+    Report.java          the week in review and the battery forecast
     Later.java           notifications snoozed to a place
     Caller.java          caller context, unknown-number labels, call later, speed dial for now
     Day.java             the morning briefing and the evening shutdown

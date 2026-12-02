@@ -207,6 +207,7 @@ final class Senses {
 
     /** at a known place with a good fix: its cells are learnt (with Flow's Wi-Fi, the same place ids) */
     static void learnCells(Context c) {
+        if (!c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("snCells", true)) return;   // switched off in Insights › Setup
         android.location.Location f = Places.fix;
         if (f == null || System.currentTimeMillis() - f.getTime() > 5 * 60000L || f.getAccuracy() > 80) return;
         String id = Places.nowAt;

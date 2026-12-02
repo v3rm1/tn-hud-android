@@ -59,7 +59,7 @@ A shell input keyevent KEYCODE_HOME >/dev/null
 shot search-open  A shell input swipe 540 2000 540 600 250
 shot search-row   A shell input text "10%skm%sin%smi"
 A shell input keyevent KEYCODE_BACK >/dev/null; A shell input keyevent KEYCODE_HOME >/dev/null
-for p in 0 1 2 3 4; do
+for p in 0 1 2 3 4 5; do
   shot insights-$p A shell am start -W -n $PKG/.InsightAct --ei page $p
 done
 shot paths        A shell am start -W -n $PKG/.TracksAct

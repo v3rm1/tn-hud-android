@@ -35,15 +35,25 @@ public class HudDream extends DreamService implements SensorEventListener {
         if (view != null) view.invalidate();
         applyBrightness();
         long now = System.currentTimeMillis();
-        h.postDelayed(this, now < brightUntil ? 1000 : 60000 - now % 60000 + 50);
+        h.postDelayed(this, now < brightUntil ? 1000 : sunrise() > 0 ? 10000 : 60000 - now % 60000 + 50);
     } };
 
     boolean dark() { return lux >= 0 && lux < 3; }
+
+    /** 0..1 over the 15 minutes before the alarm (and 5 after): the wake light's level; 0 otherwise */
+    float sunrise() {
+        if (!getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("dsSunrise", true)) return 0;
+        long al = Moments.nextAlarm(this), left = al - System.currentTimeMillis();
+        if (al <= 0 || left > 15 * 60000L || left < -5 * 60000L) return 0;
+        return Math.max(0.02f, Math.min(1, 1 - left / (15 * 60000f)));
+    }
 
     void applyBrightness() {
         try {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
             float b = System.currentTimeMillis() < brightUntil ? 1f : dark() ? 0.01f : lux >= 0 && lux < 40 ? 0.08f : -1f;
+            float s = near ? 0 : sunrise();
+            if (s > 0 && b >= 0) b = Math.max(b, 0.02f + 0.68f * s * s);   // the wake light: slow at first, like dawn
             if (lp.screenBrightness != b) { lp.screenBrightness = b; getWindow().setAttributes(lp); }
         } catch (Throwable ignored) { }
     }
@@ -86,6 +96,14 @@ public class HudDream extends DreamService implements SensorEventListener {
                 c.drawColor(0xFF000000);
                 if (near && getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("dsPocket", true)) return;   // face down: nothing lit
                 face.draw(c, getWidth(), getHeight(), HudBus.data, dark(), charge());
+                float s = sunrise();
+                if (s > 0) {                                      // dawn from the bottom of the screen: deep red, then amber, then warm white
+                    int col = s < 0.4f ? 0xFFB3343F : s < 0.8f ? 0xFFFF9E64 : 0xFFFFE3B0;
+                    android.graphics.Paint gp = new android.graphics.Paint();
+                    gp.setShader(new android.graphics.RadialGradient(getWidth() / 2f, getHeight() * 1.05f, getHeight() * (0.4f + 0.7f * s),
+                            (Math.round(230 * s) << 24) | (col & 0xFFFFFF), 0, android.graphics.Shader.TileMode.CLAMP));
+                    c.drawRect(0, 0, getWidth(), getHeight(), gp);
+                }
             }
             @Override public boolean onTouchEvent(MotionEvent e) {
                 if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); return true; }
