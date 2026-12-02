@@ -746,7 +746,9 @@ public class ShadeService extends AccessibilityService {
                         break;
                     case MotionEvent.ACTION_UP:                       // a tap (the system never cancelled it)
                         if (!fired && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < 24 * dp && e.getEventTime() - t0 < 500) {
-                            fired = true; v.performHapticFeedback(1); open();
+                            fired = true; v.performHapticFeedback(1);
+                            if (bar != null && bar.isShown() && e.getRawX() > getResources().getDisplayMetrics().widthPixels - 72 * dp) bar.showTime();   // the battery figure: how long it lasts
+                            else open();
                         }
                         break;
                     default: break;                                   // ACTION_CANCEL: Android's shade took the swipe

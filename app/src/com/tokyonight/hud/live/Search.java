@@ -33,6 +33,7 @@ final class Search {
         String r = raw == null ? "" : raw.trim();
         if (r.isEmpty()) return out;
         String q = HudLauncher.norm(r);
+        actions(l, r, out);
         Rofi.Row cv = convert(r);
         if (cv != null) out.add(cv);
         Rofi.Row cu = currency(l, r, later);
@@ -45,6 +46,85 @@ final class Search {
         }
         if (settings) for (String[] st : Rofi.SETTINGS) { if (out.size() >= MAX) break; if (HudLauncher.score(st[0], q) >= 2) out.add(new Rofi.Row(Rofi.Row.SETTING, st[0], "settings", st[1], null)); }
         return out;
+    }
+
+    // ---------------------------------------------------------------- actions: "call anna", "text anna", "timer 10",
+    //      "alarm 7:30", "note milk", "remind keys @home" (a to-do on your checklist tile; "@place" ties it to a place)
+    static final Pattern TIMER = Pattern.compile("(?i)^\\s*(?:timer|tid|nedtelling)\\s+([0-9]+(?:[.,][0-9]+)?)\\s*(s|sec|secs|seconds|m|min|mins|minutes|h|hr|hours)?\\s*$");
+    static final Pattern ALARM = Pattern.compile("(?i)^\\s*(?:alarm|wake|vekk)\\s+([0-9]{1,2})(?:[:.]([0-9]{2}))?\\s*(am|pm)?\\s*$");
+    static final Pattern PERSON = Pattern.compile("(?i)^\\s*(call|ring|text|sms|message)\\s+(.{2,})$");
+    static final Pattern TODO = Pattern.compile("(?i)^\\s*(?:note|todo|to-do|remind|remember)\\s+(.+)$");
+
+    static void actions(Context c, String r, ArrayList<Rofi.Row> out) {
+        Matcher m = TIMER.matcher(r);
+        if (m.find()) {
+            double v = Double.parseDouble(m.group(1).replace(',', '.'));
+            String u = m.group(2) == null ? "m" : m.group(2).toLowerCase(Locale.ROOT);
+            int sec = (int) Math.round(u.startsWith("s") ? v : u.startsWith("h") ? v * 3600 : v * 60);
+            if (sec > 0 && sec <= 86400) out.add(new Rofi.Row(Rofi.Row.ACTION, "Timer " + (sec >= 60 ? fmt(sec / 60.0) + " min" : sec + " s"), "starts at once", "timer|" + sec, null));
+            return;
+        }
+        m = ALARM.matcher(r);
+        if (m.find()) {
+            int h = Integer.parseInt(m.group(1)), mi = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+            if (m.group(3) != null) { boolean pm = m.group(3).equalsIgnoreCase("pm"); if (h == 12) h = pm ? 12 : 0; else if (pm) h += 12; }
+            if (h < 24 && mi < 60) out.add(new Rofi.Row(Rofi.Row.ACTION, String.format(Locale.ROOT, "Alarm %02d:%02d", h, mi), "set in the clock app", "alarm|" + h + "|" + mi, null));
+            return;
+        }
+        m = TODO.matcher(r);
+        if (m.find()) {
+            String t = m.group(1).trim();
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "To-do: " + t, t.contains("@") ? "on your checklist, shown when you arrive there" : "on your checklist", "todo|" + t, null));
+            return;
+        }
+        m = PERSON.matcher(r);
+        if (m.find() && c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == 0) {
+            boolean call = m.group(1).toLowerCase(Locale.ROOT).matches("call|ring");
+            String q = m.group(2).trim();
+            android.database.Cursor k = null;
+            try {
+                k = c.getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                        android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ? OR " + android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
+                        new String[]{q + "%", "% " + q + "%"}, android.provider.ContactsContract.CommonDataKinds.Phone.TIMES_CONTACTED + " DESC");
+                java.util.HashSet<String> seen = new java.util.HashSet<String>();
+                while (k != null && k.moveToNext() && seen.size() < 2) {
+                    String nm = k.getString(0), no = k.getString(1);
+                    if (no == null || !seen.add(nm)) continue;
+                    out.add(new Rofi.Row(Rofi.Row.ACTION, (call ? "Call " : "Text ") + nm, no, (call ? "call|" : "sms|") + no, null));
+                }
+            } catch (Throwable ignored) { } finally { if (k != null) k.close(); }
+        }
+    }
+
+    static void act(HudLauncher l, String a) {
+        String[] f = a.split("\\|", 3);
+        switch (f[0]) {
+            case "timer":
+                l.startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, Integer.parseInt(f[1]))
+                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                l.toast("Timer started");
+                break;
+            case "alarm":
+                l.startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, Integer.parseInt(f[1]))
+                        .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, Integer.parseInt(f[2])).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                l.toast("Alarm set");
+                break;
+            case "call": {
+                boolean can = l.checkSelfPermission(android.Manifest.permission.CALL_PHONE) == 0;
+                l.startActivity(new Intent(can ? Intent.ACTION_CALL : Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", f[1], null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            }
+            case "sms":
+                l.startActivity(new Intent(Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", f[1], null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            case "todo": {
+                MetroStart ms = MetroStart.self;
+                if (ms != null && ms.addTodo(a.substring(5))) l.toast("Added to your checklist");
+                else l.toast("No checklist tile yet: add one on a pivot (hold, Add tile, Checklist)");
+                break;
+            }
+        }
     }
 
     static void contacts(Context c, String q, ArrayList<Rofi.Row> out) {
@@ -183,6 +263,7 @@ final class Search {
                     l.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     return true;
                 }
+                case Rofi.Row.ACTION: act(l, r.arg); return true;
                 case Rofi.Row.PAGE: {
                     int k = Integer.parseInt(r.arg);
                     Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : SetWallpaper.class;

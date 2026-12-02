@@ -38,7 +38,7 @@ final class Rofi {
 
     /** rows other than apps, commands and contacts */
     static final class Row {
-        static final int CALC = 0, TERM = 1, SETTING = 2, SHORTCUT = 3, INFO = 4, ALLOW_TERMUX = 5, SNIPPET = 6, WEB = 7, CONTACT = 8, EVENT = 9, CONVERT = 10, PAGE = 11;
+        static final int CALC = 0, TERM = 1, SETTING = 2, SHORTCUT = 3, INFO = 4, ALLOW_TERMUX = 5, SNIPPET = 6, WEB = 7, CONTACT = 8, EVENT = 9, CONVERT = 10, PAGE = 11, ACTION = 12;
         final int kind; final String label, sub, arg; final Object ref;
         Row(int kind, String label, String sub, String arg, Object ref) { this.kind = kind; this.label = label; this.sub = sub; this.arg = arg; this.ref = ref; }
     }
@@ -263,7 +263,7 @@ final class Rofi {
     CharSequence label(Object o, boolean top) {
         if (o instanceof Row) {
             Row r = (Row) o;
-            String head = (r.kind == Row.SETTING ? "\u2699 " : r.kind == Row.SHORTCUT ? "\u203A " : r.kind == Row.CONTACT ? "@ " : r.kind == Row.EVENT ? "\u25F7 " : r.kind == Row.PAGE ? "\u25C6 " : "") + r.label, tail = r.sub == null ? "" : "   " + r.sub;
+            String head = (r.kind == Row.SETTING ? "\u2699 " : r.kind == Row.SHORTCUT ? "\u203A " : r.kind == Row.CONTACT ? "@ " : r.kind == Row.EVENT ? "\u25F7 " : r.kind == Row.ACTION ? "\u25B6 " : r.kind == Row.PAGE ? "\u25C6 " : "") + r.label, tail = r.sub == null ? "" : "   " + r.sub;
             android.text.SpannableString ss = new android.text.SpannableString(head + tail);
             ss.setSpan(new android.text.style.ForegroundColorSpan(g.dim), head.length(), ss.length(), 0);
             ss.setSpan(new android.text.style.RelativeSizeSpan(0.8f), head.length(), ss.length(), 0);
@@ -325,7 +325,7 @@ final class Rofi {
                 catch (Exception e) { try { l.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
                 return;
             case Row.SHORTCUT: d.dismiss(); l.startShortcut(r.ref); return;
-            case Row.CONTACT: case Row.EVENT: case Row.CONVERT: case Row.PAGE:
+            case Row.CONTACT: case Row.EVENT: case Row.CONVERT: case Row.PAGE: case Row.ACTION:
                 d.dismiss(); Search.run(l, r); return;
             case Row.WEB:
                 d.dismiss();

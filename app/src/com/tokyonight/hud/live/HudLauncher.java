@@ -1602,7 +1602,7 @@ public class HudLauncher extends Activity {
                 Rofi.Row r = (Rofi.Row) o;
                 TextView t = (TextView) v;
                 if (t == null) { t = tv("", 19, FG); t.setMinHeight(px(52)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(4), 0, px(8), 0); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); }
-                String head = (r.kind == Rofi.Row.SETTING ? "\u2699 " : r.kind == Rofi.Row.CONTACT ? "@ " : r.kind == Rofi.Row.EVENT ? "\u25F7 " : r.kind == Rofi.Row.PAGE ? "\u25C6 " : "") + r.label;
+                String head = (r.kind == Rofi.Row.SETTING ? "\u2699 " : r.kind == Rofi.Row.CONTACT ? "@ " : r.kind == Rofi.Row.EVENT ? "\u25F7 " : r.kind == Rofi.Row.ACTION ? "\u25B6 " : r.kind == Rofi.Row.PAGE ? "\u25C6 " : "") + r.label;
                 android.text.SpannableString ss = new android.text.SpannableString(head + (r.sub == null ? "" : "   " + r.sub));
                 ss.setSpan(new android.text.style.ForegroundColorSpan(COMMENT), head.length(), ss.length(), 0);
                 ss.setSpan(new android.text.style.RelativeSizeSpan(0.6f), head.length(), ss.length(), 0);

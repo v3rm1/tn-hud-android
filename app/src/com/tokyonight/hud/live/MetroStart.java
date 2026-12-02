@@ -1882,6 +1882,22 @@ final class MetroStart {
         return L;
     }
 
+    /** a to-do from search ("remind keys @home"): onto the first checklist tile, wherever it is; false when there is none */
+    boolean addTodo(String text) {
+        for (Tile t : tiles) if (t.kind == K_CHECK) { ArrayList<String[]> L = checks(t); L.add(new String[]{"0", text}); t.key = enc(joinChecks(L)); save(); return true; }
+        for (java.util.Map.Entry<String, ArrayList<Tile>> e : extraTiles.entrySet()) for (Tile t : e.getValue()) if (t.kind == K_CHECK) {
+            ArrayList<String[]> L = checks(t); L.add(new String[]{"0", text}); t.key = enc(joinChecks(L));
+            sp.edit().putString("msPv_" + e.getKey(), flat(e.getValue())).apply(); return true;
+        }
+        return false;
+    }
+
+    static String joinChecks(ArrayList<String[]> L) {
+        StringBuilder b = new StringBuilder();
+        for (String[] x : L) { if (b.length() > 0) b.append('\n'); b.append(x[0]).append('|').append(x[1].replace('\n', ' ')); }
+        return b.toString();
+    }
+
     void saveChecks(Tile t, ArrayList<String[]> L) {
         StringBuilder b = new StringBuilder();
         for (String[] x : L) { if (b.length() > 0) b.append('\n'); b.append(x[0]).append('|').append(x[1].replace('\n', ' ')); }

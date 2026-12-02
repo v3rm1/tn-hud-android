@@ -28,7 +28,7 @@ import java.util.Locale;
 final class Switcher extends View {
     interface Host { void close(Switcher s); }
 
-    static final class Item { String pkg, label, state; long last, today; int col; final RectF r = new RectF(); float dx, ax, ay; boolean gone; }
+    static final class Item { String pkg, pkg2, label, state; long last, today; int col, col2; float sz = 20; final RectF r = new RectF(); float dx, ax, ay; boolean gone; }
 
     final Host host;
     final ArrayList<Item> items = new ArrayList<Item>();
@@ -70,6 +70,8 @@ final class Switcher extends View {
         HashMap<String, Long> last = new HashMap<String, Long>();
         HashMap<String, java.util.HashSet<String>> alive = new HashMap<String, java.util.HashSet<String>>();
         long since = Math.max(now - android.os.SystemClock.elapsedRealtime(), now - 86400000L);
+        HashMap<String, Integer> hops = new HashMap<String, Integer>();   // "a|b" (sorted): quick hops between two apps today
+        String prevPk = null; long prevTs = 0;
         try {
             android.app.usage.UsageEvents ev = um.queryEvents(since, now);
             android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
@@ -78,6 +80,11 @@ final class Switcher extends View {
                 int ty = e.getEventType();
                 String pk = e.getPackageName(), cl = e.getClassName() == null ? "" : e.getClassName();
                 if (ty == 1) {                                    // ACTIVITY_RESUMED (MOVE_TO_FOREGROUND)
+                    if (prevPk != null && !pk.equals(prevPk) && e.getTimeStamp() - prevTs < 90000L) {
+                        String key = pk.compareTo(prevPk) < 0 ? pk + "|" + prevPk : prevPk + "|" + pk;
+                        hops.put(key, (hops.containsKey(key) ? hops.get(key) : 0) + 1);
+                    }
+                    prevPk = pk; prevTs = e.getTimeStamp();
                     last.put(pk, e.getTimeStamp());
                     java.util.HashSet<String> a = alive.get(pk);
                     if (a == null) { a = new java.util.HashSet<String>(); alive.put(pk, a); }
@@ -120,6 +127,27 @@ final class Switcher extends View {
             it.state = state(pk);
             items.add(it);
             if (items.size() >= 8) break;
+        }
+        if (!sp.getBoolean("swPairs", true)) return;
+        // pairs: two open apps you hopped between six times or more today (three round trips) are one more entry, after the
+        // newest app, that opens them side by side
+        String best = null; int bn = 5;
+        for (java.util.Map.Entry<String, Integer> h : hops.entrySet()) if (h.getValue() > bn) {
+            String[] ab = h.getKey().split("\\|");
+            Item a = null, b = null;
+            for (Item it : items) { if (it.pkg.equals(ab[0])) a = it; if (it.pkg.equals(ab[1])) b = it; }
+            if (a != null && b != null) { bn = h.getValue(); best = h.getKey(); }
+        }
+        if (best != null) {
+            String[] ab = best.split("\\|");
+            Item a = null, b = null;
+            for (Item it : items) { if (it.pkg.equals(ab[0])) a = it; if (it.pkg.equals(ab[1])) b = it; }
+            if (b.last > a.last) { Item x = a; a = b; b = x; }       // the one you were in last goes on top
+            Item pr = new Item();
+            pr.pkg = a.pkg; pr.pkg2 = b.pkg; pr.label = a.label + " + " + b.label; pr.col = a.col; pr.col2 = b.col;
+            pr.last = Math.max(a.last, b.last); pr.today = a.today + b.today;
+            pr.state = "SIDE BY SIDE \u00b7 " + bn + " HOPS TODAY";
+            items.add(Math.min(1, items.size()), pr);
         }
     }
 
@@ -188,22 +216,23 @@ final class Switcher extends View {
     float ax0, ay0, R;                                            // the corner the arc turns around, and its radius
     boolean right = true;
     Item hot;                                                     // under the finger
-    boolean killZone, gesture, tracking;                          // past the arc; a hover from EdgeSwipe; a touch in progress
+    boolean killZone, othersZone, gesture, tracking;              // past the arc (and down: all the others); a hover from EdgeSwipe; a touch in progress
     Item armed;                                                   // the last app hovered on the arc itself
 
     void layoutArc() {
         float W = getWidth(), H = getHeight();
         right = Learn.hand(getContext()) >= 0;
-        R = Math.min(W * 0.80f, H * 0.44f);
-        ax0 = right ? W - 30 * dp : 30 * dp; ay0 = H - 64 * dp;
         int n = 0; for (Item it : items) if (!it.gone) n++;
+        R = Math.min(W * 0.80f, H * 0.44f) * (0.72f + 0.28f * Math.min(1, n / 7f));   // a few apps: a tighter arc, nearer the thumb
+        ax0 = right ? W - 30 * dp : 30 * dp; ay0 = H - 64 * dp;
         int k = 0;
         for (Item it : items) {
             if (it.gone) continue;
             double th = Math.toRadians(n <= 1 ? 120 : 96 + (162 - 96) * (k / (double) (n - 1)));   // newest first, from up towards the side
             float cx = (float) Math.cos(th) * R, cy = (float) Math.sin(th) * R;
             it.ax = right ? ax0 + cx : ax0 - cx; it.ay = ay0 - cy;
-            float h = 20 * dp; it.r.set(it.ax - h, it.ay - h, it.ax + h, it.ay + h);
+            it.sz = k == 0 ? 24 : Math.max(15, 20 - k);          // the newest largest, then smaller along the arc
+            float h = it.sz * dp; it.r.set(it.ax - h, it.ay - h, it.ax + h, it.ay + h);
             k++;
         }
     }
@@ -237,13 +266,13 @@ final class Switcher extends View {
             k++;
         }
         info(c, x, W, now, t);
-        text(c, "SLIDE ALONG \u00b7 LET GO TO JUMP \u00b7 PAST THE ARC TERMINATES", x, H - 32 * dp, 10, null, Metro.DIM, false);
+        text(c, "SLIDE ALONG \u00b7 LET GO TO JUMP \u00b7 PAST THE ARC TERMINATES \u00b7 PAST AND DOWN: ALL BUT ONE", x, H - 32 * dp, 10, null, Metro.DIM, false);
     }
 
     /** one app on the arc: its colour square and symbol only (the name and stats are at the top left) */
     void node(Canvas c, Item it, long now, long t, float a, float W) {
         boolean h = it == hot, dim = hot != null && !h;
-        float s = (h ? 28 : 20) * dp, ox = (1 - a) * (right ? 40 : -40) * dp;
+        float s = (h ? it.sz + 8 : it.sz) * dp, ox = (1 - a) * (right ? 40 : -40) * dp;
         float cx = it.ax + ox, cy = it.ay;
         int al = Math.round(255 * a * (dim ? 0.4f : 1f));
         int col = h && killZone ? Metro.RED : it.col;
@@ -253,7 +282,18 @@ final class Switcher extends View {
         path.moveTo(cx - s, cy - s); path.lineTo(cx + s - cut, cy - s); path.lineTo(cx + s, cy - s + cut); path.lineTo(cx + s, cy + s); path.lineTo(cx - s, cy + s); path.close();
         c.drawPath(path, p);
         p.setTextAlign(Paint.Align.CENTER);
-        text(c, Metro.sym(it.label), cx, cy + 6 * sd * (h ? 1.3f : 1f), h ? 20 : 15, MetroShade.semi, (al << 24) | ((ol ? col : MetroIcons.on(col)) & 0xFFFFFF), false);
+        if (it.pkg2 != null) {                                    // a pair: the second app's colour as the lower half, both symbols
+            int c2 = h && killZone ? Metro.RED : it.col2;
+            p.setStyle(ol ? Paint.Style.STROKE : Paint.Style.FILL); p.setColor((al << 24) | (c2 & 0xFFFFFF));
+            c.drawRect(cx - s, cy, cx + s, cy + s, p);
+            String[] nm = it.label.split(" \\+ ", 2);
+            float ts = h ? 13 : 10;
+            text(c, Metro.sym(nm[0]), cx, cy - s * 0.25f + 4 * sd, ts, MetroShade.semi, (al << 24) | ((ol ? col : MetroIcons.on(col)) & 0xFFFFFF), false);
+            text(c, Metro.sym(nm.length > 1 ? nm[1] : "?"), cx, cy + s * 0.6f + 2 * sd, ts, MetroShade.semi, (al << 24) | ((ol ? c2 : MetroIcons.on(c2)) & 0xFFFFFF), false);
+            p.setTextAlign(Paint.Align.LEFT);
+            return;
+        }
+        text(c, Metro.sym(it.label), cx, cy + 6 * sd * (h ? 1.3f : 1f), (h ? 20 : 15) * it.sz / 20f, MetroShade.semi, (al << 24) | ((ol ? col : MetroIcons.on(col)) & 0xFFFFFF), false);
         p.setTextAlign(Paint.Align.LEFT);
     }
 
@@ -272,7 +312,7 @@ final class Switcher extends View {
         String nm = fitTo(NcPlate.decode(it.label.toLowerCase(Locale.getDefault()), Math.max(0, t - 120)), tw);
         text(c, nm, tx, y, 40, MetroShade.light, live ? (killZone ? Metro.RED : Metro.TEXT) : Metro.SUB, false);
         p.setTypeface(MetroShade.regular); p.setTextSize(15 * sd);
-        String st = live && killZone ? "LET GO TO TERMINATE" : it.state != null ? it.state : live ? "" : "SLIDE ALONG THE ARC";
+        String st = live && othersZone ? "LET GO: CLOSE ALL BUT THIS" : live && killZone ? "LET GO TO TERMINATE" : it.state != null ? it.state : live ? "" : "SLIDE ALONG THE ARC";
         if (!st.isEmpty()) text(c, fitTo(st, tw), tx, y + 28 * dp, 15, MetroShade.regular, live && killZone ? Metro.RED : Metro.SUB, false);
         p.setTypeface(MetroShade.mono(getContext())); p.setTextSize(11 * sd);
         String when = "LAST " + ago(now - it.last) + (it.today > 60000 ? " \u00b7 " + (it.today / 60000) + " MIN TODAY" : "");
@@ -290,7 +330,7 @@ final class Switcher extends View {
         if (!allowed || items.isEmpty()) return;
         if (R <= 0) layoutArc();
         float dx = x - ax0, dy = ay0 - y, d = (float) Math.hypot(dx, dy);
-        Item was = hot; boolean kz = killZone;
+        Item was = hot; boolean kz = killZone, oz = othersZone;
         if (d < R * 0.45f) { hot = null; killZone = false; }
         else {
             double th = Math.toDegrees(Math.atan2(dy, right ? dx : -dx));
@@ -300,12 +340,22 @@ final class Switcher extends View {
                 double ith = Math.toDegrees(Math.atan2(ay0 - it.ay, right ? it.ax - ax0 : ax0 - it.ax));
                 if (Math.abs(ith - th) < bd) { bd = Math.abs(ith - th); best = it; }
             }
-            hot = bd < 18 ? best : null;
-            killZone = hot != null && d > R + 70 * dp && hot == armed;
+            boolean past = d > R + 70 * dp && armed != null;
+            if (past && y > ay0 - 40 * dp) { hot = armed; killZone = false; othersZone = true; }   // past the arc and down to the corner's level: close the rest
+            else {
+                othersZone = false;
+                hot = bd < 18 ? best : null;
+                killZone = hot != null && past && hot == armed;
+            }
             if (hot != null && d <= R + 50 * dp) armed = hot;
         }
-        if (hot != was && hot != null) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-        if (hot != was || kz != killZone) invalidate();
+        if (hot != was && hot != null) {
+            Item first = null, lastI = null;
+            for (Item it : items) if (!it.gone) { if (first == null) first = it; lastI = it; }
+            boolean end = hot == first || hot == lastI;           // a detent at each end of the arc
+            performHapticFeedback(end ? android.view.HapticFeedbackConstants.VIRTUAL_KEY : android.view.HapticFeedbackConstants.CLOCK_TICK);
+        }
+        if (hot != was || kz != killZone || oz != othersZone) invalidate();
     }
 
     /** a position from EdgeSwipe's raw stream, as fractions of the screen */
@@ -313,9 +363,11 @@ final class Switcher extends View {
 
     /** the finger lifted: jump, terminate, or (from the gesture, with nothing chosen) stay for taps */
     void release(boolean fromGesture) {
-        Item h = hot; boolean kill = killZone;
-        hot = null; killZone = false; armed = null;
+        Item h = hot; boolean kill = killZone, others = othersZone;
+        hot = null; killZone = false; othersZone = false; armed = null;
+        if (h != null && others) { for (Item it : items) if (!it.gone && it != h && it.pkg2 == null && !it.pkg.equals(h.pkg) && !it.pkg.equals(h.pkg2)) terminate(it); invalidate(); return; }
         if (h != null && kill) { terminate(h); invalidate(); return; }
+        if (h != null && h.pkg2 != null) { MetroFx.both(this, MetroFx.TICK); openPair(h); return; }
         if (h != null) { MetroFx.both(this, MetroFx.TICK); open(getContext().getPackageManager().getLaunchIntentForPackage(h.pkg)); return; }
         if (!fromGesture) host.close(this); else invalidate();
     }
@@ -351,6 +403,7 @@ final class Switcher extends View {
 
     void terminate(Item it) {
         it.gone = true;
+        if (it.pkg2 != null) return;                              // a pair entry only leaves the arc; its apps stay
         Integer task = taskOf.get(it.pkg);
         if (task != null && Priv.ready()) {                       // Shizuku: really close it, gone from One UI's recents too
             Priv.runAsync("am stack remove " + task, null);
@@ -362,6 +415,17 @@ final class Switcher extends View {
         getContext().getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putLong("swKill_" + it.pkg, System.currentTimeMillis()).apply();   // off the list until it is opened again
         MetroFx.pattern(getContext(), MetroFx.HACK);
         invalidate();
+    }
+
+    /** a pair: the first full screen, the second beside it (launch-adjacent), as split pairs on start */
+    void openPair(Item it) {
+        final Context app = getContext().getApplicationContext();
+        final Intent b = app.getPackageManager().getLaunchIntentForPackage(it.pkg2);
+        open(app.getPackageManager().getLaunchIntentForPackage(it.pkg));
+        if (b == null) return;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() {
+            try { app.startActivity(b.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | 0x00001000 /* LAUNCH_ADJACENT */ | Intent.FLAG_ACTIVITY_MULTIPLE_TASK)); } catch (Throwable ignored) { }
+        } }, 700);
     }
 
     void open(Intent i) {

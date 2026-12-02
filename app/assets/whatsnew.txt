@@ -137,3 +137,8 @@ Evening shutdown at home: tomorrow's first event, open to-dos, whether an alarm 
 Hold a tile on now: why it's there comes first. Tiles shown from a guess are a little dimmer, the less sure the dimmer.
 Now rearranged itself while you looked? "Put it back" under the title for ten seconds.
 Lock screen: quiet notifications share one digest card; picking the phone up shows the newest again; tapping a moment opens it after the unlock.
+
+213
+Search does things: "call anna", "text anna", "timer 10", "alarm 7:30", "note milk", "remind keys @home".
+Switcher: apps you hop between become one pair that opens side by side; drag past the arc and down to close all but one; the newest app is the largest, and the ends of the arc tick harder.
+Status bar: ROAM abroad, SAVER with data saver on; tap the battery for how long it lasts; events count down from 15 minutes before.

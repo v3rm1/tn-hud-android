@@ -18,7 +18,18 @@ import java.util.Locale;
 final class HudBar extends View {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float dp, sd;
-    int battery = -1; boolean charging; String net = ""; boolean wifi, vpn, call, dnd; int ringer = 2;
+    int battery = -1; boolean charging; String net = ""; boolean wifi, vpn, call, dnd, roam, saver, metered; int ringer = 2;
+    long timeUntil;                                               // a tap on the battery (the pull-down strip): its time to empty or full, 5 s
+
+    void showTime() { timeUntil = android.os.SystemClock.uptimeMillis() + 5000; invalidate(); postInvalidateDelayed(5100); }
+
+    /** "4H 10M LEFT" on battery (Learn's drain for this time of day), "FULL IN 0:40" charging; null when unknown */
+    String batteryTime() {
+        HudRenderer.Data d = HudBus.data;
+        if (charging) return d != null && d.fullInMs > 0 ? String.format(Locale.US, "FULL IN %d:%02d", d.fullInMs / 3600000, (d.fullInMs / 60000) % 60) : battery >= 100 ? "FULL" : "CHARGING";
+        long u = d == null ? -1 : Learn.batteryUntil(getContext(), d), m = (u - System.currentTimeMillis()) / 60000;
+        return u < 0 || m < 0 ? null : (m >= 60 ? (m / 60) + "H " + (m % 60) + "M" : m + " MIN") + " LEFT";
+    }
 
     HudBar(Context c) {
         super(c);
@@ -51,6 +62,9 @@ final class HudBar extends View {
             net = wifi ? "WIFI" : nc == null ? "OFFLINE" : netName((android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE));
             android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
             call = tm.getCallState() != android.telephony.TelephonyManager.CALL_STATE_IDLE;
+            roam = !wifi && nc != null && tm.isNetworkRoaming();          // abroad on mobile data
+            metered = wifi && cm.isActiveNetworkMetered();                 // a hotspot or a Wi-Fi marked metered
+            try { saver = (Integer) cm.getClass().getMethod("getRestrictBackgroundStatus").invoke(cm) == 3; } catch (Throwable t) { saver = false; }   // Android's data saver (API 24, ENABLED = 3)
         } catch (Throwable ignored) { }
         try { ringer = ((android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).getRingerMode(); } catch (Throwable ignored) { }
         try { dnd = ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL; }
@@ -105,10 +119,12 @@ final class HudBar extends View {
         float r = W - pad;
         int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED
                 : Layers.on(getContext()) && HudBus.data != null && Layers.shortOfBed(getContext(), HudBus.data) ? 0xFFE0AF68 : Metro.TEXT;   // won't last until bedtime (yellow)
-        r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + "%" + (charging ? "+" : ""), r, base + 1 * sd, 15, MetroShade.semi, bc, true) + 12 * dp;
+        String bt = android.os.SystemClock.uptimeMillis() < timeUntil ? batteryTime() : null;
+        if (bt != null) r -= text(c, bt, r, base, 10, mono, bc, true) + 12 * dp;
+        else r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + "%" + (charging ? "+" : ""), r, base + 1 * sd, 15, MetroShade.semi, bc, true) + 12 * dp;
         r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 9 * dp;
-        String[] flags = {vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};
-        int[] fc = {Metro.PURPLE, Metro.ORANGE, Metro.DIM, Metro.GREEN};
+        String[] flags = {roam ? "ROAM" : null, saver ? "SAVER" : metered ? "METERED" : null, vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};
+        int[] fc = {Metro.RED, 0xFFE0AF68, Metro.PURPLE, Metro.ORANGE, Metro.DIM, Metro.GREEN};
         for (int i = 0; i < flags.length; i++) {
             if (flags[i] == null || r < W / 2 + 26 * dp) continue;
             r -= text(c, flags[i], r, base, 10, mono, fc[i], true) + 7 * dp;
@@ -149,7 +165,7 @@ final class HudBar extends View {
         if (d != null) for (int i = 0; i < Math.min(2, d.calN); i++) {
             if (d.calAll[i] || d.calB[i] <= now) continue;
             long m = (d.calB[i] - now) / 60000;
-            if (m <= 30) return (d.calT[i] == null ? "EVENT" : d.calT[i].toUpperCase(java.util.Locale.getDefault())) + " IN " + m + " MIN";
+            if (m <= 15) return (d.calT[i] == null ? "EVENT" : d.calT[i].toUpperCase(java.util.Locale.getDefault())) + " IN " + m + " MIN";
             break;
         }
         for (Devices.D dv : Devices.connected()) if (Devices.ears(dv) && dv.battery >= 0) return Devices.shortName(dv.name).toUpperCase(java.util.Locale.getDefault()) + " " + dv.battery + "%";
