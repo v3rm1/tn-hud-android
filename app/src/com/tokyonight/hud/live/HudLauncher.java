@@ -1301,7 +1301,8 @@ public class HudLauncher extends Activity implements Jank.Named {
             if (bm == null || bm.getWidth() != size) {
                 try {
                     IconPacks pack = original || work ? null : pack();
-                    Drawable d = pack == null ? null : pack.icon(cn, dpi);
+                    Drawable d = ownIcon(cn);                        // TN-HUD's own entries: their icons by name (an alias reports its target's)
+                    if (d == null && pack != null) d = pack.icon(cn, dpi);
                     bm = renderIcon(d != null ? d : info.getBadgedIcon(dpi), size, frame && loadFrames(), fx, work);
                     if (bm != null) saveIcon(f, bm);
                 } catch (Throwable ignored) { }
@@ -1425,6 +1426,17 @@ public class HudLauncher extends Activity implements Jank.Named {
     }
 
     java.io.File iconRoot() { return new java.io.File(getCacheDir(), "icons"); }
+    /** the icon of one of TN-HUD's own app-list entries, by its name; null for other apps. LauncherApps gives an
+     *  activity-alias its target's icon (Insights, Paths and Contacts are aliases), so they are looked up here. */
+    Drawable ownIcon(ComponentName cn) {
+        if (!getPackageName().equals(cn.getPackageName())) return null;
+        String c = cn.getClassName();
+        String n = c.endsWith(".Contacts") ? "ic_app_contacts" : c.endsWith(".DialerAct") ? "ic_app_dialler" : c.endsWith(".Insights") || c.endsWith(".InsightAct") ? "ic_app_insights"
+                : c.endsWith(".Paths") || c.endsWith(".TracksAct") ? "ic_app_paths" : c.endsWith(".SetWallpaper") ? "ic_app_settings" : null;
+        if (n == null) return null;
+        try { return getDrawable(getResources().getIdentifier(n, "drawable", getPackageName())); } catch (Throwable t) { return null; }
+    }
+
     int selfVersion = -1;
     int selfVersion() {
         if (selfVersion < 0) try { selfVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Throwable t) { selfVersion = 0; }

@@ -212,3 +212,6 @@ Insights and Paths open in their own window from the app list, so the settings' 
 Sigils show the person's initials in a round emblem (the old grid could look like a face).
 No more scanlines: start's tiles, the call screen, the glyph pad and the switcher are clean, so big type like the clock is sharp.
 Start, the lock screen and the pivot titles: the neon halo around big type is tighter, so figures like the clock are crisp.
+
+227
+The app list shows the new icons for Insights, Paths and Contacts too (it showed the old TN-HUD icon or the dialler's).

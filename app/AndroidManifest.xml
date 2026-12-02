@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="226" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="227" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -179,8 +179,8 @@
         android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
     <!-- Insights and Paths each keep their own task from the app list, so the settings' icon always brings the settings back;
          opened from inside the settings they stay in the settings' task and back returns there -->
-    <activity android:name=".InsightAct" android:exported="true" android:permission="android.permission.DUMP" android:taskAffinity="com.tokyonight.hud.live.insights" android:theme="@android:style/Theme.Material.NoActionBar"/>
-    <activity android:name=".TracksAct" android:exported="true" android:permission="android.permission.DUMP" android:taskAffinity="com.tokyonight.hud.live.paths" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".InsightAct" android:exported="true" android:permission="android.permission.DUMP" android:taskAffinity="com.tokyonight.hud.live.insights" android:icon="@drawable/ic_app_insights" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".TracksAct" android:exported="true" android:permission="android.permission.DUMP" android:taskAffinity="com.tokyonight.hud.live.paths" android:icon="@drawable/ic_app_paths" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <!-- Insights and Paths as entries in the app list: searchable, pinnable to start; the activities above stay adb-only -->
     <activity-alias android:name=".Insights" android:targetActivity=".InsightAct" android:label="Insights" android:icon="@drawable/ic_app_insights" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
