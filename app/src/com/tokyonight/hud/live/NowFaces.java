@@ -227,6 +227,19 @@ final class NowFaces {
                             t.size == MetroStart.S_SMALL ? new String[0] : new String[]{why, Tracker.manual ? "RECORDING" : "TAP TO RECORD THE WALK"});
                     return true;
                 }
+                case MetroStart.K_RECON: {                         // someone you're overdue with, or Sunday's drift
+                    Bonds.Pick p = Bonds.pick(g.getContext());
+                    if (p == null) { g.faces.stat(c, t, fg, "--", "RECONNECT"); return true; }
+                    String big = p.drift ? p.name : p.name.split("\\s+")[0].toUpperCase(Locale.getDefault());
+                    g.faces.stat(c, t, fg, big, p.drift ? "THIS WEEK \u00b7 PEOPLE" : "RECONNECT \u00b7 TAP FOR THEIR DOSSIER", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{p.line1, p.line2});
+                    return true;
+                }
+                case MetroStart.K_YEAR: {                          // this date in earlier years: photos, events, where you walked
+                    Chronicle.Year y = Chronicle.yearAgo(g.getContext());
+                    if (y == null) { g.faces.stat(c, t, fg, "--", "A YEAR AGO"); return true; }
+                    g.faces.stat(c, t, fg, y.big, y.label, t.size == MetroStart.S_SMALL ? new String[0] : new String[]{y.line1, y.line2});
+                    return true;
+                }
                 case MetroStart.K_REPORT: {                        // Sunday: the week against the one before
                     java.util.ArrayList<String[]> R = Report.week(g.getContext());
                     String[] a = R.size() > 0 ? R.get(0) : null, b = R.size() > 1 ? R.get(1) : null;

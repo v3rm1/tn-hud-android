@@ -519,6 +519,14 @@ public class SetWallpaper extends Activity {
 
         // ---- gestures
         LinearLayout cgs = card("Gestures", "Swipes down from the top of start, and home pressed on start. Notifications and quick settings open Android's own panels where the phone allows it.");
+        cgs.addView(text("NFC scenes", 16, onSurface, true));
+        cgs.addView(body("Write a cheap NFC sticker and touch it to run a scene. Bedside: Do Not Disturb until the alarm, red night mode and the alarm check (touch again in the morning to undo). Front door: what you usually carry that isn't with you, when to leave, open to-dos. Desk: 90 minutes of focus and the work tab (touch again to end). Search \u201cscene bed\u201d runs one without a tag."));
+        for (int sc = 0; sc < Scenes.NAMES.length; sc++) {
+            final String scn = Scenes.NAMES[sc];
+            cgs.addView(button("Write " + Scenes.TITLES[sc].toLowerCase(Locale.getDefault()) + " tag", 1, new View.OnClickListener() { public void onClick(View v) {
+                startActivity(new Intent(SetWallpaper.this, Scenes.Write.class).putExtra("scene", scn));
+            } }));
+        }
         for (int gi : new int[]{1, 2, 5}) cgs.addView(gestureItem(gi));   // the ones start uses: down left, down right, home
 
         // ---- glyphs (drawn on the HUD home, which start now covers): retired, not shown

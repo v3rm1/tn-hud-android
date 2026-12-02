@@ -178,7 +178,7 @@ final class Link {
     static void send(Context c, String cmd, String key, int mode) { send(c, cmd, key, mode, null); }
 
     /** inline reply through the notification's own reply action (Link v2+) */
-    static void reply(Context c, String key, String text) { send(c, "reply", key, 0, text); }
+    static void reply(Context c, String key, String text) { send(c, "reply", key, 0, text); try { Bonds.replied(c, key); } catch (Throwable ignored) { } }
 
     static void send(Context c, String cmd, String key, int mode, String text) {
         try {

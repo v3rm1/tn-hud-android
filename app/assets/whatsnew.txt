@@ -187,3 +187,11 @@ Escape call: search "escape 5" (or "escape 5 mum") and a made-up call rings in 5
 Reply later: hold a notification in the panel, or a card in the feed, for 1 h, this evening or tomorrow 09:00; it comes back with its reply button.
 Dossier: how often you talk on each channel (calls, each messaging app) with a 12-week strip, and every contact detail; tap one to call, mail or map it.
 The feed always leaves out a weather app's card for the weather now.
+
+223
+Remember with someone: "remind ask about the job @anna". It pops up when she messages or calls, and sits in her dossier with your own notes about her.
+Conversation pulse: whose turn it is and how fast each of you answers, in the dossier and on feed cards (WAITING 5 H).
+Reconnect: once a day now suggests someone you're overdue with; Sunday evening, who you talked to more and less.
+Chronicle: search "chronicle yesterday" or "chronicle 3 dec" for any day: paths, people, photos, events, weather. Mornings bring "a year ago".
+NFC scenes: write a sticker for the bedside, the front door or the desk (Settings › Start & now › Gestures) and touch it.
+Plan with: "plan anna saturday" finds three free times and opens a message offering them.

@@ -31,7 +31,7 @@ final class Caller {
     static String[] context(Context c, String num, String name) {
         String key = digits(num);
         String[] got = cache.get(key);
-        if (got != null) return got;
+        if (got != null) return remind(c, got, name);
         String last = null, event = null, spoke = null;
         boolean known = name != null && !name.isEmpty() && !digits(name).equals(key) && !name.equals(num);
         if (known) {
@@ -61,7 +61,14 @@ final class Caller {
         }
         got = new String[]{l1, l2, !known && h[1] >= 3 ? "spam" : null};
         cache.put(key, got);
-        return got;
+        return remind(c, got, name);
+    }
+
+    /** what you wanted to ask them (Bonds) as the first line, the rest moved down; read fresh, never cached */
+    static String[] remind(Context c, String[] got, String name) {
+        String rem = name == null ? null : Bonds.callLine(c, name);
+        if (rem == null) return got;
+        return new String[]{rem, got[0] != null ? got[0] : got[1], got[2]};
     }
 
     /** {calls from it, declined / missed / under 10 s, outgoing, minute of the last answered call (epoch minutes)} */

@@ -166,8 +166,11 @@ import java.util.Locale;
             if (when != null && title.trim().equalsIgnoreCase(when) && body.contains("|")) {   // "Tomorrow" / "Groos | Generally clear..."
                 int bar = body.indexOf('|'); title = body.substring(0, bar).trim(); body = body.substring(bar + 1).trim();
             }
+            String wait = when == null ? Bonds.feedWait(g.getContext(), i) : null, who = when == null ? Bonds.partner(i) : null;
+            boolean rem = who != null && !Bonds.forName(g.getContext(), who).isEmpty();
             g.bold(c, g.fit(app.toUpperCase(Locale.getDefault()) + (when != null ? " \u00b7 " + when.toUpperCase(Locale.getDefault()) : "")
-                    + (at > 0 ? " \u00b7 " + g.hm(at) : ""), 9, g.ms().l.mono, w - 12 * g.ms().dp), x + 10 * g.ms().dp, y + 14 * g.ms().dp, 9, when != null ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT);
+                    + (at > 0 ? " \u00b7 " + g.hm(at) : "") + (rem ? " \u00b7 REMEMBER" : "") + (wait != null ? " \u00b7 " + wait : ""), 9, g.ms().l.mono, w - 12 * g.ms().dp),
+                    x + 10 * g.ms().dp, y + 14 * g.ms().dp, 9, wait != null ? 0xFFF7768E : when != null || rem ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT);
             g.text(c, g.fit(title.isEmpty() ? body : title, 14, MetroShade.semi, w - 12 * g.ms().dp), x + 10 * g.ms().dp, y + 31 * g.ms().dp, 14, MetroShade.semi, fg, Paint.Align.LEFT);
             if (!title.isEmpty() && !body.isEmpty()) g.text(c, g.fit(body, 12, MetroShade.light, w - 12 * g.ms().dp), x + 10 * g.ms().dp, y + 45 * g.ms().dp, 12, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
             feedRows.add(new float[]{y, y + rowH, i});

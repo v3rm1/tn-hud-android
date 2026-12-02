@@ -66,6 +66,28 @@ public class DossierAct extends Activity {
 
     void card() { if (d != null) start(new Intent(Intent.ACTION_VIEW, d.lookup)); }
 
+    void remDone(final String r) {
+        if (d == null) return;
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setMessage("Done: \u201c" + r + "\u201d?")
+                .setPositiveButton("Done", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
+                    Bonds.done(DossierAct.this, d.key, r); d.rems.remove(r); v.invalidate();
+                } }).setNegativeButton("Keep", null).show();
+    }
+
+    void editNote() {
+        if (d == null) return;
+        final android.widget.EditText e = new android.widget.EditText(this);
+        e.setText(d.note); e.setMinLines(3); e.setSelection(e.getText().length());
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        f.setPadding(pad, pad / 2, pad, 0); f.addView(e);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Notes about " + d.name).setView(f)
+                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
+                    Bonds.setNote(DossierAct.this, d.key, e.getText().toString()); d.note = e.getText().toString().trim(); v.invalidate();
+                } }).setNegativeButton("Cancel", null).show();
+    }
+
     void start(Intent i) { try { startActivity(i); } catch (Throwable t) { Metro.toast(this, "No app for that"); } }
 
     void pattern(int k) {
@@ -167,6 +189,15 @@ public class DossierAct extends Activity {
             String tag = (x.starred ? "★ STARRED · " : "") + (x.primary != null ? x.primary : "NO NUMBER");
             text(c, tag, nx, Math.max(ny - 6 * dp, y + ph - 4 * dp), 10, Metro.SUB, Paint.Align.LEFT, 0);
             y += ph + 28 * dp;
+            // ---- what to remember with them: a tap marks one done
+            for (final String r : x.rems) {
+                float y0 = y - 16 * dp;
+                text(c, "REMEMBER \u00b7 TAP WHEN DONE", m, y, 10, acc, Paint.Align.LEFT, 0); y += 22 * dp;
+                q.setTypeface(MetroShade.semi); q.setTextSize(17 * dp);
+                for (String s : wrap(r, W - 2 * m, 3)) { text(c, s, m, y, 17, Metro.TEXT, Paint.Align.LEFT, 2); y += 22 * dp; }
+                hits.add(new Object[]{new RectF(0, y0, W, y), new Runnable() { public void run() { remDone(r); } }});
+                y += 12 * dp;
+            }
             // ---- the readout, revealed by a sweeping scan line
             float top = y;
             for (String[] r : x.rows) {
@@ -222,6 +253,14 @@ public class DossierAct extends Activity {
                     y += 8 * dp;
                 }
             }
+            // ---- your notes about them; a tap edits
+            y = section(c, "NOTES", y, W, m);
+            float n0 = y - 16 * dp;
+            q.setTypeface(MetroShade.regular); q.setTextSize(15 * dp);
+            for (String s : wrap(x.note.isEmpty() ? "Tap to add notes: what they like, names, sizes, what you lent them. Kept on this phone only." : x.note, W - 2 * m, 12)) {
+                text(c, s, m, y, 15, x.note.isEmpty() ? Metro.DIM : Metro.TEXT, Paint.Align.LEFT, 2); y += 20 * dp;
+            }
+            hits.add(new Object[]{new RectF(0, n0, W, y), new Runnable() { public void run() { editNote(); } }});
             float bottom = y;
             if (reveal < 1f) {                                        // the scan: what is below the line is still hidden
                 float line = top + (bottom - top) * reveal;

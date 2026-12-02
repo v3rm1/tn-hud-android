@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="222" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="223" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -26,6 +26,8 @@
   <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.NFC"/>
+    <uses-feature android:name="android.hardware.nfc" android:required="false"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="android.permission.EXPAND_STATUS_BAR"/>
   <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
@@ -110,6 +112,15 @@
     <receiver android:name=".TermuxRx" android:exported="false"/>
     <activity android:name=".EscapeAct" android:exported="false" android:screenOrientation="portrait" android:excludeFromRecents="true" android:launchMode="singleInstance" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <receiver android:name=".EscapeAct$Rx" android:exported="false"/>
+    <activity android:name=".Scenes$Run" android:exported="true" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:noHistory="true">
+        <intent-filter>
+            <action android:name="android.nfc.action.NDEF_DISCOVERED"/>
+            <category android:name="android.intent.category.DEFAULT"/>
+            <data android:scheme="tnhud" android:host="scene"/>
+        </intent-filter>
+    </activity>
+    <activity android:name=".Scenes$Write" android:exported="false" android:screenOrientation="portrait" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".ChronicleAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".DossierAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".PeakAct" android:exported="true" android:permission="android.permission.DUMP" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".PinAct" android:exported="true" android:permission="android.permission.DUMP" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true"/>

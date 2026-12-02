@@ -165,23 +165,27 @@ final class People {
         ArrayList<Person> L = pager(c);
         HashSet<String> buzzed = new HashSet<String>(), keys = new HashSet<String>();
         boolean logged = false;
+        HashMap<String, Long> fresh = new HashMap<String, Long>();
         for (int k = 0; k < Link.nKey.length; k++) {
             String key = Link.nKey[k]; keys.add(key);
             long when = k < Link.nWhen.length ? Link.nWhen[k] : 0;
             Long was = seen.put(key, when);
             boolean newer = was == null || when > was;
             if (!newer || when <= 0) continue;
+            fresh.put(key, when);
             String who = msgSender(k);
             if (who == null) continue;
             String app = k < Link.nApp.length ? Link.nApp[k] : "";
             logged |= log(c, who, app, when);
             if (!primed || now - when > 120000L) continue;           // not new: posted before TN-HUD started, or old
+            try { Bonds.arrived(c, who); } catch (Throwable ignored) { }   // what you wanted to remember about them
             final Person p = match(L, who, null);
             if (p == null || !buzzed.add(p.key)) continue;
             if (main == null) main = new android.os.Handler(android.os.Looper.getMainLooper());
             main.postDelayed(new Runnable() { public void run() { if (mayBuzz(c)) play(c, p.pattern, p.name); } }, 900);   // after the phone's own buzz
         }
         seen.keySet().retainAll(keys);
+        try { Bonds.pulse(c, fresh); } catch (Throwable ignored) { }   // whose turn it is
         primed = true;
         if (logged) save(c);
     }
@@ -293,6 +297,8 @@ final class People {
         int[] weeks = new int[12];                                  // days in touch per week, oldest first
         String since;                                               // messages counted from
         int n90, out90, in90; long sec90; TreeSet<Integer> callDays = new TreeSet<Integer>();
+        ArrayList<String> rems = new ArrayList<String>();           // what to remember with them (Bonds)
+        String note = "";
         android.graphics.Bitmap photo;
     }
 
@@ -362,6 +368,13 @@ final class People {
         for (Seen s : byApp.values()) { days.addAll(s.days); if (last == null || s.last > last.last) last = s; }
         if (last != null) d.rows.add(new String[]{"LAST MESSAGE", ago(now - last.last) + (last.app == null || last.app.isEmpty() ? "" : " \u00b7 " + last.app), ""});
         unread(d);
+        String[] pl = Bonds.pulseLines(Bonds.pulseOf(c, d.name), now);
+        if (pl != null) {
+            if (!pl[0].isEmpty()) d.rows.add(new String[]{"PULSE", pl[0], ""});
+            if (pl[1] != null) d.rows.add(new String[]{pl[0].isEmpty() ? "PULSE" : "", pl[1], pl[2]});
+        }
+        d.rems = Bonds.forKey(c, d.key);
+        d.note = Bonds.note(c, d.key);
         channels(c, d, byApp, day(now));
         weeks(d, days, day(now));
         String rh = rhythm(days, day(now));

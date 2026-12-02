@@ -140,6 +140,44 @@ public class LayoutTest {
         People.weeks(pd, new java.util.TreeSet<Integer>(java.util.Arrays.asList(100, 99, 93, 10)), 100);
         check("people: weeks in touch, newest last", pd.weeks[11] == 2 && pd.weeks[10] == 1 && pd.weeks[0] == 0, java.util.Arrays.toString(pd.weeks));
 
+        // ---- plan with: the range words, the slots, the message
+        java.util.Calendar wed = java.util.Calendar.getInstance(); wed.set(2026, 11, 2, 10, 0, 0); wed.set(java.util.Calendar.MILLISECOND, 0);   // a Wednesday
+        check("plan: saturday is 3 days on", java.util.Arrays.equals(Plan.range("saturday", wed), new int[]{3, 1}), java.util.Arrays.toString(Plan.range("saturday", wed)));
+        check("plan: weekend from Wednesday", java.util.Arrays.equals(Plan.range("weekend", wed), new int[]{3, 2}), java.util.Arrays.toString(Plan.range("weekend", wed)));
+        check("plan: next week starts Monday", java.util.Arrays.equals(Plan.range("next week", wed), new int[]{5, 7}), java.util.Arrays.toString(Plan.range("next week", wed)));
+        check("plan: a surname is not a time", Plan.range("berg", wed) == null && Plan.range("", wed)[1] == 7, "");
+        java.util.Calendar sat = (java.util.Calendar) wed.clone(); sat.add(java.util.Calendar.DAY_OF_YEAR, 3); sat.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        long s0 = sat.getTimeInMillis(), H = 3600000L;
+        java.util.ArrayList<long[]> busy = new java.util.ArrayList<long[]>();
+        busy.add(new long[]{s0 + 12 * H, s0 + 17 * H});                // Saturday 12-17 taken
+        java.util.ArrayList<Long> ps = Plan.slots(busy, s0, s0 + 2 * 24 * H, wed.getTimeInMillis(), 8 * 60, 23 * 60, 3);
+        boolean clear = ps.size() == 3;
+        for (long t : ps) { if (t < s0 + 17 * H && t + 2 * H > s0 + 12 * H) clear = false; }
+        check("plan: three slots around the busy afternoon", clear, ps.size());
+        boolean apart = true; for (int i = 1; i < ps.size(); i++) if (ps.get(i) - ps.get(i - 1) < 3 * H) apart = false;
+        check("plan: slots 3 h apart", apart, "");
+        java.util.ArrayList<Long> one = new java.util.ArrayList<Long>(); one.add(s0 + 14 * H); one.add(s0 + 24 * H + 12 * H);
+        check("plan: the message", "Free to meet? I could do Sat 14:00 or Sun 12:00.".equals(Plan.message(one, wed.getTimeInMillis())), Plan.message(one, wed.getTimeInMillis()));
+        // ---- chronicle: day words
+        int td = Chronicle.dayOf(wed);
+        check("chronicle: yesterday", Chronicle.parseDay("yesterday", wed) == td - 1, Chronicle.parseDay("yesterday", wed));
+        check("chronicle: 3 days ago", Chronicle.parseDay("3 days ago", wed) == td - 3, "");
+        check("chronicle: 1 dec", Chronicle.parseDay("1 dec", wed) == td - 1, Chronicle.parseDay("1 dec", wed) - td);
+        check("chronicle: 25 dec is last year's", Chronicle.parseDay("25 dec", wed) == td - 365 + 23, Chronicle.parseDay("25 dec", wed) - td);
+        check("chronicle: no future, no nonsense", Chronicle.parseDay("2030-01-01", wed) == Integer.MIN_VALUE && Chronicle.parseDay("one", wed) == Integer.MIN_VALUE, "");
+        // ---- bonds: the pulse, overdue, drift
+        Bonds.Pulse pu = new Bonds.Pulse();
+        Bonds.theirs(pu, 1000L); Bonds.mine(pu, 1000L + 20 * 60000L); Bonds.theirs(pu, 1000L + 20 * 60000L + 2 * H);
+        check("pulse: my 20 min and their 2 h", pu.mine.get(0) == 20 * 60000L && pu.theirs.get(0) == 2 * H && pu.pending > 0, pu.mine + " " + pu.theirs);
+        String[] pls = Bonds.pulseLines(pu, pu.pending + 26 * H);
+        check("pulse: lines and a long wait", pls != null && pls[0].equals("you answer in ~20 min \u00b7 they answer in ~2 h") && pls[1].startsWith("your turn") && "1".equals(pls[2]), pls == null ? null : pls[0] + " / " + pls[1]);
+        java.util.TreeSet<Integer> od = new java.util.TreeSet<Integer>(java.util.Arrays.asList(100, 107, 114, 121, 128));
+        check("reconnect: overdue after 3 weeks of a weekly rhythm", Bonds.overdue(od, 150) > 0 && Bonds.overdue(od, 132) == 0, Bonds.overdue(od, 150));
+        Bonds.Who wa = new Bonds.Who(); wa.name = "Anna Berg"; wa.days.addAll(java.util.Arrays.asList(195, 196, 197, 198));
+        Bonds.Who wb = new Bonds.Who(); wb.name = "Ola Nordmann"; for (int x2 = 140; x2 < 193; x2 += 2) wb.days.add(x2);
+        String[] dr = Bonds.drift(java.util.Arrays.asList(wa, wb), 200);
+        check("reconnect: drift more and less", "Anna".equals(dr[0]) && "Ola".equals(dr[1]), dr[0] + " / " + dr[1]);
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

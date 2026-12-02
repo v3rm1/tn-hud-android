@@ -54,6 +54,9 @@ final class Search {
     static final Pattern ALARM = Pattern.compile("(?i)^\\s*(?:alarm|wake|vekk)\\s+([0-9]{1,2})(?:[:.]([0-9]{2}))?\\s*(am|pm)?\\s*$");
     static final Pattern PERSON = Pattern.compile("(?i)^\\s*(call|ring|text|sms|message)\\s+(.{2,})$");
     static final Pattern ESCAPE = Pattern.compile("(?i)^\\s*(?:escape|fake ?call)(?:\\s+(.*))?$");
+    static final Pattern CHRON = Pattern.compile("(?i)^\\s*(?:chronicle|day|replay)(?:\\s+(.*))?$");
+    static final Pattern SCENE = Pattern.compile("(?i)^\\s*scene\\s+(bed|bedside|door|front door|desk)\\s*$");
+    static final Pattern PLAN = Pattern.compile("(?i)^\\s*plan\\s+(?:with\\s+)?(.+?)\\s*$");
     static final Pattern TODO = Pattern.compile("(?i)^\\s*(?:note|todo|to-do|remind|remember)\\s+(.+)$");
 
     static void actions(Context c, String r, ArrayList<Rofi.Row> out) {
@@ -72,6 +75,41 @@ final class Search {
             if (h < 24 && mi < 60) out.add(new Rofi.Row(Rofi.Row.ACTION, String.format(Locale.ROOT, "Alarm %02d:%02d", h, mi), "set in the clock app", "alarm|" + h + "|" + mi, null));
             return;
         }
+        m = PLAN.matcher(r);
+        if (m.find()) {
+            String[] w = m.group(1).split("\\s+");
+            for (int cut = Math.max(1, w.length - 2); cut <= w.length; cut++) {      // the name, then the time words ("saturday", "next week")
+                String name = android.text.TextUtils.join(" ", java.util.Arrays.copyOfRange(w, 0, cut)), when = android.text.TextUtils.join(" ", java.util.Arrays.copyOfRange(w, cut, w.length));
+                int[] rg = Plan.range(when, java.util.Calendar.getInstance());
+                if (rg == null) continue;
+                String[] who = person(c, name);
+                if (who == null) continue;
+                ArrayList<Long> s = Plan.find(c, rg);
+                if (s.isEmpty()) { out.add(new Rofi.Row(Rofi.Row.INFO, "Plan with " + who[1] + ": no free two hours " + (when.isEmpty() ? "this week" : when), "the calendar is full then", null, null)); return; }
+                long now = System.currentTimeMillis();
+                StringBuilder lab = new StringBuilder();
+                for (Long t : s) { if (lab.length() > 0) lab.append(" \u00b7 "); lab.append(Plan.when(t, now)); }
+                out.add(new Rofi.Row(Rofi.Row.ACTION, "Plan with " + who[1] + ": " + lab, "opens a message offering these times; you send it",
+                        "plan|" + who[0] + "\u0001" + who[1] + "\u0001" + Plan.message(s, now), null));
+                return;
+            }
+        }
+        m = SCENE.matcher(r);
+        if (m.find()) {
+            String n = m.group(1).toLowerCase(Locale.ROOT).startsWith("bed") ? "bed" : m.group(1).toLowerCase(Locale.ROOT).contains("door") ? "door" : "desk";
+            boolean sw = !n.equals("door");
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Scene: " + Scenes.title(n) + (sw ? (Scenes.on(c, n) ? " off" : " on") : ""), "the same as touching its NFC tag", "scene|" + n, null));
+            return;
+        }
+        m = CHRON.matcher(r);
+        if (m.find()) {
+            int d = Chronicle.parseDay(m.group(1), java.util.Calendar.getInstance());
+            if (d != Integer.MIN_VALUE) {
+                String t = new java.text.SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(new java.util.Date(Chronicle.start(d) + 3600000L));
+                out.add(new Rofi.Row(Rofi.Row.ACTION, "Chronicle: " + t, "paths, people, photos and events of that day", "chronicle|" + d, null));
+                return;
+            }
+        }
         m = ESCAPE.matcher(r);
         if (m.find()) {
             String rest = m.group(1) == null ? "" : m.group(1).trim();
@@ -88,6 +126,15 @@ final class Search {
         m = TODO.matcher(r);
         if (m.find()) {
             String t = m.group(1).trim();
+            Matcher at = Pattern.compile("^(.+?)\\s+@(\\S.*)$").matcher(t);
+            if (at.find() && !isPlace(c, at.group(2).trim())) {          // "@anna": a reminder for when you next hear from them
+                String[] who = person(c, at.group(2).trim());
+                if (who != null) {
+                    out.add(new Rofi.Row(Rofi.Row.ACTION, "Remember with " + who[1] + ": " + at.group(1).trim(), "shown when they message or call, and in their dossier",
+                            "remember|" + who[0] + "\u0001" + who[1] + "\u0001" + at.group(1).trim(), null));
+                    return;
+                }
+            }
             out.add(new Rofi.Row(Rofi.Row.ACTION, "To-do: " + t, t.contains("@") ? "on your checklist, shown when you arrive there" : "on your checklist", "todo|" + t, null));
             return;
         }
@@ -111,6 +158,27 @@ final class Search {
         }
     }
 
+    /** a place you named (home, work, a named place) */
+    static boolean isPlace(Context c, String w) {
+        String n = w.toLowerCase(Locale.ROOT);
+        if (n.equals("home") || n.equals("work")) return true;
+        for (Spots.Spot s : Spots.all(c)) if (s.name != null && s.name.equalsIgnoreCase(w)) return true;
+        return false;
+    }
+
+    /** {lookup key, name} of the contact best matching q (name or first name prefix, most contacted first) */
+    static String[] person(Context c, String q) {
+        if (c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != 0) return null;
+        android.database.Cursor k = null;
+        try {
+            k = c.getContentResolver().query(android.provider.ContactsContract.Contacts.CONTENT_URI,
+                    new String[]{android.provider.ContactsContract.Contacts.LOOKUP_KEY, android.provider.ContactsContract.Contacts.DISPLAY_NAME},
+                    android.provider.ContactsContract.Contacts.DISPLAY_NAME + " LIKE ? OR " + android.provider.ContactsContract.Contacts.DISPLAY_NAME + " LIKE ?",
+                    new String[]{q + "%", "% " + q + "%"}, android.provider.ContactsContract.Contacts.TIMES_CONTACTED + " DESC");
+            return k != null && k.moveToFirst() ? new String[]{k.getString(0), k.getString(1)} : null;
+        } catch (Throwable t) { return null; } finally { if (k != null) k.close(); }
+    }
+
     static void act(HudLauncher l, String a) {
         String[] f = a.split("\\|", 3);
         switch (f[0]) {
@@ -132,6 +200,23 @@ final class Search {
             case "sms":
                 l.startActivity(new Intent(Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", f[1], null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 break;
+            case "plan": {
+                String[] g = a.substring(5).split("\u0001", 3);
+                if (g.length < 3) break;
+                Intent i = Plan.compose(l, g[1], Plan.number(l, g[0]), g[2]);
+                try { l.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Throwable t) { if (i.getPackage() != null) l.startActivity(i.setPackage(null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                break;
+            }
+            case "scene": { String did = Scenes.run(l, f[1]); if (did != null) l.toast(did); break; }
+            case "chronicle":
+                l.startActivity(new Intent(l, ChronicleAct.class).putExtra("day", Integer.parseInt(f[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            case "remember": {
+                String[] g = a.substring(9).split("\u0001", 3);
+                if (g.length == 3) { Bonds.remind(l, g[0], g[1], g[2]); l.toast("Kept for " + g[1]); }
+                break;
+            }
             case "escape": {
                 int s = Integer.parseInt(f[1]);
                 if (s <= 0) { EscapeAct.cancel(l); l.toast("Escape call cancelled"); break; }
