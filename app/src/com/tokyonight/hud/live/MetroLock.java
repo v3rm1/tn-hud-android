@@ -289,7 +289,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     // ---- moments: start's now tiles that have a lock face, ranked by the same rules (Compose) as on now. Left out:
     //      what the status line above already says (rain, warnings, planes, stories, fog sea), so nothing shows twice
     static final int MOMENT = 1000;
-    static final int[] MOMENTS = {MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_WINDOW, MetroStart.K_SKYLINE, MetroStart.K_GOLDEN,
+    static final int[] MOMENTS = {MetroStart.K_REMIND, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_WINDOW, MetroStart.K_SKYLINE, MetroStart.K_GOLDEN,
             MetroStart.K_BED, MetroStart.K_TRAIL, MetroStart.K_WALKED, MetroStart.K_DRIFT, MetroStart.K_PEAKS};
 
     /** a moment's two lock faces: {bigA, labA, bigB, labB, colour}; colour 0 when it has nothing to say */
@@ -302,6 +302,13 @@ final class MetroLock implements HudRenderer.LockPainter {
                 if (lv == null) return none;
                 long m = Math.max(0, (lv.by - now) / 60000);
                 return new Object[]{m < 60 ? m + "m" : hm(d, lv.by), "LEAVE BY " + hm(d, lv.by), lv.min + "m", lv.mode.toUpperCase(Locale.ROOT) + " \u00B7 " + lv.place.toUpperCase(Locale.getDefault()), m < 10 ? RED : ORANGE};
+            }
+            case MetroStart.K_REMIND: {                          // arrived where a to-do belongs ("keys @home")
+                MetroStart ms = MetroStart.self;
+                java.util.ArrayList<String> R = ms == null ? null : Flow.arrived(ctx, ms.todo());
+                if (R == null || R.isEmpty()) return none;
+                String first = R.get(0).replaceAll("\\s*@\\S+", "").trim().toUpperCase(Locale.getDefault());
+                return new Object[]{"TO DO", first, String.valueOf(R.size()), R.size() == 1 ? "HERE" : "THINGS HERE", YELLOW};
             }
             case MetroStart.K_DEPART: {
                 java.util.ArrayList<Transit.Dep> D = Transit.deps; String st = Transit.stop;

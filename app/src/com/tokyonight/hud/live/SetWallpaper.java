@@ -528,7 +528,11 @@ public class SetWallpaper extends Activity {
             mBox.addView(br);
         }
         mBox.addView(switchItem("Loud outside work", "When you leave work (more than 200 m from it), the ringer goes back to sound (not silent or vibrate; the volume stays as it is). Only on the way out: silencing the phone elsewhere still sticks.", "rgLoud", true, null));
-        mBox.addView(text("Departures only show more than 200 m from home and work. Both are learnt (where the phone spends the night, and weekday working hours), or set them here while you're there. Google's saved Home and Work can't be read by other apps.", 13, onSurfaceVar, false));
+        mBox.addView(text("Home and work drive departures, leave-now, the carry check, loud outside work and place to-dos (\u201ckeys @home\u201d). Set them here (while you're there, or by address), or let TN-HUD learn them: home from the Wi-Fi the phone sleeps on, work from weekday hours. Being on a place's Wi-Fi counts as being there. Google's saved Home and Work can't be read by other apps.", 13, onSurfaceVar, false));
+        final TextView placeState = text(Places.describe(this, "home") + "\n" + Places.describe(this, "work"), 13, onSurface, false);
+        placeState.setPadding(px(16), px(4), px(16), px(4));
+        mBox.addView(placeState);
+        final Runnable placeRefresh = new Runnable() { public void run() { placeState.setText(Places.describe(SetWallpaper.this, "home") + "\n" + Places.describe(SetWallpaper.this, "work")); } };
         {
             LinearLayout pr = new LinearLayout(this);
             pr.setOrientation(LinearLayout.HORIZONTAL);
@@ -536,15 +540,23 @@ public class SetWallpaper extends Activity {
             for (final String w : new String[]{"home", "work"}) {
                 final String cap = w.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + w.substring(1);
                 pr.addView(button(cap + " is here", 2, new View.OnClickListener() { public void onClick(View v) {
-                    android.location.Location f = Places.fresh(SetWallpaper.this);
-                    if (f == null) { Metro.toast(SetWallpaper.this, "Finding where you are… try again in a few seconds"); return; }
-                    Places.set(SetWallpaper.this, w, f);
-                    Metro.toast(SetWallpaper.this, cap + " set (±" + Math.round(f.getAccuracy()) + " m)");
+                    Metro.toast(SetWallpaper.this, "Finding where you are\u2026");
+                    Places.now(SetWallpaper.this, new Places.Got() { public void on(android.location.Location f) {
+                        if (f == null) { Metro.toast(SetWallpaper.this, "No location fix: is location on? Or set it by address"); return; }
+                        Places.set(SetWallpaper.this, w, f);
+                        String s = Devices.ssid(SetWallpaper.this);              // this Wi-Fi is the place's too
+                        if (s != null) sp.edit().putString("home".equals(w) ? "dvHome" : "plWifi_work", s).apply();
+                        Metro.toast(SetWallpaper.this, cap + " set (\u00b1" + Math.round(f.getAccuracy()) + " m)" + (s == null ? "" : " \u00b7 Wi-Fi " + s));
+                        placeRefresh.run();
+                    } });
                 } }));
+                pr.addView(button(cap + " address\u2026", 2, new View.OnClickListener() { public void onClick(View v) { placeAddress(w, placeRefresh); } }));
             }
             pr.addView(button("Forget both", 2, new View.OnClickListener() { public void onClick(View v) {
-                sp.edit().remove("pl_home").remove("pl_work").remove("plL_home").remove("plL_work").apply();
+                sp.edit().remove("pl_home").remove("pl_work").remove("plL_home").remove("plL_work").remove("plAcc_home").remove("plAcc_work")
+                        .remove("plWifi_work").remove("plWN").remove("dvHome").remove("dvNights").apply();
                 Metro.toast(SetWallpaper.this, "Home and work forgotten");
+                placeRefresh.run();
             } }));
             android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
             hsv.setHorizontalScrollBarEnabled(false);
@@ -1969,6 +1981,30 @@ public class SetWallpaper extends Activity {
     }
 
     /** several related switches as one row: "4 of 6 on"; tap for the list (the shared pop-up) */
+    /** home or work from a typed address (Android's geocoder) */
+    void placeAddress(final String which, final Runnable after) {
+        final android.widget.EditText e = new android.widget.EditText(this);
+        e.setSingleLine(true); e.setHint("street, town");
+        e.setPadding(px(20), px(12), px(20), px(12));
+        new android.app.AlertDialog.Builder(this).setTitle(which.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + which.substring(1) + " address").setView(e)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Set", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int b) {
+                    final String q = e.getText().toString().trim();
+                    if (q.isEmpty()) return;
+                    new Thread(new Runnable() { public void run() {
+                        android.location.Address a = null;
+                        try { java.util.List<android.location.Address> L = new android.location.Geocoder(SetWallpaper.this, java.util.Locale.getDefault()).getFromLocationName(q, 1); if (L != null && !L.isEmpty()) a = L.get(0); } catch (Throwable ignored) { }
+                        final android.location.Address f = a;
+                        runOnUiThread(new Runnable() { public void run() {
+                            if (f == null) { Metro.toast(SetWallpaper.this, "Address not found"); return; }
+                            Places.set(SetWallpaper.this, which, f.getLatitude(), f.getLongitude());
+                            Metro.toast(SetWallpaper.this, "Set: " + (f.getMaxAddressLineIndex() >= 0 ? f.getAddressLine(0) : q));
+                            after.run();
+                        } });
+                    } }).start();
+                } }).show();
+    }
+
     View multiItem(final String headline, String supporting, final String[] labels, final String[] keys, final boolean[] defs, final Runnable after) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);

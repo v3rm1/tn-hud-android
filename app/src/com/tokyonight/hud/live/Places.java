@@ -191,27 +191,125 @@ final class Places {
     }
 
     static void set(Context c, String which, Location l) {
-        if (l == null) sp(c).edit().remove("pl_" + which).apply();
-        else sp(c).edit().putString("pl_" + which, l.getLatitude() + "," + l.getLongitude()).apply();
+        if (l == null) sp(c).edit().remove("pl_" + which).remove("plAcc_" + which).apply();
+        else sp(c).edit().putString("pl_" + which, l.getLatitude() + "," + l.getLongitude()).putInt("plAcc_" + which, l.hasAccuracy() ? Math.round(l.getAccuracy()) : -1).apply();
+    }
+
+    /** set from coordinates (an address looked up); accuracy -1 means "from an address" */
+    static void set(Context c, String which, double lat, double lon) {
+        sp(c).edit().putString("pl_" + which, lat + "," + lon).putInt("plAcc_" + which, -1).apply();
+    }
+
+    interface Got { void on(Location l); }
+
+    /** a fix now: the cached one when fresh, else GPS and the network are asked and the first answer wins (30 s at
+     *  most, then null). For "home is here": one press is enough */
+    static void now(final Context c, final Got got) {
+        Location f = fresh(c);
+        if (f != null) { got.on(f); return; }
+        final LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) { got.on(null); return; }
+        final boolean[] done = {false};
+        final android.os.Handler hh = new android.os.Handler(android.os.Looper.getMainLooper());
+        final android.location.LocationListener L = new android.location.LocationListener() {
+            public void onLocationChanged(Location l) {
+                if (done[0] || l == null) return;
+                if (l.hasAccuracy() && l.getAccuracy() > 150 && LocationManager.NETWORK_PROVIDER.equals(l.getProvider())) { fix = Habits.filter(l); return; }   // a rough network fix: wait for GPS
+                done[0] = true;
+                try { lm.removeUpdates(this); } catch (Throwable ignored) { }
+                fix = Habits.filter(l);
+                got.on(l);
+            }
+            public void onStatusChanged(String p, int s, android.os.Bundle b) { }
+            public void onProviderEnabled(String p) { }
+            public void onProviderDisabled(String p) { }
+        };
+        boolean any = false;
+        for (String pv : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
+            try { if (lm.isProviderEnabled(pv)) { lm.requestLocationUpdates(pv, 0, 0, L, android.os.Looper.getMainLooper()); any = true; } } catch (Throwable ignored) { }
+        }
+        if (!any) { got.on(null); return; }
+        hh.postDelayed(new Runnable() { public void run() {
+            if (done[0]) return;
+            done[0] = true;
+            try { lm.removeUpdates(L); } catch (Throwable ignored) { }
+            Location f2 = fix;                                     // a rough fix is better than none
+            got.on(f2 != null && System.currentTimeMillis() - f2.getTime() < 60000L ? f2 : null);
+        } }, 30000);
+    }
+
+    /** the Wi-Fi that means this place: home's is the carry check's (set or learnt from nights), work's is set with
+     *  "work is here" or learnt from weekday hours */
+    static String wifiOf(Context c, String which) {
+        if ("home".equals(which)) return Devices.home(c);
+        SharedPreferences p = sp(c);
+        String set = p.getString("plWifi_work", "");
+        if (!set.isEmpty()) return set;
+        String best = null; int bn = 2;
+        for (String ln : p.getString("plWN", "").split("\n")) {
+            int k = ln.lastIndexOf('|'); if (k <= 0) continue;
+            try { int n = Integer.parseInt(ln.substring(k + 1)); if (n > bn) { bn = n; best = ln.substring(0, k); } } catch (NumberFormatException ignored) { }
+        }
+        return best;
+    }
+
+    /** a line for settings: how TN-HUD knows the place, or that it doesn't yet */
+    static String describe(Context c, String which) {
+        SharedPreferences p = sp(c);
+        String cap = which.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + which.substring(1);
+        String how;
+        if (!p.getString("pl_" + which, "").isEmpty()) { int a = p.getInt("plAcc_" + which, -1); how = a < 0 ? "set from an address" : "set here (\u00b1" + a + " m)"; }
+        else {
+            int bn = 0;
+            for (String ln : p.getString("plL_" + which, "").split("\n")) { int k = ln.lastIndexOf('|'); if (k <= 0) continue; try { bn = Math.max(bn, Integer.parseInt(ln.substring(k + 1))); } catch (NumberFormatException ignored) { } }
+            how = bn > 2 ? "learnt (" + bn + " days)" : bn > 0 ? "learning (" + bn + " of 3 days)" : "not known yet";
+        }
+        String w = wifiOf(c, which);
+        return cap + ": " + how + (w == null ? "" : " \u00b7 Wi-Fi " + w);
+    }
+
+    /** on the place's Wi-Fi: count this fix towards the place (once a day), so it is learnt without night-time fixes */
+    static void learnOnWifi(Context c, String which) {
+        if (!sp(c).getString("pl_" + which, "").isEmpty()) return;
+        Location f = fix;
+        if (f == null || !f.hasAccuracy() || f.getAccuracy() > 150 || System.currentTimeMillis() - f.getTime() > 30 * 60000L) return;
+        count(c, which, f);
+    }
+
+    /** weekdays 10-16, on a Wi-Fi that isn't home's: one count a day towards work's Wi-Fi */
+    static void learnWorkWifi(Context c, String ssid) {
+        if (ssid == null || ssid.equals(Devices.home(c))) return;
+        Calendar k = Calendar.getInstance();
+        int hr = k.get(Calendar.HOUR_OF_DAY), dow = k.get(Calendar.DAY_OF_WEEK);
+        if (hr < 10 || hr >= 16 || dow == Calendar.SATURDAY || dow == Calendar.SUNDAY) return;
+        SharedPreferences p = sp(c);
+        String day = k.get(Calendar.YEAR) + "-" + k.get(Calendar.DAY_OF_YEAR);
+        if ((day + ssid).equals(p.getString("plWDay", ""))) return;
+        HashMap<String, Integer> m = new HashMap<String, Integer>();
+        for (String ln : p.getString("plWN", "").split("\n")) { int i = ln.lastIndexOf('|'); if (i <= 0) continue; try { m.put(ln.substring(0, i), Integer.parseInt(ln.substring(i + 1))); } catch (NumberFormatException ignored) { } }
+        m.put(ssid, (m.containsKey(ssid) ? m.get(ssid) : 0) + 1);
+        StringBuilder b = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : m.entrySet()) { if (b.length() > 0) b.append('\n'); b.append(e.getKey().replace('\n', ' ')).append('|').append(e.getValue()); }
+        p.edit().putString("plWN", b.toString()).putString("plWDay", day + ssid).apply();
+        learnOnWifi(c, "work");
     }
 
     static double metres(double a1, double o1, double a2, double o2) { return Transit.metres(a1, o1, a2, o2); }
 
     /** more than 200 m from home and from work (an unknown place doesn't count) */
-    static boolean away(Context c, Location l) {
-        for (String w : new String[]{"home", "work"}) {
-            double[] pl = place(c, w);
-            if (pl != null && metres(l.getLatitude(), l.getLongitude(), pl[0], pl[1]) < 200) return false;
-        }
-        return true;
-    }
+    static boolean away(Context c, Location l) { return at(c, l) == null; }
+
+    /** how near counts as there: 200 m, more for a rough fix (up to 400 m) */
+    static double radius(Location l) { return l != null && l.hasAccuracy() ? Math.max(200, Math.min(400, l.getAccuracy() * 1.5)) : 200; }
 
     /** "home", "work" or null for where l is */
     static String at(Context c, Location l) {
+        String s = Devices.wifiNow;                               // on the place's own Wi-Fi: there, whatever the fix says
+        if (s != null) for (String w : new String[]{"home", "work"}) if (s.equals(wifiOf(c, w))) return w;
         if (l == null) return null;
         for (String w : new String[]{"home", "work"}) {
             double[] pl = place(c, w);
-            if (pl != null && metres(l.getLatitude(), l.getLongitude(), pl[0], pl[1]) < 200) return w;
+            if (pl != null && metres(l.getLatitude(), l.getLongitude(), pl[0], pl[1]) < radius(l)) return w;
         }
         return null;
     }
@@ -224,6 +322,11 @@ final class Places {
         String which = hr < 5 ? "home" : hr >= 10 && hr < 16 && dow != Calendar.SATURDAY && dow != Calendar.SUNDAY ? "work" : null;
         if (which == null) return;
         if (which.equals("work")) { double[] h = place(c, "home"); if (h != null && metres(l.getLatitude(), l.getLongitude(), h[0], h[1]) < 400) return; }
+        count(c, which, l);
+    }
+
+    static void count(Context c, String which, Location l) {
+        Calendar k = Calendar.getInstance();
         SharedPreferences p = sp(c);
         String day = k.get(Calendar.YEAR) + "-" + k.get(Calendar.DAY_OF_YEAR);
         String cell = String.format(java.util.Locale.US, "%.4f,%.4f", Math.round(l.getLatitude() / 0.0014) * 0.0014, Math.round(l.getLongitude() / 0.0024) * 0.0024);   // about 150 m

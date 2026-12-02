@@ -252,6 +252,9 @@ final class Devices {
         String was = wifiNow;
         wifiNow = s;
         learnNight(c, s);
+        if (s != null && s.equals(home(c))) Places.learnOnWifi(c, "home");   // home's coordinates, learnt while on its Wi-Fi
+        Places.learnWorkWifi(c, s);
+        if (s != null && s.equals(Places.wifiOf(c, "work"))) Places.learnOnWifi(c, "work");
         if (was != null ? !was.equals(s) : s != null) Places.loud(c);   // Wi-Fi changed: maybe just left work
         String home = home(c);
         if (home == null || !sp(c).getBoolean("dvCarry", true)) return;
