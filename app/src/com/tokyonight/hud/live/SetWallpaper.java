@@ -209,6 +209,9 @@ public class SetWallpaper extends Activity {
         // ================================================================ launcher
         page(host, "Launcher", "Tile start, home app, app drawer, panel and gestures");
         // ---- the cards the launcher's switches are grouped into (TREE places them; the rows below pick their card)
+        LinearLayout pvc = card("Preview", "Start and the lock screen with the look below, redrawn as you change it.");
+        lookPreview = new LookPreview(this);
+        pvc.addView(lookPreview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout look = card("Tile look", "Shape, colour and the effects on start's tiles, the panel and the sys sheet.");
         LinearLayout colour = card("Colour", "What the accent and the clocks' colours follow.");
         LinearLayout feel = card("Haptics & sounds", null);
@@ -837,6 +840,7 @@ public class SetWallpaper extends Activity {
                 if (lockPrev != null) lockPrev.reload();
                 if (k != null && k.startsWith("mod_") && homeListV != null) fillHomeList(homeListV);
                 if (k != null && depKeys.contains(k)) applyDeps();
+                if (lookPreview != null && k != null && (k.startsWith("ms") || k.startsWith("lk") || k.equals("redMode"))) lookPreview.refresh();
             }
         };
         sp.registerOnSharedPreferenceChangeListener(prefL);
@@ -1288,7 +1292,7 @@ public class SetWallpaper extends Activity {
     // ------------------------------------------------------------------ the settings tree (v157)
     /** {title, summary, card titles...}: Samsung-style groups, text first */
     static final String[][] TREE = {
-            {"Look", "wallpaper, tile shape, colour, glow, haptics and sounds", "Wallpaper", "Tile look", "Colour", "Display", "Haptics & sounds"},
+            {"Look", "wallpaper, tile shape, colour, glow, haptics and sounds", "Preview", "Wallpaper", "Tile look", "Colour", "Display", "Haptics & sounds"},
             {"Start & now", "start's tiles, the now page, gestures", "Start", "Now", "Gestures"},
             {"Apps", "home app, app drawer, icons, badges", "Home app", "App drawer"},
             {"Notifications", "cards and pop-ups, busy and quiet, sky alerts", "Cards & pop-ups", "Busy & quiet", "Alerts"},
@@ -2241,6 +2245,7 @@ public class SetWallpaper extends Activity {
             {"alQuietFrom", "alQuiet:1", "Needs Quiet hours"}, {"alQuietTo", "alQuiet:1", "Needs Quiet hours"},
             {"cmOn", "trOn:1", "Needs Paths and climbing (Learning & sensors)"},
     };
+    LookPreview lookPreview;
     final java.util.HashMap<String, View[]> rowOf = new java.util.HashMap<String, View[]>();   // key -> {row, its text column}
     final java.util.HashMap<String, TextView> needOf = new java.util.HashMap<String, TextView>();
     final java.util.HashSet<String> depKeys = new java.util.HashSet<String>();
