@@ -27,7 +27,9 @@ import java.util.Locale;
 /**
  * TN-HUD's phone app (when it is the default phone app; Settings › Apps, or Android's Default apps): Metro pivots
  * keypad · recent · contacts, in black. The keypad suggests contacts as you type (number or T9 name), recent shows the
- * call log, contacts searches everyone with a number. Calls go through Telecom, so emergency numbers, Wi-Fi calling and
+ * call log, contacts lists everyone (favourites first; search by name or number): a tap opens their dossier, the plate
+ * on the right calls. Also the app list's "Contacts" (an alias that opens on contacts) and what other apps get when
+ * they ask to show the contacts list; a single contact opens as a dossier (DossierAct). Calls go through Telecom, so emergency numbers, Wi-Fi calling and
  * dual SIM work as the system sets them up.
  */
 public class DialerAct extends Activity {
@@ -87,7 +89,7 @@ public class DialerAct extends Activity {
         String pre = null;
         Intent i = getIntent();
         if (i != null && i.getData() != null && "tel".equals(i.getData().getScheme())) pre = i.getData().getSchemeSpecificPart();
-        show(i != null && "recent".equals(i.getStringExtra("tab")) ? 1 : 0);   // a missed call: the recent calls
+        show(i != null && "recent".equals(i.getStringExtra("tab")) ? 1 : asContacts(i) ? 2 : 0);   // a missed call: the recent calls; "Contacts": the contacts
         if (pre != null) number.setText(pre);
     }
 
@@ -96,10 +98,25 @@ public class DialerAct extends Activity {
         super.onNewIntent(i);
         setIntent(i);
         if ("recent".equals(i.getStringExtra("tab"))) show(1);
+        else if (asContacts(i)) show(2);
         else if (i.getData() != null && "tel".equals(i.getData().getScheme())) { show(0); number.setText(i.getData().getSchemeSpecificPart()); }
     }
 
     int px(float v) { return Math.round(v * dp); }
+
+    /** opened as the contacts app (the app list's Contacts, or another app asking to show the contacts) */
+    static boolean asContacts(Intent i) {
+        if (i == null) return false;
+        if ("contacts".equals(i.getStringExtra("tab"))) return true;
+        if (i.getComponent() != null && i.getComponent().getClassName().endsWith(".Contacts")) return true;
+        return Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null && "com.android.contacts".equals(i.getData().getAuthority());
+    }
+
+    /** a contact's dossier (People): what tapping a contact does here */
+    void dossier(long id) {
+        try { People.open(this, ContactsContract.Contacts.getLookupUri(getContentResolver(), android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id))); }
+        catch (Throwable t) { Metro.toast(this, "Couldn't open that contact"); }
+    }
 
     TextView tv(String s, float sp, int col, android.graphics.Typeface tf) {
         TextView t = new TextView(this);
@@ -311,7 +328,10 @@ public class DialerAct extends Activity {
         final long id = contactOf(num);
         ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
-        if (id >= 0) { items.add("edit contact"); acts.add(new Runnable() { public void run() { editContact(id); } }); }
+        if (id >= 0) {
+            items.add("dossier"); acts.add(new Runnable() { public void run() { dossier(id); } });
+            items.add("edit contact"); acts.add(new Runnable() { public void run() { editContact(id); } });
+        }
         else if (num != null && !num.isEmpty()) {
             items.add("new contact"); acts.add(new Runnable() { public void run() { newContact(num, null); } });
             items.add("add to a contact"); acts.add(new Runnable() { public void run() { addNumber(num); } });
@@ -437,39 +457,89 @@ public class DialerAct extends Activity {
         list.removeAllViews();
         if (checkSelfPermission("android.permission.READ_CONTACTS") != 0) { requestPermissions(new String[]{"android.permission.READ_CONTACTS"}, 43); return; }
         Cursor c = null;
-        try {
-            String sel = q.isEmpty() ? null : ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ? OR " + ContactsContract.CommonDataKinds.Phone.NUMBER + " LIKE ?";
-            String[] args = q.isEmpty() ? null : new String[]{"%" + q + "%", "%" + q + "%"};
-            c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.TYPE,
-                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID},
-                    sel, args, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC");
-            java.util.LinkedHashMap<Long, ArrayList<String[]>> people = new java.util.LinkedHashMap<Long, ArrayList<String[]>>();
-            java.util.HashMap<Long, String> names = new java.util.HashMap<Long, String>();
-            while (c != null && c.moveToNext() && people.size() < 400) {
-                String nm = c.getString(0), num = c.getString(1);
-                if (nm == null || num == null) continue;
-                long id = c.getLong(3);
-                ArrayList<String[]> L = people.get(id);
-                if (L == null) { L = new ArrayList<String[]>(); people.put(id, L); names.put(id, nm); }
+        java.util.LinkedHashMap<Long, String[]> people = new java.util.LinkedHashMap<Long, String[]>();   // id -> {name, starred}
+        java.util.HashMap<Long, ArrayList<String[]>> nums = new java.util.HashMap<Long, ArrayList<String[]>>();
+        try {                                                           // the numbers: every contact's, and which match a typed number
+            java.util.HashSet<Long> byNum = new java.util.HashSet<Long>();
+            c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, new String[]{ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.LABEL}, null, null, null);
+            String qd = q.replaceAll("[^0-9+]", "");
+            while (c != null && c.moveToNext()) {
+                String num = c.getString(1);
+                if (num == null) continue;
+                long id = c.getLong(0);
+                ArrayList<String[]> L = nums.get(id);
+                if (L == null) { L = new ArrayList<String[]>(); nums.put(id, L); }
                 String flat = num.replaceAll("[^0-9+]", "");
                 boolean dup = false; for (String[] x : L) if (x[2].equals(flat) || x[2].endsWith(flat) || flat.endsWith(x[2])) dup = true;   // the same number written twice
-                if (!dup) L.add(new String[]{ContactsContract.CommonDataKinds.Phone.getTypeLabel(getResources(), c.getInt(2), "").toString().toUpperCase(Locale.getDefault()), num, flat});
+                if (!dup) L.add(new String[]{ContactsContract.CommonDataKinds.Phone.getTypeLabel(getResources(), c.getInt(2), c.getString(3)).toString().toUpperCase(Locale.getDefault()), num, flat});
+                if (qd.length() >= 3 && flat.contains(qd)) byNum.add(id);
             }
-            final String q1 = q;
-            boolean digitsOnly = q.matches("[0-9+ ()-]+");
-            list.addView(actionRow("+", "new contact", q.isEmpty() ? "HOLD A CONTACT TO EDIT IT" : (digitsOnly ? "NUMBER " : "NAME ") + q,
-                    new View.OnClickListener() { public void onClick(View v) { newContact(q1.matches("[0-9+ ()-]+") ? q1 : null, q1.matches("[0-9+ ()-]+") || q1.isEmpty() ? null : q1); } }), 0);
-            String letter = null;
-            for (java.util.Map.Entry<Long, ArrayList<String[]>> e : people.entrySet()) {
-                final String nm = names.get(e.getKey());
-                final ArrayList<String[]> L = e.getValue();
-                String first = nm.substring(0, 1).toUpperCase(Locale.getDefault());
-                if (!Character.isLetter(first.charAt(0))) first = "#";
-                if (q.isEmpty() && !first.equals(letter)) { letter = first; list.addView(chip(first)); }
-                String sub = L.get(0)[0] + " \u00b7 " + L.get(0)[1] + (L.size() > 1 ? "  \u00b7 +" + (L.size() - 1) + " MORE" : "");
-                list.addView(row(nm, sub, Metro.DIM, L.get(0)[1], L.size() == 1 ? null : new View.OnClickListener() { public void onClick(View v) { pick(nm, L); } }));
+            if (c != null) c.close();
+            c = getContentResolver().query(ContactsContract.Contacts.CONTENT_URI, new String[]{ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts.STARRED},
+                    null, null, ContactsContract.Contacts.DISPLAY_NAME + " COLLATE NOCASE ASC");
+            String ql = q.toLowerCase(Locale.getDefault());
+            while (c != null && c.moveToNext() && people.size() < 2000) {
+                String nm = c.getString(1);
+                if (nm == null || nm.trim().isEmpty()) continue;
+                long id = c.getLong(0);
+                if (!q.isEmpty() && !nm.toLowerCase(Locale.getDefault()).contains(ql) && !byNum.contains(id)) continue;
+                people.put(id, new String[]{nm, c.getInt(2) == 1 ? "1" : ""});
             }
         } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
+        final String q1 = q;
+        boolean digitsOnly = q.matches("[0-9+ ()-]+");
+        list.addView(actionRow("+", "new contact", q.isEmpty() ? "TAP A CONTACT FOR THEIR DOSSIER \u00b7 HOLD TO EDIT" : (digitsOnly ? "NUMBER " : "NAME ") + q,
+                new View.OnClickListener() { public void onClick(View v) { newContact(q1.matches("[0-9+ ()-]+") ? q1 : null, q1.matches("[0-9+ ()-]+") || q1.isEmpty() ? null : q1); } }), 0);
+        if (q.isEmpty()) {                                            // favourites first
+            boolean any = false;
+            for (java.util.Map.Entry<Long, String[]> e : people.entrySet()) {
+                if (!"1".equals(e.getValue()[1])) continue;
+                if (!any) { list.addView(chip("\u2605")); any = true; }
+                list.addView(contactRow(e.getKey(), e.getValue()[0], nums.get(e.getKey())));
+            }
+        }
+        String letter = null;
+        for (java.util.Map.Entry<Long, String[]> e : people.entrySet()) {
+            String nm = e.getValue()[0];
+            String first = nm.substring(0, 1).toUpperCase(Locale.getDefault());
+            if (!Character.isLetter(first.charAt(0))) first = "#";
+            if (q.isEmpty() && !first.equals(letter)) { letter = first; list.addView(chip(first)); }
+            list.addView(contactRow(e.getKey(), nm, nums.get(e.getKey())));
+        }
+    }
+
+    /** a contact: tap for the dossier, the plate on the right calls (or asks which number), hold for the menu */
+    View contactRow(final long id, final String nm, final ArrayList<String[]> L) {
+        boolean has = L != null && !L.isEmpty();
+        String sub = has ? L.get(0)[0] + " \u00b7 " + L.get(0)[1] + (L.size() > 1 ? "  \u00b7 +" + (L.size() - 1) + " MORE" : "") : "NO NUMBER";
+        LinearLayout r = (LinearLayout) row(nm, sub, Metro.DIM, has ? L.get(0)[1] : null, new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); dossier(id); } });
+        if (has) {
+            TextView cb = tv("\u260E", 18, Metro.ACCENT, MetroShade.semi);
+            cb.setGravity(Gravity.CENTER);
+            cb.setBackground(new Metro.Cut(Metro.LINE, px(9), Math.max(1, px(1))));
+            cb.setContentDescription("Call " + nm);
+            cb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); if (L.size() == 1) call(L.get(0)[1]); else pick(nm, L); } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(44), px(44)); lp.leftMargin = px(8);
+            r.addView(cb, lp);
+        }
+        r.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); contactMenu(id, nm, L); return true; } });
+        return r;
+    }
+
+    /** hold a contact: dossier, edit, message, copy */
+    void contactMenu(final long id, String nm, final ArrayList<String[]> L) {
+        ArrayList<String> items = new ArrayList<String>();
+        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        items.add("dossier"); acts.add(new Runnable() { public void run() { dossier(id); } });
+        items.add("edit contact"); acts.add(new Runnable() { public void run() { editContact(id); } });
+        if (L != null && !L.isEmpty()) {
+            final String num = L.get(0)[1];
+            items.add("message"); acts.add(new Runnable() { public void run() { launch(new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + num))); } });
+            items.add("copy number"); acts.add(new Runnable() { public void run() {
+                ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("number", num));
+                Metro.toast(DialerAct.this, "Number copied"); } });
+        }
+        new Glass(this, true, null).list(nm, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 }

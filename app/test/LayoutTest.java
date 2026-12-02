@@ -178,6 +178,12 @@ public class LayoutTest {
         String[] dr = Bonds.drift(java.util.Arrays.asList(wa, wb), 200);
         check("reconnect: drift more and less", "Anna".equals(dr[0]) && "Ola".equals(dr[1]), dr[0] + " / " + dr[1]);
 
+        // ---- social battery
+        check("social: usual week reads 60 %", Social.battery(600, 600) == 60, Social.battery(600, 600));
+        check("social: 60 % heavier is empty", Social.battery(960, 600) == 0, Social.battery(960, 600));
+        check("social: a quiet week fills it", Social.battery(360, 600) == 100 && Social.battery(0, 0) == 100, Social.battery(360, 600));
+        check("social: a third heavier is low", Social.battery(800, 600) <= 35, Social.battery(800, 600));
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

@@ -195,3 +195,7 @@ Reconnect: once a day now suggests someone you're overdue with; Sunday evening, 
 Chronicle: search "chronicle yesterday" or "chronicle 3 dec" for any day: paths, people, photos, events, weather. Mornings bring "a year ago".
 NFC scenes: write a sticker for the bedside, the front door or the desk (Settings › Start & now › Gestures) and touch it.
 Plan with: "plan anna saturday" finds three free times and opens a message offering them.
+
+224
+Social battery: a heavy week with people shows on now with the next free evening; tap to keep it free.
+Contacts: the dialler's contacts list everyone, favourites first, and open their dossier; "Contacts" is in the app list, and other apps can open a contact as a dossier. Star and edit from the dossier.

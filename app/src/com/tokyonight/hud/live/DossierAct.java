@@ -39,7 +39,7 @@ public class DossierAct extends Activity {
         sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
         setContentView(sv);
-        final String u = getIntent().getStringExtra("uri");
+        final String u = uri();
         if (u == null) { finish(); return; }
         if (checkSelfPermission("android.permission.READ_CONTACTS") != 0) { requestPermissions(new String[]{"android.permission.READ_CONTACTS"}, 1); }
         load(u);
@@ -53,7 +53,14 @@ public class DossierAct extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
-        if (r.length > 0 && r[0] == 0) load(getIntent().getStringExtra("uri"));
+        if (r.length > 0 && r[0] == 0) { if (rc == 2) star(); else load(uri()); }
+    }
+
+    /** the contact asked for: TN-HUD's own extra, or another app's "view this contact" */
+    String uri() {
+        Intent i = getIntent();
+        if (i.getStringExtra("uri") != null) return i.getStringExtra("uri");
+        return i.getData() != null ? i.getData().toString() : null;
     }
 
     void call() {
@@ -64,7 +71,29 @@ public class DossierAct extends Activity {
 
     void text() { if (d != null && d.primary != null) start(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(d.primary)))); }
 
-    void card() { if (d != null) start(new Intent(Intent.ACTION_VIEW, d.lookup)); }
+    /** the system's contact editor (it owns the accounts and sync); back here after saving */
+    void card() {
+        if (d == null) return;
+        start(new Intent(Intent.ACTION_EDIT, contactUri(d)).putExtra("finishActivityOnSaveCompleted", true));
+    }
+
+    static Uri contactUri(People.Dossier d) { return android.content.ContentUris.withAppendedId(android.provider.ContactsContract.Contacts.CONTENT_URI, d.id); }
+
+    /** favourite on or off (needs write access to contacts, asked for the first time) */
+    void star() {
+        if (d == null) return;
+        if (checkSelfPermission("android.permission.WRITE_CONTACTS") != 0) { requestPermissions(new String[]{"android.permission.WRITE_CONTACTS"}, 2); return; }
+        try {
+            android.content.ContentValues cv = new android.content.ContentValues();
+            cv.put(android.provider.ContactsContract.Contacts.STARRED, d.starred ? 0 : 1);
+            getContentResolver().update(contactUri(d), cv, null, null);
+            d.starred = !d.starred;
+            Metro.toast(this, d.starred ? "Favourite" : "Not a favourite");
+            v.invalidate();
+        } catch (Throwable t) { Metro.toast(this, "Couldn't change it"); }
+    }
+
+    @Override protected void onRestart() { super.onRestart(); String u = d != null ? d.lookup.toString() : getIntent().getStringExtra("uri"); if (u != null) load(u); }   // back from the editor: read again
 
     void remDone(final String r) {
         if (d == null) return;
@@ -186,8 +215,10 @@ public class DossierAct extends Activity {
             ArrayList<String> nm = wrap(x.name, nw, 2);
             float ny = y + 28 * dp;
             for (String s : nm) { text(c, s, nx, ny, 26, Metro.TEXT, Paint.Align.LEFT, 1); ny += 30 * dp; }
-            String tag = (x.starred ? "★ STARRED · " : "") + (x.primary != null ? x.primary : "NO NUMBER");
-            text(c, tag, nx, Math.max(ny - 6 * dp, y + ph - 4 * dp), 10, Metro.SUB, Paint.Align.LEFT, 0);
+            String tag = (x.starred ? "\u2605 FAVOURITE \u00b7 " : "\u2606 \u00b7 ") + (x.primary != null ? x.primary : "NO NUMBER");
+            float ty = Math.max(ny - 6 * dp, y + ph - 4 * dp);
+            text(c, tag, nx, ty, 10, x.starred ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT, 0);
+            hits.add(new Object[]{new RectF(nx - 8 * dp, ty - 22 * dp, nx + 60 * dp, ty + 10 * dp), new Runnable() { public void run() { star(); } }});   // the star: favourite or not
             y += ph + 28 * dp;
             // ---- what to remember with them: a tap marks one done
             for (final String r : x.rems) {
@@ -298,7 +329,7 @@ public class DossierAct extends Activity {
             }
             y += ch + 30 * dp;
             // ---- actions
-            String[] acts = {"Call", "Text", "Contact"};
+            String[] acts = {"Call", "Text", "Edit"};
             Runnable[] run = {new Runnable() { public void run() { call(); } }, new Runnable() { public void run() { DossierAct.this.text(); } }, new Runnable() { public void run() { card(); } }};
             float bw = (W - 2 * m - 2 * 8 * dp) / 3, bh = 48 * dp;
             for (int i = 0; i < 3; i++) {

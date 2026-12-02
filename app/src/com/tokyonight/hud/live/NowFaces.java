@@ -234,6 +234,15 @@ final class NowFaces {
                     g.faces.stat(c, t, fg, big, p.drift ? "THIS WEEK \u00b7 PEOPLE" : "RECONNECT \u00b7 TAP FOR THEIR DOSSIER", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{p.line1, p.line2});
                     return true;
                 }
+                case MetroStart.K_SOCIAL: {                        // time with people this week against your usual week
+                    Social.Read so = Social.read(g.getContext());
+                    if (so == null) { g.faces.stat(c, t, fg, "--", "SOCIAL BATTERY"); return true; }
+                    int col = so.battery <= 20 ? 0xFFF7768E : so.battery <= 35 ? 0xFFE0AF68 : fg;
+                    g.faces.stat(c, t, col, so.battery + " %", "SOCIAL BATTERY", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{
+                            Social.hours(so.weekMin) + " WITH PEOPLE \u00b7 USUAL " + Social.hours(so.usualMin),
+                            so.freeFrom > 0 ? "KEEP " + Social.evening(so.freeFrom) + " FREE \u00b7 TAP" : "NO FREE EVENING IN 3 DAYS"});
+                    return true;
+                }
                 case MetroStart.K_YEAR: {                          // this date in earlier years: photos, events, where you walked
                     Chronicle.Year y = Chronicle.yearAgo(g.getContext());
                     if (y == null) { g.faces.stat(c, t, fg, "--", "A YEAR AGO"); return true; }

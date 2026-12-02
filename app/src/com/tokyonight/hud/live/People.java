@@ -310,6 +310,13 @@ final class People {
         Cursor q = null;
         try {
             Uri cu = u.toString().contains("/lookup/") ? ContactsContract.Contacts.lookupContact(cr, u) : u;
+            if (cu != null && cu.toString().contains("/raw_contacts/")) {                // another app's raw contact: its contact
+                Cursor rq = cr.query(cu, new String[]{ContactsContract.RawContacts.CONTACT_ID}, null, null, null);
+                try { cu = rq != null && rq.moveToFirst() ? android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, rq.getLong(0)) : null; } finally { if (rq != null) rq.close(); }
+            } else if (cu != null && cu.toString().contains("/data/")) {                  // a number or address row: its contact
+                Cursor rq = cr.query(cu, new String[]{ContactsContract.Data.CONTACT_ID}, null, null, null);
+                try { cu = rq != null && rq.moveToFirst() ? android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, rq.getLong(0)) : null; } finally { if (rq != null) rq.close(); }
+            }
             if (cu == null) return null;
             q = cr.query(cu, new String[]{ContactsContract.Contacts._ID, ContactsContract.Contacts.LOOKUP_KEY, ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts.STARRED}, null, null, null);
             if (q == null || !q.moveToFirst()) return null;
