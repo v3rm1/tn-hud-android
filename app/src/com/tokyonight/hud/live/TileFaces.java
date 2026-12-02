@@ -161,13 +161,34 @@ import java.util.Locale;
             g.p.setStyle(Paint.Style.FILL); g.p.setColor(col); c.drawRect(x, y + 4 * g.ms().dp, x + 3 * g.ms().dp, y + rowH - 6 * g.ms().dp, g.p);
             String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : pkg;
             long at = i < Link.nWhen.length ? Link.nWhen[i] : 0;
-            g.bold(c, g.fit(app.toUpperCase(Locale.getDefault()) + (at > 0 ? " \u00b7 " + g.hm(at) : ""), 9, g.ms().l.mono, w - 12 * g.ms().dp), x + 10 * g.ms().dp, y + 14 * g.ms().dp, 9, Metro.SUB, Paint.Align.LEFT);
             String title = i < Link.nTitle.length ? Link.nTitle[i] : "", body = i < Link.nText.length ? Link.nText[i] : "";
+            String when = weatherWhen(app + " " + pkg, title, body);
+            if (when != null && title.trim().equalsIgnoreCase(when) && body.contains("|")) {   // "Tomorrow" / "Groos | Generally clear..."
+                int bar = body.indexOf('|'); title = body.substring(0, bar).trim(); body = body.substring(bar + 1).trim();
+            }
+            g.bold(c, g.fit(app.toUpperCase(Locale.getDefault()) + (when != null ? " \u00b7 " + when.toUpperCase(Locale.getDefault()) : "")
+                    + (at > 0 ? " \u00b7 " + g.hm(at) : ""), 9, g.ms().l.mono, w - 12 * g.ms().dp), x + 10 * g.ms().dp, y + 14 * g.ms().dp, 9, when != null ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT);
             g.text(c, g.fit(title.isEmpty() ? body : title, 14, MetroShade.semi, w - 12 * g.ms().dp), x + 10 * g.ms().dp, y + 31 * g.ms().dp, 14, MetroShade.semi, fg, Paint.Align.LEFT);
             if (!title.isEmpty() && !body.isEmpty()) g.text(c, g.fit(body, 12, MetroShade.light, w - 12 * g.ms().dp), x + 10 * g.ms().dp, y + 45 * g.ms().dp, 12, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
             feedRows.add(new float[]{y, y + rowH, i});
             y += rowH;
         }
+    }
+
+    static final java.util.regex.Pattern WX_DAY = java.util.regex.Pattern.compile(
+            "(?i)\\b(tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|i morgen|i natt)\\b"),
+        WX_WARN = java.util.regex.Pattern.compile("(?i)\\b(warning|alert|farevarsel|varsel)\\b"),
+        WX_TEMP = java.util.regex.Pattern.compile("\\d\\s?\u00b0");
+
+    /** for a weather app's card, which weather it is: the day it forecasts ("Tomorrow"), "Warning", or "Now" for the
+     *  conditions now (a temperature and no day); null for other apps' cards and weather cards that say neither */
+    static String weatherWhen(String app, String title, String body) {
+        if (!app.toLowerCase(Locale.ROOT).contains("weather") && !app.contains("com.sec.android.daemonapp")) return null;
+        String t = title + " " + body;
+        java.util.regex.Matcher m = WX_DAY.matcher(t);
+        if (m.find()) { String d = m.group(1); return Character.toUpperCase(d.charAt(0)) + d.substring(1).toLowerCase(Locale.ROOT); }
+        if (WX_WARN.matcher(t).find()) return "Warning";
+        return WX_TEMP.matcher(t).find() ? "Now" : null;
     }
 
     /** a weather app's card for the weather now (its text has the temperature the clock tile already shows):

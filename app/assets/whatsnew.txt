@@ -173,3 +173,6 @@ Paths: the lines about the week no longer overlap. Lock map: labels no longer ov
 219
 Now: less repeated weather. The morning briefing shows the day's range instead of the temperature now, and only after a first unlock before noon; the feed leaves out a weather app's card for the weather now (forecasts stay).
 Now: the expenses tile no longer stays on outside weekend evenings and Sundays.
+
+220
+Feed: a weather app's card says which weather it is on its app line: NOW, TOMORROW, a day, or WARNING.

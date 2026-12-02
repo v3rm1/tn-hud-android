@@ -86,6 +86,13 @@ public class LayoutTest {
         HashSet<String> once = new HashSet<String>();
         for (String c : built) check("settings: card title \"" + c + "\" unique", once.add(c), "twice");
 
+        // ---- the feed's label for a weather app's card
+        check("feed: weather now", "Now".equals(TileFaces.weatherWhen("Weather com.sec.android.daemonapp", "Groos | 6\u00b0 Fair", "High 10\u00b0 | Low 3\u00b0")), "");
+        check("feed: weather tomorrow", "Tomorrow".equals(TileFaces.weatherWhen("Weather", "Tomorrow", "Groos | Generally clear. Highs 7 to 9\u00b0C")), "");
+        check("feed: weather warning", "Warning".equals(TileFaces.weatherWhen("Yr", "Yellow warning", "Wind")) == false
+                && "Warning".equals(TileFaces.weatherWhen("Weather", "Yellow warning", "Strong wind")), "");
+        check("feed: other apps unlabelled", TileFaces.weatherWhen("Messages com.google.android.apps.messaging", "Anna", "see you tomorrow at 5\u00b0") == null, "");
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }
