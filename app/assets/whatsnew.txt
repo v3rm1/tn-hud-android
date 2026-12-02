@@ -155,3 +155,7 @@ Insights › Week: this week against last (sleep, steps, screen time, daylight, 
 Paths: tap the title for a 120-day heat map of where you go.
 Settings search finds single settings by their description too. Insights › Setup shows a setup score and what each feature costs, with switches.
 Backups can be encrypted with a password.
+
+216
+Settings regrouped into thirteen pages with similar settings together: Look, Start & now, Apps, Notifications, Status bar & panel, Lock screen, Phone & calls, Places & weather, Learning & sensors, Screen saver, System, Permissions, Backup & about. The two crowded cards (Tiles, Learning) are split by topic, and the lock screen's options are under headings.
+New switches: cut-corner plates reading ON or OFF. Pages with several cards have a section bar that sticks under the status bar and lights the card on screen.

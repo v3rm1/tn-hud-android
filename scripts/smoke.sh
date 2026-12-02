@@ -54,7 +54,7 @@ shot() {                               # name, then the command that opens the s
 shot home         A shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n $PKG/.HudLauncher
 shot app-list     A shell input swipe 900 1500 150 1500 250
 shot settings     A shell am start -W -n $PKG/.SetWallpaper
-shot places       A shell am start -W -n $PKG/.SetWallpaper --es group Places
+shot places       A shell "am start -W -n $PKG/.SetWallpaper --es group 'Places & weather'"
 A shell input keyevent KEYCODE_HOME >/dev/null
 shot search-open  A shell input swipe 540 2000 540 600 250
 shot search-row   A shell input text "10%skm%sin%smi"

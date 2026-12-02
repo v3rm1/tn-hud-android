@@ -95,7 +95,7 @@ public class TracksAct extends Activity {
             c.drawRect(area, q);
             double[] box = Tracker.box(L);
             if (box == null) {                                        // the empty box: its message on two lines, inside it
-                String[] ln = Tracker.on(cx) ? new String[]{"no paths yet", "walk, run or ride and they appear here"} : new String[]{"paths are off", "Settings \u203a Learning"};
+                String[] ln = Tracker.on(cx) ? new String[]{"no paths yet", "walk, run or ride and they appear here"} : new String[]{"paths are off", "Settings \u203a Learning & sensors"};
                 float sz = 13; q.setTypeface(MetroShade.light);
                 while (sz > 8) { q.setTextSize(sz * dp); if (q.measureText(ln[1]) <= area.width() - 24 * dp) break; sz -= 0.5f; }
                 text(c, ln[0], area.centerX(), area.centerY() - 4 * dp, sz, MetroShade.light, Metro.SUB, Paint.Align.CENTER);
