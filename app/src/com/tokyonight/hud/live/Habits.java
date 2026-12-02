@@ -42,7 +42,10 @@ final class Habits {
         if (l == null) return null;
         long t = l.getTime();
         double acc = Math.max(5, l.hasAccuracy() ? l.getAccuracy() : 50);
-        if (Double.isNaN(kLat) || t - kAt > 30 * 60000L || t < kAt || Transit.metres(kLat, kLon, l.getLatitude(), l.getLongitude()) > 3000) {
+        double jump = Double.isNaN(kLat) ? 0 : Transit.metres(kLat, kLon, l.getLatitude(), l.getLongitude());
+        // a fix far outside what the estimate and the fix together allow means you moved: start again from it (the
+        // smoothing must never hold you hundreds of metres back, e.g. at a bus stop after a walk from home)
+        if (Double.isNaN(kLat) || t - kAt > 30 * 60000L || t < kAt || jump > 3000 || jump > 2 * Math.sqrt(kVar + acc * acc) + 25) {
             kLat = l.getLatitude(); kLon = l.getLongitude(); kVar = acc * acc; kAt = t;
         } else if (t > kAt) {
             double dt = (t - kAt) / 1000.0, q = mode >= M_BIKE || mode == M_WALK ? 6 : 1.5;

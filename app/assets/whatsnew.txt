@@ -118,3 +118,7 @@ Switcher: only the icons on the arc; the app under your finger is named at the t
 209
 "This Wi-Fi is home" works when Android hides the Wi-Fi's name (it can with a VPN on): TN-HUD asks the system shell through Shizuku.
 What I carry: earbuds that use two Bluetooth addresses show once; headphones, phones and speakers are named as such. The carry check treats one name as one thing.
+
+210
+Departures find your stop again: location smoothing no longer holds your position back after you've walked (it kept you near where you were before). The tile now says why it's empty: no stop near, no departures in 3 h, or no answer.
+Music on now: one tile, grown to show the whole cover, with previous, play/pause and next keys; the playing app's own tile steps aside.

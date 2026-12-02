@@ -486,6 +486,14 @@ final class Compose {
             used.add(k); more++;
         }
         L = gather(L, sc, true, true);                            // related tiles together; related widgets stacked
+        boolean player = false;                                   // music playing: one tile for it, as big as its cover deserves
+        for (MetroStart.Tile t : L) if (t.kind == MetroStart.K_MUSIC) { player = true; if (Link.mediaActive() && Link.mArt != null && !Link.mArt.isRecycled()) t.size = MetroStart.S_LARGE; }
+        if (player && Link.mediaActive() && Link.mPkg != null)
+            for (java.util.Iterator<MetroStart.Tile> it = L.iterator(); it.hasNext(); ) {
+                MetroStart.Tile t = it.next();
+                HudLauncher.App a = t.kind == MetroStart.K_APP ? s.app(t.key) : null;
+                if (a != null && Link.mPkg.equals(a.cn.getPackageName())) it.remove();   // the playing app's own tile: the player is enough
+            }
         L0 = L;
         stamp(L);                                                 // each tile knows how sure it is
         Cost.add(c, "now page", android.os.SystemClock.currentThreadTimeMillis() - cpu0);

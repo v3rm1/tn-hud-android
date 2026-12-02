@@ -336,7 +336,8 @@ final class MetroStart {
     static boolean allowedSize(int kind, int size) {
         int[] allowed = kind == K_WIDGET || kind == K_FEED || kind == K_SHELL || kind == K_GIGS ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
                 : kind == K_APP || kind >= K_WIND || kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
-                : kind == K_CAL || kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE}
+                : kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
+                : kind == K_CAL ? new int[]{S_MEDIUM, S_WIDE}
                 : kind == K_SYS ? new int[]{S_SMALL} : new int[]{S_WIDE};
         for (int a : allowed) if (a == size) return true;
         return false;
@@ -3658,7 +3659,11 @@ final class MetroStart {
             if (Transit.provider(f.getLatitude(), f.getLongitude()) == Transit.NONE) { stat(c, t, fg, "--", "DEPARTURES", "no planner here"); return; }
             Transit.near(f.getLatitude(), f.getLongitude());
             java.util.ArrayList<Transit.Dep> L = Transit.deps;
-            if (Transit.stop == null || L.isEmpty()) { stat(c, t, fg, "--", "DEPARTURES", Transit.busy ? "asking\u2026" : "no stop within 500 m"); return; }
+            if (Transit.stop == null || L.isEmpty()) {
+                String why = Transit.busy ? "asking\u2026" : Transit.note != null ? Transit.note : "no stop within 500 m";
+                stat(c, t, fg, "--", Transit.stop != null ? Transit.stop.toUpperCase(Locale.getDefault()) : "DEPARTURES", why + (Transit.busy ? "" : " \u00b7 \u00b1" + Math.round(f.getAccuracy()) + " m"));
+                return;
+            }
             text(c, fit(Transit.stop.toUpperCase(Locale.getDefault()) + " \u00b7 " + Math.round(Transit.stopM) + " M", 9, mono, w), x, r.top + 16 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
             int rows = t.size == S_SMALL ? 1 : t.size == S_LARGE ? 6 : 3;
             float rh = (r.height() - 26 * dp) / rows;
@@ -4081,7 +4086,16 @@ final class MetroStart {
                 c.restoreToCount(k);
                 p.setStyle(Paint.Style.FILL);
             }
-            bold(c, on && Link.mState == 3 ? "\u275A\u275A" : "\u25B6", x, r.top + 10 * dp + 20 * sd, 22, fg, Paint.Align.LEFT);
+            boolean keys = on && t.size != S_SMALL;
+            if (!keys) bold(c, on && Link.mState == 3 ? "\u275A\u275A" : "\u25B6", x, r.top + 10 * dp + 20 * sd, 22, fg, Paint.Align.LEFT);
+            else {                                                // the keys where the taps go: left quarter back, right quarter on, the middle plays
+                boolean longForm = Link.mDur > 20 * 60000L;
+                float ky = t.size == S_LARGE ? r.bottom - 14 * dp - 16 * sd - 30 * dp - 26 * sd : r.centerY() - 4 * dp;
+                float ks = t.size == S_LARGE ? 30 : 22;
+                bold(c, longForm ? "\u221230" : "\u23EE", r.left + r.width() * 0.125f, ky, ks * (longForm ? 0.6f : 1f), fg, Paint.Align.CENTER);
+                bold(c, Link.mState == 3 ? "\u275A\u275A" : "\u25B6", r.centerX(), ky, ks, fg, Paint.Align.CENTER);
+                bold(c, longForm ? "+30" : "\u23ED", r.right - r.width() * 0.125f, ky, ks * (longForm ? 0.6f : 1f), fg, Paint.Align.CENTER);
+            }
             String title = on ? Link.mTitle : "nothing playing";
             String artist = on ? (Link.mArtist != null ? Link.mArtist : Link.mApp != null ? Link.mApp : "") : "tap to open music";
             float by = r.bottom - 14 * dp;

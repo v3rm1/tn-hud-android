@@ -26,6 +26,7 @@ final class Transit {
     static volatile long fetchedAt, triedAt;
     static volatile double atLat = Double.NaN, atLon = Double.NaN;
     static volatile boolean busy;
+    static volatile String note;                                  // why there is nothing to show: no stop, no departures, no answer
 
     /** a stop near this fix, from the last query (asks again when the phone moved 60 m or a minute passed) */
     static boolean near(double lat, double lon) {
@@ -60,7 +61,7 @@ final class Transit {
         new Thread(new Runnable() { public void run() {
             try {
                 String q = "{ nearest(latitude: " + String.format(Locale.US, "%.3f", lat) + ", longitude: " + String.format(Locale.US, "%.3f", lon) + ", maximumDistance: 500, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
-                        + "{ edges { node { distance place { ... on StopPlace { name estimatedCalls(numberOfDepartures: 6, timeRange: 7200) "
+                        + "{ edges { node { distance place { ... on StopPlace { name estimatedCalls(numberOfDepartures: 6, timeRange: 10800) "
                         + "{ expectedDepartureTime aimedDepartureTime realtime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } } } } } }";
                 java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();
                 h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(10000); h.setReadTimeout(15000);
@@ -72,7 +73,7 @@ final class Transit {
                 StringBuilder b = new StringBuilder(); String ln; while ((ln = r.readLine()) != null) b.append(ln); r.close();
                 JSONArray edges = new JSONObject(b.toString()).getJSONObject("data").getJSONObject("nearest").getJSONArray("edges");
                 atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
-                if (edges.length() == 0) { stop = null; deps = new ArrayList<Dep>(); return; }
+                if (edges.length() == 0) { stop = null; deps = new ArrayList<Dep>(); note = "no stop within 500 m"; return; }
                 JSONObject node = edges.getJSONObject(0).getJSONObject("node"), place = node.getJSONObject("place");
                 ArrayList<Dep> L = new ArrayList<Dep>();
                 JSONArray calls = place.optJSONArray("estimatedCalls");
@@ -89,8 +90,10 @@ final class Transit {
                     if (d.at > 0) L.add(d);
                 }
                 stop = place.optString("name"); stopM = node.optDouble("distance"); deps = L;
+                note = L.isEmpty() ? "no departures in the next 3 h" : null;
                 MetroLock.kickNow();
             } catch (Throwable ignored) {
+                note = "Entur didn't answer";
             } finally { busy = false; }
         } }).start();
     }
