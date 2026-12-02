@@ -29,7 +29,7 @@ import java.util.Locale;
 final class Switcher extends View {
     interface Host { void close(Switcher s); }
 
-    static final class Item { String pkg, pkg2, label, state; long last, today; int col, col2; final RectF r = new RectF(); boolean gone; }
+    static final class Item { String pkg, pkg2, label, state; long last, today; int col, col2; final RectF r = new RectF(); boolean gone; android.graphics.Bitmap icon, icon2; }
 
     final Host host;
     final ArrayList<Item> items = new ArrayList<Item>();
@@ -126,6 +126,7 @@ final class Switcher extends View {
             try { it.label = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pk, 0))); } catch (Throwable t) { it.label = pk; }
             it.col = ShardView.appColour(c, pk);
             it.state = state(pk);
+            it.icon = lineIcon(c, pk);
             items.add(it);
             if (items.size() >= 8) break;
         }
@@ -145,7 +146,7 @@ final class Switcher extends View {
             for (Item it : items) { if (it.pkg.equals(ab[0])) a = it; if (it.pkg.equals(ab[1])) b = it; }
             if (b.last > a.last) { Item x = a; a = b; b = x; }       // the one you were in last goes on top
             Item pr = new Item();
-            pr.pkg = a.pkg; pr.pkg2 = b.pkg; pr.label = a.label + " + " + b.label; pr.col = a.col; pr.col2 = b.col;
+            pr.pkg = a.pkg; pr.pkg2 = b.pkg; pr.icon = a.icon; pr.icon2 = b.icon; pr.label = a.label + " + " + b.label; pr.col = a.col; pr.col2 = b.col;
             pr.last = Math.max(a.last, b.last); pr.today = a.today + b.today;
             pr.state = "SIDE BY SIDE \u00b7 " + bn + " HOPS TODAY";
             items.add(Math.min(1, items.size()), pr);
@@ -194,6 +195,30 @@ final class Switcher extends View {
         finally { if (pr != null) pr.destroy(); }
     }
 
+    /** the app's own icon as line art (the outline look's way: only its edges), 56 dp, to be tinted when drawn; null if none */
+    static android.graphics.Bitmap lineIcon(Context c, String pkg) {
+        try {
+            int size = Math.round(56 * c.getResources().getDisplayMetrics().density);
+            android.graphics.drawable.Drawable d = c.getPackageManager().getApplicationIcon(pkg);
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+            Canvas k = new Canvas(b);
+            d.setBounds(0, 0, size, size); d.draw(k);
+            HudLauncher.outlinize(b, size, false);
+            return b;
+        } catch (Throwable t) { return null; }
+    }
+
+    final Paint ip = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    final RectF ir = new RectF();
+
+    /** a line-art icon in colour col (its lines take col, their own alpha kept), s pixels square at (x, y) */
+    void icon(Canvas c, android.graphics.Bitmap b, float x, float y, float s, int col) {
+        ip.setColorFilter(new android.graphics.PorterDuffColorFilter(col | 0xFF000000, android.graphics.PorterDuff.Mode.SRC_IN));
+        ip.setAlpha(col >>> 24);
+        ir.set(x, y, x + s, y + s);
+        c.drawBitmap(b, null, ir, ip);
+    }
+
     static String ago(long ms) {
         long m = ms / 60000;
         return m < 1 ? "NOW" : m < 60 ? m + " MIN" : m < 1440 ? (m / 60) + " H" : (m / 1440) + " D";
@@ -219,61 +244,88 @@ final class Switcher extends View {
     Item hot;                                                     // the tile under a finger that went down on it
     boolean holdArmed;                                            // held still: let go closes all the others
     float dragX;                                                  // a tile pulled sideways: terminates past a third of the screen
+    float dragY;                                                  // a tile pushed up: a pop-up window past a fifth of the screen
+    boolean popZone() { return hot != null && hot.pkg2 == null && -dragY > getHeight() / 5f; }
     float gridTop;
     boolean laidOut;
 
-    /** heat 0..1: today's time in the app against the most used open app (recency breaks ties) */
+    /** the size rule (pref swSize): 0 by use today (recency breaks ties), 1 by most recent, 2 all the same size */
+    int mode() { return getContext().getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("swSize", 0); }
+
+    /** heat 0..1, the fill's strength: today's time against the most used open app; by rank when sized by recency */
     float heat(Item it) {
+        int md = mode();
+        if (md == 2) return 0.85f;
+        if (md == 1) {
+            int rank = 0, n = 0;
+            for (Item q : items) if (!q.gone) { n++; if (q.last > it.last) rank++; }
+            return Math.max(0.15f, 1f - rank / (float) Math.max(1, n));
+        }
         long mx = 1; for (Item q : items) if (!q.gone) mx = Math.max(mx, q.today);
         return Math.max(0.15f, Math.min(1, it.today / (float) mx));
     }
 
     /**
-     * Spans by rank of heat: the hottest 4 x 2, the next two 2 x 2, the next four 2 x 1, the rest 1 x 1, packed row by
-     * row from the top into the first gap that fits, then the whole grid set down against the bottom (the thumb's
-     * half). A pair is always 4 x 1.
+     * Spans {columns, rows} in the given order (first is hottest): sized, the first 4 x 2, the next two 2 x 2, the next
+     * four 2 x 1, the rest 1 x 1; equal, all 2 x 1. A pair is always 4 x 1 and takes no rank.
      */
+    static int[][] spans(boolean[] pair, boolean equal) {
+        int[][] out = new int[pair.length][];
+        int rank = 0;
+        for (int i = 0; i < pair.length; i++) {
+            if (pair[i]) { out[i] = new int[]{4, 1}; continue; }
+            out[i] = equal ? new int[]{2, 1} : rank == 0 ? new int[]{4, 2} : rank <= 2 ? new int[]{2, 2} : rank <= 6 ? new int[]{2, 1} : new int[]{1, 1};
+            rank++;
+        }
+        return out;
+    }
+
+    /**
+     * Packs spans in order, row by row from the top, each into the first gap that fits on cols columns. Returns
+     * {column, row} per span and, as the last element, {rows used, 0}. Nothing overlaps; a span wider than cols is
+     * clamped to cols.
+     */
+    static int[][] pack(int[][] sp, int cols) {
+        int[][] out = new int[sp.length + 1][];
+        boolean[][] used = new boolean[4 * sp.length + 2][cols];
+        int rows = 0;
+        for (int i = 0; i < sp.length; i++) {
+            int w = Math.min(cols, sp[i][0]), h = sp[i][1];
+            for (int r = 0; out[i] == null; r++)
+                for (int c0 = 0; c0 + w <= cols && out[i] == null; c0++) {
+                    boolean free = true;
+                    for (int y = r; y < r + h && free; y++) for (int x = c0; x < c0 + w; x++) if (used[y][x]) { free = false; break; }
+                    if (!free) continue;
+                    for (int y = r; y < r + h; y++) for (int x = c0; x < c0 + w; x++) used[y][x] = true;
+                    out[i] = new int[]{c0, r};
+                    rows = Math.max(rows, r + h);
+                }
+        }
+        out[sp.length] = new int[]{rows, 0};
+        return out;
+    }
+
+    /** tiles by the size rule, packed (pack), the grid set down against the bottom of the screen (the thumb's half) */
     void layoutGrid() {
         float W = getWidth(), H = getHeight(), m = 16 * dp, gap = 6 * dp;
         float cell = (W - 2 * m - (COLS - 1) * gap) / COLS;
+        int md = mode();
         ArrayList<Item> L = new ArrayList<Item>();
         for (Item it : items) if (!it.gone) L.add(it);
         final HashMap<Item, Float> hv = new HashMap<Item, Float>();
-        for (Item it : L) hv.put(it, it.today + Math.max(0, 3600000L - (System.currentTimeMillis() - it.last)) / 60f);
-        ArrayList<Item> byHeat = new ArrayList<Item>(L);
-        java.util.Collections.sort(byHeat, new java.util.Comparator<Item>() { public int compare(Item a, Item b) { return Float.compare(hv.get(b), hv.get(a)); } });
-        HashMap<Item, int[]> span = new HashMap<Item, int[]>();
-        int rank = 0;
-        for (Item it : byHeat) {
-            if (it.pkg2 != null) { span.put(it, new int[]{4, 1}); continue; }
-            span.put(it, rank == 0 ? new int[]{4, 2} : rank <= 2 ? new int[]{2, 2} : rank <= 6 ? new int[]{2, 1} : new int[]{1, 1});
-            rank++;
-        }
-        boolean[][] used = new boolean[32][COLS];
-        HashMap<Item, int[]> pos = new HashMap<Item, int[]>();
-        int rows = 0;
-        for (Item it : byHeat) {                                   // the hottest first, so it takes the top left
-            int[] s = span.get(it);
-            boolean placed = false;
-            for (int r = 0; r < 30 && !placed; r++)
-                for (int c0 = 0; c0 + s[0] <= COLS && !placed; c0++) {
-                    boolean free = true;
-                    for (int y = r; y < r + s[1] && free; y++) for (int x = c0; x < c0 + s[0]; x++) if (used[y][x]) { free = false; break; }
-                    if (!free) continue;
-                    for (int y = r; y < r + s[1]; y++) for (int x = c0; x < c0 + s[0]; x++) used[y][x] = true;
-                    pos.put(it, new int[]{c0, r, s[0], s[1]});
-                    rows = Math.max(rows, r + s[1]);
-                    placed = true;
-                }
-        }
+        long nowMs = System.currentTimeMillis();
+        for (Item it : L) hv.put(it, md == 0 ? it.today + Math.max(0, 3600000L - (nowMs - it.last)) / 60f : (float) (it.last / 1000L));
+        java.util.Collections.sort(L, new java.util.Comparator<Item>() { public int compare(Item a, Item b) { return Float.compare(hv.get(b), hv.get(a)); } });
+        boolean[] pair = new boolean[L.size()];
+        for (int i = 0; i < pair.length; i++) pair[i] = L.get(i).pkg2 != null;
+        int[][] sp = spans(pair, md == 2), at = pack(sp, COLS);
+        int rows = at[L.size()][0];
         float rowH = Math.min(cell, (H - 72 * dp - 170 * dp - Math.max(0, rows - 1) * gap) / Math.max(1, rows));   // many apps: flatter rows, never off screen
         float gh = rows * rowH + Math.max(0, rows - 1) * gap;
         gridTop = Math.max(170 * dp, H - 72 * dp - gh);
-        for (Item it : L) {
-            int[] q = pos.get(it);
-            if (q == null) { it.r.setEmpty(); continue; }
-            float l = m + q[0] * (cell + gap), t = gridTop + q[1] * (rowH + gap);
-            it.r.set(l, t, l + q[2] * cell + (q[2] - 1) * gap, t + q[3] * rowH + (q[3] - 1) * gap);
+        for (int i = 0; i < L.size(); i++) {
+            float l = m + at[i][0] * (cell + gap), t = gridTop + at[i][1] * (rowH + gap);
+            L.get(i).r.set(l, t, l + sp[i][0] * cell + (sp[i][0] - 1) * gap, t + sp[i][1] * rowH + (sp[i][1] - 1) * gap);
         }
         laidOut = true;
     }
@@ -306,7 +358,8 @@ final class Switcher extends View {
         }
         String hint = hot != null && holdArmed ? "LET GO: CLOSE ALL BUT " + hot.label.toUpperCase(Locale.getDefault())
                 : hot != null && Math.abs(dragX) > W / 3 ? "LET GO TO TERMINATE"
-                : "TAP TO SWITCH · PULL SIDEWAYS TO TERMINATE · HOLD: CLOSE ALL BUT ONE";
+                : popZone() ? "LET GO: " + hot.label.toUpperCase(Locale.getDefault()) + " AS A POP-UP WINDOW"
+                : "TAP TO SWITCH · SIDEWAYS TO TERMINATE · UP: POP-UP · HOLD: CLOSE ALL BUT ONE";
         text(c, hint, x, H - 32 * dp, 10, null, hot != null && (holdArmed || Math.abs(dragX) > W / 3) ? Metro.RED : Metro.DIM, false);
     }
 
@@ -314,7 +367,7 @@ final class Switcher extends View {
     void tile(Canvas c, Item it, long now, float a) {
         float W = getWidth();
         boolean h = it == hot;
-        float ox = h ? dragX : 0, oy = (1 - HudLauncher.smooth(a)) * 28 * dp;
+        float ox = h ? dragX : 0, oy = (1 - HudLauncher.smooth(a)) * 28 * dp + (h ? Math.min(0, dragY) : 0);
         RectF r = new RectF(it.r); r.offset(ox, oy);
         float ht = heat(it), fade = h ? Math.max(0.3f, 1 - Math.abs(dragX) / W) : 1;
         boolean kill = h && (Math.abs(dragX) > W / 3), keep = h && holdArmed;
@@ -343,7 +396,13 @@ final class Switcher extends View {
         float px0 = r.left + 10 * dp, tw = r.width() - 20 * dp;
         boolean big = r.height() > r.width() * 0.4f && r.width() > W * 0.6f, wide = r.width() > W * 0.3f;
         String nm = it.label;
-        text(c, Metro.sym(it.pkg2 != null ? nm.split(" \\+ ", 2)[0] : nm), px0, r.top + (big ? 46 : 26) * sd, big ? 36 : wide ? 20 : 16, MetroShade.semi, fg, false);
+        float is = (big ? 52 : wide ? 34 : 26) * dp, iy = r.top + 8 * dp;
+        if (it.icon != null) icon(c, it.icon, px0 - 2 * dp, iy, is, fg);
+        else text(c, Metro.sym(it.pkg2 != null ? nm.split(" \\+ ", 2)[0] : nm), px0, r.top + (big ? 46 : 26) * sd, big ? 36 : wide ? 20 : 16, MetroShade.semi, fg, false);
+        if (it.pkg2 != null && it.icon2 != null) {                // a pair: the second app's icon at the start of its half
+            int fg2 = (al << 24) | ((ol ? it.col2 : MetroIcons.on(it.col2)) & 0xFFFFFF);
+            icon(c, it.icon2, r.centerX() + 8 * dp, iy, is, kill ? fg : fg2);
+        }
         p.setTypeface(MetroShade.regular); p.setTextSize((big ? 18 : 12) * sd);
         String name = fitTo(nm.toLowerCase(Locale.getDefault()), tw);
         float by = r.bottom - 10 * dp;
@@ -397,7 +456,7 @@ final class Switcher extends View {
         int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                x0 = x; y0 = y; moved = false; holdArmed = false; dragX = 0;
+                x0 = x; y0 = y; moved = false; holdArmed = false; dragX = 0; dragY = 0;
                 if (SystemClock.uptimeMillis() - openedAt < 300) { hot = null; touched = null; return true; }
                 hot = at(x, y); touched = hot;
                 if (hot != null) postDelayed(holdR, 600);
@@ -405,12 +464,17 @@ final class Switcher extends View {
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (Math.hypot(x - x0, y - y0) > slop * 1.5f) { moved = true; if (!holdArmed) removeCallbacks(holdR); }
-                if (hot != null && !holdArmed && Math.abs(x - x0) > Math.abs(y - y0)) { dragX = x - x0; invalidate(); }
+                if (hot != null && !holdArmed && Math.abs(x - x0) > Math.abs(y - y0)) { dragX = x - x0; dragY = 0; invalidate(); }
+                else if (hot != null && !holdArmed && y < y0 && Math.abs(y - y0) > 1.5f * Math.abs(x - x0)) {
+                    boolean was = popZone(); dragX = 0; dragY = y - y0;
+                    if (popZone() != was) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    invalidate();
+                }
                 return true;
             case MotionEvent.ACTION_UP: {
                 removeCallbacks(holdR);
-                Item h = hot; boolean keep = holdArmed; float dx = dragX;
-                hot = null; holdArmed = false; dragX = 0;
+                Item h = hot; boolean keep = holdArmed, pop = popZone(); float dx = dragX;
+                hot = null; holdArmed = false; dragX = 0; dragY = 0;
                 if (!allowed) { open(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); return true; }
                 if (touched == null && SystemClock.uptimeMillis() - openedAt < 300) return true;
                 if (h == null) {
@@ -424,6 +488,7 @@ final class Switcher extends View {
                     laidOut = false; invalidate(); return true;
                 }
                 if (Math.abs(dx) > getWidth() / 3f) { terminate(h); laidOut = false; invalidate(); return true; }
+                if (pop) { MetroFx.both(this, MetroFx.TICK); popUp(h.pkg); return true; }
                 if (!moved && h.r.contains(x, y)) {
                     MetroFx.both(this, MetroFx.TICK);
                     if (h.pkg2 != null) openPair(h); else open(getContext().getPackageManager().getLaunchIntentForPackage(h.pkg));
@@ -432,7 +497,7 @@ final class Switcher extends View {
                 invalidate();                                     // moved off, or pulled too little: nothing
                 return true;
             }
-            case MotionEvent.ACTION_CANCEL: removeCallbacks(holdR); hot = null; holdArmed = false; dragX = 0; invalidate(); return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(holdR); hot = null; holdArmed = false; dragX = 0; dragY = 0; invalidate(); return true;
         }
         return true;
     }
@@ -462,6 +527,33 @@ final class Switcher extends View {
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() {
             try { app.startActivity(b.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | 0x00001000 /* LAUNCH_ADJACENT */ | Intent.FLAG_ACTIVITY_MULTIPLE_TASK)); } catch (Throwable ignored) { }
         } }, 700);
+    }
+
+    /**
+     * The app in a pop-up (freeform) window, as One UI's own pop-up view: through Shizuku "am start --windowingMode 5",
+     * else the launch options' windowing mode and bounds (Android's hidden setLaunchWindowingMode, by reflection), and
+     * if neither is allowed, full screen.
+     */
+    void popUp(String pkg) {
+        final Context app = getContext().getApplicationContext();
+        Intent li = app.getPackageManager().getLaunchIntentForPackage(pkg);
+        if (li == null) { host.close(this); return; }
+        android.content.ComponentName cn = li.getComponent();
+        if (cn != null && Priv.ready()) {
+            Priv.runAsync("am start --windowingMode 5 -n " + cn.flattenToShortString(), null);
+            host.close(this);
+            return;
+        }
+        li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try {
+            android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+            int W = getWidth(), H = getHeight();
+            android.graphics.Rect b = new android.graphics.Rect(W / 10, H / 6, W - W / 10, H / 6 + Math.round(H * 0.45f));
+            try { android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5); } catch (Throwable ignored) { }
+            android.app.ActivityOptions.class.getMethod("setLaunchBounds", android.graphics.Rect.class).invoke(o, b);
+            app.startActivity(li, o.toBundle());
+        } catch (Throwable t) { try { app.startActivity(li); } catch (Throwable ignored) { } }
+        host.close(this);
     }
 
     void open(Intent i) {
