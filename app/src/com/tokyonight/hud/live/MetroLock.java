@@ -54,7 +54,7 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     void text(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold) {
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(u(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
-        if (size >= 60 && col == TEXT) p.setShadowLayer(u(10), 0, 0, Metro.accent(0x59));   // neon clock
+        if (size >= 60 && col == TEXT) p.setShadowLayer(u(3.5f), 0, 0, Metro.accent(0x50));   // neon clock: a tight halo
         c.drawText(s, u(x), u(y), p);
         p.clearShadowLayer();
         p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);

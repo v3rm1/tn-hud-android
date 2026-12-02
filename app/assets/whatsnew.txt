@@ -211,3 +211,4 @@ Own icons in the app list for Dialler, Contacts, Insights, Paths and the setting
 Insights and Paths open in their own window from the app list, so the settings' icon always brings the settings back. Contacts opens on the contacts even while the dialler is open.
 Sigils show the person's initials in a round emblem (the old grid could look like a face).
 No more scanlines: start's tiles, the call screen, the glyph pad and the switcher are clean, so big type like the clock is sharp.
+Start, the lock screen and the pivot titles: the neon halo around big type is tighter, so figures like the clock are crisp.

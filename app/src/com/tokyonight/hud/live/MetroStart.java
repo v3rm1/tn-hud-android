@@ -709,7 +709,7 @@ final class MetroStart {
         for (int i = 0; i < pivots.length; i++) {
             if (pivots[i] == null) continue;
             pivots[i].setTextColor(i == page ? Metro.TEXT : Metro.LINE);
-            if (i == page && cy) pivots[i].setShadowLayer(9 * dp, 0, 0, Metro.accent(0x88)); else pivots[i].setShadowLayer(0, 0, 0, 0);
+            if (i == page && cy) pivots[i].setShadowLayer(3 * dp, 0, 0, Metro.accent(0x66)); else pivots[i].setShadowLayer(0, 0, 0, 0);
         }
     }
 
@@ -2733,7 +2733,7 @@ final class MetroStart {
             long age = SystemClock.uptimeMillis() - openedAt - (long) (y / Math.max(1, getHeight()) * 900);   // decodes in, top to bottom
             if (age < 520 && Metro.glitch(l)) { s = Metro.scramble(s, age / 520f, SystemClock.uptimeMillis() / 45 + (long) y); postInvalidateOnAnimation(); }
             p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(sp(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
-            if (glow && grid.cyber()) p.setShadowLayer(7 * dp, 0, 0, (col & 0xFFFFFF) | 0x77000000);
+            if (glow && grid.cyber()) p.setShadowLayer(2.5f * dp, 0, 0, (col & 0xFFFFFF) | 0x55000000);   // a tight halo
             c.drawText(s, x, y, p);
             p.clearShadowLayer(); p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
         }
@@ -4015,7 +4015,7 @@ final class MetroStart {
             if (big && tf == MetroShade.light) tf = MetroShade.condL;   // big numbers and type: the condensed face
             p.setTypeface(tf); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(false);
             s = dec(s, x, y, size);
-            if (big && cyber() && MetroIcons.lum(col) > 0.5f) p.setShadowLayer(6 * dp, 0, 0, (col & 0xFFFFFF) | 0x66000000);   // neon type
+            if (big && cyber() && MetroIcons.lum(col) > 0.5f) p.setShadowLayer(2.5f * dp, 0, 0, (col & 0xFFFFFF) | 0x44000000);   // neon type: a tight halo, the edges stay crisp
             c.drawText(s, x, y, p);
             p.clearShadowLayer();
             p.setTextAlign(Paint.Align.LEFT);
