@@ -345,6 +345,7 @@ public class SetWallpaper extends Activity {
         now.addView(switchItem("Morning briefing", "After the first unlock of the day, for 90 minutes or until tapped: the weather, the first event, when to leave and the messages that came in overnight.", "dyBrief", true, null));
         now.addView(switchItem("Evening shutdown", "At home from 20:30 until tapped: tomorrow's first event, the to-dos still open, whether an alarm is set and the battery.", "dyShut", true, null));
         now.addView(switchItem("Fade guesses", "A tile now shows from a learnt guess rather than a rule is a little dimmer, the less sure the dimmer. Hold it for why.", "nwFade", true, null));
+        now.addView(switchItem("Fade when now rearranges", "When now changes by itself while you look, it fades out and back in rearranged, rather than tiles gliding across one another.", "nwFadeMove", true, null));
         now.addView(switchItem("Put it back", "When now rearranges itself while you look, the line under the title offers \u201cput it back\u201d for ten seconds.", "nwUndo", true, null));
         cm.addView(text("App switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture or glyph. Alarms and timers are Samsung Clock's: tap the clock tile for its alarms, or use the Timer tile.", 13, onSurfaceVar, false));
         cm.addView(chipItem("Switcher tile sizes", "By use: the app you used most today is the large tile, the rest smaller and dimmer. Recent: the same by when you last used it. Same: every app one wide tile.", "swSize", 0, new int[]{0, 1, 2}, new String[]{"By use", "Recent", "Same"}));
@@ -363,6 +364,8 @@ public class SetWallpaper extends Activity {
         phone.addView(switchItem("Holo call screen", "Incoming calls full screen in the tile look, with answer and decline bars. Asks for phone, call log and answer-calls access; needs the TN-HUD pull-down service.", "hcOn", false,
                 new Runnable() { public void run() { if (sp.getBoolean("hcOn", false)) requestPermissions(new String[]{"android.permission.READ_PHONE_STATE", "android.permission.READ_CALL_LOG", "android.permission.ANSWER_PHONE_CALLS", "android.permission.READ_CONTACTS"}, 9); } }));
         cm.addView(switchItem("Widgets flip", "Android widgets on start turn over to their app's name now and then, like live tiles (never while you use them).", "msWidgetFlip", true, null));
+        look.addView(switchItem("Reduce motion", "No sliding tiles, text decoding, tilt parallax or sliding pages; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
+                new Runnable() { public void run() { Metro.calm(SetWallpaper.this); } }));
         look.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
         feel.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));
         feel.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
@@ -1266,7 +1269,7 @@ public class SetWallpaper extends Activity {
         tab = k;
         sp.edit().putInt("uiTab", k).apply();
         for (int i = 0; i < pageWraps.size(); i++) pageWraps.get(i).setVisibility(i == k ? View.VISIBLE : View.GONE);
-        if (k < pageViews.size()) {                                 // the same pair as the pivots: parallax (the heading slower) and decode
+        if (k < pageViews.size() && !Metro.calm(this)) {           // the same pair as the pivots: parallax (the heading slower) and decode (not with reduce motion)
             final View pv = pageViews.get(k); ((ScrollView) pv).scrollTo(0, 0);
             android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
             pv.setTranslationX(dir * px(56)); pv.animate().translationX(0).setDuration(280).setInterpolator(dec).start();

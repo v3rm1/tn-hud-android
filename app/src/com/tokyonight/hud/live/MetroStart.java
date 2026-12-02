@@ -289,22 +289,37 @@ final class MetroStart {
             sub.postDelayed(new Runnable() { public void run() { if (shown0.equals(Compose.cause)) { Compose.cause = null; refreshSub(); } } }, 4000);
         }
         if (Compose.same(nw, nowTiles)) return;
-        java.util.HashMap<String, RectF> was = new java.util.HashMap<String, RectF>();
+        final java.util.HashMap<String, RectF> was = new java.util.HashMap<String, RectF>();
         for (Tile t : nowTiles) if (t.r.width() > 0) was.put(Morph.key(t), new RectF(t.r));
-        java.util.HashMap<String, Integer> wasSize = new java.util.HashMap<String, Integer>();
+        final java.util.HashMap<String, Integer> wasSize = new java.util.HashMap<String, Integer>();
         for (Tile t : nowTiles) wasSize.put(Morph.key(t), t.size);
         for (Tile t : nw) t.from = was.get(Morph.key(t));
         boolean auto = !was.isEmpty() && page == P_START && grid.isShown() && up - grid.downAt > 3000;   // changed by itself while you look
-        nowTiles.clear(); nowTiles.addAll(nw);
-        morphAt = up;
+        // changed by itself while you look (pref nwFadeMove), or reduce motion: the page fades out and back in, rearranged,
+        // instead of tiles gliding across one another
+        final boolean fade = page == P_START && grid.isShown() && !was.isEmpty() && ((auto && sp.getBoolean("nwFadeMove", true)) || Metro.calm);
         if (auto && sp.getBoolean("nwUndo", true)) offerUndo(up);
-        if (page == P_START) { grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
-        if (!was.isEmpty()) for (Tile t : nw) {                   // trace: what arrived, moved or changed size
-            Integer z = wasSize.get(Morph.key(t));
-            boolean moved = t.from != null && t.r.width() > 0 && (Math.abs(t.from.left - t.r.left) > dp || Math.abs(t.from.top - t.r.top) > dp);
-            if (t.from == null || moved || (z != null && z != t.size)) t.bornAt = up;
-        }
-        quietLook();
+        final ArrayList<Tile> nwF = nw;
+        final Runnable swap = new Runnable() { public void run() {
+            long up1 = SystemClock.uptimeMillis();
+            if (fade) for (Tile t : nwF) t.from = null;
+            nowTiles.clear(); nowTiles.addAll(nwF);
+            morphAt = fade ? 0 : up1;
+            if (page == P_START) { grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
+            if (!was.isEmpty()) for (Tile t : nwF) {              // trace: what arrived, moved or changed size
+                Integer z = wasSize.get(Morph.key(t));
+                RectF f0 = was.get(Morph.key(t));
+                boolean moved = f0 != null && t.r.width() > 0 && (Math.abs(f0.left - t.r.left) > dp || Math.abs(f0.top - t.r.top) > dp);
+                if (f0 == null || moved || (z != null && z != t.size)) t.bornAt = up1;
+            }
+        } };
+        if (!fade) { swap.run(); quietLook(); return; }
+        final float target = Compose.quiet ? 0.7f : 1f;
+        grid.animate().cancel();
+        grid.animate().alpha(0f).setDuration(140).withEndAction(new Runnable() { public void run() {
+            swap.run();
+            grid.animate().alpha(target).setDuration(220).start();
+        } }).start();
     }
 
     /** quiet hours on now: the page dims */
@@ -1268,7 +1283,7 @@ final class MetroStart {
         if (!on && shard != null) { view.removeView(shard); shard = null; }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
         if (cred != null) { cred.setVisibility(sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
-        on = on && sp.getBoolean("msParallax", true) && sp.getBoolean("msCyber", true) && view.getVisibility() == View.VISIBLE;
+        on = on && !Metro.calm(l) && sp.getBoolean("msParallax", true) && sp.getBoolean("msCyber", true) && view.getVisibility() == View.VISIBLE;
         if (on == sensing) return;
         if (sm == null) sm = (android.hardware.SensorManager) l.getSystemService(Context.SENSOR_SERVICE);
         if (sm == null) return;
@@ -3312,12 +3327,12 @@ final class MetroStart {
                 enterAt = 0;                                      // the last slide is long over: let this build start now
                 try { recompose(); } catch (Throwable ignored) { }
             }
-            enterAt = SystemClock.uptimeMillis(); decFrom = enterAt; cyberIn();
+            enterAt = Metro.calm(getContext()) ? 0 : SystemClock.uptimeMillis(); decFrom = enterAt; cyberIn();   // reduce motion: no slide
         }
 
         /** the slide in is still running (the last row lands about 0.55 s after it starts) */
         boolean entering(long up) { return enterAt > 0 && up - enterAt < 650; }
-        void turnstileOut() { exitAt = SystemClock.uptimeMillis(); invalidate(); }
+        void turnstileOut() { exitAt = Metro.calm ? 0 : SystemClock.uptimeMillis(); invalidate(); }
 
         /** applies the tile's motion transform; false when it is fully swung away (nothing to draw) */
         boolean motion(Canvas c, Tile t, long up) {

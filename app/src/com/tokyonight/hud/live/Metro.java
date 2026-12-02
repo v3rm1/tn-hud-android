@@ -64,7 +64,22 @@ final class Metro {
         return artCol;
     }
 
+    /**
+     * Reduce motion (pref msCalm, or Android's animations removed): no slide-in or slide-out of start's tiles, no
+     * decode of text, no tilt parallax, no sliding settings pages; now's changes fade instead of moving. Read here
+     * from the prefs whenever the accent is loaded, and set at once by the settings switch.
+     */
+    static volatile boolean calm;
+
+    static boolean calm(android.content.Context c) {
+        boolean off = false;
+        try { off = android.provider.Settings.Global.getFloat(c.getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f; } catch (Throwable ignored) { }
+        calm = off || c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).getBoolean("msCalm", false);
+        return calm;
+    }
+
     static void loadAccent0(android.content.SharedPreferences sp) {
+        if (sp != null) calm = calm || sp.getBoolean("msCalm", false);
         int i = sp == null ? 0 : sp.getInt("msAccent", 0);
         i = Math.max(0, Math.min(ACCENTS.length - 1, i));
         ACCENT = ACCENTS[i]; GLOW = GLOWS[i];
@@ -85,13 +100,13 @@ final class Metro {
     static volatile long calmUntil;                               // in a hurry (Flow.touch): motion calms down
 
     static boolean glitch(android.content.Context c) {
-        if (android.os.SystemClock.uptimeMillis() < calmUntil) return false;
+        if (android.os.SystemClock.uptimeMillis() < calmUntil || calm(c)) return false;
         return c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).getBoolean("msGlitch", true);
     }
 
     /** s with the part past q (0..1) scrambled; spaces and dots stay */
     static String scramble(String s, float q, long seed) {
-        if (q >= 1 || s == null) return s;
+        if (q >= 1 || s == null || calm) return s;
         int shown = (int) (Math.max(0, q) * s.length());
         StringBuilder b = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
