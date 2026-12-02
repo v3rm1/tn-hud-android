@@ -207,6 +207,13 @@ final class NowFaces {
                     g.stat(c, t, fg, String.valueOf(Terrain.visibleCount()), "PEAKS IN VIEW", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{tp == null ? Terrain.state : tp, "TAP AND LOOK ALONG THE PHONE"});
                     return true;
                 }
+                case MetroStart.K_PAIR: {                          // two apps that open side by side
+                    String[] ks = MetroStart.dec(t.key).split("\\|", 2);
+                    HudLauncher.App a = s.app(ks[0]), b = ks.length > 1 ? s.app(ks[1]) : null;
+                    String na = a == null ? "?" : a.label.toUpperCase(Locale.getDefault()), nb = b == null ? "?" : b.label.toUpperCase(Locale.getDefault());
+                    g.stat(c, t, fg, "\u21C4", "SPLIT", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{na, nb});
+                    return true;
+                }
                 case MetroStart.K_WINDOW: {                        // the next dry stretch, cut by dusk or the next event
                     Outside.Win w = Outside.window(g.getContext(), d);
                     if (w == null) { g.stat(c, t, fg, "--", "DRY WINDOW", Sky.series == null ? "NO RADAR NOWCAST" : "NONE IN 2 H"); return true; }

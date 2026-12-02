@@ -671,7 +671,8 @@ public class HudLauncher extends Activity {
         list.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
             public void onItemClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
                 Object o = rows.get(pos);
-                if (o instanceof App) launch((App) o);
+                if (o instanceof App) launch((App) o, v, new Rect(0, 0, v.getWidth(), v.getHeight()));
+                else if (o instanceof Rofi.Row) doRow((Rofi.Row) o);
                 else if (o == SHOW_HIDDEN) { showHidden = !showHidden; filter(); }
                 else if (o instanceof String && Metro.isSection((String) o)) openJump();
             }
@@ -727,6 +728,7 @@ public class HudLauncher extends Activity {
     boolean drawerOpening;
 
     void openDrawer() {
+        AppPower.refresh(this);
         drawerOpening = true;
         drawerDecUntil = android.os.SystemClock.uptimeMillis() + 700; drawerDecN = 0;   // rows decode in as the list opens
         if (jump != null) jump.setVisibility(View.GONE);
@@ -769,6 +771,7 @@ public class HudLauncher extends Activity {
     }
 
     void closeDrawer() {
+        splitFrom = null;
         hideKeyboard();
         if (jump != null) jump.setVisibility(View.GONE);
         if (drawer.getVisibility() != View.VISIBLE) return;     // pop-up commands run with the drawer closed
@@ -952,7 +955,11 @@ public class HudLauncher extends Activity {
             java.util.Arrays.sort(idx, new Comparator<Integer>() { public int compare(Integer a, Integer b) { return sc.get(b) - sc.get(a); } });
             for (Integer i : idx) rows.add(m.get(i));
             visible = m.size();
-            if (m.isEmpty()) rows.add("NO MATCH · ENTER SEARCHES THE WEB");
+            ArrayList<Rofi.Row> ex = Search.rows(this, raw, true, new Runnable() { public void run() {
+                h.post(new Runnable() { public void run() { if (drawer != null && drawer.getVisibility() == View.VISIBLE) filter(); } }); } });
+            firstExtra = ex.isEmpty() ? null : ex.get(0);
+            if (m.isEmpty() && ex.isEmpty()) rows.add("NO MATCH · ENTER SEARCHES THE WEB");
+            if (!ex.isEmpty()) { rows.add("// ALSO"); rows.addAll(ex); }
         }
         cols = 5;
         if (style == ST_GRID_BARE) {                                         // grid: runs of apps become rows of 'cols' cells
@@ -1010,8 +1017,11 @@ public class HudLauncher extends Activity {
             return true;
         }
     };
+    Rofi.Row firstExtra;                                         // no app matched: enter does the first other result
+
     final TextView.OnEditorActionListener webSearch = new TextView.OnEditorActionListener() {
         public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
+            if (firstExtra != null) { doRow(firstExtra); return true; }
             try {
                 Intent i = new Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, search.getText().toString());
                 startActivity(i);
@@ -1024,10 +1034,88 @@ public class HudLauncher extends Activity {
     boolean hidden(App a) { return sp.getBoolean("lh_" + a.key, false); }
     int hiddenCount;
 
-    void launch(App a) {
+    App splitFrom; boolean splitPin;                              // picking the second app of a split pair
+
+    void launch(App a) { launch(a, null, null); }
+
+    /** from v's rect r (an app-list row or a start tile): the app grows out of it (clip reveal). A split pick or a
+     *  paused app goes its own way first */
+    void launch(final App a, View v, Rect r) {
+        if (splitFrom != null) {
+            final App f = splitFrom; boolean pin = splitPin;
+            splitFrom = null;
+            if (f == a) { toast("Pick a different app"); splitFrom = f; return; }
+            if (pin && start != null) { start.pinPair(f.key, a.key); toast("Pair pinned to start"); closeDrawer(); return; }
+            launchPair(f, a);
+            return;
+        }
+        if (gated(a)) { gate(a, v, r); return; }
+        launch0(a, v, r);
+    }
+
+    /** two apps side by side: the first full screen, then the second next to it (FLAG_ACTIVITY_LAUNCH_ADJACENT) */
+    void launchPair(final App a, final App b) {
+        launch0(a, null, null);
+        h.postDelayed(new Runnable() { public void run() {
+            try {
+                if (b.work) throw new IllegalStateException();
+                startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(b.cn)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | 0x00001000 /* LAUNCH_ADJACENT */ | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+            } catch (Throwable t) { launch0(b, null, null); }
+        } }, 700);
+    }
+
+    void splitPick(App a, boolean pin) {
+        splitFrom = a; splitPin = pin;
+        if (drawer.getVisibility() != View.VISIBLE) openDrawer();
+        toast(pin ? "Pick the second app of the pair" : "Pick the app to open beside " + a.label);
+    }
+
+    // ---- a pause before distracting apps (hold an app: Pause before opening): 3 s, its name decoding, today's count
+    boolean gated(App a) { return sp.getBoolean("gt_" + a.key, false); }
+
+    int gateCount(App a) { return sp.getInt("gtD_" + a.key, 0) == Moments.dayKey(java.util.Calendar.getInstance()) ? sp.getInt("gtN_" + a.key, 0) : 0; }
+
+    void gate(final App a, final View v, final Rect r) {
+        final Glass g = glass();
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(g.px(18), g.px(8), g.px(18), g.px(8));
+        final TextView big = g.text(a.label.toUpperCase(Locale.getDefault()), 30, g.accent); big.setSingleLine(true);
+        final int n = gateCount(a);
+        final TextView sub = g.text("", 13, g.dim);
+        box.addView(big); box.addView(sub);
+        final boolean[] gone = {false};
+        final android.app.Dialog d = g.sheet("breathe", box, new String[]{"Don't open"}, new Glass.Pick() { public void on(int w) { gone[0] = true; } });
+        d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { gone[0] = true; } });
+        d.show();
+        Metro.decode(big, a.label.toUpperCase(Locale.getDefault()), 0);
+        final int[] left = {3};
+        h.post(new Runnable() { public void run() {
+            if (gone[0]) return;
+            if (left[0] == 0) {
+                gone[0] = true;
+                try { d.dismiss(); } catch (Throwable ignored) { }
+                sp.edit().putInt("gtD_" + a.key, Moments.dayKey(java.util.Calendar.getInstance())).putInt("gtN_" + a.key, n + 1).apply();
+                launch0(a, v, r);
+                return;
+            }
+            sub.setText((n == 0 ? "FIRST TIME TODAY" : "OPENED " + n + "\u00d7 TODAY") + " \u00b7 OPENS IN " + left[0]);
+            left[0]--;
+            h.postDelayed(this, 1000);
+        } });
+    }
+
+    void launch0(App a, View v, Rect rr) {
         try {
             Rect r = new Rect();
-            la.startMainActivity(a.cn, a.user, r, null);
+            Bundle opts = null;
+            if (v != null && rr != null && v.getWidth() > 0) {          // the app grows out of the row or tile
+                try {
+                    opts = android.app.ActivityOptions.makeClipRevealAnimation(v, rr.left, rr.top, rr.width(), rr.height()).toBundle();
+                    int[] xy = new int[2]; v.getLocationOnScreen(xy);
+                    r.set(xy[0] + rr.left, xy[1] + rr.top, xy[0] + rr.right, xy[1] + rr.bottom);
+                } catch (Throwable ignored) { opts = null; }
+            }
+            la.startMainActivity(a.cn, a.user, r, opts);
             long now = System.currentTimeMillis();
             a.score = a.now(now) + 1; a.last = now; a.launches++;
             Morph.record(this, "a:" + a.key);                       // auto-arrange learns what you open, and when
@@ -1109,6 +1197,10 @@ public class HudLauncher extends Activity {
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
         for (final Object[] s0 : sc) { items.add(String.valueOf(s0[0])); acts.add(new Runnable() { public void run() { startShortcut(s0[1]); } }); }
         items.add("Open"); acts.add(new Runnable() { public void run() { launch(a); } });
+        if (!a.work) { items.add("Split screen with\u2026"); acts.add(new Runnable() { public void run() { splitPick(a, false); } }); }
+        if (!a.work && pinOk) { items.add("Pin a split pair\u2026"); acts.add(new Runnable() { public void run() { splitPick(a, true); } }); }
+        final boolean gt = gated(a);
+        items.add(gt ? "Open without a pause" : "Pause before opening"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("gt_" + a.key, !gt).apply(); filter(); } });
         if (pinOk) { items.add("Pin to start"); acts.add(new Runnable() { public void run() { applyLook(); if (start != null) start.pin(a.key); } }); }
         items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
         items.add("Rename"); acts.add(new Runnable() { public void run() { rename(a); } });
@@ -1463,16 +1555,25 @@ public class HudLauncher extends Activity {
         scStrip.addView(r);
     }
 
-    static final int T_HEAD = 0, T_GRID = 1, T_HIDDEN = 2, T_MHEAD = 3, T_MAPP = 4;
+    static final int T_HEAD = 0, T_GRID = 1, T_HIDDEN = 2, T_MHEAD = 3, T_MAPP = 4, T_ROW = 5;
+
+    /** a search result other than an app: copy rows copy and stay, the rest open and close the list */
+    void doRow(Rofi.Row r) {
+        if (r.kind == Rofi.Row.INFO) return;
+        Search.run(this, r);
+        if (r.kind != Rofi.Row.CALC && r.kind != Rofi.Row.CONVERT)
+            h.postDelayed(new Runnable() { public void run() { drawer.setVisibility(View.GONE); hideKeyboard(); command("tnhud.drawer", 0, 0, 0); } }, 250);
+    }
 
     final class AppAdapter extends BaseAdapter {
         public int getCount() { return rows.size(); }
         public Object getItem(int i) { return rows.get(i); }
         public long getItemId(int i) { return i; }
-        public int getViewTypeCount() { return 5; }
+        public int getViewTypeCount() { return 6; }
         public int getItemViewType(int i) {
             Object o = rows.get(i);
             if (o == SHOW_HIDDEN) return T_HIDDEN;
+            if (o instanceof Rofi.Row) return T_ROW;
             if (o instanceof App) return T_MAPP;
             if (o instanceof String && Metro.isSection((String) o)) return T_MHEAD;
             if (o instanceof App[]) return T_GRID;
@@ -1480,13 +1581,24 @@ public class HudLauncher extends Activity {
         }
         public boolean isEnabled(int i) {
             Object o = rows.get(i);
-            return o instanceof App || o == SHOW_HIDDEN || (o instanceof String && Metro.isSection((String) o));
+            return o instanceof App || o instanceof Rofi.Row || o == SHOW_HIDDEN || (o instanceof String && Metro.isSection((String) o));
         }
 
         public View getView(int i, View v, ViewGroup parent) {
             Object o = rows.get(i);
             boolean query = search.getText().length() > 0;
             if (o instanceof App) return metroRow((App) o, (LinearLayout) v, query && i == firstApp());
+            if (o instanceof Rofi.Row) {                           // contacts, events, conversions, pages, settings
+                Rofi.Row r = (Rofi.Row) o;
+                TextView t = (TextView) v;
+                if (t == null) { t = tv("", 19, FG); t.setMinHeight(px(52)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(4), 0, px(8), 0); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); }
+                String head = (r.kind == Rofi.Row.SETTING ? "\u2699 " : r.kind == Rofi.Row.CONTACT ? "@ " : r.kind == Rofi.Row.EVENT ? "\u25F7 " : r.kind == Rofi.Row.PAGE ? "\u25C6 " : "") + r.label;
+                android.text.SpannableString ss = new android.text.SpannableString(head + (r.sub == null ? "" : "   " + r.sub));
+                ss.setSpan(new android.text.style.ForegroundColorSpan(COMMENT), head.length(), ss.length(), 0);
+                ss.setSpan(new android.text.style.RelativeSizeSpan(0.6f), head.length(), ss.length(), 0);
+                t.setText(ss); t.setTextColor(r.kind == Rofi.Row.INFO ? COMMENT : FG);
+                return t;
+            }
             if (o instanceof String && Metro.isSection((String) o)) return metroHeader((String) o, (LinearLayout) v);
             if (o == SHOW_HIDDEN) {
                 TextView t = (TextView) v;
@@ -1702,6 +1814,9 @@ public class HudLauncher extends Activity {
         if (!a.work && Link.mediaActive() && a.cn.getPackageName().equals(Link.mPkg))
             addPart(sb, (Link.mState == 3 ? "\u25b6 " : "\u2016 ") + Link.mTitle, Metro.PURPLE);
         if (a.work) addPart(sb, "work", Metro.PURPLE);
+        String pw = a.work ? null : AppPower.line(a.cn.getPackageName());
+        if (pw != null) addPart(sb, pw, Metro.ORANGE);                // a heavy user of the battery
+        if (gated(a)) addPart(sb, "paused", COMMENT);
         if (hid) addPart(sb, "hidden", COMMENT);
         sub.setText(sb);
         sub.setVisibility(sb.length() == 0 ? View.GONE : View.VISIBLE);

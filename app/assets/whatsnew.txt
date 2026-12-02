@@ -90,3 +90,10 @@ Needs TN-HUD Link 13.0 for the per-notification privacy.
 
 202
 The lock screen shows notification content again with One UI's lock-screen notifications switched off; it still follows hide-sensitive-content and each notification's privacy.
+
+203
+One search: the app list's search and the pop-up also find contacts, calendar events, TN-HUD's pages, settings pages, sums, units and currencies.
+Insights and Paths are in the app list: search them, or pin them to start.
+Hold an app: Split screen with…, Pin a split pair…, Pause before opening.
+Heavy battery users say so under their name in the app list.
+Apps open by growing out of the row or tile you tapped.
