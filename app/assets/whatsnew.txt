@@ -163,3 +163,9 @@ New switches: cut-corner plates reading ON or OFF. Pages with several cards have
 217
 Switcher: live tiles instead of the arc. The open apps sit on a grid at the bottom of the screen, the one you use most today largest and brightest. Tap a tile to switch, pull it sideways to close it, hold it to close all the others. Sliding no longer picks an app, so no more accidental jumps.
 Start: the tiles no longer freeze half-way, overlapping, when start opens; "now" is rebuilt before they slide in, not during.
+
+218
+Switcher: tiles show the apps' own icons as line art; push a tile up to open the app in a pop-up window; choose how tiles are sized (Settings › Start & now › Start: by use, recent, or all the same).
+Start: "now" is worked out in the background, so it can't stall the screen; when it rearranges itself it fades instead of tiles gliding over each other. New: Reduce motion (Settings › Look › Tile look).
+Settings: Look opens with a preview of start and the lock screen; settings that need another one switched on are dimmed and say what they need. Diagnostics lists slow frames by screen.
+Paths: the lines about the week no longer overlap. Lock map: labels no longer overlap or run off the edge.
