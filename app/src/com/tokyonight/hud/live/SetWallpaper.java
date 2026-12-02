@@ -829,12 +829,14 @@ public class SetWallpaper extends Activity {
                 return in;
             }
         });
+        onResumeHooks.add(new Runnable() { public void run() { applyDeps(); } });   // services and Shizuku come and go
         if (prefL != null) sp.unregisterOnSharedPreferenceChangeListener(prefL);
         prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
             public void onSharedPreferenceChanged(SharedPreferences p, String k) {
                 if (homePrev != null) homePrev.reload();
                 if (lockPrev != null) lockPrev.reload();
                 if (k != null && k.startsWith("mod_") && homeListV != null) fillHomeList(homeListV);
+                if (k != null && depKeys.contains(k)) applyDeps();
             }
         };
         sp.registerOnSharedPreferenceChangeListener(prefL);
@@ -1829,6 +1831,7 @@ public class SetWallpaper extends Activity {
         }
         box.addView(row);
         paint.run();
+        reg(key, box, box);
         return box;
     }
 
@@ -2051,6 +2054,7 @@ public class SetWallpaper extends Activity {
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             glass().list(headline, names, sp.getInt(key, def), new Glass.Pick() { public void on(int w) { sp.edit().putInt(key, w).apply(); paint.run(); } }).show();
         } });
+        reg(key, r, r);
         return r;
     }
 
@@ -2207,6 +2211,80 @@ public class SetWallpaper extends Activity {
         return b;
     }
 
+    // ------------------------------------------------------------------ settings that depend on others
+    /**
+     * {setting's key, what it needs, why}: "key:1" a switch on (default on), "key:0" (default off), "!key:0" a switch
+     * off, "@shade" the pull-down service running, "@shizuku" Shizuku allowed; "&" joins. While unmet, the row is
+     * dimmed, takes no taps and says what it needs.
+     */
+    static final String[][] DEPS = {
+            {"sbLive", "sbOn:1", "Needs HUD status bar, above"},
+            {"popShards", "@shade", "Needs the TN-HUD pull-down service (Status bar & panel \u203a Panel everywhere)"},
+            {"popFull", "popShards:1&@shade", "Needs Cards replace pop-ups and the pull-down service"},
+            {"msParallax", "msCyber:1&!msCalm:0", "Needs Neon glow, and Reduce motion off"},
+            {"msSnd0", "msSound:0", "Needs Sounds, above"}, {"msSnd1", "msSound:0", "Needs Sounds, above"}, {"msSnd2", "msSound:0", "Needs Sounds, above"},
+            {"shEdge", "shOn:1&@shade", "Needs Status bar tap and the pull-down service"},
+            {"shShow", "shOn:1&@shade", "Needs Status bar tap and the pull-down service"},
+            {"tkBar", "@shizuku", "Needs Shizuku, above"}, {"tkShade", "@shizuku&@shade", "Needs Shizuku and the pull-down service"},
+            {"tkPeek", "@shizuku", "Needs Shizuku, above"}, {"tkRecents", "@shizuku", "Needs Shizuku, above"}, {"tkSwipe", "@shizuku", "Needs Shizuku, above"},
+            {"flFlip", "@shizuku", "Needs Shizuku (System \u203a One UI takeovers)"},
+            {"clSpeed", "tnDialer:0", "Needs TN-HUD as the phone app, above"},
+            {"clContext", "hcOn:0", "Needs Holo call screen, above"},
+            {"lkNoteTitle", "lkNotes:1", "Needs Notification tile"}, {"lkNoteText", "lkNotes:1&lkNoteTitle:1", "Needs Notification tile and Show titles"},
+            {"lkReply", "lkNotes:1", "Needs Notification tile"}, {"lkShard", "lkNotes:1", "Needs Notification tile"},
+            {"lkNoteMsgs", "lkNotes:1", "Needs Notification tile"}, {"lkNoteN", "lkNotes:1", "Needs Notification tile"},
+            {"lkDigest", "lkNotes:1", "Needs Notification tile"}, {"lkPeek", "lkNotes:1", "Needs Notification tile"},
+            {"lkDepth", "lockMotion:1&!msCalm:0", "Needs Motion alert (Lock screen card), and Reduce motion off"},
+            {"lkTouch", "@shade", "Needs the TN-HUD pull-down service"}, {"lkAwake", "@shade", "Needs the TN-HUD pull-down service"},
+            {"lkSituTimer", "lkSitu:1", "Needs Situational lock"},
+            {"dvCarry", "dvOn:1", "Needs Device batteries, above"},
+            {"alQuietFrom", "alQuiet:1", "Needs Quiet hours"}, {"alQuietTo", "alQuiet:1", "Needs Quiet hours"},
+            {"cmOn", "trOn:1", "Needs Paths and climbing (Learning & sensors)"},
+    };
+    final java.util.HashMap<String, View[]> rowOf = new java.util.HashMap<String, View[]>();   // key -> {row, its text column}
+    final java.util.HashMap<String, TextView> needOf = new java.util.HashMap<String, TextView>();
+    final java.util.HashSet<String> depKeys = new java.util.HashSet<String>();
+
+    void reg(String key, View row, LinearLayout col) { if (key != null && !rowOf.containsKey(key)) rowOf.put(key, new View[]{row, col}); }
+
+    boolean met(String cond) {
+        for (String part : cond.split("&")) {
+            if (part.equals("@shade")) { if (ShadeService.instance == null) return false; continue; }
+            if (part.equals("@shizuku")) { if (!Priv.ready()) return false; continue; }
+            boolean neg = part.startsWith("!");
+            String[] kv = (neg ? part.substring(1) : part).split(":");
+            boolean on = sp.getBoolean(kv[0], kv.length > 1 && kv[1].equals("1"));
+            if (on == neg) return false;
+        }
+        return true;
+    }
+
+    void applyDeps() {
+        if (depKeys.isEmpty()) for (String[] d : DEPS) for (String part : d[1].split("&")) if (!part.startsWith("@")) depKeys.add(part.replace("!", "").split(":")[0]);
+        for (String[] d : DEPS) {
+            View[] rv = rowOf.get(d[0]);
+            if (rv == null) continue;
+            boolean ok = met(d[1]);
+            rv[0].setAlpha(ok ? 1f : 0.42f);
+            enableDeep(rv[0], ok);
+            TextView need = needOf.get(d[0]);
+            if (!ok && need == null) {
+                need = text(d[2], 12, error, false);
+                need.setTypeface(MetroShade.mono(this));
+                need.setPadding(0, px(2), 0, 0);
+                ((LinearLayout) rv[1]).addView(need, rv[1] == rv[0] ? 1 : ((LinearLayout) rv[1]).getChildCount());
+                needOf.put(d[0], need);
+            }
+            if (need != null) need.setVisibility(ok ? View.GONE : View.VISIBLE);
+            rv[0].setContentDescription((ok ? "" : d[2] + ". ") + (rv[0].getContentDescription() == null ? "" : rv[0].getContentDescription().toString().replaceFirst("^Needs [^.]*\\. ", "")));
+        }
+    }
+
+    static void enableDeep(View v, boolean on) {
+        v.setEnabled(on);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) enableDeep(((ViewGroup) v).getChildAt(i), on);
+    }
+
     /** M3 list item (56/72 dp) with trailing switch; the whole row toggles */
     View switchItem(String headline, String supporting, final String key, boolean def, final Runnable after) {
         LinearLayout r = new LinearLayout(this);
@@ -2232,6 +2310,7 @@ public class SetWallpaper extends Activity {
             }
         });
         r.setContentDescription(headline);
+        reg(key, r, tx);
         return r;
     }
 
@@ -2344,6 +2423,7 @@ public class SetWallpaper extends Activity {
             } }).show();
         } });
         r.setContentDescription(headline);
+        reg(keys[0], r, tx);
         return r;
     }
 
