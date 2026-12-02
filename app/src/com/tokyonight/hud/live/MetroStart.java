@@ -3290,18 +3290,9 @@ final class MetroStart {
             }
         }
 
-        /** Night City detail over a tile: scanlines, an edge strip in the text colour, and a data tag (class and an ID) */
-        final Paint scan = new Paint();
+        /** Night City detail over a tile: an edge strip in the text colour (the data tag is ncTag); no scanlines, so type stays sharp */
         void ncDecor(Canvas c, Tile t, int fg, int bg) {
             RectF r = t.r;
-            if (scan.getShader() == null) {                         // scanlines: one 1 px dark row every 3 dp, as a repeating shader
-                int hgt = Math.max(3, Math.round(3 * dp));
-                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(1, hgt, android.graphics.Bitmap.Config.ARGB_8888);
-                b.setPixel(0, 0, 0x30000000);
-                scan.setShader(new android.graphics.BitmapShader(b, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT));
-            }
-            scan.setAlpha(Math.round(255 * (0.25f + 0.75f * Metro.STREET)));   // corpo day: faint; street night: heavy
-            c.drawRect(r, scan);
             p.setStyle(Paint.Style.FILL);
             p.setColor((Math.round(0xCC * (0.5f + 0.5f * Metro.STREET)) << 24) | (fg & 0xFFFFFF));   // edge strip: the left edge, upper third
             c.drawRect(r.left, r.top + r.height() * 0.12f, r.left + 2.5f * dp, r.top + r.height() * 0.42f, p);
@@ -3326,7 +3317,7 @@ final class MetroStart {
         }
 
         /** tile outline; the wide clock has its top-right corner cut, the wide aurora its bottom-left */
-        /** pref msTileStyle: 0 Metro (square), 1 Night City (chamfered corner and a notch, data tag, edge strip, scanlines) */
+        /** pref msTileStyle: 0 Metro (square), 1 Night City (chamfered corner and a notch, data tag, edge strip) */
         boolean nc() { return sp.getInt("msTileStyle", 1) == 1; }
 
         /** where the bottom-left notch ends, from the tile's left edge */

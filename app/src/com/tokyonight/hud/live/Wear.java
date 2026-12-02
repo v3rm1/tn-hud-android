@@ -14,7 +14,7 @@ import java.util.Random;
  * Tile wear: an app you used much more this week than usual looks worn on start, and heals as the week calms down.
  * This week is the last 7 days of foreground time (UsageStats); usual is the 3 weeks before, per week, at least an
  * hour. Wear starts at 1.25 times usual with 3 hours or more in the week, and is full at 2.25 times: scratches at the
- * edges, then a hairline crack from a corner, then a chipped corner, scanline tears and an uneven flicker of the
+ * edges, then a hairline crack from a corner, then a chipped corner, two thin torn slices and an uneven flicker of the
  * crack. Each app's marks are always the same (seeded by its package). Only a look: the app opens as usual, and
  * holding the tile says why (Settings › Tiles › Tile wear turns it off; pref msWear).
  */
@@ -110,7 +110,7 @@ final class Wear {
         p.setStrokeWidth(Math.max(1, 1.1f * dp)); p.setColor((flick << 24) | 0xE0E6FF);
         c.drawPath(path, p);
         if (lv < 0.7f) return;
-        // a chipped corner and scanline tears
+        // a chipped corner and two torn slices
         float k = 10 * dp;
         float ox = corner % 2 == 0 ? r.right : r.left, oy = corner < 2 ? r.bottom : r.top;
         float ex = -dx, ey = -dy;

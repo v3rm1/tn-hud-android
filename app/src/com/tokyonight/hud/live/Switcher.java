@@ -337,8 +337,6 @@ final class Switcher extends View {
         long t = SystemClock.uptimeMillis() - t0;
         if (loading || t < 900) postInvalidateOnAnimation();
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, 0, W, H, p);
-        p.setColor(0x10000000);
-        for (float y = 0; y < H; y += 3 * dp) c.drawRect(0, y, W, y + Math.max(1, dp * 0.6f), p);
         text(c, NcPlate.decode("switch", t), x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
         text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING…" : "ACTIVE LINKS · " + live(), W - x, 70 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
         if (!allowed) {

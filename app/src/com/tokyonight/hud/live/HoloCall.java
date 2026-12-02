@@ -129,8 +129,6 @@ final class HoloCall extends View {
         p.setShader(new LinearGradient(0, by - 120 * dp, 0, by, 0, (0x30 << 24) | (col & 0xFFFFFF), Shader.TileMode.CLAMP));
         c.drawRect(0, by - 120 * dp, W, by, p);
         p.setShader(null);
-        p.setColor(0x10000000);                                   // scanlines
-        for (float y = 0; y < H; y += 3 * dp) c.drawRect(0, y, W, y + Math.max(1, dp * 0.6f), p);
         float x = 24 * dp;
         text(c, "incoming", x - 6 * dp, 150 * dp, 72, MetroShade.light, 0xFF2A2C38);
         text(c, "INCOMING TRANSMISSION", x, 196 * dp, 12, MetroShade.semi, col);

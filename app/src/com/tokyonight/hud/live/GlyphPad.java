@@ -66,8 +66,7 @@ final class GlyphPad extends View {
     @Override protected void onDraw(Canvas c) {
         int W = getWidth(), H = getHeight();
         c.drawColor(0xF2000000);
-        p.setStyle(Paint.Style.FILL); p.setColor(0x14FFFFFF);
-        for (float y = 0; y < H; y += 3 * dp) c.drawRect(0, y, W, y + Math.max(1, dp * 0.6f), p);   // scanlines
+        p.setStyle(Paint.Style.FILL);
         p.setTypeface(MetroShade.mono(getContext())); p.setTextSize(11 * dp); p.setColor(Metro.ACCENT); p.setTextAlign(Paint.Align.LEFT);
         c.drawText("GLYPH // DRAW ONE LETTER", 16 * dp, 96 * dp, p);
         p.setColor(Metro.DIM); p.setTextSize(10 * dp);
