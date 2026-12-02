@@ -1,0 +1,90 @@
+package com.tokyonight.hud.live;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Layout checks that need no device: the switcher's grid (sizes by rank, nothing overlapping, nothing past the
+ * columns) and the settings tree (every card built in SetWallpaper belongs to exactly one group, and every card a
+ * group names is built, so none falls into "More"). The settings check reads the source, as SetWallpaper is an
+ * activity. Run by test.sh from the repository root. Exits 1 on any failure.
+ */
+public class LayoutTest {
+    static int fails;
+
+    static void check(String what, boolean ok, Object got) {
+        System.out.println((ok ? "ok   " : "FAIL ") + what + (ok ? "" : "  got: " + got));
+        if (!ok) fails++;
+    }
+
+    /** true when no two packed spans share a cell and all lie within cols */
+    static String overlap(int[][] sp, int[][] at, int cols) {
+        HashSet<String> cells = new HashSet<String>();
+        for (int i = 0; i < sp.length; i++) {
+            if (at[i] == null) return "span " + i + " not placed";
+            if (at[i][0] < 0 || at[i][0] + Math.min(cols, sp[i][0]) > cols) return "span " + i + " past the columns";
+            for (int y = at[i][1]; y < at[i][1] + sp[i][1]; y++)
+                for (int x = at[i][0]; x < at[i][0] + Math.min(cols, sp[i][0]); x++)
+                    if (!cells.add(x + "," + y)) return "cell " + x + "," + y + " twice";
+        }
+        return null;
+    }
+
+    public static void main(String[] a) throws Exception {
+        // ---- the switcher's grid
+        for (int n = 0; n <= 9; n++) for (int pairAt = -1; pairAt < n; pairAt++) for (int eq = 0; eq < 2; eq++) {
+            boolean[] pair = new boolean[n];
+            if (pairAt >= 0) pair[pairAt] = true;
+            int[][] sp = Switcher.spans(pair, eq == 1), at = Switcher.pack(sp, Switcher.COLS);
+            String bad = overlap(sp, at, Switcher.COLS);
+            if (bad != null) { check("switcher: " + n + " apps, pair at " + pairAt + (eq == 1 ? ", equal" : "") + " packs cleanly", false, bad); continue; }
+            int rows = 0; for (int i = 0; i < n; i++) rows = Math.max(rows, at[i][1] + sp[i][1]);
+            if (rows != at[n][0]) check("switcher: rows reported for " + n + " apps", false, at[n][0] + " vs " + rows);
+        }
+        check("switcher: every size and pair position packs without overlap", fails == 0, fails);
+        int[][] sp = Switcher.spans(new boolean[]{false, false, false, false, false, false, false, false}, false);
+        check("switcher: hottest 4 x 2", sp[0][0] == 4 && sp[0][1] == 2, sp[0][0] + "x" + sp[0][1]);
+        check("switcher: next two 2 x 2", sp[1][0] == 2 && sp[1][1] == 2 && sp[2][0] == 2 && sp[2][1] == 2, sp[1][0] + "x" + sp[1][1]);
+        check("switcher: then 2 x 1, last 1 x 1", sp[3][1] == 1 && sp[3][0] == 2 && sp[7][0] == 1 && sp[7][1] == 1, sp[7][0] + "x" + sp[7][1]);
+        int[][] at = Switcher.pack(sp, Switcher.COLS);
+        check("switcher: hottest at the top left", at[0][0] == 0 && at[0][1] == 0, at[0][0] + "," + at[0][1]);
+        check("switcher: 8 apps in 7 rows (2 + 2 + 2 + 1)", at[8][0] == 7, at[8][0]);
+        int[][] eq = Switcher.spans(new boolean[]{false, true, false}, true);
+        check("switcher: equal sizes are 2 x 1, a pair 4 x 1", eq[0][0] == 2 && eq[0][1] == 1 && eq[1][0] == 4 && eq[2][0] == 2, eq[1][0]);
+
+        // ---- the settings tree
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();   // java.nio.file is not in the android-23 jar
+        java.io.FileInputStream in = new java.io.FileInputStream("app/src/com/tokyonight/hud/live/SetWallpaper.java");
+        byte[] buf = new byte[65536]; for (int r; (r = in.read(buf)) > 0; ) bo.write(buf, 0, r);
+        in.close();
+        String src = new String(bo.toByteArray(), "UTF-8");
+        ArrayList<String> built = new ArrayList<String>();
+        Matcher m = Pattern.compile("\\bcard\\(\"([^\"]+)\"").matcher(src);
+        while (m.find()) built.add(m.group(1));
+        int t0 = src.indexOf("static final String[][] TREE"), t1 = src.indexOf("};", t0);
+        ArrayList<String> named = new ArrayList<String>();
+        HashSet<String> groups = new HashSet<String>();
+        Matcher row = Pattern.compile("\\{([^{}]+)\\}").matcher(src.substring(t0, t1));
+        while (row.find()) {
+            Matcher q = Pattern.compile("\"([^\"]+)\"").matcher(row.group(1));
+            ArrayList<String> f = new ArrayList<String>();
+            while (q.find()) f.add(q.group(1));
+            if (f.size() < 3) { check("settings: group " + f + " has a card", false, f); continue; }
+            check("settings: group " + f.get(0) + " named once", groups.add(f.get(0)), f.get(0));
+            named.addAll(f.subList(2, f.size()));
+        }
+        check("settings: 13 groups", groups.size() == 13, groups.size());
+        for (String c : built) {
+            int k = 0; for (String n : named) if (n.equals(c)) k++;
+            check("settings: card \"" + c + "\" in exactly one group", k == 1, k);
+        }
+        for (String n : named) check("settings: group card \"" + n + "\" is built", built.contains(n), "missing");
+        HashSet<String> once = new HashSet<String>();
+        for (String c : built) check("settings: card title \"" + c + "\" unique", once.add(c), "twice");
+
+        System.out.println(fails == 0 ? "all passed" : fails + " failed");
+        if (fails > 0) System.exit(1);
+    }
+}
