@@ -14,7 +14,7 @@ import java.util.Locale;
 
 /**
  * The charging screen saver's faces (HudDream). One screen that follows the time and the room:
- *   night      from two hours before your learnt bedtime until your wake-up, or whenever the room is dark: a dim red
+ *   night      from two hours before your learnt bedtime until your wake-up, or whenever the room is dark: a dim, muted slate
  *              clock, the alarm and the sleep you'd get, sleep debt, tomorrow's first event (leave-by, frost),
  *              charging, quiet hours (Do Not Disturb, missed calls and unanswered messages, names only), and the sky
  *              when it is worth a look (moon over the hills; aurora, ISS passes and the Voyagers when switched on)
@@ -61,7 +61,7 @@ final class DreamFace {
 
     void palette(boolean red) {
         night = red;
-        if (red && on("dsRed")) { TXT = 0xFFB3343F; SUB = 0xFF7E2830; DIM = 0xFF4A181D; ACC = 0xFF9A2A35; }
+        if (red && on("dsRed")) { TXT = 0xFF6A7294; SUB = 0xFF4C5373; DIM = 0xFF2C3044; ACC = 0xFF7E86AC; }   // night: a dim, muted slate
         else { TXT = Metro.TEXT; SUB = Metro.SUB; DIM = Metro.DIM; ACC = Metro.ACCENT; }
     }
 
@@ -178,7 +178,7 @@ final class DreamFace {
         p.setStyle(Paint.Style.FILL);
         for (int i = 0; i < 7; i++) {
             float hgt = Math.min(1, n[i] / 600f) * bh, bx = x + i * (bw + 6 * dp);
-            p.setColor(n[i] == 0 ? DIM : n[i] < 360 && !night ? 0xFFE0AF68 : SUB);   // short nights amber (not on the red night face)
+            p.setColor(n[i] == 0 ? DIM : n[i] < 360 && !night ? 0xFFE0AF68 : SUB);   // short nights amber (not on the muted night face)
             cv.drawRect(bx, top + bh - Math.max(1.5f * dp, hgt), bx + bw, top + bh, p);
         }
         float avg = sum / k / 600f * bh;

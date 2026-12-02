@@ -215,3 +215,6 @@ Start, the lock screen and the pivot titles: the neon halo around big type is ti
 
 227
 The app list shows the new icons for Insights, Paths and Contacts too (it showed the old TN-HUD icon or the dialler's).
+
+228
+Night mode is a dim, muted slate instead of deep red: the lock screen at night, the screen saver's night face and the settings preview.

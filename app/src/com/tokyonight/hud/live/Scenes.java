@@ -16,8 +16,8 @@ import java.util.Locale;
 /**
  * NFC scenes: a sticker TN-HUD wrote (Settings › Start & now › Gestures) runs a scene when the phone touches it; the
  * same from search ("scene bed"). Bedside and desk are switches: the first tap turns the scene on, the next off.
- *   bed    Do Not Disturb (priority) until the alarm, red night mode on, and the alarm with the sleep you'd get (or
- *          NO ALARM SET, with the clock's alarms opened); off: Do Not Disturb off, red night mode as it was
+ *   bed    Do Not Disturb (priority) until the alarm, night mode on, and the alarm with the sleep you'd get (or
+ *          NO ALARM SET, with the clock's alarms opened); off: Do Not Disturb off, night mode as it was
  *   door   one card: Bluetooth things you usually carry that aren't with you, when to leave for the next event, and
  *          the to-dos still open
  *   desk   focus for 90 minutes (Do Not Disturb, feeds hidden on now) and start's "work" tab; off: focus off and the

@@ -14,7 +14,7 @@ import java.util.Locale;
  * The top of Settings › Look: a small start screen and lock screen drawn from the look settings as they are now, and
  * redrawn as they change (the settings page calls refresh on every pref change). Start: a hero tile, medium and
  * small app tiles in sample colours, in the chosen tile colours (solid, outline, mono), shape (cut or square), neon
- * glow, accent and compact spacing. Lock: the clock, the day name and a notification tile, deep red when red night
+ * glow, accent and compact spacing. Lock: the clock, the day name and a notification tile, muted slate when night
  * mode is set to always. Only a sketch of the look: the real screens draw their live content.
  */
 final class LookPreview extends View {
@@ -82,7 +82,7 @@ final class LookPreview extends View {
 
     void lock(Canvas c, float l, float t, float rr, float b) {
         boolean red = sp.getInt("redMode", 0) == 3;
-        int text = red ? 0xFFB0203A : Metro.TEXT, acc = red ? 0xFF8C1A2E : Metro.ACCENT, sub = red ? 0xFF6E1424 : Metro.SUB;
+        int text = red ? 0xFF6A7294 : Metro.TEXT, acc = red ? 0xFF7E86AC : Metro.ACCENT, sub = red ? 0xFF4C5373 : Metro.SUB;
         label(c, "LOCK", l + 8 * dp, t + 14 * dp);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(Metro.LINE);
         c.drawRect(l, t + 22 * dp, rr, b - 2 * dp, p);
@@ -95,7 +95,7 @@ final class LookPreview extends View {
         if (notes) {
             float y0 = t + 104 * dp, y1 = Math.min(b - 10 * dp, y0 + 52 * dp);
             int col = SAMPLE[2];
-            p.setStyle(Paint.Style.FILL); p.setColor(red ? 0xFF2A0A10 : (col & 0xFFFFFF) | 0x33000000); c.drawRect(l + 10 * dp, y0, rr - 10 * dp, y1, p);
+            p.setStyle(Paint.Style.FILL); p.setColor(red ? 0xFF14161F : (col & 0xFFFFFF) | 0x33000000); c.drawRect(l + 10 * dp, y0, rr - 10 * dp, y1, p);
             p.setColor(red ? acc : col); c.drawRect(l + 10 * dp, y0, l + 13 * dp, y1, p);
             p.setColor(text); p.setTypeface(MetroShade.semi); p.setTextSize(11 * dp);
             c.drawText(sp.getBoolean("lkNoteTitle", true) ? "Anna" : "Messages", l + 20 * dp, y0 + 18 * dp, p);

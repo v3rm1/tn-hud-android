@@ -200,7 +200,7 @@ public class SetWallpaper extends Activity {
 
         // ---- display
         LinearLayout c4 = card("Display", null);
-        c4.addView(chipItem("Red night mode", "Deep red that keeps your eyes dark-adapted outdoors. Applies to the lock screen and the screen saver.", "redMode", 0,
+        c4.addView(chipItem("Night mode", "A dim, muted slate in place of colour after dark: easy on the eyes. Applies to the lock screen and the screen saver.", "redMode", 0,
                 new int[]{0, 1, 2, 3}, new String[]{"Off", "Night", "Aurora", "Always"}));
         c4.addView(body("Night: sun more than 6° below the horizon. Aurora: only when the aurora verdict is GO and it's dark."));
 
@@ -522,7 +522,7 @@ public class SetWallpaper extends Activity {
         // ---- gestures
         LinearLayout cgs = card("Gestures", "Swipes down from the top of start, and home pressed on start. Notifications and quick settings open Android's own panels where the phone allows it.");
         cgs.addView(text("NFC scenes", 16, onSurface, true));
-        cgs.addView(body("Write a cheap NFC sticker and touch it to run a scene. Bedside: Do Not Disturb until the alarm, red night mode and the alarm check (touch again in the morning to undo). Front door: what you usually carry that isn't with you, when to leave, open to-dos. Desk: 90 minutes of focus and the work tab (touch again to end). Search \u201cscene bed\u201d runs one without a tag."));
+        cgs.addView(body("Write a cheap NFC sticker and touch it to run a scene. Bedside: Do Not Disturb until the alarm, night mode and the alarm check (touch again in the morning to undo). Front door: what you usually carry that isn't with you, when to leave, open to-dos. Desk: 90 minutes of focus and the work tab (touch again to end). Search \u201cscene bed\u201d runs one without a tag."));
         for (int sc = 0; sc < Scenes.NAMES.length; sc++) {
             final String scn = Scenes.NAMES[sc];
             cgs.addView(button("Write " + Scenes.TITLES[sc].toLowerCase(Locale.getDefault()) + " tag", 1, new View.OnClickListener() { public void onClick(View v) {
@@ -574,8 +574,8 @@ public class SetWallpaper extends Activity {
         mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the tile lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
         mBox.addView(switchItem("Touch the tiles", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock tiles takes taps, swipes and holds; the rest of the lock screen works as before.", "lkTouch", true, null));
         subhead(mBox, "Situations");
-        mBox.addView(switchItem("Situational lock", "The lock screen becomes what the phone is doing: navigating (the next turn, full screen), driving (a car's Bluetooth: the track and the next event, no message text), listening on headphones (three huge bands for previous, play / pause and next, drag for volume), a meeting on now (its time left), late at home (a quiet clock and the one message that matters), and dim red at night elsewhere. Nothing changes the ringer by itself.", "lkSitu", true, null));
-        mBox.addView(multiItem("Situations", "Which moments change the lock screen.", new String[]{"Timer: big countdown", "At a stop: departures (EFA / Entur)", "Walking or running", "Listening: transport bands", "Late at home: ambient", "Night (23\u201306): dim red"}, new String[]{"lkSituTimer", "lkSituTransit", "lkSituMove", "lkSituListen", "lkSituAmbient", "lkSituNight"}, null, null));
+        mBox.addView(switchItem("Situational lock", "The lock screen becomes what the phone is doing: navigating (the next turn, full screen), driving (a car's Bluetooth: the track and the next event, no message text), listening on headphones (three huge bands for previous, play / pause and next, drag for volume), a meeting on now (its time left), late at home (a quiet clock and the one message that matters), and a dim, muted slate at night elsewhere. Nothing changes the ringer by itself.", "lkSitu", true, null));
+        mBox.addView(multiItem("Situations", "Which moments change the lock screen.", new String[]{"Timer: big countdown", "At a stop: departures (EFA / Entur)", "Walking or running", "Listening: transport bands", "Late at home: ambient", "Night (23\u201306): dim, muted"}, new String[]{"lkSituTimer", "lkSituTransit", "lkSituMove", "lkSituListen", "lkSituAmbient", "lkSituNight"}, null, null));
         subhead(mBox, "If it is lost");
         mBox.addView(switchItem("Failed unlocks", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
                 new Runnable() { public void run() {
@@ -726,7 +726,7 @@ public class SetWallpaper extends Activity {
 
         // ================================================================ screen saver
         page(host, "Screen saver", "A nightstand at night, a desk deck by day, while charging");
-        LinearLayout c4b = card("TN-HUD screen saver", "While charging: at night (from two hours before your bedtime, or in a dark room) a dim red clock with the alarm, sleep, tomorrow and charging; by day the weather, what's next, notifications, music, today and the phone. The hills' skyline sits faintly behind, and the face shifts a little each minute against burn-in. Tap to brighten (then tap a notification or the music keys); swipe up to leave.");
+        LinearLayout c4b = card("TN-HUD screen saver", "While charging: at night (from two hours before your bedtime, or in a dark room) a dim, muted slate clock with the alarm, sleep, tomorrow and charging; by day the weather, what's next, notifications, music, today and the phone. The hills' skyline sits faintly behind, and the face shifts a little each minute against burn-in. Tap to brighten (then tap a notification or the music keys); swipe up to leave.");
         LinearLayout r4b = row();
         r4b.addView(button("Screen saver settings", 1, new View.OnClickListener() { public void onClick(View v) {
             try { startActivity(new Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)); }
@@ -743,7 +743,7 @@ public class SetWallpaper extends Activity {
                 new String[]{"dsMoon", "dsAurora", "dsIss", "dsVoyager"}, new boolean[]{true, false, false, false}, null));
         c4b.addView(multiItem("Day", "What the desk deck shows.", new String[]{"Weather, rain and a dry window", "Next event and when to leave", "The newest notifications (lock-screen privacy)", "Music and its keys", "Today: steps, walked, screen time, unlocks", "Phone: charge, battery cycles and capacity, earbuds", "Waiting: parcels, renewals, tickets"},
                 new String[]{"dsWeather", "dsNext", "dsFeed", "dsMedia", "dsToday", "dsPhone", "dsWaiting"}, null, null));
-        c4b.addView(multiItem("Look", "Behind the face, and at night.", new String[]{"The hills' skyline behind", "Deep red at night", "Black when face down or in a pocket"},
+        c4b.addView(multiItem("Look", "Behind the face, and at night.", new String[]{"The hills' skyline behind", "Muted slate at night", "Black when face down or in a pocket"},
                 new String[]{"dsSkyline", "dsRed", "dsPocket"}, null, null));
 
         // ================================================================ permissions
