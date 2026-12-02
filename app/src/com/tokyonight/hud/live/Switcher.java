@@ -17,18 +17,19 @@ import java.util.HashMap;
 import java.util.Locale;
 
 /**
- * App switcher as a thumb arc: the apps open now, newest first, fanned along an arc around the bottom corner of the
- * hand you use (learnt from where you tap, Learn.hand), each with one line of where you left it (the track playing,
- * the app's latest notification, else when you last used it). Slide the finger along the arc and let go on an app to
- * jump to it; straight from the swipe-up-and-hold gesture the finger never lifts (EdgeSwipe feeds its raw positions
- * here). Carry an app past the arc to terminate it; let go near the corner to change your mind (the arc stays for
- * taps), tap outside it, swipe down or press back to close. The list is the system's recents (DUMP or Shizuku), else
- * rebuilt from Usage access; no screenshots, as Android shows other apps' screens only to the system.
+ * App switcher as live tiles: the apps open now (up to eight, and a pair you hop between) on a four-column grid set
+ * against the bottom of the screen, sized and lit by heat: the app used most today (recency breaks ties) is the large
+ * tile at the top, then two halves, then wide and small tiles. Each tile shows its symbol and name and, as room allows,
+ * where you left it (the track playing, its newest notification) and when you last used it and for how long today.
+ * Tap a tile to return to it; pull it a third of the screen sideways to terminate it; hold it still to close all the
+ * others. Sliding never chooses (the thumb arc it replaces did, and chose by accident); a touch in the first 300 ms is
+ * ignored. Tap outside the tiles, swipe down or press back to close. The list is the system's recents (DUMP or
+ * Shizuku), else rebuilt from Usage access; no screenshots, as Android shows other apps' screens only to the system.
  */
 final class Switcher extends View {
     interface Host { void close(Switcher s); }
 
-    static final class Item { String pkg, pkg2, label, state; long last, today; int col, col2; float sz = 20; final RectF r = new RectF(); float dx, ax, ay; boolean gone; }
+    static final class Item { String pkg, pkg2, label, state; long last, today; int col, col2; final RectF r = new RectF(); boolean gone; }
 
     final Host host;
     final ArrayList<Item> items = new ArrayList<Item>();
@@ -50,7 +51,7 @@ final class Switcher extends View {
         new Thread(new Runnable() { public void run() {
             final ArrayList<Item> got = new ArrayList<Item>();
             if (allowed) load(ctx, got);
-            post(new Runnable() { public void run() { items.clear(); items.addAll(got); loading = false; t0 = SystemClock.uptimeMillis(); invalidate(); } });
+            post(new Runnable() { public void run() { items.clear(); items.addAll(got); loading = false; laidOut = false; t0 = SystemClock.uptimeMillis(); invalidate(); } });
         } }).start();
     }
 
@@ -212,165 +213,165 @@ final class Switcher extends View {
         return null;
     }
 
-    // ---- the arc
-    float ax0, ay0, R;                                            // the corner the arc turns around, and its radius
-    boolean right = true;
-    Item hot;                                                     // under the finger
-    boolean killZone, othersZone, gesture, tracking;              // past the arc (and down: all the others); a hover from EdgeSwipe; a touch in progress
-    Item armed;                                                   // the last app hovered on the arc itself
+    // ---- the grid: live tiles on four columns, the most used today largest and brightest (a heat map of the open apps)
+    static final int COLS = 4;
+    long openedAt = SystemClock.uptimeMillis();
+    Item hot;                                                     // the tile under a finger that went down on it
+    boolean holdArmed;                                            // held still: let go closes all the others
+    float dragX;                                                  // a tile pulled sideways: terminates past a third of the screen
+    float gridTop;
+    boolean laidOut;
 
-    void layoutArc() {
-        float W = getWidth(), H = getHeight();
-        right = Learn.hand(getContext()) >= 0;
-        int n = 0; for (Item it : items) if (!it.gone) n++;
-        R = Math.min(W * 0.80f, H * 0.44f) * (0.72f + 0.28f * Math.min(1, n / 7f));   // a few apps: a tighter arc, nearer the thumb
-        ax0 = right ? W - 30 * dp : 30 * dp; ay0 = H - 64 * dp;
-        int k = 0;
-        for (Item it : items) {
-            if (it.gone) continue;
-            double th = Math.toRadians(n <= 1 ? 120 : 96 + (162 - 96) * (k / (double) (n - 1)));   // newest first, from up towards the side
-            float cx = (float) Math.cos(th) * R, cy = (float) Math.sin(th) * R;
-            it.ax = right ? ax0 + cx : ax0 - cx; it.ay = ay0 - cy;
-            it.sz = k == 0 ? 24 : Math.max(15, 20 - k);          // the newest largest, then smaller along the arc
-            float h = it.sz * dp; it.r.set(it.ax - h, it.ay - h, it.ax + h, it.ay + h);
-            k++;
-        }
+    /** heat 0..1: today's time in the app against the most used open app (recency breaks ties) */
+    float heat(Item it) {
+        long mx = 1; for (Item q : items) if (!q.gone) mx = Math.max(mx, q.today);
+        return Math.max(0.15f, Math.min(1, it.today / (float) mx));
     }
+
+    /**
+     * Spans by rank of heat: the hottest 4 x 2, the next two 2 x 2, the next four 2 x 1, the rest 1 x 1, packed row by
+     * row from the top into the first gap that fits, then the whole grid set down against the bottom (the thumb's
+     * half). A pair is always 4 x 1.
+     */
+    void layoutGrid() {
+        float W = getWidth(), H = getHeight(), m = 16 * dp, gap = 6 * dp;
+        float cell = (W - 2 * m - (COLS - 1) * gap) / COLS;
+        ArrayList<Item> L = new ArrayList<Item>();
+        for (Item it : items) if (!it.gone) L.add(it);
+        final HashMap<Item, Float> hv = new HashMap<Item, Float>();
+        for (Item it : L) hv.put(it, it.today + Math.max(0, 3600000L - (System.currentTimeMillis() - it.last)) / 60f);
+        ArrayList<Item> byHeat = new ArrayList<Item>(L);
+        java.util.Collections.sort(byHeat, new java.util.Comparator<Item>() { public int compare(Item a, Item b) { return Float.compare(hv.get(b), hv.get(a)); } });
+        HashMap<Item, int[]> span = new HashMap<Item, int[]>();
+        int rank = 0;
+        for (Item it : byHeat) {
+            if (it.pkg2 != null) { span.put(it, new int[]{4, 1}); continue; }
+            span.put(it, rank == 0 ? new int[]{4, 2} : rank <= 2 ? new int[]{2, 2} : rank <= 6 ? new int[]{2, 1} : new int[]{1, 1});
+            rank++;
+        }
+        boolean[][] used = new boolean[32][COLS];
+        HashMap<Item, int[]> pos = new HashMap<Item, int[]>();
+        int rows = 0;
+        for (Item it : byHeat) {                                   // the hottest first, so it takes the top left
+            int[] s = span.get(it);
+            boolean placed = false;
+            for (int r = 0; r < 30 && !placed; r++)
+                for (int c0 = 0; c0 + s[0] <= COLS && !placed; c0++) {
+                    boolean free = true;
+                    for (int y = r; y < r + s[1] && free; y++) for (int x = c0; x < c0 + s[0]; x++) if (used[y][x]) { free = false; break; }
+                    if (!free) continue;
+                    for (int y = r; y < r + s[1]; y++) for (int x = c0; x < c0 + s[0]; x++) used[y][x] = true;
+                    pos.put(it, new int[]{c0, r, s[0], s[1]});
+                    rows = Math.max(rows, r + s[1]);
+                    placed = true;
+                }
+        }
+        float rowH = Math.min(cell, (H - 72 * dp - 170 * dp - Math.max(0, rows - 1) * gap) / Math.max(1, rows));   // many apps: flatter rows, never off screen
+        float gh = rows * rowH + Math.max(0, rows - 1) * gap;
+        gridTop = Math.max(170 * dp, H - 72 * dp - gh);
+        for (Item it : L) {
+            int[] q = pos.get(it);
+            if (q == null) { it.r.setEmpty(); continue; }
+            float l = m + q[0] * (cell + gap), t = gridTop + q[1] * (rowH + gap);
+            it.r.set(l, t, l + q[2] * cell + (q[2] - 1) * gap, t + q[3] * rowH + (q[3] - 1) * gap);
+        }
+        laidOut = true;
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { laidOut = false; }
 
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), x = 16 * dp;
         long t = SystemClock.uptimeMillis() - t0;
-        if (loading || t < 1100) postInvalidateOnAnimation();
+        if (loading || t < 900) postInvalidateOnAnimation();
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, 0, W, H, p);
         p.setColor(0x10000000);
         for (float y = 0; y < H; y += 3 * dp) c.drawRect(0, y, W, y + Math.max(1, dp * 0.6f), p);
         text(c, NcPlate.decode("switch", t), x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
-        text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING\u2026" : "ACTIVE LINKS \u00b7 " + live(), W - x, 70 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
+        text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING…" : "ACTIVE LINKS · " + live(), W - x, 70 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
         if (!allowed) {
-            text(c, "Settings \u203a Apps \u203a Special access \u203a Usage data access \u203a TN-HUD", x, 126 * dp, 14, MetroShade.regular, Metro.SUB, false);
+            text(c, "Settings › Apps › Special access › Usage data access › TN-HUD", x, 126 * dp, 14, MetroShade.regular, Metro.SUB, false);
             text(c, "tap to open it", x, 150 * dp, 12, null, Metro.DIM, false);
             return;
         }
-        layoutArc();
-        // the arc itself, faint, and the corner the thumb turns around
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor((Metro.ACCENT & 0xFFFFFF) | 0x30000000);
-        RectF ov = new RectF(ax0 - R, ay0 - R, ax0 + R, ay0 + R);
-        c.drawArc(ov, right ? 190 : 270, 80, false, p);           // from straight up round to the side
-        p.setStyle(Paint.Style.FILL); p.setColor((Metro.ACCENT & 0xFFFFFF) | 0x50000000); c.drawCircle(ax0, ay0, 5 * dp, p);
+        if (!loading && live() == 0) { text(c, "NOTHING OPEN", x, 126 * dp, 14, MetroShade.regular, Metro.SUB, false); return; }
+        if (!laidOut) layoutGrid();
         long now = System.currentTimeMillis();
         int k = 0;
         for (Item it : items) {
             if (it.gone) continue;
-            float appear = loading ? 0 : Math.min(1, Math.max(0, (t - k * 45) / 300f));
-            node(c, it, now, t, appear, W);
+            float appear = loading ? 0 : Math.min(1, Math.max(0, (t - k * 40) / 260f));
+            tile(c, it, now, appear);
             k++;
         }
-        info(c, x, W, now, t);
-        text(c, "SLIDE ALONG \u00b7 LET GO TO JUMP \u00b7 PAST THE ARC TERMINATES \u00b7 PAST AND DOWN: ALL BUT ONE", x, H - 32 * dp, 10, null, Metro.DIM, false);
+        String hint = hot != null && holdArmed ? "LET GO: CLOSE ALL BUT " + hot.label.toUpperCase(Locale.getDefault())
+                : hot != null && Math.abs(dragX) > W / 3 ? "LET GO TO TERMINATE"
+                : "TAP TO SWITCH · PULL SIDEWAYS TO TERMINATE · HOLD: CLOSE ALL BUT ONE";
+        text(c, hint, x, H - 32 * dp, 10, null, hot != null && (holdArmed || Math.abs(dragX) > W / 3) ? Metro.RED : Metro.DIM, false);
     }
 
-    /** one app on the arc: its colour square and symbol only (the name and stats are at the top left) */
-    void node(Canvas c, Item it, long now, long t, float a, float W) {
-        boolean h = it == hot, dim = hot != null && !h;
-        float s = (h ? it.sz + 8 : it.sz) * dp, ox = (1 - a) * (right ? 40 : -40) * dp;
-        float cx = it.ax + ox, cy = it.ay;
-        int al = Math.round(255 * a * (dim ? 0.4f : 1f));
-        int col = h && killZone ? Metro.RED : it.col;
+    /** one app: its colour as heat (fill alpha in solid, edge weight in outline), symbol, name, where you left it, time */
+    void tile(Canvas c, Item it, long now, float a) {
+        float W = getWidth();
+        boolean h = it == hot;
+        float ox = h ? dragX : 0, oy = (1 - HudLauncher.smooth(a)) * 28 * dp;
+        RectF r = new RectF(it.r); r.offset(ox, oy);
+        float ht = heat(it), fade = h ? Math.max(0.3f, 1 - Math.abs(dragX) / W) : 1;
+        boolean kill = h && (Math.abs(dragX) > W / 3), keep = h && holdArmed;
+        int col = kill ? Metro.RED : it.col;
+        int al = Math.round(255 * a * fade);
         boolean ol = Metro.outline(getContext());
-        p.setStyle(ol ? Paint.Style.STROKE : Paint.Style.FILL); p.setStrokeWidth(1.4f * dp); p.setColor((al << 24) | (col & 0xFFFFFF));
-        path.reset(); float cut = s * 0.45f;
-        path.moveTo(cx - s, cy - s); path.lineTo(cx + s - cut, cy - s); path.lineTo(cx + s, cy - s + cut); path.lineTo(cx + s, cy + s); path.lineTo(cx - s, cy + s); path.close();
-        c.drawPath(path, p);
-        p.setTextAlign(Paint.Align.CENTER);
-        if (it.pkg2 != null) {                                    // a pair: the second app's colour as the lower half, both symbols
-            int c2 = h && killZone ? Metro.RED : it.col2;
-            p.setStyle(ol ? Paint.Style.STROKE : Paint.Style.FILL); p.setColor((al << 24) | (c2 & 0xFFFFFF));
-            c.drawRect(cx - s, cy, cx + s, cy + s, p);
-            String[] nm = it.label.split(" \\+ ", 2);
-            float ts = h ? 13 : 10;
-            text(c, Metro.sym(nm[0]), cx, cy - s * 0.25f + 4 * sd, ts, MetroShade.semi, (al << 24) | ((ol ? col : MetroIcons.on(col)) & 0xFFFFFF), false);
-            text(c, Metro.sym(nm.length > 1 ? nm[1] : "?"), cx, cy + s * 0.6f + 2 * sd, ts, MetroShade.semi, (al << 24) | ((ol ? c2 : MetroIcons.on(c2)) & 0xFFFFFF), false);
-            p.setTextAlign(Paint.Align.LEFT);
-            return;
+        float cut = Math.min(r.width(), r.height()) * 0.18f;
+        path.reset();
+        path.moveTo(r.left, r.top); path.lineTo(r.right - cut, r.top); path.lineTo(r.right, r.top + cut); path.lineTo(r.right, r.bottom); path.lineTo(r.left, r.bottom); path.close();
+        if (ol) {
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth((1 + 2 * ht) * dp); p.setColor((al << 24) | (col & 0xFFFFFF));
+            c.drawPath(path, p);
+        } else {
+            p.setStyle(Paint.Style.FILL); p.setColor((Math.round(al * (0.30f + 0.70f * ht)) << 24) | (col & 0xFFFFFF));
+            c.drawPath(path, p);
         }
-        text(c, Metro.sym(it.label), cx, cy + 6 * sd * (h ? 1.3f : 1f), (h ? 20 : 15) * it.sz / 20f, MetroShade.semi, (al << 24) | ((ol ? col : MetroIcons.on(col)) & 0xFFFFFF), false);
-        p.setTextAlign(Paint.Align.LEFT);
-    }
-
-    /** the top left: the app under the finger (else the newest): its name, where you left it, when, how long today */
-    void info(Canvas c, float x, float W, long now, long t) {
-        Item it = hot;
-        if (it == null) for (Item q : items) if (!q.gone) { it = q; break; }
-        if (it == null) return;
-        boolean live = it == hot;
-        float y = 150 * dp, w = W - 2 * x;
-        int col = live && killZone ? Metro.RED : it.col;
-        p.setStyle(Paint.Style.FILL); p.setColor((live ? 0xFF000000 : 0x80000000) | (col & 0xFFFFFF));
-        c.drawRect(x, y - 34 * dp, x + 4 * dp, y + 52 * dp, p);         // the app's colour as an edge
-        float tx = x + 16 * dp, tw = w - 16 * dp;
-        p.setTypeface(MetroShade.light); p.setTextSize(40 * sd);
-        String nm = fitTo(NcPlate.decode(it.label.toLowerCase(Locale.getDefault()), Math.max(0, t - 120)), tw);
-        text(c, nm, tx, y, 40, MetroShade.light, live ? (killZone ? Metro.RED : Metro.TEXT) : Metro.SUB, false);
-        p.setTypeface(MetroShade.regular); p.setTextSize(15 * sd);
-        String st = live && othersZone ? "LET GO: CLOSE ALL BUT THIS" : live && killZone ? "LET GO TO TERMINATE" : it.state != null ? it.state : live ? "" : "SLIDE ALONG THE ARC";
-        if (!st.isEmpty()) text(c, fitTo(st, tw), tx, y + 28 * dp, 15, MetroShade.regular, live && killZone ? Metro.RED : Metro.SUB, false);
-        p.setTypeface(MetroShade.mono(getContext())); p.setTextSize(11 * sd);
-        String when = "LAST " + ago(now - it.last) + (it.today > 60000 ? " \u00b7 " + (it.today / 60000) + " MIN TODAY" : "");
-        text(c, fitTo(when, tw), tx, y + 50 * dp, 11, null, Metro.DIM, false);
+        if (it.pkg2 != null) {                                    // a pair: the second app's colour as the right half
+            int c2 = kill ? Metro.RED : it.col2;
+            p.setStyle(ol ? Paint.Style.STROKE : Paint.Style.FILL); p.setColor((Math.round(al * (ol ? 1 : 0.30f + 0.70f * ht)) << 24) | (c2 & 0xFFFFFF));
+            int kc = c.save(); c.clipPath(path); c.drawRect(r.centerX(), r.top, r.right, r.bottom, p); c.restoreToCount(kc);
+        }
+        if (keep) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp); p.setColor(Metro.ACCENT); c.drawRect(r.left - 3 * dp, r.top - 3 * dp, r.right + 3 * dp, r.bottom + 3 * dp, p); }
+        if (h && !keep && !kill) { p.setStyle(Paint.Style.FILL); p.setColor(0x33FFFFFF); c.drawPath(path, p); }
+        int fg = (al << 24) | ((ol ? col : MetroIcons.on(col)) & 0xFFFFFF);
+        int sub = (Math.round(al * 0.75f) << 24) | (fg & 0xFFFFFF);
+        float px0 = r.left + 10 * dp, tw = r.width() - 20 * dp;
+        boolean big = r.height() > r.width() * 0.4f && r.width() > W * 0.6f, wide = r.width() > W * 0.3f;
+        String nm = it.label;
+        text(c, Metro.sym(it.pkg2 != null ? nm.split(" \\+ ", 2)[0] : nm), px0, r.top + (big ? 46 : 26) * sd, big ? 36 : wide ? 20 : 16, MetroShade.semi, fg, false);
+        p.setTypeface(MetroShade.regular); p.setTextSize((big ? 18 : 12) * sd);
+        String name = fitTo(nm.toLowerCase(Locale.getDefault()), tw);
+        float by = r.bottom - 10 * dp;
+        if (wide) {
+            p.setTypeface(MetroShade.mono(getContext())); p.setTextSize(10 * sd);
+            String when = fitTo(ago(now - it.last) + (it.today > 60000 ? " · " + (it.today / 60000) + " MIN TODAY" : ""), tw);
+            text(c, when, px0, by, 10, null, sub, false);
+            by -= 16 * dp;
+        }
+        if (big && it.state != null) {
+            p.setTypeface(MetroShade.regular); p.setTextSize(14 * sd);
+            text(c, fitTo(it.state, tw), px0, by, 14, MetroShade.regular, sub, false);
+            by -= 20 * dp;
+        }
+        p.setTypeface(MetroShade.regular); p.setTextSize((big ? 18 : 12) * sd);
+        text(c, name, px0, by, big ? 18 : 12, MetroShade.regular, fg, false);
     }
 
     String fitTo(String s, float w) {
         if (w <= 0 || p.measureText(s) <= w) return s;
-        while (s.length() > 1 && p.measureText(s + "\u2026") > w) s = s.substring(0, s.length() - 1);
-        return s + "\u2026";
+        while (s.length() > 1 && p.measureText(s + "…") > w) s = s.substring(0, s.length() - 1);
+        return s + "…";
     }
 
-    /** the finger at (x, y): the app nearest by angle once it is out on the arc; past the arc arms terminate */
-    void hover(float x, float y) {
-        if (!allowed || items.isEmpty()) return;
-        if (R <= 0) layoutArc();
-        float dx = x - ax0, dy = ay0 - y, d = (float) Math.hypot(dx, dy);
-        Item was = hot; boolean kz = killZone, oz = othersZone;
-        if (d < R * 0.45f) { hot = null; killZone = false; }
-        else {
-            double th = Math.toDegrees(Math.atan2(dy, right ? dx : -dx));
-            Item best = null; double bd = 1e9;
-            for (Item it : items) {
-                if (it.gone) continue;
-                double ith = Math.toDegrees(Math.atan2(ay0 - it.ay, right ? it.ax - ax0 : ax0 - it.ax));
-                if (Math.abs(ith - th) < bd) { bd = Math.abs(ith - th); best = it; }
-            }
-            boolean past = d > R + 70 * dp && armed != null;
-            if (past && y > ay0 - 40 * dp) { hot = armed; killZone = false; othersZone = true; }   // past the arc and down to the corner's level: close the rest
-            else {
-                othersZone = false;
-                hot = bd < 18 ? best : null;
-                killZone = hot != null && past && hot == armed;
-            }
-            if (hot != null && d <= R + 50 * dp) armed = hot;
-        }
-        if (hot != was && hot != null) {
-            Item first = null, lastI = null;
-            for (Item it : items) if (!it.gone) { if (first == null) first = it; lastI = it; }
-            boolean end = hot == first || hot == lastI;           // a detent at each end of the arc
-            performHapticFeedback(end ? android.view.HapticFeedbackConstants.VIRTUAL_KEY : android.view.HapticFeedbackConstants.CLOCK_TICK);
-        }
-        if (hot != was || kz != killZone || oz != othersZone) invalidate();
-    }
+    Item at(float x, float y) { for (Item it : items) if (!it.gone && it.r.contains(x, y)) return it; return null; }
 
-    /** a position from EdgeSwipe's raw stream, as fractions of the screen */
-    void hoverFrac(float fx, float fy) { gesture = true; hover(fx * getWidth(), fy * getHeight()); }
-
-    /** the finger lifted: jump, terminate, or (from the gesture, with nothing chosen) stay for taps */
-    void release(boolean fromGesture) {
-        Item h = hot; boolean kill = killZone, others = othersZone;
-        hot = null; killZone = false; othersZone = false; armed = null;
-        if (h != null && others) { for (Item it : items) if (!it.gone && it != h && it.pkg2 == null && !it.pkg.equals(h.pkg) && !it.pkg.equals(h.pkg2)) terminate(it); invalidate(); return; }
-        if (h != null && kill) { terminate(h); invalidate(); return; }
-        if (h != null && h.pkg2 != null) { MetroFx.both(this, MetroFx.TICK); openPair(h); return; }
-        if (h != null) { MetroFx.both(this, MetroFx.TICK); open(getContext().getPackageManager().getLaunchIntentForPackage(h.pkg)); return; }
-        if (!fromGesture) host.close(this); else invalidate();
-    }
+    /** the gesture's finger lifted: the grid stays for a tap */
+    void release(boolean fromGesture) { openedAt = SystemClock.uptimeMillis(); }
 
     void text(Canvas c, String s, float x, float y, float sp, android.graphics.Typeface tf, int col, boolean right) {
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf == null ? MetroShade.mono(getContext()) : tf); p.setTextSize(sp * sd); p.setColor(col);
@@ -382,21 +383,56 @@ final class Switcher extends View {
 
     int live() { int n = 0; for (Item it : items) if (!it.gone) n++; return n; }
 
+    final Runnable holdR = new Runnable() { public void run() {
+        if (hot != null && !moved && live() > 1) { holdArmed = true; performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); invalidate(); }
+    } };
+
+    /**
+     * Touches, made hard to trigger by accident: a touch in the first 300 ms after opening (or after the gesture's
+     * finger lifts) is ignored; a tap opens only when the finger went down and came up on the same tile without
+     * moving; terminating needs a pull of a third of the screen sideways; closing all the others needs a still hold.
+     */
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x = e.getX(), y = e.getY();
+        int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: x0 = x; y0 = y; moved = false; tracking = true; hover(x, y); return true;
+            case MotionEvent.ACTION_DOWN:
+                x0 = x; y0 = y; moved = false; holdArmed = false; dragX = 0;
+                if (SystemClock.uptimeMillis() - openedAt < 300) { hot = null; touched = null; return true; }
+                hot = at(x, y); touched = hot;
+                if (hot != null) postDelayed(holdR, 600);
+                invalidate();
+                return true;
             case MotionEvent.ACTION_MOVE:
-                if (Math.hypot(x - x0, y - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true;
-                hover(x, y);
+                if (Math.hypot(x - x0, y - y0) > slop * 1.5f) { moved = true; if (!holdArmed) removeCallbacks(holdR); }
+                if (hot != null && !holdArmed && Math.abs(x - x0) > Math.abs(y - y0)) { dragX = x - x0; invalidate(); }
                 return true;
-            case MotionEvent.ACTION_UP:
-                tracking = false;
+            case MotionEvent.ACTION_UP: {
+                removeCallbacks(holdR);
+                Item h = hot; boolean keep = holdArmed; float dx = dragX;
+                hot = null; holdArmed = false; dragX = 0;
                 if (!allowed) { open(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); return true; }
-                if (hot == null && y - y0 > 90 * dp && Math.abs(y - y0) > 1.5f * Math.abs(x - x0)) { host.close(this); return true; }   // swipe down: back
-                release(false);
+                if (touched == null && SystemClock.uptimeMillis() - openedAt < 300) return true;
+                if (h == null) {
+                    if (y - y0 > 90 * dp && Math.abs(y - y0) > 1.5f * Math.abs(x - x0)) host.close(this);   // swipe down: back
+                    else if (!moved && touched == null) host.close(this);                                // a tap on nothing
+                    invalidate();
+                    return true;
+                }
+                if (keep) {
+                    for (Item it : items) if (!it.gone && it != h && it.pkg2 == null && !it.pkg.equals(h.pkg) && !it.pkg.equals(h.pkg2)) terminate(it);
+                    laidOut = false; invalidate(); return true;
+                }
+                if (Math.abs(dx) > getWidth() / 3f) { terminate(h); laidOut = false; invalidate(); return true; }
+                if (!moved && h.r.contains(x, y)) {
+                    MetroFx.both(this, MetroFx.TICK);
+                    if (h.pkg2 != null) openPair(h); else open(getContext().getPackageManager().getLaunchIntentForPackage(h.pkg));
+                    return true;
+                }
+                invalidate();                                     // moved off, or pulled too little: nothing
                 return true;
-            case MotionEvent.ACTION_CANCEL: tracking = false; hot = null; killZone = false; armed = null; invalidate(); return true;
+            }
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(holdR); hot = null; holdArmed = false; dragX = 0; invalidate(); return true;
         }
         return true;
     }

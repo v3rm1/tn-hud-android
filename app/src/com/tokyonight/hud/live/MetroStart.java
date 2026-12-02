@@ -233,6 +233,7 @@ final class MetroStart {
         if (grid.dragging != null || grid.ctl != null || grid.stackT != null || grid.pressed != null || up - grid.downAt < 1500) {
             grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 1500); return;
         }
+        if (grid.entering(up)) { grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 700); return; }   // never mid-slide
         if (up < peekUntil) return;                               // a peek is showing: it ends by itself
         flexOrder();
         groupOrder();
@@ -3256,7 +3257,25 @@ final class MetroStart {
         final android.graphics.Matrix mtx = new android.graphics.Matrix();
         long enterAt, exitAt, cycleAt;
 
-        void turnstileIn() { exitAt = 0; enterAt = SystemClock.uptimeMillis(); decFrom = enterAt; cyberIn(); }
+        /**
+         * Tiles slide in. A stale "now" is rebuilt first, before the first frame of the slide, and shown in place (no
+         * morph on top of the slide): rebuilding takes the main thread for a while, and done mid-slide it froze the
+         * columns part-way, overlapping each other.
+         */
+        void turnstileIn() {
+            exitAt = 0;
+            long up = SystemClock.uptimeMillis();
+            if (getWidth() > 0 && (page == P_START || isOwn(page)) && up - composedAt > (Compose.saving ? 180000 : 60000)) {
+                removeCallbacks(recomposeR);
+                try { recompose(); } catch (Throwable ignored) { }
+                morphAt = 0;
+                for (Tile t : shown()) t.from = null;
+            }
+            enterAt = SystemClock.uptimeMillis(); decFrom = enterAt; cyberIn();
+        }
+
+        /** the slide in is still running (the last row lands about 0.55 s after it starts) */
+        boolean entering(long up) { return enterAt > 0 && up - enterAt < 650; }
         void turnstileOut() { exitAt = SystemClock.uptimeMillis(); invalidate(); }
 
         /** applies the tile's motion transform; false when it is fully swung away (nothing to draw) */
@@ -3462,10 +3481,9 @@ final class MetroStart {
                     else { c.scale(0.85f + 0.15f * e, 0.85f + 0.15f * e, t.r.centerX(), t.r.centerY()); }   // a visitor grows in
                     nextWake = 0;
                 }
-                if (motion(c, t, up)) {
-                    float g = Math.max(gAmt, heatAmt(t, up));
-                    drawFace(c, t, i, d, now, up);
-                }
+                try {
+                    if (motion(c, t, up)) drawFace(c, t, i, d, now, up);
+                } finally { if (tgt != null) t.r.set(tgt); }          // a face that fails must not leave the tile at its mid-move spot
                 if ((page == P_START || isOwn(page)) && t.bornAt > 0 && up - t.bornAt < 4000) {   // trace: a fading accent edge
                     float fa = 1 - (up - t.bornAt) / 4000f;
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(Metro.accent(Math.round(0xCC * fa)));

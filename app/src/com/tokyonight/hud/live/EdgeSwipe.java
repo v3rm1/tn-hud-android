@@ -7,7 +7,7 @@ import java.util.Locale;
  * Apps can't receive the system's navigation gestures, so with Shizuku TN-HUD reads the touchscreen's raw events as the
  * shell user ("getevent -l"): only coordinates, no content. The first finger is followed; a touch that starts in the
  * bottom 3.5 % of the screen, rises at least 8 % of it and then holds (nearly) still for 110 ms opens the switcher, once per
- * gesture; the same finger then goes on to choose on the switcher's arc, and letting go there jumps. One UI's own home gesture still works as before (a quick swipe up). Portrait only.
+ * gesture; lifting that finger only starts the switcher's short guard against stray taps (nothing is chosen by sliding). One UI's own home gesture still works as before (a quick swipe up). Portrait only.
  */
 final class EdgeSwipe {
     final ShadeService s;
@@ -95,11 +95,7 @@ final class EdgeSwipe {
 
     void frame() {
         if (id0 < 0) return;
-        if (fired) {                                              // the same finger, now choosing on the arc
-            final float fx = x / maxX, fy = y / maxY;
-            s.hh.post(new Runnable() { public void run() { Switcher w = s.switcher; if (w != null) w.hoverFrac(fx, fy); } });
-            return;
-        }
+        if (fired) return;                                        // the switcher is open: the rest of this touch is ignored
         long now = android.os.SystemClock.uptimeMillis();
         if (y0 < 0) { y0 = y; candidate = y0 > maxY * 0.965f; lastX = x; lastY = y; stillSince = now; return; }
         if (!candidate) return;

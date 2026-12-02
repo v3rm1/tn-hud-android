@@ -159,3 +159,7 @@ Backups can be encrypted with a password.
 216
 Settings regrouped into thirteen pages with similar settings together: Look, Start & now, Apps, Notifications, Status bar & panel, Lock screen, Phone & calls, Places & weather, Learning & sensors, Screen saver, System, Permissions, Backup & about. The two crowded cards (Tiles, Learning) are split by topic, and the lock screen's options are under headings.
 New switches: cut-corner plates reading ON or OFF. Pages with several cards have a section bar that sticks under the status bar and lights the card on screen.
+
+217
+Switcher: live tiles instead of the arc. The open apps sit on a grid at the bottom of the screen, the one you use most today largest and brightest. Tap a tile to switch, pull it sideways to close it, hold it to close all the others. Sliding no longer picks an app, so no more accidental jumps.
+Start: the tiles no longer freeze half-way, overlapping, when start opens; "now" is rebuilt before they slide in, not during.
