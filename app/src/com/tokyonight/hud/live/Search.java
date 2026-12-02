@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /**
  * One search: what a query finds besides apps, for both the app list's search field and the pop-up (Rofi).
  *   pages      TN-HUD's own screens by name (insights, paths, peak finder, settings)
- *   contacts   names in the address book (READ_CONTACTS): opens the contact
+ *   contacts   names in the address book (READ_CONTACTS): opens their dossier (DossierAct)
  *   events     calendar events in the next 60 days by title: opens the event
  *   units      "5 mi", "12 kg in lb", "20 c", "100 km/h": the other unit; enter copies
  *   currency   "200 eur", "50 usd to sek": into your home currency (or the one named), at the ECB rate from
@@ -254,8 +254,8 @@ final class Search {
                     ((android.content.ClipboardManager) l.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("result", r.arg));
                     l.toast("Copied " + r.arg);
                     return true;
-                case Rofi.Row.CONTACT:
-                    l.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.arg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                case Rofi.Row.CONTACT:                                // the dossier, with call, text and the contact card
+                    People.open(l, android.net.Uri.parse(r.arg));
                     return true;
                 case Rofi.Row.EVENT: {
                     Intent i = new Intent(Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, Long.parseLong(r.arg)));

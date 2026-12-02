@@ -82,6 +82,8 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - New notifications drop in as cards in their app's colour, typing themselves out; tap opens, swipe up collects, swipe sideways clears, quick-reply chips on messages
 - With the system's pop-ups switched off (below), cards replace them over every app, except fullscreen ones; TN-HUD Link sends exactly the notifications the system would have popped up
 - Holo call screen: the caller's name decodes in, and the answer and reject plates act on a short hold (an upload bar fills), so a pocket brush can't take or drop a call
+- Dossier: a contact found in search (or a speed-dial tile's menu) opens a scanner readout of them: the last call and the calls in 90 days, a missed call not returned, the last and the unread messages, how often you are usually in touch and whether that is overdue, the birthday and the next events together (they are invited or their first name is in the title); call, text or open the contact from there.
+- Pager buzz: chosen people's messages and calls also buzz in their own pattern (their initial in Morse, a heartbeat, knocks and more) after the phone's own buzz, so you know who it is in a pocket. Set it in their dossier; Settings › Phone & calls lists them. Never in silent mode or with Do Not Disturb on.
 
 **Phone, alarms, switcher, status bar**
 - TN-HUD as the phone app (optional): dialler with contact suggestions, recent calls and contacts, and the whole call in the holo look (mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off); Telecom still rings, so nothing is lost if TN-HUD stumbles
@@ -322,6 +324,8 @@ app/
     Report.java          the week in review and the battery forecast
     Later.java           notifications snoozed to a place
     Caller.java          caller context, unknown-number labels, call later, speed dial for now
+    DossierAct.java      the dossier screen
+    People.java          a contact's dossier, who messaged when, the pager buzz
     Day.java             the morning briefing and the evening shutdown
     Commute.java         the weekday commute: leaving minute, usual stop, departures before you leave, delay warning
     Toggles.java         toggles reachable with WRITE_SETTINGS / WRITE_SECURE_SETTINGS, torch

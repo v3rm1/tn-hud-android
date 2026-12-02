@@ -93,6 +93,33 @@ public class LayoutTest {
                 && "Warning".equals(TileFaces.weatherWhen("Weather", "Yellow warning", "Strong wind")), "");
         check("feed: other apps unlabelled", TileFaces.weatherWhen("Messages com.google.android.apps.messaging", "Anna", "see you tomorrow at 5\u00b0") == null, "");
 
+        // ---- people: the pager's matching and patterns, the dossier's rhythm and birthday
+        check("people: sender from a group title", "Anna".equals(People.sender("Family: Anna")), People.sender("Family: Anna"));
+        check("people: sender drops a message count", "Anna Berg".equals(People.sender("Anna Berg (3 messages)")), People.sender("Anna Berg (3 messages)"));
+        check("people: number key", "41234567".equals(People.numKey("+47 412 34 567")) && "41234567".equals(People.numKey("41234567")), People.numKey("+47 412 34 567"));
+        java.util.ArrayList<People.Person> pl = new java.util.ArrayList<People.Person>();
+        People.Person pa = new People.Person(); pa.key = "a"; pa.name = "Anna Berg"; pa.nums = new String[]{"41234567"}; pa.pattern = 1; pl.add(pa);
+        People.Person pb = new People.Person(); pb.key = "b"; pb.name = "Ola Nordmann"; pb.nums = new String[0]; pb.pattern = 2; pl.add(pb);
+        check("people: match by full name", People.match(pl, "anna berg", null) == pa, "");
+        check("people: match by first name", People.match(pl, "Ola", null) == pb, "");
+        check("people: match by number", People.match(pl, null, "+4741234567") == pa, "");
+        check("people: no match", People.match(pl, "Kari", "99999999") == null, "");
+        People.Person pc = new People.Person(); pc.key = "c"; pc.name = "Anna Lund"; pc.nums = new String[0]; pl.add(pc);
+        check("people: an ambiguous first name matches no one", People.match(pl, "Anna", null) == null, "");
+        check("people: morse initial", ".-".equals(People.morse("anna")) && "---.".equals(People.morse("\u00d8yvind")) && People.morse("\u5f20") == null, People.morse("anna"));
+        long[][] w = People.wave(1, "Anna");
+        check("people: morse A is short then long", w[0].length == 5 && w[0][1] == 70 && w[0][3] == 220, java.util.Arrays.toString(w[0]));
+        check("people: morse falls back to a heartbeat", People.wave(1, "\u5f20")[0].length == 4 && People.wave(0, "x") == null, "");
+        for (int k = 1; k < People.PATTERNS.length; k++) { long[][] q = People.wave(k, "Bo"); check("people: pattern " + k + " times and strengths match", q != null && q[0].length == q[1].length, k); }
+        java.util.TreeSet<Integer> dd = new java.util.TreeSet<Integer>(java.util.Arrays.asList(100, 107, 114, 121, 128));
+        check("people: rhythm weekly", "every ~7 days \u00b7 last 2 days ago".equals(People.rhythm(dd, 130)), People.rhythm(dd, 130));
+        check("people: rhythm overdue", People.rhythm(dd, 150).startsWith("OVERDUE"), People.rhythm(dd, 150));
+        check("people: rhythm needs 4 days", People.rhythm(new java.util.TreeSet<Integer>(java.util.Arrays.asList(1, 2, 3)), 5) == null, "");
+        java.util.Calendar today = java.util.Calendar.getInstance(); today.set(2026, java.util.Calendar.DECEMBER, 2, 10, 0);
+        check("people: birthday ahead with age", "14 Mar \u00b7 in 102 days \u00b7 turns 34".equals(People.birthday("1993-03-14", today)), People.birthday("1993-03-14", today));
+        check("people: birthday without a year", "3 Dec \u00b7 tomorrow".equals(People.birthday("--12-03", today)), People.birthday("--12-03", today));
+        check("people: birthday today", "TODAY \u00b7 turns 40".equals(People.birthday("1986-12-02", today)), People.birthday("1986-12-02", today));
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

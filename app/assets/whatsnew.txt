@@ -176,3 +176,7 @@ Now: the expenses tile no longer stays on outside weekend evenings and Sundays.
 
 220
 Feed: a weather app's card says which weather it is on its app line: NOW, TOMORROW, a day, or WARNING.
+
+221
+Dossier: tap a contact in search for a scanner readout of them: last call, missed calls not returned, unread messages, how often you talk and if that is overdue, birthday, plans together.
+Pager buzz: pick a pattern for someone in their dossier (their initial in Morse, a heartbeat, knocks) and their messages and calls buzz in it.

@@ -73,6 +73,11 @@ final class MetroFx {
             case BREACH: t = new long[]{0, 10, 25, 10, 25, 10, 25, 10, 80, 120}; a = new int[]{0, 90, 0, 120, 0, 150, 0, 180, 0, 255}; break;
             default:     t = new long[]{0, 25, 90, 25};                     a = new int[]{0, 200, 0, 120}; break;            // GIG: a soft double
         }
+        wave(c, t, a);
+    }
+
+    /** a waveform (ms on/off from an initial pause, with strengths 0..255), shaped on API 26+ */
+    static void wave(Context c, long[] t, int[] a) {
         try {
             android.os.Vibrator v = (android.os.Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
             if (v == null || !v.hasVibrator()) return;

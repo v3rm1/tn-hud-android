@@ -1385,6 +1385,10 @@ final class MetroStart {
         if (t.kind == K_PLACE) { items.add("Set place\u2026"); acts.add(new Runnable() { public void run() { setPlace(t); } }); }
         if (t.kind == K_CONTACT) {
             items.add("Message"); acts.add(new Runnable() { public void run() { message(t); } });
+            items.add("Dossier"); acts.add(new Runnable() { public void run() {
+                android.net.Uri u = People.byNumber(l, contact(t)[1]);
+                if (u != null) People.open(l, u); else Metro.toast(l, "Not in your contacts");
+            } });
             items.add("Edit contact"); acts.add(new Runnable() { public void run() { editContact(t); } });
             items.add("Change contact\u2026"); acts.add(new Runnable() { public void run() { pickContact(t); } });
         }

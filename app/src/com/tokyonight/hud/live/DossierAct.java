@@ -1,0 +1,236 @@
+package com.tokyonight.hud.live;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.ScrollView;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * A contact's dossier, drawn like a scanner readout (People.dossier has the data): the photo and name, then the last
+ * call, a missed call not returned, the last and the unread messages, how often you are in touch, the birthday and the
+ * next events together. Below: the pager buzz for this person (tap a pattern to set it and feel it) and call, text
+ * and the contact card. Opened from search's contact rows and a speed-dial tile's menu, and from Settings › Phone &
+ * calls for the people on the pager.
+ */
+public class DossierAct extends Activity {
+    V v;
+    volatile People.Dossier d;
+    boolean failed;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
+        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        Metro.calm(this);
+        v = new V(this);
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(0xFF000000);
+        sv.addView(v);
+        setContentView(sv);
+        final String u = getIntent().getStringExtra("uri");
+        if (u == null) { finish(); return; }
+        if (checkSelfPermission("android.permission.READ_CONTACTS") != 0) { requestPermissions(new String[]{"android.permission.READ_CONTACTS"}, 1); }
+        load(u);
+    }
+
+    void load(final String u) {
+        new Thread(new Runnable() { public void run() {
+            final People.Dossier x = People.dossier(DossierAct.this, Uri.parse(u));
+            v.post(new Runnable() { public void run() { d = x; failed = x == null; v.requestLayout(); v.invalidate(); } });
+        } }).start();
+    }
+
+    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
+        if (r.length > 0 && r[0] == 0) load(getIntent().getStringExtra("uri"));
+    }
+
+    void call() {
+        if (d == null || d.primary == null) return;
+        boolean can = checkSelfPermission("android.permission.CALL_PHONE") == 0;
+        start(new Intent(can ? Intent.ACTION_CALL : Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(d.primary))));
+    }
+
+    void text() { if (d != null && d.primary != null) start(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(d.primary)))); }
+
+    void card() { if (d != null) start(new Intent(Intent.ACTION_VIEW, d.lookup)); }
+
+    void start(Intent i) { try { startActivity(i); } catch (Throwable t) { Metro.toast(this, "No app for that"); } }
+
+    void pattern(int k) {
+        if (d == null) return;
+        String[] keys = new String[d.nums.size()];
+        for (int i = 0; i < keys.length; i++) keys[i] = People.numKey(d.nums.get(i));
+        People.setPager(this, d.key, d.name, keys, k);
+        People.play(this, k, d.name);
+        v.invalidate();
+    }
+
+    final class V extends View {
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path path = new Path();
+        final ArrayList<Object[]> hits = new ArrayList<Object[]>();   // {RectF, Runnable}
+        long t0 = -1;
+        float contentH;
+
+        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; MetroShade.fonts(c); }
+
+        @Override protected void onMeasure(int w, int h) {
+            int W = MeasureSpec.getSize(w);
+            float need = Math.max(contentH, getResources().getDisplayMetrics().heightPixels);
+            setMeasuredDimension(W, Math.round(need));
+        }
+
+        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, int face) {
+            q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(al); q.setTextSize(sz * dp);
+            q.setTypeface(face == 0 ? MetroShade.mono(getContext()) : face == 1 ? MetroShade.light : MetroShade.semi);
+            q.setLetterSpacing(face == 0 ? 0.12f : 0);
+            c.drawText(s, x, y, q);
+            q.setLetterSpacing(0);
+        }
+
+        /** s in lines of at most w wide (max lines; the last one ends in an ellipsis when cut) */
+        ArrayList<String> wrap(String s, float w, int max) {
+            ArrayList<String> out = new ArrayList<String>();
+            String rest = s;
+            while (!rest.isEmpty() && out.size() < max) {
+                int n = q.breakText(rest, true, w, null);
+                if (n >= rest.length()) { out.add(rest); rest = ""; break; }
+                int sp = rest.lastIndexOf(' ', n);
+                if (sp <= 0) sp = n;
+                if (out.size() == max - 1) {
+                    int e = q.breakText(rest, true, w - q.measureText("…"), null);
+                    out.add(rest.substring(0, e).trim() + "…"); rest = ""; break;
+                }
+                out.add(rest.substring(0, sp).trim()); rest = rest.substring(sp).trim();
+            }
+            return out;
+        }
+
+        void plate(Canvas c, RectF r, boolean on, String label) {
+            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, Math.min(r.width(), r.height()) * 0.28f, 2 * dp, r.width() * 0.3f);
+            q.setStyle(Paint.Style.FILL); q.setColor(on ? Metro.ACCENT : 0xFF000000); c.drawPath(path, q);
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(on ? Metro.ACCENT : Metro.LINE); c.drawPath(path, q);
+            text(c, label.toUpperCase(Locale.getDefault()), r.centerX(), r.centerY() + 4 * dp, 11, on ? MetroIcons.on(Metro.ACCENT) : Metro.TEXT, Paint.Align.CENTER, 0);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float W = getWidth(), m = 16 * dp, y = 40 * dp;
+            int acc = Metro.ACCENT;
+            hits.clear();
+            text(c, "TN-HUD // SCAN", m, y, 11, acc, Paint.Align.LEFT, 0);
+            People.Dossier x = d;
+            if (x == null) {
+                text(c, failed ? "NO DATA · contact not readable" : "SCANNING…", m, y + 40 * dp, 12, Metro.SUB, Paint.Align.LEFT, 0);
+                return;
+            }
+            if (t0 < 0) t0 = android.os.SystemClock.uptimeMillis();
+            float reveal = Metro.calm ? 1f : Math.min(1f, (android.os.SystemClock.uptimeMillis() - t0) / 650f);
+            y += 20 * dp;
+            // ---- photo and name
+            float ph = 76 * dp;
+            Metro.ncShape(path, m, y, m + ph, y + ph, ph * 0.22f, 2 * dp, ph * 0.3f);
+            if (x.photo != null) {
+                c.save(); c.clipPath(path);
+                c.drawBitmap(x.photo, null, new RectF(m, y, m + ph, y + ph), q);
+                c.restore();
+            } else {
+                q.setStyle(Paint.Style.FILL); q.setColor((acc & 0xFFFFFF) | 0x33000000); c.drawPath(path, q);
+                text(c, x.name.substring(0, 1).toUpperCase(Locale.getDefault()), m + ph / 2, y + ph * 0.68f, 36, acc, Paint.Align.CENTER, 1);
+            }
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(acc); c.drawPath(path, q);
+            float nx = m + ph + 14 * dp, nw = W - nx - m;
+            q.setTypeface(MetroShade.light); q.setTextSize(26 * dp);
+            ArrayList<String> nm = wrap(x.name, nw, 2);
+            float ny = y + 28 * dp;
+            for (String s : nm) { text(c, s, nx, ny, 26, Metro.TEXT, Paint.Align.LEFT, 1); ny += 30 * dp; }
+            String tag = (x.starred ? "★ STARRED · " : "") + (x.primary != null ? x.primary : "NO NUMBER");
+            text(c, tag, nx, Math.max(ny - 6 * dp, y + ph - 4 * dp), 10, Metro.SUB, Paint.Align.LEFT, 0);
+            y += ph + 28 * dp;
+            // ---- the readout, revealed by a sweeping scan line
+            float top = y;
+            for (String[] r : x.rows) {
+                boolean hot = "1".equals(r[2]);
+                if (!r[0].isEmpty()) { y += 6 * dp; text(c, r[0], m, y, 10, hot ? 0xFFF7768E : Metro.DIM, Paint.Align.LEFT, 0); y += 20 * dp; }
+                q.setTypeface(MetroShade.semi); q.setTextSize(16 * dp);
+                for (String s : wrap(r[1], W - 2 * m, 3)) { text(c, s, m, y, 16, hot ? Metro.TEXT : Metro.SUB, Paint.Align.LEFT, 2); y += 21 * dp; }
+                y += 6 * dp;
+            }
+            float bottom = y;
+            if (reveal < 1f) {                                        // the scan: what is below the line is still hidden
+                float line = top + (bottom - top) * reveal;
+                q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawRect(0, line, W, bottom + 2 * dp, q);
+                q.setColor(acc); c.drawRect(m, line, W - m, line + 2 * dp, q);
+                q.setColor((acc & 0xFFFFFF) | 0x22000000); c.drawRect(m, line - 24 * dp, W - m, line, q);
+                postInvalidateOnAnimation();
+            }
+            // ---- the pager buzz
+            y += 14 * dp;
+            q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(m, y, W - m, y + Math.max(1, dp), q);
+            y += 28 * dp;
+            text(c, "PAGER BUZZ", m, y, 10, acc, Paint.Align.LEFT, 0);
+            y += 10 * dp;
+            q.setTypeface(MetroShade.regular); q.setTextSize(13 * dp);
+            for (String s : wrap("Their messages and calls also buzz in this pattern, after the phone's own buzz. Tap one to feel it.", W - 2 * m, 3)) {
+                y += 18 * dp; q.setColor(Metro.SUB); q.setTextAlign(Paint.Align.LEFT); c.drawText(s, m, y, q);
+            }
+            y += 14 * dp;
+            People.Person p = People.pagerOf(getContext(), x.key);
+            int cur = p == null ? 0 : p.pattern;
+            float cx = m, ch = 36 * dp;
+            q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(11 * dp); q.setLetterSpacing(0.12f);
+            for (int k = 0; k < People.PATTERNS.length; k++) {
+                String lab = k == 1 && People.morse(x.name) != null ? "Morse " + x.name.substring(0, 1).toUpperCase(Locale.getDefault()) + " " + People.morse(x.name).replace('.', '·').replace('-', '–') : People.PATTERNS[k];
+                float w = q.measureText(lab.toUpperCase(Locale.getDefault())) + 28 * dp;
+                if (cx + w > W - m) { cx = m; y += ch + 8 * dp; }
+                RectF r = new RectF(cx, y, cx + w, y + ch);
+                final int kk = k;
+                hits.add(new Object[]{r, new Runnable() { public void run() { pattern(kk); } }});
+                cx += w + 8 * dp;
+            }
+            q.setLetterSpacing(0);
+            for (int k = 0; k < People.PATTERNS.length; k++) {
+                RectF r = (RectF) hits.get(k)[0];
+                String lab = k == 1 && People.morse(x.name) != null ? "Morse " + x.name.substring(0, 1).toUpperCase(Locale.getDefault()) + " " + People.morse(x.name).replace('.', '·').replace('-', '–') : People.PATTERNS[k];
+                plate(c, r, k == cur, lab);
+            }
+            y += ch + 30 * dp;
+            // ---- actions
+            String[] acts = {"Call", "Text", "Contact"};
+            Runnable[] run = {new Runnable() { public void run() { call(); } }, new Runnable() { public void run() { DossierAct.this.text(); } }, new Runnable() { public void run() { card(); } }};
+            float bw = (W - 2 * m - 2 * 8 * dp) / 3, bh = 48 * dp;
+            for (int i = 0; i < 3; i++) {
+                if (i < 2 && x.primary == null) continue;
+                RectF r = new RectF(m + i * (bw + 8 * dp), y, m + i * (bw + 8 * dp) + bw, y + bh);
+                plate(c, r, i == 0, acts[i]);
+                hits.add(new Object[]{r, run[i]});
+            }
+            y += bh + 32 * dp;
+            if (Math.abs(y - contentH) > dp) { contentH = y; requestLayout(); }
+        }
+
+        float downX, downY;
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) { downX = e.getX(); downY = e.getY(); return true; }
+            if (e.getAction() == MotionEvent.ACTION_UP && Math.hypot(e.getX() - downX, e.getY() - downY) < 12 * dp) {
+                for (Object[] h : hits) if (((RectF) h[0]).contains(e.getX(), e.getY())) {
+                    MetroFx.haptic(this, MetroFx.TICK);
+                    ((Runnable) h[1]).run();
+                    return true;
+                }
+            }
+            return true;
+        }
+    }
+}

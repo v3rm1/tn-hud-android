@@ -35,6 +35,7 @@ public class InCall extends InCallService {
         calls.add(c);
         c.registerCallback(cb);
         try { int st = c.getState(); if (st == Call.STATE_DIALING || st == Call.STATE_CONNECTING || st == 9 /* SELECT_PHONE_ACCOUNT */) Caller.called(this, number(c)); } catch (Throwable ignored) { }   // speed dial learns
+        try { if (c.getState() == Call.STATE_RINGING) People.call(this, null, number(c)); } catch (Throwable ignored) { }   // the caller's pager buzz
         changed(); note();
         try { startActivity(new Intent(this, CallAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
     }

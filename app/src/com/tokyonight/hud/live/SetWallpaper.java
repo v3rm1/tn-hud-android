@@ -366,6 +366,28 @@ public class SetWallpaper extends Activity {
         cards.addView(switchItem("Notification feed", "Notifications in the panel as cards: swipe right to open, left to dismiss.", "msFixer", true, null));
         phone.addView(switchItem("Holo call screen", "Incoming calls full screen in the tile look, with answer and decline bars. Asks for phone, call log and answer-calls access; needs the TN-HUD pull-down service.", "hcOn", false,
                 new Runnable() { public void run() { if (sp.getBoolean("hcOn", false)) requestPermissions(new String[]{"android.permission.READ_PHONE_STATE", "android.permission.READ_CALL_LOG", "android.permission.ANSWER_PHONE_CALLS", "android.permission.READ_CONTACTS"}, 9); } }));
+        // ---- the pager buzz: who is on it (tap for their dossier), and adding someone
+        phone.addView(text("Pager buzz", 16, onSurface, true));
+        phone.addView(body("Chosen people's messages and calls also buzz in their own pattern (their initial in Morse, a heartbeat, knocks), after the phone's own buzz. Never in silent mode or with Do Not Disturb on. Set it in a person's dossier: search for them, or add someone here."));
+        final LinearLayout pgList = new LinearLayout(this);
+        pgList.setOrientation(LinearLayout.VERTICAL);
+        phone.addView(pgList);
+        final Runnable pgRefresh = new Runnable() { public void run() {
+            pgList.removeAllViews();
+            for (final People.Person p : People.pager(SetWallpaper.this)) {
+                TextView r = text(p.name + "  \u00b7  " + People.PATTERNS[Math.max(0, Math.min(People.PATTERNS.length - 1, p.pattern))], 15, onSurface, false);
+                r.setPadding(0, px(10), 0, px(10));
+                r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                    People.open(SetWallpaper.this, android.provider.ContactsContract.Contacts.getLookupUri(0, p.key));
+                } });
+                pgList.addView(r);
+            }
+        } };
+        onResumeHooks.add(pgRefresh);
+        pgRefresh.run();
+        phone.addView(button("Add someone\u2026", 1, new View.OnClickListener() { public void onClick(View v) {
+            try { startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI), RC_PAGER); } catch (Throwable ignored) { }
+        } }));
         cm.addView(switchItem("Widgets flip", "Android widgets on start turn over to their app's name now and then, like live tiles (never while you use them).", "msWidgetFlip", true, null));
         look.addView(switchItem("Reduce motion", "No sliding tiles, text decoding, tilt parallax or sliding pages; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
                 new Runnable() { public void run() { Metro.calm(SetWallpaper.this); } }));
@@ -1664,7 +1686,7 @@ public class SetWallpaper extends Activity {
     }
 
     // ------------------------------------------------------------------ backup + diagnostics (v31)
-    static final int RC_EXPORT = 9101, RC_IMPORT = 9102, RC_EXPORT_ENC = 9103;
+    static final int RC_EXPORT = 9101, RC_IMPORT = 9102, RC_EXPORT_ENC = 9103, RC_PAGER = 9104;
     TextView backupStatus;
     char[] backupPass;                                             // the password for the encrypted export, until it is written
 
@@ -1688,6 +1710,7 @@ public class SetWallpaper extends Activity {
         super.onActivityResult(rc, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
         android.net.Uri u = data.getData();
+        if (rc == RC_PAGER) { People.open(this, u); return; }
         try {
             if (rc == RC_EXPORT || rc == RC_EXPORT_ENC) {
                 java.io.OutputStream o = getContentResolver().openOutputStream(u);
