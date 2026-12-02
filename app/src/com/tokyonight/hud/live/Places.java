@@ -78,6 +78,9 @@ final class Places {
         SharedPreferences p = sp(c);
         String at = at(c, f), was = p.getString("plNow", "");
         if (!(at == null ? "" : at).equals(was)) {
+            Spots.log(c, at);                                     // the timeline, for Insights by place
+            if (!was.isEmpty()) Spots.left(c, was);               // what the last place's profile changed goes back
+            if (at != null) Spots.arrived(c, at);                 // this place's profile
             if (at != null) { arrivedAt = System.currentTimeMillis(); arrived = at; Learn.arrived(c, at); }
             if (!was.isEmpty() && at == null) {
                 Learn.left(c, was);
@@ -125,6 +128,7 @@ final class Places {
         String a = at(c, f);
         if ("home".equals(a)) return "h";
         if ("work".equals(a)) return "w";
+        if (a != null) return "n" + a;                            // a named place learns on its own
         Habits.Place pl = Habits.at(c, f);                         // a learnt place (visit cells clustered within 200 m)
         return pl != null ? Habits.id(pl) : "o";
     }
@@ -297,7 +301,8 @@ final class Places {
     static double metres(double a1, double o1, double a2, double o2) { return Transit.metres(a1, o1, a2, o2); }
 
     /** more than 200 m from home and from work (an unknown place doesn't count) */
-    static boolean away(Context c, Location l) { return at(c, l) == null; }
+    /** away from home and work (a named place still counts as away: departures and the rest show there) */
+    static boolean away(Context c, Location l) { String a = at(c, l); return a == null || !("home".equals(a) || "work".equals(a)); }
 
     /** how near counts as there: 200 m, more for a rough fix (up to 400 m) */
     static double radius(Location l) { return l != null && l.hasAccuracy() ? Math.max(200, Math.min(400, l.getAccuracy() * 1.5)) : 200; }
@@ -306,12 +311,12 @@ final class Places {
     static String at(Context c, Location l) {
         String s = Devices.wifiNow;                               // on the place's own Wi-Fi: there, whatever the fix says
         if (s != null) for (String w : new String[]{"home", "work"}) if (s.equals(wifiOf(c, w))) return w;
-        if (l == null) return null;
+        if (l == null) return Spots.at(c, null, s);
         for (String w : new String[]{"home", "work"}) {
             double[] pl = place(c, w);
             if (pl != null && metres(l.getLatitude(), l.getLongitude(), pl[0], pl[1]) < radius(l)) return w;
         }
-        return null;
+        return Spots.at(c, l, s);                                 // a place you named
     }
 
     /** one count a day per cell: nights (00-05) for home, weekday 10-16 away from home for work */

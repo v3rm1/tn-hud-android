@@ -107,6 +107,7 @@ public class InsightAct extends Activity {
     Object load(int k) {
         try {
             if (k == 1) { Privacy.readAt = 0; ArrayList<Privacy.Access> a = Privacy.accesses(this); for (int i = 0; i < 40 && Privacy.readAt > 0 && Privacy.last == a; i++) Thread.sleep(150); return new Object[]{Privacy.last, Privacy.unused(this), Privacy.night(this)}; }
+            if (k == 2) return Spots.byPlace(this);
             if (k == 3) { Care.updatesAt = 0; Care.updates(this); Thread.sleep(800); return new Object[]{Care.updates, Care.bulky(), Care.duplicates(this), Care.screenshots(this), Cost.share(this)}; }
         } catch (Throwable ignored) { }
         return null;
@@ -158,6 +159,15 @@ public class InsightAct extends Activity {
                 StringBuilder r = new StringBuilder();
                 for (int i = 0; i < 7; i++) r.append(s.rhythm[i] > 0 ? dn[i] : "·");
                 row(s.name, (s.minutes >= 120 ? s.minutes / 60 + " H" : s.minutes + " MIN") + " · " + s.visits + "× · " + r);
+            }
+            head("By place, last 7 days");
+            @SuppressWarnings("unchecked") ArrayList<Spots.ByPlace> bps = data == null ? new ArrayList<Spots.ByPlace>() : (ArrayList<Spots.ByPlace>) data;
+            if (bps.isEmpty()) note("Builds up as you move between home, work and the places you name.");
+            for (Spots.ByPlace b : bps) {
+                String nm = b.place.substring(0, 1).toUpperCase(Locale.getDefault()) + b.place.substring(1);
+                row(nm + " \u00b7 " + (b.minutes >= 60 ? b.minutes / 60 + " h" : b.minutes + " min"),
+                        (b.screen >= 60 ? b.screen / 60 + " H " + b.screen % 60 + " MIN" : b.screen + " MIN") + " SCREEN" + (Float.isNaN(b.drain) ? "" : String.format(Locale.US, " \u00b7 %.1f %%/H", b.drain)));
+                if (!b.apps.isEmpty()) note(b.apps);
             }
             head("Commute");
             String from = Places.nowAt;

@@ -105,7 +105,7 @@ public class ShadeService extends AccessibilityService {
             String a = i.getAction();
             if (android.media.AudioManager.RINGER_MODE_CHANGED_ACTION.equals(a)) {
                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                if (am != null) Habits.ringer(ShadeService.this, am.getRingerMode());   // learnt quiet routines
+                if (am != null) { Habits.ringer(ShadeService.this, am.getRingerMode()); Spots.ringerChanged(ShadeService.this, am.getRingerMode()); }   // learnt quiet routines; a place's learnt ringer
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
                 final Context cx = ShadeService.this;               // each minute task timed (CPU), for Insights › Phone
                 Cost.run(cx, "quiet routines", new Runnable() { public void run() { Habits.routineTick(cx); } });

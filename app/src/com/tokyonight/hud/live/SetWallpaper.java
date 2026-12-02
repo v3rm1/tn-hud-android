@@ -562,6 +562,24 @@ public class SetWallpaper extends Activity {
             hsv.setHorizontalScrollBarEnabled(false);
             hsv.addView(pr);
             mBox.addView(hsv);
+            // ---- your places and what each does: tap one for its profile
+            mBox.addView(text("Places and profiles: tap a place to choose what changes there (ringer, Do Not Disturb, the start pivot, the lock look); it changes back when you leave. Name other places while you're there.", 13, onSurfaceVar, false));
+            final LinearLayout spotBox = new LinearLayout(this); spotBox.setOrientation(LinearLayout.VERTICAL);
+            mBox.addView(spotBox);
+            final Runnable[] spotFill = new Runnable[1];
+            spotFill[0] = new Runnable() { public void run() {
+                spotBox.removeAllViews();
+                for (final String pl : Spots.places(SetWallpaper.this)) {
+                    TextView t = text(pl.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + pl.substring(1) + " \u00b7 " + Spots.describe(SetWallpaper.this, pl), 14, onSurface, false);
+                    t.setPadding(px(16), px(10), px(16), px(10));
+                    t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { profileDialog(pl, spotFill[0]); } });
+                    spotBox.addView(t);
+                }
+            } };
+            spotFill[0].run();
+            LinearLayout sr = new LinearLayout(this); sr.setPadding(px(16), 0, px(16), px(8));
+            sr.addView(button("A place here\u2026", 2, new View.OnClickListener() { public void onClick(View v) { placeHere(spotFill[0]); } }));
+            mBox.addView(sr);
         }
         mBox.addView(switchItem("Failed unlocks", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
                 new Runnable() { public void run() {
@@ -1981,6 +1999,64 @@ public class SetWallpaper extends Activity {
     }
 
     /** several related switches as one row: "4 of 6 on"; tap for the list (the shared pop-up) */
+    /** name the place you're at (its fix, and its Wi-Fi when on one) */
+    void placeHere(final Runnable after) {
+        final android.widget.EditText e = new android.widget.EditText(this);
+        e.setSingleLine(true); e.setHint("gym, cabin, mum's\u2026");
+        e.setPadding(px(20), px(12), px(20), px(12));
+        new android.app.AlertDialog.Builder(this).setTitle("Name this place").setView(e).setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int b) {
+                    final String n = Spots.clean(e.getText().toString());
+                    if (n.isEmpty() || n.equals("home") || n.equals("work")) { Metro.toast(SetWallpaper.this, "Give it another name"); return; }
+                    Metro.toast(SetWallpaper.this, "Finding where you are\u2026");
+                    Places.now(SetWallpaper.this, new Places.Got() { public void on(android.location.Location f) {
+                        if (f == null) { Metro.toast(SetWallpaper.this, "No location fix: is location on?"); return; }
+                        String s = Devices.ssid(SetWallpaper.this);
+                        if (s != null && (s.equals(Places.wifiOf(SetWallpaper.this, "home")) || s.equals(Places.wifiOf(SetWallpaper.this, "work")))) s = null;   // home's Wi-Fi stays home's
+                        Spots.add(SetWallpaper.this, n, f, s);
+                        Metro.toast(SetWallpaper.this, "Saved " + n + " (\u00b1" + Math.round(f.getAccuracy()) + " m)" + (s == null ? "" : " \u00b7 Wi-Fi " + s));
+                        after.run();
+                    } });
+                } }).show();
+    }
+
+    /** a place's profile: each row cycles through its choices when tapped */
+    void profileDialog(final String place, final Runnable after) {
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(px(20), px(8), px(20), px(8));
+        final ArrayList<String> pivots = new ArrayList<String>(); pivots.add("");
+        MetroStart ms = MetroStart.self;
+        if (ms != null) for (String pn : ms.pivotNames) if (!"sys".equals(pn)) pivots.add(pn);
+        final Object[][] rows = {
+                {"Ringer", "Ringer", Spots.RINGER, new String[]{"leave as is", "learn what I choose here", "sound", "vibrate", "silent"}},
+                {"Dnd", "Do Not Disturb", Spots.DND, new String[]{"leave as is", "on", "off"}},
+                {"Pivot", "Open start on", pivots.toArray(new String[0]), null},
+                {"Look", "Lock screen look", Spots.LOOK, new String[]{"leave as is", "tiles", "HUD"}}};
+        for (final Object[] r : rows) {
+            final TextView t = text("", 15, onSurface, false);
+            t.setPadding(0, px(12), 0, px(12));
+            final Runnable lab = new Runnable() { public void run() {
+                String[] vals = (String[]) r[2], names = (String[]) r[3];
+                String v = Spots.get(SetWallpaper.this, (String) r[0], place);
+                int i = java.util.Arrays.asList(vals).indexOf(v); if (i < 0) i = 0;
+                t.setText(r[1] + ": " + (names != null ? names[i] : vals[i].isEmpty() ? "leave as is" : vals[i]));
+            } };
+            lab.run();
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                String[] vals = (String[]) r[2];
+                int i = java.util.Arrays.asList(vals).indexOf(Spots.get(SetWallpaper.this, (String) r[0], place));
+                String nv = vals[(Math.max(0, i) + 1) % vals.length];
+                sp.edit().putString("pf" + r[0] + "_" + place, nv).apply();
+                lab.run();
+            } });
+            box.addView(t);
+        }
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this).setTitle(place.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + place.substring(1)).setView(box)
+                .setPositiveButton("Done", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { after.run(); } });
+        if (!"home".equals(place) && !"work".equals(place))
+            b.setNeutralButton("Forget place", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { Spots.remove(SetWallpaper.this, place); after.run(); } });
+        b.show();
+    }
+
     /** home or work from a typed address (Android's geocoder) */
     void placeAddress(final String which, final Runnable after) {
         final android.widget.EditText e = new android.widget.EditText(this);

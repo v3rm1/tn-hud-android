@@ -107,3 +107,7 @@ New screen saver: a dim red nightstand at night (alarm, sleep, sleep debt, tomor
 206
 Home and work: "Home is here" now finds where you are by itself (one press), and can be set by address; being on a place's Wi-Fi counts as being there; home is learnt while on its Wi-Fi, work's Wi-Fi from weekday hours. Settings shows how each is known.
 Place to-dos ("keys @home") also show on the lock screen when you arrive.
+
+207
+Name any place ("A place here…") and give each place a profile: ringer (or learn the one you choose there), Do Not Disturb, the start pivot, the lock look. It changes back when you leave.
+Insights › Places shows each place's time, screen time, top apps and battery drain.
