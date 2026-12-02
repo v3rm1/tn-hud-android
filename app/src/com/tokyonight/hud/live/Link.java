@@ -136,28 +136,28 @@ final class Link {
 
     // ---------------------------------------------------------------- the lock screen's view of a notification
     //  As Android's own lock screen: a secret notification shows nothing, a private one only its public version (or
-    //  "new notification") when the system is set to hide sensitive content, and the system's "no notifications on
-    //  the lock screen" hides them all. What is shown has its sign-in codes masked.
-    static volatile long sysAt; static volatile boolean sysHide, sysNone;
+    //  "new notification") when the system is set to hide sensitive content. One UI's "show notifications on the lock
+    //  screen" switch is not followed: TN-HUD's lock screen replaces One UI's, which is often switched off so the two
+    //  don't both show. What is shown has its sign-in codes masked.
+    static volatile long sysAt; static volatile boolean sysHide;
 
     static void sys(Context c) {
         long now = android.os.SystemClock.uptimeMillis();
         if (now - sysAt < 30000 && sysAt != 0) return;
         sysAt = now;
         try { sysHide = android.provider.Settings.Secure.getInt(c.getContentResolver(), "lock_screen_allow_private_notifications", 1) == 0; } catch (Throwable t) { sysHide = false; }
-        try { sysNone = android.provider.Settings.Secure.getInt(c.getContentResolver(), "lock_screen_show_notifications", 1) == 0; } catch (Throwable t) { sysNone = false; }
     }
 
     /** true when the lock screen must not show this notification's content */
     static boolean hiddenOnLock(Context c, int i) {
         if (c != null) sys(c);
         int v = i >= 0 && i < nVis.length ? nVis[i] : 0;          // an older Link sends none: treated as private
-        return sysNone || v < 0 || (v == 0 && sysHide);
+        return v < 0 || (v == 0 && sysHide);
     }
 
     static String lockTitle(Context c, int i) {
         if (i < 0 || i >= nTitle.length) return "";
-        if (hiddenOnLock(c, i)) { int v = i < nVis.length ? nVis[i] : 0; return v >= 0 && !sysNone && i < nPub.length && !nPub[i].isEmpty() ? nPub[i] : "new notification"; }
+        if (hiddenOnLock(c, i)) { int v = i < nVis.length ? nVis[i] : 0; return v >= 0 && i < nPub.length && !nPub[i].isEmpty() ? nPub[i] : "new notification"; }
         return mask(nTitle[i]);
     }
 

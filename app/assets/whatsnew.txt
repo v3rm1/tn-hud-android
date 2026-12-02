@@ -87,3 +87,6 @@ Colour layers: the clock's outline is the sun's height, the date is today's cale
 Security: lock-screen replies, quickhacks and swipes ask for the unlock first; the lock screen follows each notification's privacy and the system's hide-content setting, and masks sign-in codes; app data is no longer in cloud backups; locations sent to weather, transit and Wikipedia are rounded (about 1 km and 100 m); the settings export leaves out your places; copied codes are marked sensitive.
 The switcher no longer opens over a ringing alarm or call.
 Needs TN-HUD Link 13.0 for the per-notification privacy.
+
+202
+The lock screen shows notification content again with One UI's lock-screen notifications switched off; it still follows hide-sensitive-content and each notification's privacy.
