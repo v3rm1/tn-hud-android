@@ -11,8 +11,8 @@ import java.util.Locale;
  * The day's two bookends on now. Morning briefing: after the first unlock of the day (from 04:00), for 90 minutes
  * or until tapped, when that unlock is before noon: the day's temperature range (the clock tile has the weather now),
  * the first event, when to leave, and what came in overnight. Evening shutdown: at
- * home from 20:30 until tapped: tomorrow's first event, the to-dos still open, whether an alarm is set, and the
- * battery. Both are lines worked out here; NowFaces draws them and Compose ranks them.
+ * home from 20:30 until tapped: the alarm and the sleep you'd get going now (bedtime folds into it), tomorrow's
+ * first event, the to-dos still open, and the battery. Both are lines worked out here; NowFaces draws them and Compose ranks them.
  */
 final class Day {
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
@@ -94,13 +94,20 @@ final class Day {
         return new String[]{big, range ? "GOOD MORNING · TODAY" : "GOOD MORNING", go, overnight(c)};
     }
 
-    /** the shutdown's lines: {big, label, line, line} */
+    /** the shutdown's lines: {big, label, line, line, line}; the first line is bedtime's (the sleep left) */
     static String[] shut(Context c, HudRenderer.Data d, int todos) {
-        long al = Moments.nextAlarm(c);
-        boolean alarm = al > 0 && al - System.currentTimeMillis() < 16 * 3600000L;
+        long al = Moments.nextAlarm(c), left = (al - System.currentTimeMillis()) / 60000;
+        boolean alarm = al > 0 && left < 16 * 60;
         String ev = firstEvent(d, 1);
         String bat = d == null || d.battery < 0 ? "" : d.battery + " %" + (d.charging ? " CHARGING" : d.battery < 50 ? " · CHARGE IT" : "");
         return new String[]{alarm ? hm(al) : "NO ALARM", "TOMORROW" + (bat.isEmpty() ? "" : " · " + bat),
+                alarm ? left / 60 + " H " + left % 60 + " MIN SLEEP IF YOU GO NOW" : "NO ALARM SET",
                 ev == null ? "NOTHING EARLY TOMORROW" : "FIRST " + ev, todos == 0 ? "NO TO-DOS OPEN" : todos + " TO-DO" + (todos == 1 ? "" : "S") + " STILL OPEN"};
+    }
+
+    /** bedtime stays away while the shutdown shows, and once it was read tonight (it carries the sleep left) */
+    static boolean shutTonight(Context c) {
+        Calendar k = Calendar.getInstance();
+        return shutdown(c) || (k.get(Calendar.HOUR_OF_DAY) >= 20 && today().equals(sp(c).getString("dyShutDone", "")));
     }
 }

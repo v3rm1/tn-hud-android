@@ -180,3 +180,10 @@ Feed: a weather app's card says which weather it is on its app line: NOW, TOMORR
 221
 Dossier: tap a contact in search for a scanner readout of them: last call, missed calls not returned, unread messages, how often you talk and if that is overdue, birthday, plans together.
 Pager buzz: pick a pattern for someone in their dossier (their initial in Morse, a heartbeat, knocks) and their messages and calls buzz in it.
+
+222
+Evening shutdown and bedtime are one tile: the alarm, the sleep you'd get going now, tomorrow's first event, to-dos and battery.
+Escape call: search "escape 5" (or "escape 5 mum") and a made-up call rings in 5 minutes. "escape off" cancels.
+Reply later: hold a notification in the panel, or a card in the feed, for 1 h, this evening or tomorrow 09:00; it comes back with its reply button.
+Dossier: how often you talk on each channel (calls, each messaging app) with a 12-week strip, and every contact detail; tap one to call, mail or map it.
+The feed always leaves out a weather app's card for the weather now.

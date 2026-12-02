@@ -239,10 +239,10 @@ final class NowFaces {
                     g.faces.stat(c, t, Metro.ACCENT, b[0], b[1], t.size == MetroStart.S_SMALL ? new String[0] : new String[]{b[2], b[3]});
                     return true;
                 }
-                case MetroStart.K_SHUT: {                          // evening at home: tomorrow, open to-dos, alarm, battery
+                case MetroStart.K_SHUT: {                          // evening at home: alarm and sleep left, tomorrow, open to-dos, battery
                     MetroStart ms0 = MetroStart.self;
                     String[] b = Day.shut(g.getContext(), d, ms0 == null ? 0 : ms0.todo().size());
-                    g.faces.stat(c, t, b[0].equals("NO ALARM") ? 0xFFE0AF68 : fg, b[0], b[1], t.size == MetroStart.S_SMALL ? new String[0] : new String[]{b[2], b[3]});
+                    g.faces.stat(c, t, b[0].equals("NO ALARM") ? 0xFFE0AF68 : fg, b[0], b[1], t.size == MetroStart.S_SMALL ? new String[0] : new String[]{b[2], b[3], b[4]});
                     return true;
                 }
                 case MetroStart.K_WALKED: {                        // every walk and run, added up, against places

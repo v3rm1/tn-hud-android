@@ -22,8 +22,10 @@ import java.util.TreeSet;
  *             call not returned, the last message and the unread ones (from notifications, TN-HUD Link), how often you
  *             are usually in touch and whether that is overdue, the birthday, and the next calendar events with them
  *             (they are invited, or their first name is in the title)
- *   messages  a small log of who messaged when, kept from the notifications as they arrive (files/people.tsv: name,
- *             last time, app, the days in the last year); nothing else of the message is kept
+ *   channels  how often you are in touch over each channel in 90 days: calls (and who starts them) and each messaging
+ *             app (the days they wrote), with a 12-week strip of the days in touch; then every contact detail
+ *   messages  a small log of who messaged when, kept from the notifications as they arrive (files/people.tsv: name
+ *             and app, last time, the days in the last year); nothing else of the message is kept
  *   pager     chosen people get their own vibration pattern when their message or call arrives, after the phone's
  *             own buzz, so you know who it is without looking (pref pgPeople: lookup key, name, numbers, pattern;
  *             never in silent mode or with Do Not Disturb on)
@@ -229,7 +231,7 @@ final class People {
                 if (f.length < 4) continue;
                 Seen s = new Seen(); s.last = Long.parseLong(f[1]); s.app = f[2];
                 for (String d : f[3].split(",")) if (!d.isEmpty()) s.days.add(Integer.parseInt(d));
-                msgs.put(f[0], s);
+                msgs.put(f[0].indexOf('\u0001') >= 0 ? f[0] : f[0] + "\u0001" + f[2], s);   // v221 kept one entry per name
             }
             r.close();
         } catch (Throwable ignored) { }
@@ -240,9 +242,11 @@ final class People {
 
     static synchronized boolean log(Context c, String who, String app, long when) {
         HashMap<String, Seen> M = msgs(c);
-        String k = who.toLowerCase(Locale.ROOT);
+        String k = who.toLowerCase(Locale.ROOT) + "\u0001" + (app == null ? "" : app);
         Seen s = M.get(k);
-        if (s == null) { if (M.size() > 400) return false; s = new Seen(); M.put(k, s); }
+        if (s == null) { if (M.size() > 600) return false; s = new Seen(); M.put(k, s); }
+        android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        if (p.getLong("pplSince", 0) == 0) p.edit().putLong("pplSince", when).apply();
         if (when > s.last) { s.last = when; s.app = app; }
         s.days.add(day(when));
         int old = day(System.currentTimeMillis()) - 366;
@@ -265,12 +269,17 @@ final class People {
         } catch (Throwable ignored) { }
     }
 
-    /** the message log's entry for a contact: by full name, else by first name */
-    static Seen seenOf(Context c, String name) {
-        HashMap<String, Seen> M = msgs(c);
-        Seen s = M.get(name.toLowerCase(Locale.ROOT));
-        if (s == null) s = M.get(name.split("\\s+")[0].toLowerCase(Locale.ROOT));
-        return s;
+    /** the message log's entries for a contact, by app: by full name, else by first name */
+    static synchronized HashMap<String, Seen> seenOf(Context c, String name) {
+        HashMap<String, Seen> out = new HashMap<String, Seen>();
+        for (String n : new String[]{name.toLowerCase(Locale.ROOT), name.split("\\s+")[0].toLowerCase(Locale.ROOT)}) {
+            for (java.util.Map.Entry<String, Seen> e : msgs(c).entrySet()) {
+                int cut = e.getKey().indexOf('\u0001');
+                if (cut > 0 && e.getKey().substring(0, cut).equals(n)) out.put(e.getKey().substring(cut + 1), e.getValue());
+            }
+            if (!out.isEmpty()) break;
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- the dossier
@@ -279,6 +288,11 @@ final class People {
         ArrayList<String> nums = new ArrayList<String>(), emails = new ArrayList<String>();
         String primary;
         ArrayList<String[]> rows = new ArrayList<String[]>();       // {label, value, "1" to stand out}
+        ArrayList<String[]> chan = new ArrayList<String[]>();       // {channel, value, share of the busiest 0..1}
+        ArrayList<String[]> details = new ArrayList<String[]>();    // {label, value, what a tap opens (or "")}
+        int[] weeks = new int[12];                                  // days in touch per week, oldest first
+        String since;                                               // messages counted from
+        int n90, out90, in90; long sec90; TreeSet<Integer> callDays = new TreeSet<Integer>();
         android.graphics.Bitmap photo;
     }
 
@@ -303,32 +317,86 @@ final class People {
         } catch (Throwable ignored) { }
         String bday = null;
         try {
-            q = cr.query(ContactsContract.Data.CONTENT_URI, new String[]{ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1, ContactsContract.Data.DATA2, ContactsContract.Data.IS_PRIMARY},
+            q = cr.query(ContactsContract.Data.CONTENT_URI, new String[]{ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1, ContactsContract.Data.DATA2, ContactsContract.Data.DATA3,
+                            ContactsContract.Data.DATA4, ContactsContract.Data.IS_PRIMARY},
                     ContactsContract.Data.CONTACT_ID + "=?", new String[]{String.valueOf(d.id)}, ContactsContract.Data.IS_PRIMARY + " DESC");
-            HashSet<String> nk = new HashSet<String>();
+            HashSet<String> nk = new HashSet<String>(), seenD = new HashSet<String>();
+            android.content.res.Resources res = c.getResources();
             while (q != null && q.moveToNext()) {
-                String mt = q.getString(0), v = q.getString(1);
-                if (v == null) continue;
-                if (ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE.equals(mt)) { if (nk.add(numKey(v))) d.nums.add(v); }
-                else if (ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE.equals(mt)) d.emails.add(v.toLowerCase(Locale.ROOT));
-                else if (ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE.equals(mt) && q.getInt(2) == ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) bday = v;
+                String mt = q.getString(0), v = q.getString(1), lab = q.getString(3);
+                int type = q.isNull(2) ? 0 : q.getInt(2);
+                if (v == null || v.trim().isEmpty()) continue;
+                String[] det = null;
+                if (ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE.equals(mt)) {
+                    if (!nk.add(numKey(v))) continue;
+                    d.nums.add(v);
+                    det = new String[]{String.valueOf(ContactsContract.CommonDataKinds.Phone.getTypeLabel(res, type, lab)), v, "tel:" + Uri.encode(v)};
+                } else if (ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE.equals(mt)) {
+                    d.emails.add(v.toLowerCase(Locale.ROOT));
+                    det = new String[]{"EMAIL \u00b7 " + ContactsContract.CommonDataKinds.Email.getTypeLabel(res, type, lab), v, "mailto:" + v};
+                } else if (ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE.equals(mt)) {
+                    if (type == ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) bday = v;
+                    else det = new String[]{type == ContactsContract.CommonDataKinds.Event.TYPE_ANNIVERSARY ? "ANNIVERSARY" : lab != null ? lab : "DATE", v, ""};
+                } else if (ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE.equals(mt)) {
+                    det = new String[]{"ADDRESS \u00b7 " + ContactsContract.CommonDataKinds.StructuredPostal.getTypeLabel(res, type, lab), v.replace('\n', ' '), "geo:0,0?q=" + Uri.encode(v.replace('\n', ' '))};
+                } else if (ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE.equals(mt)) {
+                    String title = q.getString(4);
+                    det = new String[]{"WORK", (title != null && !title.isEmpty() ? title + " \u00b7 " : "") + v, ""};
+                } else if (ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE.equals(mt)) {
+                    det = new String[]{"WEBSITE", v, v.matches("(?i)^https?://.*") ? v : "https://" + v};
+                } else if (ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE.equals(mt)) {
+                    det = new String[]{"NICKNAME", v, ""};
+                } else if (ContactsContract.CommonDataKinds.Relation.CONTENT_ITEM_TYPE.equals(mt)) {
+                    det = new String[]{String.valueOf(ContactsContract.CommonDataKinds.Relation.getTypeLabel(res, type, lab)), v, ""};
+                } else if (ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE.equals(mt)) {
+                    det = new String[]{"NOTE", v.replace('\n', ' '), ""};
+                }
+                if (det != null && seenD.add(det[0] + det[1])) { det[0] = det[0].toUpperCase(Locale.getDefault()); d.details.add(det); }
             }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         long now = System.currentTimeMillis();
         TreeSet<Integer> days = new TreeSet<Integer>();
         calls(c, d, now, days);
-        Seen s = seenOf(c, d.name);
-        if (s != null) {
-            d.rows.add(new String[]{"LAST MESSAGE", ago(now - s.last) + (s.app == null || s.app.isEmpty() ? "" : " \u00b7 " + s.app), ""});
-            days.addAll(s.days);
-        }
+        HashMap<String, Seen> byApp = seenOf(c, d.name);
+        Seen last = null;
+        for (Seen s : byApp.values()) { days.addAll(s.days); if (last == null || s.last > last.last) last = s; }
+        if (last != null) d.rows.add(new String[]{"LAST MESSAGE", ago(now - last.last) + (last.app == null || last.app.isEmpty() ? "" : " \u00b7 " + last.app), ""});
         unread(d);
+        channels(c, d, byApp, day(now));
+        weeks(d, days, day(now));
         String rh = rhythm(days, day(now));
         if (rh != null) d.rows.add(new String[]{"RHYTHM", rh, rh.startsWith("OVERDUE") ? "1" : ""});
         if (bday != null) { String b = birthday(bday, Calendar.getInstance()); if (b != null) d.rows.add(new String[]{"BIRTHDAY", b, b.startsWith("TODAY") ? "1" : ""}); }
         events(c, d, now);
         if (d.rows.isEmpty()) d.rows.add(new String[]{"NO TRACE", "no calls, messages or plans with them yet", ""});
         return d;
+    }
+
+    /** each channel in 90 days: calls (how many, how long, who starts them), then each app by the days they wrote */
+    static void channels(Context c, Dossier d, HashMap<String, Seen> byApp, int today) {
+        ArrayList<Object[]> ch = new ArrayList<Object[]>();         // {label, days, value}
+        if (d.n90 > 0 || !d.callDays.isEmpty()) {
+            int cd = 0; for (int x : d.callDays) if (today - x < 90) cd++;
+            int started = d.out90 + d.in90;
+            ch.add(new Object[]{"CALLS", cd, d.n90 + (d.n90 == 1 ? " call" : " calls") + (d.sec90 > 0 ? " \u00b7 " + mins(d.sec90) : "")
+                    + (started >= 3 ? " \u00b7 you start " + Math.round(100f * d.out90 / started) + " %" : "")});
+        }
+        for (java.util.Map.Entry<String, Seen> e : byApp.entrySet()) {
+            int n = 0; for (int x : e.getValue().days) if (today - x < 90) n++;
+            if (n == 0) continue;
+            String app = e.getKey().isEmpty() ? "MESSAGES" : e.getKey().toUpperCase(Locale.getDefault());
+            ch.add(new Object[]{app, n, n + (n == 1 ? " day they wrote" : " days they wrote") + " \u00b7 last " + ago(System.currentTimeMillis() - e.getValue().last)});
+        }
+        java.util.Collections.sort(ch, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) { return (Integer) b[1] - (Integer) a[1]; } });
+        int max = 1; for (Object[] o : ch) max = Math.max(max, (Integer) o[1]);
+        for (Object[] o : ch) d.chan.add(new String[]{(String) o[0], (String) o[2], String.valueOf((Integer) o[1] / (float) max)});
+        long since = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getLong("pplSince", 0);
+        if (since > 0) d.since = new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(since));
+    }
+
+    /** the days in touch per week over 12 weeks, oldest first */
+    static void weeks(Dossier d, TreeSet<Integer> days, int today) {
+        for (int x : days) { int w = (today - x) / 7; if (w >= 0 && w < 12) d.weeks[11 - w]++; }
     }
 
     static void calls(Context c, Dossier d, long now, TreeSet<Integer> days) {
@@ -349,8 +417,8 @@ final class People {
                 if (lastAt == 0) { lastAt = at; lastType = type; lastDur = dur; }
                 if (type == CallLog.Calls.MISSED_TYPE) { if (missedAt == 0 && !answeredSince) missedAt = at; }
                 else if (missedAt == 0) answeredSince = true;
-                if (now - at < 90 * 86400000L && dur > 0) { n90++; sec90 += dur; }
-                if (dur > 0 || type == CallLog.Calls.OUTGOING_TYPE) days.add(day(at));
+                if (now - at < 90 * 86400000L && dur > 0) { n90++; sec90 += dur; if (type == CallLog.Calls.OUTGOING_TYPE) d.out90++; else if (type == CallLog.Calls.INCOMING_TYPE) d.in90++; }
+                if (dur > 0 || type == CallLog.Calls.OUTGOING_TYPE) { days.add(day(at)); d.callDays.add(day(at)); }
             }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         int best = -1; String bn = null;
@@ -361,7 +429,7 @@ final class People {
             d.rows.add(new String[]{"LAST CALL", ago(now - lastAt) + " \u00b7 " + kind + (lastDur > 0 ? " \u00b7 " + mins(lastDur) : ""), ""});
         }
         if (missedAt > 0) d.rows.add(new String[]{"MISSED CALL", "not returned \u00b7 " + ago(now - missedAt), "1"});
-        if (n90 > 0) d.rows.add(new String[]{"CALLS \u00b7 90 DAYS", n90 + (n90 == 1 ? " call" : " calls") + " \u00b7 " + mins(sec90) + " in all", ""});
+        d.n90 = n90; d.sec90 = sec90;
     }
 
     static String mins(long sec) { return sec < 60 ? sec + " s" : sec < 3600 ? sec / 60 + " min" : sec / 3600 + " h " + (sec / 60) % 60 + " min"; }
@@ -469,6 +537,17 @@ final class People {
         try {
             q = c.getContentResolver().query(Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
                     new String[]{ContactsContract.PhoneLookup._ID, ContactsContract.PhoneLookup.LOOKUP_KEY}, null, null, null);
+            return q != null && q.moveToFirst() ? ContactsContract.Contacts.getLookupUri(q.getLong(0), q.getString(1)) : null;
+        } catch (Throwable t) { return null; } finally { if (q != null) q.close(); }
+    }
+
+    /** the contact with exactly this name, as a lookup URI; null when none */
+    static Uri byName(Context c, String name) {
+        if (name == null || c.checkSelfPermission("android.permission.READ_CONTACTS") != 0) return null;
+        Cursor q = null;
+        try {
+            q = c.getContentResolver().query(ContactsContract.Contacts.CONTENT_URI, new String[]{ContactsContract.Contacts._ID, ContactsContract.Contacts.LOOKUP_KEY},
+                    ContactsContract.Contacts.DISPLAY_NAME + " = ? COLLATE NOCASE", new String[]{name}, null);
             return q != null && q.moveToFirst() ? ContactsContract.Contacts.getLookupUri(q.getLong(0), q.getString(1)) : null;
         } catch (Throwable t) { return null; } finally { if (q != null) q.close(); }
     }

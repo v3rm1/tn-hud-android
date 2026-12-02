@@ -120,6 +120,26 @@ public class LayoutTest {
         check("people: birthday without a year", "3 Dec \u00b7 tomorrow".equals(People.birthday("--12-03", today)), People.birthday("--12-03", today));
         check("people: birthday today", "TODAY \u00b7 turns 40".equals(People.birthday("1986-12-02", today)), People.birthday("1986-12-02", today));
 
+        // ---- escape call, reply later, the dossier's weeks
+        Object[] es = EscapeAct.parse("5");
+        check("escape: 5 minutes", es != null && (Integer) es[0] == 300 && es[1] == null, es == null ? null : es[0]);
+        es = EscapeAct.parse("30 s mum");
+        check("escape: 30 s from Mum", es != null && (Integer) es[0] == 30 && "Mum".equals(es[1]), es == null ? null : es[0] + " " + es[1]);
+        es = EscapeAct.parse("");
+        check("escape: no time is 1 minute", es != null && (Integer) es[0] == 60, es == null ? null : es[0]);
+        es = EscapeAct.parse("anna");
+        check("escape: a name alone", es != null && (Integer) es[0] == 60 && "Anna".equals(es[1]), es == null ? null : es[1]);
+        check("escape: too short", EscapeAct.parse("2 s") == null, "");
+        java.util.Calendar ltAt = java.util.Calendar.getInstance(); ltAt.set(2026, 11, 2, 14, 30);
+        java.util.ArrayList<Object[]> lt = Later.times(ltAt);
+        check("later: afternoon offers 1 h, 19:00, tomorrow", lt.size() == 3 && "19:00".equals(lt.get(1)[0]) && (Integer) lt.get(1)[1] == 270 && (Integer) lt.get(2)[1] == 18 * 60 + 30, lt.size());
+        ltAt.set(java.util.Calendar.HOUR_OF_DAY, 22);
+        lt = Later.times(ltAt);
+        check("later: late evening offers 1 h and tomorrow", lt.size() == 2 && (Integer) lt.get(1)[1] == 10 * 60 + 30, lt.size());
+        People.Dossier pd = new People.Dossier();
+        People.weeks(pd, new java.util.TreeSet<Integer>(java.util.Arrays.asList(100, 99, 93, 10)), 100);
+        check("people: weeks in touch, newest last", pd.weeks[11] == 2 && pd.weeks[10] == 1 && pd.weeks[0] == 0, java.util.Arrays.toString(pd.weeks));
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

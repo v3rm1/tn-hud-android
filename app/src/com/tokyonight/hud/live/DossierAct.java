@@ -19,7 +19,8 @@ import java.util.Locale;
 /**
  * A contact's dossier, drawn like a scanner readout (People.dossier has the data): the photo and name, then the last
  * call, a missed call not returned, the last and the unread messages, how often you are in touch, the birthday and the
- * next events together. Below: the pager buzz for this person (tap a pattern to set it and feel it) and call, text
+ * next events together; each channel's share in 90 days and the weeks in touch; every contact detail (a tap calls,
+ * mails, maps or opens it). Below: the pager buzz for this person (tap a pattern to set it and feel it) and call, text
  * and the contact card. Opened from search's contact rows and a speed-dial tile's menu, and from Settings › Phone &
  * calls for the people on the pager.
  */
@@ -117,6 +118,15 @@ public class DossierAct extends Activity {
             return out;
         }
 
+        /** a rule and an accent heading; returns the y for the first line under it */
+        float section(Canvas c, String s, float y, float W, float m) {
+            y += 14 * dp;
+            q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(m, y, W - m, y + Math.max(1, dp), q);
+            y += 26 * dp;
+            text(c, s, m, y, 10, Metro.ACCENT, Paint.Align.LEFT, 0);
+            return y + 26 * dp;
+        }
+
         void plate(Canvas c, RectF r, boolean on, String label) {
             Metro.ncShape(path, r.left, r.top, r.right, r.bottom, Math.min(r.width(), r.height()) * 0.28f, 2 * dp, r.width() * 0.3f);
             q.setStyle(Paint.Style.FILL); q.setColor(on ? Metro.ACCENT : 0xFF000000); c.drawPath(path, q);
@@ -166,6 +176,52 @@ public class DossierAct extends Activity {
                 for (String s : wrap(r[1], W - 2 * m, 3)) { text(c, s, m, y, 16, hot ? Metro.TEXT : Metro.SUB, Paint.Align.LEFT, 2); y += 21 * dp; }
                 y += 6 * dp;
             }
+            // ---- channels: each one's share as a bar, then the weeks in touch
+            if (!x.chan.isEmpty()) {
+                y = section(c, "CHANNELS \u00b7 90 DAYS", y, W, m);
+                for (String[] r : x.chan) {
+                    text(c, r[0], m, y, 10, Metro.DIM, Paint.Align.LEFT, 0); y += 19 * dp;
+                    q.setTypeface(MetroShade.semi); q.setTextSize(15 * dp);
+                    for (String s : wrap(r[1], W - 2 * m, 2)) { text(c, s, m, y, 15, Metro.TEXT, Paint.Align.LEFT, 2); y += 20 * dp; }
+                    float f = 0; try { f = Float.parseFloat(r[2]); } catch (NumberFormatException ignored) { }
+                    q.setStyle(Paint.Style.FILL); q.setColor(Metro.RULE); c.drawRect(m, y - 6 * dp, W - m, y - 2 * dp, q);
+                    q.setColor(acc); c.drawRect(m, y - 6 * dp, m + Math.max(2 * dp, (W - 2 * m) * f), y - 2 * dp, q);
+                    y += 14 * dp;
+                }
+            }
+            int wmax = 0; for (int n : x.weeks) wmax = Math.max(wmax, n);
+            if (wmax > 0) {
+                y = section(c, "IN TOUCH \u00b7 12 WEEKS", y, W, m);
+                float bw = (W - 2 * m) / 12f, bh = 44 * dp;
+                for (int i = 0; i < 12; i++) {
+                    float hgt = x.weeks[i] == 0 ? 2 * dp : Math.max(4 * dp, bh * x.weeks[i] / 7f);
+                    q.setStyle(Paint.Style.FILL); q.setColor(x.weeks[i] == 0 ? Metro.LINE : i == 11 ? acc : (acc & 0xFFFFFF) | 0x99000000);
+                    c.drawRect(m + i * bw + 2 * dp, y + bh - hgt, m + (i + 1) * bw - 2 * dp, y + bh, q);
+                }
+                y += bh + 16 * dp;
+                text(c, "12 WEEKS AGO", m, y, 9, Metro.DIM, Paint.Align.LEFT, 0);
+                text(c, "THIS WEEK", W - m, y, 9, Metro.DIM, Paint.Align.RIGHT, 0);
+                y += 8 * dp;
+            }
+            if (x.since != null && (!x.chan.isEmpty() || wmax > 0)) {
+                y += 14 * dp;
+                q.setTypeface(MetroShade.regular); q.setTextSize(12 * dp);
+                for (String s : wrap("Calls from the call log; messages are the days they wrote to you, counted from " + x.since + " (TN-HUD sees notifications, not chats).", W - 2 * m, 3)) {
+                    q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.LEFT); c.drawText(s, m, y, q); y += 16 * dp;
+                }
+            }
+            // ---- every contact detail; a tap calls, mails, maps or opens it
+            if (!x.details.isEmpty()) {
+                y = section(c, "DETAILS", y, W, m);
+                for (final String[] r : x.details) {
+                    float y0 = y - 14 * dp;
+                    text(c, r[0], m, y, 10, Metro.DIM, Paint.Align.LEFT, 0); y += 20 * dp;
+                    q.setTypeface(MetroShade.semi); q.setTextSize(16 * dp);
+                    for (String s : wrap(r[1], W - 2 * m, r[0].equals("NOTE") ? 4 : 2)) { text(c, s, m, y, 16, r[2].isEmpty() ? Metro.SUB : Metro.TEXT, Paint.Align.LEFT, 2); y += 21 * dp; }
+                    if (!r[2].isEmpty()) hits.add(new Object[]{new RectF(0, y0, W, y), new Runnable() { public void run() { start(new Intent(Intent.ACTION_VIEW, Uri.parse(r[2]))); } }});
+                    y += 8 * dp;
+                }
+            }
             float bottom = y;
             if (reveal < 1f) {                                        // the scan: what is below the line is still hidden
                 float line = top + (bottom - top) * reveal;
@@ -175,11 +231,7 @@ public class DossierAct extends Activity {
                 postInvalidateOnAnimation();
             }
             // ---- the pager buzz
-            y += 14 * dp;
-            q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(m, y, W - m, y + Math.max(1, dp), q);
-            y += 28 * dp;
-            text(c, "PAGER BUZZ", m, y, 10, acc, Paint.Align.LEFT, 0);
-            y += 10 * dp;
+            y = section(c, "PAGER BUZZ", y, W, m) - 16 * dp;
             q.setTypeface(MetroShade.regular); q.setTextSize(13 * dp);
             for (String s : wrap("Their messages and calls also buzz in this pattern, after the phone's own buzz. Tap one to feel it.", W - 2 * m, 3)) {
                 y += 18 * dp; q.setColor(Metro.SUB); q.setTextAlign(Paint.Align.LEFT); c.drawText(s, m, y, q);
@@ -189,6 +241,7 @@ public class DossierAct extends Activity {
             int cur = p == null ? 0 : p.pattern;
             float cx = m, ch = 36 * dp;
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(11 * dp); q.setLetterSpacing(0.12f);
+            int chip0 = hits.size();
             for (int k = 0; k < People.PATTERNS.length; k++) {
                 String lab = k == 1 && People.morse(x.name) != null ? "Morse " + x.name.substring(0, 1).toUpperCase(Locale.getDefault()) + " " + People.morse(x.name).replace('.', '·').replace('-', '–') : People.PATTERNS[k];
                 float w = q.measureText(lab.toUpperCase(Locale.getDefault())) + 28 * dp;
@@ -200,7 +253,7 @@ public class DossierAct extends Activity {
             }
             q.setLetterSpacing(0);
             for (int k = 0; k < People.PATTERNS.length; k++) {
-                RectF r = (RectF) hits.get(k)[0];
+                RectF r = (RectF) hits.get(chip0 + k)[0];
                 String lab = k == 1 && People.morse(x.name) != null ? "Morse " + x.name.substring(0, 1).toUpperCase(Locale.getDefault()) + " " + People.morse(x.name).replace('.', '·').replace('-', '–') : People.PATTERNS[k];
                 plate(c, r, k == cur, lab);
             }

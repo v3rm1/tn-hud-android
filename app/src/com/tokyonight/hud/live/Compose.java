@@ -158,7 +158,7 @@ final class Compose {
             case MetroStart.K_NETW: return out ? r(0.15f, "you're out") : r(0.05f, "");
             case MetroStart.K_BED: {
                 long al = Moments.nextAlarm(c);
-                if (al <= 0 || al - now > 14 * 3600000L) return r(0f, "");
+                if (al <= 0 || al - now > 14 * 3600000L || Day.shutTonight(c)) return r(0f, "");   // the shutdown carries it
                 return (night || hr >= 22) && home ? r(0.8f, "late at home: your alarm and the sleep left") : r(0.02f, "");
             }
             case MetroStart.K_CODE: return offset == 0 && Moments.code() != null ? r(0.99f, "a sign-in code just arrived") : r(0f, "");
@@ -456,7 +456,7 @@ final class Compose {
         if (!used.contains(MetroStart.K_CLOCK) && !hides.contains("k:" + MetroStart.K_CLOCK)) { L.add(new MetroStart.Tile(MetroStart.K_CLOCK, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_CLOCK); ctx++; }
         if (quiet) {                                              // night at home: tomorrow's first event and a timer, then two apps
             order = new ArrayList<Integer>();
-            for (int k : new int[]{MetroStart.K_BED, MetroStart.K_CAL, MetroStart.K_TIMER}) if (sc.containsKey(k) && (k != MetroStart.K_BED || sc.get(k) > 0.3f)) { order.add(k); sc.put(k, Math.max(0.6f, sc.get(k))); why.put("k:" + k, "quiet hours at home"); }
+            for (int k : new int[]{MetroStart.K_SHUT, MetroStart.K_BED, MetroStart.K_CAL, MetroStart.K_TIMER}) if (sc.containsKey(k) && ((k != MetroStart.K_BED && k != MetroStart.K_SHUT) || sc.get(k) > 0.3f)) { order.add(k); sc.put(k, Math.max(0.6f, sc.get(k))); why.put("k:" + k, "quiet hours at home"); }
         }
         for (int k : order) {
             if (ctx >= ctxN) break;

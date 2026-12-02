@@ -53,6 +53,7 @@ final class Search {
     static final Pattern TIMER = Pattern.compile("(?i)^\\s*(?:timer|tid|nedtelling)\\s+([0-9]+(?:[.,][0-9]+)?)\\s*(s|sec|secs|seconds|m|min|mins|minutes|h|hr|hours)?\\s*$");
     static final Pattern ALARM = Pattern.compile("(?i)^\\s*(?:alarm|wake|vekk)\\s+([0-9]{1,2})(?:[:.]([0-9]{2}))?\\s*(am|pm)?\\s*$");
     static final Pattern PERSON = Pattern.compile("(?i)^\\s*(call|ring|text|sms|message)\\s+(.{2,})$");
+    static final Pattern ESCAPE = Pattern.compile("(?i)^\\s*(?:escape|fake ?call)(?:\\s+(.*))?$");
     static final Pattern TODO = Pattern.compile("(?i)^\\s*(?:note|todo|to-do|remind|remember)\\s+(.+)$");
 
     static void actions(Context c, String r, ArrayList<Rofi.Row> out) {
@@ -69,6 +70,19 @@ final class Search {
             int h = Integer.parseInt(m.group(1)), mi = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
             if (m.group(3) != null) { boolean pm = m.group(3).equalsIgnoreCase("pm"); if (h == 12) h = pm ? 12 : 0; else if (pm) h += 12; }
             if (h < 24 && mi < 60) out.add(new Rofi.Row(Rofi.Row.ACTION, String.format(Locale.ROOT, "Alarm %02d:%02d", h, mi), "set in the clock app", "alarm|" + h + "|" + mi, null));
+            return;
+        }
+        m = ESCAPE.matcher(r);
+        if (m.find()) {
+            String rest = m.group(1) == null ? "" : m.group(1).trim();
+            if (rest.matches("(?i)off|cancel|stop|no")) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Cancel the escape call", "nothing rings", "escape|0|", null)); return; }
+            Object[] e = EscapeAct.parse(rest);
+            if (e != null) {
+                int s = (Integer) e[0];
+                String who = e[1] != null ? (String) e[1] : c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("escName", "Home");
+                out.add(new Rofi.Row(Rofi.Row.ACTION, "Escape call in " + (s >= 60 ? fmt(s / 60.0) + " min" : s + " s"), "a made-up call from " + who + "; \u201cescape off\u201d cancels it",
+                        "escape|" + s + "|" + who, null));
+            }
             return;
         }
         m = TODO.matcher(r);
@@ -118,6 +132,13 @@ final class Search {
             case "sms":
                 l.startActivity(new Intent(Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", f[1], null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 break;
+            case "escape": {
+                int s = Integer.parseInt(f[1]);
+                if (s <= 0) { EscapeAct.cancel(l); l.toast("Escape call cancelled"); break; }
+                EscapeAct.schedule(l, s, f.length > 2 ? f[2] : null);
+                l.toast("Escape call at " + new java.text.SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new java.util.Date(System.currentTimeMillis() + s * 1000L)));
+                break;
+            }
             case "todo": {
                 MetroStart ms = MetroStart.self;
                 if (ms != null && ms.addTodo(a.substring(5))) l.toast("Added to your checklist");

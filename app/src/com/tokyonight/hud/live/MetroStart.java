@@ -1415,7 +1415,33 @@ final class MetroStart {
         if (t.kind == K_TIMER) {
             for (final int m : new int[]{1, 3, 5, 10, 15, 25, 45, 60}) { items.add("Set " + m + " min"); acts.add(new Runnable() { public void run() { t.key = String.valueOf(m); saveCur(); grid.invalidate(); } }); }
         }
-        if (t.kind == K_FEED) { items.add("Clear all notifications"); acts.add(new Runnable() { public void run() { Link.send(l, "clear", null, 0); grid.invalidate(); } }); }
+        if (t.kind == K_FEED) {                                    // the card under the finger: later, or its sender's dossier
+            int ci = -1;
+            for (float[] row : grid.faces.feedRows) if (grid.dy0 >= row[0] && grid.dy0 < row[1]) ci = (int) row[2];
+            if (ci >= 0 && ci < Link.nKey.length) {
+                final int i = ci;
+                final String who = People.msgSender(i), head = who != null ? who : Moments.str(Link.nTitle, i);
+                for (final Object[] tm : Later.times(java.util.Calendar.getInstance())) {
+                    items.add("Later: " + head + " \u00b7 " + tm[0].toString().toLowerCase(Locale.getDefault()));
+                    acts.add(new Runnable() { public void run() {
+                        if (Later.snooze(l, i, (Integer) tm[1])) Metro.toast(l, "Back at " + Day.hm(System.currentTimeMillis() + (Integer) tm[1] * 60000L));
+                        grid.invalidate();
+                    } });
+                }
+                if (Places.place(l, "home") != null || Places.wifiOf(l, "home") != null) {
+                    items.add("Later: " + head + " \u00b7 when home"); acts.add(new Runnable() { public void run() {
+                        Later.add(l, "home", Moments.str(Link.nPkg, i), Moments.str(Link.nApp, i), Moments.str(Link.nTitle, i), Moments.str(Link.nText, i));
+                        if (i < Link.nClear.length && Link.nClear[i]) Link.send(l, "dismiss", Link.nKey[i], 0);
+                        Metro.toast(l, "Back when you get home");
+                    } });
+                }
+                if (who != null) { items.add("Dossier: " + who); acts.add(new Runnable() { public void run() {
+                    android.net.Uri u = People.byName(l, who);
+                    if (u != null) People.open(l, u); else Metro.toast(l, who + " isn't in your contacts");
+                } }); }
+            }
+            items.add("Clear all notifications"); acts.add(new Runnable() { public void run() { Link.send(l, "clear", null, 0); grid.invalidate(); } });
+        }
         if (t.kind == K_WIDGET) {                                   // the widget's look, and moving it (it can't be dragged)
             final int lk = MetroWidgets.look(t);
             for (int i = 0; i < MetroWidgets.LOOKS.length; i++) if (i != lk) {

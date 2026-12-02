@@ -750,6 +750,10 @@ final class MetroShade {
             ArrayList<String> places = new ArrayList<String>();
             for (String w : new String[]{"home", "work"}) if (Places.place(c, w) != null || Places.wifiOf(c, w) != null) places.add(w);
             for (Spots.Spot s0 : Spots.all(c)) if (!places.contains(s0.name)) places.add(s0.name);
+            for (final Object[] tm : Later.times(java.util.Calendar.getInstance())) row.addView(chip("\u23F1 " + tm[0], new Runnable() { public void run() {   // reply later: snoozed till then
+                if (Later.snooze(c, i, (Integer) tm[1])) Metro.toast(c, "Back at " + Day.hm(System.currentTimeMillis() + (Integer) tm[1] * 60000L));
+                refillSoon();
+            } }));
             for (final String pl : places) row.addView(chip("@" + pl.toUpperCase(Locale.getDefault()), new Runnable() { public void run() {
                 Later.add(c, pl, pk, i < Link.nApp.length ? Link.nApp[i] : "", Moments.str(Link.nTitle, i), Moments.str(Link.nText, i));
                 if (clearable && key != null) Link.send(c, "dismiss", key, 0);

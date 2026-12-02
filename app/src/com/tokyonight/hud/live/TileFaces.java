@@ -199,8 +199,9 @@ import java.util.Locale;
         String app = (i < Link.nApp.length ? Link.nApp[i] : "") + " " + (i < Link.nPkg.length ? Link.nPkg[i] : "");
         int imp = i < Link.nImp.length ? Link.nImp[i] : 3;
         if (!app.toLowerCase(Locale.ROOT).contains("weather") && imp > 2) return false;
-        String txt = (i < Link.nTitle.length ? Link.nTitle[i] : "") + " " + (i < Link.nText.length ? Link.nText[i] : "");
-        return java.util.regex.Pattern.compile("(?<![\\d.])" + Math.round(d.wxTemp) + "\\s?°").matcher(txt).find();
+        String title = i < Link.nTitle.length ? Link.nTitle[i] : "", body = i < Link.nText.length ? Link.nText[i] : "";
+        if ("Now".equals(weatherWhen(app, title, body))) return true;   // a weather app's card for now (its figure can be a degree off the clock tile's)
+        return java.util.regex.Pattern.compile("(?<![\\d.])" + Math.round(d.wxTemp) + "\\s?°").matcher(title + " " + body).find();
     }
 
     /** a Termux command's last output, mono; refreshed on tap and every 15 minutes while on screen */
