@@ -520,7 +520,7 @@ public class SetWallpaper extends Activity {
             br.setPadding(px(16), 0, px(16), px(8));
             br.addView(button("This Wi-Fi is home", 2, new View.OnClickListener() { public void onClick(View v) {
                 String s = Devices.ssid(SetWallpaper.this);
-                if (s == null) { Metro.toast(SetWallpaper.this, "Not on Wi-Fi (or location is off)"); return; }
+                if (s == null) { Metro.toast(SetWallpaper.this, Priv.ready() ? "Not on Wi-Fi" : "Android hides this Wi-Fi's name from TN-HUD (it can with a VPN on): start Shizuku, or use Home is here"); return; }
                 sp.edit().putString("dvHome", s).apply();
                 Metro.toast(SetWallpaper.this, "Home: " + s);
             } }));
@@ -1942,12 +1942,27 @@ public class SetWallpaper extends Activity {
     /** mark the devices the carry check always expects (others are learnt from your departures) */
     void carryPicker() {
         Devices.load(this);
-        final java.util.ArrayList<Devices.D> L = Devices.list();
-        if (L.isEmpty()) { Metro.toast(this, "No Bluetooth devices seen yet"); return; }
-        String[] names = new String[L.size()]; final boolean[] on = new boolean[L.size()];
-        for (int i = 0; i < names.length; i++) { names[i] = L.get(i).name + "  ·  " + Devices.KIND[L.get(i).kind].toLowerCase(java.util.Locale.ROOT); on[i] = L.get(i).carry; }
+        try { Devices.refresh(this); } catch (Throwable ignored) { }    // names and kinds as Bluetooth reports them now
+        final java.util.ArrayList<Devices.D> all = Devices.list();
+        if (all.isEmpty()) { Metro.toast(this, "No Bluetooth devices seen yet"); return; }
+        // one row per name: earbuds that use two Bluetooth addresses are one thing to carry
+        final java.util.ArrayList<String> keys = new java.util.ArrayList<String>();
+        final java.util.ArrayList<java.util.ArrayList<Devices.D>> groups = new java.util.ArrayList<java.util.ArrayList<Devices.D>>();
+        for (Devices.D d : all) {
+            String k = d.name == null ? d.addr : d.name;
+            int i = keys.indexOf(k);
+            if (i < 0) { keys.add(k); groups.add(new java.util.ArrayList<Devices.D>()); i = keys.size() - 1; }
+            groups.get(i).add(d);
+        }
+        String[] names = new String[keys.size()]; final boolean[] on = new boolean[keys.size()];
+        for (int i = 0; i < names.length; i++) {
+            Devices.D d0 = groups.get(i).get(0);
+            int kind = d0.kind; for (Devices.D d : groups.get(i)) if (d.kind != Devices.K_OTHER) kind = d.kind;
+            names[i] = keys.get(i) + "  \u00b7  " + Devices.KIND[kind].toLowerCase(java.util.Locale.ROOT);
+            for (Devices.D d : groups.get(i)) if (d.carry) on[i] = true;
+        }
         glass().multi("What I carry", names, on, new String[]{"Cancel", "Save"}, new Glass.Multi() { public void on(boolean[] ch) {
-            for (int i = 0; i < ch.length; i++) L.get(i).carry = ch[i];
+            for (int i = 0; i < ch.length; i++) for (Devices.D d : groups.get(i)) d.carry = ch[i];
             Devices.save(SetWallpaper.this);
         } }).show();
     }

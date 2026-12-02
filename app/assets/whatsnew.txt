@@ -114,3 +114,7 @@ Insights › Places shows each place's time, screen time, top apps and battery d
 
 208
 Switcher: only the icons on the arc; the app under your finger is named at the top left with where you left it and today's time.
+
+209
+"This Wi-Fi is home" works when Android hides the Wi-Fi's name (it can with a VPN on): TN-HUD asks the system shell through Shizuku.
+What I carry: earbuds that use two Bluetooth addresses show once; headphones, phones and speakers are named as such. The carry check treats one name as one thing.

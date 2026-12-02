@@ -91,7 +91,7 @@ final class Situ {
 
     /** Bluetooth earbuds or headphones connected, or a wired headset */
     static boolean headphones() {
-        for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_EARBUDS) return true;
+        for (Devices.D dv : Devices.connected()) if (Devices.ears(dv)) return true;
         try {
             android.media.AudioManager am = (android.media.AudioManager) Devices.app.getSystemService(android.content.Context.AUDIO_SERVICE);
             return am != null && am.isWiredHeadsetOn();

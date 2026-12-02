@@ -35,8 +35,11 @@ import java.util.Locale;
  * Persisted in pref dvList, one device per line: addr|name|kind|battery|lastSeen|lat|lon|carry|leaves|with.
  */
 final class Devices {
-    static final int K_OTHER = 0, K_EARBUDS = 1, K_WATCH = 2, K_CAR = 3, K_TAG = 4, K_INPUT = 5, K_COMPUTER = 6;
-    static final String[] KIND = {"DEVICE", "EARBUDS", "WATCH", "CAR", "TAG", "INPUT", "COMPUTER"};
+    static final int K_OTHER = 0, K_EARBUDS = 1, K_WATCH = 2, K_CAR = 3, K_TAG = 4, K_INPUT = 5, K_COMPUTER = 6, K_HEADPHONES = 7, K_PHONE = 8, K_SPEAKER = 9;
+    static final String[] KIND = {"DEVICE", "EARBUDS", "WATCH", "CAR", "TAG", "INPUT", "COMPUTER", "HEADPHONES", "PHONE", "SPEAKER"};
+
+    /** something you listen with on your head: earbuds or headphones */
+    static boolean ears(D d) { return d.kind == K_EARBUDS || d.kind == K_HEADPHONES; }
 
     static final class D {
         String addr, name; int kind, battery = -1; long lastSeen; double lat = Double.NaN, lon = Double.NaN;
@@ -108,7 +111,14 @@ final class Devices {
             int dc = bc == null ? 0 : bc.getDeviceClass(), mj = bc == null ? 0 : bc.getMajorDeviceClass();
             if (dc == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO) return K_CAR;
             if (dc == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE && bd.getName() != null && bd.getName().toLowerCase(Locale.ROOT).matches(".*(car|auto|sync|uconnect|mylink|media ?nav).*")) return K_CAR;
-            if (mj == BluetoothClass.Device.Major.AUDIO_VIDEO) return K_EARBUDS;
+            String nm = bd.getName() == null ? "" : bd.getName().toLowerCase(Locale.ROOT);
+            if (mj == BluetoothClass.Device.Major.PHONE) return K_PHONE;
+            if (mj == BluetoothClass.Device.Major.AUDIO_VIDEO) {
+                if (dc == BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER || dc == BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO || dc == BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO) return K_SPEAKER;
+                if (nm.matches(".*(buds|pods|\\bear|wf-|tws|freebuds|beats).*")) return K_EARBUDS;
+                if (dc == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES || nm.matches(".*(wh-|headphone|qc ?[0-9]|bose|momentum|xm[0-9]|max).*")) return K_HEADPHONES;
+                return K_EARBUDS;
+            }
             if (mj == BluetoothClass.Device.Major.WEARABLE) return K_WATCH;
             if (mj == BluetoothClass.Device.Major.PERIPHERAL) return K_INPUT;
             if (mj == BluetoothClass.Device.Major.COMPUTER) return K_COMPUTER;
@@ -204,14 +214,30 @@ final class Devices {
     static String ssid(Context c) {
         try {
             android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
-            boolean onWifi = false;
-            for (Network n : cm.getAllNetworks()) { NetworkCapabilities nc = cm.getNetworkCapabilities(n); if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) onWifi = true; }
-            if (!onWifi) return null;
-            String s = wm.getConnectionInfo().getSSID();
-            if (s == null || s.equals("<unknown ssid>")) return null;
-            return s.replace("\"", "");
-        } catch (Throwable e) { return null; }
+            android.net.wifi.WifiInfo wi = wm.getConnectionInfo();
+            if (wi != null && wi.getSupplicantState() == android.net.wifi.SupplicantState.COMPLETED) {
+                String s = wi.getSSID();
+                if (s != null && !s.isEmpty() && !s.equals("<unknown ssid>") && !s.equals("\"\"")) return s.replace("\"", "");
+            } else if (wi != null && wm.isWifiEnabled() && wi.getSupplicantState() != android.net.wifi.SupplicantState.COMPLETED && !Priv.ready()) return null;
+        } catch (Throwable ignored) { }
+        return shellSsid();                                       // Android hid the name (it can, behind a VPN): ask the shell
+    }
+
+    static volatile String shellSsid; static volatile long shellAt;
+    static final java.util.regex.Pattern CONNECTED = java.util.regex.Pattern.compile("Wifi is connected to \"(.*?)\"");
+
+    /** "cmd wifi status" through Shizuku, kept 30 s; null without Shizuku or off Wi-Fi */
+    static String shellSsid() {
+        if (!Priv.ready()) return null;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - shellAt < 30000 && shellAt != 0) return shellSsid;
+        shellAt = now;
+        try {
+            String o = Priv.run("cmd wifi status");
+            java.util.regex.Matcher m = o == null ? null : CONNECTED.matcher(o);
+            shellSsid = m != null && m.find() ? m.group(1) : null;
+        } catch (Throwable t) { shellSsid = null; }
+        return shellSsid;
     }
 
     /** home: the SSID set in settings, else the one most often joined at night (three nights or more) */
@@ -288,12 +314,18 @@ final class Devices {
     static void check(Context c) {
         ArrayList<D> miss = new ArrayList<D>();
         synchronized (Devices.class) {
+            java.util.LinkedHashMap<String, ArrayList<D>> by = new java.util.LinkedHashMap<String, ArrayList<D>>();   // one name, one thing
             for (D d : all.values()) {
-                if (d.kind == K_CAR || d.kind == K_COMPUTER) continue;     // these stay behind by design
-                boolean with = d.connected || seen.contains(d.addr);
-                boolean usual = d.usual();
-                d.leaves++; if (with) { d.with++; d.lastSeen = System.currentTimeMillis(); }
-                if (usual && !with) miss.add(d);
+                if (d.kind == K_CAR || d.kind == K_COMPUTER || d.kind == K_SPEAKER) continue;   // these stay behind by design
+                String k = d.name == null ? d.addr : d.name;
+                if (!by.containsKey(k)) by.put(k, new ArrayList<D>());
+                by.get(k).add(d);
+            }
+            for (ArrayList<D> g : by.values()) {
+                boolean with = false, usual = false;
+                for (D d : g) { if (d.connected || seen.contains(d.addr)) with = true; if (d.usual()) usual = true; }
+                for (D d : g) { d.leaves++; if (with) { d.with++; d.lastSeen = System.currentTimeMillis(); } }
+                if (usual && !with) miss.add(g.get(0));
             }
         }
         save(c);

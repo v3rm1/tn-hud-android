@@ -785,7 +785,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         if (sm == Situ.LISTENING) {
             String dev = "";
-            for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_EARBUDS) { dev = Devices.shortName(dv.name).toUpperCase(Locale.getDefault()) + (dv.battery >= 0 ? " " + dv.battery + " %" : ""); break; }
+            for (Devices.D dv : Devices.connected()) if (Devices.ears(dv)) { dev = Devices.shortName(dv.name).toUpperCase(Locale.getDefault()) + (dv.battery >= 0 ? " " + dv.battery + " %" : ""); break; }
             text(c, clockText(d, now), x, 96, 28, light, SUB, Paint.Align.LEFT, false);
             text(c, ("LISTENING" + (dev.isEmpty() ? "" : " \u00B7 " + dev)), x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
             text(c, fit(Link.mTitle == null ? "" : Link.mTitle, 24, light, wd), x, 140, 24, light, TEXT, Paint.Align.LEFT, false);
@@ -1063,7 +1063,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             schedule(60000 - now % 60000);
         } else if (sm == Situ.LISTENING) {
             String dev = "";
-            for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_EARBUDS) { dev = " \u00B7 " + Devices.shortName(dv.name).toUpperCase(Locale.getDefault()) + (dv.battery >= 0 ? " " + dv.battery + " %" : ""); break; }
+            for (Devices.D dv : Devices.connected()) if (Devices.ears(dv)) { dev = " \u00B7 " + Devices.shortName(dv.name).toUpperCase(Locale.getDefault()) + (dv.battery >= 0 ? " " + dv.battery + " %" : ""); break; }
             st = new Object[]{"LISTENING" + dev, Link.mTitle == null ? "" : Link.mTitle + (Link.mArtist != null ? " \u00B7 " + Link.mArtist : ""), Metro.ACCENT};
         } else if (sm == Situ.MOVING) {
             int cad = Situ.cadence();

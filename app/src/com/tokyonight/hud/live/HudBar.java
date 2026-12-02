@@ -152,7 +152,7 @@ final class HudBar extends View {
             if (m <= 30) return (d.calT[i] == null ? "EVENT" : d.calT[i].toUpperCase(java.util.Locale.getDefault())) + " IN " + m + " MIN";
             break;
         }
-        for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_EARBUDS && dv.battery >= 0) return Devices.shortName(dv.name).toUpperCase(java.util.Locale.getDefault()) + " " + dv.battery + "%";
+        for (Devices.D dv : Devices.connected()) if (Devices.ears(dv) && dv.battery >= 0) return Devices.shortName(dv.name).toUpperCase(java.util.Locale.getDefault()) + " " + dv.battery + "%";
         return "";
     }
 }

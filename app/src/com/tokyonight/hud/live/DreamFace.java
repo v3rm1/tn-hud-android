@@ -287,7 +287,7 @@ final class DreamFace {
         if (on("dsPhone")) {
             ArrayList<String> L = new ArrayList<String>(java.util.Arrays.asList(chargeLines(d, charge)));
             if (charge.length > 3 && charge[3] != null) L.add(charge[3]);
-            for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_EARBUDS && dv.battery >= 0) L.add(up(Devices.shortName(dv.name)) + " " + dv.battery + "%");
+            for (Devices.D dv : Devices.connected()) if (Devices.ears(dv) && dv.battery >= 0) L.add(up(Devices.shortName(dv.name)) + " " + dv.battery + "%");
             y = block(cv, "PHONE", L.toArray(new String[0]), x, y, w);
         }
         if (on("dsWaiting")) {
