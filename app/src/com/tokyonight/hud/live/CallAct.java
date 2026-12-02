@@ -113,6 +113,7 @@ public class CallAct extends Activity {
                     : st == Call.STATE_DIALING || st == Call.STATE_CONNECTING ? "ESTABLISHING LINK" : st == Call.STATE_HOLDING ? "LINK ON HOLD"
                     : st == Call.STATE_DISCONNECTING ? "SEVERING" : "LINK ACTIVE";
             np.text(c, state, x, 196 * dp, 12, MetroShade.semi, col);
+            if (Sigil.named(who) && !who.equals(num)) Sigil.draw(c, new RectF(getWidth() - x - 64 * dp, 112 * dp, getWidth() - x, 176 * dp), who, Metro.colourFor(who), dp);   // the caller's sigil
             np.text(c, (num.isEmpty() ? "PRIVATE NUMBER" : num) + verified(shown), x, 214 * dp, 11, null, Metro.DIM);
             // the name, word-wrapped to the screen: up to three lines, the size coming down from 56 sp until it fits
             java.util.ArrayList<String> parts = new java.util.ArrayList<String>();

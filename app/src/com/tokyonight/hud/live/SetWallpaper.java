@@ -391,6 +391,8 @@ public class SetWallpaper extends Activity {
         cm.addView(switchItem("Widgets flip", "Android widgets on start turn over to their app's name now and then, like live tiles (never while you use them).", "msWidgetFlip", true, null));
         look.addView(switchItem("Reduce motion", "No sliding tiles, text decoding, tilt parallax or sliding pages; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
                 new Runnable() { public void run() { Metro.calm(SetWallpaper.this); } }));
+        look.addView(switchItem("Morning boot", "The first unlock of the day opens start behind a second and a half of boot lines with the day's numbers: sleep, alarm, battery, weather, messages, the first event. A tap skips it; never with reduce motion.", "msBoot", true, null));
+        look.addView(switchItem("Tile wear", "An app you used far more than usual this week looks worn on start: scratches, then a crack, then a chipped corner. It heals as the week calms down; hold the tile for why.", "msWear", true, null));
         look.addView(switchItem("Depth parallax", "The neon glow shifts a little as you tilt the phone (motion sensor, only while start is on screen).", "msParallax", true, null));
         feel.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));
         feel.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));

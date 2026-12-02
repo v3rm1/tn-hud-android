@@ -343,6 +343,7 @@ public class HudLauncher extends Activity implements Jank.Named {
             start.grid.turnstileIn();                                // back after a while (an unlock, an app): slide and decode in: a sweep
         command("tnhud.launcher", 0, 0, 1);
         applyLook();
+        if (start != null && start.view.getVisibility() == View.VISIBLE) Boot.maybe(this, root);   // the first unlock of the day: the morning boot
         h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); sendCovered(); } }, 400);   // window token may not exist yet
     }
 

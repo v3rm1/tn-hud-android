@@ -26,6 +26,7 @@ final class Day {
         SharedPreferences p = sp(c);
         if (today().equals(p.getString("dyFirstDay", ""))) return;
         p.edit().putString("dyFirstDay", today()).putLong("dyFirstAt", System.currentTimeMillis()).apply();
+        Boot.arm(c);                                              // start boots up behind the day's numbers
     }
 
     static boolean briefing(Context c) {

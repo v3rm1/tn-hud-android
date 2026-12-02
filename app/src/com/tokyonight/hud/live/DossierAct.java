@@ -205,11 +205,8 @@ public class DossierAct extends Activity {
                 c.save(); c.clipPath(path);
                 c.drawBitmap(x.photo, null, new RectF(m, y, m + ph, y + ph), q);
                 c.restore();
-            } else {
-                q.setStyle(Paint.Style.FILL); q.setColor((acc & 0xFFFFFF) | 0x33000000); c.drawPath(path, q);
-                text(c, x.name.substring(0, 1).toUpperCase(Locale.getDefault()), m + ph / 2, y + ph * 0.68f, 36, acc, Paint.Align.CENTER, 1);
-            }
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(acc); c.drawPath(path, q);
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(acc); c.drawPath(path, q);
+            } else Sigil.draw(c, new RectF(m, y, m + ph, y + ph), x.name, Metro.colourFor(x.name), dp);   // no photo: their sigil
             float nx = m + ph + 14 * dp, nw = W - nx - m;
             q.setTypeface(MetroShade.light); q.setTextSize(26 * dp);
             ArrayList<String> nm = wrap(x.name, nw, 2);

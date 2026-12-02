@@ -184,6 +184,20 @@ public class LayoutTest {
         check("social: a quiet week fills it", Social.battery(360, 600) == 100 && Social.battery(0, 0) == 100, Social.battery(360, 600));
         check("social: a third heavier is low", Social.battery(800, 600) <= 35, Social.battery(800, 600));
 
+        // ---- wear, sigils, year in pixels
+        long HR = 3600000L;
+        check("wear: a usual week is fine", Wear.level(5 * HR, 5 * HR) == 0 && Wear.level(2 * HR, 0) == 0, Wear.level(5 * HR, 5 * HR));
+        check("wear: twice usual is half worn", Math.abs(Wear.level(10 * HR, 5 * HR) - 0.75f) < 0.01f, Wear.level(10 * HR, 5 * HR));
+        check("wear: far over is worn through", Wear.level(20 * HR, 4 * HR) == 1f, Wear.level(20 * HR, 4 * HR));
+        boolean[][] sg = Sigil.cells("Anna Berg"), sg2 = Sigil.cells("anna berg ");
+        boolean mirror = true, same = true; int on = 0;
+        for (int yy = 0; yy < 5; yy++) for (int xx = 0; xx < 5; xx++) { if (sg[yy][xx] != sg[yy][4 - xx]) mirror = false; if (sg[yy][xx] != sg2[yy][xx]) same = false; if (sg[yy][xx]) on++; }
+        check("sigil: mirrored, the same for the same name, never empty", mirror && same && on >= 3, on);
+        check("sigil: names, not numbers", Sigil.named("Anna") && !Sigil.named("+47 412 34 567") && !Sigil.named("private number"), "");
+        float[] yv = new float[365]; for (int i = 0; i < 365; i++) yv[i] = i % 7 == 0 ? 0 : i % 10 + 1;
+        float[] yq = YearAct.cuts(yv);
+        check("year: five shades, low to high", YearAct.shade(1, yq) == 1 && YearAct.shade(10, yq) == 5 && yq[0] <= yq[3], java.util.Arrays.toString(yq));
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

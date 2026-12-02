@@ -1304,6 +1304,13 @@ final class MetroStart {
         final Tile t = t0.orig != null ? t0.orig : t0;            // auto-arranged: act on the saved tile
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        if (t.kind == K_APP && Wear.on(l)) {                         // why it looks worn
+            HudLauncher.App wa = app(t.key);
+            if (wa != null && Wear.of(l, wa.cn.getPackageName()) > 0) {
+                items.add("Worn: " + Wear.why(wa.cn.getPackageName()));
+                acts.add(new Runnable() { public void run() { startIntent(new Intent(l, InsightAct.class)); } });
+            }
+        }
         if (page == P_START && t.kind != K_SITU) {                // "now": steer the rules, nothing to arrange
             final String key = Morph.key(t);
             final HudLauncher.App na = t.kind == K_APP ? app(t.key) : null;
@@ -3686,7 +3693,11 @@ final class MetroStart {
                     else if (t.kind >= K_HACK) faces.cyberTile(c, t, d, fg);
                     else if (t.kind >= K_BATT) faces.sysTile(c, t, d, fg);
                     else if (t.kind >= K_WIND) faces.skyTile(c, t, d, fg, now);
-                    else faces.appTile(c, t, fg, bg, idx, now);
+                    else {
+                        faces.appTile(c, t, fg, bg, idx, now);
+                        HudLauncher.App wa = Wear.on(l) ? app(t.key) : null;    // worn: used far more than usual this week
+                        if (wa != null) Wear.draw(c, t.r, wa.cn.getPackageName(), Wear.of(l, wa.cn.getPackageName()), bg, dp, now);
+                    }
                     break;
             }
             if (nc() && t != add) ncDecor(c, t, fg, bg);

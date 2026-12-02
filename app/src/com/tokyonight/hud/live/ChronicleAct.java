@@ -138,7 +138,9 @@ public class ChronicleAct extends Activity {
             hits.clear();
             text(c, "TN-HUD // CHRONICLE", m, y, 11, acc, Paint.Align.LEFT, 0);
             int ago = today - day;
-            text(c, ago == 0 ? "TODAY" : ago == 1 ? "YESTERDAY" : ago < 365 ? ago + " DAYS AGO" : (ago / 365) + (ago / 365 == 1 ? " YEAR AGO" : " YEARS AGO"), W - m, y, 10, Metro.DIM, Paint.Align.RIGHT, 0);
+            text(c, "\u25A6 YEAR", W - m, y, 11, acc, Paint.Align.RIGHT, 0);
+            hits.add(new Object[]{new RectF(W - m - 90 * dp, y - 24 * dp, W, y + 12 * dp), new Runnable() { public void run() { start(new Intent(ChronicleAct.this, YearAct.class)); } }});
+            text(c, ago == 0 ? "TODAY" : ago == 1 ? "YESTERDAY" : ago < 365 ? ago + " DAYS AGO" : (ago / 365) + (ago / 365 == 1 ? " YEAR AGO" : " YEARS AGO"), W - m, y + 20 * dp, 10, Metro.DIM, Paint.Align.RIGHT, 0);
             y += 46 * dp;
             String title = d != null ? d.title : new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.UK).format(new java.util.Date(Chronicle.start(day) + 3600000L));
             q.setTypeface(MetroShade.light); q.setTextSize(28 * dp);

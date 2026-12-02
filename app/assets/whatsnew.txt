@@ -199,3 +199,9 @@ Plan with: "plan anna saturday" finds three free times and opens a message offer
 224
 Social battery: a heavy week with people shows on now with the next free evening; tap to keep it free.
 Contacts: the dialler's contacts list everyone, favourites first, and open their dossier; "Contacts" is in the app list, and other apps can open a contact as a dossier. Star and edit from the dossier.
+
+225
+Sigils: contacts without a photo get their own emblem in the dossier, the dialler and on the call screen.
+Morning boot: the first unlock of the day boots start behind the day's numbers. Tap to skip.
+Tile wear: apps you overused this week look scratched and cracked on start, and heal as the week calms down.
+Year in pixels: the chronicle's YEAR (or search "year") shows the last twelve months a square a day: people, photos, walks and more.
