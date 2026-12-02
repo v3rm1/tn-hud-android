@@ -9,7 +9,8 @@ import java.util.Locale;
 
 /**
  * The day's two bookends on now. Morning briefing: after the first unlock of the day (from 04:00), for 90 minutes
- * or until tapped: the weather, the first event, when to leave, and what came in overnight. Evening shutdown: at
+ * or until tapped, when that unlock is before noon: the day's temperature range (the clock tile has the weather now),
+ * the first event, when to leave, and what came in overnight. Evening shutdown: at
  * home from 20:30 until tapped: tomorrow's first event, the to-dos still open, whether an alarm is set, and the
  * battery. Both are lines worked out here; NowFaces draws them and Compose ranks them.
  */
@@ -30,6 +31,8 @@ final class Day {
     static boolean briefing(Context c) {
         SharedPreferences p = sp(c);
         if (!p.getBoolean("dyBrief", true) || !today().equals(p.getString("dyFirstDay", "")) || today().equals(p.getString("dyBriefDone", ""))) return false;
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(p.getLong("dyFirstAt", 0));
+        if (k.get(Calendar.HOUR_OF_DAY) >= 12) return false;                  // a first unlock in the afternoon is not a morning
         return System.currentTimeMillis() - p.getLong("dyFirstAt", 0) < 90 * 60000L;
     }
 
@@ -78,17 +81,17 @@ final class Day {
         return n + " MESSAGE" + (n == 1 ? "" : "S") + (names.isEmpty() ? "" : " · " + android.text.TextUtils.join(", ", names).toUpperCase(Locale.getDefault()));
     }
 
-    /** the briefing's lines: {big, label, line, line, line} */
+    /** the briefing's lines: {big, label, line, line}. The big figure is the day's range, not the temperature now,
+     *  and there is no conditions text: the clock tile shows both. */
     static String[] brief(Context c, HudRenderer.Data d) {
-        String big = d == null || Float.isNaN(d.wxTemp) ? "--" : Math.round(d.wxTemp) + "°";
-        String wx = d == null || d.wxCode < 0 ? "WEATHER" : MetroStart.wmo(d.wxCode).toUpperCase(Locale.getDefault());
-        if (d != null && !Float.isNaN(d.wxHi)) wx += " · " + Math.round(d.wxLo) + "–" + Math.round(d.wxHi) + "°";
+        boolean range = d != null && !Float.isNaN(d.wxHi) && !Float.isNaN(d.wxLo);
+        String big = range ? Math.round(d.wxLo) + "–" + Math.round(d.wxHi) + "°" : "--";
         String ev = firstEvent(d, 0);
         Moments.Leave lv = null;
         try { lv = Moments.leave(c, d, false); } catch (Throwable ignored) { }
         String go = lv != null ? "LEAVE BY " + hm(lv.by) + " · " + lv.place.toUpperCase(Locale.getDefault()) : ev != null ? "FIRST " + ev : "NOTHING IN THE CALENDAR TODAY";
         if (lv != null && ev != null) go = "FIRST " + ev + " · LEAVE " + hm(lv.by);
-        return new String[]{big, "GOOD MORNING · " + wx, go, overnight(c)};
+        return new String[]{big, range ? "GOOD MORNING · TODAY" : "GOOD MORNING", go, overnight(c)};
     }
 
     /** the shutdown's lines: {big, label, line, line} */

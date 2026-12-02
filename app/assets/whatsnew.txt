@@ -169,3 +169,7 @@ Switcher: tiles show the apps' own icons as line art; push a tile up to open the
 Start: "now" is worked out in the background, so it can't stall the screen; when it rearranges itself it fades instead of tiles gliding over each other. New: Reduce motion (Settings › Look › Tile look).
 Settings: Look opens with a preview of start and the lock screen; settings that need another one switched on are dimmed and say what they need. Diagnostics lists slow frames by screen.
 Paths: the lines about the week no longer overlap. Lock map: labels no longer overlap or run off the edge.
+
+219
+Now: less repeated weather. The morning briefing shows the day's range instead of the temperature now, and only after a first unlock before noon; the feed leaves out a weather app's card for the weather now (forecasts stay).
+Now: the expenses tile no longer stays on outside weekend evenings and Sundays.

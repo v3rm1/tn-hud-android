@@ -148,11 +148,14 @@ import java.util.Locale;
         RectF r = t.r;
         float x = r.left + 12 * g.ms().dp, w = r.width() - 24 * g.ms().dp, y = r.top + 12 * g.ms().dp, rowH = 50 * g.ms().dp;
         feedRows.clear();
-        int n = Link.nKey.length;
+        java.util.ArrayList<Integer> show = new java.util.ArrayList<Integer>();
+        for (int i = 0; i < Link.nKey.length; i++) if (!weatherNow(i)) show.add(i);
+        int n = show.size();
         if (n == 0) { stat(c, t, fg, "0", "FEED", Link.live() ? "nothing new" : "needs TN-HUD Link"); return; }
         g.bold(c, "FEED \u00b7 " + n + (n == 1 ? " CARD" : " CARDS"), x, y + 10 * g.ms().dp, 10, Metro.ACCENT, Paint.Align.LEFT);
         y += 18 * g.ms().dp;
-        for (int i = 0; i < n && y + rowH <= r.bottom - 4 * g.ms().dp; i++) {
+        for (int k = 0; k < n && y + rowH <= r.bottom - 4 * g.ms().dp; k++) {
+            int i = show.get(k);
             String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
             int col = MetroIcons.colour(g.ms().l, pkg);
             g.p.setStyle(Paint.Style.FILL); g.p.setColor(col); c.drawRect(x, y + 4 * g.ms().dp, x + 3 * g.ms().dp, y + rowH - 6 * g.ms().dp, g.p);
@@ -165,6 +168,18 @@ import java.util.Locale;
             feedRows.add(new float[]{y, y + rowH, i});
             y += rowH;
         }
+    }
+
+    /** a weather app's card for the weather now (its text has the temperature the clock tile already shows):
+     *  left out of the feed. A forecast card (tomorrow, warnings) has news and stays. */
+    static boolean weatherNow(int i) {
+        HudRenderer.Data d = HudBus.data;
+        if (d == null || Float.isNaN(d.wxTemp)) return false;
+        String app = (i < Link.nApp.length ? Link.nApp[i] : "") + " " + (i < Link.nPkg.length ? Link.nPkg[i] : "");
+        int imp = i < Link.nImp.length ? Link.nImp[i] : 3;
+        if (!app.toLowerCase(Locale.ROOT).contains("weather") && imp > 2) return false;
+        String txt = (i < Link.nTitle.length ? Link.nTitle[i] : "") + " " + (i < Link.nText.length ? Link.nText[i] : "");
+        return java.util.regex.Pattern.compile("(?<![\\d.])" + Math.round(d.wxTemp) + "\\s?°").matcher(txt).find();
     }
 
     /** a Termux command's last output, mono; refreshed on tap and every 15 minutes while on screen */

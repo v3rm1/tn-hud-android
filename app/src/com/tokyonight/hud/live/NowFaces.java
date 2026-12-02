@@ -234,7 +234,7 @@ final class NowFaces {
                             t.size == MetroStart.S_SMALL ? new String[0] : new String[]{a == null || a[2].isEmpty() ? "" : a[2].toUpperCase(Locale.getDefault()) + " ON LAST WEEK", b == null ? "" : (b[0] + " " + b[1]).toUpperCase(Locale.getDefault())});
                     return true;
                 }
-                case MetroStart.K_BRIEF: {                         // the first unlock: weather, first event, leaving, overnight
+                case MetroStart.K_BRIEF: {                         // the first unlock before noon: the day's range, first event, leaving, overnight
                     String[] b = Day.brief(g.getContext(), d);
                     g.faces.stat(c, t, Metro.ACCENT, b[0], b[1], t.size == MetroStart.S_SMALL ? new String[0] : new String[]{b[2], b[3]});
                     return true;
