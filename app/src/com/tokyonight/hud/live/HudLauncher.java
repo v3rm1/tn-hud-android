@@ -403,10 +403,20 @@ public class HudLauncher extends Activity {
     }
 
     /** quick settings tiles and the shade start the launcher with "tnhud.open": panel / popup */
+    static final String TOKEN = Long.toHexString(new java.security.SecureRandom().nextLong());   // this process's own: proves an open came from us
+
     boolean handleOpen(Intent i) {
         final String what = i == null ? null : i.getStringExtra("tnhud.open");
         if (what == null) return false;
         i.removeExtra("tnhud.open");
+        if (what.startsWith("tile:")) {                            // a lock moment tapped: only from our own pull-down service
+            if (!TOKEN.equals(i.getStringExtra("tnhud.token"))) return true;
+            try {
+                final int k = Integer.parseInt(what.substring(5));
+                h.postDelayed(new Runnable() { public void run() { if (start != null) start.tap(new MetroStart.Tile(k, MetroStart.S_MEDIUM, null)); } }, 250);
+            } catch (NumberFormatException ignored) { }
+            return true;
+        }
         h.postDelayed(new Runnable() { public void run() {
             if ("panel".equals(what)) { if (drawer.getVisibility() == View.VISIBLE) closeDrawer(); openPanel(); }
             else if ("popup".equals(what)) new Rofi(HudLauncher.this, "").show();

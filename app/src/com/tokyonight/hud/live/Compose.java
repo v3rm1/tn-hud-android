@@ -46,7 +46,7 @@ final class Compose {
             MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
             MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
             MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG, MetroStart.K_DRIFT, MetroStart.K_SEASON, MetroStart.K_WINDOW, MetroStart.K_WALKED};
+            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG, MetroStart.K_DRIFT, MetroStart.K_SEASON, MetroStart.K_WINDOW, MetroStart.K_WALKED, MetroStart.K_BRIEF, MetroStart.K_SHUT};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
     static final HashMap<String, String> why = new HashMap<String, String>();
@@ -229,6 +229,8 @@ final class Compose {
                 if (!w.rainNow && "dark".equals(w.until) && len >= 20 && len <= 90 && (home || weekend)) return r(0.35f, "the light is running out");
                 return r(0f, "");
             }
+            case MetroStart.K_BRIEF: return offset == 0 && Day.briefing(c) ? r(0.93f, "the first unlock of the day") : r(0f, "");
+            case MetroStart.K_SHUT: return offset == 0 && Day.shutdown(c) ? r(0.7f, "evening at home: tomorrow, ready") : r(0f, "");
             case MetroStart.K_WALKED: {
                 if (offset != 0 || !Tracker.on(c)) return r(0f, "");
                 if (Outside.justPassed(c)) return r(0.6f, "a milestone on foot");
@@ -423,7 +425,7 @@ final class Compose {
         else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
         else {
             int hero = MetroStart.K_CLOCK; float hv = quiet ? 9f : 0.9f;   // quiet hours: the clock, unless a sign-in code arrives
-            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_TRAIL, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_NAV, MetroStart.K_AWAY, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
+            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_BRIEF, MetroStart.K_TRAIL, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_NAV, MetroStart.K_AWAY, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
                 if (sc.containsKey(k) && sc.get(k) - (was.contains("k:" + k) ? STICK : 0) >= hv) { hero = k; hv = sc.get(k); }
             if (quiet && sc.containsKey(MetroStart.K_CODE) && sc.get(MetroStart.K_CODE) >= 0.75f) hero = MetroStart.K_CODE;
             if (hides.contains("k:" + hero)) hero = MetroStart.K_CLOCK;
@@ -456,17 +458,19 @@ final class Compose {
         // routines: what you usually open after the last thing (it grows), then weekly habits for this hour
         String nx = null; float nb = 2f;
         for (String k : keys) { float v = Morph.chain(c, "a:" + k); if (v >= nb && !apps.contains(k)) { nb = v; nx = k; } }
-        if (nx != null) { apps.add(0, nx); grow.add(nx); why.put("a:" + nx, "you often open it after " + label(s, Morph.lastKey)); }
+        confKey.clear();
+        float learntConf = Features.confidence(cx);
+        if (nx != null) { apps.add(0, nx); grow.add(nx); confKey.put("a:" + nx, learntConf); why.put("a:" + nx, "you often open it after " + label(s, Morph.lastKey)); }
         String hb = null; float hbv = 2.5f;
         for (String k : keys) { float v = Morph.rhythm("a:" + k); if (v >= hbv && !apps.contains(k)) { hbv = v; hb = k; } }
-        if (hb != null && apps.size() < appN) { apps.add(hb); why.put("a:" + hb, "you usually open it on " + day(kq.get(Calendar.DAY_OF_WEEK)) + "s about now"); }
+        if (hb != null && apps.size() < appN) { apps.add(hb); confKey.put("a:" + hb, learntConf); why.put("a:" + hb, "you usually open it on " + day(kq.get(Calendar.DAY_OF_WEEK)) + "s about now"); }
         HudLauncher.App recent = null;
         for (HudLauncher.App a : s.l.apps) if (keys.contains(a.key) && nowMs - a.last < 20 * 60000L && (recent == null || a.last > recent.last)) recent = a;
         if (recent != null && !apps.contains(recent.key)) { apps.add(recent.key); why.put("a:" + recent.key, "you used it in the last 20 min"); }
         for (String k : Morph.topApps(c, keys, 10)) {
             if (apps.size() >= appN) break;
             if (apps.contains(k) || Morph.usage(cx, "-a:" + k) >= 0.3f) continue;
-            apps.add(k); why.put("a:" + k, "you open it " + Math.round(Morph.usage(cx, "a:" + k) * 100) + " % of the time like this");
+            apps.add(k); confKey.put("a:" + k, learntConf); why.put("a:" + k, "you open it " + Math.round(Morph.usage(cx, "a:" + k) * 100) + " % of the time like this");
         }
         if (apps.size() < appN) {                                 // not learnt yet: the most frequent
             ArrayList<HudLauncher.App> fr = new ArrayList<HudLauncher.App>();
@@ -507,7 +511,7 @@ final class Compose {
 
     static int group(int k) {
         switch (k) {
-            case MetroStart.K_CLOCK: case MetroStart.K_CAL: case MetroStart.K_WEEK: case MetroStart.K_LOAD: case MetroStart.K_SLOT: case MetroStart.K_FOCUSWIN: case MetroStart.K_FOCUS: case MetroStart.K_BED: case MetroStart.K_TIMER: case MetroStart.K_REMIND: case MetroStart.K_COUNT: case MetroStart.K_CHECK: case MetroStart.K_GIGS: case MetroStart.K_ROUTINE: return G_TIME;
+            case MetroStart.K_CLOCK: case MetroStart.K_CAL: case MetroStart.K_WEEK: case MetroStart.K_LOAD: case MetroStart.K_SLOT: case MetroStart.K_FOCUSWIN: case MetroStart.K_FOCUS: case MetroStart.K_BED: case MetroStart.K_TIMER: case MetroStart.K_REMIND: case MetroStart.K_COUNT: case MetroStart.K_CHECK: case MetroStart.K_GIGS: case MetroStart.K_ROUTINE: case MetroStart.K_BRIEF: case MetroStart.K_SHUT: return G_TIME;
             case MetroStart.K_LEAVE: case MetroStart.K_DEPART: case MetroStart.K_DELAY: case MetroStart.K_NAV: case MetroStart.K_GO: case MetroStart.K_RAIL: case MetroStart.K_FLIGHT: case MetroStart.K_TRIP: case MetroStart.K_PARK: case MetroStart.K_AWAY: case MetroStart.K_PLACE: case MetroStart.K_MAP: case MetroStart.K_TRAVEL: return G_GO;
             case MetroStart.K_WX: case MetroStart.K_RAIN: case MetroStart.K_WARN: case MetroStart.K_WINDOW: case MetroStart.K_CLOUD: case MetroStart.K_WIND: case MetroStart.K_SEASON: case MetroStart.K_SKYLINE: case MetroStart.K_GOLDEN: return G_SKY;
             case MetroStart.K_AURORA: case MetroStart.K_BZ: case MetroStart.K_XRAY: case MetroStart.K_DARK: case MetroStart.K_MOON: case MetroStart.K_METEOR: case MetroStart.K_ISS: case MetroStart.K_CSS: case MetroStart.K_TRAIN: case MetroStart.K_PLANE: return G_NIGHT;
@@ -563,7 +567,8 @@ final class Compose {
     static ArrayList<MetroStart.Tile> L0;
 
     /** each live tile's confidence onto it, once the page is built */
-    static void stamp(ArrayList<MetroStart.Tile> L) { for (MetroStart.Tile t : L) { Float f = conf.get(t.kind); t.conf = f == null ? 1 : f; } }
+    static final HashMap<String, Float> confKey = new HashMap<String, Float>();   // apps placed by a learnt guess: how sure
+    static void stamp(ArrayList<MetroStart.Tile> L) { for (MetroStart.Tile t : L) { Float f = t.kind == MetroStart.K_APP ? confKey.get("a:" + t.key) : conf.get(t.kind); t.conf = f == null ? 1 : f; } }
 
     static String clock(long ms) { return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(ms)); }
 

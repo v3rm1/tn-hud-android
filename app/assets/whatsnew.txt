@@ -130,3 +130,10 @@ The Wi-Fi name no longer needs Shizuku on Android 12+.
 Commute: TN-HUD learns your weekday stop and when you leave; before you go, departures from that stop show on now and the lock screen, with a warning when the bus runs late.
 The grid for now learns what you open at each place.
 A flight's departure stays after its boarding time when both are earlier in the day.
+
+212
+Morning briefing: after the first unlock, the weather, your first event, when to leave and what came in overnight. Tap it and it folds away.
+Evening shutdown at home: tomorrow's first event, open to-dos, whether an alarm is set, and the battery.
+Hold a tile on now: why it's there comes first. Tiles shown from a guess are a little dimmer, the less sure the dimmer.
+Now rearranged itself while you looked? "Put it back" under the title for ten seconds.
+Lock screen: quiet notifications share one digest card; picking the phone up shows the newest again; tapping a moment opens it after the unlock.

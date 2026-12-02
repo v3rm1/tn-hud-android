@@ -69,6 +69,7 @@ public class ShadeService extends AccessibilityService {
         Care.installCrashLog(this);                               // a crash is kept for Diagnostics
         Senses.startPocket(this); Senses.startTremor(this);
         Senses.startPickup(this, new Runnable() { public void run() {   // picked up: now and the app list's guesses get ready before the unlock
+            if (sp.getBoolean("lkPeek", true)) { MetroLock.peekAt = android.os.SystemClock.uptimeMillis(); MetroLock.kickNow(); }   // the newest notification drops in
             final MetroStart ms = MetroStart.self;
             if (ms != null && ms.grid != null) ms.grid.post(new Runnable() { public void run() { try { ms.recompose(); } catch (Throwable ignored) { } } });
         } });
@@ -338,6 +339,7 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) Day.unlocked(ShadeService.this);   // the morning briefing starts at the first unlock
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); }
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; Senses.startPocket(ShadeService.this); Senses.startTremor(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
@@ -578,6 +580,7 @@ public class ShadeService extends AccessibilityService {
         if (inNote(x, y)) {
             final int i = MetroLock.noteShown;
             if (i < 0) return;
+            if (i == MetroLock.digestRep && MetroLock.digestN > 1) { openOnStart("panel"); return; }   // the digest: every notification, in the panel
             final android.app.PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
             final String pkg = i < Link.nPkg.length ? Link.nPkg[i] : null, key = i < Link.nKey.length ? Link.nKey[i] : null;
             final boolean clear = i < Link.nClear.length && Link.nClear[i];
@@ -591,7 +594,17 @@ public class ShadeService extends AccessibilityService {
             return;
         }
         int t = tileAt(x, y);
-        if (t >= 0) MetroLock.tapTile(t);
+        if (t < 0) return;
+        int kind = MetroLock.tileKind[t];
+        if (kind >= MetroLock.MOMENT && sp.getBoolean("lkTapOpen", true)) { openOnStart("tile:" + (kind - MetroLock.MOMENT)); return; }   // a moment: its app or page, after the unlock
+        MetroLock.tapTile(t);
+    }
+
+    /** after the unlock, start acts as if tapped: "tile:<kind>" or "panel" (the token keeps other apps from doing it) */
+    void openOnStart(final String what) {
+        UnlockAct.run(this, new Runnable() { public void run() {
+            try { startActivity(new Intent(ShadeService.this, HudLauncher.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tnhud.open", what).putExtra("tnhud.token", HudLauncher.TOKEN)); } catch (Throwable ignored) { }
+        } });
     }
 
     // ---- the layers step aside for unlocking: a touch outside them (One UI's own unlock swipe, then the PIN pad, which

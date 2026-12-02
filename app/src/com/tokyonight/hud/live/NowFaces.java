@@ -227,6 +227,17 @@ final class NowFaces {
                             t.size == MetroStart.S_SMALL ? new String[0] : new String[]{why, Tracker.manual ? "RECORDING" : "TAP TO RECORD THE WALK"});
                     return true;
                 }
+                case MetroStart.K_BRIEF: {                         // the first unlock: weather, first event, leaving, overnight
+                    String[] b = Day.brief(g.getContext(), d);
+                    g.stat(c, t, Metro.ACCENT, b[0], b[1], t.size == MetroStart.S_SMALL ? new String[0] : new String[]{b[2], b[3]});
+                    return true;
+                }
+                case MetroStart.K_SHUT: {                          // evening at home: tomorrow, open to-dos, alarm, battery
+                    MetroStart ms0 = MetroStart.self;
+                    String[] b = Day.shut(g.getContext(), d, ms0 == null ? 0 : ms0.todo().size());
+                    g.stat(c, t, b[0].equals("NO ALARM") ? 0xFFE0AF68 : fg, b[0], b[1], t.size == MetroStart.S_SMALL ? new String[0] : new String[]{b[2], b[3]});
+                    return true;
+                }
                 case MetroStart.K_WALKED: {                        // every walk and run, added up, against places
                     float km = Outside.walked(g.getContext());
                     Outside.Mark ps = Outside.passed(g.getContext(), km), nx = Outside.next(g.getContext(), km);

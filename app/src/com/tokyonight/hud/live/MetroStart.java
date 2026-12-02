@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122, K_SKYLINE = 123, K_EXPLORE = 124, K_STORY = 125, K_GIG = 126, K_DRIFT = 127, K_SEASON = 128, K_WINDOW = 129, K_WALKED = 130, K_PAIR = 131;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122, K_SKYLINE = 123, K_EXPLORE = 124, K_STORY = 125, K_GIG = 126, K_DRIFT = 127, K_SEASON = 128, K_WINDOW = 129, K_WALKED = 130, K_PAIR = 131, K_BRIEF = 132, K_SHUT = 133;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -74,13 +74,13 @@ final class MetroStart {
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
             case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine"; case K_GO: return "Go home / to work"; case K_NAV: return "Arrival"; case K_PATHS: return "Paths"; case K_SLOT: return "Free slot"; case K_REMIND: return "Reminder here"; case K_DELAY: return "Delay";
             case K_PARK: return "Parked car"; case K_TRIP: return "Trip"; case K_LOAD: return "Meeting load"; case K_FOCUSWIN: return "Focus window";
-            case K_SNOOP: return "Privacy"; case K_UPDATES: return "Updates"; case K_ASK: return "Teach"; case K_DEAD: return "Signal ahead"; case K_LOOPS: return "Quick checks"; case K_TRAIL: return "Trail"; case K_INSIGHT: return "Insights"; case K_PEAKS: return "Peaks"; case K_RAIN: return "Rain"; case K_WARN: return "Warnings"; case K_ENERGY: return "Alertness"; case K_SHIFT: return "Habit shift"; case K_FLOOR: return "Floor"; case K_SPEND: return "Spending"; case K_SUBS: return "Subscriptions"; case K_PLANE: return "Plane overhead"; case K_SKYLINE: return "Skyline"; case K_EXPLORE: return "Explorer"; case K_STORY: return "Nearby story"; case K_GIG: return "Gigs"; case K_DRIFT: return "Photo walk"; case K_SEASON: return "Season"; case K_WINDOW: return "Dry window"; case K_WALKED: return "Walked so far"; case K_PAIR: return "Split pair";
+            case K_SNOOP: return "Privacy"; case K_UPDATES: return "Updates"; case K_ASK: return "Teach"; case K_DEAD: return "Signal ahead"; case K_LOOPS: return "Quick checks"; case K_TRAIL: return "Trail"; case K_INSIGHT: return "Insights"; case K_PEAKS: return "Peaks"; case K_RAIN: return "Rain"; case K_WARN: return "Warnings"; case K_ENERGY: return "Alertness"; case K_SHIFT: return "Habit shift"; case K_FLOOR: return "Floor"; case K_SPEND: return "Spending"; case K_SUBS: return "Subscriptions"; case K_PLANE: return "Plane overhead"; case K_SKYLINE: return "Skyline"; case K_EXPLORE: return "Explorer"; case K_STORY: return "Nearby story"; case K_GIG: return "Gigs"; case K_DRIFT: return "Photo walk"; case K_SEASON: return "Season"; case K_WINDOW: return "Dry window"; case K_WALKED: return "Walked so far"; case K_PAIR: return "Split pair"; case K_BRIEF: return "Morning briefing"; case K_SHUT: return "Evening shutdown";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
 
     static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_RINGER, K_CONTACT, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
-            K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS, K_SKYLINE, K_EXPLORE, K_STORY, K_GIG, K_DRIFT, K_SEASON, K_WINDOW, K_WALKED};
+            K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS, K_SKYLINE, K_EXPLORE, K_STORY, K_GIG, K_DRIFT, K_SEASON, K_WINDOW, K_WALKED, K_BRIEF, K_SHUT};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
     static final class Tile {
@@ -191,6 +191,21 @@ final class MetroStart {
 
     void refreshSub() { if (grid != null) refresh(); }
 
+    long undoUntil;
+
+    /** the layout changed under your eyes: "put it back" in the subtitle for ten seconds (the old layout holds a minute) */
+    void offerUndo(long up) {
+        if (sub == null) return;
+        undoUntil = up + 10000;
+        String head = Compose.cause != null && up - Compose.causeAt < 4000 ? "\u2192 " + Compose.cause + "  " : "";
+        sub.setText(head + "\u21B6 PUT IT BACK");
+        sub.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (SystemClock.uptimeMillis() > undoUntil) return;
+            undoUntil = 0; showPrevious(); refreshSub();
+        } });
+        sub.postDelayed(new Runnable() { public void run() { if (SystemClock.uptimeMillis() >= undoUntil) { sub.setOnClickListener(null); refreshSub(); } } }, 10050);
+    }
+
     /** your own pivots stay as you arranged them; their stacks show the tile that fits now (unless flipped in the last minute) */
     void ownFaces() {
         if (!isOwn(page) && !isSky(page)) return;                  // horizon's stacks follow the moment too
@@ -236,8 +251,10 @@ final class MetroStart {
         java.util.HashMap<String, Integer> wasSize = new java.util.HashMap<String, Integer>();
         for (Tile t : nowTiles) wasSize.put(Morph.key(t), t.size);
         for (Tile t : nw) t.from = was.get(Morph.key(t));
+        boolean auto = !was.isEmpty() && page == P_START && grid.isShown() && up - grid.downAt > 3000;   // changed by itself while you look
         nowTiles.clear(); nowTiles.addAll(nw);
         morphAt = up;
+        if (auto && sp.getBoolean("nwUndo", true)) offerUndo(up);
         if (page == P_START) { grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
         if (!was.isEmpty()) for (Tile t : nw) {                   // trace: what arrived, moved or changed size
             Integer z = wasSize.get(Morph.key(t));
@@ -1234,10 +1251,10 @@ final class MetroStart {
             final HudLauncher.App na = t.kind == K_APP ? app(t.key) : null;
             if (na != null) for (final Object[] sc : na.work ? new ArrayList<Object[]>() : l.shortcuts(na)) { items.add("\u203A " + sc[0]); acts.add(new Runnable() { public void run() { l.startShortcut(sc[1]); } }); }
             final Tile tn = t0;
+            String wh0 = Compose.why.get(key);
+            if (wh0 != null && !wh0.isEmpty()) { final String w0 = wh0; items.add("Why: " + wh0 + (t0.conf < 0.9f ? " (a guess)" : "")); acts.add(new Runnable() { public void run() { Metro.toast(l, w0); } }); }
             items.add("Not now"); acts.add(new Runnable() { public void run() { awayTile(tn); } });   // off now here for three hours
             if (nowTiles.indexOf(t0) == 0) { items.add("Peek an hour ahead"); acts.add(new Runnable() { public void run() { peek(); } }); }
-            String wh = Compose.why.get(key);
-            if (wh != null && !wh.isEmpty()) { final String w0 = wh; items.add("Why: " + wh); acts.add(new Runnable() { public void run() { Metro.toast(l, w0); } }); }
             items.add("More of this here"); acts.add(new Runnable() { public void run() { Learn.tileYes(l, key, 3); Morph.record(l, key); recomposeNow(); } });
             items.add("Less of this here"); acts.add(new Runnable() { public void run() { Morph.record(l, "-" + key); Morph.record(l, "-" + key); Learn.tileNo(l, key, 3); recomposeNow(); } });   // counts against it in this context
             final boolean pin = Compose.set(sp, "nwPin").contains(key);
@@ -2225,6 +2242,7 @@ final class MetroStart {
                 break;
             }
             case K_WALKED: startIntent(new Intent(l, TracksAct.class)); break;
+            case K_BRIEF: case K_SHUT: Day.done(l, t.kind == K_BRIEF); recomposeNow(); break;   // read: folds away for the day
             case K_PAIR: {                                        // two apps side by side
                 String[] ks = dec(t.key).split("\\|", 2);
                 HudLauncher.App a = app(ks[0]), b = ks.length > 1 ? app(ks[1]) : null;
@@ -3467,8 +3485,9 @@ final class MetroStart {
         }
 
         void drawTile(Canvas c, Tile t, int idx, HudRenderer.Data d, long now) {
-            if (t.conf >= 0.4f || page != P_START) { drawTile0(c, t, idx, d, now); return; }
-            int k = c.saveLayerAlpha(t.r.left - 20 * dp, t.r.top - 20 * dp, t.r.right + 20 * dp, t.r.bottom + 20 * dp, 190, Canvas.ALL_SAVE_FLAG);   // not sure yet: a little dimmer
+            if (t.conf >= 0.9f || page != P_START || !sp.getBoolean("nwFade", true)) { drawTile0(c, t, idx, d, now); return; }
+            int al = Math.round(150 + 105 * Math.max(0, Math.min(1, t.conf)));   // a learnt guess is as bright as it is sure; a rule's tile is full
+            int k = c.saveLayerAlpha(t.r.left - 20 * dp, t.r.top - 20 * dp, t.r.right + 20 * dp, t.r.bottom + 20 * dp, al, Canvas.ALL_SAVE_FLAG);
             drawTile0(c, t, idx, d, now);
             c.restoreToCount(k);
         }

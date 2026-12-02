@@ -195,6 +195,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     // ---- lock-screen interaction (the TN-HUD pull-down accessibility service lays a touch layer over these rects)
     static volatile RectF[] tileR = new RectF[4];
     static final int[] tileKind = new int[4];
+    static volatile int digestRep = -1, digestN; static volatile String digestApps = "";   // the lock digest: its card's notification, how many, which apps
     static volatile RectF noteR, areaR;
     static volatile int noteShown = -1, noteSel = -1;
     // quick replies under a message (pref lkReply; Android's suggested replies): chip rects in screen pixels, filled while drawn
@@ -518,6 +519,12 @@ final class MetroLock implements HudRenderer.LockPainter {
         schedule(80);
         long at = i < Link.nWhen.length ? Link.nWhen[i] : 0;
         String head = app.toUpperCase(Locale.getDefault()) + (cnt > 1 ? " \u00B7 " + cnt : "") + (at > 0 ? " \u00B7 " + hmMs(at) : "");
+        if (i == digestRep && digestN > 1) {                       // the digest card: how many, from which apps
+            text(c, fit("DIGEST \u00B7 " + digestN + " QUIET", 10, mono, w - 24), x + 12, y + 20, 10, mono, fg, Paint.Align.LEFT, true);
+            if (pager != null) text(c, pager, x + w - 12, y + 20, 10, mono, fg, Paint.Align.RIGHT, true);
+            text(c, fit(digestN + " from " + digestApps, 18, light, w - 24), x + 12, y + 48, 18, light, fg, Paint.Align.LEFT, false);
+            return;
+        }
         text(c, fit(head, 10, mono, w - 24), x + 12, y + 20, 10, mono, fg, Paint.Align.LEFT, true);
         if (pager != null) text(c, pager, x + w - 12, y + 20, 10, mono, fg, Paint.Align.RIGHT, true);
         boolean showTitle = prefs == null || prefs.getBoolean("lkNoteTitle", true);
@@ -607,6 +614,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     //      types itself out, then settles into the notification tile
     static long lockSeen = -1;
     String shardKey; long shardAt;
+    static volatile long peekAt; long peekDone;                    // raise-to-peek: when the phone was last picked up (uptime)
 
     void shard(Canvas c, int i, float x, float y, float w, float h, long age) {
         float drop = Math.min(1, age / 260f), out = age > 1900 ? Math.min(1, (age - 1900) / 400f) : 0;
@@ -1151,12 +1159,33 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (notesOn && Link.live()) {
             boolean msgsOnly = prefs != null && prefs.getBoolean("lkNoteMsgs", false);
             int max = prefs == null ? 4 : Math.max(1, prefs.getInt("lkNoteN", 4));
-            for (int i = 0; i < Link.nKey.length && shown.size() < max; i++)
-                if ((!msgsOnly || (i < Link.nReply.length && Link.nReply[i])) && !muted(i)) shown.add(i);
+            boolean dig = prefs == null || prefs.getBoolean("lkDigest", true);
+            java.util.ArrayList<Integer> rest = new java.util.ArrayList<Integer>();
+            digestRep = -1; digestN = 0; digestApps = "";
+            for (int i = 0; i < Link.nKey.length; i++) {
+                if (muted(i) || (msgsOnly && !(i < Link.nReply.length && Link.nReply[i]))) continue;
+                boolean matters = (i < Link.nReply.length && Link.nReply[i]) || (i < Link.nImp.length && Link.nImp[i] >= 4);
+                if (dig && !matters) rest.add(i);
+                else if (shown.size() < max) shown.add(i);
+            }
+            if (rest.size() == 1 && shown.size() < max) shown.add(rest.get(0));
+            else if (rest.size() > 1) {                               // the digest: every quiet one in one card, after the messages
+                digestRep = rest.get(0); digestN = rest.size();
+                java.util.LinkedHashSet<String> apps = new java.util.LinkedHashSet<String>();
+                for (int r : rest) { String pk = r < Link.nPkg.length ? Link.nPkg[r] : ""; apps.add(r < Link.nApp.length && Link.nApp[r].length() > 0 && !Link.nApp[r].equals(pk) ? Link.nApp[r] : label(pk)); }
+                java.util.ArrayList<String> al = new java.util.ArrayList<String>(apps);
+                digestApps = android.text.TextUtils.join(", ", al.subList(0, Math.min(3, al.size()))) + (al.size() > 3 ? " +" + (al.size() - 3) : "");
+                if (shown.size() >= max) shown.remove(shown.size() - 1);
+                shown.add(digestRep);
+            }
         }
         noteList = shown;
         long newest = 0; int ni = -1;                              // shard drop: the newest notification, if it just came in
         for (int i = 0; i < Link.nWhen.length && i < Link.nKey.length; i++) if (Link.nWhen[i] > newest) { newest = Link.nWhen[i]; ni = i; }
+        if (peekAt > peekDone && up0 - peekAt < 1500 && ni >= 0 && shown.contains(ni) && System.currentTimeMillis() - newest < 6 * 3600000L) {   // raised: the newest drops in again
+            peekDone = peekAt; shardKey = Link.nKey[ni]; shardAt = up0;
+            noteSel = shown.indexOf(ni); noteSelUntil = up0 + 3000;
+        }
         if (lockSeen < 0) lockSeen = newest;
         else if (newest > lockSeen) {
             lockSeen = newest;
