@@ -205,3 +205,8 @@ Sigils: contacts without a photo get their own emblem in the dossier, the dialle
 Morning boot: the first unlock of the day boots start behind the day's numbers. Tap to skip.
 Tile wear: apps you overused this week look scratched and cracked on start, and heal as the week calms down.
 Year in pixels: the chronicle's YEAR (or search "year") shows the last twelve months a square a day: people, photos, walks and more.
+
+226
+Own icons in the app list for Dialler, Contacts, Insights, Paths and the settings.
+Insights and Paths open in their own window from the app list, so the settings' icon always brings the settings back. Contacts opens on the contacts even while the dialler is open.
+Sigils show the person's initials in a round emblem (the old grid could look like a face).

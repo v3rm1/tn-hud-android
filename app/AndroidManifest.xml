@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="225" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="226" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -146,7 +146,7 @@
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
     <!-- TN-HUD phone app (default phone app role): dialler, in-call service and call screen -->
-    <activity android:name=".DialerAct" android:exported="true" android:label="Dialler" android:icon="@drawable/ic_live"
+    <activity android:name=".DialerAct" android:exported="true" android:label="Dialler" android:icon="@drawable/ic_app_dialler" android:launchMode="singleTask"
         android:taskAffinity="com.tokyonight.hud.live.phone" android:theme="@android:style/Theme.Material.NoActionBar"
         android:windowSoftInputMode="adjustResize|stateHidden">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -154,7 +154,7 @@
       <intent-filter><action android:name="android.intent.action.DIAL"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
       <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="tel"/></intent-filter>
     </activity>
-    <activity-alias android:name=".Contacts" android:targetActivity=".DialerAct" android:exported="true" android:label="Contacts" android:icon="@drawable/ic_live">
+    <activity-alias android:name=".Contacts" android:targetActivity=".DialerAct" android:exported="true" android:label="Contacts" android:icon="@drawable/ic_app_contacts">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
       <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="vnd.android.cursor.dir/contact"/></intent-filter>
     </activity-alias>
@@ -177,16 +177,18 @@
     <!-- Metro lock screen: shows over the keyguard, asks for the unlock, then opens what was tapped -->
     <activity android:name=".UnlockAct" android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
         android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
-    <activity android:name=".InsightAct" android:exported="true" android:permission="android.permission.DUMP" android:theme="@android:style/Theme.Material.NoActionBar"/>
-    <activity android:name=".TracksAct" android:exported="true" android:permission="android.permission.DUMP" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <!-- Insights and Paths each keep their own task from the app list, so the settings' icon always brings the settings back;
+         opened from inside the settings they stay in the settings' task and back returns there -->
+    <activity android:name=".InsightAct" android:exported="true" android:permission="android.permission.DUMP" android:taskAffinity="com.tokyonight.hud.live.insights" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".TracksAct" android:exported="true" android:permission="android.permission.DUMP" android:taskAffinity="com.tokyonight.hud.live.paths" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <!-- Insights and Paths as entries in the app list: searchable, pinnable to start; the activities above stay adb-only -->
-    <activity-alias android:name=".Insights" android:targetActivity=".InsightAct" android:label="Insights" android:icon="@drawable/ic_live" android:exported="true">
+    <activity-alias android:name=".Insights" android:targetActivity=".InsightAct" android:label="Insights" android:icon="@drawable/ic_app_insights" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity-alias>
-    <activity-alias android:name=".Paths" android:targetActivity=".TracksAct" android:label="Paths" android:icon="@drawable/ic_live" android:exported="true">
+    <activity-alias android:name=".Paths" android:targetActivity=".TracksAct" android:label="Paths" android:icon="@drawable/ic_app_paths" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity-alias>
-    <activity android:name=".SetWallpaper" android:exported="true" android:label="@string/app_name"
+    <activity android:name=".SetWallpaper" android:exported="true" android:label="@string/app_name" android:icon="@drawable/ic_app_settings"
         android:theme="@android:style/Theme.Material.NoActionBar">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

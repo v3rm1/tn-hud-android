@@ -1425,7 +1425,14 @@ public class HudLauncher extends Activity implements Jank.Named {
     }
 
     java.io.File iconRoot() { return new java.io.File(getCacheDir(), "icons"); }
+    int selfVersion = -1;
+    int selfVersion() {
+        if (selfVersion < 0) try { selfVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Throwable t) { selfVersion = 0; }
+        return selfVersion;
+    }
+
     java.io.File iconFile(String sig, String pkg, String key) {
+        if (pkg.equals(getPackageName())) key = key + "@" + selfVersion();   // TN-HUD's own entries: drawn again when an update changes their icons
         return new java.io.File(new java.io.File(new java.io.File(iconRoot(), sig), pkg), Integer.toHexString(key.hashCode()) + ".png");
     }
 

@@ -516,12 +516,12 @@ public class DialerAct extends Activity {
         String sub = has ? L.get(0)[0] + " \u00b7 " + L.get(0)[1] + (L.size() > 1 ? "  \u00b7 +" + (L.size() - 1) + " MORE" : "") : "NO NUMBER";
         LinearLayout r = (LinearLayout) row(nm, sub, Metro.DIM, has ? L.get(0)[1] : null, new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); dossier(id); } });
         if (has) {
-            TextView cb = tv("\u260E", 18, Metro.ACCENT, MetroShade.semi);
+            TextView cb = tv("CALL", 9, Metro.ACCENT, MetroShade.mono(this));   // text, not a ☎ that One UI draws as an emoji
             cb.setGravity(Gravity.CENTER);
             cb.setBackground(new Metro.Cut(Metro.LINE, px(9), Math.max(1, px(1))));
             cb.setContentDescription("Call " + nm);
             cb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); if (L.size() == 1) call(L.get(0)[1]); else pick(nm, L); } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(44), px(44)); lp.leftMargin = px(8);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(52), px(40)); lp.leftMargin = px(8);
             r.addView(cb, lp);
         }
         r.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); contactMenu(id, nm, L); return true; } });

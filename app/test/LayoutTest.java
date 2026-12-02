@@ -189,10 +189,12 @@ public class LayoutTest {
         check("wear: a usual week is fine", Wear.level(5 * HR, 5 * HR) == 0 && Wear.level(2 * HR, 0) == 0, Wear.level(5 * HR, 5 * HR));
         check("wear: twice usual is half worn", Math.abs(Wear.level(10 * HR, 5 * HR) - 0.75f) < 0.01f, Wear.level(10 * HR, 5 * HR));
         check("wear: far over is worn through", Wear.level(20 * HR, 4 * HR) == 1f, Wear.level(20 * HR, 4 * HR));
-        boolean[][] sg = Sigil.cells("Anna Berg"), sg2 = Sigil.cells("anna berg ");
-        boolean mirror = true, same = true; int on = 0;
-        for (int yy = 0; yy < 5; yy++) for (int xx = 0; xx < 5; xx++) { if (sg[yy][xx] != sg[yy][4 - xx]) mirror = false; if (sg[yy][xx] != sg2[yy][xx]) same = false; if (sg[yy][xx]) on++; }
-        check("sigil: mirrored, the same for the same name, never empty", mirror && same && on >= 3, on);
+        boolean[][] sg = Sigil.rings("Anna Berg"), sg2 = Sigil.rings("anna berg ");
+        boolean same = true; int lit0 = 0, lit1 = 0;
+        for (int kk = 0; kk < 3; kk++) for (int ii = 0; ii < 12; ii++) if (sg[kk][ii] != sg2[kk][ii]) same = false;
+        for (int ii = 0; ii < 12; ii++) { if (sg[0][ii]) lit0++; if (sg[1][ii]) lit1++; }
+        check("sigil: the same for the same name, rings 4 to 9 lit", same && lit0 >= 4 && lit0 <= 9 && lit1 >= 4 && lit1 <= 9, lit0 + "/" + lit1);
+        check("sigil: initials", "AB".equals(Sigil.initials("Anna Berg")) && "AL".equals(Sigil.initials("Anna Maria Lund")) && "O".equals(Sigil.initials("Ola")) && "".equals(Sigil.initials("+47")), Sigil.initials("Anna Maria Lund"));
         check("sigil: names, not numbers", Sigil.named("Anna") && !Sigil.named("+47 412 34 567") && !Sigil.named("private number"), "");
         float[] yv = new float[365]; for (int i = 0; i < 365; i++) yv[i] = i % 7 == 0 ? 0 : i % 10 + 1;
         float[] yq = YearAct.cuts(yv);
