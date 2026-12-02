@@ -113,15 +113,31 @@ public class CallAct extends Activity {
                     : st == Call.STATE_DISCONNECTING ? "SEVERING" : "LINK ACTIVE";
             np.text(c, state, x, 196 * dp, 12, MetroShade.semi, col);
             np.text(c, (num.isEmpty() ? "PRIVATE NUMBER" : num) + verified(shown), x, 214 * dp, 11, null, Metro.DIM);
-            String[] parts = NcPlate.decode(who.toLowerCase(Locale.getDefault()), t).split(" ", 2);
-            float off = (float) (2.2 * dp * (0.5 + 0.5 * Math.sin(t / 260.0)));
-            for (int i = 0; i < parts.length; i++) {
-                float y = (276 + i * 56) * dp;
-                np.text(c, parts[i], x - off, y, 56, MetroShade.light, 0x9900E5FF);
-                np.text(c, parts[i], x + off, y, 56, MetroShade.light, 0x99FF2A6D);
-                np.text(c, parts[i], x, y, 56, MetroShade.light, Metro.TEXT);
+            // the name, word-wrapped to the screen: up to three lines, the size coming down from 56 sp until it fits
+            java.util.ArrayList<String> parts = new java.util.ArrayList<String>();
+            float nsz = 56;
+            Paint mp = new Paint(Paint.ANTI_ALIAS_FLAG); mp.setTypeface(MetroShade.light);
+            String plain = who.toLowerCase(Locale.getDefault());
+            for (; nsz >= 30; nsz -= 4) {
+                mp.setTextSize(nsz * getResources().getDisplayMetrics().scaledDensity);
+                parts.clear(); String line = ""; boolean fits = true;
+                for (String wd : plain.split("\\s+")) {
+                    String tryL = line.isEmpty() ? wd : line + " " + wd;
+                    if (mp.measureText(tryL) <= W - 2 * x) line = tryL;
+                    else { if (!line.isEmpty()) parts.add(line); line = wd; if (mp.measureText(wd) > W - 2 * x) fits = false; }
+                }
+                if (!line.isEmpty()) parts.add(line);
+                if (fits && parts.size() <= 3) break;
             }
-            float sy = (parts.length > 1 ? 360 : 304) * dp;
+            float off = (float) (2.2 * dp * (0.5 + 0.5 * Math.sin(t / 260.0)));
+            for (int i = 0; i < parts.size(); i++) {
+                String pt = NcPlate.decode(parts.get(i), t);
+                float y = 276 * dp + i * nsz * dp;
+                np.text(c, pt, x - off, y, nsz, MetroShade.light, 0x9900E5FF);
+                np.text(c, pt, x + off, y, nsz, MetroShade.light, 0x99FF2A6D);
+                np.text(c, pt, x, y, nsz, MetroShade.light, Metro.TEXT);
+            }
+            float sy = 276 * dp + (parts.size() - 1) * nsz * dp + 28 * dp;
             if (!incoming && st == Call.STATE_ACTIVE) {
                 long ct = 0; try { ct = call.getDetails().getConnectTimeMillis(); } catch (Throwable ignored) { }
                 long s = ct > 0 ? (System.currentTimeMillis() - ct) / 1000 : 0;

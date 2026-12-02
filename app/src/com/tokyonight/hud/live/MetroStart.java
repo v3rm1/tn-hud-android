@@ -2656,15 +2656,6 @@ final class MetroStart {
             rowY.clear();
             HudRenderer.Data d = HudBus.data;
             float y = top + sp(48) + 44 * dp;
-            // the deep pages, first: insights and paths
-            String[][] quick = {{"insights \u203A", "privacy \u00b7 places \u00b7 habits"}, {"paths \u203A", "walks \u00b7 climbing"}};
-            for (int k = 0; k < 2; k++) {
-                float qx = 20 * dp + k * (getWidth() - 40 * dp) / 2;
-                rowY.add(new float[]{y, y + 46 * dp, k == 0 ? K_INSIGHT : K_PATHS});
-                txt(c, quick[k][0], qx, y + 22 * dp, 20, MetroShade.light, Metro.ACCENT, Paint.Align.LEFT, false, false);
-                txt(c, quick[k][1], qx, y + 38 * dp, 9, l.mono, Metro.SUB, Paint.Align.LEFT, false, false);
-            }
-            y += 56 * dp;
             if (d == null) txt(c, "waiting for the HUD\u2026", 20 * dp, y + 20 * dp, 14, l.mono, Metro.DIM, Paint.Align.LEFT, false, false);
             else {
                 int bc = d.charging ? Metro.GREEN : d.battery <= 15 ? Metro.RED : d.battery <= 30 ? Metro.ORANGE : Metro.GREEN;
