@@ -100,3 +100,6 @@ Apps open by growing out of the row or tile you tapped.
 
 204
 The switcher is a thumb arc: apps fan out around your thumb's corner with where you left each one. Swipe up and hold, keep the finger down, slide to an app and let go. Carry an app past the arc to terminate it.
+
+205
+New screen saver: a dim red nightstand at night (alarm, sleep, sleep debt, tomorrow, charging, quiet hours) and a desk deck by day (weather, next event, notifications, music, today, phone, parcels). Every block has a switch; aurora, ISS and Voyager are off until you want them. The GNSS view is gone.

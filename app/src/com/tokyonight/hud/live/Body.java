@@ -137,6 +137,22 @@ final class Body {
         sp(c).edit().putFloat("bdBedLast", bed).putFloat("bdSleepLast", len).apply();
     }
 
+    /** sleep debt over the last seven nights in minutes: your usual night (the median of the kept history, five
+     *  nights at least) less each night's sleep; negative when ahead; Integer.MIN_VALUE before there is enough */
+    static int sleepDebt(Context c) {
+        ArrayList<Float> all = new ArrayList<Float>();
+        for (String x : sp(c).getString("bdHist", "").split(";")) {
+            String[] f = x.split(":");
+            if (f.length < 3) continue;
+            try { float v = Float.parseFloat(f[2]); if (v > 120 && v < 16 * 60) all.add(v); } catch (NumberFormatException ignored) { }
+        }
+        if (all.size() < 5) return Integer.MIN_VALUE;
+        ArrayList<Float> s = new ArrayList<Float>(all); java.util.Collections.sort(s);
+        float usual = s.get(s.size() / 2), debt = 0;
+        for (int i = Math.max(0, all.size() - 7); i < all.size(); i++) debt += usual - all.get(i);
+        return Math.round(debt);
+    }
+
     /** the step count as the day goes (the last one before midnight is the day's) */
     static void steps(Context c, int n) { if (n >= 0) sp(c).edit().putFloat("bdStepsLast", n).apply(); }
 

@@ -617,30 +617,30 @@ public class SetWallpaper extends Activity {
         cal.addView(ra2);
 
         // ================================================================ screen saver
-        page(host, "Screen saver", "GNSS receiver and deep space, while charging");
-        // ---- screen saver
-        LinearLayout c4b = card("TN-HUD · GNSS", "Charging-only HUD: a live sky plot of every navigation satellite in view (GPS, Galileo, GLONASS, BeiDou, QZSS), their signal strengths, dual-band status, and the Voyagers' distance and light-time. GPS runs only while it is showing.");
-        c4b.addView(body("Needs precise location to read satellite status, and possibly “all the time”: Android may treat a screen saver as a background app. Both are on the Permissions tab."));
-        LinearLayout r4p = row();
-        r4p.addView(button("Permissions", 2, new View.OnClickListener() { public void onClick(View v) { select(group("Privacy & access")); } }));
-        c4b.addView(r4p);
+        page(host, "Screen saver", "A nightstand at night, a desk deck by day, while charging");
+        LinearLayout c4b = card("TN-HUD screen saver", "While charging: at night (from two hours before your bedtime, or in a dark room) a dim red clock with the alarm, sleep, tomorrow and charging; by day the weather, what's next, notifications, music, today and the phone. The hills' skyline sits faintly behind, and the face shifts a little each minute against burn-in. Tap to brighten (then tap a notification or the music keys); swipe up to leave.");
         LinearLayout r4b = row();
         r4b.addView(button("Screen saver settings", 1, new View.OnClickListener() { public void onClick(View v) {
             try { startActivity(new Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)); }
             catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS)); } catch (Exception ignored) { } }
         } }));
         c4b.addView(r4b);
-        c4b.addView(body("Then pick “TN-HUD · GNSS”. Samsung: Settings › Display › Screen saver."));
+        c4b.addView(body("Then pick \u201cTN-HUD\u201d. Samsung: Settings \u203a Display \u203a Screen saver."));
         divider(c4b);
-        c4b.addView(chipItem("Screen saver look", "Tiles: one page in outlines only (nothing solid to burn in): an outlined clock, the satellite sky plot with the receiver's numbers, slowly flipping tiles (charging, weather, darkness and Moon, next ISS and Tiangong pass) and the Voyagers. HUD: the original screen.", "dmLook", 1, new int[]{1, 0}, new String[]{"Tiles", "HUD"}));
-        c4b.addView(switchItem("GNSS every 10 minutes", "The receiver runs for a minute every ten minutes, and the sky plot shows how old it is; off: GPS stays on the whole time the screen saver shows.", "dmGpsCycle", true, null));
-        c4b.addView(textSizeItem("textScaleDream", -1, new int[]{-1, 85, 100, 115, 125}, "Home"));
+        c4b.addView(multiItem("Night", "What the nightstand shows.", new String[]{"Alarm and the sleep you'd get", "Sleep debt this week", "Tomorrow: first event, leave-by, frost", "Charging: time to full, watts, heat", "Quiet: Do Not Disturb, missed calls, messages to answer (names only)"},
+                new String[]{"dsAlarm", "dsDebt", "dsTomorrow", "dsCharge", "dsQuiet"}, null, null));
+        c4b.addView(multiItem("Sky at night", "Shown only when there is something to see.", new String[]{"Moon over the hills", "Aurora chance", "ISS passes", "Voyager 1's distance"},
+                new String[]{"dsMoon", "dsAurora", "dsIss", "dsVoyager"}, new boolean[]{true, false, false, false}, null));
+        c4b.addView(multiItem("Day", "What the desk deck shows.", new String[]{"Weather, rain and a dry window", "Next event and when to leave", "The newest notifications (lock-screen privacy)", "Music and its keys", "Today: steps, walked, screen time, unlocks", "Phone: charge, battery cycles and capacity, earbuds", "Waiting: parcels, renewals, tickets"},
+                new String[]{"dsWeather", "dsNext", "dsFeed", "dsMedia", "dsToday", "dsPhone", "dsWaiting"}, null, null));
+        c4b.addView(multiItem("Look", "Behind the face, and at night.", new String[]{"The hills' skyline behind", "Deep red at night", "Black when face down or in a pocket"},
+                new String[]{"dsSkyline", "dsRed", "dsPocket"}, null, null));
 
         // ================================================================ permissions
         page(host, "Permissions", "Everything is optional; modules show a hint when access is missing");
-        LinearLayout pl = card("Location", "Weather for where you are, sky events (aurora, twilight, passes) and the screen saver's satellite view.");
+        LinearLayout pl = card("Location", "Weather for where you are, sky events (aurora, twilight, passes), paths and the terrain.");
         pl.addView(permRow("Approximate", "Live location for weather and sky events.", new String[]{P_COARSE}, P_COARSE, 3));
-        pl.addView(permRow("Precise", "Screen saver: satellite status from the GNSS receiver.", new String[]{P_FINE, P_COARSE}, P_FINE, 7));
+        pl.addView(permRow("Precise", "Paths, the explorer map and the peaks: where you walk, to about 10 m.", new String[]{P_FINE, P_COARSE}, P_FINE, 7));
         if (Build.VERSION.SDK_INT >= 29)
             pl.addView(permRow("All the time", "The wallpaper and screen saver run in the background. Android opens its own page for this one.",
                     new String[]{"android.permission.ACCESS_BACKGROUND_LOCATION"}, "android.permission.ACCESS_BACKGROUND_LOCATION", 4));
@@ -1105,7 +1105,7 @@ public class SetWallpaper extends Activity {
             {"Panel & gestures", "the pull-down panel everywhere, edge and swipe gestures", "Panel everywhere", "Gestures"},
             {"Apps", "home app, app drawer, icons", "Home app", "App drawer"},
             {"Weather & location", "where you are, forecast and city", "Weather & location", "Location"},
-            {"Screen saver", "GNSS receiver and deep space while charging", "TN-HUD · GNSS"},
+            {"Screen saver", "A nightstand at night, a desk deck by day, while charging", "TN-HUD"},
             {"System", "One UI takeovers and debloat, through Shizuku", "One UI takeovers", "Debloat"},
             {"Privacy & access", "notification link, permissions, data on this phone", "Notification link", "Notifications", "Data on this phone", "Always granted"},
             {"Backup & about", "backup, diagnostics, privacy and credits", "Backup", "Diagnostics", "About & privacy"},

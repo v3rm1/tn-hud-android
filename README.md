@@ -81,7 +81,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 **Termux toolkit**
 - Shell tiles that show a command's output, typed in place; a scheduler (every 15 min, hourly, 6-hourly, on charging, on Wi-Fi); Tokyo Night theme and config pushed over adb
 
-**Screen saver** (charging): an outlined page with the GNSS sky plot, slow-folding tiles and the Voyagers, burn-in safe
+**Screen saver** (charging): a nightstand at night (from two hours before your learnt bedtime, or in a dark room: a dim red clock, the alarm and the sleep you would get, sleep debt, tomorrow's first event with leave-by and frost, charging time, watts and heat, Do Not Disturb, missed calls and messages to answer by name; the moon over the hills, and optionally aurora, ISS passes and Voyager 1) and a desk deck by day (weather, rain and a dry window, the next event and when to leave, the newest notifications under the lock screen's privacy rules, music with its keys, today's steps, walking, screen time and unlocks, battery cycles and capacity, earbuds, parcels, renewals and tickets). Each block has a switch (Settings › Screen saver). The hills' skyline sits faintly behind; the room's light sets the brightness, face down it goes black, and it shifts a few pixels each minute against burn-in. Tap to brighten, then tap a notification (opens after the unlock) or the music keys; swipe up to leave. No GPS, no network.
 
 **Notification link** (`TN-HUD-Link.apk`): holds notification access so the main app doesn't have to; badges, media, the panel's actions, card pop-ups and the caller's name for the holo call screen. Talks only to TN-HUD through a signature permission; no internet permission
 
@@ -284,7 +284,7 @@ app/
     HudWallpaper.java    wallpaper engine: draws the lock screen and unlock (home is the opaque tile start screen)
     HudSampler.java      all the data (phone, sensors, location, weather, space weather, orbits), run while something shows it
     HudRenderer.java     everything drawn (pure android.graphics)
-    HudDream.java        charging screen saver (GNSS + Voyager)
+    HudDream.java        charging screen saver (sensors, brightness, taps); DreamFace.java its night and day faces
     HudLauncher.java     optional home app: gesture shell over the wallpaper + app drawer (text list or icons-only grid)
     Rofi.java            rofi-style launcher pop-up (glyphs > and C)
     Shade.java           HUD notification / toggle panel, shared by the launcher and ShadeService
