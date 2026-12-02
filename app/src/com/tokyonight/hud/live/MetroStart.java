@@ -1614,7 +1614,7 @@ final class MetroStart {
                 String cmd = e.getText().toString().trim();
                 if (im != null) im.hideSoftInputFromWindow(e.getWindowToken(), 0);
                 widgets.layer.removeView(e);
-                if (!cmd.isEmpty()) { setShellCmd(t, cmd); TermuxKit.refresh(l, cmd, 0, grid.redrawSoon); MetroFx.pattern(l, MetroFx.HACK); }
+                if (!cmd.isEmpty()) { setShellCmd(t, cmd); TermuxKit.refresh(l, cmd, 0, grid.faces.redrawSoon); MetroFx.pattern(l, MetroFx.HACK); }
                 return true;
             }
         });
@@ -2085,7 +2085,7 @@ final class MetroStart {
             if (a != null) {
                 R.add(new String[]{"RUNS", String.valueOf(a.launches)});
                 R.add(new String[]{"LAST", a.last > 0 ? ago(now - a.last) : "--"});
-                long[] u = grid.usageOf(a.cn.getPackageName());
+                long[] u = grid.faces.usageOf(a.cn.getPackageName());
                 if (u != null && u.length > 0) R.add(new String[]{"TODAY", u[0] / 60000 + " MIN"});
                 R.add(new String[]{"RARITY", l.rarity(a) + ""});
             }
@@ -2138,7 +2138,7 @@ final class MetroStart {
     void refreshPivot() {
         MetroFx.both(grid, MetroFx.SWEEP);
         if (Link.installed(l)) Link.send(l, "refresh", null, 0);
-        for (Tile t : cur()) if (t.kind == K_SHELL && Termux.allowed(l)) { TermuxKit.at.remove(shellCmd(t)); TermuxKit.refresh(l, shellCmd(t), 0, grid.redrawSoon); }
+        for (Tile t : cur()) if (t.kind == K_SHELL && Termux.allowed(l)) { TermuxKit.at.remove(shellCmd(t)); TermuxKit.refresh(l, shellCmd(t), 0, grid.faces.redrawSoon); }
         if (has(K_NETW)) netScan();
         l.loadApps();
         grid.turnstileIn();
@@ -2199,7 +2199,7 @@ final class MetroStart {
             }
             case K_GIGS: {
                 float y = grid.dy0;
-                for (float[] row : grid.gigRows) if (y >= row[0] && y < row[1]) {
+                for (float[] row : grid.faces.gigRows) if (y >= row[0] && y < row[1]) {
                     int i = (int) row[2];
                     if (i < 0) { startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); return; }
                     ArrayList<String[]> G = gigs();
@@ -2225,12 +2225,12 @@ final class MetroStart {
                 if (!Termux.allowed(l)) { l.requestPermissions(new String[]{Termux.PERM}, HudLauncher.RC_TERMUX); break; }
                 if (grid.dy0 < t.r.top + 28 * dp) { inlineShell(t); break; }   // the "$" line: type a command right there
                 TermuxKit.at.remove(shellCmd(t));
-                TermuxKit.refresh(l, shellCmd(t), 0, grid.redrawSoon);
+                TermuxKit.refresh(l, shellCmd(t), 0, grid.faces.redrawSoon);
                 grid.invalidate();
                 break;
             case K_FEED: {                                        // the gig under the finger: open it
                 float y = grid.dy0;
-                for (float[] row : grid.feedRows) if (y >= row[0] && y < row[1]) { openNote((int) row[2]); return; }
+                for (float[] row : grid.faces.feedRows) if (y >= row[0] && y < row[1]) { openNote((int) row[2]); return; }
                 break;
             }
             case K_TIMER: timer(t); break;
@@ -3008,6 +3008,8 @@ final class MetroStart {
     static final long PEEK_MS = 7000, FLIP_MS = 9000;
 
     final class Grid extends View {
+        final TileFaces faces = new TileFaces(this);           // the tiles' faces (TileFaces)
+        MetroStart ms() { return MetroStart.this; }
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path path = new Path();
         final RectF tmp = new RectF();
@@ -3619,22 +3621,22 @@ final class MetroStart {
                 case K_CLOCK: clock(c, t, d, fg, now); break;
                 case K_AURORA: aurora(c, t, d, fg); break;
                 case K_CAL: calendar(c, t, d, fg, bg, idx, now); break;
-                case K_MUSIC: music(c, t, fg, now); break;
-                case K_PHOTOS: photo(c, t, fg); break;
-                case K_SYS: sys(c, t, d, fg); break;
+                case K_MUSIC: faces.music(c, t, fg, now); break;
+                case K_PHOTOS: faces.photo(c, t, fg); break;
+                case K_SYS: faces.sys(c, t, d, fg); break;
                 default:
-                    if (t.kind == K_WIDGET) stat(c, t, fg, "", "WIDGET", "loading");   // under the widget's own view
-                    else if (t.kind == K_FEED) feedTile(c, t, fg);
-                    else if (t.kind == K_SHELL) shellTile(c, t, fg);
-                    else if (t.kind == K_THREAT) threatTile(c, t, d, fg);
-                    else if (t.kind == K_GIGS) gigsTile(c, t, d, fg);
-                    else if (t.kind == K_PLACE) placeTile(c, t, d, fg);
-                    else if (t.kind == K_MAP) mapTile(c, t, d, fg);
+                    if (t.kind == K_WIDGET) faces.stat(c, t, fg, "", "WIDGET", "loading");   // under the widget's own view
+                    else if (t.kind == K_FEED) faces.feedTile(c, t, fg);
+                    else if (t.kind == K_SHELL) faces.shellTile(c, t, fg);
+                    else if (t.kind == K_THREAT) faces.threatTile(c, t, d, fg);
+                    else if (t.kind == K_GIGS) faces.gigsTile(c, t, d, fg);
+                    else if (t.kind == K_PLACE) faces.placeTile(c, t, d, fg);
+                    else if (t.kind == K_MAP) faces.mapTile(c, t, d, fg);
                     else if (t.kind >= K_TIMER) ctlTile(c, t, d, fg, now);
-                    else if (t.kind >= K_HACK) cyberTile(c, t, d, fg);
-                    else if (t.kind >= K_BATT) sysTile(c, t, d, fg);
-                    else if (t.kind >= K_WIND) skyTile(c, t, d, fg, now);
-                    else appTile(c, t, fg, bg, idx, now);
+                    else if (t.kind >= K_HACK) faces.cyberTile(c, t, d, fg);
+                    else if (t.kind >= K_BATT) faces.sysTile(c, t, d, fg);
+                    else if (t.kind >= K_WIND) faces.skyTile(c, t, d, fg, now);
+                    else faces.appTile(c, t, fg, bg, idx, now);
                     break;
             }
             if (nc() && t != add) ncDecor(c, t, fg, bg);
@@ -3651,7 +3653,7 @@ final class MetroStart {
             if (fk >= 0) c.restoreToCount(fk);
             if (nc()) ncTag(c, t, fg, bg);
             rail(c, t, d, fg);
-            if (scanning && t != add) scan(c, t, d);
+            if (scanning && t != add) faces.scan(c, t, d);
             long up = SystemClock.uptimeMillis();
             sh = shape(t, r);
             if (pressed == t) { p.setStyle(Paint.Style.FILL); p.setColor(0x33FFFFFF); c.drawPath(sh, p); }
@@ -3763,21 +3765,21 @@ final class MetroStart {
             Typeface mono = MetroShade.mono(getContext());
             float x = r.left + (t.size == S_SMALL ? 8 : 12) * dp, w = r.width() - (t.size == S_SMALL ? 16 : 24) * dp;
             android.location.Location f = Places.fresh(l);          // a precise, fresh fix (the HUD's own is rounded to ~1 km)
-            if (f == null) { stat(c, t, fg, "--", "DEPARTURES", "locating\u2026"); nextWake = Math.min(nextWake, 5000); return; }
+            if (f == null) { faces.stat(c, t, fg, "--", "DEPARTURES", "locating\u2026"); nextWake = Math.min(nextWake, 5000); return; }
             String at = Places.at(l, f);
             java.util.ArrayList<Transit.Dep> cm = Commute.now(l);    // at home before the usual leaving time: the usual stop
             String st = Transit.stop; double stM = Transit.stopM;
             java.util.ArrayList<Transit.Dep> L = Transit.deps;
             if (cm != null && !cm.isEmpty()) { L = cm; st = Commute.stop; stM = -1; }
             else {
-            if (at != null && Places.leavingSoon(l) == null) { stat(c, t, fg, "--", "DEPARTURES", "at " + at); return; }   // at home or work only when you usually leave about now
-            if (Transit.provider(f.getLatitude(), f.getLongitude()) == Transit.NONE) { stat(c, t, fg, "--", "DEPARTURES", "no planner here"); return; }
+            if (at != null && Places.leavingSoon(l) == null) { faces.stat(c, t, fg, "--", "DEPARTURES", "at " + at); return; }   // at home or work only when you usually leave about now
+            if (Transit.provider(f.getLatitude(), f.getLongitude()) == Transit.NONE) { faces.stat(c, t, fg, "--", "DEPARTURES", "no planner here"); return; }
             Transit.near(f.getLatitude(), f.getLongitude());
             L = Transit.deps; st = Transit.stop; stM = Transit.stopM;
             }
             if (st == null || L.isEmpty()) {
                 String why = Transit.busy ? "asking\u2026" : Transit.note != null ? Transit.note : "no stop within 500 m";
-                stat(c, t, fg, "--", Transit.stop != null ? Transit.stop.toUpperCase(Locale.getDefault()) : "DEPARTURES", why + (Transit.busy ? "" : " \u00b7 \u00b1" + Math.round(f.getAccuracy()) + " m"));
+                faces.stat(c, t, fg, "--", Transit.stop != null ? Transit.stop.toUpperCase(Locale.getDefault()) : "DEPARTURES", why + (Transit.busy ? "" : " \u00b7 \u00b1" + Math.round(f.getAccuracy()) + " m"));
                 return;
             }
             text(c, fit(st.toUpperCase(Locale.getDefault()) + (stM < 0 ? " \u00b7 COMMUTE" : " \u00b7 " + Math.round(stM) + " M"), 9, mono, w), x, r.top + 16 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
@@ -3799,7 +3801,7 @@ final class MetroStart {
             Typeface mono = MetroShade.mono(getContext());
             float x = r.left + (t.size == S_SMALL ? 8 : 12) * dp, w = r.width() - (t.size == S_SMALL ? 16 : 24) * dp;
             java.util.ArrayList<Devices.D> con = Devices.connected(), miss = Devices.missingNow();
-            if (con.isEmpty() && miss.isEmpty() && t.size == S_SMALL) { stat(c, t, fg, "0", "DEVICES"); return; }
+            if (con.isEmpty() && miss.isEmpty() && t.size == S_SMALL) { faces.stat(c, t, fg, "0", "DEVICES"); return; }
             float y = r.top + 22 * dp, rh = 22 * dp;
             for (Devices.D dv : miss) {
                 if (y > r.bottom - 18 * dp) break;
@@ -3864,7 +3866,7 @@ final class MetroStart {
                 }
                 case K_CHAT: {                                     // a live conversation: who, and the latest lines
                     int ni = -1; for (int i = 0; i < Link.nKey.length; i++) if (Link.nKey[i].equals(t.key)) ni = i;
-                    if (ni < 0) { stat(c, t, fg, "--", "CONVERSATION", "ended"); return; }
+                    if (ni < 0) { faces.stat(c, t, fg, "--", "CONVERSATION", "ended"); return; }
                     String who = ni < Link.nTitle.length ? Link.nTitle[ni] : "", app = ni < Link.nApp.length ? Link.nApp[ni] : "";
                     text(c, fit(who, 26, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 38 * dp, 26, MetroShade.light, fg, Paint.Align.LEFT);
                     String[] lines = ni < Link.nText.length && Link.nText[ni] != null ? Link.nText[ni].split("\n") : new String[0];
@@ -3877,24 +3879,24 @@ final class MetroStart {
                 case K_DEVS: devicesTile(c, t, fg); return;
                 case K_TIMER: {
                     int m = timerMin(t);
-                    stat(c, t, fg, String.valueOf(m), ctl == t && ctlMoved ? "DRAG · MIN" : "TIMER · MIN", t.size == S_SMALL ? new String[0] : new String[]{"TAP STARTS", "DRAG SETS"});
+                    faces.stat(c, t, fg, String.valueOf(m), ctl == t && ctlMoved ? "DRAG · MIN" : "TIMER · MIN", t.size == S_SMALL ? new String[0] : new String[]{"TAP STARTS", "DRAG SETS"});
                     break;
                 }
                 case K_RINGER: {
                     android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
                     int rm = am == null ? 2 : am.getRingerMode();
-                    stat(c, t, fg, rm == 2 ? "♪" : rm == 1 ? "≋" : "Ø", rm == 2 ? "SOUND" : rm == 1 ? "VIBRATE" : "SILENT");
+                    faces.stat(c, t, fg, rm == 2 ? "♪" : rm == 1 ? "≋" : "Ø", rm == 2 ? "SOUND" : rm == 1 ? "VIBRATE" : "SILENT");
                     break;
                 }
                 case K_CONTACT: {
                     String[] ct = contact(t);
-                    stat(c, t, fg, Metro.sym(ct[0]), ct[0].toUpperCase(Locale.getDefault()), t.size == S_SMALL ? new String[0] : new String[]{ct[1]});
+                    faces.stat(c, t, fg, Metro.sym(ct[0]), ct[0].toUpperCase(Locale.getDefault()), t.size == S_SMALL ? new String[0] : new String[]{ct[1]});
                     text(c, "MSG", r.right - 8 * dp, r.bottom - 8 * dp, 9, mono, Metro.accent(0xCC), Paint.Align.RIGHT);
                     break;
                 }
                 case K_COUNT: {
                     String[] f = counter(t);
-                    stat(c, t, fg, f[1], f[0].toUpperCase(Locale.getDefault()), t.size == S_SMALL ? new String[0] : new String[]{"TAP +1"});
+                    faces.stat(c, t, fg, f[1], f[0].toUpperCase(Locale.getDefault()), t.size == S_SMALL ? new String[0] : new String[]{"TAP +1"});
                     break;
                 }
                 case K_CHECK: {
@@ -3923,7 +3925,7 @@ final class MetroStart {
                     String big = nwPing.startsWith("LOST") ? "LOST" : nwNet;
                     if (scan) { big = Metro.scramble(big, (SystemClock.uptimeMillis() - nwScanAt) / 600f, SystemClock.uptimeMillis() / 45); nextWake = 0; }
                     String ago = nwAt == 0 ? "SCANNING" : "SCAN " + ago(System.currentTimeMillis() - nwAt).toUpperCase(Locale.ROOT);
-                    stat(c, t, fg, big, "NETWORK", t.size == S_SMALL ? new String[]{"VPN " + nwVpn} : new String[]{"VPN " + nwVpn + " · DNS " + nwDns, "PING " + nwPing, ago});
+                    faces.stat(c, t, fg, big, "NETWORK", t.size == S_SMALL ? new String[]{"VPN " + nwVpn} : new String[]{"VPN " + nwVpn + " · DNS " + nwDns, "PING " + nwPing, ago});
                     break;
                 }
                 default: break;
@@ -4028,7 +4030,7 @@ final class MetroStart {
             p.setTypeface(MetroShade.condL); p.setTextSize(ts * sd);
             Paint.FontMetrics fm = p.getFontMetrics();
             float base = y - fm.ascent * 0.78f;
-            relic(now);                                            // a call or alarm arriving: its haptic (the colour split is gone)
+            faces.relic(now);                                            // a call or alarm arriving: its haptic (the colour split is gone)
             int sunC = Layers.on(l) ? Layers.sunNow(d) : 0;
             if (sunC != 0) {                                       // colour layer: an outline in the sun's colour
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f * dp); p.setStrokeJoin(Paint.Join.ROUND);
@@ -4142,651 +4144,6 @@ final class MetroStart {
         }
 
         String dayName(long ms) { return new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(ms)).toLowerCase(Locale.getDefault()); }
-
-        // ---- music: play state, title, artist, progress
-        final Paint ap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        final android.graphics.Rect asrc = new android.graphics.Rect();
-
-        /** photos: the newest pictures in the gallery, one at a time, cross-fading to the next every 9 s */
-        void photo(Canvas c, Tile t, int fg) {
-            RectF r = t.r;
-            if (!photos.allowed()) {
-                text(c, "photos", r.left + 10 * dp, r.top + 10 * dp + 22 * sd, 26, MetroShade.light, fg, Paint.Align.LEFT);
-                text(c, fit("tap to allow", 10, l.mono, r.width() - 20 * dp), r.left + 10 * dp, r.bottom - 10 * dp, 10, l.mono, dim(fg, 0.7f), Paint.Align.LEFT);
-                return;
-            }
-            long wait = photos.tick(Math.round(Math.max(r.width(), r.height())));
-            nextWake = Math.min(nextWake, wait);
-            float f = photos.fade();
-            if (photos.cur != null) cover(c, photos.cur, r, 255);
-            if (photos.nxt != null && f > 0) cover(c, photos.nxt, r, Math.round(255 * f));
-            if (photos.cur == null && photos.nxt == null)
-                text(c, photos.none ? "no photos" : "\u2026", r.left + 10 * dp, r.top + 10 * dp + 22 * sd, 22, MetroShade.light, fg, Paint.Align.LEFT);
-            ap.setShader(new android.graphics.LinearGradient(0, r.bottom - 34 * dp, 0, r.bottom, 0x00000000, 0x99000000, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRect(r.left, r.bottom - 34 * dp, r.right, r.bottom, ap);
-            ap.setShader(null);
-            bold(c, "PHOTOS", r.left + 8 * dp, r.bottom - 8 * dp, 10, 0xFFFFFFFF, Paint.Align.LEFT);
-        }
-
-        /** centre-crop a bitmap into r at the given alpha */
-        void cover(Canvas c, android.graphics.Bitmap b, RectF r, int alpha) {
-            if (b.isRecycled()) return;
-            float s = Math.max(r.width() / b.getWidth(), r.height() / b.getHeight());
-            float sw = r.width() / s, sh = r.height() / s;
-            asrc.set(Math.round((b.getWidth() - sw) / 2), Math.round((b.getHeight() - sh) / 2), Math.round((b.getWidth() + sw) / 2), Math.round((b.getHeight() + sh) / 2));
-            ap.setAlpha(alpha);
-            c.drawBitmap(b, asrc, r, ap);
-            ap.setAlpha(255);
-        }
-
-        /** music: album art (TN-HUD Link 3+) filling the tile under a dark fade, play state, title, artist, progress */
-        void music(Canvas c, Tile t, int fg, long now) {
-            RectF r = t.r;
-            float x = r.left + 12 * dp, w = r.width() - 24 * dp;
-            boolean on = Link.mediaActive();
-            android.graphics.Bitmap art = on ? Link.mArt : null;
-            if (art != null && !art.isRecycled()) {
-                float s = Math.max(r.width() / art.getWidth(), r.height() / art.getHeight());   // centre crop
-                float sw = r.width() / s, sh = r.height() / s;
-                asrc.set(Math.round((art.getWidth() - sw) / 2), Math.round((art.getHeight() - sh) / 2), Math.round((art.getWidth() + sw) / 2), Math.round((art.getHeight() + sh) / 2));
-                c.drawBitmap(art, asrc, r, ap);
-                ap.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.bottom, new int[]{0x33000000, 0x22000000, 0xCC000000}, new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
-                c.drawRect(r, ap);
-                ap.setShader(null);
-                fg = 0xFFFFFFFF;
-            } else {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(dim(fg, 0.25f));
-                int k = c.save();
-                c.rotate(45, r.right, r.top);
-                c.drawRect(r.right - 55 * dp, r.top - 55 * dp, r.right + 55 * dp, r.top + 55 * dp, p);
-                c.restoreToCount(k);
-                p.setStyle(Paint.Style.FILL);
-            }
-            boolean keys = on && t.size != S_SMALL;
-            if (!keys) bold(c, on && Link.mState == 3 ? "\u275A\u275A" : "\u25B6", x, r.top + 10 * dp + 20 * sd, 22, fg, Paint.Align.LEFT);
-            else {                                                // the keys where the taps go: left quarter back, right quarter on, the middle plays
-                boolean longForm = Link.mDur > 20 * 60000L;
-                float ky = t.size == S_LARGE ? r.bottom - 14 * dp - 16 * sd - 30 * dp - 26 * sd : r.centerY() - 4 * dp;
-                float ks = t.size == S_LARGE ? 30 : 22;
-                bold(c, longForm ? "\u221230" : "\u23EE", r.left + r.width() * 0.125f, ky, ks * (longForm ? 0.6f : 1f), fg, Paint.Align.CENTER);
-                bold(c, Link.mState == 3 ? "\u275A\u275A" : "\u25B6", r.centerX(), ky, ks, fg, Paint.Align.CENTER);
-                bold(c, longForm ? "+30" : "\u23ED", r.right - r.width() * 0.125f, ky, ks * (longForm ? 0.6f : 1f), fg, Paint.Align.CENTER);
-            }
-            String title = on ? Link.mTitle : "nothing playing";
-            String artist = on ? (Link.mArtist != null ? Link.mArtist : Link.mApp != null ? Link.mApp : "") : "tap to open music";
-            float by = r.bottom - 14 * dp;
-            text(c, fit(artist, 12, MetroShade.light, w), x, by - 6 * dp, 12, MetroShade.light, fg, Paint.Align.LEFT);
-            text(c, fit(title, 15, MetroShade.semi, w), x, by - 6 * dp - 16 * sd, 15, MetroShade.semi, fg, Paint.Align.LEFT);
-            float frac = 0;
-            if (on && Link.mDur > 0) {
-                long pos = Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
-                frac = Math.max(0, Math.min(1, pos / (float) Link.mDur));
-                if (Link.mState == 3) nextWake = Math.min(nextWake, 5000);
-            }
-            p.setColor(dim(0xFF7F7F7F, 0.35f)); c.drawRect(x, r.bottom - 10 * dp, x + w, r.bottom - 8 * dp, p);
-            p.setColor(fg); c.drawRect(x, r.bottom - 10 * dp, x + w * frac, r.bottom - 8 * dp, p);
-        }
-
-        // ---- system: battery, free memory
-        void sys(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            RectF r = t.r;
-            float x = r.left + 8 * dp;
-            String a = d == null ? "bat --" : "bat " + d.battery + "%" + (d.charging ? "+" : "");
-            String b = d == null || d.ramAvail < 0 ? "mem --" : String.format(Locale.US, "mem %.1fG", d.ramAvail / 1073741824.0);
-            text(c, a, x, r.top + 8 * dp + 10 * sd, 10, l.mono, fg, Paint.Align.LEFT);
-            text(c, b, x, r.top + 8 * dp + 23 * sd, 10, l.mono, fg, Paint.Align.LEFT);
-            bold(c, "SYS", x, r.bottom - 8 * dp, 10, fg, Paint.Align.LEFT);
-        }
-
-        // ================================================================== sky and sys pivots: the HUD as tiles
-        /** one value tile: label (mono caps, bottom left), big value (light, top left), up to three small lines */
-        void cyberTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            if (t.kind == K_HACK) stat(c, t, fg, String.valueOf(Cyber.HACKS.length), "ACTIONS", "torch, ringer, radios");
-            else if (t.kind == K_DOC) stat(c, t, fg, "OK", "DIAGNOSTICS", "device");
-            else {
-                float x = Cyber.xp(l);
-                stat(c, t, fg, "" + Cyber.level(x), "REPLAY", "last 24 h");
-            }
-        }
-
-        /** the notification feed: one gig card per notification, newest first; feedRows maps taps to them */
-        final ArrayList<float[]> feedRows = new ArrayList<float[]>();
-        void feedTile(Canvas c, Tile t, int fg) {
-            RectF r = t.r;
-            float x = r.left + 12 * dp, w = r.width() - 24 * dp, y = r.top + 12 * dp, rowH = 50 * dp;
-            feedRows.clear();
-            int n = Link.nKey.length;
-            if (n == 0) { stat(c, t, fg, "0", "FEED", Link.live() ? "nothing new" : "needs TN-HUD Link"); return; }
-            bold(c, "FEED \u00b7 " + n + (n == 1 ? " CARD" : " CARDS"), x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
-            y += 18 * dp;
-            for (int i = 0; i < n && y + rowH <= r.bottom - 4 * dp; i++) {
-                String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
-                int col = MetroIcons.colour(l, pkg);
-                p.setStyle(Paint.Style.FILL); p.setColor(col); c.drawRect(x, y + 4 * dp, x + 3 * dp, y + rowH - 6 * dp, p);
-                String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : pkg;
-                long at = i < Link.nWhen.length ? Link.nWhen[i] : 0;
-                bold(c, fit(app.toUpperCase(Locale.getDefault()) + (at > 0 ? " \u00b7 " + hm(at) : ""), 9, l.mono, w - 12 * dp), x + 10 * dp, y + 14 * dp, 9, Metro.SUB, Paint.Align.LEFT);
-                String title = i < Link.nTitle.length ? Link.nTitle[i] : "", body = i < Link.nText.length ? Link.nText[i] : "";
-                text(c, fit(title.isEmpty() ? body : title, 14, MetroShade.semi, w - 12 * dp), x + 10 * dp, y + 31 * dp, 14, MetroShade.semi, fg, Paint.Align.LEFT);
-                if (!title.isEmpty() && !body.isEmpty()) text(c, fit(body, 12, MetroShade.light, w - 12 * dp), x + 10 * dp, y + 45 * dp, 12, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
-                feedRows.add(new float[]{y, y + rowH, i});
-                y += rowH;
-            }
-        }
-
-        /** a Termux command's last output, mono; refreshed on tap and every 15 minutes while on screen */
-        void shellTile(Canvas c, Tile t, int fg) {
-            final String cmd = shellCmd(t);
-            TermuxKit.refresh(l, cmd, 15 * 60000L, redrawSoon);
-            RectF r = t.r;
-            float x = r.left + 10 * dp, w = r.width() - 20 * dp, y = r.top + 8 * dp + 10 * sd;
-            String name = cmd;
-            for (String[] sn : TermuxKit.SNIPPETS) if (sn[2].equals(cmd)) name = sn[0];
-            bold(c, fit("$ " + name, 10, l.mono, w), x, y, 10, Metro.ACCENT, Paint.Align.LEFT);
-            String o = TermuxKit.out.get(cmd);
-            if (o == null) o = !Termux.installed(l) ? "termux isn't installed" : !Termux.allowed(l) ? "tap: allow Termux commands" : "running\u2026";
-            float size = t.size == S_SMALL ? 9 : 11;
-            for (String line : o.split("\n")) {
-                y += (size + 3) * sd;
-                if (y > r.bottom - 6 * dp) break;
-                text(c, fit(line, size, l.mono, w), x, y, size, l.mono, fg, Paint.Align.LEFT);
-            }
-            Long at = TermuxKit.at.get(cmd);
-            if (at != null && t.size != S_SMALL) text(c, hm(at), r.right - 10 * dp, r.top + 8 * dp + 10 * sd, 9, l.mono, Metro.SUB, Paint.Align.RIGHT);
-        }
-        final Runnable redrawSoon = new Runnable() { public void run() { post(new Runnable() { public void run() { invalidate(); } }); } };
-
-        // ---- scanner overlay: dim the tile, bracket it, and print what's known about it
-        java.util.HashMap<String, long[]> usage;                    // pkg -> {ms in front today, last used}
-        long usageAt;
-        void scan(Canvas c, Tile t, HudRenderer.Data d) {
-            RectF r = t.r;
-            p.setStyle(Paint.Style.FILL); p.setColor(0xB3000000); c.drawRect(r, p);
-            float s = Math.min(14 * dp, r.width() / 4);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(Metro.ACCENT);
-            float[][] q = {{r.left, r.top, 1, 1}, {r.right, r.top, -1, 1}, {r.left, r.bottom, 1, -1}, {r.right, r.bottom, -1, -1}};
-            for (float[] k : q) { c.drawLine(k[0], k[1], k[0] + k[2] * s, k[1], p); c.drawLine(k[0], k[1], k[0], k[1] + k[3] * s, p); }
-            p.setStyle(Paint.Style.FILL);
-            ArrayList<String> L = new ArrayList<String>();
-            HudLauncher.App a = t.kind == K_APP ? app(t.key) : null;
-            if (a != null) {
-                String pkg = a.cn.getPackageName();
-                L.add(a.label.toUpperCase(Locale.getDefault()));
-                long[] u = usageOf(pkg);
-                L.add(u == null ? "USE  --" : "USE  " + (u[0] / 3600000) + "H " + (u[0] / 60000 % 60) + "M TODAY");
-                if (u != null && u[1] > 0) L.add("LAST " + hm(u[1]));
-                int n = 0; for (String pk : Link.nPkg) if (pkg.equals(pk)) n++;
-                L.add("NOTIF " + n);
-                L.add(pkg.length() > 22 ? pkg.substring(0, 22) : pkg);
-            } else {
-                L.add(kindName(t.kind).toUpperCase(Locale.getDefault()));
-                L.add("CLASS " + (t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY" : t.kind >= K_HACK ? "NET" : "CORE"));
-                L.add("SIZE  " + t.w() + "\u00d7" + t.h());
-                if (d != null) L.add("SYNC  " + (d.swUpd > 0 ? hm(d.swUpd) : "--"));
-            }
-            float y = r.top + 8 * dp;
-            for (int i = 0; i < L.size(); i++) {
-                y += 11 * sd;
-                if (y > r.bottom - 4 * dp) break;
-                text(c, fit(L.get(i), 9, l.mono, r.width() - 16 * dp), r.left + 8 * dp, y, 9, l.mono, i == 0 ? Metro.ACCENT : Metro.TEXT, Paint.Align.LEFT);
-            }
-        }
-
-        long[] usageOf(String pkg) {
-            long now = System.currentTimeMillis();
-            if (usage == null || now - usageAt > 60000) {
-                usageAt = now; usage = new java.util.HashMap<String, long[]>();
-                try {
-                    android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) l.getSystemService("usagestats");
-                    Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0);
-                    for (android.app.usage.UsageStats u : um.queryAndAggregateUsageStats(k.getTimeInMillis(), now).values())
-                        usage.put(u.getPackageName(), new long[]{u.getTotalTimeInForeground(), u.getLastTimeUsed()});
-                } catch (Throwable ignored) { }
-            }
-            return usage.get(pkg);
-        }
-
-        // ---- threat level: 0-5 from what's wrong with the phone right now
-        void threatTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            ArrayList<String> why = new ArrayList<String>();
-            if (d != null) {
-                if (d.battery <= 20 && !d.charging) why.add("LOW CELL " + d.battery + "%");
-                if (!Float.isNaN(d.tempC) && d.tempC >= 40) why.add(String.format(Locale.US, "HEAT %.0f\u00b0", d.tempC));
-                if (d.total > 0 && d.free < d.total * 0.1) why.add("STORAGE " + Math.round(100.0 * d.free / d.total) + "% FREE");
-                if ("OFFLINE".equals(d.net)) why.add("NO NET");
-            }
-            int unread = Link.nKey.length;
-            if (unread >= 10) why.add(unread + " UNREAD");
-            int lvl = why.size();
-            int col = lvl >= 3 ? 0xFFF7768E : lvl == 2 ? 0xFFE0AF68 : fg;
-            RectF r = t.r;
-            stat(c, t, col, lvl + "/5", "THREAT", lvl == 0 ? "all clear" : why.get(0), why.size() > 1 ? why.get(1) : "");
-            float bw = (r.width() - 24 * dp) / 5f;
-            for (int i = 0; i < 5; i++) {
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(i < lvl ? (lvl >= 3 ? 0xFFF7768E : Metro.ACCENT) : 0x33FFFFFF);
-                c.drawRect(r.left + 12 * dp + i * bw, r.top + 8 * dp, r.left + 12 * dp + (i + 1) * bw - 3 * dp, r.top + 11 * dp, p);
-            }
-        }
-
-        // ---- gig board: your to-dos (pref msGigs) and the next calendar events, as fixer contracts
-        final ArrayList<float[]> gigRows = new ArrayList<float[]>();   // {top, bottom, index (-1, -2 = calendar)}
-        void gigsTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            RectF r = t.r;
-            float x = r.left + 12 * dp, w = r.width() - 24 * dp, y = r.top + 10 * dp, rowH = 38 * dp;
-            gigRows.clear();
-            ArrayList<String[]> G = gigs();
-            int open = 0; for (String[] g : G) if (!"1".equals(g[0])) open++;
-            bold(c, "TASKS \u00b7 " + open + " OPEN", x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
-            y += 16 * dp;
-            for (int i = 0; i < G.size() && y + rowH <= r.bottom - 2 * dp; i++) {
-                String[] g = G.get(i);
-                boolean done = "1".equals(g[0]);
-                long dl = 0; try { dl = Long.parseLong(g[1]); } catch (Exception ignored) { }
-                String head = done ? "DONE \u00b7 +25 XP" : dl > 0 ? "DEADLINE " + hm(dl) + (dl < System.currentTimeMillis() ? " \u00b7 OVERDUE" : "") : "OPEN";
-                bold(c, fit(head, 9, l.mono, w), x, y + 12 * dp, 9, done ? Metro.SUB : dl > 0 && dl < System.currentTimeMillis() ? 0xFFF7768E : Metro.SUB, Paint.Align.LEFT);
-                text(c, fit(g[2], 14, MetroShade.regular, w), x, y + 29 * dp, 14, MetroShade.regular, done ? Metro.DIM : fg, Paint.Align.LEFT);
-                if (done) { p.setColor(Metro.DIM); c.drawRect(x, y + 24 * dp, x + Math.min(w, p.measureText(g[2]) + 0), y + 25 * dp, p); }
-                gigRows.add(new float[]{y, y + rowH, i});
-                y += rowH;
-            }
-            if (d != null) for (int k = 0; k < Math.min(2, d.calN) && y + rowH <= r.bottom - 2 * dp; k++) {
-                bold(c, fit("CALENDAR \u00b7 " + (d.calAll[k] ? "ALL DAY" : hm(d.calB[k])), 9, l.mono, w), x, y + 12 * dp, 9, Metro.SUB, Paint.Align.LEFT);
-                text(c, fit(d.calT[k] == null ? "" : d.calT[k], 14, MetroShade.regular, w), x, y + 29 * dp, 14, MetroShade.regular, fg, Paint.Align.LEFT);
-                gigRows.add(new float[]{y, y + rowH, -1 - k});
-                y += rowH;
-            }
-            if (G.isEmpty() && (d == null || d.calN == 0)) text(c, "hold to add a task", x, y + 20 * dp, 13, MetroShade.light, Metro.SUB, Paint.Align.LEFT);
-        }
-
-        // ---- fast travel: a saved place, its distance, tap to navigate
-        void placeTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            String[] pl = place(t);
-            String dist = "";
-            try {
-                String[] ll = pl[1].split(",");
-                if (ll.length == 2 && d != null && !Double.isNaN(d.obsLat)) {
-                    double la = Double.parseDouble(ll[0].trim()), lo = Double.parseDouble(ll[1].trim());
-                    float[] res = new float[1];
-                    android.location.Location.distanceBetween(d.obsLat, d.obsLon, la, lo, res);
-                    dist = res[0] >= 1000 ? String.format(Locale.US, "%.1f KM", res[0] / 1000) : Math.round(res[0]) + " M";
-                }
-            } catch (Exception ignored) { }
-            stat(c, t, fg, dist.isEmpty() ? "\u2192" : dist, "FAST TRAVEL", pl[0], pl[1].length() > 28 ? pl[1].substring(0, 28) : pl[1]);
-        }
-
-        /** 0..1 during the 1.4 s after a call or alarm notification arrived; fires the relic haptic once */
-        long relicWhen; String relicKey;
-        float relic(long now) {
-            String[] P = {"com.samsung.android.incallui", "com.android.server.telecom", "com.samsung.android.dialer", "com.google.android.dialer",
-                    "com.android.dialer", "com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock"};
-            for (int i = 0; i < Link.nPkg.length; i++) {
-                for (String pk : P) if (pk.equals(Link.nPkg[i])) {
-                    long at = i < Link.nWhen.length ? Link.nWhen[i] : 0;
-                    String key = i < Link.nKey.length ? Link.nKey[i] : "";
-                    if (at > 0 && System.currentTimeMillis() - at < 10000 && !key.equals(relicKey)) {
-                        relicKey = key; relicWhen = android.os.SystemClock.uptimeMillis(); MetroFx.pattern(l, MetroFx.RELIC);
-                    }
-                }
-            }
-            long e = android.os.SystemClock.uptimeMillis() - relicWhen;
-            return relicWhen == 0 || e > 1400 ? 0 : (float) (1 - e / 1400.0) * (((e / 70) % 3 == 0) ? 0.4f : 1f);
-        }
-
-        void stat(Canvas c, Tile t, int fg, String big, String label, String... lines) {
-            RectF r = t.r;
-            float x = r.left + (t.size == S_SMALL ? 8 : 12) * dp, w = r.width() - (t.size == S_SMALL ? 16 : 24) * dp;
-            float bs = t.size == S_SMALL ? 30 : 54;
-            float z = fitSize(big, MetroShade.light, bs, 16, w);
-            text(c, big, x, r.top + (t.size == S_SMALL ? 8 : 10) * dp + z * 0.84f * sd, z, MetroShade.light, fg, Paint.Align.LEFT);
-            float y = r.bottom - (t.size == S_SMALL ? 8 : 10) * dp;
-            bold(c, fit(label, 10, l.mono, w), x, y, 10, fg, Paint.Align.LEFT);
-            // fit the lines: as many as the room under the big text holds, the first ones first (they matter most);
-            // a line that doesn't fit at 11 tries 10 and 9.5 before it is cut, and a crowded tile steps the size down
-            java.util.ArrayList<String> want = new java.util.ArrayList<String>();
-            for (String s0 : lines) if (s0 != null && s0.length() > 0) want.add(s0);
-            float topY = r.top + (t.size == S_SMALL ? 8 : 10) * dp + z * 0.84f * sd + 4 * dp;
-            float sz = 11, step = 14;
-            int room = (int) ((y - topY) / (step * sd)) ;
-            if (want.size() > room) { sz = 9.5f; step = 12; room = (int) ((y - topY) / (step * sd)); }
-            int keep = Math.max(0, Math.min(want.size(), t.size == S_SMALL ? 1 : room));
-            for (int i = keep - 1; i >= 0; i--) {
-                y -= step * sd;
-                float s1 = sz;
-                Paint mp = new Paint(); mp.setTypeface(l.mono);
-                while (s1 > 9) { mp.setTextSize(s1 * sd); if (mp.measureText(want.get(i)) <= w) break; s1 -= 0.5f; }
-                text(c, fit(want.get(i), s1, l.mono, w), x, y, s1, l.mono, fg, Paint.Align.LEFT);
-            }
-        }
-
-        String hmOr(long ms) { return ms > 0 ? hm(ms) : "--"; }
-
-        String dur(long ms) {
-            long m = Math.max(0, ms) / 60000;
-            return m >= 1440 ? (m / 1440) + "d " + (m / 60) % 24 + "h" : m >= 60 ? (m / 60) + "h " + (m % 60) + "m" : m + " min";
-        }
-
-        /** the darkness window (astronomical, else nautical) tonight: {big, label, line} */
-        String[] dark(HudRenderer.Data d) {
-            long now = d.wallMs;
-            String[] kinds = {"ASTRO DARK", "NAUTICAL DARK", "NAUT TWILIGHT"};
-            for (long[] tw : new long[][]{d.tw0, d.tw1}) {
-                if (tw == null) continue;
-                for (int k = 0; k < 3; k++) {
-                    long a = tw[3 - k], b = tw[4 + k];
-                    if (a <= 0 || b <= 0 || now >= b) continue;
-                    if (now >= a) return new String[]{"now", kinds[k], "until " + hm(b) + " \u00B7 " + dur(b - now) + " left"};
-                    return new String[]{hm(a), kinds[k], "until " + hm(b) + " \u00B7 in " + dur(a - now)};
-                }
-            }
-            return new String[]{"--", "DARKNESS", Double.isNaN(d.obsLat) ? "set a location" : "white night"};
-        }
-
-        void pass(Canvas c, Tile t, HudRenderer.Data d, int k, int fg) {
-            Sat.Pass ps = d == null ? null : d.pass[k];
-            String name = HudRenderer.PNAMES[k];
-            if (ps == null || ps.visEnd < d.wallMs) {
-                stat(c, t, fg, "--", name, d != null && d.satState != null ? d.satState.toLowerCase(Locale.getDefault()) : "none \u00B7 36 h");
-                return;
-            }
-            boolean now = d.wallMs >= ps.visStart;
-            String dir = Sat.compass(ps.azVisStart) + " \u2192 " + Sat.compass(ps.azVisEnd);
-            String line = String.format(Locale.US, "max %.0f\u00B0 \u00B7 %s", ps.maxEl, dir);
-            String l2 = now ? "visible now" : "in " + dur(ps.visStart - d.wallMs) + " \u00B7 " + Math.max(1, Math.round((ps.visEnd - ps.visStart) / 60000.0)) + " min";
-            if (k == 2) name = "STARLINK \u00B7 " + ps.count + " SATS";
-            stat(c, t, fg, now ? "now" : hm(ps.visStart), name, line, l2);
-        }
-
-        void skyTile(Canvas c, Tile t, HudRenderer.Data d, int fg, long now) {
-            if (d == null) { stat(c, t, fg, "--", "WAITING FOR THE HUD"); return; }
-            switch (t.kind) {
-                case K_WIND: stat(c, t, fg, Double.isNaN(d.swSpeed) ? "--" : String.format(Locale.US, "%.0f", d.swSpeed), "SOLAR WIND", "km/s"); break;
-                case K_BZ: stat(c, t, fg, Double.isNaN(d.bz) ? "--" : String.format(Locale.US, "%.1f", d.bz).replace('-', '\u2212'), "BZ",
-                        Double.isNaN(d.bz) ? "" : "nT \u00B7 " + (d.bz < 0 ? "south" : "north")); break;
-                case K_CLOUD: {
-                    String clear = "";
-                    if (d.cloudT != null && d.cloudV != null)
-                        for (int i = 0; i < d.cloudT.length && i < d.cloudV.length; i++)
-                            if (d.cloudT[i] > d.wallMs && d.cloudV[i] < 30) { clear = "clear " + hm(d.cloudT[i]); break; }
-                    stat(c, t, fg, Double.isNaN(d.cloud) ? "--" : String.format(Locale.US, "%.0f%%", d.cloud), "CLOUD", clear);
-                    break;
-                }
-                case K_XRAY: {
-                    String cls = "--";
-                    if (!Double.isNaN(d.xrFlux) && d.xrFlux > 0) {
-                        double f = d.xrFlux; String[] L = {"A", "B", "C", "M", "X"}; double base = 1e-8; int i = 0;
-                        while (i < 4 && f >= base * 10) { base *= 10; i++; }
-                        cls = L[i] + String.format(Locale.US, "%.1f", f / base);
-                    }
-                    stat(c, t, fg, cls, "X-RAY", (d.scR < 0 ? "" : "R" + d.scR + " S" + Math.max(0, d.scS) + " G" + Math.max(0, d.scG)));
-                    break;
-                }
-                case K_DARK: { String[] s = dark(d); stat(c, t, fg, s[0], s[1], s[2]); break; }
-                case K_MOON: {
-                    String[] nm = {"NEW MOON", "FIRST QUARTER", "FULL MOON", "LAST QUARTER"};
-                    if (d.phK < 0 || d.phT <= 0) { stat(c, t, fg, "--", "MOON"); break; }
-                    stat(c, t, fg, dur(d.phT - d.wallMs), nm[d.phK], new java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(new java.util.Date(d.phT)).toLowerCase(Locale.getDefault()));
-                    break;
-                }
-                case K_METEOR: {
-                    if (d.met == null) { stat(c, t, fg, "--", "METEORS", "no major shower"); break; }
-                    int i = (int) d.met[0];
-                    double dp0 = d.met[3];
-                    String pk = Math.abs(dp0) < 0.5 ? "peak now" : dp0 > 0 ? "peak in " + Math.round(dp0) + " d" : "peak +" + Math.round(-dp0) + " d";
-                    stat(c, t, fg, String.valueOf(Astro.SHOWER_ZHR(i)), Astro.SHOWER_NAME(i).toUpperCase(Locale.getDefault()), "zhr \u00B7 " + pk);
-                    break;
-                }
-                case K_ISS: pass(c, t, d, 0, fg); break;
-                case K_CSS: pass(c, t, d, 1, fg); break;
-                case K_TRAIN: pass(c, t, d, 2, fg); break;
-                case K_WX: {
-                    String big = Float.isNaN(d.wxTemp) ? "--\u00B0" : String.format(Locale.US, "%.0f\u00B0", d.wxTemp).replace('-', '\u2212');
-                    String l1 = Float.isNaN(d.wxTemp) ? "" : wmo(d.wxCode) + (Float.isNaN(d.wxHi) ? "" : String.format(Locale.US, " \u00B7 high %.0f\u00B0 low %.0f\u00B0", d.wxHi, d.wxLo));
-                    String l2 = (Float.isNaN(d.wxWind) ? "" : String.format(Locale.US, "wind %.0f m/s", d.wxWind)) + (d.wxRh < 0 ? "" : " \u00B7 humidity " + d.wxRh + "%");
-                    stat(c, t, fg, big, d.wxCity != null ? "WEATHER \u00B7 " + d.wxCity.toUpperCase(Locale.getDefault()) : "WEATHER", l1, l2);
-                    hourly(c, t, d, fg);
-                    break;
-                }
-                default: break;
-            }
-        }
-
-        /** wide weather tile: the next 12 hours as bars (temperature) on the right half, rain chance as a dim fill */
-        void hourly(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            if (d.hrT == null || d.hrTemp == null || t.size != S_WIDE) return;
-            RectF r = t.r;
-            float x0 = r.centerX() + 10 * dp, x1 = r.right - 12 * dp, y0 = r.top + 16 * dp, y1 = r.bottom - 34 * dp;
-            int start = 0;
-            while (start < d.hrT.length && d.hrT[start] < d.wallMs - 3600000L) start++;
-            int n = Math.min(12, d.hrT.length - start);
-            if (n < 2) return;
-            float lo = 99, hi = -99;
-            for (int i = 0; i < n; i++) { float v = d.hrTemp[start + i]; if (!Float.isNaN(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
-            if (hi < lo) return;
-            float bw = (x1 - x0) / n;
-            for (int i = 0; i < n; i++) {
-                float v = d.hrTemp[start + i];
-                if (Float.isNaN(v)) continue;
-                float f = hi - lo < 0.5f ? 0.5f : (v - lo) / (hi - lo);
-                float top = y1 - (0.2f + 0.8f * f) * (y1 - y0);
-                if (d.hrPop != null && start + i < d.hrPop.length && d.hrPop[start + i] > 0) {
-                    p.setColor(dim(fg, 0.25f));
-                    c.drawRect(x0 + i * bw + 1, y1 - d.hrPop[start + i] / 100f * (y1 - y0), x0 + (i + 1) * bw - 2, y1, p);
-                }
-                p.setColor(fg);
-                c.drawRect(x0 + i * bw + bw * 0.3f, top, x0 + i * bw + bw * 0.7f, top + 3 * dp, p);
-            }
-            text(c, String.format(Locale.US, "%.0f\u00B0\u2013%.0f\u00B0 \u00B7 12 h", lo, hi), x1, r.bottom - 10 * dp, 10, l.mono, fg, Paint.Align.RIGHT);
-        }
-
-        /** sparkline of a ring buffer (newest at head - 1) across the tile's right half */
-        void spark(Canvas c, RectF r, float[] a, int len, int head, int fg) {
-            if (len < 2) return;
-            float x0 = r.centerX(), x1 = r.right - 12 * dp, y0 = r.top + 14 * dp, y1 = r.bottom - 30 * dp, mx = 1;
-            for (int i = 0; i < len; i++) mx = Math.max(mx, a[(head - len + i + a.length) % a.length]);
-            path.reset();
-            for (int i = 0; i < len; i++) {
-                float v = a[(head - len + i + a.length) % a.length];
-                float px = x0 + (x1 - x0) * i / (len - 1), py = y1 - v / mx * (y1 - y0);
-                if (i == 0) path.moveTo(px, py); else path.lineTo(px, py);
-            }
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(fg); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
-        }
-
-        String bytes(double b) { return b >= 1e9 ? String.format(Locale.US, "%.1f G", b / 1073741824.0) : b >= 1e6 ? String.format(Locale.US, "%.0f M", b / 1048576.0) : String.format(Locale.US, "%.0f K", b / 1024.0); }
-        String rate(float bps) { return bps >= 1e6f ? String.format(Locale.US, "%.1f MB/s", bps / 1e6f) : String.format(Locale.US, "%.0f kB/s", bps / 1e3f); }
-
-        void sysTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            if (d == null) { stat(c, t, fg, "--", "WAITING FOR THE HUD"); return; }
-            switch (t.kind) {
-                case K_BATT: {
-                    String l1 = d.charging ? "charging" + (d.plug != null ? " \u00B7 " + d.plug.toLowerCase(Locale.ROOT) : "") : "on battery";
-                    String l2 = d.fullInMs > 0 ? "full in " + dur(d.fullInMs) : d.health != null ? "health " + d.health.toLowerCase(Locale.ROOT) : "";
-                    String l3 = d.voltMv > 0 ? String.format(Locale.US, "%.2f V", d.voltMv / 1000f) : "";
-                    String fc = d.charging ? null : Report.forecast(l, d);   // when it runs out at today's drain, and what used the most
-                    if (fc != null) { l2 = fc.toLowerCase(Locale.getDefault()); }
-                    stat(c, t, fg, d.battery + "%", "BATTERY", l1, l2, l3);
-                    break;
-                }
-                case K_POWER: stat(c, t, fg, Float.isNaN(d.pwrW) ? "--" : String.format(Locale.US, "%.1f W", d.pwrW), "POWER", d.pwrIn ? "in" : "out"); break;
-                case K_TEMP: stat(c, t, fg, Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00B0", d.tempC), "BATT TEMP", d.tempC >= 40 ? "hot" : ""); break;
-                case K_RAM: stat(c, t, fg, d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", "MEMORY", d.ramAvail >= 0 ? bytes(d.ramAvail) + " free" : ""); break;
-                case K_DISK: stat(c, t, fg, bytes(d.free), "STORAGE FREE", "of " + bytes(d.total)); break;
-                case K_NET: {
-                    String big = d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT);
-                    String l1 = (d.carrier != null ? d.carrier : "") + (d.wifiRssi != Integer.MIN_VALUE ? (d.carrier != null ? " \u00B7 " : "") + d.wifiRssi + " dBm" : "") + (d.vpn ? " \u00B7 vpn" : "");
-                    String l2 = "\u2193 " + rate(d.rxBps) + "  \u2191 " + rate(d.txBps);
-                    stat(c, t, fg, big, "NETWORK", l1, l2);
-                    spark(c, t.r, d.hRx, d.hLen, d.hHead, fg);
-                    break;
-                }
-                case K_BT: {
-                    if (d.btN <= 0) { String bs = d.btState != null ? d.btState.toLowerCase(Locale.ROOT) : "";
-                    stat(c, t, fg, bs.contains("off") ? "off" : "0", "BLUETOOTH", bs.contains("off") ? "" : "nothing linked"); break; }
-                    String[] ls = new String[Math.min(3, d.btN)];
-                    for (int i = 0; i < ls.length; i++) ls[i] = (d.btName[i] == null ? "?" : d.btName[i].toLowerCase(Locale.getDefault())) + (d.btLvl[i] >= 0 ? " " + d.btLvl[i] + "%" : "");
-                    stat(c, t, fg, String.valueOf(d.btN), "BLUETOOTH", ls);
-                    break;
-                }
-                case K_UP: stat(c, t, fg, d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", "UPTIME", d.unlocks > 0 ? d.unlocks + " unlocks" : ""); break;
-                case K_THERM: {
-                    String[] nm = {"none", "light", "moderate", "severe", "critical", "emergency", "shutdown"};
-                    stat(c, t, fg, d.thermal < 0 ? "--" : nm[Math.min(6, d.thermal)], "THERMAL", d.saver ? "saver on" : "");
-                    break;
-                }
-                case K_STEPS: stat(c, t, fg, d.steps < 0 ? "--" : String.format(Locale.US, "%,d", d.steps).replace(',', ' '), "STEPS", "today"); break;
-                case K_OS: {                                       // "ANDROID 17 \u00B7 ONE UI 9.0" -> 17 / one ui 9.0
-                    String os = d.os == null ? "" : d.os.toLowerCase(Locale.ROOT);
-                    String[] parts = os.split(" \u00B7 ");
-                    String ver = parts.length > 0 ? parts[0].replace("android", "").trim() : "--";
-                    stat(c, t, fg, ver.length() == 0 ? "--" : ver, "ANDROID", parts.length > 1 ? parts[1] : "");
-                    break;
-                }
-                default: break;
-            }
-        }
-
-        /** largest size (sp, from max down to min) at which s fits maxW on one line */
-        float fitSize(String s, Typeface tf, float max, float min, float maxW) {
-            p.setTypeface(tf);
-            for (float z = max; z > min; z -= 1) { p.setTextSize(z * sd); if (p.measureText(s) <= maxW) return z; }
-            return min;
-        }
-
-        // ---- minimap: heading-up radar of the places around you (OpenStreetMap), a view cone when the compass is live
-        void mapTile(Canvas c, Tile t, HudRenderer.Data d, int fg) {
-            RectF r = t.r;
-            boolean wide = t.size == S_WIDE;
-            float side = wide ? r.height() : Math.min(r.width(), r.height());
-            float cx = wide ? r.left + side / 2 : r.centerX(), cy = r.centerY();
-            float R = side / 2 - (t.size == S_SMALL ? 8 : 14) * dp;
-            double range = t.size == S_SMALL ? 300 : 500;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp));
-            p.setColor(dim(fg, 0.22f)); c.drawCircle(cx, cy, R, p);
-            p.setColor(dim(fg, 0.12f)); c.drawCircle(cx, cy, R * 0.5f, p);
-            c.drawLine(cx - R, cy, cx + R, cy, p); c.drawLine(cx, cy - R, cx, cy + R, p);
-            p.setStyle(Paint.Style.FILL);
-            String label = "MINIMAP \u00b7 " + Math.round(range) + " M \u00b7 \u00a9 OSM";   // OpenStreetMap attribution (ODbL)
-            if (d == null || Double.isNaN(d.obsLat)) {
-                text(c, "NO FIX", cx, cy + 4 * sd, 12, MetroShade.condS, dim(fg, 0.7f), Paint.Align.CENTER);
-                if (t.size != S_SMALL) bold(c, label, r.left + 12 * dp, r.bottom - 8 * dp, 10, dim(fg, 0.7f), Paint.Align.LEFT);
-                return;
-            }
-            pois(d);
-            boolean live = !Float.isNaN(mapHead);
-            double h = Math.toRadians(live ? mapHead : 0);
-            double kx = Math.cos(Math.toRadians(d.obsLat)) * 111320, ky = 110540, ch = Math.cos(h), shh = Math.sin(h);
-            float sc = (float) (R / range);
-            if (live) {                                            // view cone, straight up (heading up)
-                path.reset(); path.moveTo(cx, cy);
-                path.arcTo(new RectF(cx - R * 0.95f, cy - R * 0.95f, cx + R * 0.95f, cy + R * 0.95f), -120, 60);
-                path.close();
-                p.setShader(new android.graphics.RadialGradient(cx, cy, R, Metro.accent(0x70), Metro.accent(0), android.graphics.Shader.TileMode.CLAMP));
-                c.drawPath(path, p);
-                p.setShader(null);
-            }
-            float nx = cx - (float) shh * R, ny = cy - (float) ch * R;  // north on the ring
-            p.setColor(0xFF000000); c.drawCircle(nx, ny, 6 * dp, p);
-            text(c, "N", nx, ny + 4 * sd, 11, MetroShade.condS, live ? Metro.ACCENT : dim(fg, 0.6f), Paint.Align.CENTER);
-            int[] near = new int[3]; double[] nd = {1e9, 1e9, 1e9};
-            for (int i = 0; i < poiLL.size(); i++) {
-                double[] ll = poiLL.get(i);
-                double ex = (ll[1] - d.obsLon) * kx, ey = (ll[0] - d.obsLat) * ky, dist = Math.hypot(ex, ey);
-                for (int j = 0; j < 3; j++) if (dist < nd[j]) {
-                    for (int m = 2; m > j; m--) { nd[m] = nd[m - 1]; near[m] = near[m - 1]; }
-                    nd[j] = dist; near[j] = i; break;
-                }
-                if (dist > range * 1.04) continue;
-                float px0 = cx + (float) ((ex * ch - ey * shh) * sc), py0 = cy - (float) ((ex * shh + ey * ch) * sc);
-                p.setColor(poiColour(poiTN.get(i)[0]));
-                c.drawCircle(px0, py0, (t.size == S_SMALL ? 2 : 2.6f) * dp, p);
-            }
-            p.setColor(Metro.ACCENT);                               // you
-            path.reset(); path.moveTo(cx, cy - 6 * dp); path.lineTo(cx + 4.5f * dp, cy + 4.5f * dp); path.lineTo(cx, cy + 2 * dp); path.lineTo(cx - 4.5f * dp, cy + 4.5f * dp); path.close();
-            c.drawPath(path, p);
-            if (t.size == S_SMALL) return;
-            if (wide) {                                            // the three nearest, beside the radar
-                float x = r.left + side + 4 * dp, w = r.right - x - 14 * dp, y = r.top + 22 * dp;
-                for (int j = 0; j < 3; j++) {
-                    if (nd[j] > 5e8) break;
-                    String[] tn = poiTN.get(near[j]);
-                    p.setColor(poiColour(tn[0])); c.drawRect(x, y - 9 * dp, x + 4 * dp, y + 2 * dp, p);
-                    String nm = tn[1].isEmpty() ? tn[0] : tn[1].toLowerCase(Locale.getDefault());
-                    text(c, fit(nm, 14, MetroShade.regular, w - 10 * dp), x + 10 * dp, y, 14, MetroShade.regular, fg, Paint.Align.LEFT);
-                    text(c, tn[0].toUpperCase(Locale.US) + " \u00b7 " + Math.round(nd[j]) + " M", x + 10 * dp, y + 14 * sd, 10, MetroShade.condS, dim(fg, 0.7f), Paint.Align.LEFT);
-                    y += 36 * sd;
-                }
-                if (poiLL.isEmpty()) text(c, poiBusy ? "scanning\u2026" : "no places yet", x, y, 12, l.mono, dim(fg, 0.7f), Paint.Align.LEFT);
-                bold(c, label, x, r.bottom - 8 * dp, 10, dim(fg, 0.7f), Paint.Align.LEFT);
-            } else bold(c, label, r.left + 12 * dp, r.bottom - 8 * dp, 10, dim(fg, 0.7f), Paint.Align.LEFT);
-        }
-
-        int poiColour(String type) {
-            switch (type) {
-                case "food": return 0xFFFF9E64; case "shop": return 0xFF9ECE6A; case "med": return 0xFFF7768E;
-                case "fuel": return 0xFFE0AF68; case "cash": return 0xFFBB9AF7; case "transit": return 0xFF7DCFFF;
-                default: return Metro.DIM;
-            }
-        }
-
-        // ---- app: text only, as Metro intended, on the app's own icon colour; the unread count in big light
-        //      type; medium / wide tiles peek at the latest notification
-        void appTile(Canvas c, Tile t, int fg, int bg, int idx, long now) {
-            RectF r = t.r;
-            HudLauncher.App a = app(t.key);
-            if (a == null) return;
-            String pkg = a.cn.getPackageName();
-            String name = a.label.toLowerCase(Locale.getDefault());
-            int badge = a.work ? 0 : Link.badge(pkg);
-            boolean playing = !a.work && Link.mediaActive() && pkg.equals(Link.mPkg);
-            if (t.size == S_SMALL) {
-                float x = r.left + 8 * dp, w = r.width() - 16 * dp;
-                int sn = -1;                                       // live tile peek: the face slides up to show who wrote
-                for (int i = 0; i < Link.nKey.length; i++) if (i < Link.nPkg.length && pkg.equals(Link.nPkg[i])) { sn = i; break; }
-                float sv = sn >= 0 && !a.work ? phase(now, PEEK_MS, idx, 0.42f) : 0;
-                int sk = c.save();
-                c.translate(0, -sv * r.height());
-                if (sn >= 0 && sv > 0) {
-                    String who = sn < Link.nTitle.length && Link.nTitle[sn].length() > 0 ? Link.nTitle[sn] : a.label;
-                    float by = r.top + r.height();
-                    text(c, String.valueOf(Math.max(1, badge)), x, by + 8 * dp + 25 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
-                    ArrayList<String> W = wrap(who.toLowerCase(Locale.getDefault()), 11, MetroShade.regular, w, 2);
-                    for (int i = 0; i < W.size(); i++) text(c, W.get(i), x, by + r.height() - 8 * dp - (W.size() - 1 - i) * 13 * sd, 11, MetroShade.regular, fg, Paint.Align.LEFT);
-                }
-                if (badge > 0) text(c, badge > 99 ? "99+" : String.valueOf(badge), x, r.top + 8 * dp + 25 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
-                else if (playing) text(c, "\u25B8", x, r.top + 8 * dp + 25 * sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
-                float z = fitSize(name, MetroShade.light, 17, 11, w);
-                ArrayList<String> L = z > 11 ? null : wrap(name, 11, MetroShade.light, w, 2);
-                if (L == null) text(c, name, x, r.bottom - 8 * dp, z, MetroShade.light, fg, Paint.Align.LEFT);
-                else for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, r.bottom - 8 * dp - (L.size() - 1 - i) * 13 * sd, 11, MetroShade.light, fg, Paint.Align.LEFT);
-                c.restoreToCount(sk);
-                return;
-            }
-            int note = -1, count = 0;
-            for (int i = 0; i < Link.nKey.length; i++) if (i < Link.nPkg.length && pkg.equals(Link.nPkg[i])) { if (note < 0) note = i; count++; }
-            float v = note >= 0 && !a.work ? phase(now, PEEK_MS, idx, 0.42f) : 0;
-            float x = r.left + 12 * dp, w = r.width() - 24 * dp, hgt = r.height();
-            int k = c.save();
-            c.translate(0, -v * hgt);
-            // face: unread count top left, the name along the bottom
-            int n = badge > 0 ? badge : count;
-            if (n > 0) text(c, String.valueOf(Math.min(n, 999)), x, r.top + 10 * dp + 52 * sd, 64, MetroShade.light, fg, Paint.Align.LEFT);
-            if (playing && Link.mTitle != null) text(c, fit("\u25B8 " + Link.mTitle, 11, l.mono, w), x, r.bottom - 38 * dp, 11, l.mono, fg, Paint.Align.LEFT);
-            float z = fitSize(name, MetroShade.light, 24, 14, w);
-            text(c, fit(name, z, MetroShade.light, w), x, r.bottom - 10 * dp, z, MetroShade.light, fg, Paint.Align.LEFT);
-            // back: latest notification
-            if (note >= 0) {
-                float y = r.top + hgt + 10 * dp;
-                String title = note < Link.nTitle.length ? Link.nTitle[note] : "";
-                String body = note < Link.nText.length ? Link.nText[note] : "";
-                if (title.length() > 0) { y += 13 * sd; text(c, fit(title, 13, MetroShade.semi, w), x, y, 13, MetroShade.semi, fg, Paint.Align.LEFT); }
-                for (String line : wrap(body, 13, MetroShade.light, w, 2)) { y += 16 * sd; text(c, line, x, y, 13, MetroShade.light, fg, Paint.Align.LEFT); }
-                long at = note < Link.nWhen.length ? Link.nWhen[note] : 0;
-                String foot = (count > 1 ? "+" + (count - 1) + " MORE" : a.label.toUpperCase(Locale.getDefault())) + (at > 0 ? " \u00B7 " + hm(at) : "");
-                bold(c, fit(foot, 10, l.mono, w), x, r.bottom + hgt - 10 * dp, 10, fg, Paint.Align.LEFT);
-            }
-            c.restoreToCount(k);
-        }
 
     }
 
