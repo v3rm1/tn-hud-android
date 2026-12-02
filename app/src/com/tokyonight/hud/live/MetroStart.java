@@ -691,6 +691,27 @@ final class MetroStart {
 
     static volatile MetroStart self;
     Topo.Home topoBg;                                              // the terrain, faint, behind the tiles
+
+    boolean revealing; android.animation.ValueAnimator revealAnim;
+
+    /** hold empty space on start: everything on it fades away and the terrain shows at full strength; let go to bring
+     *  it back (the parallax-and-decode pair is for changes of page; this is a look behind) */
+    void revealMap(final boolean on) {
+        if (on == revealing) return;
+        revealing = on;
+        if (grid != null) grid.getParent().requestDisallowInterceptTouchEvent(on);
+        if (revealAnim != null) revealAnim.cancel();
+        revealAnim = android.animation.ValueAnimator.ofFloat(Topo.reveal, on ? 1f : 0f);
+        revealAnim.setDuration(on ? 260 : 200);
+        revealAnim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+        revealAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(android.animation.ValueAnimator a) {
+            float v = (Float) a.getAnimatedValue();
+            Topo.reveal = v;
+            for (int i = 0; i < view.getChildCount(); i++) view.getChildAt(i).setAlpha(1 - v);
+            view.invalidate();
+        } });
+        revealAnim.start();
+    }
     /** while start shows: its background redrawn 4 times a second when something on the map moves */
     final Runnable topoTick = new Runnable() { public void run() {
         if (view == null) return;
@@ -2882,7 +2903,7 @@ final class MetroStart {
         final Runnable longPress = new Runnable() { public void run() {
             longFired = true; performHapticFeedback(0);
             Tile t = pressed; pressed = null;
-            if (t == null) { invalidate(); startMenu(); return; }
+            if (t == null) { invalidate(); revealMap(true); return; }   // hold empty space: the map, for as long as you hold
             if (t.kind == K_SITU) { invalidate(); return; }               // the situation tile can't be moved or pinned
             if (t.kind == K_ADD) { invalidate(); addMenu(); return; }
             if (frozen() || t.guest || page == P_START) { invalidate(); tileMenu(t); return; }   // "now" isn't arranged by hand: hold for its menu   // a suggestion can't be dragged: hold for "Pin here"
@@ -2958,6 +2979,11 @@ final class MetroStart {
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
+            if (revealing) {                                       // showing the map: let go to bring the tiles back
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) revealMap(false);
+                return true;
+            }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dx0 = e.getX(); dy0 = e.getY(); longFired = false; downAt = SystemClock.uptimeMillis();

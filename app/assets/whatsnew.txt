@@ -64,3 +64,6 @@ Page titles are smaller and one size everywhere; the app count fits, and the piv
 
 191
 Insights and Paths: at the top of the sys sheet (swipe right on now), or on a gesture.
+
+196
+Hold empty space on start to see the terrain map; let go to bring the tiles back. A pivot's menu: hold its name.

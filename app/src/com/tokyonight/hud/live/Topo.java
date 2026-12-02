@@ -507,7 +507,8 @@ final class Topo {
     static float py(Map0 m, double lat, int H) { return (float) ((m.lat1 - lat) / (m.lat1 - m.lat0) * H); }
 
     // ================================================================ behind start's tiles
-    static volatile float homeDim;                                // 0 at the top of start, 1 a screen down (StartScroll)
+    static volatile float homeDim;
+    static volatile float reveal;                                 // 0..1: the tiles faded away to show the map (hold empty space on start)                                // 0 at the top of start, 1 a screen down (StartScroll)
 
     /** start's background: black, the map faint (fainter as you scroll), the moving parts with it */
     static final class Home extends android.graphics.drawable.Drawable {
@@ -520,6 +521,7 @@ final class Topo {
             Map0 m = ensure(c, r.width(), r.height(), Metro.ACCENT);
             if (m == null || m.relief < 15) return;
             float a = 0.42f * (1 - 0.7f * Math.max(0, Math.min(1, homeDim)));   // tiles stay readable
+            a += (1f - a) * reveal;                                   // held: the map at full strength
             Topo.draw(c, cv, m, r.width(), r.height(), Metro.ACCENT, a, true);
         }
         @Override public void setAlpha(int a) { }
