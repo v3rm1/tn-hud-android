@@ -562,9 +562,21 @@ final class MetroShade {
         if (n == 0) { TextView m = ctv("all clear", 22, DIM, light); m.setPadding(0, px(16), 0, 0); notes.addView(m); return; }
         LinkedHashMap<String, ArrayList<Integer>> groups = new LinkedHashMap<String, ArrayList<Integer>>();   // newest app first
         final ArrayList<Integer> noise = new ArrayList<Integer>();   // likely noise (its words): folded at the bottom
+        // a person writing in two apps (WhatsApp and SMS, say) is one thread: conversations are grouped by who, across apps
+        HashMap<String, java.util.HashSet<String>> personApps = new HashMap<String, java.util.HashSet<String>>();
+        boolean byPerson = sp.getBoolean("shPerson", true);
+        if (byPerson) for (int i = 0; i < n; i++) {
+            String who = person(i);
+            if (who == null) continue;
+            java.util.HashSet<String> s = personApps.get(who);
+            if (s == null) { s = new java.util.HashSet<String>(); personApps.put(who, s); }
+            s.add(i < Link.nPkg.length ? Link.nPkg[i] : "");
+        }
         for (int i = 0; i < n; i++) {
             if (Habits.noise(c, i)) { noise.add(i); continue; }
             String p = i < Link.nPkg.length ? Link.nPkg[i] : "";
+            String who = byPerson ? person(i) : null;
+            if (who != null && personApps.get(who).size() >= 2) p = "\u0001" + who;
             ArrayList<Integer> g = groups.get(p);
             if (g == null) { g = new ArrayList<Integer>(); groups.put(p, g); }
             g.add(i);
@@ -573,15 +585,23 @@ final class MetroShade {
         ArrayList<Map.Entry<String, ArrayList<Integer>>> order = new ArrayList<Map.Entry<String, ArrayList<Integer>>>(groups.entrySet());
         if (sp.getBoolean("lnNoteLearn", true)) {                   // apps you open first, the ones you swipe away last (stable: newest within a level)
             final HashMap<String, Float> pr = new HashMap<String, Float>();
-            for (Map.Entry<String, ArrayList<Integer>> e : order) pr.put(e.getKey(), Math.round(Learn.notePriority(c, e.getKey()) * 4) / 4f);
+            for (Map.Entry<String, ArrayList<Integer>> e : order) pr.put(e.getKey(), e.getKey().startsWith("\u0001") ? 1f : Math.round(Learn.notePriority(c, e.getKey()) * 4) / 4f);
             java.util.Collections.sort(order, new java.util.Comparator<Map.Entry<String, ArrayList<Integer>>>() { public int compare(Map.Entry<String, ArrayList<Integer>> a, Map.Entry<String, ArrayList<Integer>> b) { return Float.compare(pr.get(b.getKey()), pr.get(a.getKey())); } });
         }
         for (Map.Entry<String, ArrayList<Integer>> e : order) {
             final String pkg = e.getKey();
             ArrayList<Integer> idx = e.getValue();
             int first = idx.get(0);
-            String app = first < Link.nApp.length && Link.nApp[first].length() > 0 ? Link.nApp[first] : pkg;
-            int col = MetroIcons.colour(c, pkg), head = MetroIcons.lum(col) > 0.3f ? col : SUB;   // the app's icon colour
+            boolean thread = pkg.startsWith("\u0001");
+            String app = thread ? Link.nTitle[first].replaceAll("\\s*\\(\\d+.*\\)\\s*$", "").trim()
+                    : first < Link.nApp.length && Link.nApp[first].length() > 0 ? Link.nApp[first] : pkg;
+            if (thread) {                                             // which apps the person wrote in
+                java.util.LinkedHashSet<String> via = new java.util.LinkedHashSet<String>();
+                for (int i : idx) via.add(i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : Link.nPkg[i]);
+                app = app + " \u00b7 " + TextUtils.join(" + ", via);
+            }
+            String colPkg = thread ? Link.nPkg[first] : pkg;
+            int col = MetroIcons.colour(c, colPkg), head = MetroIcons.lum(col) > 0.3f ? col : SUB;   // the app's icon colour
             long latest = 0;
             for (int i : idx) if (i < Link.nWhen.length) latest = Math.max(latest, Link.nWhen[i]);
 
@@ -618,6 +638,25 @@ final class MetroShade {
             notes.addView(nh);
             if (open) for (int i : noise) { View it = item(i); it.setAlpha(0.6f); notes.addView(it); }
         }
+    }
+
+    TextView chip(String label, final Runnable r) {
+        TextView b = ctv(label, 10, Metro.ACCENT, mono);
+        b.setLetterSpacing(0.08f); b.setSingleLine(true); b.setGravity(Gravity.CENTER);
+        b.setPadding(px(10), px(7), px(12), px(7));
+        b.setBackground(new Glass.Cut(0, LINE, px(6), Math.max(1, px(1)), 0, 0, 0));
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); r.run(); } });
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32)); bl.rightMargin = px(6);
+        b.setLayoutParams(bl);
+        return b;
+    }
+
+    /** who a conversation notification is from (its title, lower case, without "(3 messages)"), or null when it isn't one */
+    String person(int i) {
+        boolean conv = (i < Link.nConv.length && Link.nConv[i]) || (i < Link.nReply.length && Link.nReply[i]);
+        if (!conv || i >= Link.nTitle.length || Link.nTitle[i] == null) return null;
+        String t = Link.nTitle[i].replaceAll("\\s*\\(\\d+.*\\)\\s*$", "").trim().toLowerCase(Locale.getDefault());
+        return t.length() < 2 ? null : t;
     }
 
     /** one notification: semibold title, light text; tap opens, a sideways swipe dismisses */
@@ -702,6 +741,32 @@ final class MetroShade {
             } catch (Throwable ignored) { }
         } });
         final boolean clearable = i < Link.nClear.length && Link.nClear[i];
+        final LinearLayout itemF = item;
+        item.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {   // hold: later at a place, quiet or not
+            if (itemF.getTag() != null) { itemF.removeView((View) itemF.getTag()); itemF.setTag(null); return true; }
+            MetroFx.both(v, MetroFx.TICK);
+            final String pk = i < Link.nPkg.length ? Link.nPkg[i] : "", key = i < Link.nKey.length ? Link.nKey[i] : null;
+            LinearLayout row = new LinearLayout(c); row.setPadding(0, px(6), 0, px(2));
+            ArrayList<String> places = new ArrayList<String>();
+            for (String w : new String[]{"home", "work"}) if (Places.place(c, w) != null || Places.wifiOf(c, w) != null) places.add(w);
+            for (Spots.Spot s0 : Spots.all(c)) if (!places.contains(s0.name)) places.add(s0.name);
+            for (final String pl : places) row.addView(chip("@" + pl.toUpperCase(Locale.getDefault()), new Runnable() { public void run() {
+                Later.add(c, pl, pk, i < Link.nApp.length ? Link.nApp[i] : "", Moments.str(Link.nTitle, i), Moments.str(Link.nText, i));
+                if (clearable && key != null) Link.send(c, "dismiss", key, 0);
+                Metro.toast(c, "Back when you arrive at " + pl);
+                refillSoon();
+            } }));
+            final boolean q = Learn.quietSender(c, pk);
+            row.addView(chip(q ? "NOT QUIET" : "QUIET", new Runnable() { public void run() {
+                Learn.setQuiet(c, pk, !q);
+                Metro.toast(c, q ? "This app's notifications arrive as usual again" : "This app's notifications arrive quietly: no pop-up, in the lock digest");
+                refillSoon();
+            } }));
+            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
+            hs.setHorizontalScrollBarEnabled(false); hs.addView(row);
+            itemF.addView(hs); itemF.setTag(hs);
+            return true;
+        } });
         item.setOnTouchListener(new View.OnTouchListener() {
             float x0, y0; boolean drag;
             final int slop = ViewConfiguration.get(c).getScaledTouchSlop();

@@ -72,6 +72,7 @@ public class CallAct extends Activity {
         final RectF[] plates = {new RectF(), new RectF()};
         final RectF[] chips = new RectF[5];
         final RectF[] keys = new RectF[12];
+        final RectF[] later = {new RectF(), new RectF()};          // incoming: decline, "I'll call you back", remind me
         static final String KEYS = "123456789*0#";
         boolean keypad; String dtmf = "";
         int holdBar = -1; long holdAt; boolean fired;
@@ -138,6 +139,18 @@ public class CallAct extends Activity {
                 np.text(c, pt, x, y, nsz, MetroShade.light, Metro.TEXT);
             }
             float sy = 276 * dp + (parts.size() - 1) * nsz * dp + 28 * dp;
+            if (getSharedPreferences("hud", MODE_PRIVATE).getBoolean("clContext", true)) {   // who this is to you: last message, a shared event, when you last spoke
+                String[] cx = Caller.context(getContext(), num, who);
+                float cy0 = sy + (incoming || st != Call.STATE_ACTIVE ? 0 : 26 * dp);
+                Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG); fp.setTypeface(MetroShade.mono(getContext())); fp.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
+                for (int i = 0; i < 2; i++) {
+                    if (cx[i] == null) continue;
+                    String s0 = cx[i];
+                    while (s0.length() > 4 && fp.measureText(s0) > W - 2 * x) s0 = s0.substring(0, s0.length() - 2) + "\u2026";
+                    np.text(c, s0, x, cy0, 11, null, i == 0 && "spam".equals(cx[2]) ? Metro.RED : i == 0 ? Metro.SUB : Metro.DIM);
+                    cy0 += 18 * dp;
+                }
+            }
             if (!incoming && st == Call.STATE_ACTIVE) {
                 long ct = 0; try { ct = call.getDetails().getConnectTimeMillis(); } catch (Throwable ignored) { }
                 long s = ct > 0 ? (System.currentTimeMillis() - ct) / 1000 : 0;
@@ -151,6 +164,8 @@ public class CallAct extends Activity {
                 np.draw(c, plates[0], Metro.GREEN, "ACCEPT", InCall.calls.size() > 1 ? "HOLD · THE OTHER LINK WAITS" : "HOLD · ESTABLISH LINK", holdBar == 0 ? prog : 0, t, 0);
                 np.draw(c, plates[1], Metro.RED, "REJECT", "HOLD · SEVER CONNECTION", holdBar == 1 ? prog : 0, t, 1);
                 if (prog >= 1 && !fired) { fired = true; act(holdBar, ring); }
+                float lw = (W - 2 * x - 8 * dp) / 2, ly = plates[0].top - 26 * dp - 48 * dp;
+                for (int i = 0; i < 2; i++) { later[i].set(x + i * (lw + 8 * dp), ly, x + i * (lw + 8 * dp) + lw, ly + 48 * dp); np.chip(c, later[i], Metro.ORANGE, i == 0 ? "LATER \u00b7 30 MIN" : "LATER \u00b7 1 H", false); }
             } else {
                 plates[1].set(x - 4 * dp, bottom - ph, W - x + 4 * dp, bottom);
                 np.draw(c, plates[1], Metro.RED, "END", "TAP · SEVER CONNECTION", 0, t, 1);
@@ -199,7 +214,14 @@ public class CallAct extends Activity {
                     if (holdBar >= 0 && !plates[holdBar].contains(x, y)) holdBar = -1;
                     return true;
                 case MotionEvent.ACTION_UP:
-                    if (ring != null) { if (!fired) holdBar = -1; return true; }
+                    if (ring != null) {
+                        for (int i = 0; i < 2; i++) if (holdBar < 0 && later[i].contains(x, y)) {   // decline with "I'll call you back at …" and a reminder
+                            MetroFx.pattern(getContext(), MetroFx.BREACH);
+                            Caller.later(getContext(), ring, InCall.number(ring), InCall.name(getContext(), ring), i == 0 ? 30 : 60);
+                            return true;
+                        }
+                        if (!fired) holdBar = -1; return true;
+                    }
                     if (call == null) return true;
                     if (keypad) for (int i = 0; i < 12; i++) if (keys[i].contains(x, y)) { call.stopDtmfTone(); return true; }
                     if (plates[1].contains(x, y)) { MetroFx.pattern(getContext(), MetroFx.BREACH); call.disconnect(); return true; }

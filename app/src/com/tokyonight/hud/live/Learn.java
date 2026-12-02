@@ -254,6 +254,7 @@ final class Learn {
         if (pkg == null) return;
         SharedPreferences p = sp(c);
         float a = p.getFloat("lnNo_" + pkg, 0) + o, b = p.getFloat("lnNx_" + pkg, 0) + x;
+        if (p.getLong("lnNf_" + pkg, 0) == 0) p.edit().putLong("lnNf_" + pkg, System.currentTimeMillis()).apply();   // first seen: quiet only after a week
         if (a + b > 60) { a *= 0.9f; b *= 0.9f; }                   // the recent behaviour weighs most
         p.edit().putFloat("lnNo_" + pkg, a).putFloat("lnNx_" + pkg, b).apply();
     }
@@ -268,9 +269,17 @@ final class Learn {
     /** an app whose notifications you nearly always swipe away (eight or more, under 15 % opened): no pop-ups */
     static boolean quietSender(Context c, String pkg) {
         SharedPreferences p = sp(c);
+        if (pkg == null || p.getBoolean("lnNk_" + pkg, false)) return false;   // you said: not quiet
+        if (p.getBoolean("lnNq_" + pkg, false)) return true;                    // you said: quiet
         if (!p.getBoolean("lnNoteLearn", true)) return false;
         float a = p.getFloat("lnNo_" + pkg, 0), b = p.getFloat("lnNx_" + pkg, 0);
-        return a + b >= 8 && notePriority(c, pkg) < 0.15f;
+        long first = p.getLong("lnNf_" + pkg, 0);
+        return a + b >= 8 && notePriority(c, pkg) < 0.15f && first > 0 && System.currentTimeMillis() - first > 7 * 86400000L;   // a week of it first
+    }
+
+    /** hold a notification in the panel: quiet (true) or loud again (false); undoes what was learnt */
+    static void setQuiet(Context c, String pkg, boolean quiet) {
+        sp(c).edit().putBoolean("lnNk_" + pkg, !quiet).putBoolean("lnNq_" + pkg, quiet).apply();
     }
 
     // ================================================================ battery: drain per hour of day

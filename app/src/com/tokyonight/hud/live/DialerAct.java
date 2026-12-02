@@ -200,7 +200,12 @@ public class DialerAct extends Activity {
         if (sugg == null) return;
         sugg.removeAllViews();
         String digits = q.replaceAll("[^0-9]", "");
-        if (digits.isEmpty()) { lastCalls(sugg, 4); return; }      // nothing typed: the last people you spoke to
+        if (digits.isEmpty()) {                                      // nothing typed: the last people you spoke to, then who you call here and now
+            ArrayList<String[]> sd = getSharedPreferences("hud", MODE_PRIVATE).getBoolean("clSpeed", true) ? Caller.speed(this, 2) : new ArrayList<String[]>();
+            lastCalls(sugg, 4 - sd.size());
+            for (String[] s : sd) sugg.addView(row(s[1] != null && !s[1].isEmpty() ? s[1] : s[0], "USUALLY NOW \u00b7 " + s[0], Metro.PURPLE, s[0]));
+            return;
+        }
         if (digits.length() < 2 || checkSelfPermission("android.permission.READ_CONTACTS") != 0) return;
         int n = 0;
         Cursor c = null;

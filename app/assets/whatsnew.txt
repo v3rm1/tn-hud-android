@@ -142,3 +142,9 @@ Lock screen: quiet notifications share one digest card; picking the phone up sho
 Search does things: "call anna", "text anna", "timer 10", "alarm 7:30", "note milk", "remind keys @home".
 Switcher: apps you hop between become one pair that opens side by side; drag past the arc and down to close all but one; the newest app is the largest, and the ends of the arc tick harder.
 Status bar: ROAM abroad, SAVER with data saver on; tap the battery for how long it lasts; events count down from 15 minutes before.
+
+214
+Hold a notification in the panel: "@home" brings it back when you get home (any place you've named works). QUIET or NOT QUIET sets how that app arrives.
+One person writing in two apps is one thread in the panel.
+Apps you always swipe away arrive quietly after a week: no pop-up, in the lock digest.
+Calls: their last message, a shared event and when you last spoke on the call screen; unknown numbers labelled from your history; "later" declines with a text and reminds you; the dialler suggests who you usually call now.

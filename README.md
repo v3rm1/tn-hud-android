@@ -59,6 +59,8 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Actions in search: "call anna" and "text anna" (contacts with a number), "timer 10" (minutes; also 90 s, 1.5 h), "alarm 7:30" (or 7 pm), "note milk" and "remind keys @home" (a to-do on your first checklist tile; "@place" shows it when you arrive there).
 - Switcher: two open apps you hopped between six times or more today become one more entry after the newest app, opening them side by side; drag past the arc and down to the corner's level to close every app but the one you hold; the arc is tighter with few apps and the newest app is the largest; the ends of the arc tick harder.
 - Status bar: ROAM on mobile data abroad, SAVER with Android's data saver on (METERED on a metered Wi-Fi); tap the battery figure for its time to empty (learnt drain) or to full; an event shows its countdown from 15 minutes before.
+- Panel: hold a notification for chips: "@home", "@work" and your named places dismiss it and bring it back as a TN-HUD notification when you next arrive there (kept on the phone a week, left out of backups); QUIET / NOT QUIET sets how the app's notifications arrive. One person writing in two apps is one thread. An app whose notifications you swipe away eight times or more and open under 15 % of the time arrives quietly after a week (no pop-up card, no drop-in on the lock screen, in the lock digest).
+- Calls: the call screen shows the caller's last message, an event in the next week with their first name in it and when you last spoke; an unknown number is labelled from your own history with it (declined or cut short three times or more: likely spam). Incoming: LATER 30 MIN or 1 H declines with a text ("Can't talk now, I'll call you back at 18:30.") and reminds you then. The dialler's list ends with who you usually call at this time and place (learnt per context like apps; until then, the call log's calls at this hour).
 - The app list's grid for now also counts what you open at a place whatever the time (a sixth, place-only context level).
 - Insights › Places, by place over the last 7 days: time there, screen time, the apps used most and the battery drain per hour on battery (from a 14-day timeline of place changes kept on the phone).
 - Insights and Paths are entries in the app list (so also in search, the switcher, and pinnable to start).
@@ -312,6 +314,8 @@ app/
     Compose.java         the now page: rules, scores and the layout for the moment
     Places.java          home and work as places, and a fresh precise fix for departures
     Fences.java          proximity alerts round each place (FenceRx wakes on a crossing)
+    Later.java           notifications snoozed to a place
+    Caller.java          caller context, unknown-number labels, call later, speed dial for now
     Day.java             the morning briefing and the evening shutdown
     Commute.java         the weekday commute: leaving minute, usual stop, departures before you leave, delay warning
     Toggles.java         toggles reachable with WRITE_SETTINGS / WRITE_SECURE_SETTINGS, torch

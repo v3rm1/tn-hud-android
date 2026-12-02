@@ -1165,6 +1165,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             for (int i = 0; i < Link.nKey.length; i++) {
                 if (muted(i) || (msgsOnly && !(i < Link.nReply.length && Link.nReply[i]))) continue;
                 boolean matters = (i < Link.nReply.length && Link.nReply[i]) || (i < Link.nImp.length && Link.nImp[i] >= 4);
+                if (ctx != null && i < Link.nPkg.length && Learn.quietSender(ctx, Link.nPkg[i])) matters = false;   // learnt quiet: in the digest
                 if (dig && !matters) rest.add(i);
                 else if (shown.size() < max) shown.add(i);
             }
@@ -1189,7 +1190,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (lockSeen < 0) lockSeen = newest;
         else if (newest > lockSeen) {
             lockSeen = newest;
-            if (System.currentTimeMillis() - newest < 20000 && shown.contains(ni) && (prefs == null || prefs.getBoolean("lkShard", true))) {
+            if (System.currentTimeMillis() - newest < 20000 && shown.contains(ni) && (prefs == null || prefs.getBoolean("lkShard", true)) && !(ctx != null && ni < Link.nPkg.length && Learn.quietSender(ctx, Link.nPkg[ni]))) {
                 shardKey = Link.nKey[ni]; shardAt = up0;
                 noteSel = shown.indexOf(ni); noteSelUntil = up0 + 15000;   // the tile then shows this one
             }

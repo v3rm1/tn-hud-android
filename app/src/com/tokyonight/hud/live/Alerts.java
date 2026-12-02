@@ -66,15 +66,18 @@ public final class Alerts {
         } catch (Throwable ignored) { }
     }
 
+    public static void notify(Context c, int id, String title, String text) { notify(c, id, title, text, null); }
+
+    /** open: what a tap starts (null: TN-HUD's settings) */
     @SuppressWarnings("deprecation")
-    public static void notify(Context c, int id, String title, String text) {
+    public static void notify(Context c, int id, String title, String text, Intent open0) {
         try {
             if (c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0 && android.os.Build.VERSION.SDK_INT >= 33) return;
             channel(c);
             Notification.Builder b;
             try { b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, CH); }
             catch (Throwable t) { b = new Notification.Builder(c); }
-            Intent open = new Intent(c, SetWallpaper.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent open = open0 != null ? open0.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) : new Intent(c, SetWallpaper.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | 0x04000000 /* FLAG_IMMUTABLE */);
             b.setSmallIcon(c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName())).setContentTitle(title).setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
