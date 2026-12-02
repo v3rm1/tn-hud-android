@@ -148,6 +148,7 @@ final class Topo {
         java.util.ArrayList<Float> levels = new java.util.ArrayList<Float>();
         for (float lvl = (float) Math.ceil(mn / iv) * iv; lvl <= mx; lvl += iv) levels.add(lvl);
         if (!Float.isNaN(you) && you > mn && you < mx) levels.add(-1e9f);   // your line, drawn last
+        final java.util.ArrayList<android.graphics.RectF> taken = new java.util.ArrayList<android.graphics.RectF>();   // labels placed so far
         for (float lv0 : levels) {
             boolean mine = lv0 == -1e9f;
             float lvl = mine ? you : lv0;
@@ -179,13 +180,19 @@ final class Topo {
                 }
                 if (!mine && ((i * 7 + j * 13) % 97 == 0) && dots.size() < 800) { dots.add(x); dots.add(y); }
                 boolean flat = k == 3 || k == 12;
-                if (index && labels < 4 && flat && Math.hypot(x - lastLx, y - lastLy) > w / 3f && x > 20 && x < w - 40 && y > 40 && y < h - 20) {
-                    lab.setColor((col & 0x00FFFFFF) | 0xA0000000);
-                    cv.drawText(String.valueOf(Math.round(lvl)), x + 2, ly0 - 2, lab);
-                    labels++; lastLx = x; lastLy = y;
+                if (index && labels < 4 && flat && Math.hypot(x - lastLx, y - lastLy) > w / 3f && y > 40 && y < h - 20) {
+                    String t = String.valueOf(Math.round(lvl));
+                    float labX = place(taken, lab, t, x + 2, ly0 - 2, w, h);
+                    if (!Float.isNaN(labX)) {
+                        lab.setColor((col & 0x00FFFFFF) | 0xA0000000);
+                        cv.drawText(t, labX, ly0 - 2, lab);
+                        labels++; lastLx = x; lastLy = y;
+                    }
                 }
                 if (mine && !youLabel && flat && Math.abs(x - w / 2f) < w / 5f && Math.abs(y - h / 2f) < h / 6f) {
-                    lab.setColor(accent); cv.drawText("YOU · " + Math.round(lvl) + " M", x + 4, ly0 - 4, lab); youLabel = true;
+                    String t = "YOU · " + Math.round(lvl) + " M";
+                    float labX = place(taken, lab, t, x + 4, ly0 - 4, w, h);
+                    if (!Float.isNaN(labX)) { lab.setColor(accent); cv.drawText(t, labX, ly0 - 4, lab); youLabel = true; }
                 }
             }
             cv.drawPath(p, ln);
@@ -208,7 +215,9 @@ final class Topo {
                 if (t.name != null && !t.name.isEmpty() && named.size() < 6 && named.add(t.name) && t.lat.length > 6) {
                     int mi = t.lat.length / 2;
                     float x = (float) ((t.lon[mi] - lon0) / (lon1 - lon0) * w), y = (float) ((lat1 - t.lat[mi]) / (lat1 - lat0) * h);
-                    if (x > 10 && x < w - 60 && y > 20 && y < h - 10) cv.drawText(t.name.toUpperCase(Locale.getDefault()), x + 3, y - 3, tl);
+                    String nm = t.name.toUpperCase(Locale.getDefault());
+                    float labX = y > 20 && y < h - 10 ? place(taken, tl, nm, x + 3, y - 3, w, h) : Float.NaN;
+                    if (!Float.isNaN(labX)) cv.drawText(nm, labX, y - 3, tl);
                 }
             }
         } catch (Throwable ignored) { }
@@ -554,4 +563,25 @@ final class Topo {
         }
         return null;
     }
+
+    /**
+     * Where a map label may go: x as asked, else flipped to the left of the point when it would run past the right
+     * edge; NaN when it still doesn't fit inside the map (a 6 % margin each side, as the lock screen's edges crop the
+     * map a little) or would cover a label already placed. A label placed is added to taken.
+     */
+    static float place(java.util.ArrayList<android.graphics.RectF> taken, Paint p, String t, float x, float base, int w, int h) {
+        float tw = p.measureText(t), th = p.getTextSize(), pad = w * 0.06f;
+        float[] tries = {x, x - tw - 10};
+        for (float lx : tries) {
+            if (lx < pad || lx + tw > w - pad) continue;
+            android.graphics.RectF r = new android.graphics.RectF(lx - 3, base - th - 2, lx + tw + 3, base + th * 0.35f);
+            boolean free = true;
+            for (android.graphics.RectF o : taken) if (android.graphics.RectF.intersects(o, r)) { free = false; break; }
+            if (!free) continue;
+            taken.add(r);
+            return lx;
+        }
+        return Float.NaN;
+    }
+
 }
