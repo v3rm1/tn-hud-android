@@ -71,7 +71,7 @@ import java.util.Locale;
  * Swipe up / down, two-finger swipe down, double tap and the home button (while home) are remappable (Gestures).
  * Because the wallpaper is told a launcher is in front ("tnhud.launcher"), it ignores its own raw touches.
  */
-public class HudLauncher extends Activity {
+public class HudLauncher extends Activity implements Jank.Named {
     static final int FG = 0xFFC0CAF5, COMMENT = 0xFF737AA2, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, LINE = 0xFF3B4261, BG = 0xF5000000,
             ACCENT = 0xFFBB9AF7, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, RED = 0xFFF7768E, INK = 0xFF000000, TEXT2 = 0xFFA9B1D6;
 
@@ -102,6 +102,7 @@ public class HudLauncher extends Activity {
     // ------------------------------------------------------------------ lifecycle
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Jank.install(getApplication());                          // slow frames by screen, for Diagnostics
         sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
         la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
         dp = getResources().getDisplayMetrics().density;
@@ -2190,6 +2191,15 @@ public class HudLauncher extends Activity {
 
     // ---- Metro start screen: live tiles over the HUD (Metro look only); the HUD shows through on request ("peek")
     MetroStart start;
+
+    /** for the slow-frame log: the app list, else start's pivot */
+    public String jankName() {
+        if (drawer != null && drawer.getVisibility() == View.VISIBLE) return "app list";
+        MetroStart s = start;
+        if (s == null) return "launcher";
+        int pg = s.page;
+        return pg >= 0 && pg < s.pivotNames.size() ? "start: " + s.pivotNames.get(pg) : "start";
+    }
     boolean hudPeek;
 
     /** shows or hides the start screen for the current look; called on create and on every resume */

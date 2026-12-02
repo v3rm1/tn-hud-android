@@ -49,7 +49,8 @@ final class Compose {
             MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG, MetroStart.K_DRIFT, MetroStart.K_SEASON, MetroStart.K_WINDOW, MetroStart.K_WALKED, MetroStart.K_BRIEF, MetroStart.K_SHUT, MetroStart.K_REPORT};
 
     // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
-    static final HashMap<String, String> why = new HashMap<String, String>();
+    static final HashMap<String, String> why = new HashMap<String, String>();   // written by build under the Compose lock: read with whyOf
+    static synchronized String whyOf(String key) { return why.get(key); }
     static volatile String cause, causeWas; static volatile long causeAt;
     static String reason;                                         // set by rule() alongside its score
     static volatile long offset;                                  // a peek: rules asked about now + offset
@@ -356,8 +357,17 @@ final class Compose {
         }
     }
 
-    /** the page for now; prev is what is shown (for stickiness) */
+    /** the page for now, on the calling thread with a snapshot of the app list taken here (the main thread only) */
     static ArrayList<MetroStart.Tile> build(MetroStart s, HudRenderer.Data d, int situ, ArrayList<MetroStart.Tile> prev) {
+        return build(s, d, situ, prev, new ArrayList<HudLauncher.App>(s.l.apps));
+    }
+
+    /**
+     * The page for now; prev is what is shown (for stickiness), all a snapshot of the app list. Safe off the main
+     * thread: it reads the launcher only through all, and its shared maps (why, conf, confKey) are written under the
+     * Compose lock, which readers take too.
+     */
+    static synchronized ArrayList<MetroStart.Tile> build(MetroStart s, HudRenderer.Data d, int situ, ArrayList<MetroStart.Tile> prev, ArrayList<HudLauncher.App> all) {
         Context c = s.l;
         long cpu0 = android.os.SystemClock.currentThreadTimeMillis();
         SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
@@ -394,7 +404,7 @@ final class Compose {
             float v = 0.8f * base + 0.2f * use - 0.35f * less     // "less of this" here counts against it
                     + 0.25f * Math.min(1, ch / 3f) + 0.2f * Math.min(1, rh / 4f);
             String rs = reason == null ? "" : reason;
-            if (ch >= 2) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you often open it after " + label(s, Morph.lastKey);
+            if (ch >= 2) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you often open it after " + label(all, Morph.lastKey);
             if (rh >= 2.5f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you usually open it on " + day(kq.get(Calendar.DAY_OF_WEEK)) + "s about now";
             if (use >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you open it " + Math.round(use * 100) + " % of the time like this";
             if (less >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you asked for less of it here";
@@ -452,7 +462,7 @@ final class Compose {
         }
         // apps for now
         ArrayList<String> keys = new ArrayList<String>();
-        for (HudLauncher.App a : s.l.apps) if (!s.l.hidden(a) && !hides.contains("a:" + a.key) && !isAway(cx[0], "a:" + a.key)) keys.add(a.key);
+        for (HudLauncher.App a : all) if (!s.l.hidden(a) && !hides.contains("a:" + a.key) && !isAway(cx[0], "a:" + a.key)) keys.add(a.key);
         ArrayList<String> apps = new ArrayList<String>();
         java.util.HashSet<String> grow = new java.util.HashSet<String>();
         for (String k : pins) if (k.startsWith("a:") && keys.contains(k.substring(2))) { apps.add(k.substring(2)); why.put(k, "you keep it here"); }
@@ -461,12 +471,12 @@ final class Compose {
         for (String k : keys) { float v = Morph.chain(c, "a:" + k); if (v >= nb && !apps.contains(k)) { nb = v; nx = k; } }
         confKey.clear();
         float learntConf = Features.confidence(cx);
-        if (nx != null) { apps.add(0, nx); grow.add(nx); confKey.put("a:" + nx, learntConf); why.put("a:" + nx, "you often open it after " + label(s, Morph.lastKey)); }
+        if (nx != null) { apps.add(0, nx); grow.add(nx); confKey.put("a:" + nx, learntConf); why.put("a:" + nx, "you often open it after " + label(all, Morph.lastKey)); }
         String hb = null; float hbv = 2.5f;
         for (String k : keys) { float v = Morph.rhythm("a:" + k); if (v >= hbv && !apps.contains(k)) { hbv = v; hb = k; } }
         if (hb != null && apps.size() < appN) { apps.add(hb); confKey.put("a:" + hb, learntConf); why.put("a:" + hb, "you usually open it on " + day(kq.get(Calendar.DAY_OF_WEEK)) + "s about now"); }
         HudLauncher.App recent = null;
-        for (HudLauncher.App a : s.l.apps) if (keys.contains(a.key) && nowMs - a.last < 20 * 60000L && (recent == null || a.last > recent.last)) recent = a;
+        for (HudLauncher.App a : all) if (keys.contains(a.key) && nowMs - a.last < 20 * 60000L && (recent == null || a.last > recent.last)) recent = a;
         if (recent != null && !apps.contains(recent.key)) { apps.add(recent.key); why.put("a:" + recent.key, "you used it in the last 20 min"); }
         for (String k : Morph.topApps(c, keys, 10)) {
             if (apps.size() >= appN) break;
@@ -475,7 +485,7 @@ final class Compose {
         }
         if (apps.size() < appN) {                                 // not learnt yet: the most frequent
             ArrayList<HudLauncher.App> fr = new ArrayList<HudLauncher.App>();
-            for (HudLauncher.App a : s.l.apps) if (keys.contains(a.key)) fr.add(a);
+            for (HudLauncher.App a : all) if (keys.contains(a.key)) fr.add(a);
             final long t0 = nowMs;
             java.util.Collections.sort(fr, new java.util.Comparator<HudLauncher.App>() { public int compare(HudLauncher.App x, HudLauncher.App y) { return Float.compare(y.now(t0), x.now(t0)); } });
             for (HudLauncher.App a : fr) { if (apps.size() >= appN) break; if (!apps.contains(a.key)) { apps.add(a.key); why.put("a:" + a.key, "one of your most used apps"); } }
@@ -497,7 +507,7 @@ final class Compose {
         if (player && Link.mediaActive() && Link.mPkg != null)
             for (java.util.Iterator<MetroStart.Tile> it = L.iterator(); it.hasNext(); ) {
                 MetroStart.Tile t = it.next();
-                HudLauncher.App a = t.kind == MetroStart.K_APP ? s.app(t.key) : null;
+                HudLauncher.App a = t.kind == MetroStart.K_APP ? find(all, t.key) : null;
                 if (a != null && Link.mPkg.equals(a.cn.getPackageName())) it.remove();   // the playing app's own tile: the player is enough
             }
         L0 = L;
@@ -569,7 +579,7 @@ final class Compose {
 
     /** each live tile's confidence onto it, once the page is built */
     static final HashMap<String, Float> confKey = new HashMap<String, Float>();   // apps placed by a learnt guess: how sure
-    static void stamp(ArrayList<MetroStart.Tile> L) { for (MetroStart.Tile t : L) { Float f = t.kind == MetroStart.K_APP ? confKey.get("a:" + t.key) : conf.get(t.kind); t.conf = f == null ? 1 : f; } }
+    static synchronized void stamp(ArrayList<MetroStart.Tile> L) { for (MetroStart.Tile t : L) { Float f = t.kind == MetroStart.K_APP ? confKey.get("a:" + t.key) : conf.get(t.kind); t.conf = f == null ? 1 : f; } }
 
     static String clock(long ms) { return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(ms)); }
 
@@ -581,9 +591,11 @@ final class Compose {
     }
 
     /** "a:<app key>" or "k:<kind>" as a short name for the why line */
-    static String label(MetroStart s, String key) {
+    static HudLauncher.App find(ArrayList<HudLauncher.App> all, String key) { for (HudLauncher.App a : all) if (a.key.equals(key)) return a; return null; }
+
+    static String label(ArrayList<HudLauncher.App> all, String key) {
         if (key == null) return "that";
-        if (key.startsWith("a:")) { HudLauncher.App a = s.app(key.substring(2)); return a == null ? "that app" : a.label; }
+        if (key.startsWith("a:")) { HudLauncher.App a = find(all, key.substring(2)); return a == null ? "that app" : a.label; }
         try { return MetroStart.kindName(Integer.parseInt(key.substring(2).split(":")[0])).toLowerCase(java.util.Locale.getDefault()); } catch (Exception e) { return "that"; }
     }
 

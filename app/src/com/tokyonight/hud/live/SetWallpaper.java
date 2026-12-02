@@ -74,6 +74,7 @@ public class SetWallpaper extends Activity {
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         setTheme(night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(b);
+        Jank.install(getApplication());                          // its own resume then registers this window too
         sp = getSharedPreferences("hud", MODE_PRIVATE);
         dp = getResources().getDisplayMetrics().density;
         if (b == null) sp.edit().putInt("uiTab", 0).apply();     // a fresh start opens the root list; a recreate stays put
@@ -1952,6 +1953,7 @@ public class SetWallpaper extends Activity {
         b.append("Alerts     ").append(al ? "on" : "off");
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) b.append(" (notifications not allowed)");
         b.append('\n');
+        b.append(Jank.report()).append('\n');
         try { b.append("Version    ").append(getPackageManager().getPackageInfo(getPackageName(), 0).versionName).append(" · Android ").append(Build.VERSION.RELEASE); }
         catch (Exception ignored) { }
         return b.toString();

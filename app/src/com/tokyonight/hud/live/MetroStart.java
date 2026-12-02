@@ -174,7 +174,8 @@ final class MetroStart {
     final Runnable recomposeR = new Runnable() { public void run() { recompose(); } };
 
     /** rebuild "now"; never under the finger (put off while a tile is held, dragged or was just touched) */
-    void recomposeNow() { if (grid != null) grid.downAt = 0; nowTiles.clear(); recompose(); }
+    void recomposeNow() { if (grid != null) grid.downAt = 0; freshNext = true; recompose(); }   // the page stays until the new one is built
+    boolean freshNext;                                            // the next build ignores what is shown (no stickiness)
 
     ArrayList<Tile> prevNow = new ArrayList<Tile>();
 
@@ -233,14 +234,55 @@ final class MetroStart {
         if (grid.dragging != null || grid.ctl != null || grid.stackT != null || grid.pressed != null || up - grid.downAt < 1500) {
             grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 1500); return;
         }
-        if (grid.entering(up)) { grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 700); return; }   // never mid-slide
         if (up < peekUntil) return;                               // a peek is showing: it ends by itself
         flexOrder();
         groupOrder();
         composedAt = up;
         Places.track(l);                                          // arrivals and departures, for the rules
+        if (composing) { composeAgain = true; return; }           // one build at a time; the newest request runs after it
+        composing = true;
+        final HudRenderer.Data d0 = HudBus.data;
+        final int situ0 = grid.situNow;
+        final ArrayList<Tile> shown0 = freshNext ? new ArrayList<Tile>() : new ArrayList<Tile>(nowTiles);
+        freshNext = false;
+        final ArrayList<HudLauncher.App> apps0 = new ArrayList<HudLauncher.App>(l.apps);
+        composer().post(new Runnable() { public void run() {      // the rules and the learning take a while: off the main thread
+            ArrayList<Tile> nw0 = null;
+            try { nw0 = Compose.build(MetroStart.this, d0, situ0, shown0, apps0); } catch (Throwable t) { android.util.Log.w("tnhud", "now: build failed", t); }
+            final ArrayList<Tile> nw = nw0;
+            grid.post(new Runnable() { public void run() {
+                composing = false;
+                if (nw != null) applyNow(nw);
+                if (composeAgain) { composeAgain = false; recompose(); }
+            } });
+        } });
+    }
+
+    boolean composing, composeAgain;
+    android.os.Handler composeH;
+
+    /** the worker that builds now: one thread, so builds never overlap */
+    android.os.Handler composer() {
+        if (composeH == null) {
+            android.os.HandlerThread ht = new android.os.HandlerThread("tnhud-compose", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            ht.start();
+            composeH = new android.os.Handler(ht.getLooper());
+        }
+        return composeH;
+    }
+
+    /** a built page onto the screen (the main thread): name the change, move the tiles from where they were */
+    void applyNow(ArrayList<Tile> nw) {
+        if (grid == null) return;
+        long up = SystemClock.uptimeMillis();
+        if (up < peekUntil) return;                               // a peek came up meanwhile: it ends by itself
+        if (grid.entering(up)) {                                  // start is sliding in: the new page moves in after it
+            final ArrayList<Tile> later = nw;
+            grid.postDelayed(new Runnable() { public void run() { applyNow(later); } }, Math.max(16, 650 - (up - grid.enterAt)));
+            return;
+        }
+        if (grid.dragging != null || grid.pressed != null || up - grid.downAt < 1500) { composeAgain = true; return; }   // a touch began meanwhile: build again after
         prevNow = new ArrayList<Tile>(nowTiles);
-        ArrayList<Tile> nw = Compose.build(this, HudBus.data, grid.situNow, nowTiles);
         if (Compose.cause != null && up - Compose.causeAt < 4000 && page == P_START) {   // name the change for a moment
             sub.setText("\u2192 " + Compose.cause);
             final String shown0 = Compose.cause;
@@ -1252,7 +1294,7 @@ final class MetroStart {
             final HudLauncher.App na = t.kind == K_APP ? app(t.key) : null;
             if (na != null) for (final Object[] sc : na.work ? new ArrayList<Object[]>() : l.shortcuts(na)) { items.add("\u203A " + sc[0]); acts.add(new Runnable() { public void run() { l.startShortcut(sc[1]); } }); }
             final Tile tn = t0;
-            String wh0 = Compose.why.get(key);
+            String wh0 = Compose.whyOf(key);
             if (wh0 != null && !wh0.isEmpty()) { final String w0 = wh0; items.add("Why: " + wh0 + (t0.conf < 0.9f ? " (a guess)" : "")); acts.add(new Runnable() { public void run() { Metro.toast(l, w0); } }); }
             items.add("Not now"); acts.add(new Runnable() { public void run() { awayTile(tn); } });   // off now here for three hours
             if (nowTiles.indexOf(t0) == 0) { items.add("Peek an hour ahead"); acts.add(new Runnable() { public void run() { peek(); } }); }
@@ -3258,18 +3300,17 @@ final class MetroStart {
         long enterAt, exitAt, cycleAt;
 
         /**
-         * Tiles slide in. A stale "now" is rebuilt first, before the first frame of the slide, and shown in place (no
-         * morph on top of the slide): rebuilding takes the main thread for a while, and done mid-slide it froze the
-         * columns part-way, overlapping each other.
+         * Tiles slide in. A stale "now" starts building first (on the composer thread, so the slide never waits on it);
+         * the new page is put in place once the slide has landed (applyNow), never moved about during it, which once
+         * froze the columns part-way, overlapping each other.
          */
         void turnstileIn() {
             exitAt = 0;
             long up = SystemClock.uptimeMillis();
             if (getWidth() > 0 && (page == P_START || isOwn(page)) && up - composedAt > (Compose.saving ? 180000 : 60000)) {
                 removeCallbacks(recomposeR);
+                enterAt = 0;                                      // the last slide is long over: let this build start now
                 try { recompose(); } catch (Throwable ignored) { }
-                morphAt = 0;
-                for (Tile t : shown()) t.from = null;
             }
             enterAt = SystemClock.uptimeMillis(); decFrom = enterAt; cyberIn();
         }
