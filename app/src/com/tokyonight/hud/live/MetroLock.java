@@ -312,6 +312,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             }
             case MetroStart.K_DEPART: {
                 java.util.ArrayList<Transit.Dep> D = Transit.deps; String st = Transit.stop;
+                java.util.ArrayList<Transit.Dep> cm = Commute.now(ctx);    // at home before the usual leaving time: the usual stop's
+                if (cm != null && !cm.isEmpty() && (st == null || D == null || D.isEmpty() || Transit.stopM > 300)) { D = cm; st = Commute.stop; }
                 if (st == null || D == null || D.isEmpty()) return none;
                 Transit.Dep a = D.get(0), b = D.size() > 1 ? D.get(1) : null;
                 long ma = Math.max(0, (a.at - now) / 60000);

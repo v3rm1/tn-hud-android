@@ -42,6 +42,7 @@ final class Spots {
         StringBuilder b = new StringBuilder();
         for (Spot s : L) { if (b.length() > 0) b.append('\n'); b.append(s.name).append('|').append(s.lat).append('|').append(s.lon).append('|').append(s.acc).append('|').append(s.ssid == null ? "" : s.ssid); }
         sp(c).edit().putString("plNamed", b.toString()).apply();
+        Fences.arm(c);
     }
 
     /** a place name as it is kept: lower case, letters, digits, spaces and dashes only */

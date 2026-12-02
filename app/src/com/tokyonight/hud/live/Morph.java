@@ -36,7 +36,7 @@ final class Morph {
         String place = pid != null ? pid : w == null ? "o" : w.equals(home) ? "h" : "k";
         String ph = Situ.headphones() ? "+" : "";
         // most specific first; scores back off to the broader keys
-        return new String[]{place + part + week + ph, place + part + week, place + part, part, "*"};
+        return new String[]{place + part + week + ph, place + part + week, place + part, part, "*", "@" + place};   // the last: the place alone, whatever the time
     }
 
     // ---------------------------------------------------------------- usage
@@ -129,7 +129,7 @@ final class Morph {
     /** 0..1: how much key belongs to now, from usage, backing off from the specific context to the broad ones */
     static float usage(String[] cx, String key) {
         float s = 0, w = 0;
-        float[] weight = {1f, 0.7f, 0.45f, 0.25f, 0.1f};
+        float[] weight = {1f, 0.7f, 0.45f, 0.25f, 0.1f, 0.35f};
         for (int i = 0; i < cx.length; i++) {
             float n = count(cx[i], key);
             if (n <= 0) { w += weight[i] * 0.15f; continue; }

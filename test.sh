@@ -13,6 +13,7 @@ AJ=${ANDROID_JAR:-${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}
 if [ -f "$AJ" ]; then
   rm -rf build/mtest build/mstubs && mkdir -p build/mtest build/mstubs
   javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d build/mstubs $(find app/stubs -name '*.java')
-  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -cp build/mstubs -d build/mtest $(find app/src -name '*.java') app/test/MomentsTest.java
+  rm -f build/mstubs/android/net/ConnectivityManager.class
+  javac -nowarn -source 8 -target 8 -bootclasspath "build/mstubs:$AJ" -cp build/mstubs -d build/mtest $(find app/src -name '*.java') app/test/MomentsTest.java
   echo "== MomentsTest"; java -cp "build/mtest:build/mstubs:$AJ" com.tokyonight.hud.live.MomentsTest
 else echo "== MomentsTest skipped (no android-23 jar: set ANDROID_JAR)"; fi

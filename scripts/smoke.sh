@@ -3,8 +3,9 @@
 #
 #   scripts/smoke.sh [out-dir]
 #
-# Screens: home (start and the app list), settings, insights (each page), paths, the dialler (keypad and recent
-# calls), the switcher. After each one it checks that the process is alive and reads Android's crash buffer for
+# Screens: home (start and the app list), settings (and its Places page), search (a conversion typed into the app
+# list), insights (each page), paths, the dialler (keypad and recent calls), the switcher, and the screen saver
+# when it is the chosen one. After each one it checks that the process is alive and reads Android's crash buffer for
 # com.tokyonight.hud.live. Screenshots land in out-dir (default: $TMPDIR/tnhud-smoke); they show personal data, so
 # keep them out of the repository. Exit code 1 when anything crashed or a screen did not open. Insights and paths
 # are exported only to holders of DUMP (the adb shell has it; apps can't get it).
@@ -53,6 +54,11 @@ shot() {                               # name, then the command that opens the s
 shot home         A shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n $PKG/.HudLauncher
 shot app-list     A shell input swipe 900 1500 150 1500 250
 shot settings     A shell am start -W -n $PKG/.SetWallpaper
+shot places       A shell am start -W -n $PKG/.SetWallpaper --es group Places
+A shell input keyevent KEYCODE_HOME >/dev/null
+shot search-open  A shell input swipe 540 2000 540 600 250
+shot search-row   A shell input text "10%skm%sin%smi"
+A shell input keyevent KEYCODE_BACK >/dev/null; A shell input keyevent KEYCODE_HOME >/dev/null
 for p in 0 1 2 3 4; do
   shot insights-$p A shell am start -W -n $PKG/.InsightAct --ei page $p
 done
@@ -61,6 +67,12 @@ shot dialler      A shell am start -W -n $PKG/.DialerAct
 shot recent-calls A shell am start -W -n $PKG/.DialerAct --activity-single-top --es tab recent
 shot switcher     A shell am start -W -n $PKG/.SwitcherAct
 A shell input keyevent KEYCODE_BACK >/dev/null; A shell input keyevent KEYCODE_HOME >/dev/null   # the switcher is an overlay: back closes it
+if A shell settings get secure screensaver_components | grep -q "$PKG/.HudDream"; then   # only when it is the chosen screen saver
+  shot screen-saver A shell cmd dreams start-dreaming
+  A shell cmd dreams stop-dreaming >/dev/null 2>&1; A shell input keyevent KEYCODE_WAKEUP >/dev/null
+else
+  echo "skip  screen-saver (not the chosen screen saver)"
+fi
 
 echo "screenshots: $OUT"
 if [ "$fails" -gt 0 ]; then echo "FAILED: $fails screen(s)"; exit 1; fi

@@ -507,10 +507,11 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Hike summary", "After a hike (3 km or 100 m climbed today) the status line shows the day's distance, climb and time.", "lkHike", true, null));
         mBox.addView(switchItem("Situational lock", "The lock screen becomes what the phone is doing: navigating (the next turn, full screen), driving (a car's Bluetooth: the track and the next event, no message text), listening on headphones (three huge bands for previous, play / pause and next, drag for volume), a meeting on now (its time left), late at home (a quiet clock and the one message that matters), and dim red at night elsewhere. Nothing changes the ringer by itself.", "lkSitu", true, null));
         mBox.addView(multiItem("Situations", "Which moments change the lock screen.", new String[]{"Timer: big countdown", "At a stop: departures (EFA / Entur)", "Walking or running", "Listening: transport bands", "Late at home: ambient", "Night (23\u201306): dim red"}, new String[]{"lkSituTimer", "lkSituTransit", "lkSituMove", "lkSituListen", "lkSituAmbient", "lkSituNight"}, null, null));
-        mBox.addView(switchItem("Device batteries", "Bluetooth devices with the phone (earbuds, watch, car) and their batteries, and where and when the usual ones were last seen. Kept on the phone only.", "dvOn", true, new Runnable() { public void run() {
+        final LinearLayout plc = card("Places", "Home, work and the places you name: what each one changes, its Wi-Fi, and what you carry. Arrivals are noticed as they happen (Android\u2019s proximity alerts), whatever look you use.");
+        plc.addView(switchItem("Device batteries", "Bluetooth devices with the phone (earbuds, watch, car) and their batteries, and where and when the usual ones were last seen. Kept on the phone only.", "dvOn", true, new Runnable() { public void run() {
             if (sp.getBoolean("dvOn", true) && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != 0) requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"}, 61);
         } }));
-        mBox.addView(switchItem("Carry check", "A minute after you leave home Wi-Fi, TN-HUD looks for your usual devices (connected, or found in a short Bluetooth scan) and warns on the lock screen about any that aren't with you. Home is learnt from where the phone spends the night. Earbuds asleep in a closed case may not be found.", "dvCarry", true, new Runnable() { public void run() {
+        plc.addView(switchItem("Carry check", "A minute after you leave home Wi-Fi, TN-HUD looks for your usual devices (connected, or found in a short Bluetooth scan) and warns on the lock screen about any that aren't with you. Home is learnt from where the phone spends the night. Earbuds asleep in a closed case may not be found.", "dvCarry", true, new Runnable() { public void run() {
             if (sp.getBoolean("dvCarry", true) && (checkSelfPermission("android.permission.BLUETOOTH_SCAN") != 0 || checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != 0))
                 requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT"}, 62);
         } }));
@@ -525,13 +526,13 @@ public class SetWallpaper extends Activity {
                 Metro.toast(SetWallpaper.this, "Home: " + s);
             } }));
             br.addView(button("What I carry…", 2, new View.OnClickListener() { public void onClick(View v) { carryPicker(); } }));
-            mBox.addView(br);
+            plc.addView(br);
         }
-        mBox.addView(switchItem("Loud outside work", "When you leave work (more than 200 m from it), the ringer goes back to sound (not silent or vibrate; the volume stays as it is). Only on the way out: silencing the phone elsewhere still sticks.", "rgLoud", true, null));
-        mBox.addView(text("Home and work drive departures, leave-now, the carry check, loud outside work and place to-dos (\u201ckeys @home\u201d). Set them here (while you're there, or by address), or let TN-HUD learn them: home from the Wi-Fi the phone sleeps on, work from weekday hours. Being on a place's Wi-Fi counts as being there. Google's saved Home and Work can't be read by other apps.", 13, onSurfaceVar, false));
+        plc.addView(switchItem("Loud outside work", "When you leave work (more than 200 m from it), the ringer goes back to sound (not silent or vibrate; the volume stays as it is). Only on the way out: silencing the phone elsewhere still sticks.", "rgLoud", true, null));
+        plc.addView(text("Home and work drive departures, leave-now, the carry check, loud outside work and place to-dos (\u201ckeys @home\u201d). Set them here (while you're there, or by address), or let TN-HUD learn them: home from the Wi-Fi the phone sleeps on, work from weekday hours. Being on a place's Wi-Fi counts as being there. Google's saved Home and Work can't be read by other apps.", 13, onSurfaceVar, false));
         final TextView placeState = text(Places.describe(this, "home") + "\n" + Places.describe(this, "work"), 13, onSurface, false);
         placeState.setPadding(px(16), px(4), px(16), px(4));
-        mBox.addView(placeState);
+        plc.addView(placeState);
         final Runnable placeRefresh = new Runnable() { public void run() { placeState.setText(Places.describe(SetWallpaper.this, "home") + "\n" + Places.describe(SetWallpaper.this, "work")); } };
         {
             LinearLayout pr = new LinearLayout(this);
@@ -561,11 +562,11 @@ public class SetWallpaper extends Activity {
             android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
             hsv.setHorizontalScrollBarEnabled(false);
             hsv.addView(pr);
-            mBox.addView(hsv);
+            plc.addView(hsv);
             // ---- your places and what each does: tap one for its profile
-            mBox.addView(text("Places and profiles: tap a place to choose what changes there (ringer, Do Not Disturb, the start pivot, the lock look); it changes back when you leave. Name other places while you're there.", 13, onSurfaceVar, false));
+            plc.addView(text("Places and profiles: tap a place to choose what changes there (ringer, Do Not Disturb, the start pivot, the lock look); it changes back when you leave. Name other places while you're there.", 13, onSurfaceVar, false));
             final LinearLayout spotBox = new LinearLayout(this); spotBox.setOrientation(LinearLayout.VERTICAL);
-            mBox.addView(spotBox);
+            plc.addView(spotBox);
             final Runnable[] spotFill = new Runnable[1];
             spotFill[0] = new Runnable() { public void run() {
                 spotBox.removeAllViews();
@@ -579,7 +580,18 @@ public class SetWallpaper extends Activity {
             spotFill[0].run();
             LinearLayout sr = new LinearLayout(this); sr.setPadding(px(16), 0, px(16), px(8));
             sr.addView(button("A place here\u2026", 2, new View.OnClickListener() { public void onClick(View v) { placeHere(spotFill[0]); } }));
-            mBox.addView(sr);
+            plc.addView(sr);
+            plc.addView(switchItem("Notice arrivals at once", "Android watches a 200 m circle round each place and wakes TN-HUD when you cross it, so a place's profile and the carry check don't wait for you to open the phone. State: " + Fences.state(this) + ".", "gfOn", true, new Runnable() { public void run() {
+                Fences.arm(SetWallpaper.this);
+                if (sp.getBoolean("gfOn", true) && checkSelfPermission("android.permission.ACCESS_BACKGROUND_LOCATION") != 0) {
+                    if (checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != 0) requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION"}, 63);
+                    else requestPermissions(new String[]{"android.permission.ACCESS_BACKGROUND_LOCATION"}, 64);   // Android opens its page: choose "Allow all the time"
+                }
+            } }));
+            final TextView cm0 = text(Commute.describe(this), 13, onSurfaceVar, false);
+            cm0.setPadding(px(16), px(4), px(16), px(8));
+            plc.addView(switchItem("Commute", "TN-HUD learns the stop you leave from and when, per weekday. On those mornings the lock screen shows its next departures before you leave, and a notification warns when they run late.", "cmOn", true, null));
+            plc.addView(cm0);
         }
         mBox.addView(switchItem("Failed unlocks", "Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. Needs TN-HUD as a device admin with the login-watch policy only; while it is active Android won't uninstall TN-HUD until you turn it off here.", "lkBreach", false,
                 new Runnable() { public void run() {
@@ -787,6 +799,8 @@ public class SetWallpaper extends Activity {
         jumpChips();
         setContentView(root);
         if (sp.getInt("uiTabV", 0) < 3) sp.edit().putInt("uiTab", 0).putInt("uiTabV", 3).apply();   // v157: the tree's root first
+        String want = getIntent() == null ? null : getIntent().getStringExtra("group");   // a deep link: open this group's page
+        if (want != null && group(want) > 0) sp.edit().putInt("uiTab", group(want)).apply();
         select(Math.max(0, Math.min(pageViews.size() - 1, sp.getInt("uiTab", 0))));
         for (Runnable r : onResumeHooks) r.run();
     }
@@ -1134,6 +1148,7 @@ public class SetWallpaper extends Activity {
             {"Lock screen", "space weather, tile order, alerts", "Lock screen", "Arrange tiles", "Alerts"},
             {"Panel & gestures", "the pull-down panel everywhere, edge and swipe gestures", "Panel everywhere", "Gestures"},
             {"Apps", "home app, app drawer, icons", "Home app", "App drawer"},
+            {"Places", "home, work, named places, profiles, Wi-Fi, what you carry", "Places"},
             {"Weather & location", "where you are, forecast and city", "Weather & location", "Location"},
             {"Screen saver", "A nightstand at night, a desk deck by day, while charging", "TN-HUD"},
             {"System", "One UI takeovers and debloat, through Shizuku", "One UI takeovers", "Debloat"},

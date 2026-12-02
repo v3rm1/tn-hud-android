@@ -59,7 +59,8 @@ sign() {   # $1 unsigned, $2 out
 build_app() {
   rm -rf build/classes build/stubs build/dex && mkdir -p build/classes build/stubs build/dex
   javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d build/stubs $(find app/stubs -name '*.java')
-  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -classpath build/stubs -d build/classes $(find app/src -name '*.java')
+  rm -f build/stubs/android/net/ConnectivityManager.class    # keep only its nested NetworkCallback (see the stub)
+  javac -nowarn -source 8 -target 8 -bootclasspath "build/stubs:$AJ" -classpath build/stubs -d build/classes $(find app/src -name '*.java')
   if [ -n "$D8" ]; then
     "$D8" --min-api 26 --lib "$AJ" --output build/dex $(find build/classes -name '*.class')
   elif [ -n "$DX" ]; then

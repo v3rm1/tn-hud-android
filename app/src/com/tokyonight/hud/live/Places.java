@@ -48,7 +48,7 @@ final class Places {
             try {
                 if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
                     lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, new android.location.LocationListener() {
-                        public void onLocationChanged(Location l) { fix = Habits.filter(l); learn(c, fix); MetroLock.kickNow(); }
+                        public void onLocationChanged(Location l) { fix = Habits.filter(l); learn(c, fix); track(c); MetroLock.kickNow(); }
                         public void onStatusChanged(String p, int s, android.os.Bundle b) { }
                         public void onProviderEnabled(String p) { }
                         public void onProviderDisabled(String p) { }
@@ -82,6 +82,7 @@ final class Places {
             if (!was.isEmpty()) Spots.left(c, was);               // what the last place's profile changed goes back
             if (at != null) Spots.arrived(c, at);                 // this place's profile
             if (at != null) { arrivedAt = System.currentTimeMillis(); arrived = at; Learn.arrived(c, at); }
+            if ("home".equals(was)) Commute.leftHome(c);              // the commute's leaving minute, per weekday
             if (!was.isEmpty() && at == null) {
                 Learn.left(c, was);
                 Calendar k = Calendar.getInstance();
@@ -197,11 +198,13 @@ final class Places {
     static void set(Context c, String which, Location l) {
         if (l == null) sp(c).edit().remove("pl_" + which).remove("plAcc_" + which).apply();
         else sp(c).edit().putString("pl_" + which, l.getLatitude() + "," + l.getLongitude()).putInt("plAcc_" + which, l.hasAccuracy() ? Math.round(l.getAccuracy()) : -1).apply();
+        Fences.arm(c);
     }
 
     /** set from coordinates (an address looked up); accuracy -1 means "from an address" */
     static void set(Context c, String which, double lat, double lon) {
         sp(c).edit().putString("pl_" + which, lat + "," + lon).putInt("plAcc_" + which, -1).apply();
+        Fences.arm(c);
     }
 
     interface Got { void on(Location l); }

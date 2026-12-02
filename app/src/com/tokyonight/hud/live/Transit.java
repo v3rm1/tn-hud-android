@@ -60,42 +60,51 @@ final class Transit {
         if (pv == EFA_BW) { fetchEfa(lat, lon); return; }
         new Thread(new Runnable() { public void run() {
             try {
-                String q = "{ nearest(latitude: " + String.format(Locale.US, "%.3f", lat) + ", longitude: " + String.format(Locale.US, "%.3f", lon) + ", maximumDistance: 500, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
-                        + "{ edges { node { distance place { ... on StopPlace { name estimatedCalls(numberOfDepartures: 6, timeRange: 10800) "
-                        + "{ expectedDepartureTime aimedDepartureTime realtime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } } } } } }";
-                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();
-                h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(10000); h.setReadTimeout(15000);
-                h.setRequestProperty("Content-Type", "application/json");
-                h.setRequestProperty("ET-Client-Name", "tnhud-lockscreen");
-                java.io.OutputStream out = h.getOutputStream();
-                out.write(new JSONObject().put("query", q).toString().getBytes("UTF-8")); out.close();
-                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.getInputStream(), "UTF-8"));
-                StringBuilder b = new StringBuilder(); String ln; while ((ln = r.readLine()) != null) b.append(ln); r.close();
-                JSONArray edges = new JSONObject(b.toString()).getJSONObject("data").getJSONObject("nearest").getJSONArray("edges");
+                Object[] r = entur(lat, lon);
                 atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
-                if (edges.length() == 0) { stop = null; deps = new ArrayList<Dep>(); note = "no stop within 500 m"; return; }
-                JSONObject node = edges.getJSONObject(0).getJSONObject("node"), place = node.getJSONObject("place");
-                ArrayList<Dep> L = new ArrayList<Dep>();
-                JSONArray calls = place.optJSONArray("estimatedCalls");
-                for (int i = 0; calls != null && i < calls.length(); i++) {
-                    JSONObject c = calls.getJSONObject(i);
-                    Dep d = new Dep();
-                    d.at = iso(c.optString("expectedDepartureTime"));
-                    if (c.has("aimedDepartureTime")) d.delay = (int) Math.max(0, (d.at - iso(c.optString("aimedDepartureTime"))) / 60000);
-                    d.live = c.optBoolean("realtime");
-                    d.dest = c.optJSONObject("destinationDisplay") == null ? "" : c.getJSONObject("destinationDisplay").optString("frontText");
-                    JSONObject line = c.optJSONObject("serviceJourney") == null ? null : c.getJSONObject("serviceJourney").optJSONObject("line");
-                    d.line = line == null ? "" : line.optString("publicCode");
-                    d.mode = line == null ? "" : line.optString("transportMode").toUpperCase(Locale.ROOT);
-                    if (d.at > 0) L.add(d);
-                }
-                stop = place.optString("name"); stopM = node.optDouble("distance"); deps = L;
+                if (r == null) { stop = null; deps = new ArrayList<Dep>(); note = "no stop within 500 m"; return; }
+                @SuppressWarnings("unchecked") ArrayList<Dep> L = (ArrayList<Dep>) r[2];
+                stop = (String) r[0]; stopM = (Double) r[1]; deps = L;
+                Commute.atStop(Devices.app, stop, stopM, lat, lon);     // soon after leaving home: the usual stop
                 note = L.isEmpty() ? "no departures in the next 3 h" : null;
                 MetroLock.kickNow();
             } catch (Throwable ignored) {
                 note = "Entur didn't answer";
             } finally { busy = false; }
         } }).start();
+    }
+
+    /** Entur's nearest stop (500 m) to a point, rounded to ~100 m: {name, metres, departures}, or null when none */
+    static Object[] entur(double lat, double lon) throws Exception {
+        String q = "{ nearest(latitude: " + String.format(Locale.US, "%.3f", lat) + ", longitude: " + String.format(Locale.US, "%.3f", lon) + ", maximumDistance: 500, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
+                + "{ edges { node { distance place { ... on StopPlace { name estimatedCalls(numberOfDepartures: 6, timeRange: 10800) "
+                + "{ expectedDepartureTime aimedDepartureTime realtime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } } } } } }";
+        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();
+        h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(10000); h.setReadTimeout(15000);
+        h.setRequestProperty("Content-Type", "application/json");
+        h.setRequestProperty("ET-Client-Name", "tnhud-lockscreen");
+        java.io.OutputStream out = h.getOutputStream();
+        out.write(new JSONObject().put("query", q).toString().getBytes("UTF-8")); out.close();
+        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.getInputStream(), "UTF-8"));
+        StringBuilder b = new StringBuilder(); String ln; while ((ln = r.readLine()) != null) b.append(ln); r.close();
+        JSONArray edges = new JSONObject(b.toString()).getJSONObject("data").getJSONObject("nearest").getJSONArray("edges");
+        if (edges.length() == 0) return null;
+        JSONObject node = edges.getJSONObject(0).getJSONObject("node"), place = node.getJSONObject("place");
+        ArrayList<Dep> L = new ArrayList<Dep>();
+        JSONArray calls = place.optJSONArray("estimatedCalls");
+        for (int i = 0; calls != null && i < calls.length(); i++) {
+            JSONObject c = calls.getJSONObject(i);
+            Dep d = new Dep();
+            d.at = iso(c.optString("expectedDepartureTime"));
+            if (c.has("aimedDepartureTime")) d.delay = (int) Math.max(0, (d.at - iso(c.optString("aimedDepartureTime"))) / 60000);
+            d.live = c.optBoolean("realtime");
+            d.dest = c.optJSONObject("destinationDisplay") == null ? "" : c.getJSONObject("destinationDisplay").optString("frontText");
+            JSONObject line = c.optJSONObject("serviceJourney") == null ? null : c.getJSONObject("serviceJourney").optJSONObject("line");
+            d.line = line == null ? "" : line.optString("publicCode");
+            d.mode = line == null ? "" : line.optString("transportMode").toUpperCase(Locale.ROOT);
+            if (d.at > 0) L.add(d);
+        }
+        return new Object[]{place.optString("name"), node.optDouble("distance"), L};
     }
 
     static volatile JSONObject efaStop; static volatile double efaLat = Double.NaN, efaLon = Double.NaN;

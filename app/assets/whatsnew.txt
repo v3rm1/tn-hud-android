@@ -122,3 +122,11 @@ What I carry: earbuds that use two Bluetooth addresses show once; headphones, ph
 210
 Departures find your stop again: location smoothing no longer holds your position back after you've walked (it kept you near where you were before). The tile now says why it's empty: no stop near, no departures in 3 h, or no answer.
 Music on now: one tile, grown to show the whole cover, with previous, play/pause and next keys; the playing app's own tile steps aside.
+
+211
+Settings › Places: home, work, named places, profiles, Wi-Fi and what you carry on one page, whatever look you use.
+Arrivals are noticed as they happen: Android watches a circle round each place and wakes TN-HUD when you cross it. The place is also checked every 5 minutes.
+The Wi-Fi name no longer needs Shizuku on Android 12+.
+Commute: TN-HUD learns your weekday stop and when you leave; before you go, departures from that stop show on now and the lock screen, with a warning when the bus runs late.
+The grid for now learns what you open at each place.
+A flight's departure stays after its boarding time when both are earlier in the day.

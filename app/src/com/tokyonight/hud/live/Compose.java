@@ -131,6 +131,7 @@ final class Compose {
                 return evening && home ? r(0.45f, "evening at home") : r(0.2f, "now and then");
             case MetroStart.K_DEPART:
                 if (situ == Situ.TRANSIT) return r(1f, "you're at a stop");
+                if (Commute.now(c) != null) return r(0.97f, "your commute: leave soon");
                 if (leaving != null) return r(0.95f, "you usually leave " + leaving + " about now");   // departures shown even at home then
                 return out && !car ? r(0.6f, "you're out") : r(0f, "at home or work");
             case MetroStart.K_DEVS: {

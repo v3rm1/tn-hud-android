@@ -344,6 +344,7 @@ final class Moments {
                 long t = today(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
                 if (t != fl.board) { fl.dep = t; break; }
             }
+            if (fl.board > 0 && fl.dep > 0 && fl.dep < fl.board) fl.dep += 86400000L;   // boarding rolled to tomorrow (3 h past): departure goes with it
             m = GATE.matcher(s); if (m.find()) fl.gate = m.group(2).toUpperCase(Locale.ROOT);
             m = FLIGHT_NO.matcher(s); if (m.find()) fl.no = m.group(1) + " " + m.group(2);
             fl.delayed = DELAYED.matcher(s).find();

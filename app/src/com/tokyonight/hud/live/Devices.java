@@ -204,7 +204,36 @@ final class Devices {
         f.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
         try { c.registerReceiver(rx, f); } catch (Throwable ignored) { }
         new Thread(new Runnable() { public void run() { refresh(app); } }).start();
+        watchWifi(app);
         wifi(app);
+    }
+
+    // ---------------------------------------------------------------- the Wi-Fi name without Shizuku (Android 12+)
+    /** the SSID Android hands a callback asking for location info (FLAG_INCLUDE_LOCATION_INFO): the plain
+     *  WifiManager answer is redacted behind a VPN or with some One UI builds, this one isn't (needs fine location) */
+    static volatile String cbSsid;
+    static ConnectivityManager.NetworkCallback wifiCb;
+
+    static void watchWifi(final Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 31 || wifiCb != null) return;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkRequest rq = new android.net.NetworkRequest.Builder().addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI).build();
+            wifiCb = new ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
+                @Override public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities nc) {
+                    String s = null;
+                    try {
+                        Object ti = android.net.NetworkCapabilities.class.getMethod("getTransportInfo").invoke(nc);   // API 29
+                        if (ti instanceof android.net.wifi.WifiInfo) s = ((android.net.wifi.WifiInfo) ti).getSSID();
+                    } catch (Throwable ignored) { }
+                    if (s != null) s = s.replace("\"", "");
+                    if (s == null || s.isEmpty() || s.equals("<unknown ssid>")) return;
+                    if (!s.equals(cbSsid)) { cbSsid = s; h.post(new Runnable() { public void run() { wifi(c); } }); }
+                }
+                @Override public void onLost(android.net.Network n) { cbSsid = null; h.post(new Runnable() { public void run() { wifi(c); } }); }
+            };
+            cm.registerNetworkCallback(rq, wifiCb);
+        } catch (Throwable t) { wifiCb = null; }
     }
 
     static void stop(Context c) { try { c.unregisterReceiver(rx); } catch (Throwable ignored) { } h.removeCallbacks(departure); }
@@ -212,6 +241,7 @@ final class Devices {
     // ---------------------------------------------------------------- home and departures
     /** the Wi-Fi SSID the phone is on, or null */
     static String ssid(Context c) {
+        if (cbSsid != null) return cbSsid;                        // the callback's (Android 12+), when it has one
         try {
             android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             android.net.wifi.WifiInfo wi = wm.getConnectionInfo();

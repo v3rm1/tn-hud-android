@@ -3655,16 +3655,22 @@ final class MetroStart {
             android.location.Location f = Places.fresh(l);          // a precise, fresh fix (the HUD's own is rounded to ~1 km)
             if (f == null) { stat(c, t, fg, "--", "DEPARTURES", "locating\u2026"); nextWake = Math.min(nextWake, 5000); return; }
             String at = Places.at(l, f);
+            java.util.ArrayList<Transit.Dep> cm = Commute.now(l);    // at home before the usual leaving time: the usual stop
+            String st = Transit.stop; double stM = Transit.stopM;
+            java.util.ArrayList<Transit.Dep> L = Transit.deps;
+            if (cm != null && !cm.isEmpty()) { L = cm; st = Commute.stop; stM = -1; }
+            else {
             if (at != null && Places.leavingSoon(l) == null) { stat(c, t, fg, "--", "DEPARTURES", "at " + at); return; }   // at home or work only when you usually leave about now
             if (Transit.provider(f.getLatitude(), f.getLongitude()) == Transit.NONE) { stat(c, t, fg, "--", "DEPARTURES", "no planner here"); return; }
             Transit.near(f.getLatitude(), f.getLongitude());
-            java.util.ArrayList<Transit.Dep> L = Transit.deps;
-            if (Transit.stop == null || L.isEmpty()) {
+            L = Transit.deps; st = Transit.stop; stM = Transit.stopM;
+            }
+            if (st == null || L.isEmpty()) {
                 String why = Transit.busy ? "asking\u2026" : Transit.note != null ? Transit.note : "no stop within 500 m";
                 stat(c, t, fg, "--", Transit.stop != null ? Transit.stop.toUpperCase(Locale.getDefault()) : "DEPARTURES", why + (Transit.busy ? "" : " \u00b7 \u00b1" + Math.round(f.getAccuracy()) + " m"));
                 return;
             }
-            text(c, fit(Transit.stop.toUpperCase(Locale.getDefault()) + " \u00b7 " + Math.round(Transit.stopM) + " M", 9, mono, w), x, r.top + 16 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
+            text(c, fit(st.toUpperCase(Locale.getDefault()) + (stM < 0 ? " \u00b7 COMMUTE" : " \u00b7 " + Math.round(stM) + " M"), 9, mono, w), x, r.top + 16 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
             int rows = t.size == S_SMALL ? 1 : t.size == S_LARGE ? 6 : 3;
             float rh = (r.height() - 26 * dp) / rows;
             for (int i = 0; i < Math.min(rows, L.size()); i++) {
