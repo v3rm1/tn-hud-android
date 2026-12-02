@@ -90,7 +90,43 @@ public class TracksAct extends Activity {
                 text(c, lab[i], m + i * cw, 146 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
             // ---- the paths
-            RectF area = new RectF(m, 162 * dp, w - m, h - 170 * dp);
+            // the lines under the map, one per row (newest path, how it compares, gait, pace), then the climbing chart;
+            // the map takes what is left
+            ArrayList<String> info = new ArrayList<String>(); ArrayList<Integer> infoCol = new ArrayList<Integer>();
+            if (!L.isEmpty()) {
+                info.add(L.get(0).kind + " · " + String.format(Locale.US, "%.1f KM · ↑ %d M", L.get(0).km, Math.round(L.get(0).gain)) + " · " + df.format(new java.util.Date(L.get(0).start)).toUpperCase(Locale.getDefault()));
+                infoCol.add(acc);
+                String rl = back == 0 ? Trails.latestLine(cx) : null;   // a route you've done before: how this run compares
+                if (rl != null) { info.add(rl); infoCol.add(Metro.GREEN); }
+                else if (back == 0) postDelayed(new Runnable() { public void run() { invalidate(); } }, 1500);
+            }
+            // gait: cadence and how even the steps are this week, against the weeks before (more uneven steps: tired legs)
+            float spm = 0, cv = 0, n0 = 0, cvB = 0, nB = 0;
+            for (Tracker.Track t : L) if (t.spm > 0) { spm += t.spm; cv += t.cv; n0++; }
+            for (int wk = 1; wk < 6; wk++) for (Tracker.Track t : Tracker.week(cx, back + wk)) if (t.spm > 0) { cvB += t.cv; nB++; }
+            if (n0 > 0) {
+                String g = String.format(Locale.US, "GAIT %.0f STEPS/MIN \u00b7 %.1f %% UNEVEN", spm / n0, cv / n0);
+                boolean tired = nB > 0 && cv / n0 > cvB / nB * 1.4f;
+                if (tired) g += " \u00b7 MORE THAN USUAL: REST?";
+                info.add(g); infoCol.add(tired ? Metro.ORANGE : Metro.SUB);
+            }
+            // walking pace, week by week (the last 8): min per km of the walks, a trend as dots at the line's right end
+            float[] pace = new float[8];
+            for (int wk = 0; wk < 8; wk++) {
+                float km0 = 0; long ms0 = 0;
+                for (Tracker.Track t : Tracker.week(cx, back + wk)) if ("WALK".equals(t.kind)) { km0 += t.km; ms0 += t.end - t.start; }
+                pace[wk] = km0 > 0.5f ? ms0 / 60000f / km0 : 0;
+            }
+            int paceLine = -1;
+            if (pace[0] > 0) {
+                float base = 0; int nb = 0; for (int wk = 1; wk < 8; wk++) if (pace[wk] > 0) { base += pace[wk]; nb++; }
+                String tr = nb > 0 ? String.format(Locale.US, "  %s%.0f S/KM vs before", pace[0] <= base / nb ? "\u25bc " : "\u25b2 +", Math.abs(pace[0] - base / nb) * 60) : "";
+                paceLine = info.size();
+                info.add(String.format(Locale.US, "WALKING PACE %d:%02d /KM", (int) pace[0], Math.round((pace[0] % 1) * 60)) + tr); infoCol.add(acc);
+            }
+            float lineH = 17 * dp, climbTop = h - 140 * dp;
+            float infoTop = climbTop - 30 * dp - info.size() * lineH;   // the first line's top
+            RectF area = new RectF(m, 162 * dp, w - m, infoTop - 6 * dp);
             q.setXfermode(null); q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE);
             c.drawRect(area, q);
             double[] box = Tracker.box(L);
@@ -114,14 +150,21 @@ public class TracksAct extends Activity {
                 Tracker.draw(c, area, L.subList(0, 1), q, box);
                 c.restoreToCount(lay);
                 q.setXfermode(null);
-                text(c, L.get(0).kind + " · " + String.format(Locale.US, "%.1f KM · ↑ %d M", L.get(0).km, Math.round(L.get(0).gain)) + " · " + df.format(new java.util.Date(L.get(0).start)).toUpperCase(Locale.getDefault()),
-                        area.left + 8 * dp, area.bottom - 8 * dp, 10, MetroShade.mono(cx), acc, Paint.Align.LEFT);
-                String rl = back == 0 ? Trails.latestLine(cx) : null;   // a route you've done before: how this run compares
-                if (rl != null) text(c, rl, area.left + 8 * dp, area.bottom - 24 * dp, 10, MetroShade.mono(cx), Metro.GREEN, Paint.Align.LEFT);
-                else if (back == 0) postDelayed(new Runnable() { public void run() { invalidate(); } }, 1500);
+            }
+            q.setTypeface(MetroShade.mono(cx)); q.setTextSize(10 * dp);
+            for (int i = 0; i < info.size(); i++) {                   // each line fitted to the width (the pace line leaves room for its dots)
+                float room = w - 2 * m - (i == paceLine ? 90 * dp : 0);
+                String ln = info.get(i);
+                if (q.measureText(ln) > room) { while (ln.length() > 1 && q.measureText(ln + "\u2026") > room) ln = ln.substring(0, ln.length() - 1); ln += "\u2026"; }
+                float y = infoTop + (i + 1) * lineH - 5 * dp;
+                text(c, ln, m, y, 10, MetroShade.mono(cx), infoCol.get(i), Paint.Align.LEFT);
+                if (i == paceLine) for (int wk = 0; wk < 8; wk++) if (pace[wk] > 0) {
+                    float px0 = w - m - 3 * dp - wk * 10 * dp, py = y - 4 * dp - Math.max(0, Math.min(6, (16 - pace[wk]) * 0.5f)) * dp;   // faster: higher
+                    q.setStyle(Paint.Style.FILL); q.setColor(wk == 0 ? acc : Metro.SUB); c.drawCircle(px0, py, 2 * dp, q);
+                }
             }
             // ---- climbing per day
-            float top = h - 140 * dp, bh = 80 * dp, bw = (w - 2 * m) / 7;
+            float top = climbTop, bh = 80 * dp, bw = (w - 2 * m) / 7;
             text(c, "CLIMBING PER DAY", m, top - 8 * dp, 10, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             float mx = 30; for (float v : day) mx = Math.max(mx, v);
             String[] dn = new String[7];
@@ -135,31 +178,6 @@ public class TracksAct extends Activity {
                 text(c, dn[i], bx, top + bh + 14 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
             text(c, months ? "tap the title for this week" : "← swipe for earlier weeks · tap the title for 120 days", w - m, h - 18 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
-            // gait: cadence and how even the steps are this week, against the weeks before (more uneven steps: tired legs)
-            float spm = 0, cv = 0, n0 = 0, cvB = 0, nB = 0;
-            for (Tracker.Track t : L) if (t.spm > 0) { spm += t.spm; cv += t.cv; n0++; }
-            for (int wk = 1; wk < 6; wk++) for (Tracker.Track t : Tracker.week(cx, back + wk)) if (t.spm > 0) { cvB += t.cv; nB++; }
-            if (n0 > 0) {
-                String g = String.format(Locale.US, "GAIT %.0f STEPS/MIN \u00b7 %.1f %% UNEVEN", spm / n0, cv / n0);
-                if (nB > 0 && cv / n0 > cvB / nB * 1.4f) g += " \u00b7 MORE THAN USUAL: REST?";
-                text(c, g, m, top - 44 * dp, 10, MetroShade.mono(cx), cv / n0 > (nB > 0 ? cvB / nB * 1.4f : 99) ? Metro.ORANGE : Metro.SUB, Paint.Align.LEFT);
-            }
-            // walking pace, week by week (the last 8): min per km of the walks, a trend as dots
-            float[] pace = new float[8];
-            for (int wk = 0; wk < 8; wk++) {
-                float km0 = 0; long ms0 = 0;
-                for (Tracker.Track t : Tracker.week(cx, back + wk)) if ("WALK".equals(t.kind)) { km0 += t.km; ms0 += t.end - t.start; }
-                pace[wk] = km0 > 0.5f ? ms0 / 60000f / km0 : 0;
-            }
-            if (pace[0] > 0) {
-                float base = 0; int nb = 0; for (int wk = 1; wk < 8; wk++) if (pace[wk] > 0) { base += pace[wk]; nb++; }
-                String tr = nb > 0 ? String.format(Locale.US, "  %s%.0f S/KM vs before", pace[0] <= base / nb ? "\u25bc " : "\u25b2 +", Math.abs(pace[0] - base / nb) * 60) : "";
-                text(c, String.format(Locale.US, "WALKING PACE %d:%02d /KM", (int) pace[0], Math.round((pace[0] % 1) * 60)) + tr, m, top - 26 * dp, 10, MetroShade.mono(cx), acc, Paint.Align.LEFT);
-                for (int wk = 0; wk < 8; wk++) if (pace[wk] > 0) {
-                    float px0 = w - m - wk * 10 * dp, py = top - 30 * dp - Math.max(0, Math.min(14, (16 - pace[wk]))) * dp;
-                    q.setStyle(Paint.Style.FILL); q.setColor(wk == 0 ? acc : Metro.SUB); c.drawCircle(px0, py, 2 * dp, q);
-                }
-            }
         }
     }
 }
