@@ -7,7 +7,7 @@ import java.util.Locale;
  * Apps can't receive the system's navigation gestures, so with Shizuku TN-HUD reads the touchscreen's raw events as the
  * shell user ("getevent -l"): only coordinates, no content. The first finger is followed; a touch that starts in the
  * bottom 3.5 % of the screen, rises at least 8 % of it and then holds (nearly) still for 110 ms opens the switcher, once per
- * gesture. One UI's own home gesture still works as before (a quick swipe up). Portrait only.
+ * gesture; the same finger then goes on to choose on the switcher's arc, and letting go there jumps. One UI's own home gesture still works as before (a quick swipe up). Portrait only.
  */
 final class EdgeSwipe {
     final ShadeService s;
@@ -81,7 +81,10 @@ final class EdgeSwipe {
         if (code.equals("SYN_REPORT")) { if (dirty) frame(); dirty = false; return; }
         if (slot != 0) return;
         if ("ABS_MT_TRACKING_ID".equals(code)) {
-            if ("ffffffff".equals(val)) { id0 = -1; candidate = false; }
+            if ("ffffffff".equals(val)) {
+                if (fired) s.hh.post(new Runnable() { public void run() { Switcher w = s.switcher; if (w != null) w.release(true); } });   // lifted on the arc
+                id0 = -1; candidate = false;
+            }
             else { id0 = (int) hex(val); fired = false; candidate = false; stillSince = 0; y0 = -1; }
             dirty = true;
         } else if ("ABS_MT_POSITION_X".equals(code)) { x = hex(val); dirty = true; }
@@ -91,7 +94,12 @@ final class EdgeSwipe {
     static long hex(String v) { try { return Long.parseLong(v, 16); } catch (NumberFormatException e) { return 0; } }
 
     void frame() {
-        if (id0 < 0 || fired) return;
+        if (id0 < 0) return;
+        if (fired) {                                              // the same finger, now choosing on the arc
+            final float fx = x / maxX, fy = y / maxY;
+            s.hh.post(new Runnable() { public void run() { Switcher w = s.switcher; if (w != null) w.hoverFrac(fx, fy); } });
+            return;
+        }
         long now = android.os.SystemClock.uptimeMillis();
         if (y0 < 0) { y0 = y; candidate = y0 > maxY * 0.965f; lastX = x; lastY = y; stillSince = now; return; }
         if (!candidate) return;

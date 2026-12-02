@@ -65,7 +65,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 **Phone, alarms, switcher, status bar**
 - TN-HUD as the phone app (optional): dialler with contact suggestions, recent calls and contacts, and the whole call in the holo look (mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off); Telecom still rings, so nothing is lost if TN-HUD stumbles
 - Alarms and timers are Samsung Clock's: the clock tile opens its alarms, the Timer tile starts one without opening it
-- App switcher over any app: the last-used apps as cards in their colours, tap to return, swipe to terminate; swipe sideways along the status bar
+- App switcher over any app, as a thumb arc: the open apps (newest first, up to eight) fanned along an arc around the bottom corner of the hand you use (learnt from where you tap), each with where you left it (the track playing, its newest notification, else when you last used it). Slide along the arc and let go on an app to jump to it; from the swipe-up-and-hold gesture the same finger goes straight on to choose (no second touch). Carry an app past the arc to terminate it, let go near the corner to keep the arc for taps; swipe sideways along the status bar
 - HUD status bar over One UI's: clock, a square per app with notifications, call / DND / ringer / VPN flags, network, battery cells; steps aside for fullscreen apps
 - Gboard theme images in `extras/gboard`
 
