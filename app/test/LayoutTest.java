@@ -56,9 +56,11 @@ public class LayoutTest {
 
         // ---- the settings tree
         java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();   // java.nio.file is not in the android-23 jar
-        java.io.FileInputStream in = new java.io.FileInputStream("app/src/com/tokyonight/hud/live/SetWallpaper.java");
-        byte[] buf = new byte[65536]; for (int r; (r = in.read(buf)) > 0; ) bo.write(buf, 0, r);
-        in.close();
+        for (String fn : new String[]{"SetWallpaper", "SettingsTree"}) {                // the cards, and the groups' TREE
+            java.io.FileInputStream in = new java.io.FileInputStream("app/src/com/tokyonight/hud/live/" + fn + ".java");
+            byte[] buf = new byte[65536]; for (int r; (r = in.read(buf)) > 0; ) bo.write(buf, 0, r);
+            in.close();
+        }
         String src = new String(bo.toByteArray(), "UTF-8");
         ArrayList<String> built = new ArrayList<String>();
         Matcher m = Pattern.compile("\\bcard\\(\"([^\"]+)\"").matcher(src);
