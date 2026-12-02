@@ -455,4 +455,16 @@ final class Metro {
             return true;
         }
     }
+
+    /** a code onto the clipboard, marked sensitive (Android 13+ hides it from the copy preview, and keyboards that honour
+     *  the flag leave it out of their clipboard history) */
+    static void copySecret(android.content.Context c, String code) {
+        android.content.ClipData cd = android.content.ClipData.newPlainText("code", code);
+        try {
+            android.os.PersistableBundle x = new android.os.PersistableBundle();
+            x.putBoolean("android.content.extra.IS_SENSITIVE", true);
+            cd.getDescription().getClass().getMethod("setExtras", android.os.PersistableBundle.class).invoke(cd.getDescription(), x);   // API 24
+        } catch (Throwable ignored) { }
+        ((android.content.ClipboardManager) c.getSystemService(android.content.Context.CLIPBOARD_SERVICE)).setPrimaryClip(cd);
+    }
 }

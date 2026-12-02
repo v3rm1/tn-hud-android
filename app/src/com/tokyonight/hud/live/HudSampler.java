@@ -1104,7 +1104,7 @@ final class HudSampler {
             String err = null;
             try {
                 js = new JSONObject(SetWallpaper.get(new URL(String.format(Locale.US,
-                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
                     + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl"
                     + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&minutely_15=precipitation"
                     + "&hourly=cloud_cover_low,cloud_cover_mid,temperature_2m,precipitation_probability,freezing_level_height"
@@ -1114,7 +1114,7 @@ final class HudSampler {
             int aq = -1;                                          // air quality, for the acid rain and smog chips on start
             try {
                 JSONObject a = new JSONObject(SetWallpaper.get(new URL(String.format(Locale.US,
-                    "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.4f&longitude=%.4f&current=european_aqi", lat, lon))));
+                    "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f&current=european_aqi", lat, lon))));
                 aq = a.getJSONObject("current").optInt("european_aqi", -1);
             } catch (Throwable ignored) { }
             final int aqi = aq;

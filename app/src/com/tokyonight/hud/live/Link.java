@@ -42,6 +42,8 @@ final class Link {
     }
 
     static String[][] nActT = new String[0][]; static PendingIntent[][] nActI = new PendingIntent[0][];   // each notification's own buttons   // nReply: has an inline-reply action
+    static int[] nVis = new int[0];                                       // the visibility on the lock screen: 1 public, 0 private, -1 secret (Link 14+)
+    static String[] nPub = new String[0];                                 // a private notification's public title, when it has one
     static int[] nImp = new int[0];                                       // importance 1 min .. 4 high (TN-HUD Link 8+)
     static PendingIntent[] nIntent = new PendingIntent[0];
     static String mPkg, mApp, mTitle, mArtist, mAlbum;
@@ -84,6 +86,8 @@ final class Link {
             boolean[] cl = i.getBooleanArrayExtra("nClear"); nClear = cl == null ? new boolean[0] : cl;
             boolean[] rp = i.getBooleanArrayExtra("nReply"); nReply = rp == null ? new boolean[0] : rp;   // absent from Link v1
             int[] ip = i.getIntArrayExtra("nImp"); nImp = ip == null ? new int[0] : ip;
+            int[] vs = i.getIntArrayExtra("nVis"); nVis = vs == null ? new int[0] : vs;
+            nPub = orEmpty(i.getStringArrayExtra("nPub"));
             int[] an = i.getIntArrayExtra("nActN");                 // the notifications' own buttons (Link v10+)
             String[] at = orEmpty(i.getStringArrayExtra("nActT"));
             Parcelable[] ai = i.getParcelableArrayExtra("nActI");
@@ -120,7 +124,7 @@ final class Link {
         } else {
             synchronized (badges) { badges.clear(); }
             nActT = new String[0][]; nActI = new PendingIntent[0][];
-            nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nWhen = new long[0]; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
+            nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nPub = nKey; nVis = new int[0]; nWhen = new long[0]; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
             mTitle = null; mPkg = null; mArt = null; mArtBytes = null;
         }
         Listener[] ls;
@@ -129,6 +133,47 @@ final class Link {
     }
 
     static String[] orEmpty(String[] a) { return a == null ? new String[0] : a; }
+
+    // ---------------------------------------------------------------- the lock screen's view of a notification
+    //  As Android's own lock screen: a secret notification shows nothing, a private one only its public version (or
+    //  "new notification") when the system is set to hide sensitive content, and the system's "no notifications on
+    //  the lock screen" hides them all. What is shown has its sign-in codes masked.
+    static volatile long sysAt; static volatile boolean sysHide, sysNone;
+
+    static void sys(Context c) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - sysAt < 30000 && sysAt != 0) return;
+        sysAt = now;
+        try { sysHide = android.provider.Settings.Secure.getInt(c.getContentResolver(), "lock_screen_allow_private_notifications", 1) == 0; } catch (Throwable t) { sysHide = false; }
+        try { sysNone = android.provider.Settings.Secure.getInt(c.getContentResolver(), "lock_screen_show_notifications", 1) == 0; } catch (Throwable t) { sysNone = false; }
+    }
+
+    /** true when the lock screen must not show this notification's content */
+    static boolean hiddenOnLock(Context c, int i) {
+        if (c != null) sys(c);
+        int v = i >= 0 && i < nVis.length ? nVis[i] : 0;          // an older Link sends none: treated as private
+        return sysNone || v < 0 || (v == 0 && sysHide);
+    }
+
+    static String lockTitle(Context c, int i) {
+        if (i < 0 || i >= nTitle.length) return "";
+        if (hiddenOnLock(c, i)) { int v = i < nVis.length ? nVis[i] : 0; return v >= 0 && !sysNone && i < nPub.length && !nPub[i].isEmpty() ? nPub[i] : "new notification"; }
+        return mask(nTitle[i]);
+    }
+
+    static String lockText(Context c, int i) {
+        if (i < 0 || i >= nText.length || nText[i] == null) return "";
+        return hiddenOnLock(c, i) ? "" : mask(nText[i]);
+    }
+
+    static final java.util.regex.Pattern CODE_WORDS = java.util.regex.Pattern.compile("(?i)(code|kode|otp|passcode|password|passord|pin\\b|verif|bekreft|best\u00e4tig|sicherheit|login|sign.?in|anmeld|engangs|einmal|tan\\b)");
+    static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("\\b(?:[A-Z]{1,3}-)?\\d(?:[ -]?\\d){3,7}\\b");
+
+    /** a message that talks about a code has its 4 to 8 digit codes masked */
+    static String mask(String s) {
+        if (s == null || s.isEmpty() || !CODE_WORDS.matcher(s).find()) return s;
+        return CODE.matcher(s).replaceAll("\u2022\u2022\u2022\u2022\u2022\u2022");
+    }
 
     static void send(Context c, String cmd, String key, int mode) { send(c, cmd, key, mode, null); }
 

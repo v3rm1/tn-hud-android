@@ -171,10 +171,30 @@ public class ShadeService extends AccessibilityService {
     // ---- app switcher (Switcher): over any app; from a sideways swipe on the pull-down strip or a launcher gesture
     Switcher switcher;
 
+    /** an alarm, a timer or a ringtone is sounding (any app: the audio system's active players, by reflection as the
+     *  jar is API 23), or a call is ringing */
+    static boolean ringing(Context c) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            java.util.List<?> L = (java.util.List<?>) am.getClass().getMethod("getActivePlaybackConfigurations").invoke(am);   // API 26
+            for (Object o : L) {
+                Object at = o.getClass().getMethod("getAudioAttributes").invoke(o);
+                int u = (Integer) at.getClass().getMethod("getUsage").invoke(at);
+                if (u == 4 || u == 6) return true;                  // USAGE_ALARM, USAGE_NOTIFICATION_RINGTONE
+            }
+        } catch (Throwable ignored) { }
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm != null && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_RINGING) return true;
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
     void showSwitcher() {
         if (switcher != null) return;
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         if (km != null && km.isKeyguardLocked()) return;          // locked: no apps on show (it would bypass the lock)
+        if (ringing(this)) return;                                 // an alarm or a call is ringing: its own screen keeps every gesture
         Switcher s = new Switcher(this, new Switcher.Host() { public void close(Switcher v) { try { wm.removeView(v); } catch (Throwable ignored) { } if (switcher == v) switcher = null; } });
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
@@ -439,7 +459,8 @@ public class ShadeService extends AccessibilityService {
         String key = Link.nKey[i];
         boolean clear = i < Link.nClear.length && Link.nClear[i];
         if (up && !clear) { Metro.toast(this, "This one can't be dismissed"); return; }
-        if (up) Link.send(this, "dismiss", key, 0); else Link.send(this, "snooze", key, 60);
+        final String k0 = key; final boolean up0 = up;
+        UnlockAct.run(this, new Runnable() { public void run() { if (up0) Link.send(ShadeService.this, "dismiss", k0, 0); else Link.send(ShadeService.this, "snooze", k0, 60); } });
         lockView.performHapticFeedback(1);
         MetroFx.pattern(this, MetroFx.HACK);
         MetroLock.kickNow();
@@ -524,21 +545,30 @@ public class ShadeService extends AccessibilityService {
         if (ch >= 0 && inNote(x, y)) {                             // quick reply, straight from the lock screen
             int i = MetroLock.noteShown;
             String[] t = MetroLock.replyTxt;
+            // anything that acts for you (a reply, a quickhack) waits for the unlock: a locked phone in someone else's hand
+            // can't answer or clear your messages
             if (i >= 0 && i < Link.nKey.length && MetroLock.hacking(Link.nKey[i])) {   // a notification quickhack
-                String key = Link.nKey[i], pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
-                if (ch == 0) getSharedPreferences("hud", MODE_PRIVATE).edit().putLong("lkMute_" + pkg, System.currentTimeMillis() + 3600000L).apply();
-                else if (ch == 1) Link.send(this, "snooze", key, 60);
-                else Link.send(this, "dismiss", key, 0);
+                final String key = Link.nKey[i], pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
+                final int c0 = ch;
                 MetroLock.hackKey = null;
-                MetroFx.pattern(this, MetroFx.HACK);
+                UnlockAct.run(this, new Runnable() { public void run() {
+                    if (c0 == 0) getSharedPreferences("hud", MODE_PRIVATE).edit().putLong("lkMute_" + pkg, System.currentTimeMillis() + 3600000L).apply();
+                    else if (c0 == 1) Link.send(ShadeService.this, "snooze", key, 60);
+                    else Link.send(ShadeService.this, "dismiss", key, 0);
+                    MetroFx.pattern(ShadeService.this, MetroFx.HACK);
+                    MetroLock.kickNow();
+                } });
                 MetroLock.kickNow();
                 return;
             }
             if (i >= 0 && i < Link.nKey.length && ch < t.length) {
-                Link.reply(this, Link.nKey[i], t[ch]);
-                MetroFx.pattern(this, MetroFx.SENT);
-                MetroLock.sentTo = Link.nKey[i]; MetroLock.sentAt = android.os.SystemClock.uptimeMillis();
-                MetroLock.kickNow();
+                final String key = Link.nKey[i], txt = t[ch];
+                UnlockAct.run(this, new Runnable() { public void run() {
+                    Link.reply(ShadeService.this, key, txt);
+                    MetroFx.pattern(ShadeService.this, MetroFx.SENT);
+                    MetroLock.sentTo = key; MetroLock.sentAt = android.os.SystemClock.uptimeMillis();
+                    MetroLock.kickNow();
+                } });
             }
             return;
         }

@@ -198,7 +198,8 @@ public class LinkListener extends NotificationListenerService {
         ArrayList<String> key = new ArrayList<String>(), pkg = new ArrayList<String>(), app = new ArrayList<String>(), title = new ArrayList<String>(), text = new ArrayList<String>();
         ArrayList<Long> when = new ArrayList<Long>();
         ArrayList<Boolean> clear = new ArrayList<Boolean>(), reply = new ArrayList<Boolean>();
-        ArrayList<Integer> imp = new ArrayList<Integer>();          // importance (1 min .. 4 high), for the HUD status bar's severity block
+        ArrayList<Integer> imp = new ArrayList<Integer>();
+        ArrayList<Integer> vis = new ArrayList<Integer>(); ArrayList<String> pub = new ArrayList<String>();   // lock-screen visibility (channel override applied) and the public title          // importance (1 min .. 4 high), for the HUD status bar's severity block
         RankingMap rmap = null;
         try { rmap = getCurrentRanking(); } catch (Throwable ignored) { }
         replies.clear();
@@ -235,6 +236,15 @@ public class LinkListener extends NotificationListenerService {
                 if (rmap != null && rmap.getRanking(s.getKey(), rk)) im = importance(rk);
                 if (im < 0) im = n.priority >= Notification.PRIORITY_HIGH ? 4 : n.priority == Notification.PRIORITY_DEFAULT ? 3 : n.priority == Notification.PRIORITY_LOW ? 2 : 1;
                 imp.add(Math.min(4, im));
+                int vz = n.visibility;
+                try {                                               // API 26: the channel's lock-screen setting overrides, when stricter
+                    Object ch = Ranking.class.getMethod("getChannel").invoke(rk);
+                    int lv = ch == null ? -1000 : (Integer) ch.getClass().getMethod("getLockscreenVisibility").invoke(ch);
+                    if (lv != -1000 && lv < vz) vz = lv;
+                } catch (Throwable ignored) { }
+                vis.add(vz);
+                CharSequence pt = n.publicVersion == null || n.publicVersion.extras == null ? null : n.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE);
+                pub.add(pt == null ? "" : clip(pt.toString(), 120));
                 boolean cv = false; int rn = key.size();
                 try { cv = (Boolean) Ranking.class.getMethod("isConversation").invoke(rk); } catch (Throwable ignored) { }   // API 30
                 try { rn = rk.getRank(); } catch (Throwable ignored) { }
@@ -287,6 +297,8 @@ public class LinkListener extends NotificationListenerService {
         long[] w = new long[when.size()]; boolean[] cl = new boolean[clear.size()], rp = new boolean[reply.size()]; int[] ip = new int[imp.size()];
         for (int k = 0; k < w.length; k++) { w[k] = when.get(k); cl[k] = clear.get(k); rp[k] = reply.get(k); ip[k] = imp.get(k); }
         i.putExtra("nImp", ip);
+        int[] vz = new int[vis.size()]; for (int k = 0; k < vz.length; k++) vz[k] = vis.get(k);
+        i.putExtra("nVis", vz).putExtra("nPub", pub.toArray(new String[0]));
         int[] an = new int[actN.size()]; for (int k = 0; k < an.length; k++) an[k] = actN.get(k);
         int[] sn = new int[smN.size()], tn = new int[thN.size()];
         for (int k = 0; k < sn.length; k++) sn[k] = smN.get(k);
@@ -367,6 +379,8 @@ public class LinkListener extends NotificationListenerService {
     void reply(String key, String text) {
         Notification.Action a = key == null ? null : replies.get(key);
         if (a == null || text == null) return;
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (km != null && km.isKeyguardLocked() && km.isKeyguardSecure()) return;   // never sends for a locked phone (TN-HUD asks for the unlock first)
         try {
             Intent fill = new Intent();
             Bundle res = new Bundle();

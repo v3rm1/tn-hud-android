@@ -512,8 +512,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, fit(head, 10, mono, w - 24), x + 12, y + 20, 10, mono, fg, Paint.Align.LEFT, true);
         if (pager != null) text(c, pager, x + w - 12, y + 20, 10, mono, fg, Paint.Align.RIGHT, true);
         boolean showTitle = prefs == null || prefs.getBoolean("lkNoteTitle", true);
-        String title = showTitle && i < Link.nTitle.length && Link.nTitle[i].length() > 0 ? Link.nTitle[i] : "new notification";
-        String body = noteText() && i < Link.nText.length ? Link.nText[i].replace('\n', ' ').trim() : "";
+        String title = showTitle && i < Link.nTitle.length && Link.lockTitle(ctx, i).length() > 0 ? Link.lockTitle(ctx, i) : "new notification";
+        String body = noteText() && i < Link.nText.length ? Link.lockText(ctx, i).replace('\n', ' ').trim() : "";
         if (body.isEmpty()) { text(c, fit(title, 20, light, w - 24), x + 12, y + 48, 20, light, fg, Paint.Align.LEFT, false); return; }
         text(c, fit(title, 17, regular, w - 24), x + 12, y + 42, 17, regular, fg, Paint.Align.LEFT, false);
         ArrayList<String> L = wrap(body, 14, light, w - 24, 2);    // the message itself, two lines at most
@@ -538,7 +538,8 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     boolean replyOn() { return prefs == null || prefs.getBoolean("lkReply", true); }
 
-    /** quick-reply chips along the bottom of a message the app lets you answer (sent by TN-HUD Link, no unlock) */
+    /** quick-reply chips along the bottom of a message the app lets you answer (sent by TN-HUD Link once the phone is
+     *  unlocked); none on a notification whose content the lock screen hides */
     void chips(Canvas c, int i, float x, float y, float w, float h, int fg) {
         String key = i < Link.nKey.length ? Link.nKey[i] : null;
         if (key != null && key.equals(sentTo) && android.os.SystemClock.uptimeMillis() - sentAt < 4000) {
@@ -547,6 +548,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         boolean hk = hacking(key);
         if (!hk && !(i < Link.nReply.length && Link.nReply[i])) return;
+        if (!hk && Link.hiddenOnLock(ctx, i)) return;
         String[] t = hk ? HACKS : Moments.replies(null, prefs, i, key);   // suggestions for this message, then your own
         RectF[] R = new RectF[t.length];
         float cx = x + 12, cy = y + h - 26;
@@ -612,9 +614,9 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setStyle(Paint.Style.FILL); c.drawRect(u(x), u(t + 10), u(x + 3), u(t + h - 10), p);
         String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : label(pkg);
         text(c, fit(app.toUpperCase(Locale.getDefault()), 11, semi, w - 24), x + 14, t + 20, 11, semi, col, Paint.Align.LEFT, false);
-        String title = prefs == null || prefs.getBoolean("lkNoteTitle", true) ? (i < Link.nTitle.length ? Link.nTitle[i] : "") : "new notification";
+        String title = prefs == null || prefs.getBoolean("lkNoteTitle", true) ? (i < Link.nTitle.length ? Link.lockTitle(ctx, i) : "") : "new notification";
         text(c, fit(title, 18, regular, w - 28), x + 14, t + 44, 18, regular, TEXT, Paint.Align.LEFT, false);
-        String body = noteText() && i < Link.nText.length ? Link.nText[i].replace('\n', ' ').trim() : "";
+        String body = noteText() && i < Link.nText.length ? Link.lockText(ctx, i).replace('\n', ' ').trim() : "";
         int n = (int) Math.min(body.length(), Math.max(0, (age - 300) / 20));
         ArrayList<String> L = wrap(body.substring(0, n), 14, light, w - 28, 2);
         for (int k = 0; k < L.size(); k++) text(c, L.get(k), x + 14, t + 66 + k * 18, 14, light, SUB, Paint.Align.LEFT, false);
@@ -758,7 +760,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         float x = 16, wd = 358, H = h / k;
         if (sm == Situ.NAVIGATING) {
             int ni = Situ.nav();
-            String title = ni >= 0 ? Link.nTitle[ni] : "", body = ni >= 0 && ni < Link.nText.length && Link.nText[ni] != null ? Link.nText[ni] : "";
+            String title = ni >= 0 ? Link.lockTitle(ctx, ni) : "", body = ni >= 0 && ni < Link.nText.length && Link.lockText(ctx, ni) != null ? Link.lockText(ctx, ni) : "";
             String all = title + " " + body, dist = Situ.distance(all);
             String step = dist.isEmpty() ? title : title.contains(dist) ? body : title;
             if (step.isEmpty()) step = body;
@@ -900,8 +902,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             String app = (best < Link.nApp.length && !Link.nApp[best].isEmpty() ? Link.nApp[best] : label(Link.nPkg[best])).toUpperCase(Locale.getDefault());
             p.setStyle(Paint.Style.FILL); p.setColor(alpha(PAPER, 0.35f)); c.drawRect(u(x), u(ny - 14), u(x + 2), u(ny + 76), p);
             text(c, app + " \u00B7 " + hmMs(bw), x + 12, ny, 10, mono, alpha(PAPER, 0.6f), Paint.Align.LEFT, true);
-            text(c, fit(best < Link.nTitle.length ? Link.nTitle[best] : "", 22, light, wd - 12), x + 12, ny + 28, 22, light, col, Paint.Align.LEFT, false);
-            ArrayList<String> L = wrap(best < Link.nText.length && Link.nText[best] != null ? Link.nText[best] : "", 16, light, wd - 12, 2);
+            text(c, fit(best < Link.nTitle.length ? Link.lockTitle(ctx, best) : "", 22, light, wd - 12), x + 12, ny + 28, 22, light, col, Paint.Align.LEFT, false);
+            ArrayList<String> L = wrap(best < Link.nText.length && Link.lockText(ctx, best) != null ? Link.lockText(ctx, best) : "", 16, light, wd - 12, 2);
             for (int i = 0; i < L.size(); i++) text(c, L.get(i), x + 12, ny + 52 + i * 20, 16, light, alpha(PAPER, 0.6f), Paint.Align.LEFT, false);
             noteShown = best; noteR = new RectF(u(x), u(ny - 20), u(x + wd), u(ny + 96));
             java.util.ArrayList<Integer> nl = new java.util.ArrayList<Integer>(); nl.add(best); noteList = nl;
@@ -1045,7 +1047,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         Object[] st = status(d, clock);
         if (sm == Situ.NAVIGATING) {
             int ni0 = Situ.nav();
-            String step = Link.nTitle[ni0] + (ni0 < Link.nText.length && Link.nText[ni0] != null && !Link.nText[ni0].isEmpty() ? " \u00B7 " + Link.nText[ni0] : "");
+            String step = Link.lockTitle(ctx, ni0) + (ni0 < Link.nText.length && Link.lockText(ctx, ni0) != null && !Link.lockText(ctx, ni0).isEmpty() ? " \u00B7 " + Link.lockText(ctx, ni0) : "");
             long[] nv = Moments.navEta();
             st = new Object[]{"NAVIGATING \u00B7 " + label(Link.nPkg[ni0]).toUpperCase(Locale.getDefault()) + (nv != null ? " \u00B7 ARRIVE " + hm(d, nv[0]) + " \u00B7 " + nv[1] + " MIN" : ""), step, Metro.ACCENT};
         } else if (sm == Situ.MEETING) {
@@ -1069,7 +1071,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 long w0 = i < Link.nWhen.length ? Link.nWhen[i] : 0;
                 if (matters && !muted(i) && nowMs - w0 < 12 * 3600000L && w0 > bw) { bw = w0; best = i; }
             }
-            st = new Object[]{"LATE \u00B7 AT HOME", best >= 0 ? (best < Link.nApp.length && !Link.nApp[best].isEmpty() ? Link.nApp[best] : label(Link.nPkg[best])) + ": " + (best < Link.nTitle.length ? Link.nTitle[best] : "") : "nothing waiting", PAPER};
+            st = new Object[]{"LATE \u00B7 AT HOME", best >= 0 ? (best < Link.nApp.length && !Link.nApp[best].isEmpty() ? Link.nApp[best] : label(Link.nPkg[best])) + ": " + (best < Link.nTitle.length ? Link.lockTitle(ctx, best) : "") : "nothing waiting", PAPER};
         } else if (sm == Situ.DRIVING) {
             String nx = d.calN > 0 && d.calB[0] > now ? d.calT[0] + " at " + hm(d, d.calB[0]) : Link.mediaActive() && Link.mTitle != null ? Link.mTitle : "eyes on the road";
             st = new Object[]{"DRIVING", nx, BLUE};

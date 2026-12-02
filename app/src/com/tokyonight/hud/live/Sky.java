@@ -103,7 +103,7 @@ final class Sky {
     static void rain(double lat, double lon) {
         if (!germany(lat, lon)) { metRain(lat, lon); return; }
         try {
-            org.json.JSONObject d = new org.json.JSONObject(get(String.format(Locale.US, "https://api.brightsky.dev/radar?lat=%.4f&lon=%.4f&distance=1000&format=plain", lat, lon)));
+            org.json.JSONObject d = new org.json.JSONObject(get(String.format(Locale.US, "https://api.brightsky.dev/radar?lat=%.2f&lon=%.2f&distance=1000&format=plain", lat, lon)));
             org.json.JSONArray r = d.getJSONArray("radar");
             org.json.JSONObject pos = d.optJSONObject("latlon_position");
             int gx = pos == null ? 1 : (int) Math.round(pos.optDouble("x", 1)), gy = pos == null ? 1 : (int) Math.round(pos.optDouble("y", 1));
@@ -132,7 +132,7 @@ final class Sky {
     /** MET Norway's radar nowcast (the Nordic countries): precipitation rate every 5 minutes, about 2 hours ahead */
     static void metRain(double lat, double lon) {
         try {
-            org.json.JSONObject p = new org.json.JSONObject(get(String.format(Locale.US, "https://api.met.no/weatherapi/nowcast/2.0/complete?lat=%.4f&lon=%.4f", lat, lon))).getJSONObject("properties");
+            org.json.JSONObject p = new org.json.JSONObject(get(String.format(Locale.US, "https://api.met.no/weatherapi/nowcast/2.0/complete?lat=%.2f&lon=%.2f", lat, lon))).getJSONObject("properties");
             if (!"ok".equals(p.optJSONObject("meta") == null ? "" : p.getJSONObject("meta").optString("radar_coverage"))) { rain = null; series = null; return; }
             org.json.JSONArray ts = p.getJSONArray("timeseries");
             long now = System.currentTimeMillis(), start = 0, end = 0, s0 = 0; float peak = 0;
@@ -195,7 +195,7 @@ final class Sky {
         ArrayList<Object[]> L = new ArrayList<Object[]>();
         if (!germany(lat, lon)) {                                           // MET Norway's alerts for the point
             try {
-                org.json.JSONArray fs = new org.json.JSONObject(get(String.format(Locale.US, "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=%.4f&lon=%.4f", lat, lon))).getJSONArray("features");
+                org.json.JSONArray fs = new org.json.JSONObject(get(String.format(Locale.US, "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=%.2f&lon=%.2f", lat, lon))).getJSONArray("features");
                 for (int i = 0; i < fs.length(); i++) {
                     org.json.JSONObject pr = fs.getJSONObject(i).getJSONObject("properties");
                     String t = pr.optString("eventAwarenessName", pr.optString("title", "Weather warning"));
@@ -207,7 +207,7 @@ final class Sky {
             return;
         }
         try {                                                               // the weather service, for your district
-            org.json.JSONArray a = new org.json.JSONObject(get(String.format(Locale.US, "https://api.brightsky.dev/alerts?lat=%.4f&lon=%.4f", lat, lon))).getJSONArray("alerts");
+            org.json.JSONArray a = new org.json.JSONObject(get(String.format(Locale.US, "https://api.brightsky.dev/alerts?lat=%.2f&lon=%.2f", lat, lon))).getJSONArray("alerts");
             for (int i = 0; i < a.length(); i++) {
                 org.json.JSONObject o = a.getJSONObject(i);
                 if (iso(o.optString("expires", "")) != 0 && iso(o.optString("expires")) < System.currentTimeMillis()) continue;

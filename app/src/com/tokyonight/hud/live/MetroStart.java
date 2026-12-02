@@ -2140,7 +2140,7 @@ final class MetroStart {
             case K_CODE: {
                 String[] cd = Moments.code();
                 if (cd != null) {
-                    ((android.content.ClipboardManager) l.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("code", cd[0]));
+                    Metro.copySecret(l, cd[0]);
                     Metro.toast(l, "Copied " + cd[0]);
                 }
                 break;
@@ -2149,7 +2149,7 @@ final class MetroStart {
                 int pi = Moments.parcel();
                 if (pi < 0) break;
                 String pc = Moments.pickupNote(pi) ? Moments.pickup(pi)[0] : null;   // a pickup code: on the clipboard as well
-                if (pc != null) { ((android.content.ClipboardManager) l.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("code", pc)); Metro.toast(l, "Copied " + pc); }
+                if (pc != null) { Metro.copySecret(l, pc); Metro.toast(l, "Copied " + pc); }
                 openNote(pi);
                 break;
             }

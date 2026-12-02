@@ -732,7 +732,7 @@ final class Moments {
                 try {
                     java.text.SimpleDateFormat dd = new java.text.SimpleDateFormat("yyyyMMdd", Locale.US), tt = new java.text.SimpleDateFormat("HHmm", Locale.US);
                     String u = "https://www.efa-bw.de/nvbw/XML_TRIP_REQUEST2?outputFormat=rapidJSON&coordOutputFormat=WGS84%5BDD.DDDDD%5D&useRealtime=1&calcNumberOfTrips=1"
-                            + String.format(Locale.US, "&type_origin=coord&name_origin=%.5f:%.5f:WGS84%%5BDD.DDDDD%%5D&type_destination=coord&name_destination=%.5f:%.5f:WGS84%%5BDD.DDDDD%%5D", lo0, la0, lo1, la1)
+                            + String.format(Locale.US, "&type_origin=coord&name_origin=%.3f:%.3f:WGS84%%5BDD.DDDDD%%5D&type_destination=coord&name_destination=%.5f:%.5f:WGS84%%5BDD.DDDDD%%5D", lo0, la0, lo1, la1)
                             + "&itdTripDateTimeDepArr=arr&itdDate=" + dd.format(new java.util.Date(by)) + "&itdTime=" + tt.format(new java.util.Date(by));
                     org.json.JSONObject js = new org.json.JSONObject(SetWallpaper.get(new java.net.URL(u)));
                     org.json.JSONArray legs = js.getJSONArray("journeys").getJSONObject(0).getJSONArray("legs");

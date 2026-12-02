@@ -82,3 +82,8 @@ Lock tiles can no longer be fixed: all four follow the moment. The notification 
 200
 Related tiles sit together, the most relevant first; on now, related widgets share a stack with the best on top.
 Colour layers: the clock's outline is the sun's height, the date is today's calendar, the day name is the temperature, the battery turns yellow when it won't last until bedtime.
+
+201
+Security: lock-screen replies, quickhacks and swipes ask for the unlock first; the lock screen follows each notification's privacy and the system's hide-content setting, and masks sign-in codes; app data is no longer in cloud backups; locations sent to weather, transit and Wikipedia are rounded (about 1 km and 100 m); the settings export leaves out your places; copied codes are marked sensitive.
+The switcher no longer opens over a ringing alarm or call.
+Needs TN-HUD Link 13.0 for the per-notification privacy.

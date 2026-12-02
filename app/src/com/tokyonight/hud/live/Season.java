@@ -27,7 +27,7 @@ final class Season {
         at = System.currentTimeMillis();
         new Thread(new Runnable() { public void run() {
             try {
-                org.json.JSONObject d = new org.json.JSONObject(Sky.get(String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+                org.json.JSONObject d = new org.json.JSONObject(Sky.get(String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
                         + "&hourly=temperature_2m,relative_humidity_2m,visibility,wind_speed_10m,cloud_cover_low,temperature_975hPa,temperature_950hPa,temperature_925hPa,"
                         + "geopotential_height_975hPa,geopotential_height_950hPa,geopotential_height_925hPa&daily=temperature_2m_min,snowfall_sum&forecast_days=16&timezone=auto&timeformat=unixtime",
                         f.getLatitude(), f.getLongitude())));

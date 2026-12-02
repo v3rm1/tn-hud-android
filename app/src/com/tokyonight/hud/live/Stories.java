@@ -29,7 +29,7 @@ final class Stories {
             for (String lang : new String[]{"en", "de"}) {
                 try {
                     String base = "https://" + lang + ".wikipedia.org/w/api.php?format=json&action=query";
-                    org.json.JSONArray g = new org.json.JSONObject(Sky.get(base + String.format(Locale.US, "&list=geosearch&gsradius=200&gslimit=10&gscoord=%.5f|%.5f", f.getLatitude(), f.getLongitude())))
+                    org.json.JSONArray g = new org.json.JSONObject(Sky.get(base + String.format(Locale.US, "&list=geosearch&gsradius=300&gslimit=10&gscoord=%.3f|%.3f", f.getLatitude(), f.getLongitude())))
                             .getJSONObject("query").getJSONArray("geosearch");
                     String shown = p.getString("stShown", "");
                     for (int i = 0; i < g.length(); i++) {

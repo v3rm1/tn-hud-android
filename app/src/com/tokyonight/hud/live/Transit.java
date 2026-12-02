@@ -59,7 +59,7 @@ final class Transit {
         if (pv == EFA_BW) { fetchEfa(lat, lon); return; }
         new Thread(new Runnable() { public void run() {
             try {
-                String q = "{ nearest(latitude: " + lat + ", longitude: " + lon + ", maximumDistance: 500, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
+                String q = "{ nearest(latitude: " + String.format(Locale.US, "%.3f", lat) + ", longitude: " + String.format(Locale.US, "%.3f", lon) + ", maximumDistance: 500, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
                         + "{ edges { node { distance place { ... on StopPlace { name estimatedCalls(numberOfDepartures: 6, timeRange: 7200) "
                         + "{ expectedDepartureTime aimedDepartureTime realtime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } } } } } }";
                 java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();
@@ -116,7 +116,7 @@ final class Transit {
             try {
                 // the stop only changes when the phone moved: within 60 m of the last lookup, just its departures again
                 if (efaStop == null || Double.isNaN(efaLat) || metres(lat, lon, efaLat, efaLon) > 60) {
-                    String coord = String.format(Locale.US, "%.6f:%.6f:WGS84%%5Bdd.ddddd%%5D", lon, lat);
+                    String coord = String.format(Locale.US, "%.3f:%.3f:WGS84%%5Bdd.ddddd%%5D", lon, lat);
                     JSONObject a = getJson(EFA + "&type_dm=coord&limit=1&coordOutputFormat=WGS84%5Bdd.ddddd%5D&name_dm=" + coord);
                     JSONArray locs = a.optJSONArray("locations");
                     JSONArray st = locs == null || locs.length() == 0 ? null : locs.getJSONObject(0).optJSONArray("assignedStops");
