@@ -67,3 +67,8 @@ Insights and Paths: at the top of the sys sheet (swipe right on now), or on a ge
 
 196
 Hold empty space on start to see the terrain map; let go to bring the tiles back. A pivot's menu: hold its name.
+
+197
+Dry window tile: the next stretch without rain, until dusk or your next event. Tap to record the walk.
+Walked so far tile: every walk and run added up, against milestones (home to Oslo, the length of Norway, the Moon).
+The rain tile names MET Norway's radar outside Germany, and opens yr.no there.

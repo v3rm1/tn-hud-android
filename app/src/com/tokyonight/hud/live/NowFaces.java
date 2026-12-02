@@ -207,11 +207,35 @@ final class NowFaces {
                     g.stat(c, t, fg, String.valueOf(Terrain.visibleCount()), "PEAKS IN VIEW", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{tp == null ? Terrain.state : tp, "TAP AND LOOK ALONG THE PHONE"});
                     return true;
                 }
+                case MetroStart.K_WINDOW: {                        // the next dry stretch, cut by dusk or the next event
+                    Outside.Win w = Outside.window(g.getContext(), d);
+                    if (w == null) { g.stat(c, t, fg, "--", "DRY WINDOW", Sky.series == null ? "NO RADAR NOWCAST" : "NONE IN 2 H"); return true; }
+                    long nw = System.currentTimeMillis(), len = (w.to - w.from) / 60000;
+                    String head = w.from <= nw + 60000L ? "DRY NOW \u00b7 TILL " + g.hm(w.to) : "DRY " + g.hm(w.from) + "\u2013" + g.hm(w.to);
+                    String why = "rain".equals(w.until) ? "THEN " + Sky.rainSub().toUpperCase(Locale.getDefault())
+                            : "dark".equals(w.until) ? "DARK FROM " + g.hm(w.to)
+                            : "event".equals(w.until) ? "BUSY FROM " + g.hm(w.to + 10 * 60000L) + (w.event == null ? "" : " \u00b7 " + w.event.toUpperCase(Locale.getDefault()))
+                            : "NO RAIN IN SIGHT" + (w.dark ? " \u00b7 DARK" : "");
+                    g.stat(c, t, w.rainNow ? 0xFF7AA2F7 : Metro.GREEN, ("open".equals(w.until) ? "2 H+" : len + "'"), head,
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{why, Tracker.manual ? "RECORDING" : "TAP TO RECORD THE WALK"});
+                    return true;
+                }
+                case MetroStart.K_WALKED: {                        // every walk and run, added up, against places
+                    float km = Outside.walked(g.getContext());
+                    Outside.Mark ps = Outside.passed(g.getContext(), km), nx = Outside.next(g.getContext(), km);
+                    long sn = Outside.since(g.getContext());
+                    String big = km >= 100 ? String.format(Locale.US, "%,.0f KM", km) : String.format(Locale.US, "%.1f KM", km);
+                    String lab = "ON FOOT" + (sn > 0 ? " SINCE " + new java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(new java.util.Date(sn)).toUpperCase(Locale.getDefault()) : "");
+                    g.stat(c, t, Outside.justPassed(g.getContext()) ? Metro.GREEN : fg, big, lab, t.size == MetroStart.S_SMALL ? new String[0] : new String[]{
+                            ps == null ? "NO MILESTONE YET" : "PASSED " + ps.name.toUpperCase(Locale.getDefault()) + (km >= 2 * ps.km ? String.format(Locale.US, " \u00d7%d", (int) (km / ps.km)) : ""),
+                            nx == null ? "BEYOND THE MOON" : "NEXT " + nx.name.toUpperCase(Locale.getDefault()) + " \u00b7 " + Outside.pct(km, nx)});
+                    return true;
+                }
                 case MetroStart.K_RAIN: {
                     String rl = Sky.rainLine(); long[] rn = Sky.rain;
                     long nw = System.currentTimeMillis();
                     String big = rn == null ? "--" : rn[0] <= nw + 60000L ? (rn[1] == 0 ? "1 H+" : (rn[1] - nw) / 60000 + "'") : (rn[0] - nw) / 60000 + "'";
-                    g.stat(c, t, 0xFF7AA2F7, big, rn == null ? "NO RAIN IN 2 H" : rn[0] <= nw + 60000L ? "UNTIL DRY" : "UNTIL RAIN", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{rl == null ? "DWD RADAR" : rl, "DWD RADAR \u00b7 NEXT 2 H"});
+                    g.stat(c, t, 0xFF7AA2F7, big, rn == null ? "NO RAIN IN 2 H" : rn[0] <= nw + 60000L ? "UNTIL DRY" : "UNTIL RAIN", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{rl == null ? "DRY" : rl, (Places.fix != null && !Sky.germany(Places.fix.getLatitude(), Places.fix.getLongitude()) ? "MET NORWAY" : "DWD") + " RADAR \u00b7 NEXT 2 H"});
                     return true;
                 }
                 case MetroStart.K_WARN: {
