@@ -495,7 +495,6 @@ public class SetWallpaper extends Activity {
         lookVis.run();
         if (lookPrefs == null) { lookPrefs = new SharedPreferences.OnSharedPreferenceChangeListener() { public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("lkLook".equals(k) && lookVisNow != null) lookVisNow.run(); } }; sp.registerOnSharedPreferenceChangeListener(lookPrefs); }
         lookVisNow = lookVis;
-        for (int i = 0; i < 4; i++) mBox.addView(pickItem("Tile " + (i + 1), "lkT" + i, 0, MetroLock.T_NAMES));
         mBox.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
         mBox.addView(switchItem("Show titles", "Off: the app name only, no sender, subject or message on the lock screen.", "lkNoteTitle", true, null));
         mBox.addView(switchItem("Show message text", "Two lines of the message under the sender. Anyone holding the phone can read them.", "lkNoteText", true, null));

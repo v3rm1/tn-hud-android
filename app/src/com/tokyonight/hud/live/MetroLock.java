@@ -261,11 +261,9 @@ final class MetroLock implements HudRenderer.LockPainter {
         long up = android.os.SystemClock.uptimeMillis();
         if (up - autoAt > 60000 || up - wakeAt < 1500) {
             autoAt = up;
-            java.util.HashSet<Integer> fixed = new java.util.HashSet<Integer>();
-            for (int i = 0; i < 4; i++) { int k = prefs == null ? 0 : prefs.getInt("lkT" + i, 0); if (k != 0) fixed.add(k); }
             final java.util.HashMap<Integer, Float> sc = new java.util.HashMap<Integer, Float>();
             java.util.HashSet<Integer> was = new java.util.HashSet<Integer>(); for (int k : autoNow) was.add(k);
-            for (int k : AUTO_KINDS) if (!fixed.contains(k)) sc.put(k, autoScore(k, d, now) + (was.contains(k) ? 0.15f : 0));
+            for (int k : AUTO_KINDS) sc.put(k, autoScore(k, d, now) + (was.contains(k) ? 0.15f : 0));
             if (ctx != null && Compose.offset == 0) {                  // the moments now would show, by now's own rules
                 String[] cx = Morph.ctx(ctx, d);
                 for (int mk : MOMENTS) {
@@ -1097,7 +1095,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         // kind isn't shown twice; such a slot takes the first other kind that has something to say
         boolean evUp = ((String) st[0]).startsWith("CALENDAR") || sm == Situ.MEETING || (sm == Situ.DRIVING && d.calN > 0 && d.calB[0] > now);
         int[] kinds = new int[4];
-        for (int i = 0; i < 4; i++) { int k0 = prefs == null ? 0 : prefs.getInt("lkT" + i, 0); kinds[i] = k0 == 0 ? autoKind(i, d, now) : k0; }
+        for (int i = 0; i < 4; i++) kinds[i] = autoKind(i, d, now);   // no fixed slots: all four follow the moment (only the notification tile stays)
         int[] spare = {T_STEPS, T_MOON, T_DARK, T_AURORA, T_CLOUD, T_WIND, T_BATT, T_ISS};
         for (int i = 0; i < 4; i++) {
             boolean dup = false;
