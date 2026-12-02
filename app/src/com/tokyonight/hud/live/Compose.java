@@ -401,20 +401,24 @@ final class Compose {
             if (saving && heavy) continue;                        // battery saving: no map, sky or scanning tiles
             float base = rule(c, k, d, situ, cx), use = Morph.usage(cx, key), less = Morph.usage(cx, "-" + key);
             float ch = Morph.chain(c, key), rh = Morph.rhythm(key);
-            float v = 0.8f * base + 0.2f * use - 0.35f * less     // "less of this" here counts against it
-                    + 0.25f * Math.min(1, ch / 3f) + 0.2f * Math.min(1, rh / 4f);
+            float learnt = 0.2f * use + 0.25f * Math.min(1, ch / 3f) + 0.2f * Math.min(1, rh / 4f);
+            // nothing for it to show now (its rule says 0) and no habit behind it (a routine or a weekly rhythm): having
+            // opened it here before does not bring it back on its own (it kept the spending tile on every day)
+            if (base <= 0 && ch < 2 && rh < 2.5f) learnt = Math.min(learnt, 0.1f);
+            float v = 0.8f * base + learnt - 0.35f * less;      // "less of this" here counts against it
             String rs = reason == null ? "" : reason;
             if (ch >= 2) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you often open it after " + label(all, Morph.lastKey);
             if (rh >= 2.5f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you usually open it on " + day(kq.get(Calendar.DAY_OF_WEEK)) + "s about now";
             if (use >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you open it " + Math.round(use * 100) + " % of the time like this";
             if (less >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you asked for less of it here";
             if (pins.contains(key)) { v += 1; rs = "you keep it here"; }
-            if (was.contains(key)) v += STICK;
+            boolean sticky = was.contains(key);                   // stickiness after the learnt factor, and only for a tile that still earns a place
             conf.put(k, base >= 0.7f ? 1f : Features.confidence(cx));   // a strong rule is sure; a learnt guess as sure as its data
             if (conf.get(k) < 0.9f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + Math.round(conf.get(k) * 100) + " % sure";
             float tf = Learn.tileFactor(c, cx[1], key);             // what taps and refusals here taught (Thompson sampling)
             if (tf > 1.1f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you tend to use it here";
             v *= tf;
+            if (sticky && v >= 0.2f) v += STICK;
             sc.put(k, v); why.put(key, rs);
         }
         ArrayList<MetroStart.Tile> L = new ArrayList<MetroStart.Tile>();
