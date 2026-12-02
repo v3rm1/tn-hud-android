@@ -72,3 +72,6 @@ Hold empty space on start to see the terrain map; let go to bring the tiles back
 Dry window tile: the next stretch without rain, until dusk or your next event. Tap to record the walk.
 Walked so far tile: every walk and run added up, against milestones (home to Oslo, the length of Norway, the Moon).
 The rain tile names MET Norway's radar outside Germany, and opens yr.no there.
+
+198
+Lock tiles on Auto now pick from the same moments as start's now page, by the same rules: leave by, departures, the dry window, the sun behind the hills, golden hour, the alarm, a walk being recorded, walked so far, the photo walk, peaks in view. Weather and the sky fill the rest.

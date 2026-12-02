@@ -266,6 +266,15 @@ final class MetroLock implements HudRenderer.LockPainter {
             final java.util.HashMap<Integer, Float> sc = new java.util.HashMap<Integer, Float>();
             java.util.HashSet<Integer> was = new java.util.HashSet<Integer>(); for (int k : autoNow) was.add(k);
             for (int k : AUTO_KINDS) if (!fixed.contains(k)) sc.put(k, autoScore(k, d, now) + (was.contains(k) ? 0.15f : 0));
+            if (ctx != null && Compose.offset == 0) {                  // the moments now would show, by now's own rules
+                String[] cx = Morph.ctx(ctx, d);
+                for (int mk : MOMENTS) {
+                    float v;
+                    try { v = Compose.rule(ctx, mk, d, situ, cx); } catch (Throwable e) { continue; }
+                    if (v < 0.5f || (Integer) momentFace(d, mk, now)[4] == 0) continue;
+                    sc.put(MOMENT + mk, v + 0.05f + (was.contains(MOMENT + mk) ? 0.15f : 0));   // a moment beats a standing tile of the same score
+                }
+            }
             java.util.ArrayList<Integer> order = new java.util.ArrayList<Integer>(sc.keySet());
             java.util.Collections.sort(order, new java.util.Comparator<Integer>() { public int compare(Integer a, Integer b) { return Float.compare(sc.get(b), sc.get(a)); } });
             java.util.ArrayList<Integer> keep = new java.util.ArrayList<Integer>();      // winners keep the slot they had
@@ -277,6 +286,82 @@ final class MetroLock implements HudRenderer.LockPainter {
             System.arraycopy(next, 0, autoNow, 0, 4);
         }
         return autoNow[slot];
+    }
+
+    // ---- moments: start's now tiles that have a lock face, ranked by the same rules (Compose) as on now. Left out:
+    //      what the status line above already says (rain, warnings, planes, stories, fog sea), so nothing shows twice
+    static final int MOMENT = 1000;
+    static final int[] MOMENTS = {MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_WINDOW, MetroStart.K_SKYLINE, MetroStart.K_GOLDEN,
+            MetroStart.K_BED, MetroStart.K_TRAIL, MetroStart.K_WALKED, MetroStart.K_DRIFT, MetroStart.K_PEAKS};
+
+    /** a moment's two lock faces: {bigA, labA, bigB, labB, colour}; colour 0 when it has nothing to say */
+    Object[] momentFace(HudRenderer.Data d, int k, long now) {
+        Object[] none = {"--", "", "--", "", 0};
+        if (ctx == null) return none;
+        switch (k) {
+            case MetroStart.K_LEAVE: {
+                Moments.Leave lv = Moments.leave(ctx, d, false);
+                if (lv == null) return none;
+                long m = Math.max(0, (lv.by - now) / 60000);
+                return new Object[]{m < 60 ? m + "m" : hm(d, lv.by), "LEAVE BY " + hm(d, lv.by), lv.min + "m", lv.mode.toUpperCase(Locale.ROOT) + " \u00B7 " + lv.place.toUpperCase(Locale.getDefault()), m < 10 ? RED : ORANGE};
+            }
+            case MetroStart.K_DEPART: {
+                java.util.ArrayList<Transit.Dep> D = Transit.deps; String st = Transit.stop;
+                if (st == null || D == null || D.isEmpty()) return none;
+                Transit.Dep a = D.get(0), b = D.size() > 1 ? D.get(1) : null;
+                long ma = Math.max(0, (a.at - now) / 60000);
+                return new Object[]{ma + "m", (a.line + " " + a.dest).trim().toUpperCase(Locale.getDefault()),
+                        b == null ? st.toUpperCase(Locale.getDefault()) : Math.max(0, (b.at - now) / 60000) + "m", b == null ? "STOP" : (b.line + " " + b.dest).trim().toUpperCase(Locale.getDefault()), a.delay > 0 ? RED : BLUE};
+            }
+            case MetroStart.K_WINDOW: {
+                if (Sky.rainLine() != null) return none;           // the status line already has the rain
+                Outside.Win w = Outside.window(ctx, d);
+                if (w == null) return none;
+                String why = "dark".equals(w.until) ? "DARK" : "event".equals(w.until) ? "BUSY" : "OPEN";
+                return new Object[]{(w.to - w.from) / 60000 + "m", "DRY TILL " + hm(d, w.to), hm(d, w.to), why, GREEN};
+            }
+            case MetroStart.K_SKYLINE: {
+                long[] su = Terrain.sun(ctx);
+                if (su == null || su[1] <= now) return none;
+                String bh = Terrain.setBehind;
+                return new Object[]{hm(d, su[1]), "SUN BEHIND " + (bh == null ? "THE HILLS" : bh.toUpperCase(Locale.getDefault())), su[3] > 0 ? hm(d, su[3]) : "--", "FLAT SUNSET", ORANGE};
+            }
+            case MetroStart.K_GOLDEN: {
+                long[] g = Moments.golden(d);
+                if (g == null) return none;
+                return new Object[]{hm(d, g[0]), "GOLDEN HOUR", hm(d, g[1]), "ENDS", ORANGE};
+            }
+            case MetroStart.K_BED: {
+                long al = Moments.nextAlarm(ctx);
+                if (al <= now) return none;
+                long m = (al - now) / 60000;
+                return new Object[]{hm(d, al), "ALARM", String.format(Locale.US, "%dh%02d", m / 60, m % 60), "SLEEP IF YOU GO NOW", PURPLE};
+            }
+            case MetroStart.K_TRAIL: {
+                java.util.ArrayList<double[]> r = Tracker.rec;
+                if (r == null) return none;
+                long m = Math.max(0, (now - Tracker.recStart) / 60000);
+                return new Object[]{String.format(Locale.US, "%.1f", Tracker.length(new java.util.ArrayList<double[]>(r))), "KM \u00B7 RECORDING", m + "m", "ON THE WAY", GREEN};
+            }
+            case MetroStart.K_WALKED: {
+                float km = Outside.walked(ctx);
+                if (km <= 0) return none;
+                Outside.Mark nx = Outside.next(ctx, km);
+                return new Object[]{String.format(Locale.US, km >= 100 ? "%.0f" : "%.1f", km), "KM ON FOOT", nx == null ? "--" : Outside.pct(km, nx).replace(" ", ""), nx == null ? "BEYOND THE MOON" : nx.name.toUpperCase(Locale.getDefault()), GREEN};
+            }
+            case MetroStart.K_DRIFT: {
+                java.util.ArrayList<Photo.Spot> W = Photo.walk(ctx);
+                if (W == null || W.isEmpty()) return none;
+                return new Object[]{String.format(Locale.US, "%.1f", Photo.walkKm), "KM PHOTO WALK", String.valueOf(W.size()), "SPOTS", ORANGE};
+            }
+            case MetroStart.K_PEAKS: {
+                int n = Terrain.visibleCount();
+                if (n == 0) return none;
+                String tp = Terrain.topPeak(ctx);
+                return new Object[]{String.valueOf(n), "PEAKS IN VIEW", "\u25B2", tp == null ? "PEAKS" : tp.toUpperCase(Locale.getDefault()), BLUE};
+            }
+            default: return none;
+        }
     }
 
     /** aurora is rarely seen below about 55 degrees geomagnetic latitude (e.g. most of Germany): leave it out of "auto" */
@@ -320,6 +405,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         String av = d.aur == 2 ? "GO" : d.aur == 1 ? "MAYBE" : d.aur == 0 ? "NO" : "--";
         String bz = Double.isNaN(d.bz) ? "--" : String.format(Locale.US, "%.1f", d.bz).replace('-', '\u2212');
         String wind = Float.isNaN(d.wxWind) ? "--" : String.format(Locale.US, "%.0f", d.wxWind);
+        if (kind >= MOMENT) return momentFace(d, kind - MOMENT, now);
         switch (kind) {
             case T_WX: return new Object[]{wx, sky, Float.isNaN(d.wxHi) ? wx : String.format(Locale.US, "%.0f\u00B0/%.0f\u00B0", d.wxHi, d.wxLo).replace('-', '\u2212'), "HIGH / LOW", Float.isNaN(d.wxTemp) ? 0 : BLUE};
             case T_CLOUD: return new Object[]{cloud, "CLOUD", wx, sky, cl ? (d.cloud < 30 ? GREEN : 0xFF565F89) : 0};

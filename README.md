@@ -64,7 +64,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Gboard theme images in `extras/gboard`
 
 **Lock screen** (tile look by default)
-- Detailed-status line, four live tiles that flip on their own beat (weather, aurora, darkness, passes, next job countdown, moon, battery, …), notifications with the message, quick replies and actions (mute, snooze, read)
+- Detailed-status line, four live tiles that flip on their own beat (weather, aurora, darkness, passes, next job countdown, moon, battery, …); slots on Auto also take the moments the now page would show, ranked by the same rules (leave by, departures, the dry window, the sun behind the hills, golden hour, the alarm, a walk being recorded, walked so far, the photo walk, peaks in view), never what the status line above already says, notifications with the message, quick replies and actions (mute, snooze, read)
 - Recharge cells while charging, low-cells warning, a card drop for new notifications, the day name behind the clock drifting with the tilt, rain, a status line (focus tab, Do Not Disturb, scheduled Termux jobs)
 - Owner card (hold the status line) and an optional count of failed unlock attempts (device admin, login watch only)
 - The HUD look is still there: aurora verdict, Kp, solar wind, X-ray flares, NOAA scales, visible ISS / Tiangong passes and Starlink trains (on-device SGP4), twilight, meteors, moon
