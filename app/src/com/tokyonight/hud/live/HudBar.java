@@ -103,7 +103,8 @@ final class HudBar extends View {
         text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 15, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
         // right, from the edge inwards: battery %, network type, flags (no data rate: noise that pushed the flags out)
         float r = W - pad;
-        int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED : Metro.TEXT;
+        int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED
+                : Layers.on(getContext()) && HudBus.data != null && Layers.shortOfBed(getContext(), HudBus.data) ? 0xFFE0AF68 : Metro.TEXT;   // won't last until bedtime (yellow)
         r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + "%" + (charging ? "+" : ""), r, base + 1 * sd, 15, MetroShade.semi, bc, true) + 12 * dp;
         r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 9 * dp;
         String[] flags = {vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};

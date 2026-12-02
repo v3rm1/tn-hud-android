@@ -1186,13 +1186,20 @@ final class MetroLock implements HudRenderer.LockPainter {
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
         String time = d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
                 : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
-        text(c, time, x - 4 + 1.4f, base + 0.9f, 104, light, alpha(PURPLE, 0.45f), Paint.Align.LEFT, false);   // holo: a faint offset copy
+        boolean layers = Layers.on(ctx);
+        int sunC = layers ? Layers.sunNow(d) : 0;
+        if (sunC != 0) {                                          // colour layer: an outline in the sun's colour (its height where you are)
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(3f)); p.setStrokeJoin(Paint.Join.ROUND);
+            p.setTypeface(light); p.setTextSize(u(104)); p.setColor(sunC); p.setTextAlign(Paint.Align.LEFT);
+            c.drawText(time, u(x - 4), u(base), p);
+            p.setStyle(Paint.Style.FILL);
+        } else text(c, time, x - 4 + 1.4f, base + 0.9f, 104, light, alpha(PURPLE, 0.45f), Paint.Align.LEFT, false);   // holo: a faint offset copy
         text(c, time, x - 4, base, 104, light, TEXT, Paint.Align.LEFT, false);
         String day = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         String date = new java.text.SimpleDateFormat("d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
-        text(c, day, x, base + 34, 28, light, TEXT, Paint.Align.LEFT, false);
+        text(c, day, x, base + 34, 28, light, layers ? Layers.temp(d.wxTemp, TEXT) : TEXT, Paint.Align.LEFT, false);   // the day name: the temperature
         p.setTypeface(light); p.setTextSize(u(28));
-        text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, DIM, Paint.Align.LEFT, false);
+        text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, layers && ctx != null ? Layers.load(ctx, DIM) : DIM, Paint.Align.LEFT, false);   // the date: today's calendar
         float clockBase = base;
         base = tilesTop + ts + 12 + (noteShown >= 0 ? noteH : 0) - 40;   // the deck's own rows sit at base + 54 and below
         float yo = 0;                                             // the status line pushes the track and the cells down

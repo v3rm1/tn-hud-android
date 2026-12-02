@@ -485,10 +485,68 @@ final class Compose {
             L.add(new MetroStart.Tile(k, size(k, sc.get(k), MetroStart.S_SMALL), null));
             used.add(k); more++;
         }
+        L = gather(L, sc, true, true);                            // related tiles together; related widgets stacked
+        L0 = L;
         stamp(L);                                                 // each tile knows how sure it is
         Cost.add(c, "now page", android.os.SystemClock.currentThreadTimeMillis() - cpu0);
         return L;
     }
+
+    // ================================================================ groups: related tiles sit together, the most relevant first;
+    //      related widgets share one stack (swipe sideways for the rest), the most relevant on top
+    static final int G_NONE = 0, G_TIME = 1, G_GO = 2, G_SKY = 3, G_NIGHT = 4, G_LAND = 5, G_TALK = 6, G_PHONE = 7, G_BODY = 8, G_MONEY = 9, G_MEDIA = 10;
+
+    static int group(int k) {
+        switch (k) {
+            case MetroStart.K_CLOCK: case MetroStart.K_CAL: case MetroStart.K_WEEK: case MetroStart.K_LOAD: case MetroStart.K_SLOT: case MetroStart.K_FOCUSWIN: case MetroStart.K_FOCUS: case MetroStart.K_BED: case MetroStart.K_TIMER: case MetroStart.K_REMIND: case MetroStart.K_COUNT: case MetroStart.K_CHECK: case MetroStart.K_GIGS: case MetroStart.K_ROUTINE: return G_TIME;
+            case MetroStart.K_LEAVE: case MetroStart.K_DEPART: case MetroStart.K_DELAY: case MetroStart.K_NAV: case MetroStart.K_GO: case MetroStart.K_RAIL: case MetroStart.K_FLIGHT: case MetroStart.K_TRIP: case MetroStart.K_PARK: case MetroStart.K_AWAY: case MetroStart.K_PLACE: case MetroStart.K_MAP: case MetroStart.K_TRAVEL: return G_GO;
+            case MetroStart.K_WX: case MetroStart.K_RAIN: case MetroStart.K_WARN: case MetroStart.K_WINDOW: case MetroStart.K_CLOUD: case MetroStart.K_WIND: case MetroStart.K_SEASON: case MetroStart.K_SKYLINE: case MetroStart.K_GOLDEN: return G_SKY;
+            case MetroStart.K_AURORA: case MetroStart.K_BZ: case MetroStart.K_XRAY: case MetroStart.K_DARK: case MetroStart.K_MOON: case MetroStart.K_METEOR: case MetroStart.K_ISS: case MetroStart.K_CSS: case MetroStart.K_TRAIN: case MetroStart.K_PLANE: return G_NIGHT;
+            case MetroStart.K_PEAKS: case MetroStart.K_FLOOR: case MetroStart.K_EXPLORE: case MetroStart.K_DRIFT: case MetroStart.K_STORY: case MetroStart.K_PATHS: case MetroStart.K_TRAIL: case MetroStart.K_WALKED: case MetroStart.K_GIG: return G_LAND;
+            case MetroStart.K_CHAT: case MetroStart.K_JOIN: case MetroStart.K_UNANS: case MetroStart.K_FEED: case MetroStart.K_CONTACT: case MetroStart.K_CODE: case MetroStart.K_PARCEL: return G_TALK;
+            case MetroStart.K_BATT: case MetroStart.K_CHARGE: case MetroStart.K_POWER: case MetroStart.K_TEMP: case MetroStart.K_RAM: case MetroStart.K_DISK: case MetroStart.K_NET: case MetroStart.K_NETW: case MetroStart.K_BT: case MetroStart.K_DEVS: case MetroStart.K_UP: case MetroStart.K_THERM: case MetroStart.K_OS: case MetroStart.K_SYS: case MetroStart.K_SNOOP: case MetroStart.K_UPDATES: case MetroStart.K_DEAD: case MetroStart.K_LOOPS: case MetroStart.K_UNUSUAL: case MetroStart.K_RINGER: case MetroStart.K_THREAT: return G_PHONE;
+            case MetroStart.K_STEPS: case MetroStart.K_ENERGY: case MetroStart.K_SHIFT: return G_BODY;
+            case MetroStart.K_SPEND: case MetroStart.K_SUBS: return G_MONEY;
+            case MetroStart.K_MUSIC: case MetroStart.K_PHOTOS: return G_MEDIA;
+            default: return G_NONE;
+        }
+    }
+
+    static boolean widget(int k) { for (int w : MetroStart.WIDGETS) if (w == k) return true; return false; }
+
+    /** L with each group's tiles together where its first tile is, by score (kind to score) within the group; with
+     *  stack, a group's widgets go into one stack under the best of them. keepFirst: the first tile (the hero) stays
+     *  first and is never stacked; its group follows it */
+    static ArrayList<MetroStart.Tile> gather(ArrayList<MetroStart.Tile> L, final java.util.Map<Integer, Float> sc, boolean stack, boolean keepFirst) {
+        ArrayList<MetroStart.Tile> out = new ArrayList<MetroStart.Tile>();
+        boolean[] done = new boolean[L.size()];
+        for (int i = 0; i < L.size(); i++) {
+            if (done[i]) continue;
+            MetroStart.Tile t = L.get(i); int g = group(t.kind);
+            done[i] = true;
+            if (g == G_NONE) { out.add(t); continue; }
+            ArrayList<MetroStart.Tile> mem = new ArrayList<MetroStart.Tile>();
+            boolean hero = keepFirst && i == 0;
+            if (!hero) mem.add(t); else out.add(t);
+            for (int j = i + 1; j < L.size(); j++) if (!done[j] && group(L.get(j).kind) == g) { mem.add(L.get(j)); done[j] = true; }
+            java.util.Collections.sort(mem, new java.util.Comparator<MetroStart.Tile>() { public int compare(MetroStart.Tile a, MetroStart.Tile b) {
+                return Float.compare(score(sc, b.kind), score(sc, a.kind)); } });   // stable: ties keep their order
+            if (stack) {
+                MetroStart.Tile top = null;
+                for (java.util.Iterator<MetroStart.Tile> it = mem.iterator(); it.hasNext(); ) {
+                    MetroStart.Tile m = it.next();
+                    if (!widget(m.kind) || m.stack != null || (top != null && !MetroStart.allowedSize(m.kind, top.size))) continue;
+                    if (top == null) { top = m; continue; }
+                    if (top.stack == null) top.stack = new ArrayList<MetroStart.Tile>();
+                    m.size = top.size; top.stack.add(m); it.remove();
+                }
+            }
+            out.addAll(mem);
+        }
+        return out;
+    }
+
+    static float score(java.util.Map<Integer, Float> sc, int k) { Float f = sc.get(k); return f == null ? 0 : Math.round(f * 10) / 10f; }
 
     /** size by importance: 0.85 and up wide, 0.55 and up medium, else small; never below the slot's own floor (the
      *  context row stays at least medium) and only sizes the tile allows */
@@ -542,7 +600,12 @@ final class Compose {
     /** same tiles in the same places and sizes */
     static boolean same(ArrayList<MetroStart.Tile> a, ArrayList<MetroStart.Tile> b) {
         if (a == null || b == null || a.size() != b.size()) return false;
-        for (int i = 0; i < a.size(); i++) if (!Morph.key(a.get(i)).equals(Morph.key(b.get(i))) || a.get(i).size != b.get(i).size) return false;
+        for (int i = 0; i < a.size(); i++) {
+            if (!Morph.key(a.get(i)).equals(Morph.key(b.get(i))) || a.get(i).size != b.get(i).size) return false;
+            int na = a.get(i).stack == null ? 0 : a.get(i).stack.size(), nb = b.get(i).stack == null ? 0 : b.get(i).stack.size();
+            if (na != nb) return false;
+            for (int j = 0; j < na; j++) if (!Morph.key(a.get(i).stack.get(j)).equals(Morph.key(b.get(i).stack.get(j)))) return false;
+        }
         return true;
     }
 }

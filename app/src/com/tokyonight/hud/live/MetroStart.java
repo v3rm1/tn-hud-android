@@ -220,6 +220,7 @@ final class MetroStart {
         }
         if (up < peekUntil) return;                               // a peek is showing: it ends by itself
         flexOrder();
+        groupOrder();
         composedAt = up;
         Places.track(l);                                          // arrivals and departures, for the rules
         prevNow = new ArrayList<Tile>(nowTiles);
@@ -283,6 +284,23 @@ final class MetroStart {
 
     /** your own pivots: tiles marked flexible (pref pvFlex) reorder among their flexible neighbours by how well they fit
      *  now; the rest stay put. Scores are rounded to tenths so near ties keep their order */
+    /** your own pivots and world: related tiles gathered where the first of them is, the most relevant first (scores
+     *  rounded to 0.1, so they only move for a real change); the arrangement you saved is not rewritten */
+    void groupOrder() {
+        if (!isOwn(page) && !isSky(page)) return;
+        final ArrayList<Tile> L = cur();
+        HudRenderer.Data d = HudBus.data;
+        String[] cx = Morph.ctx(l, d);
+        int situ = grid.situNow;
+        java.util.HashMap<Integer, Float> sc = new java.util.HashMap<Integer, Float>();
+        for (Tile t : L) { float v = faceScore(t.top(), d, situ, cx); Float o = sc.get(t.kind); if (o == null || v > o) sc.put(t.kind, v); }
+        ArrayList<Tile> nw = Compose.gather(L, sc, false, false);
+        if (nw.equals(L)) return;
+        for (Tile t : L) { t.from = t.r.width() > 0 ? new RectF(t.r) : null; t.bornAt = SystemClock.uptimeMillis(); }
+        L.clear(); L.addAll(nw);
+        morphAt = SystemClock.uptimeMillis(); grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate();
+    }
+
     void flexOrder() {
         if (!isOwn(page)) return;
         java.util.Set<String> fl = Compose.set(sp, "pvFlex");
@@ -3877,15 +3895,22 @@ final class MetroStart {
             Paint.FontMetrics fm = p.getFontMetrics();
             float base = y - fm.ascent * 0.78f;
             relic(now);                                            // a call or alarm arriving: its haptic (the colour split is gone)
+            int sunC = Layers.on(l) ? Layers.sunNow(d) : 0;
+            if (sunC != 0) {                                       // colour layer: an outline in the sun's colour
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f * dp); p.setStrokeJoin(Paint.Join.ROUND);
+                p.setTypeface(MetroShade.light); p.setTextSize(ts * sd); p.setColor(sunC); p.setTextAlign(Paint.Align.LEFT);
+                c.drawText(time, x, base, p);
+                p.setStyle(Paint.Style.FILL);
+            }
             text(c, time, x, base, ts, MetroShade.light, fg, Paint.Align.LEFT);
             String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault())
                     + " \u00b7 w" + k.get(Calendar.WEEK_OF_YEAR);
-            text(c, fit(date, 11, l.mono, (wide ? r.width() * 0.62f : r.width() - 28 * dp)), x, base + 20 * sd, 11, l.mono, dim(fg, 0.85f), Paint.Align.LEFT);
+            text(c, fit(date, 11, l.mono, (wide ? r.width() * 0.62f : r.width() - 28 * dp)), x, base + 20 * sd, 11, l.mono, Layers.on(l) ? Layers.load(l, dim(fg, 0.85f)) : dim(fg, 0.85f), Paint.Align.LEFT);   // the date: today's calendar
             bold(c, "CLOCK", x, r.bottom - 8 * dp, 10, dim(fg, 0.7f), Paint.Align.LEFT);
             if (!wide || d == null) return;
             float xr = r.right - 14 * dp;
             String temp = Float.isNaN(d.wxTemp) ? "--\u00b0" : String.format(Locale.US, "%.0f\u00b0", d.wxTemp).replace('-', '\u2212');
-            text(c, temp, xr, r.top + 12 * dp + 36 * sd, 40, MetroShade.light, fg, Paint.Align.RIGHT);
+            text(c, temp, xr, r.top + 12 * dp + 36 * sd, 40, MetroShade.light, Layers.on(l) ? Layers.temp(d.wxTemp, fg) : fg, Paint.Align.RIGHT);
             airChip(c, d, xr, r.top + 22 * dp + 36 * sd);
             String l1 = Float.isNaN(d.wxTemp) ? (d.wxCity == null ? "set a city" : "acquiring") : wmo(d.wxCode) + (d.wxRh < 0 ? "" : " " + d.wxRh + "%");
             String l2 = Float.isNaN(d.wxWind) ? (d.wxCity == null ? "" : d.wxCity.toLowerCase(Locale.getDefault())) : String.format(Locale.US, "wind %.0f m/s", d.wxWind);

@@ -78,3 +78,7 @@ Lock tiles on Auto now pick from the same moments as start's now page, by the sa
 
 199
 Lock tiles can no longer be fixed: all four follow the moment. The notification tile is the only fixed one.
+
+200
+Related tiles sit together, the most relevant first; on now, related widgets share a stack with the best on top.
+Colour layers: the clock's outline is the sun's height, the date is today's calendar, the day name is the temperature, the battery turns yellow when it won't last until bedtime.
