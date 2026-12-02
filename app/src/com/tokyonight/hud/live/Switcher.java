@@ -212,7 +212,7 @@ final class Switcher extends View {
         float W = getWidth(), H = getHeight(), x = 16 * dp;
         long t = SystemClock.uptimeMillis() - t0;
         if (loading || t < 1100) postInvalidateOnAnimation();
-        p.setStyle(Paint.Style.FILL); p.setColor(0xF0000000); c.drawRect(0, 0, W, H, p);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, 0, W, H, p);
         p.setColor(0x10000000);
         for (float y = 0; y < H; y += 3 * dp) c.drawRect(0, y, W, y + Math.max(1, dp * 0.6f), p);
         text(c, NcPlate.decode("switch", t), x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
@@ -236,34 +236,47 @@ final class Switcher extends View {
             node(c, it, now, t, appear, W);
             k++;
         }
-        if (hot != null && killZone) text(c, "LET GO TO TERMINATE " + hot.label.toUpperCase(Locale.getDefault()), x, H - 32 * dp, 11, MetroShade.semi, Metro.RED, false);
-        else text(c, "SLIDE ALONG \u00b7 LET GO TO JUMP \u00b7 PAST THE ARC TERMINATES", x, H - 32 * dp, 10, null, Metro.DIM, false);
+        info(c, x, W, now, t);
+        text(c, "SLIDE ALONG \u00b7 LET GO TO JUMP \u00b7 PAST THE ARC TERMINATES", x, H - 32 * dp, 10, null, Metro.DIM, false);
     }
 
-    /** one app on the arc: its colour square, and to the inner side its name and where you left it */
+    /** one app on the arc: its colour square and symbol only (the name and stats are at the top left) */
     void node(Canvas c, Item it, long now, long t, float a, float W) {
         boolean h = it == hot, dim = hot != null && !h;
-        float s = (h ? 26 : 18) * dp, ox = (1 - a) * (right ? 40 : -40) * dp;
+        float s = (h ? 28 : 20) * dp, ox = (1 - a) * (right ? 40 : -40) * dp;
         float cx = it.ax + ox, cy = it.ay;
-        int al = Math.round(255 * a * (dim ? 0.45f : 1f));
+        int al = Math.round(255 * a * (dim ? 0.4f : 1f));
         int col = h && killZone ? Metro.RED : it.col;
         boolean ol = Metro.outline(getContext());
-        p.setStyle(ol ? Paint.Style.STROKE : Paint.Style.FILL); p.setStrokeWidth(1.3f * dp); p.setColor((al << 24) | (col & 0xFFFFFF));
+        p.setStyle(ol ? Paint.Style.STROKE : Paint.Style.FILL); p.setStrokeWidth(1.4f * dp); p.setColor((al << 24) | (col & 0xFFFFFF));
         path.reset(); float cut = s * 0.45f;
         path.moveTo(cx - s, cy - s); path.lineTo(cx + s - cut, cy - s); path.lineTo(cx + s, cy - s + cut); path.lineTo(cx + s, cy + s); path.lineTo(cx - s, cy + s); path.close();
         c.drawPath(path, p);
         p.setTextAlign(Paint.Align.CENTER);
         text(c, Metro.sym(it.label), cx, cy + 6 * sd * (h ? 1.3f : 1f), h ? 20 : 15, MetroShade.semi, (al << 24) | ((ol ? col : MetroIcons.on(col)) & 0xFFFFFF), false);
         p.setTextAlign(Paint.Align.LEFT);
-        boolean toLeft = cx > W / 2;                              // the label goes towards the middle of the screen
-        float lx = toLeft ? cx - s - 12 * dp : cx + s + 12 * dp, room = toLeft ? lx - 12 * dp : W - lx - 12 * dp;
-        String nm = NcPlate.decode(it.label.toLowerCase(Locale.getDefault()), Math.max(0, t - 120));
-        p.setTypeface(MetroShade.light); p.setTextSize((h ? 26 : 20) * sd);
-        nm = fitTo(nm, room);
-        text(c, nm, lx, cy + 2 * dp, h ? 26 : 20, MetroShade.light, (al << 24) | ((h ? Metro.ACCENT : Metro.TEXT) & 0xFFFFFF), toLeft);
-        String st = it.state != null ? it.state : "LAST " + ago(now - it.last) + (it.today > 60000 ? " \u00b7 " + (it.today / 60000) + " MIN TODAY" : "");
-        p.setTypeface(MetroShade.mono(getContext())); p.setTextSize(10 * sd);
-        text(c, fitTo(st, room), lx, cy + 18 * dp, 10, null, (al << 24) | ((it.state != null ? Metro.SUB : Metro.DIM) & 0xFFFFFF), toLeft);
+    }
+
+    /** the top left: the app under the finger (else the newest): its name, where you left it, when, how long today */
+    void info(Canvas c, float x, float W, long now, long t) {
+        Item it = hot;
+        if (it == null) for (Item q : items) if (!q.gone) { it = q; break; }
+        if (it == null) return;
+        boolean live = it == hot;
+        float y = 150 * dp, w = W - 2 * x;
+        int col = live && killZone ? Metro.RED : it.col;
+        p.setStyle(Paint.Style.FILL); p.setColor((live ? 0xFF000000 : 0x80000000) | (col & 0xFFFFFF));
+        c.drawRect(x, y - 34 * dp, x + 4 * dp, y + 52 * dp, p);         // the app's colour as an edge
+        float tx = x + 16 * dp, tw = w - 16 * dp;
+        p.setTypeface(MetroShade.light); p.setTextSize(40 * sd);
+        String nm = fitTo(NcPlate.decode(it.label.toLowerCase(Locale.getDefault()), Math.max(0, t - 120)), tw);
+        text(c, nm, tx, y, 40, MetroShade.light, live ? (killZone ? Metro.RED : Metro.TEXT) : Metro.SUB, false);
+        p.setTypeface(MetroShade.regular); p.setTextSize(15 * sd);
+        String st = live && killZone ? "LET GO TO TERMINATE" : it.state != null ? it.state : live ? "" : "SLIDE ALONG THE ARC";
+        if (!st.isEmpty()) text(c, fitTo(st, tw), tx, y + 28 * dp, 15, MetroShade.regular, live && killZone ? Metro.RED : Metro.SUB, false);
+        p.setTypeface(MetroShade.mono(getContext())); p.setTextSize(11 * sd);
+        String when = "LAST " + ago(now - it.last) + (it.today > 60000 ? " \u00b7 " + (it.today / 60000) + " MIN TODAY" : "");
+        text(c, fitTo(when, tw), tx, y + 50 * dp, 11, null, Metro.DIM, false);
     }
 
     String fitTo(String s, float w) {

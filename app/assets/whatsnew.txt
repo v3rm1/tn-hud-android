@@ -111,3 +111,6 @@ Place to-dos ("keys @home") also show on the lock screen when you arrive.
 207
 Name any place ("A place here…") and give each place a profile: ringer (or learn the one you choose there), Do Not Disturb, the start pivot, the lock look. It changes back when you leave.
 Insights › Places shows each place's time, screen time, top apps and battery drain.
+
+208
+Switcher: only the icons on the arc; the app under your finger is named at the top left with where you left it and today's time.
