@@ -53,7 +53,6 @@ final class HudBar extends View {
             call = tm.getCallState() != android.telephony.TelephonyManager.CALL_STATE_IDLE;
         } catch (Throwable ignored) { }
         try { ringer = ((android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).getRingerMode(); } catch (Throwable ignored) { }
-        rate();
         try { dnd = ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL; }
         catch (Throwable ignored) { }
         invalidate();
@@ -79,20 +78,6 @@ final class HudBar extends View {
         return w;
     }
 
-    // data rate since the last refresh (TrafficStats, all interfaces)
-    long rx0 = -1, tx0, at0; float rxBps, txBps;
-
-    void rate() {
-        long rx = android.net.TrafficStats.getTotalRxBytes(), tx = android.net.TrafficStats.getTotalTxBytes(), now = android.os.SystemClock.elapsedRealtime();
-        if (rx0 >= 0 && now > at0) { rxBps = (rx - rx0) * 1000f / (now - at0); txBps = (tx - tx0) * 1000f / (now - at0); }
-        rx0 = rx; tx0 = tx; at0 = now;
-    }
-
-    static String bytes(float b) {
-        if (b < 1024) return Math.round(b) + "B";
-        if (b < 1024 * 1024) return Math.round(b / 1024) + "K";
-        return String.format(Locale.US, b < 10 * 1024 * 1024 ? "%.1fM" : "%.0fM", b / 1048576f);
-    }
 
     /** notifications you can clear, and the most urgent one's importance (Link 8+; 3 when unknown) */
     int[] notes() {
@@ -116,12 +101,10 @@ final class HudBar extends View {
         p.setStyle(Paint.Style.FILL); p.setColor(sev);
         c.drawRoundRect(pad, by, pad + bw, by + bh, 1.5f * dp, 1.5f * dp, p);
         text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 15, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
-        // right, from the edge inwards: battery %, network type and data rate, flags
+        // right, from the edge inwards: battery %, network type, flags (no data rate: noise that pushed the flags out)
         float r = W - pad;
         int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED : Metro.TEXT;
         r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + "%" + (charging ? "+" : ""), r, base + 1 * sd, 15, MetroShade.semi, bc, true) + 12 * dp;
-        String rate = "\u2193" + bytes(rxBps) + " \u2191" + bytes(txBps);
-        r -= text(c, rate, r, base, 10, mono, rxBps + txBps > 512 * 1024 ? Metro.ACCENT : Metro.SUB, true) + 7 * dp;
         r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 9 * dp;
         String[] flags = {vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};
         int[] fc = {Metro.PURPLE, Metro.ORANGE, Metro.DIM, Metro.GREEN};

@@ -160,10 +160,26 @@ final class Sky {
         long[] r = rain;
         long now = System.currentTimeMillis();
         if (r == null || now - rainChecked > 40 * 60000L) return null;
-        String heavy = rainPeak >= 4 ? " · HEAVY" : rainPeak >= 1 ? "" : " · LIGHT";
-        if (r[0] <= now + 60000L) return r[1] == 0 ? "RAINING · FOR OVER AN HOUR" + heavy : "RAIN STOPS IN " + Math.max(1, (r[1] - now) / 60000) + " MIN" + heavy;
-        return "RAIN IN " + (r[0] - now) / 60000 + " MIN" + (r[1] == 0 ? " · FOR A WHILE" : " · ABOUT " + (r[1] - r[0]) / 60000 + " MIN") + heavy;
+        if (r[0] <= now + 60000L) return r[1] == 0 ? "RAINING · FOR OVER AN HOUR" : "RAIN STOPS IN " + Math.max(1, (r[1] - now) / 60000) + " MIN";
+        return "RAIN IN " + (r[0] - now) / 60000 + " MIN" + (r[1] == 0 ? " · FOR A WHILE" : " · ABOUT " + (r[1] - r[0]) / 60000 + " MIN");
     }
+
+    /** the rain's strength in words, by the usual bands (light under 2.5 mm an hour, heavy from 7.6): now, and the
+     *  heaviest spell ahead when it is a band stronger, e.g. "light now, moderate around 00:50" */
+    static String rainSub() {
+        float[] s = series; long t0 = seriesAt;
+        if (s == null || s.length == 0) return "";
+        long now = System.currentTimeMillis();
+        int i0 = (int) Math.max(0, Math.min(s.length - 1, (now - t0) / 300000L));
+        int pk = i0; for (int i = i0; i < s.length; i++) if (s[i] > s[pk]) pk = i;
+        String a = band(s[i0]), b = band(s[pk]);
+        String hm = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(t0 + pk * 300000L));
+        if (s[i0] < 0.25f) return b + " rain from " + hm;
+        return a + " now" + (rank(s[pk]) > rank(s[i0]) ? ", " + b + " around " + hm : "");
+    }
+
+    static int rank(float mmh) { return mmh < 2.5f ? 0 : mmh < 7.6f ? 1 : 2; }
+    static String band(float mmh) { return new String[]{"light", "moderate", "heavy"}[rank(mmh)]; }
 
     // ================================================================ warnings
     /** {title, source, severity 1..4} for where you are, most severe first */

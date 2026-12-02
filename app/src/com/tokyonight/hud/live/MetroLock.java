@@ -117,7 +117,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         String gr = Tracker.rec != null && ctx != null ? Trails.ghost(ctx) : null;   // racing your best on a route you know
         if (gr != null) return new Object[]{"GHOST \u00B7 " + gr, "your best time on this route", GREEN};
         String rl = Sky.rainLine();                                  // rain on the way (the weather service's radar)
-        if (rl != null && Sky.rain[0] - System.currentTimeMillis() < 45 * 60000L) return new Object[]{rl, "DWD radar", 0xFF7AA2F7};
+        if (rl != null && Sky.rain[0] - System.currentTimeMillis() < 45 * 60000L) return new Object[]{rl, Sky.rainSub(), 0xFF7AA2F7};
         String pl = Sky.planeLine();                                 // a plane overhead
         if (pl != null) return new Object[]{pl, "OpenSky", 0xFF7DCFFF};
         Stories.Story sy = Stories.story;                            // the place you're passing
@@ -1024,9 +1024,19 @@ final class MetroLock implements HudRenderer.LockPainter {
                 if (!used && (Integer) faces(d, sk, now)[4] != 0) { kinds[i] = sk; break; }   // colour 0: nothing to show
             }
         }
+        // each tile flips between two sides; a side that repeats what another tile shows (the cloud tile's back is the
+        // weather) is dropped, so the tile stays on its front: no data twice on the lock screen
+        Object[][] fs = new Object[4][];
+        for (int i = 0; i < 4; i++) fs[i] = faces(d, kinds[i], now);
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+            if (i == j) continue;
+            boolean backRepeats = String.valueOf(fs[i][2]).equals(String.valueOf(fs[j][0])) && String.valueOf(fs[i][3]).equals(String.valueOf(fs[j][1]))
+                    || j < i && String.valueOf(fs[i][2]).equals(String.valueOf(fs[j][2])) && String.valueOf(fs[i][3]).equals(String.valueOf(fs[j][3]));
+            if (backRepeats) { fs[i] = fs[i].clone(); fs[i][2] = fs[i][0]; fs[i][3] = fs[i][1]; }
+        }
         for (int i = 0; i < 4; i++) {
             int kind = kinds[i];
-            Object[] f = faces(d, kind, now);
+            Object[] f = fs[i];
             live(c, xs[i], tilesTop, ts, i, (String) f[0], (String) f[1], (String) f[2], (String) f[3], (Integer) f[4]);
             long up = android.os.SystemClock.uptimeMillis();
             if (heat > 0 && rnd((int) (up / 1700) * 7 + i, 5) < heat * 0.4f && up % 1700 < 110) {   // running hot: a dark flicker
