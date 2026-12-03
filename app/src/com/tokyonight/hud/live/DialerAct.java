@@ -286,16 +286,7 @@ public class DialerAct extends Activity {
     //      accounts and sync; TN-HUD only reads contacts, so it needs no WRITE_CONTACTS
 
     /** the contact a number belongs to, or -1 */
-    long contactOf(String num) {
-        if (num == null || num.isEmpty() || checkSelfPermission("android.permission.READ_CONTACTS") != 0) return -1;
-        Cursor c = null;
-        try {
-            c = getContentResolver().query(android.net.Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode(num)),
-                    new String[]{ContactsContract.PhoneLookup._ID}, null, null, null);
-            if (c != null && c.moveToFirst()) return c.getLong(0);
-        } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
-        return -1;
-    }
+    long contactOf(String num) { return People.idOf(this, num); }
 
     void editContact(long id) {
         Intent i = new Intent(Intent.ACTION_EDIT, android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id));

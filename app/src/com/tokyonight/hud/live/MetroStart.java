@@ -1912,13 +1912,7 @@ final class MetroStart {
     /** the contact in the system's contacts editor (or a new one with this number) */
     void editContact(Tile t) {
         String num = contact(t)[1];
-        long id = -1;
-        android.database.Cursor c = null;
-        try {
-            c = l.getContentResolver().query(android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode(num)),
-                    new String[]{android.provider.ContactsContract.PhoneLookup._ID}, null, null, null);
-            if (c != null && c.moveToFirst()) id = c.getLong(0);
-        } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
+        long id = People.idOf(l, num);
         Intent i = id >= 0 ? new Intent(Intent.ACTION_EDIT, android.content.ContentUris.withAppendedId(android.provider.ContactsContract.Contacts.CONTENT_URI, id))
                 : new Intent(Intent.ACTION_INSERT_OR_EDIT).setType(android.provider.ContactsContract.Contacts.CONTENT_ITEM_TYPE).putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, num);
         startIntent(i.putExtra("finishActivityOnSaveCompleted", true));

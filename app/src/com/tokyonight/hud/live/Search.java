@@ -174,18 +174,7 @@ final class Search {
         return false;
     }
 
-    /** {lookup key, name} of the contact best matching q (name or first name prefix, most contacted first) */
-    static String[] person(Context c, String q) {
-        if (c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != 0) return null;
-        android.database.Cursor k = null;
-        try {
-            k = c.getContentResolver().query(android.provider.ContactsContract.Contacts.CONTENT_URI,
-                    new String[]{android.provider.ContactsContract.Contacts.LOOKUP_KEY, android.provider.ContactsContract.Contacts.DISPLAY_NAME},
-                    android.provider.ContactsContract.Contacts.DISPLAY_NAME + " LIKE ? OR " + android.provider.ContactsContract.Contacts.DISPLAY_NAME + " LIKE ?",
-                    new String[]{q + "%", "% " + q + "%"}, android.provider.ContactsContract.Contacts.TIMES_CONTACTED + " DESC");
-            return k != null && k.moveToFirst() ? new String[]{k.getString(0), k.getString(1)} : null;
-        } catch (Throwable t) { return null; } finally { if (k != null) k.close(); }
-    }
+    static String[] person(Context c, String q) { return People.person(c, q); }
 
     static void act(HudLauncher l, String a) {
         String[] f = a.split("\\|", 3);

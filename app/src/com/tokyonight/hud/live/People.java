@@ -550,16 +550,29 @@ final class People {
         return d / 30 + " months ago";
     }
 
-    /** the contact with this number, as a lookup URI; null when none */
-    static Uri byNumber(Context c, String number) {
+    /** the contact a number belongs to: {id, lookup key, display name}; null when none (or no contacts access).
+     *  The one phone-number lookup: the dialler, the call screen, speed dial and the dossier use it. */
+    static String[] byNumberRow(Context c, String number) {
         if (number == null || number.isEmpty() || c.checkSelfPermission("android.permission.READ_CONTACTS") != 0) return null;
         Cursor q = null;
         try {
             q = c.getContentResolver().query(Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
-                    new String[]{ContactsContract.PhoneLookup._ID, ContactsContract.PhoneLookup.LOOKUP_KEY}, null, null, null);
-            return q != null && q.moveToFirst() ? ContactsContract.Contacts.getLookupUri(q.getLong(0), q.getString(1)) : null;
+                    new String[]{ContactsContract.PhoneLookup._ID, ContactsContract.PhoneLookup.LOOKUP_KEY, ContactsContract.PhoneLookup.DISPLAY_NAME}, null, null, null);
+            return q != null && q.moveToFirst() ? new String[]{String.valueOf(q.getLong(0)), q.getString(1), q.getString(2)} : null;
         } catch (Throwable t) { return null; } finally { if (q != null) q.close(); }
     }
+
+    /** the contact with this number, as a lookup URI; null when none */
+    static Uri byNumber(Context c, String number) {
+        String[] r = byNumberRow(c, number);
+        return r == null ? null : ContactsContract.Contacts.getLookupUri(Long.parseLong(r[0]), r[1]);
+    }
+
+    /** the contact id for a number, or -1 */
+    static long idOf(Context c, String number) { String[] r = byNumberRow(c, number); return r == null ? -1 : Long.parseLong(r[0]); }
+
+    /** the display name for a number, or null */
+    static String nameOf(Context c, String number) { String[] r = byNumberRow(c, number); return r == null ? null : r[2]; }
 
     /** the contact with exactly this name, as a lookup URI; null when none */
     static Uri byName(Context c, String name) {
@@ -570,6 +583,19 @@ final class People {
                     ContactsContract.Contacts.DISPLAY_NAME + " = ? COLLATE NOCASE", new String[]{name}, null);
             return q != null && q.moveToFirst() ? ContactsContract.Contacts.getLookupUri(q.getLong(0), q.getString(1)) : null;
         } catch (Throwable t) { return null; } finally { if (q != null) q.close(); }
+    }
+
+    /** {lookup key, name} of the contact best matching q (name or first name prefix, most contacted first) */
+    static String[] person(Context c, String q) {
+        if (c.checkSelfPermission("android.permission.READ_CONTACTS") != 0) return null;
+        android.database.Cursor k = null;
+        try {
+            k = c.getContentResolver().query(android.provider.ContactsContract.Contacts.CONTENT_URI,
+                    new String[]{android.provider.ContactsContract.Contacts.LOOKUP_KEY, android.provider.ContactsContract.Contacts.DISPLAY_NAME},
+                    android.provider.ContactsContract.Contacts.DISPLAY_NAME + " LIKE ? OR " + android.provider.ContactsContract.Contacts.DISPLAY_NAME + " LIKE ?",
+                    new String[]{q + "%", "% " + q + "%"}, android.provider.ContactsContract.Contacts.TIMES_CONTACTED + " DESC");
+            return k != null && k.moveToFirst() ? new String[]{k.getString(0), k.getString(1)} : null;
+        } catch (Throwable t) { return null; } finally { if (k != null) k.close(); }
     }
 
     static void open(Context c, Uri u) {

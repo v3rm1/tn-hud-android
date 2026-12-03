@@ -67,15 +67,7 @@ final class HoloCall extends View {
         v.resolve();
     }
 
-    static String lookup(Context c, String number) {
-        if (number == null || number.isEmpty() || c.checkSelfPermission("android.permission.READ_CONTACTS") != 0) return null;
-        try {
-            android.database.Cursor q = c.getContentResolver().query(android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
-                    android.net.Uri.encode(number)), new String[]{android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME}, null, null, null);
-            if (q == null) return null;
-            try { return q.moveToFirst() ? q.getString(0) : null; } finally { q.close(); }
-        } catch (Throwable e) { return null; }
-    }
+    static String lookup(Context c, String number) { return People.nameOf(c, number); }
 
     /** from the pull-down service's phone-state receiver */
     static void onState(ShadeService s, Intent i) {
