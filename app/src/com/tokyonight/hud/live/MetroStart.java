@@ -678,10 +678,9 @@ final class MetroStart {
             public void onAnimationUpdate(android.animation.ValueAnimator a) { grid.slideP = (Float) a.getAnimatedValue(); grid.invalidate(); }
         });
         slideAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) { grid.leaving = null; grid.slideP = 1; grid.invalidate(); }
+            @Override public void onAnimationEnd(android.animation.Animator a) { grid.leaving = null; grid.slideP = 1; grid.invalidate(); compass(startOn && has(K_MAP)); }   // the compass after the slide: registering it stalled the first frame
         });
         slideAnim.start();
-        compass(startOn && has(K_MAP));
     }
 
     android.animation.ValueAnimator slideAnim;
@@ -3353,7 +3352,7 @@ final class MetroStart {
         }
 
         void drawTile(Canvas c, Tile t, int idx, HudRenderer.Data d, long now) {
-            if (t.conf >= 0.9f || page != P_START || !sp.getBoolean("nwFade", true)) { drawTile0(c, t, idx, d, now); return; }
+            if (t.conf >= 0.9f || page != P_START || leaving != null || !sp.getBoolean("nwFade", true)) { drawTile0(c, t, idx, d, now); return; }   // mid-slide: no offscreen fade layer (it cost the GPU 40-70 ms a frame)
             int al = Math.round(150 + 105 * Math.max(0, Math.min(1, t.conf)));   // a learnt guess is as bright as it is sure; a rule's tile is full
             int k = c.saveLayerAlpha(t.r.left - 20 * dp, t.r.top - 20 * dp, t.r.right + 20 * dp, t.r.bottom + 20 * dp, al, Canvas.ALL_SAVE_FLAG);
             drawTile0(c, t, idx, d, now);
@@ -4007,6 +4006,7 @@ final class MetroStart {
     /** the rotation vector (with north), only while a minimap is on the page on screen */
     void compass(boolean on) {
         if (on == compassOn) return;
+        if (on && grid != null && grid.leaving != null) return;  // mid-slide: the slide's end turns it on
         if (sm == null) sm = (android.hardware.SensorManager) l.getSystemService(Context.SENSOR_SERVICE);
         if (sm == null) return;
         if (on) {

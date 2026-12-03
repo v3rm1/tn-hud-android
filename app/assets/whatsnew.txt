@@ -244,3 +244,6 @@ The HUD lock screen's haptics follow the Haptics switch.
 
 235
 Chronicle is in the app list, with its own icon.
+
+236
+Sliding from now to world: no stall at the start and steadier frames during the slide.
