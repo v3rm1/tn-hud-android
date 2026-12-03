@@ -292,6 +292,7 @@ public class SetWallpaper extends Activity {
         world.addView(multiItem("Terrain and play", "The explorer map (streets from OpenStreetMap, once per area), nearby stories while you walk (Wikipedia, your position every 2 minutes while walking) and weekly gigs from your own numbers.", new String[]{"Explorer map", "Nearby stories", "Gigs", "Season and fog sea (Open-Meteo)", "Lock: yesterday's postcard until 11"}, new String[]{"exOn", "stOn", "ggOn", "seOn", "lkPostcard"}, null, null));
         world.addView(button("Open paths", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, TracksAct.class)); } }));
         lr.addView(button("Open insights", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, InsightAct.class)); } }));
+        lr.addView(button("Model report card", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, CardAct.class)); } }));
         sens.addView(switchItem("Pocket awareness", "Proximity covered and dark: pop-ups wait, the lock screen draws nothing and ignores touches.", "snPocket", true, null));
         sens.addView(switchItem("Ready when picked up", "Samsung's pick-up sensor: now and the apps for now are worked out before you unlock.", "snPickup", true, null));
         sens.addView(switchItem("Steadier taps", "When your hand shakes (cold, walking, tired), tiles take taps that land just beside them.", "snTremor", true, null));

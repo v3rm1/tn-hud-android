@@ -104,6 +104,10 @@ final class Search {
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Scene: " + Scenes.title(n) + (sw ? (Scenes.on(c, n) ? " off" : " on") : ""), "the same as touching its NFC tag", "scene|" + n, null));
             return;
         }
+        if (r.matches("(?i)\\s*(?:model|report card|model report|how good are (?:your|the) guesses)\\s*")) {
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Model report card", "how well TN-HUD's guesses held: hit rate, calibration, habits that moved", "card|", null));
+            return;
+        }
         if (r.matches("(?i)\\s*(?:scan|area scan|scan area|nearby|around me|what'?s (?:here|around))\\s*")) {
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Area scan", "what is around you, from Wikipedia (sends your position, rounded)", "scan|", null));
             return;
@@ -213,6 +217,7 @@ final class Search {
                 break;
             }
             case "scene": { String did = Scenes.run(l, f[1]); if (did != null) l.toast(did); break; }
+            case "card": l.startActivity(new Intent(l, CardAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "scan": l.startActivity(new Intent(l, ScanAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "winddown": l.startActivity(new Intent(l, WindDownAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "year": l.startActivity(new Intent(l, YearAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;

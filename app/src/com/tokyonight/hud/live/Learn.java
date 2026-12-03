@@ -69,8 +69,9 @@ final class Learn {
     static void launched(Context c, String key, String query) {
         SharedPreferences p = sp(c);
         if (System.currentTimeMillis() - shownAt < 5 * 60000L && shownSet.length > 0) {
-            boolean hit = false;
-            for (String k : shownSet) if (k.equals(key)) hit = true;
+            boolean hit = false; int rank = -1;
+            for (int i = 0; i < shownSet.length; i++) if (shownSet[i].equals(key)) { hit = true; if (rank < 0) rank = i; }
+            Card.guess(c, rank);                                       // the report card: today's hits and the rank that held
             float h = p.getFloat("lnAccH", 0), n = p.getFloat("lnAccN", 0);
             h = h * 0.98f + (hit ? 1 : 0); n = n * 0.98f + 1;            // about the last fifty launches
             p.edit().putFloat("lnAccH", h).putFloat("lnAccN", n).apply();
@@ -110,6 +111,7 @@ final class Learn {
             b.append(e.getKey()).append('|').append(v[0]).append('|').append(v[1]).append('|').append((int) v[2]);
         }
         p.edit().putString("lnAB", b.toString()).apply();
+        if (day() - p.getFloat("lnABSnapD", 0) >= 7) p.edit().putString("lnABSnap", b.toString()).putFloat("lnABSnapD", day()).apply();   // a week's baseline for the report card
     }
 
     static synchronized float[] ab(String k) {
@@ -124,6 +126,7 @@ final class Learn {
         loadAB(p);
         String k = Morph.ctx(c, HudBus.data)[1] + "|" + tile;        // place, part of day, weekday / weekend
         float[] v = ab(k);
+        Card.calib(c, "t", (1 + v[0]) / (2 + v[0] + v[1]), yes > 0);   // the Beta mean before this outcome
         ab.put(k, new float[]{v[0] + yes, v[1] + no, day()});
         sample.remove(k);
         saveAB(p);
@@ -253,6 +256,7 @@ final class Learn {
     static void noteAdd(Context c, String pkg, float o, float x) {
         if (pkg == null) return;
         SharedPreferences p = sp(c);
+        Card.calib(c, "n", notePriority(c, pkg), o > 0);              // what was expected, then what happened
         float a = p.getFloat("lnNo_" + pkg, 0) + o, b = p.getFloat("lnNx_" + pkg, 0) + x;
         if (p.getLong("lnNf_" + pkg, 0) == 0) p.edit().putLong("lnNf_" + pkg, System.currentTimeMillis()).apply();   // first seen: quiet only after a week
         if (a + b > 60) { a *= 0.9f; b *= 0.9f; }                   // the recent behaviour weighs most
