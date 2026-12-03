@@ -654,7 +654,7 @@ final class MetroStart {
         final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
         long dur = Math.max(180, Math.round(320 * (1 - Math.abs(offset) / w)));
         // panorama: the page being left and the one arriving are both drawn live by the grid, side by side, moving as one
-        // strip from where the finger let go (no snapshot, no second view); the neon glow pauses while they move
+        // strip from where the finger let go (no snapshot, no second view); nothing glows, so the slide draws only the tiles
         grid.leaving = new ArrayList<Tile>(cur());
         grid.slideDir = dir; grid.slideW = w; grid.slideFrom = offset; grid.slideP = 0;
         grid.decFrom = SystemClock.uptimeMillis();                 // the arriving pivot's text decodes in
@@ -1228,27 +1228,6 @@ final class MetroStart {
         compass(startOn && has(K_MAP));
     }
 
-    // ---- depth parallax (pref msParallax, on by default): the game rotation vector, only while start is on screen
-    android.hardware.SensorManager sm;
-    boolean sensing;
-    float baseRoll = Float.NaN, basePitch;
-    final float[] rotM = new float[9], orient = new float[3];
-    final android.hardware.SensorEventListener tiltL = new android.hardware.SensorEventListener() {
-        public void onSensorChanged(android.hardware.SensorEvent e) {
-            try {
-                android.hardware.SensorManager.getRotationMatrixFromVector(rotM, e.values);
-                android.hardware.SensorManager.getOrientation(rotM, orient);
-            } catch (Throwable t) { return; }
-            float roll = orient[2], pitch = orient[1];
-            if (Float.isNaN(baseRoll)) { baseRoll = roll; basePitch = pitch; }
-            baseRoll += (roll - baseRoll) * 0.015f; basePitch += (pitch - basePitch) * 0.015f;   // follows the way it's held
-            float tx = Math.max(-1, Math.min(1, (roll - baseRoll) / 0.35f)), ty = Math.max(-1, Math.min(1, (pitch - basePitch) / 0.35f));
-            float nx = grid.tiltX + (tx - grid.tiltX) * 0.25f, ny = grid.tiltY + (ty - grid.tiltY) * 0.25f;
-            if (Math.abs(nx - grid.tiltX) + Math.abs(ny - grid.tiltY) > 0.01f) { grid.tiltX = nx; grid.tiltY = ny; grid.invalidate(); }
-        }
-        public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
-    };
-
     MetroWidgets widgets;
     final Runnable syncWidgets = new Runnable() { public void run() { if (widgets != null) widgets.sync(); } };
 
@@ -1288,16 +1267,6 @@ final class MetroStart {
         if (!on && shard != null) { view.removeView(shard); shard = null; }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
         if (cred != null) { cred.setVisibility(sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
-        on = false;                                                // the tilt only moved the tiles' glow, which is gone: no sensor, no redraws
-        if (on == sensing) return;
-        if (sm == null) sm = (android.hardware.SensorManager) l.getSystemService(Context.SENSOR_SERVICE);
-        if (sm == null) return;
-        if (on) {
-            android.hardware.Sensor rv = sm.getDefaultSensor(15 /* TYPE_GAME_ROTATION_VECTOR */);
-            if (rv == null) return;
-            baseRoll = Float.NaN;
-            sensing = sm.registerListener(tiltL, rv, 40000);           // 25 Hz is plenty for a glow
-        } else { sm.unregisterListener(tiltL); sensing = false; grid.tiltX = 0; grid.tiltY = 0; grid.invalidate(); }
     }
 
     static String ago(long ms) {
@@ -3437,7 +3406,6 @@ final class MetroStart {
 
         // ---- glitch FX (pref msGlitch): torn slices and a cyan / magenta split on the turnstile, a blink on release
         float gAmt;
-        boolean noGlow;
         Tile releasedT; long releasedAt;
         boolean glitchFx() { return sp.getBoolean("msGlitch", true); }
 
@@ -3535,9 +3503,7 @@ final class MetroStart {
             }
         }
 
-        // ---- cyberpunk layer (pref msCyber, on by default): neon glow on tile edges and big type
-        final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        android.graphics.BlurMaskFilter glowF;
+        // ---- cyberpunk layer (pref msCyber, on by default): a soft halo on big type and the active pivot, the sys sheet's neon edge
 
         boolean cyber() { return sp.getBoolean("msCyber", true); }
 
@@ -3546,7 +3512,6 @@ final class MetroStart {
         int slideDir; float slideW, slideFrom, slideP = 1;
         float newX() { return leaving == null ? 0 : (slideDir * slideW + slideFrom) * (1 - slideP); }
         float oldX() { return slideFrom + (-slideDir * slideW - slideFrom) * slideP; }
-        float tiltX, tiltY;                                          // -1..1, smoothed device tilt (depth parallax)
 
         void cyberIn() { invalidate(); }                             // neon only: no glitch, no decode (smooth, futuristic)
 
@@ -4286,6 +4251,8 @@ final class MetroStart {
         }
         public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
     };
+
+    android.hardware.SensorManager sm;
 
     /** the rotation vector (with north), only while a minimap is on the page on screen */
     void compass(boolean on) {

@@ -47,20 +47,20 @@ final class LookPreview extends View {
 
     void start(Canvas c, float l, float t, float rr, float b) {
         int mode = sp.getInt("msTileMode", 0);
-        boolean cut = sp.getInt("msTileStyle", 1) == 1, neon = sp.getBoolean("msCyber", true), compact = sp.getBoolean("msCompact", false);
+        boolean cut = sp.getInt("msTileStyle", 1) == 1, compact = sp.getBoolean("msCompact", false);
         float pad = 8 * dp, gap = (compact ? 3 : 5) * dp, w = rr - l - 2 * pad, cell = (w - 3 * gap) / 4, row = cell * (compact ? 0.8f : 1f);
         label(c, "START", l + pad, t + 14 * dp);
         float y = t + 22 * dp;
-        tile(c, l + pad, y, l + pad + w, y + 2 * row + gap, Metro.ACCENT, mode, cut, neon, "NOW");
+        tile(c, l + pad, y, l + pad + w, y + 2 * row + gap, Metro.ACCENT, mode, cut, "NOW");
         y += 2 * row + 2 * gap;
-        tile(c, l + pad, y, l + pad + 2 * cell + gap, y + 2 * row + gap, SAMPLE[0], mode, cut, neon, "Mail");
+        tile(c, l + pad, y, l + pad + 2 * cell + gap, y + 2 * row + gap, SAMPLE[0], mode, cut, "Mail");
         for (int i = 0; i < 4; i++) {
             float x = l + pad + (2 + i % 2) * (cell + gap), yy = y + (i / 2) * (row + gap);
-            tile(c, x, yy, x + cell, yy + row, SAMPLE[1 + i], mode, cut, neon, null);
+            tile(c, x, yy, x + cell, yy + row, SAMPLE[1 + i], mode, cut, null);
         }
     }
 
-    void tile(Canvas c, float l, float t, float rr, float b, int col, int mode, boolean cut, boolean neon, String name) {
+    void tile(Canvas c, float l, float t, float rr, float b, int col, int mode, boolean cut, String name) {
         if (b > getHeight() - 2 * dp) return;
         int bg = mode == 0 ? col : Metro.TILE_BG, bd = mode == 1 ? col : mode == 2 ? Metro.LINE : col, fg = mode == 0 ? MetroIcons.on(col) : mode == 1 ? col : Metro.TEXT;
         if (cut) Metro.ncShape(path, l, t, rr, b, Math.min(rr - l, b - t) * 0.22f, 2 * dp, (rr - l) * 0.3f);
