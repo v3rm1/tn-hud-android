@@ -62,7 +62,7 @@ final class SettingsTree {
             {"Lock screen", "look, notifications, situations, if it is lost", "Lock screen", "Arrange tiles"},
             {"Phone & calls", "dialler, call screen, caller context, speed dial", "Phone & calls"},
             {"Places & weather", "home, work, named places, commute, city and live location", "Places", "Weather & location"},
-            {"Learning & sensors", "what it learnt, sensors, paths and the world around", "Learning", "Sensors", "Paths & the world around"},
+            {"Learning & sensors", "what it learnt, sensors, paths and the world around", "Learning", "On-device model", "Sensors", "Paths & the world around"},
             {"Screen saver", "a nightstand at night, a desk deck by day, while charging", "TN-HUD screen saver"},
             {"System", "One UI takeovers and debloat, through Shizuku", "One UI takeovers", "Debloat"},
             {"Permissions", "notification link, location, data on this phone", "Notification link", "Location", "Notifications", "Data on this phone", "Always granted"},

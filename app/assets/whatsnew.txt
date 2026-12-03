@@ -280,3 +280,6 @@ Model report card: search "model" to see how often TN-HUD's guesses held, whethe
 
 247
 Screen saver face Life: the Game of Life, where every notification drops a glider in its app's colour. Settings › Screen saver › Face.
+
+248
+Ask on this phone: switch on the on-device model (Settings › Learning & sensors), download one, then search "ask" and a question. Nothing leaves the phone.

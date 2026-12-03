@@ -292,6 +292,35 @@ public class SetWallpaper extends Activity {
         world.addView(multiItem("Terrain and play", "The explorer map (streets from OpenStreetMap, once per area), nearby stories while you walk (Wikipedia, your position every 2 minutes while walking) and weekly gigs from your own numbers.", new String[]{"Explorer map", "Nearby stories", "Gigs", "Season and fog sea (Open-Meteo)", "Lock: yesterday's postcard until 11"}, new String[]{"exOn", "stOn", "ggOn", "seOn", "lkPostcard"}, null, null));
         world.addView(button("Open paths", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, TracksAct.class)); } }));
         lr.addView(button("Open insights", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, InsightAct.class)); } }));
+        LinearLayout ai = card("On-device model", "Search \u201cask \u2026\u201d answered by a language model on this phone: llama.cpp in Termux, listening only on 127.0.0.1 with a key only TN-HUD has. Nothing you ask leaves the phone. Off until you switch it on; the model is downloaded once from Hugging Face (checked against its SHA-256), in a Termux session you can watch. It starts on the first question and stops itself after 10 minutes unused.");
+        ai.addView(switchItem("Ask on this phone", "Needs Termux (F-Droid or GitHub build) with allow-external-apps, and the Termux commands permission.", "askOn", false, null));
+        String[] mlab = new String[Ask.MODELS.length]; int[] mval = new int[Ask.MODELS.length];
+        for (int i = 0; i < mlab.length; i++) { mlab[i] = Ask.MODELS[i][0] + " \u00b7 " + Ask.MODELS[i][4]; mval[i] = i; }
+        ai.addView(chipItem("Model", "Bigger answers better and loads slower. Gemma: Google's Gemma terms; Qwen: Apache 2.0.", "askModel", 0, mval, mlab));
+        final TextView aiState = body("");
+        ai.addView(aiState);
+        onResumeHooks.add(new Runnable() { public void run() {
+            final String why = Ask.blocker(SetWallpaper.this);
+            new Thread(new Runnable() { public void run() {
+                final int hs = why == null ? Ask.health() : -2;
+                runOnUiThread(new Runnable() { public void run() {
+                    aiState.setText(why != null ? why : hs == 200 ? "Running: " + Ask.model(SetWallpaper.this)[0] + " is loaded." : hs > 0 ? "Loading the model\u2026" : "Not running: it starts on the first question.");
+                } });
+            } }).start();
+        } });
+        LinearLayout rai = row();
+        rai.addView(button("Download & set up", 1, new View.OnClickListener() { public void onClick(View v) {
+            String why = Ask.blocker(SetWallpaper.this);
+            if (why != null) { aiState.setText(why); return; }
+            try { Ask.setup(SetWallpaper.this); } catch (Throwable t) { aiState.setText("Termux refused: " + Termux.SETUP); }
+        } }));
+        rai.addView(button("Stop", 2, new View.OnClickListener() { public void onClick(View v) {
+            try { Ask.stop(SetWallpaper.this); aiState.setText("Stopped."); } catch (Throwable t) { aiState.setText("Termux refused: " + Termux.SETUP); }
+        } }));
+        rai.addView(button("Delete models", 2, new View.OnClickListener() { public void onClick(View v) {
+            try { Ask.forget(SetWallpaper.this); } catch (Throwable t) { aiState.setText("Termux refused: " + Termux.SETUP); }
+        } }));
+        ai.addView(rai);
         lr.addView(button("Model report card", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, CardAct.class)); } }));
         sens.addView(switchItem("Pocket awareness", "Proximity covered and dark: pop-ups wait, the lock screen draws nothing and ignores touches.", "snPocket", true, null));
         sens.addView(switchItem("Ready when picked up", "Samsung's pick-up sensor: now and the apps for now are worked out before you unlock.", "snPickup", true, null));
@@ -879,7 +908,7 @@ public class SetWallpaper extends Activity {
 
         // ---- about
         LinearLayout c7 = card("About & privacy", null);
-        c7.addView(body("Network use, each only while something needs it: weather, rain, cloud, wind, freezing level and air quality from Open-Meteo (rounded coordinates or your city); departures and trips from Entur (Norway) and NVBW's EFA (Baden-W\u00fcrttemberg); terrain tiles for the map from the AWS open elevation data (once per tile); place names via Android\u2019s geocoder; the exchange rate from frankfurter.app while abroad; new versions from GitHub once a day (Updates); public holidays from Nager.Date (a country code and a year); Wikipedia's articles near you for the area scan (your position rounded to about 100 m); song lyrics from LRCLIB for the track playing on the lock screen (title, artist, album, length); a word\u2019s meanings from the Free Dictionary API when you search \u201cdefine \u2026\u201d; space weather from NOAA SWPC and orbital elements from CelesTrak (these two receive only your IP address). Aurora, twilight, meteors, moon and satellite passes are computed on the phone. No analytics, no accounts."));
+        c7.addView(body("Network use, each only while something needs it: weather, rain, cloud, wind, freezing level and air quality from Open-Meteo (rounded coordinates or your city); departures and trips from Entur (Norway) and NVBW's EFA (Baden-W\u00fcrttemberg); terrain tiles for the map from the AWS open elevation data (once per tile); place names via Android\u2019s geocoder; the exchange rate from frankfurter.app while abroad; new versions from GitHub once a day (Updates); public holidays from Nager.Date (a country code and a year); Wikipedia's articles near you for the area scan (your position rounded to about 100 m); song lyrics from LRCLIB for the track playing on the lock screen (title, artist, album, length); the on-device model's file from Hugging Face, once, when you set it up; a word\u2019s meanings from the Free Dictionary API when you search \u201cdefine \u2026\u201d; space weather from NOAA SWPC and orbital elements from CelesTrak (these two receive only your IP address). Aurora, twilight, meteors, moon and satellite passes are computed on the phone. No analytics, no accounts."));
         c7.addView(body("On the phone only: calendar, contacts, call log, steps, sensors, GNSS, Bluetooth, Wi-Fi and cell towers seen, usage events, notifications (through TN-HUD Link), Health Connect, and Android\u2019s app-ops record (through Shizuku, for the privacy audit). What TN-HUD learns from them never leaves the phone; Settings \u203a Learning & sensors \u203a Learning shows it and can forget it."));
         c7.addView(body("On the home screen, taps work like widgets: clock \u2192 alarms, events \u2192 calendar, + \u2192 new event, search \u2192 Google; weather \u2192 weather app if switched on; battery / storage / diagnostics \u2192 settings, devices \u2192 Bluetooth, network \u2192 internet panel as set under Taps (off, tap or double tap). Chips switch views: UTC, DAY / WEEK / MONTH, NOW / 22:00 / PLANETS; the 24 h dial toggles Sun / Moon and the motion graphs 15 s / 60 s."));
         c7.addView(body("Credits: weather Open-Meteo.com (CC BY 4.0). Star data d3-celestial © Olaf Frohn (BSD-3-Clause), Hipparcos / Yale Bright Star. Font JetBrains Mono © The JetBrains Mono Project Authors (SIL OFL 1.1, licence bundled). Space weather: NOAA Space Weather Prediction Center (public domain). Orbital elements: CelesTrak. SGP4 after Vallado et al. (2006). Voyager distances: linear model calibrated to NASA/JPL figures."));

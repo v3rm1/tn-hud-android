@@ -60,6 +60,7 @@ final class Search {
     static final Pattern CHRON = Pattern.compile("(?i)^\\s*(?:chronicle|day|replay)(?:\\s+(.*))?$");
     static final Pattern SCENE = Pattern.compile("(?i)^\\s*scene\\s+(bed|bedside|door|front door|desk)\\s*$");
     static final Pattern PLAN = Pattern.compile("(?i)^\\s*plan\\s+(?:with\\s+)?(.+?)\\s*$");
+    static final Pattern ASK = Pattern.compile("(?i)^\\s*(?:ask|ai|llm)\\s+(.{2,})$");
     static final Pattern TODO = Pattern.compile("(?i)^\\s*(?:note|todo|to-do|remind|remember)\\s+(.+)$");
 
     static void actions(Context c, String r, ArrayList<Rofi.Row> out) {
@@ -102,6 +103,13 @@ final class Search {
             String n = m.group(1).toLowerCase(Locale.ROOT).startsWith("bed") ? "bed" : m.group(1).toLowerCase(Locale.ROOT).contains("door") ? "door" : "desk";
             boolean sw = !n.equals("door");
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Scene: " + Scenes.title(n) + (sw ? (Scenes.on(c, n) ? " off" : " on") : ""), "the same as touching its NFC tag", "scene|" + n, null));
+            return;
+        }
+        m = ASK.matcher(r);
+        if (m.find()) {
+            String q = m.group(1).trim();
+            if (!Ask.on(c)) out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask: the on-device model is off", "switch it on and download a model: Settings \u203a Learning & sensors \u203a On-device model", "askset|", null));
+            else out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask " + Ask.model(c)[0] + ": " + q, "answered on this phone (llama.cpp in Termux); nothing is sent", "ask|" + q, null));
             return;
         }
         if (r.matches("(?i)\\s*(?:model|report card|model report|how good are (?:your|the) guesses)\\s*")) {
@@ -217,6 +225,8 @@ final class Search {
                 break;
             }
             case "scene": { String did = Scenes.run(l, f[1]); if (did != null) l.toast(did); break; }
+            case "ask": l.startActivity(new Intent(l, AskAct.class).putExtra("q", a.substring(4)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
+            case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & sensors").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "card": l.startActivity(new Intent(l, CardAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "scan": l.startActivity(new Intent(l, ScanAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "winddown": l.startActivity(new Intent(l, WindDownAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
