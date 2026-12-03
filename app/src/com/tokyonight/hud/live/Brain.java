@@ -191,7 +191,7 @@ final class Brain {
             String out = null;
             try {
                 if (list.length() > 0 && Ask.blocker(c) == null) {
-                    if (Ask.health() < 0) Ask.start(c);                  // the switch says the model may start for this
+                    Ask.ensure(c);                                       // the switch says the model may start for this
                     for (int t = 0; t < 90 && Ask.health() != 200; t++) Thread.sleep(1000);
                     org.json.JSONArray m = new org.json.JSONArray()
                             .put(new org.json.JSONObject().put("role", "system").put("content", "Summarise these phone notifications in one short sentence of at most 18 words, grouping similar ones and keeping times and numbers. No preamble."))

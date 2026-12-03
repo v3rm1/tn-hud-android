@@ -304,3 +304,6 @@ Ask: Qwen 2.5 3B (better German) or 1.5B (faster); the Gemma models are gone. Ta
 
 255
 On-device model settings list each model on the phone, with Remove for each one (old Gemma files too).
+
+256
+Ask restarts the model when another one is still loaded (Gemma left from before), says when the chosen model is not downloaded yet, and answers one question at a time at full speed.

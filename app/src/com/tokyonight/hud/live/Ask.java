@@ -56,7 +56,7 @@ final class Ask {
             + "[ -f \"$M\" ] || { echo \"no model $1\" >&2; exit 2; }\n"
             + "pkill -f 'llama-server.*--port " + PORT + "' 2>/dev/null; sleep 0.3\n"
             + "touch \"$HOME/.tnhud/last\"\n"
-            + "llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" -c 4096 -t 6 >\"$HOME/.tnhud/server.log\" 2>&1 &\n"
+            + "llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" -c 4096 -np 1 -t 6 >\"$HOME/.tnhud/server.log\" 2>&1 &\n"
             + "P=$!\n"
             + "while kill -0 $P 2>/dev/null; do\n"
             + "  sleep 30\n"
@@ -90,7 +90,43 @@ final class Ask {
     static void start(Context c) {
         int idle = IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))] * 60;
         String body = WRAPPER.substring(WRAPPER.indexOf('\n') + 1);
-        Termux.run(c, "set -- '" + model(c)[1] + "' '" + key(c) + "' " + idle + "\n" + body, IGNORE);
+        final String[] m = model(c);
+        startError = null;
+        Termux.run(c, "set -- '" + m[1] + "' '" + key(c) + "' " + idle + "\n" + body, new Termux.Result() { public void on(String o, String e, int exit, String err) {
+            if (exit == 2) startError = m[0] + " isn't on the phone yet: Settings \u203a Learning & sensors \u203a On-device model \u203a Download & set up.";
+            else if (err != null) startError = err;
+        } });
+    }
+
+    /** why the last start failed (the model file missing, Termux refusing), or null */
+    static volatile String startError;
+
+    /** the file name of the model the running server has loaded, or null when it can't be told */
+    static String loadedFile(Context c) {
+        Local r = null;
+        try {
+            r = Local.open("GET", "/props", null, key(c), 3000);
+            if (r.code != 200) return null;
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[8192]; int n;
+            while ((n = r.in.read(b)) > 0) o.write(b, 0, n);
+            String p = new org.json.JSONObject(o.toString("UTF-8")).optString("model_path", "");
+            return p.isEmpty() ? null : p.substring(p.lastIndexOf('/') + 1);
+        } catch (Throwable t) { return null; }
+        finally { if (r != null) r.close(); }
+    }
+
+    /** make sure the chosen model is the one running: start it when nothing runs, restart when another model (one
+     *  chosen before, or left from an older version) is loaded, else keep it alive. Returns the health seen, or 0 after a restart. */
+    static int ensure(Context c) {
+        int hs = health();
+        if (hs < 0) start(c);
+        else if (hs == 200) {
+            String f = loadedFile(c);
+            if (f != null && !f.equals(model(c)[1])) { start(c); return 0; }   // the wrapper stops the old server first
+            else keepAlive(c);
+        } else keepAlive(c);
+        return hs;
     }
 
     static volatile long warmedAt;
@@ -100,7 +136,7 @@ final class Ask {
         if (!on(c) || blocker(c) != null || System.currentTimeMillis() - warmedAt < 20000) return;
         warmedAt = System.currentTimeMillis();
         new Thread(new Runnable() { public void run() {
-            try { if (health() < 0) start(c); else keepAlive(c); } catch (Throwable ignored) { }
+            try { ensure(c); } catch (Throwable ignored) { }
         } }).start();
     }
 

@@ -181,12 +181,12 @@ public class AskAct extends Activity {
     void ready() throws Exception {
         String why = Ask.blocker(this);
         if (why != null) throw new java.io.IOException(why);
-        int hs = Ask.health();
-        if (hs < 0) { state = "STARTING THE MODEL…"; redraw(); Ask.start(this); }
-        else Ask.keepAlive(this);
+        int hs = Ask.ensure(this);
         long t0 = System.currentTimeMillis();
+        if (hs == 0) { state = "SWITCHING TO " + Ask.model(this)[0].toUpperCase(java.util.Locale.UK) + "…"; redraw(); Thread.sleep(2000); }   // the old model stops first
         while ((hs = Ask.health()) != 200) {
             long s = (System.currentTimeMillis() - t0) / 1000;
+            if (Ask.startError != null) throw new java.io.IOException(Ask.startError);
             if (s > 120) throw new java.io.IOException("the model didn't start; is it set up? Settings › Learning & sensors › On-device model");
             state = (hs < 0 ? "STARTING THE MODEL" : "LOADING THE MODEL") + " · " + s + " S";
             redraw();
