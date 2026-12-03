@@ -686,6 +686,7 @@ public class HudLauncher extends Activity implements Jank.Named {
                 if (o instanceof App) launch((App) o, v, new Rect(0, 0, v.getWidth(), v.getHeight()));
                 else if (o instanceof Rofi.Row) doRow((Rofi.Row) o);
                 else if (o == SHOW_HIDDEN) { showHidden = !showHidden; filter(); }
+                else if (o instanceof String && ((String) o).startsWith("\u00a7")) groupJump();
                 else if (o instanceof String && Metro.isSection((String) o)) openJump();
             }
         });
@@ -943,7 +944,16 @@ public class HudLauncher extends Activity implements Jank.Named {
             String cur = null;
             int nHidden = 0;
             for (App a : apps) if (hidden(a)) nHidden++;
-            for (App a : apps) {
+            if (sp.getInt("lnOrder", 0) == 1) {                    // by group: the groups in their fixed order, A-Z inside each
+                ArrayList<ArrayList<App>> G = new ArrayList<ArrayList<App>>();
+                for (int g = 0; g < AppGroups.NAMES.length; g++) G.add(new ArrayList<App>());
+                for (App a : apps) {
+                    if (hidden(a) && !showHidden) continue;
+                    visible++;
+                    G.get(AppGroups.of(this, a)).add(a);
+                }
+                for (int g = 0; g < G.size(); g++) if (!G.get(g).isEmpty()) { rows.add(AppGroups.header(g)); rows.addAll(G.get(g)); }
+            } else for (App a : apps) {
                 if (hidden(a) && !showHidden) continue;
                 visible++;
                 String L = a.sortKey.isEmpty() ? "#" : a.sortKey.substring(0, 1);
@@ -1216,6 +1226,7 @@ public class HudLauncher extends Activity implements Jank.Named {
         if (pinOk) { items.add("Pin to start"); acts.add(new Runnable() { public void run() { applyLook(); if (start != null) start.pin(a.key); } }); }
         items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
         items.add("Rename"); acts.add(new Runnable() { public void run() { rename(a); } });
+        if (sp.getInt("lnOrder", 0) == 1) { items.add("Move to group\u2026"); acts.add(new Runnable() { public void run() { groupPick(a); } }); }
         items.add(hid ? "Unhide" : "Hide from the list"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("lh_" + a.key, !hid).apply(); filter(); } });
         items.add(orig ? "Use the drawer's icon style" : "Keep the original icon"); acts.add(new Runnable() { public void run() { setOriginalIcon(a, !orig); } });
         items.add("Reset launch count"); acts.add(new Runnable() { public void run() { sp.edit().remove("lc_" + a.key).remove("lf_" + a.key).remove("lt_" + a.key).apply(); a.launches = 0; a.score = 0; a.last = 0; filter(); } });
@@ -1786,12 +1797,16 @@ public class HudLauncher extends Activity implements Jank.Named {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.max(1, px(1)), 1f); lp.leftMargin = px(10);
             r.addView(rule, lp);
         }
-        String shown = o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
+        boolean grp = o.startsWith("\u00a7");
+        String shown = grp ? o.substring(1) : o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
         TextView sq0 = (TextView) r.getChildAt(0);
+        sq0.setLayoutParams(new LinearLayout.LayoutParams(grp ? ViewGroup.LayoutParams.WRAP_CONTENT : px(52), px(40)));   // a group: its name in full
+        sq0.setTextSize(grp ? 18 : 26);
+        sq0.setPadding(grp ? px(12) : 0, 0, grp ? px(14) : 0, 0);
         if (android.os.SystemClock.uptimeMillis() < drawerDecUntil) Metro.decode(sq0, shown, drawerDecN++ * 25L); else { Metro.cancelDecode(sq0); sq0.setText(shown); }
         sq0.setTextColor(Metro.ACCENT);
         sq0.setBackground(new Metro.Cut(Metro.ACCENT, px(9), Math.max(1, px(1.5f))));   // a cut-corner chip, like the app frames
-        r.setContentDescription("Section " + shown + ", open the letter grid");
+        r.setContentDescription(grp ? "Group " + shown + ", open the group list" : "Section " + shown + ", open the letter grid");
         return r;
     }
 
@@ -2202,6 +2217,32 @@ public class HudLauncher extends Activity implements Jank.Named {
 
     void closeJump() {
         jump.animate().alpha(0f).setDuration(100).withEndAction(new Runnable() { public void run() { jump.setVisibility(View.GONE); } }).start();
+    }
+
+    /** by group: a tap on a group's header lists the groups with their counts; a pick scrolls to it */
+    void groupJump() {
+        final ArrayList<String> names = new ArrayList<String>(); final ArrayList<Integer> pos = new ArrayList<Integer>();
+        for (int i = 0; i < rows.size(); i++) {
+            Object o = rows.get(i);
+            if (!(o instanceof String) || !((String) o).startsWith("\u00a7")) continue;
+            int n = 0;
+            for (int j = i + 1; j < rows.size() && rows.get(j) instanceof App; j++) n++;
+            names.add(((String) o).substring(1) + " \u00b7 " + n); pos.add(i);
+        }
+        glass().list("groups", names.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { list.setSelectionFromTop(pos.get(w), 0); } }).show();
+    }
+
+    /** hold an app › Move to group…: your choice wins over the guess (pref lg_<package>; "guess again" clears it) */
+    void groupPick(final App a) {
+        final String pk = a.cn.getPackageName();
+        final int own = sp.getInt("lg_" + pk, -1);
+        String[] L = new String[AppGroups.NAMES.length + 1];
+        for (int g = 0; g < AppGroups.NAMES.length; g++) L[g] = AppGroups.NAMES[g];
+        L[AppGroups.NAMES.length] = "guess again";
+        glass().list("move " + a.label.toLowerCase(Locale.getDefault()) + " to", L, own >= 0 ? own : AppGroups.of(this, a), new Glass.Pick() { public void on(int w) {
+            if (w >= AppGroups.NAMES.length) sp.edit().remove("lg_" + pk).apply(); else sp.edit().putInt("lg_" + pk, w).apply();
+            filter();
+        } }).show();
     }
 
     void jumpTo(String key) {

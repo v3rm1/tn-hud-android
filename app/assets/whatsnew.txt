@@ -310,3 +310,6 @@ Ask restarts the model when another one is still loaded (Gemma left from before)
 
 257
 Hold the middle of start's app bar (apps) to ask about the pivot you are on: Ask listens, and knows what each tile shows.
+
+258
+App list order: A–Z or by group (Samsung, social & chat, camera & photos, work, travel, money, shopping, health, games, news & learning, AI, tools). Hold an app › Move to group… to fix a guess.

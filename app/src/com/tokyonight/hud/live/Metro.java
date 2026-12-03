@@ -249,7 +249,7 @@ final class Metro {
     }
 
     /** a drawer section header: the frequent row ("\u2605 FREQ") or a single letter / "#" */
-    static boolean isSection(String s) { return s.length() == 1 || s.startsWith("\u2605"); }
+    static boolean isSection(String s) { return s.length() == 1 || s.startsWith("\u2605") || s.startsWith("\u00a7"); }
 
     /** jump-grid key of a drawer section header: "\u2605 FREQ" -> "\u2605", a letter -> lower case, the rest -> "#" */
     static String jumpKey(String header) {
