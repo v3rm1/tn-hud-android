@@ -301,3 +301,6 @@ Ask is its own app: in the app list and the switcher, the conversation kept unti
 
 254
 Ask: Qwen 2.5 3B (better German) or 1.5B (faster); the Gemma models are gone. Tap Download & set up once after switching.
+
+255
+On-device model settings list each model on the phone, with Remove for each one (old Gemma files too).

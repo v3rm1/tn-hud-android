@@ -345,10 +345,51 @@ public class SetWallpaper extends Activity {
         rai.addView(button("Stop", 2, new View.OnClickListener() { public void onClick(View v) {
             try { Ask.stop(SetWallpaper.this); aiState.setText("Stopped."); } catch (Throwable t) { aiState.setText("Termux refused: " + Termux.SETUP); }
         } }));
-        rai.addView(button("Delete models", 2, new View.OnClickListener() { public void onClick(View v) {
+        rai.addView(button("Delete all", 2, new View.OnClickListener() { public void onClick(View v) {
             try { Ask.forget(SetWallpaper.this); } catch (Throwable t) { aiState.setText("Termux refused: " + Termux.SETUP); }
         } }));
         ai.addView(rai);
+        ai.addView(body("Models on the phone (in Termux):"));
+        final LinearLayout aiFiles = new LinearLayout(this);
+        aiFiles.setOrientation(LinearLayout.VERTICAL);
+        ai.addView(aiFiles);
+        final Runnable[] listModels = new Runnable[1];
+        listModels[0] = new Runnable() { public void run() {
+            if (Ask.blocker(SetWallpaper.this) != null) { aiFiles.removeAllViews(); return; }
+            try {
+                Ask.installed(SetWallpaper.this, new Termux.Result() { public void on(final String out, String err, final int exit, final String e2) {
+                    runOnUiThread(new Runnable() { public void run() {
+                        aiFiles.removeAllViews();
+                        if (e2 != null || exit != 0) { aiFiles.addView(body(e2 != null ? e2 : "Termux failed (exit " + exit + ")")); return; }
+                        int n = 0;
+                        for (String line : out.split("\n")) {
+                            int sp1 = line.indexOf(' ');
+                            if (sp1 < 1) continue;
+                            final String f = line.substring(sp1 + 1).trim();
+                            if (!Ask.modelFile(f)) continue;
+                            long bytes; try { bytes = Long.parseLong(line.substring(0, sp1)); } catch (NumberFormatException x) { continue; }
+                            String name = f;
+                            for (String[] m : Ask.MODELS) if (f.startsWith(m[1])) name = m[0];
+                            LinearLayout r = row();
+                            TextView t = body(name + " \u00b7 " + String.format(java.util.Locale.UK, "%.1f GB", bytes / 1e9) + (f.endsWith(".part") ? " \u00b7 unfinished download" : "") + "\n" + f);
+                            r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+                            r.addView(button("Remove", 2, new View.OnClickListener() { public void onClick(View v) {
+                                v.setEnabled(false);
+                                Ask.remove(SetWallpaper.this, f, new Termux.Result() { public void on(String o2, String er2, final int x2, final String e3) {
+                                    runOnUiThread(new Runnable() { public void run() {
+                                        if (e3 != null || x2 != 0) aiState.setText(e3 != null ? e3 : "Termux failed (exit " + x2 + ")");
+                                        listModels[0].run();
+                                    } });
+                                } });
+                            } }));
+                            aiFiles.addView(r); n++;
+                        }
+                        if (n == 0) aiFiles.addView(body("None."));
+                    } });
+                } });
+            } catch (Throwable t) { aiFiles.removeAllViews(); aiFiles.addView(body("Termux refused: " + Termux.SETUP)); }
+        } };
+        onResumeHooks.add(listModels[0]);
         lr.addView(button("Model report card", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, CardAct.class)); } }));
         sens.addView(switchItem("Pocket awareness", "Proximity covered and dark: pop-ups wait, the lock screen draws nothing and ignores touches.", "snPocket", true, null));
         sens.addView(switchItem("Ready when picked up", "Samsung's pick-up sensor: now and the apps for now are worked out before you unlock.", "snPickup", true, null));

@@ -109,6 +109,21 @@ final class Ask {
     /** a question keeps the server from stopping itself */
     static void keepAlive(Context c) { try { Termux.run(c, "touch ~/.tnhud/last", IGNORE); } catch (Throwable ignored) { } }
 
+    /** the model files in Termux, one "bytes name" line each (finished and half-downloaded) */
+    static void installed(Context c, Termux.Result r) {
+        Termux.run(c, "cd ~/.tnhud/models 2>/dev/null || exit 0; for f in *.gguf *.gguf.part; do [ -f \"$f\" ] && stat -c '%s %n' \"$f\"; done; exit 0", r);
+    }
+
+    /** only plain model file names reach the shell */
+    static boolean modelFile(String f) { return f != null && f.matches("[A-Za-z0-9._-]+\\.gguf(\\.part)?"); }
+
+    /** delete one model file; the server is stopped first when it has that model loaded */
+    static void remove(Context c, String f, Termux.Result r) {
+        if (!modelFile(f)) { r.on("", "", -1, "Not a model file: " + f); return; }
+        String base = f.endsWith(".part") ? f.substring(0, f.length() - 5) : f;
+        Termux.run(c, "pkill -f 'llama-server -m .*/" + base + " ' 2>/dev/null; rm -f \"$HOME/.tnhud/models/" + f + "\"", r);
+    }
+
     static void forget(Context c) { Termux.session(c, "pkill -f 'llama-server.*--port " + PORT + "'; rm -rf ~/.tnhud/models; echo 'TN-HUD: models deleted.'"); }
 
     // ---------------------------------------------------------------- the server
