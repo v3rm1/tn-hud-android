@@ -247,3 +247,6 @@ Chronicle is in the app list, with its own icon.
 
 236
 Sliding from now to world: no stall at the start and steadier frames during the slide.
+
+237
+Lock screen: each notification gets its own tile while there is room; only what doesn't fit goes into the digest card.

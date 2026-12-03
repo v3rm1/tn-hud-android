@@ -1169,8 +1169,11 @@ final class MetroLock implements HudRenderer.LockPainter {
                 if (dig && !matters) rest.add(i);
                 else if (shown.size() < max) shown.add(i);
             }
+            int room = max - shown.size();                              // the quiet ones each in their own tile while there is room;
+            if (rest.size() <= room) { shown.addAll(rest); rest.clear(); }   // only what doesn't fit goes into the digest
+            else if (room >= 2) { shown.addAll(rest.subList(0, room - 1)); rest = new java.util.ArrayList<Integer>(rest.subList(room - 1, rest.size())); }
             if (rest.size() == 1 && shown.size() < max) shown.add(rest.get(0));
-            else if (rest.size() > 1) {                               // the digest: every quiet one in one card, after the messages
+            else if (rest.size() > 1) {                               // the digest: the quiet ones that didn't fit, in one card, after the rest
                 digestRep = rest.get(0); digestN = rest.size();
                 java.util.LinkedHashSet<String> apps = new java.util.LinkedHashSet<String>();
                 for (int r : rest) { String pk = r < Link.nPkg.length ? Link.nPkg[r] : ""; apps.add(r < Link.nApp.length && Link.nApp[r].length() > 0 && !Link.nApp[r].equals(pk) ? Link.nApp[r] : label(pk)); }
