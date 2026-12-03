@@ -53,8 +53,8 @@ final class Ask {
 
     /** the server wrapper: starts llama-server on localhost with the key, stops it after 10 minutes without a question */
     static final String WRAPPER = "#!/data/data/com.termux/files/usr/bin/bash\n"
-            + "# TN-HUD's on-device model: llama-server on 127.0.0.1:" + PORT + ", stopped after 10 minutes unused\n"
-            + "M=\"$HOME/.tnhud/models/$1\"; KEY=\"$2\"\n"
+            + "# TN-HUD's on-device model: llama-server on 127.0.0.1:" + PORT + ", stopped after $3 seconds unused (default 600)\n"
+            + "M=\"$HOME/.tnhud/models/$1\"; KEY=\"$2\"; IDLE=\"${3:-600}\"\n"
             + "[ -f \"$M\" ] || { echo \"no model $1\" >&2; exit 2; }\n"
             + "pkill -f 'llama-server.*--port " + PORT + "' 2>/dev/null; sleep 0.3\n"
             + "touch \"$HOME/.tnhud/last\"\n"
@@ -62,7 +62,7 @@ final class Ask {
             + "P=$!\n"
             + "while kill -0 $P 2>/dev/null; do\n"
             + "  sleep 30\n"
-            + "  [ $(( $(date +%s) - $(stat -c %Y \"$HOME/.tnhud/last\") )) -gt 600 ] && kill $P\n"
+            + "  [ $(( $(date +%s) - $(stat -c %Y \"$HOME/.tnhud/last\") )) -gt \"$IDLE\" ] && kill $P\n"
             + "done\n";
 
     /** a visible Termux session: install llama-cpp, download the model (resumable), check its SHA-256, write the wrapper */
@@ -86,7 +86,26 @@ final class Ask {
     static final Termux.Result IGNORE = new Termux.Result() { public void on(String o, String e, int x, String err) { } };
 
     /** start the server (returns at once; the Termux task lasts as long as the server) */
-    static void start(Context c) { Termux.run(c, "bash ~/.tnhud/ask-server.sh '" + model(c)[1] + "' '" + key(c) + "'", IGNORE); }
+    static final int[] IDLE_MIN = {10, 30, 120};
+
+    /** start the server (returns at once; the Termux task lasts as long as the server). The wrapper goes along each
+     *  time, so a setup from an older version never runs stale; the model stays loaded for the chosen idle time. */
+    static void start(Context c) {
+        int idle = IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))] * 60;
+        String body = WRAPPER.substring(WRAPPER.indexOf('\n') + 1);
+        Termux.run(c, "set -- '" + model(c)[1] + "' '" + key(c) + "' " + idle + "\n" + body, IGNORE);
+    }
+
+    static volatile long warmedAt;
+
+    /** start loading the model ahead of the question (opening Ask, typing "ask"): at most every 20 s, never when off */
+    static void warm(final Context c) {
+        if (!on(c) || blocker(c) != null || System.currentTimeMillis() - warmedAt < 20000) return;
+        warmedAt = System.currentTimeMillis();
+        new Thread(new Runnable() { public void run() {
+            try { if (health() < 0) start(c); else keepAlive(c); } catch (Throwable ignored) { }
+        } }).start();
+    }
 
     static void stop(Context c) { Termux.run(c, "pkill -f 'llama-server.*--port " + PORT + "'", IGNORE); }
 

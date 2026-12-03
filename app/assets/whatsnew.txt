@@ -295,3 +295,6 @@ The build with Ask, the report card, Life and the number clock.
 
 252
 Calls: with two calls, SWAP between them and MERGE them into a conference.
+
+253
+Ask is its own app: in the app list and the switcher, the conversation kept until you tap NEW. The model loads while you type and can stay loaded for up to 2 hours.

@@ -77,11 +77,65 @@ public class AskAct extends Activity {
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ml.leftMargin = g.px(8);
         bar.addView(mic, ml);
+        android.widget.TextView fresh = g.button("NEW", false);
+        fresh.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { if (!busy) clearSession(); } });
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nl.leftMargin = g.px(8);
+        bar.addView(fresh, nl);
         root.addView(g.padded(bar), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
+        if (!load()) resetMsgs();
+        Ask.warm(this);                                               // the model starts loading while you type or speak
+        handle(getIntent());
+    }
+
+    void resetMsgs() {
+        while (msgs.length() > 0) msgs.remove(0);
         try { msgs.put(new org.json.JSONObject().put("role", "system").put("content",
                 "You are a concise assistant running offline on the user's phone. Answer briefly and plainly; say when you are unsure.")); } catch (Throwable ignored) { }
-        handle(getIntent());
+    }
+
+    // ---------------------------------------------------------------- the session: kept on the phone, back after a restart
+
+    java.io.File sessionFile() { return new java.io.File(getFilesDir(), "ask_session.json"); }
+
+    synchronized void save() {
+        try {
+            org.json.JSONArray T = new org.json.JSONArray();
+            for (int i = Math.max(0, turns.size() - 40); i < turns.size(); i++) {
+                Turn t = turns.get(i);
+                T.put(new org.json.JSONObject().put("q", t.q).put("a", t.a).put("sys", t.sys == null ? "" : t.sys).put("spoken", t.spoken)
+                        .put("open", t.act != null && !t.ran));
+            }
+            org.json.JSONArray M = new org.json.JSONArray();
+            for (int i = 0; i < msgs.length(); i++) if (i == 0 || i > msgs.length() - 24) M.put(msgs.get(i));   // the system line and the last turns
+            java.io.FileOutputStream o = new java.io.FileOutputStream(sessionFile());
+            o.write(new org.json.JSONObject().put("turns", T).put("msgs", M).toString().getBytes("UTF-8")); o.close();
+        } catch (Throwable ignored) { }
+    }
+
+    boolean load() {
+        try {
+            java.io.File f = sessionFile();
+            if (!f.exists()) return false;
+            org.json.JSONObject o = new org.json.JSONObject(Uni.read(f));
+            org.json.JSONArray T = o.getJSONArray("turns"), M = o.getJSONArray("msgs");
+            for (int i = 0; i < T.length(); i++) {
+                org.json.JSONObject x = T.getJSONObject(i);
+                Turn t = new Turn(); t.q = x.optString("q"); t.a = x.optString("a"); t.sys = x.optString("sys").isEmpty() ? null : x.optString("sys");
+                t.spoken = x.optBoolean("spoken"); t.done = true;
+                if (x.optBoolean("open")) t.a += "\n(not done: ask again to do it)";   // a confirmation never survives a restart
+                turns.add(t);
+            }
+            for (int i = 0; i < M.length(); i++) msgs.put(M.get(i));
+            return msgs.length() > 0;
+        } catch (Throwable t) { return false; }
+    }
+
+    void clearSession() {
+        turns.clear(); resetMsgs(); state = null;
+        sessionFile().delete();
+        redraw();
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); handle(i); }
@@ -150,7 +204,7 @@ public class AskAct extends Activity {
             try { ready(); j.run(t); }
             catch (Throwable e) { state = "NO ANSWER · " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
             finally {
-                busy = false; t.done = true; redraw();
+                busy = false; t.done = true; redraw(); save();
                 if (t.spoken && Prefs.of(AskAct.this).getBoolean("askSpeak", true) && !t.a.isEmpty()) Voice.speak(AskAct.this, t.label != null ? t.a + ". Tap do it to confirm." : t.a);
             }
         } }).start();
@@ -449,8 +503,8 @@ public class AskAct extends Activity {
                     plateFilled(c, a, !t.ran, t.ran ? "DONE" : t.label);
                     plateFilled(c, b, false, "CANCEL");
                     if (!t.ran) {
-                        hits.add(new Object[]{a, new Runnable() { public void run() { t.ran = true; t.act.run(); invalidate(); } }});
-                        hits.add(new Object[]{b, new Runnable() { public void run() { t.act = null; t.a = t.a + "\n(cancelled)"; invalidate(); requestLayout(); } }});
+                        hits.add(new Object[]{a, new Runnable() { public void run() { t.ran = true; t.act.run(); invalidate(); save(); } }});
+                        hits.add(new Object[]{b, new Runnable() { public void run() { t.act = null; t.a = t.a + "\n(cancelled)"; invalidate(); requestLayout(); save(); } }});
                     }
                     y += bh + 8 * dp;
                 }

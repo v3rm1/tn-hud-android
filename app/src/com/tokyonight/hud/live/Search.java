@@ -109,7 +109,8 @@ final class Search {
         if (m.find()) {
             String q = m.group(1).trim();
             if (!Ask.on(c)) out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask: the on-device model is off", "switch it on and download a model: Settings \u203a Learning & sensors \u203a On-device model", "askset|", null));
-            else out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask " + Ask.model(c)[0] + ": " + q, "answered or done on this phone (llama.cpp in Termux); nothing is sent", "ask|" + q, null));
+            else Ask.warm(c);                                            // the model loads while the question is typed
+            if (Ask.on(c)) out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask " + Ask.model(c)[0] + ": " + q, "answered or done on this phone (llama.cpp in Termux); nothing is sent", "ask|" + q, null));
             return;
         }
         m = Pattern.compile("^\\s*\\$\\?\\s*(.{2,})$").matcher(r);

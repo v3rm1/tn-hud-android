@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="252" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="253" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -131,8 +131,10 @@
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
     <!-- exported only for the assistant key (ACTION_ASSIST / VOICE_COMMAND: it listens); other apps' extras are ignored -->
-    <activity android:name=".AskAct" android:exported="true" android:label="TN-HUD Ask" android:launchMode="singleTop" android:screenOrientation="portrait"
+    <activity android:name=".AskAct" android:exported="true" android:label="Ask" android:icon="@drawable/ic_app_ask" android:launchMode="singleTask"
+        android:taskAffinity="com.tokyonight.hud.live.ask" android:screenOrientation="portrait"
         android:windowSoftInputMode="adjustResize" android:theme="@android:style/Theme.Material.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
       <intent-filter><action android:name="android.intent.action.ASSIST"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
       <intent-filter><action android:name="android.intent.action.VOICE_COMMAND"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
     </activity>
