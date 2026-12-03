@@ -213,7 +213,15 @@ public class AskAct extends Activity {
     /** stream an answer; history: part of the conversation (follow-ups see it) */
     void stream(final Turn t, String sys, String user, boolean history) throws Exception {
         org.json.JSONArray m;
-        if (history) { msgs.put(new org.json.JSONObject().put("role", "user").put("content", user)); m = msgs; }
+        if (history) {
+            msgs.put(new org.json.JSONObject().put("role", "user").put("content", user));
+            m = msgs;
+            if (sys != null && msgs.length() > 0) {                     // extra context goes into the one system message, for this question only
+                m = new org.json.JSONArray(msgs.toString());
+                org.json.JSONObject s0 = m.getJSONObject(0);
+                s0.put("content", s0.optString("content") + "\n\n" + sys);
+            }
+        }
         else m = new org.json.JSONArray().put(new org.json.JSONObject().put("role", "system").put("content", sys)).put(new org.json.JSONObject().put("role", "user").put("content", user));
         final StringBuilder a = new StringBuilder();
         Ask.chat(this, m, new Ask.Stream() { public void on(String piece) { a.append(piece); t.a = a.toString(); redraw(); } });
@@ -230,7 +238,7 @@ public class AskAct extends Activity {
             if ("server".equals(in)) { server(t, r.optString("check", "status"), q); return; }
             if (!act(t, r, in)) {
                 if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this), q, false); }
-                else stream(t, null, q, true);
+                else stream(t, Brain.pivotNote().isEmpty() ? null : Brain.pivotNote(), q, true);
             }
         } });
     }

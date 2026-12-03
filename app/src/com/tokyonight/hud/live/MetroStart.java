@@ -425,6 +425,30 @@ final class MetroStart {
         return page == P_START ? nowTiles : isSky(page) ? skyTiles : sysTiles;
     }
 
+    /** what the pivot you're on shows now, as text for Ask: each tile drawn once onto a throwaway canvas, its words kept
+     *  (the top face of a stack; the + tile left out) */
+    String pivotContext() {
+        StringBuilder out = new StringBuilder();
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ALPHA_8);
+        Canvas cv = new Canvas(bm);
+        HudRenderer.Data d = HudBus.data;
+        long now = System.currentTimeMillis(), wake = grid.nextWake;
+        ArrayList<Tile> L = new ArrayList<Tile>(cur());
+        try {
+            for (int i = 0; i < L.size() && out.length() < 3000; i++) {
+                Tile t = L.get(i).top();
+                if (t == grid.add || t.kind == K_ADD) continue;
+                grid.capture = new StringBuilder();
+                int k = cv.save();
+                try { grid.drawTile0(cv, t, i, d, now); } catch (Throwable ignored) { }
+                cv.restoreToCount(k);
+                String words = grid.capture.toString().replaceAll("( \u00b7 )+$", "").trim();
+                out.append("- ").append(tileName(t)).append(words.isEmpty() ? "" : ": " + words).append('\n');
+            }
+        } finally { grid.capture = null; grid.nextWake = wake; grid.curTile = null; bm.recycle(); }
+        return out.toString();
+    }
+
     void loadPivots() {
         pivotNames.clear(); extraTiles.clear();
         pivotNames.add("sys"); pivotNames.add("start");
@@ -912,6 +936,14 @@ final class MetroStart {
 
     Edge tray;
 
+    /** Ask, listening, with what this pivot's tiles show as context */
+    void askHere() {
+        if (!Ask.on(l)) { Metro.toast(l, "Ask is off: TN-HUD settings \u203a Learning & sensors \u203a On-device model"); return; }
+        Ask.warm(l);
+        Brain.pivot(label(page), pivotContext());
+        l.startActivity(AskAct.open(l, "listen", null));
+    }
+
     void fillTray() { if (tray != null) tray.invalidate(); }
 
     /** the bottom edge of start: three buttons (shortcut A, the app list, shortcut B), each a short pill mark with its name
@@ -921,12 +953,13 @@ final class MetroStart {
         float x0, y0; boolean held; float show;                    // show: extra label opacity after a tap, fading out
         final Runnable hold = new Runnable() { public void run() {
             int z = zone(x0);
-            if (z == 1) return;
-            held = true; performHapticFeedback(0); pickTray(z == 0 ? 0 : 1);
+            held = true; performHapticFeedback(0);
+            if (z == 1) { askHere(); return; }                    // the app list's mark, held: ask about the pivot you're on
+            pickTray(z == 0 ? 0 : 1);
         } };
         Edge() {
             super(l);
-            setContentDescription("Left shortcut, all apps, right shortcut. Hold a side to change it.");
+            setContentDescription("Left shortcut, all apps, right shortcut. Hold a side to change it; hold the middle to ask about this pivot.");
         }
         int zone(float x) { float w = getWidth(); return x < w / 3f ? 0 : x > w * 2f / 3f ? 2 : 1; }
         String name(int z) {
@@ -3280,8 +3313,10 @@ final class MetroStart {
         static final String GLYPHS = "01<>/\\[]{}#$%&*+=?ABCDEF";
         final java.util.HashMap<Long, Object[]> decMap = new java.util.HashMap<Long, Object[]>();
         Tile curTile; long decFrom;
+        StringBuilder capture;                                    // set while pivotContext reads the tiles' words
 
         String dec(String s, float x, float y, float size) {
+            if (capture != null && s != null && !s.trim().isEmpty()) capture.append(s.trim()).append(" \u00b7 ");   // pivotContext: the words a tile draws
             if (curTile == null || s == null || s.isEmpty() || s.length() > 48 || !glitchFx()) return s;
             long key = ((long) System.identityHashCode(curTile) << 32) ^ (Math.round(x) * 73856093L) ^ (Math.round(y) * 19349663L) ^ Math.round(size * 10);
             long up = SystemClock.uptimeMillis();

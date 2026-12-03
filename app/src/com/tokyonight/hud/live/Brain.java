@@ -48,6 +48,19 @@ final class Brain {
     }
 
     /** the request as {intent, ...}; null when the model gave nothing usable */
+    // ---- the pivot you asked from (hold the middle of start's app bar): its name and what its tiles showed, kept 15 min
+    static volatile String pivotName, pivotTiles;
+    static volatile long pivotAt;
+
+    static void pivot(String name, String tiles) { pivotName = name; pivotTiles = tiles; pivotAt = System.currentTimeMillis(); }
+
+    /** the pivot as context for the model, or "" when none was handed over in the last 15 minutes */
+    static String pivotNote() {
+        String t = pivotTiles;
+        if (t == null || t.isEmpty() || System.currentTimeMillis() - pivotAt > 900000L) return "";
+        return "The user is looking at the \"" + pivotName + "\" page of their home screen. Its tiles show now (name: what is written on it):\n" + t;
+    }
+
     static org.json.JSONObject route(Context c, String said) throws Exception {
         String sys = "You turn a phone user's request into JSON for their launcher. Now: " + now() + ". Their places: " + places(c) + ".\n"
                 + "intent: todo (a to-do; text, and place if tied to one of their places), event (a calendar entry; text = title, start = local ISO time like 2026-12-05T19:00, minutes = length, location),"
@@ -59,7 +72,8 @@ final class Brain {
                 + " toggle (switch a phone setting; setting, on true/false), media (music keys; media),"
                 + " server (their university GPU server: is the sweep done, GPU use, failed jobs, disk; check = status, gpu, queue, fail or disk),"
                 + " data (a question about their own phone or day: sleep, steps, screen time, walks, battery, routines, calendar, what is on, the next bus or departure),"
-                + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only.";
+                + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
+                + (pivotNote().isEmpty() ? "" : " They asked from their home screen's \"" + pivotName + "\" page: a question about what it shows (a tile, the weather, what is next) is data.");
         org.json.JSONArray m = new org.json.JSONArray()
                 .put(new org.json.JSONObject().put("role", "system").put("content", sys))
                 .put(new org.json.JSONObject().put("role", "user").put("content", said));
@@ -104,6 +118,8 @@ final class Brain {
             } else b.append("Departures: none known right now (only near a stop in Norway or Baden-W\u00fcrttemberg).\n");
         } catch (Throwable ignored) { }
         b.append("What has been learnt:\n").append(Learn.summary(c));
+        String pv = pivotNote();
+        if (!pv.isEmpty()) b.append('\n').append(pv);
         return b.toString();
     }
 

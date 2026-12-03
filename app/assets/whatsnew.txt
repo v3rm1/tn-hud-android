@@ -307,3 +307,6 @@ On-device model settings list each model on the phone, with Remove for each one 
 
 256
 Ask restarts the model when another one is still loaded (Gemma left from before), says when the chosen model is not downloaded yet, and answers one question at a time at full speed.
+
+257
+Hold the middle of start's app bar (apps) to ask about the pivot you are on: Ask listens, and knows what each tile shows.
