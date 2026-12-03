@@ -113,7 +113,7 @@ final class Search {
         if (m.find()) {
             int d = Chronicle.parseDay(m.group(1), java.util.Calendar.getInstance());
             if (d != Integer.MIN_VALUE) {
-                String t = new java.text.SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(new java.util.Date(Chronicle.start(d) + 3600000L));
+                String t = new java.text.SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(new java.util.Date(Days.start(d) + 3600000L));
                 out.add(new Rofi.Row(Rofi.Row.ACTION, "Chronicle: " + t, "paths, people, photos and events of that day", "chronicle|" + d, null));
                 return;
             }

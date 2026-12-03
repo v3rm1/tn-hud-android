@@ -135,7 +135,7 @@ final class Commute {
         if (day.equals(p.getString("cmWarned", ""))) return;
         p.edit().putString("cmWarned", day).apply();
         Alerts.notify(c, 7401, (first.line + " " + first.dest).trim() + " is " + first.delay + " min late",
-                "From " + stop + ": leaves " + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date(first.at)) + " instead. You usually leave home about " + String.format(java.util.Locale.ROOT, "%02d:%02d", lm / 60, lm % 60) + ".");
+                "From " + stop + ": leaves " + Days.hm(first.at) + " instead. You usually leave home about " + String.format(java.util.Locale.ROOT, "%02d:%02d", lm / 60, lm % 60) + ".");
     }
 
     /** a line for settings */

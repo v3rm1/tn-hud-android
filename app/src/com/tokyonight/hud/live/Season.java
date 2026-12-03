@@ -77,7 +77,7 @@ final class Season {
     static String fogLine() {
         long a = fogAt;
         if (a == 0 || a < System.currentTimeMillis() - 2 * 3600000L) return null;
-        String hm = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(a));
+        String hm = Days.hm(a);
         return "FOG SEA " + hm + (fogPeak != null ? " · GO UP " + fogPeak.toUpperCase(Locale.getDefault()) + String.format(Locale.US, " (%d M)", Math.round(fogPeakEle)) : String.format(Locale.US, " · CLEAR ABOVE %d M", Math.round(fogTop)));
     }
 

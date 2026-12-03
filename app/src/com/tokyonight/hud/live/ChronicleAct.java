@@ -36,7 +36,7 @@ public class ChronicleAct extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
-        int today = People.day(System.currentTimeMillis());
+        int today = Days.day(System.currentTimeMillis());
         day = Math.min(today, getIntent().getIntExtra("day", today));
         v = new V(this);
         sv = new ScrollView(this); sv.setBackgroundColor(0xFF000000); sv.addView(v);
@@ -53,7 +53,7 @@ public class ChronicleAct extends Activity {
 
     void go(int delta) {
         playAt = -1;
-        int today = People.day(System.currentTimeMillis());
+        int today = Days.day(System.currentTimeMillis());
         int nd = Math.min(today, day + delta);
         if (nd == day) return;
         day = nd; d = null; thumbs.clear();
@@ -149,7 +149,7 @@ public class ChronicleAct extends Activity {
             long a = Long.MAX_VALUE, b = 0;
             for (Object[] o : x.moments) { long t = (Long) o[0]; a = Math.min(a, t); b = Math.max(b, t); }
             for (Tracker.Track t : x.tracks) { a = Math.min(a, t.start); b = Math.max(b, t.end); }
-            long d0 = Chronicle.start(x.day), d1 = Chronicle.start(x.day + 1) - 60000;
+            long d0 = Days.start(x.day), d1 = Days.start(x.day + 1) - 60000;
             a = Math.max(d0, a - 20 * 60000L); b = Math.min(d1, b + 20 * 60000L);
             if (b - a < 2 * 3600000L) { long mid = (a + b) / 2; a = Math.max(d0, mid - 3600000L); b = Math.min(d1, mid + 3600000L); }
             float p = playing ? (now - playAt) / (float) PLAY_MS : 1f;
@@ -174,7 +174,7 @@ public class ChronicleAct extends Activity {
                     if (!sofar.isEmpty()) Tracker.draw(c, in, sofar, q, box);   // up to now bright
                 }
             }
-            String clock = new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(t));
+            String clock = Days.hm(t);
             text(c, clock, r.left + 12 * dp, r.top + 40 * dp, 30, Metro.TEXT, Paint.Align.LEFT, 1);
             q.setStyle(Paint.Style.FILL); q.setColor(Metro.RULE); c.drawRect(r.left, r.bottom - 3 * dp, r.right, r.bottom, q);
             q.setColor(Metro.ACCENT); c.drawRect(r.left, r.bottom - 3 * dp, r.left + r.width() * p, r.bottom, q);
@@ -185,7 +185,7 @@ public class ChronicleAct extends Activity {
                 long mt = (Long) o[0];
                 if (mt > t) continue;
                 boolean fresh = t - mt < (b - a) / 12;
-                String hm = new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(mt));
+                String hm = Days.hm(mt);
                 text(c, hm + "  " + o[1], m, y, 10, fresh ? Metro.ACCENT : Metro.DIM, Paint.Align.LEFT, 0);
                 q.setTypeface(MetroShade.semi); q.setTextSize(14 * dp);
                 text(c, fit((String) o[2], W - 2 * m - 130 * dp), m + 130 * dp, y, 14, fresh ? Metro.TEXT : Metro.SUB, Paint.Align.LEFT, 2);
@@ -204,7 +204,7 @@ public class ChronicleAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 40 * dp;
-            int acc = Metro.ACCENT, today = People.day(System.currentTimeMillis());
+            int acc = Metro.ACCENT, today = Days.day(System.currentTimeMillis());
             hits.clear();
             text(c, "TN-HUD // CHRONICLE", m, y, 11, acc, Paint.Align.LEFT, 0);
             int ago = today - day;
@@ -212,7 +212,7 @@ public class ChronicleAct extends Activity {
             hits.add(new Object[]{new RectF(W - m - 90 * dp, y - 24 * dp, W, y + 12 * dp), new Runnable() { public void run() { start(new Intent(ChronicleAct.this, YearAct.class)); } }});
             text(c, ago == 0 ? "TODAY" : ago == 1 ? "YESTERDAY" : ago < 365 ? ago + " DAYS AGO" : (ago / 365) + (ago / 365 == 1 ? " YEAR AGO" : " YEARS AGO"), W - m, y + 20 * dp, 10, Metro.DIM, Paint.Align.RIGHT, 0);
             y += 46 * dp;
-            String title = d != null ? d.title : new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.UK).format(new java.util.Date(Chronicle.start(day) + 3600000L));
+            String title = d != null ? d.title : new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.UK).format(new java.util.Date(Days.start(day) + 3600000L));
             q.setTypeface(MetroShade.light); q.setTextSize(28 * dp);
             text(c, fit(title, W - 2 * m), m, y, 28, Metro.TEXT, Paint.Align.LEFT, 1);
             y += 20 * dp;
@@ -252,7 +252,7 @@ public class ChronicleAct extends Activity {
                 y = r.bottom + 26 * dp;
                 for (Tracker.Track t : x.tracks) {
                     long min = (t.end - t.start) / 60000;
-                    text(c, t.kind + " · " + new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(t.start)), m, y, 10, Metro.DIM, Paint.Align.LEFT, 0);
+                    text(c, t.kind + " · " + Days.hm(t.start), m, y, 10, Metro.DIM, Paint.Align.LEFT, 0);
                     text(c, String.format(Locale.UK, "%.1f km · %s%s", t.km, min >= 60 ? min / 60 + " h " + min % 60 + " min" : min + " min", t.gain > 5 ? " · " + Math.round(t.gain) + " m up" : ""),
                             W - m, y, 13, Metro.TEXT, Paint.Align.RIGHT, 2);
                     y += 24 * dp;

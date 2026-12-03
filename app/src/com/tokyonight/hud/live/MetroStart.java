@@ -4220,7 +4220,7 @@ final class MetroStart {
         long at = sp.getLong("brPendAt", 0);
         sp.edit().remove("brPendN").remove("brPendAt").apply();
         ShardView s = new ShardView(l, shardHost, "breach", "FAILED UNLOCKS", n + " failed unlock attempt" + (n == 1 ? "" : "s"),
-                "Last at " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)) + ". PIN, pattern or password only; fingerprint and face misses aren't counted.", at, false);
+                "Last at " + Days.hm(at) + ". PIN, pattern or password only; fingerprint and face misses aren't counted.", at, false);
         s.col = Metro.RED;
         showShard(s);
         MetroFx.pattern(l, MetroFx.BREACH);

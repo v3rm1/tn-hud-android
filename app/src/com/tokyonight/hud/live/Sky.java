@@ -173,7 +173,7 @@ final class Sky {
         int i0 = (int) Math.max(0, Math.min(s.length - 1, (now - t0) / 300000L));
         int pk = i0; for (int i = i0; i < s.length; i++) if (s[i] > s[pk]) pk = i;
         String a = band(s[i0]), b = band(s[pk]);
-        String hm = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(t0 + pk * 300000L));
+        String hm = Days.hm(t0 + pk * 300000L);
         if (s[i0] < 0.25f) return b + " rain from " + hm;
         return a + " now" + (rank(s[pk]) > rank(s[i0]) ? ", " + b + " around " + hm : "");
     }

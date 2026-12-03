@@ -102,7 +102,7 @@ final class FocusTimer {
     /** focused minutes per epoch day */
     static java.util.HashMap<Integer, Long> perDay(java.util.List<long[]> L) {
         java.util.HashMap<Integer, Long> m = new java.util.HashMap<Integer, Long>();
-        for (long[] s : L) { int d = People.day(s[0]); Long v = m.get(d); m.put(d, (v == null ? 0 : v) + (s[1] - s[0]) / 60000); }
+        for (long[] s : L) { int d = Days.day(s[0]); Long v = m.get(d); m.put(d, (v == null ? 0 : v) + (s[1] - s[0]) / 60000); }
         return m;
     }
 
@@ -127,7 +127,7 @@ final class FocusTimer {
 
     static String weekLine0(Context c) {
         java.util.HashMap<Integer, Long> m = perDay(sessions(c));
-        int today = People.day(System.currentTimeMillis());
+        int today = Days.day(System.currentTimeMillis());
         long wk = 0; for (int d = today - 6; d <= today; d++) { Long v = m.get(d); if (v != null) wk += v; }
         int st = streak(m, today);
         if (wk == 0) return "NO FOCUS THIS WEEK YET";

@@ -263,7 +263,7 @@ final class Life {
             if (cm.usualDep > nowMin) go = now + (cm.usualDep - nowMin) * 60000L;
         }
         long eta = (go + dur + 4 * 60000L) / (5 * 60000L) * (5 * 60000L);              // to the next 5 minutes
-        String hm = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(eta));
+        String hm = Days.hm(eta);
         return de ? "Gegen " + hm + " zu Hause." : "Home around " + hm + ".";
     }
 

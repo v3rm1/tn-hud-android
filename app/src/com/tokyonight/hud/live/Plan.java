@@ -74,7 +74,7 @@ final class Plan {
     static String when(long t, long now) {
         Calendar a = Calendar.getInstance(); a.setTimeInMillis(t);
         Calendar b = Calendar.getInstance(); b.setTimeInMillis(now);
-        String hm = new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(t));
+        String hm = Days.hm(t);
         if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return "today " + hm;
         b.add(Calendar.DAY_OF_YEAR, 1);
         if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return "tomorrow " + hm;

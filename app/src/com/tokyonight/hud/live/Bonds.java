@@ -254,7 +254,7 @@ final class Bonds {
 
     /** today's suggestion (Sunday from 16:00: the week's drift), worked out in the background; null until then or when none */
     static Pick pick(final Context c) {
-        final int today = People.day(System.currentTimeMillis());
+        final int today = Days.day(System.currentTimeMillis());
         Calendar k = Calendar.getInstance();
         final boolean sunday = k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY && k.get(Calendar.HOUR_OF_DAY) >= 16;
         int want = today * 2 + (sunday ? 1 : 0);
@@ -269,10 +269,10 @@ final class Bonds {
         return null;
     }
 
-    static boolean doneToday(Context c) { return sp(c).getInt("rcDone", -1) == People.day(System.currentTimeMillis()); }
+    static boolean doneToday(Context c) { return sp(c).getInt("rcDone", -1) == Days.day(System.currentTimeMillis()); }
     static void markDone(Context c, Pick p) {
-        SharedPreferences.Editor e = sp(c).edit().putInt("rcDone", People.day(System.currentTimeMillis()));
-        if (p != null && p.key != null) e.putInt("rcShown_" + p.key, People.day(System.currentTimeMillis()));
+        SharedPreferences.Editor e = sp(c).edit().putInt("rcDone", Days.day(System.currentTimeMillis()));
+        if (p != null && p.key != null) e.putInt("rcShown_" + p.key, Days.day(System.currentTimeMillis()));
         e.apply();
     }
 
@@ -308,7 +308,7 @@ final class Bonds {
             while (q != null && q.moveToNext()) {
                 String key = byNum.get(People.numKey(q.getString(0)));
                 if (key == null || (q.getLong(3) <= 0 && q.getInt(1) != CallLog.Calls.OUTGOING_TYPE)) continue;
-                W.get(key).days.add(People.day(q.getLong(2)));
+                W.get(key).days.add(Days.day(q.getLong(2)));
             }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         synchronized (People.class) {

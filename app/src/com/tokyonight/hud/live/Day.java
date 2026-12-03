@@ -55,7 +55,7 @@ final class Day {
         return x.get(Calendar.YEAR) == y.get(Calendar.YEAR) && x.get(Calendar.DAY_OF_YEAR) == y.get(Calendar.DAY_OF_YEAR);
     }
 
-    static String hm(long t) { return new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(t)); }
+    static String hm(long t) { return Days.hm(t); }
 
     /** the first event on the day (0 today, 1 tomorrow): "09:00 STANDUP", or null */
     static String firstEvent(HudRenderer.Data d, int day) {

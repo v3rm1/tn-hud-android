@@ -242,7 +242,6 @@ final class People {
         return msgs;
     }
 
-    static int day(long t) { return (int) ((t + java.util.TimeZone.getDefault().getOffset(t)) / 86400000L); }
 
     static synchronized boolean log(Context c, String who, String app, long when) {
         HashMap<String, Seen> M = msgs(c);
@@ -252,8 +251,8 @@ final class People {
         android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
         if (p.getLong("pplSince", 0) == 0) p.edit().putLong("pplSince", when).apply();
         if (when > s.last) { s.last = when; s.app = app; }
-        s.days.add(day(when));
-        int old = day(System.currentTimeMillis()) - 366;
+        s.days.add(Days.day(when));
+        int old = Days.day(System.currentTimeMillis()) - 366;
         while (!s.days.isEmpty() && s.days.first() < old) s.days.pollFirst();
         return true;
     }
@@ -382,9 +381,9 @@ final class People {
         }
         d.rems = Bonds.forKey(c, d.key);
         d.note = Bonds.note(c, d.key);
-        channels(c, d, byApp, day(now));
-        weeks(d, days, day(now));
-        String rh = rhythm(days, day(now));
+        channels(c, d, byApp, Days.day(now));
+        weeks(d, days, Days.day(now));
+        String rh = rhythm(days, Days.day(now));
         if (rh != null) d.rows.add(new String[]{"RHYTHM", rh, rh.startsWith("OVERDUE") ? "1" : ""});
         if (bday != null) { String b = birthday(bday, Calendar.getInstance()); if (b != null) d.rows.add(new String[]{"BIRTHDAY", b, b.startsWith("TODAY") ? "1" : ""}); }
         events(c, d, now);
@@ -438,7 +437,7 @@ final class People {
                 if (type == CallLog.Calls.MISSED_TYPE) { if (missedAt == 0 && !answeredSince) missedAt = at; }
                 else if (missedAt == 0) answeredSince = true;
                 if (now - at < 90 * 86400000L && dur > 0) { n90++; sec90 += dur; if (type == CallLog.Calls.OUTGOING_TYPE) d.out90++; else if (type == CallLog.Calls.INCOMING_TYPE) d.in90++; }
-                if (dur > 0 || type == CallLog.Calls.OUTGOING_TYPE) { days.add(day(at)); d.callDays.add(day(at)); }
+                if (dur > 0 || type == CallLog.Calls.OUTGOING_TYPE) { days.add(Days.day(at)); d.callDays.add(Days.day(at)); }
             }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         int best = -1; String bn = null;

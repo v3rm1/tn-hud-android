@@ -90,7 +90,7 @@ final class ShardView extends View {
         q.setTypeface(MetroShade.semi); q.setTextSize(11 * sd); q.setColor(col);
         c.drawText(clip("breach".equals(key) ? app : app.toUpperCase(Locale.getDefault()), tw * 0.6f), x, 20 * dp, q);
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(9 * sd); q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " · " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at)), w - cut - 4 * dp, 20 * dp, q);
+        c.drawText(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " · " + Days.hm(at), w - cut - 4 * dp, 20 * dp, q);
         q.setTextAlign(Paint.Align.LEFT);
         q.setTypeface(MetroShade.semi); q.setTextSize(16 * sd); q.setColor(Metro.TEXT);
         c.drawText(clip(title, tw), x, 42 * dp, q);

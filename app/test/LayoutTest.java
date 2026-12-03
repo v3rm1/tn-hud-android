@@ -159,7 +159,7 @@ public class LayoutTest {
         java.util.ArrayList<Long> one = new java.util.ArrayList<Long>(); one.add(s0 + 14 * H); one.add(s0 + 24 * H + 12 * H);
         check("plan: the message", "Free to meet? I could do Sat 14:00 or Sun 12:00.".equals(Plan.message(one, wed.getTimeInMillis())), Plan.message(one, wed.getTimeInMillis()));
         // ---- chronicle: day words
-        int td = Chronicle.dayOf(wed);
+        int td = Days.of(wed);
         check("chronicle: yesterday", Chronicle.parseDay("yesterday", wed) == td - 1, Chronicle.parseDay("yesterday", wed));
         check("chronicle: 3 days ago", Chronicle.parseDay("3 days ago", wed) == td - 3, "");
         check("chronicle: 1 dec", Chronicle.parseDay("1 dec", wed) == td - 1, Chronicle.parseDay("1 dec", wed) - td);
@@ -203,7 +203,7 @@ public class LayoutTest {
         check("focus: streak counts from yesterday when today has none yet", FocusTimer.streak(fd, 101) == 2, FocusTimer.streak(fd, 101));
         check("focus: no streak after a gap", FocusTimer.streak(fd, 103) == 0, FocusTimer.streak(fd, 103));
         java.util.ArrayList<long[]> fs = new java.util.ArrayList<long[]>();
-        long d0 = Chronicle.start(100) + 9 * 3600000L;
+        long d0 = Days.start(100) + 9 * 3600000L;
         fs.add(new long[]{d0, d0 + 25 * 60000L, 25, 0}); fs.add(new long[]{d0 + 3600000L, d0 + 3600000L + 50 * 60000L, 50, 2});
         check("focus: minutes per day", FocusTimer.perDay(fs).get(100) == 75L, FocusTimer.perDay(fs).get(100));
         check("focus: minutes are 5 to 180", FocusTimer.minutes("2") == 5 && FocusTimer.minutes("500") == 180 && FocusTimer.minutes("x") == 25, FocusTimer.minutes("2"));

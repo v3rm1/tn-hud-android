@@ -29,14 +29,14 @@ final class Social {
     /** minutes with people per day, for the days [today - n + 1, today], oldest first */
     static long[] minutes(Context c, int n) {
         long[] m = new long[n];
-        int today = People.day(System.currentTimeMillis());
-        long a = Chronicle.start(today - n + 1), b = Chronicle.start(today + 1);
+        int today = Days.day(System.currentTimeMillis());
+        long a = Days.start(today - n + 1), b = Days.start(today + 1);
         if (c.checkSelfPermission("android.permission.READ_CALL_LOG") == 0) {
             Cursor q = null;
             try {
                 q = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.DATE, CallLog.Calls.DURATION},
                         CallLog.Calls.DATE + ">=? AND " + CallLog.Calls.DURATION + ">0", new String[]{String.valueOf(a)}, null);
-                while (q != null && q.moveToNext()) { int i = People.day(q.getLong(0)) - (today - n + 1); if (i >= 0 && i < n) m[i] += q.getLong(1) / 60; }
+                while (q != null && q.moveToNext()) { int i = Days.day(q.getLong(0)) - (today - n + 1); if (i >= 0 && i < n) m[i] += q.getLong(1) / 60; }
             } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         }
         if (c.checkSelfPermission("android.permission.READ_CALENDAR") == 0) {
@@ -70,7 +70,7 @@ final class Social {
                 for (long[] e : ev.values()) {
                     Integer k = people.get(e[0]);
                     if (k == null || k < 2) continue;
-                    int i = People.day(e[1]) - (today - n + 1);
+                    int i = Days.day(e[1]) - (today - n + 1);
                     if (i >= 0 && i < n) m[i] += (e[2] - e[1]) / 60000;
                 }
             }
@@ -122,11 +122,11 @@ final class Social {
         return 0;
     }
 
-    static boolean doneToday(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("soDone", -1) == People.day(System.currentTimeMillis()); }
+    static boolean doneToday(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("soDone", -1) == Days.day(System.currentTimeMillis()); }
 
     /** the tap: block the free evening (the calendar's new-event screen), and the tile folds for the day */
     static Intent block(Context c, Read r) {
-        c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putInt("soDone", People.day(System.currentTimeMillis())).apply();
+        c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putInt("soDone", Days.day(System.currentTimeMillis())).apply();
         if (r == null || r.freeFrom <= 0) return null;
         return new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
                 .putExtra(android.provider.CalendarContract.Events.TITLE, "Recharge")

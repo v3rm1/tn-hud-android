@@ -37,7 +37,7 @@ public class YearAct extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
-        today = People.day(System.currentTimeMillis());
+        today = Days.day(System.currentTimeMillis());
         layer = Math.max(0, Math.min(LAYERS.length - 1, getSharedPreferences("hud", MODE_PRIVATE).getInt("yrLayer", 0)));
         v = new V(this); v.setBackgroundColor(0xFF000000);
         setContentView(v);
@@ -59,7 +59,7 @@ public class YearAct extends Activity {
     static float[] compute(Context c, int layer, int today) {
         float[] x = new float[365];
         int first = today - 364;
-        long a = Chronicle.start(first), b = Chronicle.start(today + 1);
+        long a = Days.start(first), b = Days.start(today + 1);
         switch (layer) {
             case 0: {                                                  // people: distinct numbers called or calling, and who wrote
                 @SuppressWarnings("unchecked") HashSet<String>[] S = new HashSet[365];
@@ -71,7 +71,7 @@ public class YearAct extends Activity {
                                 android.provider.CallLog.Calls.DURATION, android.provider.CallLog.Calls.TYPE}, android.provider.CallLog.Calls.DATE + ">=?", new String[]{String.valueOf(a)}, null);
                         while (q != null && q.moveToNext()) {
                             if (q.getLong(2) <= 0 && q.getInt(3) != android.provider.CallLog.Calls.OUTGOING_TYPE) continue;
-                            int i = People.day(q.getLong(1)) - first;
+                            int i = Days.day(q.getLong(1)) - first;
                             if (i >= 0 && i < 365) S[i].add("#" + People.numKey(q.getString(0)));
                         }
                     } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
@@ -93,7 +93,7 @@ public class YearAct extends Activity {
                 try {
                     q = c.getContentResolver().query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, new String[]{android.provider.MediaStore.Images.Media.DATE_TAKEN},
                             android.provider.MediaStore.Images.Media.DATE_TAKEN + ">=? AND " + android.provider.MediaStore.Images.Media.DATE_TAKEN + "<?", new String[]{String.valueOf(a), String.valueOf(b)}, null);
-                    while (q != null && q.moveToNext()) { int i = People.day(q.getLong(0)) - first; if (i >= 0 && i < 365) x[i]++; }
+                    while (q != null && q.moveToNext()) { int i = Days.day(q.getLong(0)) - first; if (i >= 0 && i < 365) x[i]++; }
                 } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
                 break;
             }
@@ -104,14 +104,14 @@ public class YearAct extends Activity {
                     android.net.Uri.Builder u = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
                     android.content.ContentUris.appendId(u, a); android.content.ContentUris.appendId(u, b);
                     q = c.getContentResolver().query(u.build(), new String[]{android.provider.CalendarContract.Instances.BEGIN, android.provider.CalendarContract.Instances.ALL_DAY}, null, null, null);
-                    while (q != null && q.moveToNext()) { if (q.getInt(1) != 0) continue; int i = People.day(q.getLong(0)) - first; if (i >= 0 && i < 365) x[i]++; }
+                    while (q != null && q.moveToNext()) { if (q.getInt(1) != 0) continue; int i = Days.day(q.getLong(0)) - first; if (i >= 0 && i < 365) x[i]++; }
                 } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
                 break;
             }
             case 4: {
                 int oldest = Integer.MAX_VALUE;
                 for (Tracker.Track t : Tracker.tracks(c)) {
-                    int d = People.day(t.start); oldest = Math.min(oldest, d);
+                    int d = Days.day(t.start); oldest = Math.min(oldest, d);
                     int i = d - first;
                     if (i >= 0 && i < 365 && !"RIDE".equals(t.kind)) x[i] += t.km;
                 }
@@ -132,7 +132,7 @@ public class YearAct extends Activity {
                     try {
                         int key = Integer.parseInt(f[0]);
                         Calendar k = Calendar.getInstance(); k.set(Calendar.YEAR, key / 1000); k.set(Calendar.DAY_OF_YEAR, key % 1000); k.set(Calendar.HOUR_OF_DAY, 12);
-                        int i = Chronicle.dayOf(k) - first;
+                        int i = Days.of(k) - first;
                         float val = Float.parseFloat(f[col]);
                         if (i >= 0 && i < 365 && val >= 0) x[i] = val;
                     } catch (Throwable ignored) { }
@@ -196,7 +196,7 @@ public class YearAct extends Activity {
             float[] q = cuts(x);
             // a row a month, a square a day
             float lab = 34 * dp, gap = Math.max(1, 1.5f * dp), cell = (W - 2 * m - lab - 30 * gap) / 31;
-            Calendar k = Calendar.getInstance(); k.setTimeInMillis(Chronicle.start(today - 364) + 3600000L);
+            Calendar k = Calendar.getInstance(); k.setTimeInMillis(Days.start(today - 364) + 3600000L);
             k.set(Calendar.DAY_OF_MONTH, 1);
             int first = today - 364;
             float total = 0; int days = 0, best = -1;
@@ -205,7 +205,7 @@ public class YearAct extends Activity {
                 boolean any = false;
                 for (int dd = 0; dd < len; dd++) {
                     Calendar kd = (Calendar) k.clone(); kd.set(Calendar.DAY_OF_MONTH, dd + 1); kd.set(Calendar.HOUR_OF_DAY, 12);
-                    final int day = Chronicle.dayOf(kd), i = day - first;
+                    final int day = Days.of(kd), i = day - first;
                     if (i < 0 || i >= 365) continue;
                     any = true;
                     float v0 = x[i];
@@ -228,7 +228,7 @@ public class YearAct extends Activity {
                     y += cell + 4 * gap;
                 }
                 k.add(Calendar.MONTH, 1);
-                if (Chronicle.dayOf(k) > today) break;
+                if (Days.of(k) > today) break;
             }
             // the legend, the selected day and the sums
             y += 18 * dp;
@@ -237,14 +237,14 @@ public class YearAct extends Activity {
             text(c, "MORE", m + 40 * dp + 5 * 16 * dp + 4 * dp, y + 9 * dp, 9, Metro.DIM, Paint.Align.LEFT);
             y += 40 * dp;
             if (sel >= 0 && sel < 365 && !Float.isNaN(x[sel])) {
-                String d = new java.text.SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(new java.util.Date(Chronicle.start(today - 364 + sel) + 3600000L)).toUpperCase(Locale.UK);
+                String d = new java.text.SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(new java.util.Date(Days.start(today - 364 + sel) + 3600000L)).toUpperCase(Locale.UK);
                 text(c, d, m, y, 11, Metro.TEXT, Paint.Align.LEFT);
                 text(c, fmt(x[sel]) + " " + UNITS[layer].toUpperCase(Locale.UK) + " · TAP AGAIN TO OPEN", m, y + 20 * dp, 10, Metro.SUB, Paint.Align.LEFT);
                 y += 48 * dp;
             }
             if (days > 0) {
                 text(c, "AVERAGE " + fmt(total / days) + " " + UNITS[layer].toUpperCase(Locale.UK) + " A DAY", m, y, 10, Metro.SUB, Paint.Align.LEFT);
-                if (best >= 0 && x[best] > 0) text(c, "PEAK " + fmt(x[best]) + " · " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(Chronicle.start(today - 364 + best) + 3600000L)).toUpperCase(Locale.UK), m, y + 20 * dp, 10, Metro.SUB, Paint.Align.LEFT);
+                if (best >= 0 && x[best] > 0) text(c, "PEAK " + fmt(x[best]) + " · " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(Days.start(today - 364 + best) + 3600000L)).toUpperCase(Locale.UK), m, y + 20 * dp, 10, Metro.SUB, Paint.Align.LEFT);
                 if (layer == 5 || layer == 6) text(c, "ONLY THE LAST 60 DAYS ARE KEPT FOR THIS LAYER", m, y + 40 * dp, 9, Metro.DIM, Paint.Align.LEFT);
                 if (layer == 0) text(c, "MESSAGES COUNT FROM WHEN TN-HUD STARTED KEEPING THEM", m, y + 40 * dp, 9, Metro.DIM, Paint.Align.LEFT);
             } else text(c, "NO DATA FOR THIS LAYER YET", m, y, 10, Metro.DIM, Paint.Align.LEFT);

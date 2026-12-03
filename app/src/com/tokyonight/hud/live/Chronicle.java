@@ -23,12 +23,7 @@ import java.util.TimeZone;
 final class Chronicle {
     private Chronicle() { }
 
-    static long start(int day) {
-        long utc = day * 86400000L;
-        return utc - TimeZone.getDefault().getOffset(utc);
-    }
 
-    static int dayOf(Calendar k) { return People.day(k.getTimeInMillis()); }
 
     static final class Day {
         int day; String title, wx;
@@ -48,7 +43,7 @@ final class Chronicle {
 
     static Day load(Context c, int day) {
         Day d = new Day(); d.day = day;
-        long a = start(day), b = start(day + 1);
+        long a = Days.start(day), b = Days.start(day + 1);
         d.title = new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.UK).format(new java.util.Date(a + 3600000L));
         numbers(c, d);
         long fm = 0; int fs = 0;
@@ -67,7 +62,7 @@ final class Chronicle {
 
     /** the day's numbers from Body's history ("dayKey:bed:sleep:steps:screen:daylight", 60 days) */
     static void numbers(Context c, Day d) {
-        Calendar k = Calendar.getInstance(); k.setTimeInMillis(start(d.day) + 3600000L);
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(Days.start(d.day) + 3600000L);
         String key = Moments.dayKey(k) + ":";
         for (String row : c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("bdHist", "").split(";")) {
             if (!row.startsWith(key)) continue;
@@ -176,12 +171,12 @@ final class Chronicle {
         android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
         String got = p.getString("chWx_" + day, null);
         if (got != null) return got;
-        int today = People.day(System.currentTimeMillis());
+        int today = Days.day(System.currentTimeMillis());
         if (day >= today) return null;
         double[] at = Places.place(c, "home");
         if (at == null && Places.fix != null) at = new double[]{Places.fix.getLatitude(), Places.fix.getLongitude()};
         if (at == null) return null;
-        String date = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date(start(day) + 3600000L));
+        String date = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date(Days.start(day) + 3600000L));
         String host = today - day <= 90 ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
         try {
             String js = SetWallpaper.get(new java.net.URL(String.format(Locale.US, "%s?latitude=%.2f&longitude=%.2f&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&start_date=%s&end_date=%s",
@@ -199,7 +194,7 @@ final class Chronicle {
     /** "", "today", "yesterday", "3 days ago", "3 dec", "3 december 2025", "2025-12-03" as an epoch day; MIN_VALUE when not a day */
     static int parseDay(String s, Calendar now) {
         String t = s == null ? "" : s.trim().toLowerCase(Locale.UK);
-        int today = dayOf(now);
+        int today = Days.of(now);
         if (t.isEmpty() || t.equals("today")) return today;
         if (t.equals("yesterday")) return today - 1;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{1,4})\\s*(days?|weeks?|years?)\\s+ago$").matcher(t);
@@ -207,7 +202,7 @@ final class Chronicle {
             int n = Integer.parseInt(m.group(1));
             if (m.group(2).startsWith("day")) return today - n;
             if (m.group(2).startsWith("week")) return today - 7 * n;
-            Calendar k = (Calendar) now.clone(); k.add(Calendar.YEAR, -n); return dayOf(k);
+            Calendar k = (Calendar) now.clone(); k.add(Calendar.YEAR, -n); return Days.of(k);
         }
         String[][] F = {{"yyyy-MM-dd", "y"}, {"d MMM yyyy", "y"}, {"d MMMM yyyy", "y"}, {"MMM d yyyy", "y"}, {"d MMM", ""}, {"d MMMM", ""}, {"MMM d", ""}, {"MMMM d", ""}};
         for (String[] f : F) {
@@ -217,8 +212,8 @@ final class Chronicle {
                 java.util.Date dt = p.parse(t, pos);
                 if (dt == null || pos.getIndex() != t.length()) continue;
                 Calendar k = Calendar.getInstance(); k.setTime(dt); k.set(Calendar.HOUR_OF_DAY, 12);
-                if (f[1].isEmpty()) { k.set(Calendar.YEAR, now.get(Calendar.YEAR)); if (dayOf(k) > today) k.add(Calendar.YEAR, -1); }
-                int d = dayOf(k);
+                if (f[1].isEmpty()) { k.set(Calendar.YEAR, now.get(Calendar.YEAR)); if (Days.of(k) > today) k.add(Calendar.YEAR, -1); }
+                int d = Days.of(k);
                 return d > today ? Integer.MIN_VALUE : d;
             } catch (Throwable ignored) { }
         }
@@ -229,12 +224,12 @@ final class Chronicle {
     static final class Year { int day; String big, label, line1, line2; }
     static volatile Year year; static volatile int yearFor = -1; static volatile boolean yearBusy;
 
-    static boolean yearDone(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("chYearDone", -1) == People.day(System.currentTimeMillis()); }
-    static void markYear(Context c) { c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putInt("chYearDone", People.day(System.currentTimeMillis())).apply(); }
+    static boolean yearDone(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("chYearDone", -1) == Days.day(System.currentTimeMillis()); }
+    static void markYear(Context c) { c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putInt("chYearDone", Days.day(System.currentTimeMillis())).apply(); }
 
     /** this date in the nearest earlier year with photos or events; worked out once a day in the background */
     static Year yearAgo(final Context c) {
-        final int today = People.day(System.currentTimeMillis());
+        final int today = Days.day(System.currentTimeMillis());
         if (yearFor == today || yearBusy) return year;
         yearBusy = true;
         new Thread(new Runnable() { public void run() {
@@ -242,9 +237,9 @@ final class Chronicle {
             try {
                 for (int back = 1; back <= 10 && found == null; back++) {
                     Calendar k = Calendar.getInstance(); k.add(Calendar.YEAR, -back);
-                    int day = dayOf(k);
+                    int day = Days.of(k);
                     Day d = new Day(); d.day = day;
-                    long a = start(day), b = start(day + 1);
+                    long a = Days.start(day), b = Days.start(day + 1);
                     photos(c, d, a, b, 0);
                     events(c, d, a, b);
                     if (d.photoCount == 0 && d.events.isEmpty()) continue;

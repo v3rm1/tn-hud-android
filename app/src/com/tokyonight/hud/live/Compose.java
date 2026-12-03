@@ -599,7 +599,7 @@ final class Compose {
     static final HashMap<String, Float> confKey = new HashMap<String, Float>();   // apps placed by a learnt guess: how sure
     static synchronized void stamp(ArrayList<MetroStart.Tile> L) { for (MetroStart.Tile t : L) { Float f = t.kind == MetroStart.K_APP ? confKey.get("a:" + t.key) : conf.get(t.kind); t.conf = f == null ? 1 : f; } }
 
-    static String clock(long ms) { return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(ms)); }
+    static String clock(long ms) { return Days.hm(ms); }
 
     static int size(int kind, float score, int floor) {
         int want = score >= 0.85f ? MetroStart.S_WIDE : score >= 0.55f ? MetroStart.S_MEDIUM : MetroStart.S_SMALL;

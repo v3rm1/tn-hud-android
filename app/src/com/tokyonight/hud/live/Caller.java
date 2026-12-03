@@ -113,7 +113,7 @@ final class Caller {
     /** decline with a text ("I'll call you back at 18:30") and a reminder then */
     static void later(Context c, android.telecom.Call call, String num, String name, int minutes) {
         long at = System.currentTimeMillis() + minutes * 60000L;
-        String hm = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date(at));
+        String hm = Days.hm(at);
         try { call.reject(true, "Can't talk now, I'll call you back at " + hm + "."); } catch (Throwable t) { try { call.reject(false, null); } catch (Throwable ignored) { } }
         Intent i = new Intent(c, CallLaterRx.class).putExtra("num", num).putExtra("name", name == null ? num : name);
         PendingIntent pi = PendingIntent.getBroadcast(c, 7600 + (int) (at / 60000 % 100), i, PendingIntent.FLAG_UPDATE_CURRENT | 0x04000000 /* FLAG_IMMUTABLE */);
