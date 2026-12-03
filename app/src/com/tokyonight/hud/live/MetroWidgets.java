@@ -244,7 +244,7 @@ final class MetroWidgets {
         final Runnable hold = new Runnable() { public void run() {
             held = true;
             MetroFx.both(Cell.this, MetroFx.TICK);
-            if (t != null) s.tileMenu(t);
+            if (t != null) s.menus.tileMenu(t);
         } };
 
         Cell(Context c) { super(c); }

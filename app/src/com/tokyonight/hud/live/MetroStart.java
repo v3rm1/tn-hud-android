@@ -102,6 +102,7 @@ final class MetroStart {
     }
 
     final HudLauncher l;
+    final TileMenus menus = new TileMenus(this);
     final SharedPreferences sp;
     final float dp, sd;
     final FrameLayout view;
@@ -733,7 +734,7 @@ final class MetroStart {
         title.setLetterSpacing(-0.02f);
         title.setSingleLine(true);
         title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (page == P_START) peek(); } });   // on now: a peek an hour ahead
-        title.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); startMenu(); return true; } });   // the pivot's own menu
+        title.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); menus.startMenu(); return true; } });   // the pivot's own menu
         head.addView(title);
         labelHeader(false);
     }
@@ -1272,252 +1273,6 @@ final class MetroStart {
     static String ago(long ms) {
         long m = Math.max(0, ms) / 60000;
         return m < 1 ? "just now" : m < 60 ? m + " min ago" : (m / 60) + " h ago";
-    }
-
-    void tileMenu(final Tile t0) {
-        final Tile t = t0.orig != null ? t0.orig : t0;            // auto-arranged: act on the saved tile
-        final ArrayList<String> items = new ArrayList<String>();
-        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
-        if (page == P_START && t.kind != K_SITU) {                // "now": steer the rules, nothing to arrange
-            final String key = Morph.key(t);
-            final HudLauncher.App na = t.kind == K_APP ? app(t.key) : null;
-            if (na != null) for (final Object[] sc : na.work ? new ArrayList<Object[]>() : l.shortcuts(na)) { items.add("\u203A " + sc[0]); acts.add(new Runnable() { public void run() { l.startShortcut(sc[1]); } }); }
-            final Tile tn = t0;
-            String wh0 = Compose.whyOf(key);
-            if (wh0 != null && !wh0.isEmpty()) { final String w0 = wh0; items.add("Why: " + wh0 + (t0.conf < 0.9f ? " (a guess)" : "")); acts.add(new Runnable() { public void run() { Metro.toast(l, w0); } }); }
-            items.add("Not now"); acts.add(new Runnable() { public void run() { awayTile(tn); } });   // off now here for three hours
-            if (nowTiles.indexOf(t0) == 0) { items.add("Peek an hour ahead"); acts.add(new Runnable() { public void run() { peek(); } }); }
-            items.add("More of this here"); acts.add(new Runnable() { public void run() { Learn.tileYes(l, key, 3); Morph.record(l, key); recomposeNow(); } });
-            items.add("Less of this here"); acts.add(new Runnable() { public void run() { Morph.record(l, "-" + key); Morph.record(l, "-" + key); Learn.tileNo(l, key, 3); recomposeNow(); } });   // counts against it in this context
-            final boolean pin = Compose.set(sp, "nwPin").contains(key);
-            items.add(pin ? "Let the moment decide" : "Always here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwPin", key, !pin); recomposeNow(); } });
-            if (t.kind == K_ROUTINE) { items.add("No thanks"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("lnAutoQuietAsked", true).apply(); recomposeNow(); } }); }
-            items.add("Never here"); acts.add(new Runnable() { public void run() { Compose.toggle(sp, "nwHide", key, true); Compose.toggle(sp, "nwPin", key, false); recomposeNow(); } });
-            if (!Compose.set(sp, "nwHide").isEmpty()) { items.add("Bring back hidden tiles"); acts.add(new Runnable() { public void run() { sp.edit().remove("nwHide").apply(); recomposeNow(); } }); }
-            if (na != null) { items.add("App info"); acts.add(new Runnable() { public void run() { try { l.la.startAppDetailsActivity(na.cn, na.user, null, null); } catch (Throwable ignored) { } } }); }
-            l.glass().list(na != null ? na.label : kindName(t.kind), items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
-            return;
-        }
-        if (!frozen() && t0.kind != K_SITU && !t0.guest) {           // stacks: put this tile on another, take one out, undo
-            final ArrayList<Tile> L0 = cur();
-            items.add("Stack onto\u2026"); acts.add(new Runnable() { public void run() { stackOnto(t, L0); } });
-            if (t.stack != null && !t.stack.isEmpty()) {
-                final int fi = t.face % t.faces();
-                if (fi > 0) { final Tile top = t.stack.get(fi - 1); items.add("Take out \u201c" + tileName(top) + "\u201d"); acts.add(new Runnable() { public void run() {
-                    t.stack.remove(top); if (t.stack.isEmpty()) t.stack = null; t.face = 0; L0.add(Math.max(0, L0.indexOf(t)) + 1, top); saveCur(); refresh();
-                } }); }
-                items.add("Unstack all"); acts.add(new Runnable() { public void run() {
-                    int at = L0.indexOf(t); L0.addAll(at + 1, t.stack); t.stack = null; t.face = 0; saveCur(); refresh();
-                } });
-            }
-        }
-        if (t0.guest && !frozen()) { items.add("Pin here"); acts.add(new Runnable() { public void run() { tiles.add(0, new Tile(t0.kind, t0.size, t0.key)); save(); morph(); } }); }
-        final HudLauncher.App a = t.kind == K_APP ? app(t.key) : null;
-        if (a != null) {
-            for (final Object[] sc : a.work ? new ArrayList<Object[]>() : l.shortcuts(a)) {   // the app's own short menu
-                items.add("\u203A " + sc[0]); acts.add(new Runnable() { public void run() { l.startShortcut(sc[1]); } });
-            }
-            items.add("Open " + a.label); acts.add(new Runnable() { public void run() { l.launch(a); } });
-            items.add("App info"); acts.add(new Runnable() { public void run() { try { l.la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
-        }
-        final boolean ro = frozen();
-        if (ro) {
-            items.add("Unfreeze start"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("msFrozen", false).apply(); refresh(); } });
-            String head = a != null ? a.label : kindName(t.kind);
-            l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
-            return;
-        }
-        if (isOwn(page) && !t0.guest) {
-            final String fk = pivotName(page) + "\t" + Morph.key(t);
-            final boolean fl = Compose.set(sp, "pvFlex").contains(fk);
-            items.add(fl ? "Keep this in place" : "Let this move with the moment"); acts.add(new Runnable() { public void run() {
-                Compose.toggle(sp, "pvFlex", fk, !fl);
-                if (!fl) Metro.toast(l, "It trades places with the flexible tiles next to it");
-                if (grid != null) grid.downAt = 0;
-                recompose();
-            } });
-        }
-        if (page != P_START && t.kind >= K_WIND && t.kind != K_WIDGET) {
-            items.add("Pin to start"); acts.add(new Runnable() { public void run() {
-                tiles.add(new Tile(t.kind, t.size, null)); save(); Metro.toast(l, "Pinned to start");
-            } });
-        }
-        if (t.kind == K_MUSIC && Link.mPkg != null) {
-            items.add("Open player"); acts.add(new Runnable() { public void run() { openPkg(Link.mPkg); } });
-        }
-        if (t.kind == K_SHELL) {
-            items.add("Command\u2026"); acts.add(new Runnable() { public void run() { shellMenu(t); } });
-            items.add("Schedule\u2026 (" + TermuxKit.TRIGGERS[TermuxKit.trigger(sp, shellCmd(t))] + ")"); acts.add(new Runnable() { public void run() { scheduleMenu(t); } });
-            items.add("Open full output"); acts.add(new Runnable() { public void run() { TermuxKit.show(l, "$ shell", TermuxKit.out.containsKey(shellCmd(t)) ? TermuxKit.out.get(shellCmd(t)) : "nothing yet"); } });
-        }
-        if (t.kind == K_GIGS) {
-            items.add("New task\u2026"); acts.add(new Runnable() { public void run() { addGig(); } });
-            items.add("Clear done tasks"); acts.add(new Runnable() { public void run() {
-                ArrayList<String[]> G = gigs(), K = new ArrayList<String[]>(); for (String[] g : G) if (!"1".equals(g[0])) K.add(g); saveGigs(K); grid.invalidate();
-            } });
-        }
-        if (t.kind == K_PLACE) { items.add("Set place\u2026"); acts.add(new Runnable() { public void run() { setPlace(t); } }); }
-        if (t.kind == K_CONTACT) {
-            items.add("Message"); acts.add(new Runnable() { public void run() { message(t); } });
-            items.add("Dossier"); acts.add(new Runnable() { public void run() {
-                android.net.Uri u = People.byNumber(l, contact(t)[1]);
-                if (u != null) People.open(l, u); else Metro.toast(l, "Not in your contacts");
-            } });
-            items.add("Edit contact"); acts.add(new Runnable() { public void run() { editContact(t); } });
-            items.add("Change contact\u2026"); acts.add(new Runnable() { public void run() { pickContact(t); } });
-        }
-        if (t.kind == K_COUNT) {
-            items.add("\u2212 1"); acts.add(new Runnable() { public void run() { count(t, -1); } });
-            items.add("Reset to 0"); acts.add(new Runnable() { public void run() { count(t, Integer.MIN_VALUE); } });
-            items.add("Rename\u2026"); acts.add(new Runnable() { public void run() {
-                askText("counter name", counter(t)[0], new NameCb() { public void on(String n) { t.key = enc(n + "|" + counter(t)[1]); saveCur(); grid.invalidate(); } });
-            } });
-        }
-        if (t.kind == K_CHECK) {
-            items.add("Add item\u2026"); acts.add(new Runnable() { public void run() { addCheck(t); } });
-            items.add("Speak a to-do"); acts.add(new Runnable() { public void run() { speak(t, false); } });
-            items.add("Speak a note to Samsung Notes"); acts.add(new Runnable() { public void run() { speak(t, true); } });
-            items.add("Copy the list to Samsung Notes"); acts.add(new Runnable() { public void run() {
-                StringBuilder b = new StringBuilder();
-                for (String[] x : checks(t)) if (!x[1].trim().isEmpty()) b.append("1".equals(x[0]) ? "\u2611 " : "\u2610 ").append(x[1].trim()).append('\n');
-                toNotes(l, "To do", b.toString().trim());
-            } });
-            items.add("Clear done"); acts.add(new Runnable() { public void run() {
-                ArrayList<String[]> L = checks(t), K = new ArrayList<String[]>(); for (String[] x : L) if (!"1".equals(x[0])) K.add(x); saveChecks(t, K);
-            } });
-        }
-        if (t.kind == K_TIMER) {
-            for (final int m : new int[]{1, 3, 5, 10, 15, 25, 45, 60}) { items.add("Set " + m + " min"); acts.add(new Runnable() { public void run() { t.key = String.valueOf(m); saveCur(); grid.invalidate(); } }); }
-        }
-        if (t.kind == K_FEED) {                                    // the card under the finger: later, or its sender's dossier
-            int ci = -1;
-            for (float[] row : grid.faces.feedRows) if (grid.dy0 >= row[0] && grid.dy0 < row[1]) ci = (int) row[2];
-            if (ci >= 0 && ci < Link.nKey.length) {
-                final int i = ci;
-                final String who = People.msgSender(i), head = who != null ? who : Moments.str(Link.nTitle, i);
-                for (final Object[] tm : Later.times(java.util.Calendar.getInstance())) {
-                    items.add("Later: " + head + " \u00b7 " + tm[0].toString().toLowerCase(Locale.getDefault()));
-                    acts.add(new Runnable() { public void run() {
-                        if (Later.snooze(l, i, (Integer) tm[1])) Metro.toast(l, "Back at " + Day.hm(System.currentTimeMillis() + (Integer) tm[1] * 60000L));
-                        grid.invalidate();
-                    } });
-                }
-                if (Places.place(l, "home") != null || Places.wifiOf(l, "home") != null) {
-                    items.add("Later: " + head + " \u00b7 when home"); acts.add(new Runnable() { public void run() {
-                        Later.add(l, "home", Moments.str(Link.nPkg, i), Moments.str(Link.nApp, i), Moments.str(Link.nTitle, i), Moments.str(Link.nText, i));
-                        if (i < Link.nClear.length && Link.nClear[i]) Link.send(l, "dismiss", Link.nKey[i], 0);
-                        Metro.toast(l, "Back when you get home");
-                    } });
-                }
-                if (who != null) { items.add("Dossier: " + who); acts.add(new Runnable() { public void run() {
-                    android.net.Uri u = People.byName(l, who);
-                    if (u != null) People.open(l, u); else Metro.toast(l, who + " isn't in your contacts");
-                } }); }
-            }
-            items.add("Clear all notifications"); acts.add(new Runnable() { public void run() { Link.send(l, "clear", null, 0); grid.invalidate(); } });
-        }
-        if (t.kind == K_WIDGET) {                                   // the widget's look, and moving it (it can't be dragged)
-            final int lk = MetroWidgets.look(t);
-            for (int i = 0; i < MetroWidgets.LOOKS.length; i++) if (i != lk) {
-                final int li = i;
-                items.add("Look: " + MetroWidgets.LOOKS[i]); acts.add(new Runnable() { public void run() { t.key = MetroWidgets.id(t) + ":" + li; saveCur(); refresh(); } });
-            }
-            final ArrayList<Tile> L = cur();
-            final int at = L.indexOf(t);
-            if (at > 0) { items.add("Move earlier"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at - 1, t); saveCur(); refresh(); } }); }
-            if (at >= 0 && at < L.size() - 1) { items.add("Move later"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at + 1, t); saveCur(); refresh(); } }); }
-        }
-        int[] allowed = t.kind == K_WIDGET || t.kind == K_FEED || t.kind == K_SHELL || t.kind == K_GIGS ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
-                : t.kind == K_APP || t.kind >= K_WIND || t.kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
-                : t.kind == K_CAL || t.kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE}
-                : t.kind == K_SYS ? new int[]{S_SMALL} : new int[]{S_WIDE};
-        String[] nm = {"Size: small", "Size: medium", "Size: wide", "Size: large"};
-        for (final int z : allowed) if (z != t.size) {
-            items.add(nm[z]); acts.add(new Runnable() { public void run() { t.size = z; saveCur(); refresh(); } });
-        }
-        if (page != P_SYS) { items.add("Unpin"); acts.add(new Runnable() { public void run() { if (t.kind == K_WIDGET) widgets.remove(t); cur().remove(t); saveCur(); refresh(); } }); }
-        String head = a != null ? a.label : kindName(t.kind);
-        l.glass().list(head, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
-    }
-
-    void addMenu() {
-        final ArrayList<String> items = new ArrayList<String>();
-        final ArrayList<Integer> kinds = new ArrayList<Integer>();
-        items.add("App\u2026"); kinds.add(K_APP);
-        items.add("Android widget\u2026"); kinds.add(K_WIDGET);
-        for (int k = K_CLOCK; k < K_ADD; k++) if (k != K_APP && !has(k)) { items.add(KIND_NAME[k]); kinds.add(k); }
-        for (int k : WIDGETS) if (multi(k) || !has(k)) { items.add(kindName(k)); kinds.add(k); }    // controls, the sky and sys tiles, as widgets
-        l.glass().list("Pin a tile", items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
-            int k = kinds.get(w);
-            if (k == K_APP) { pickApp(); return; }
-            if (k == K_WIDGET) { l.pickWidget(true); return; }
-            if (k == K_CONTACT) { pickContact(null); return; }
-            if (k == K_COUNT) { askText("counter name", "", new NameCb() { public void on(String n) { cur().add(new Tile(K_COUNT, S_SMALL, enc(n + "|0"))); saveCur(); refresh(); } }); return; }
-            if (k == K_CHECK) { askText("first item", "", new NameCb() { public void on(String n) { cur().add(new Tile(K_CHECK, S_WIDE, enc("0|" + n))); saveCur(); refresh(); } }); return; }
-            if (k == K_DEPART || k == K_DEVS) { cur().add(new Tile(k, k == K_DEPART ? S_WIDE : S_MEDIUM, null)); saveCur(); refresh(); return; }
-            if (k == K_FTIMER) { cur().add(0, new Tile(K_FTIMER, S_WIDE, "25")); saveCur(); refresh(); return; }
-            if (k == K_TIMER || k == K_RINGER || k == K_NETW) { cur().add(new Tile(k, k == K_NETW ? S_MEDIUM : S_SMALL, k == K_TIMER ? "5" : null)); saveCur(); refresh(); return; }
-            cur().add(new Tile(k, k == K_MAP ? S_MEDIUM : k == K_SHELL || k == K_FEED || k == K_GIGS || k == K_THREAT || k == K_PLACE ? (k == K_THREAT || k == K_PLACE ? S_MEDIUM : S_WIDE) : k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
-            saveCur(); refresh();
-        } }).show();
-    }
-
-    void pickApp() {
-        final ArrayList<HudLauncher.App> L = new ArrayList<HudLauncher.App>();
-        for (HudLauncher.App a : l.apps) if (!l.hidden(a)) L.add(a);
-        String[] names = new String[L.size()];
-        for (int i = 0; i < names.length; i++) names[i] = L.get(i).label + (L.get(i).work ? " (work)" : "");
-        l.glass().list("Pin an app", names, -1, new Glass.Pick() { public void on(int w) {
-            String key = L.get(w).key;
-            if (page == P_START) { pin(key); return; }
-            for (Tile t : cur()) if (t.kind == K_APP && key.equals(t.key)) return;   // on sky or your own pivot: pin it there
-            cur().add(new Tile(K_APP, S_SMALL, key)); saveCur(); refresh();
-        } }).show();
-    }
-
-    void startMenu() {
-        final boolean ro = frozen();
-        final ArrayList<String> items = new ArrayList<String>();
-        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
-        if (editable()) { items.add("Pin a tile\u2026"); acts.add(new Runnable() { public void run() { addMenu(); } }); }
-        if (page == P_START) { items.add("What was here"); acts.add(new Runnable() { public void run() { showPrevious(); } }); }
-        if (false) {                                               // (start's tabs: "now" has none)
-            items.add("New tab\u2026"); acts.add(new Runnable() { public void run() {
-                askName("new tab", "", new NameCb() { public void on(String n) { tabNames.add(n); savePivots(); switchTab(tabNames.size() - 1); } });
-            } });
-            items.add("Rename tab \u201c" + tabNames.get(tab) + "\u201d\u2026"); acts.add(new Runnable() { public void run() {
-                askName("rename tab", tabNames.get(tab), new NameCb() { public void on(String n) { tabNames.set(tab, n); savePivots(); paintTabs(); } });
-            } });
-            if (tabNames.size() > 1) { items.add("Remove tab \u201c" + tabNames.get(tab) + "\u201d"); acts.add(new Runnable() { public void run() { removeTab(); } }); }
-            if (tab > 0) { items.add("Move tab left"); acts.add(new Runnable() { public void run() { moveTab(-1); } }); }
-            if (tab < tabNames.size() - 1) { items.add("Move tab right"); acts.add(new Runnable() { public void run() { moveTab(1); } }); }
-            items.add("Tab colours\u2026"); acts.add(new Runnable() { public void run() { tabTheme(); } });
-            items.add("Tab rules\u2026 (opens by itself, focus)"); acts.add(new Runnable() { public void run() { tabRules(); } });
-        }
-        {                                                          // pivots of your own, after sky (allowed while frozen too)
-            items.add("Add a pivot\u2026"); acts.add(new Runnable() { public void run() { addPivot(); } });
-            if (page > P_START + 1) { items.add("Move pivot left"); acts.add(new Runnable() { public void run() { movePivot(-1); } }); }
-            if (page > P_START && page < lastPage()) { items.add("Move pivot right"); acts.add(new Runnable() { public void run() { movePivot(1); } }); }
-            if (isOwn(page)) { items.add("Rename pivot \u201c" + pivotName(page) + "\u201d\u2026"); acts.add(new Runnable() { public void run() { renamePivot(); } }); }
-            items.add("Refresh this pivot"); acts.add(new Runnable() { public void run() { refreshPivot(); } });
-            if (isOwn(page)) { items.add("Remove pivot \u201c" + pivotName(page) + "\u201d"); acts.add(new Runnable() { public void run() {
-                String n = pivotName(page);
-                setPage(P_START);
-                pivotNames.remove(n); extraTiles.remove(n);
-                sp.edit().remove("msPv_" + n).apply();
-                savePivots(); fillHeader(); glowPivots(); hintText();
-            } }); }
-        }
-        String[] modes = {"Tile colours: solid", "Tile colours: outline", "Tile colours: mono"};
-        for (int m = 0; m < 3; m++) {
-            final int mm = m;
-            items.add((sp.getInt("msTileMode", 0) == m ? "\u2713 " : "") + modes[m]);
-            acts.add(new Runnable() { public void run() { sp.edit().putInt("msTileMode", mm).apply(); grid.invalidate(); } });
-        }
-        items.add(ro ? "Unfreeze start (allow edits)" : "Freeze start (no edits)");
-        acts.add(new Runnable() { public void run() { sp.edit().putBoolean("msFrozen", !ro).apply(); refresh(); } });
-        items.add("HUD settings"); acts.add(new Runnable() { public void run() { l.openSettings(); } });
-        l.glass().list(pivotName(page), items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 
     /** the open tab's own accent and tile colours (Metro.ACCENTS order: Netwatch, Voodoo, Militech, Arasaka) */
@@ -2188,7 +1943,7 @@ final class MetroStart {
             case K_BT: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
             case K_DISK: startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
             case K_RAM: case K_THERM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
-            case K_ADD: addMenu(); break;
+            case K_ADD: menus.addMenu(); break;
             case K_THREAT: openSys(); break;                       // the details are in the sys sheet
             case K_MAP: {
                 HudRenderer.Data d = HudBus.data;
@@ -3067,8 +2822,8 @@ final class MetroStart {
             Tile t = pressed; pressed = null;
             if (t == null) { invalidate(); revealMap(true); return; }   // hold empty space: the map, for as long as you hold
             if (t.kind == K_SITU) { invalidate(); return; }               // the situation tile can't be moved or pinned
-            if (t.kind == K_ADD) { invalidate(); addMenu(); return; }
-            if (frozen() || t.guest || page == P_START) { invalidate(); tileMenu(t); return; }   // "now" isn't arranged by hand: hold for its menu   // a suggestion can't be dragged: hold for "Pin here"
+            if (t.kind == K_ADD) { invalidate(); menus.addMenu(); return; }
+            if (frozen() || t.guest || page == P_START) { invalidate(); menus.tileMenu(t); return; }   // "now" isn't arranged by hand: hold for its menu   // a suggestion can't be dragged: hold for "Pin here"
             dragging = t; dragMoved = false;
             gx = dx0 - t.r.left; gy = dy0 - t.r.top; fx = dx0; fy = dy0;
             getParent().requestDisallowInterceptTouchEvent(true);
@@ -3191,7 +2946,7 @@ final class MetroStart {
                     removeCallbacks(longPress);
                     if (dragging != null) {
                         Tile dt = dragging; dragging = null; invalidate();
-                        if (dragMoved) saveCur(); else tileMenu(dt);
+                        if (dragMoved) saveCur(); else menus.tileMenu(dt);
                         return true;
                     }
                     if (stackT != null) {
