@@ -537,7 +537,10 @@ public class ShadeService extends AccessibilityService {
 
     static float frac(android.graphics.RectF b, float x) { return Math.max(0, Math.min(1, (x - b.left) / b.width())); }
 
-    boolean inNote(float x, float y) { android.graphics.RectF r = MetroLock.noteR; return r != null && r.contains(x, y); }
+    boolean inNote(float x, float y) {
+        android.graphics.RectF r = MetroLock.noteR;
+        return r != null && r.contains(x, y);
+    }
 
     int tileAt(float x, float y) {
         for (int i = 0; i < 4; i++) { android.graphics.RectF r = MetroLock.tileR[i]; if (r != null && r.contains(x, y)) return i; }
@@ -577,6 +580,8 @@ public class ShadeService extends AccessibilityService {
             }
             return;
         }
+        android.graphics.RectF dg = MetroLock.digestR;
+        if (dg != null && dg.contains(x, y)) { openOnStart("panel"); return; }   // the stack's digest line: every notification, in the panel
         if (inNote(x, y)) {
             final int i = MetroLock.noteShown;
             if (i < 0) return;

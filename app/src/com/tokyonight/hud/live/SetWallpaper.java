@@ -561,6 +561,7 @@ public class SetWallpaper extends Activity {
         mBox.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
         mBox.addView(switchItem("Quick replies", "The replies Android suggests for a message (the app's own and Android's smart replies) as chips; a tap asks for the unlock, then sends it through TN-HUD Link.", "lkReply", true, null));
         mBox.addView(switchItem("Notification cards", "A notification that comes in while the lock screen is up drops in as a card, types itself out, then settles into the notification tile.", "lkShard", true, null));
+        mBox.addView(switchItem("Notification stack", "Every notification in one card stack: the newest important one on top; swipe sideways for the next or the last (it wraps round), the count shows where you are. The quiet ones are also summed up in one line on the right above your devices (tap it for the panel). Off: the card steps through them by itself.", "lkStack", true, null));
         mBox.addView(switchItem("Digest", "Every notification gets its own tile while there is room; notifications you can't reply to and that aren't urgent that don't fit share one card (\u201c6 from Shop, News\u201d) after the rest; tap it for the panel.", "lkDigest", true, null));
         mBox.addView(switchItem("Raise to peek", "Picking the phone up drops the newest notification in again for three seconds (Samsung's pick-up sensor).", "lkPeek", true, null));
         subhead(mBox, "Tiles and the status line");

@@ -196,7 +196,10 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile RectF[] tileR = new RectF[4];
     static final int[] tileKind = new int[4];
     static volatile int digestRep = -1, digestN; static volatile String digestApps = "";   // the lock digest: its card's notification, how many, which apps
-    static volatile RectF noteR, areaR;
+    static volatile RectF noteR, areaR, digestR;
+
+    boolean stack() { return prefs == null || prefs.getBoolean("lkStack", true); }
+
     static volatile int noteShown = -1, noteSel = -1;
     // quick replies under a message (pref lkReply; Android's suggested replies): chip rects in screen pixels, filled while drawn
     static volatile RectF[] replyR = new RectF[0];
@@ -393,7 +396,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (L == null || L.isEmpty()) return;
         int pos = Math.max(0, L.indexOf(noteShown));
         noteSel = ((pos + dir) % L.size() + L.size()) % L.size();
-        noteSelUntil = android.os.SystemClock.uptimeMillis() + 15000;
+        noteSelUntil = android.os.SystemClock.uptimeMillis() + 60000;   // a minute on the one you swiped to, then the newest again
         kickNow();
     }
 
@@ -1169,18 +1172,29 @@ final class MetroLock implements HudRenderer.LockPainter {
                 if (dig && !matters) rest.add(i);
                 else if (shown.size() < max) shown.add(i);
             }
+            if (stack()) {                                              // the stack holds them all: the important first, then the quiet ones
+                java.util.ArrayList<Integer> all = new java.util.ArrayList<Integer>(shown); all.addAll(rest);
+                shown.clear(); shown.addAll(all.subList(0, Math.min(200, all.size())));
+                if (rest.size() > 0) {                                  // the digest line sums up the quiet ones
+                    digestRep = -2; digestN = rest.size();
+                    java.util.LinkedHashSet<String> apps = new java.util.LinkedHashSet<String>();
+                    for (int r : rest) { String pk = r < Link.nPkg.length ? Link.nPkg[r] : ""; apps.add(r < Link.nApp.length && Link.nApp[r].length() > 0 && !Link.nApp[r].equals(pk) ? Link.nApp[r] : label(pk)); }
+                    java.util.ArrayList<String> al = new java.util.ArrayList<String>(apps);
+                    digestApps = android.text.TextUtils.join(", ", al.subList(0, Math.min(3, al.size()))) + (al.size() > 3 ? " +" + (al.size() - 3) : "");
+                }
+                rest.clear();
+            }
             int room = max - shown.size();                              // the quiet ones each in their own tile while there is room;
             if (rest.size() <= room) { shown.addAll(rest); rest.clear(); }   // only what doesn't fit goes into the digest
             else if (room >= 2) { shown.addAll(rest.subList(0, room - 1)); rest = new java.util.ArrayList<Integer>(rest.subList(room - 1, rest.size())); }
             if (rest.size() == 1 && shown.size() < max) shown.add(rest.get(0));
-            else if (rest.size() > 1) {                               // the digest: the quiet ones that didn't fit, in one card, after the rest
-                digestRep = rest.get(0); digestN = rest.size();
+            else if (rest.size() > 1) {                               // the digest: the quiet ones that didn't fit, in one card (or the stack's line), after the rest
+                digestRep = stack() ? -2 : rest.get(0); digestN = rest.size();
                 java.util.LinkedHashSet<String> apps = new java.util.LinkedHashSet<String>();
                 for (int r : rest) { String pk = r < Link.nPkg.length ? Link.nPkg[r] : ""; apps.add(r < Link.nApp.length && Link.nApp[r].length() > 0 && !Link.nApp[r].equals(pk) ? Link.nApp[r] : label(pk)); }
                 java.util.ArrayList<String> al = new java.util.ArrayList<String>(apps);
                 digestApps = android.text.TextUtils.join(", ", al.subList(0, Math.min(3, al.size()))) + (al.size() > 3 ? " +" + (al.size() - 3) : "");
-                if (shown.size() >= max) shown.remove(shown.size() - 1);
-                shown.add(digestRep);
+                if (!stack()) { if (shown.size() >= max) shown.remove(shown.size() - 1); shown.add(digestRep); }
             }
         }
         noteList = shown;
@@ -1198,8 +1212,29 @@ final class MetroLock implements HudRenderer.LockPainter {
                 noteSel = shown.indexOf(ni); noteSelUntil = up0 + 15000;   // the tile then shows this one
             }
         }
-        if (!shown.isEmpty()) {
+        float notesH = 0;
+        if (!shown.isEmpty() && stack()) {                            // the stack: one card at a time, every notification in it; swipe sideways for the next or the last (it wraps round)
             int n = shown.size();
+            long upS = android.os.SystemClock.uptimeMillis();
+            boolean manual = upS < noteSelUntil && noteSel >= 0;
+            int front = manual ? noteSel % n : 0;                     // left alone, the newest important one is on top
+            float ny = tilesTop + ts + 12;
+            int fi = shown.get(front);
+            noteShown = fi;
+            note(c, fi, x, ny, wd, noteH, n > 1 ? (front + 1) + "/" + n : null);
+            replyR = new RectF[0];
+            if (replyOn()) chips(c, fi, x, ny, wd, noteH, MetroIcons.on(colourOf(i0(fi))));
+            notesH = noteH;
+            long sa = up0 - shardAt;
+            if (shardKey != null && sa < 2300) {
+                int si = -1; for (int i = 0; i < Link.nKey.length; i++) if (shardKey.equals(Link.nKey[i])) { si = i; break; }
+                if (si >= 0) shard(c, si, x, ny, wd, noteH, sa);
+            } else shardKey = null;
+            noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + notesH));
+            if (manual) schedule(1000);
+        } else if (!shown.isEmpty()) {
+            int n = shown.size();
+            notesH = noteH;
             long up = android.os.SystemClock.uptimeMillis(), slot = 8000, ph = up % slot;
             int auto = (int) ((up / slot) % n);
             boolean manual = up < noteSelUntil && noteSel >= 0;
@@ -1223,7 +1258,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             } else shardKey = null;
             noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + nh));
         } else noteShown = -1;
-        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + noteH));   // the status line too: hold it for the owner card
+        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + Math.max(noteH, notesH)));   // the status line too: hold it for the owner card
 
         c.restoreToCount(lay);
         // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells
@@ -1245,7 +1280,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setTypeface(light); p.setTextSize(u(28));
         text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, layers && ctx != null ? Layers.load(ctx, DIM) : DIM, Paint.Align.LEFT, false);   // the date: today's calendar
         float clockBase = base;
-        base = tilesTop + ts + 12 + (noteShown >= 0 ? noteH : 0) - 40;   // the deck's own rows sit at base + 54 and below
+        base = tilesTop + ts + 12 + (noteShown >= 0 ? notesH : 0) - 40;   // the deck's own rows sit at base + 54 and below
         float yo = 0;                                             // the status line pushes the track and the cells down
         daemonR = null; deckR = null; barR = null;
         float lowTop = base + 40;
@@ -1289,6 +1324,13 @@ final class MetroLock implements HudRenderer.LockPainter {
         else if (cells) lowCells(c, d, x, wd, cellsY);
         float lowBot = cells ? cellsY + 4 : cellsY - 18;
         lowR = lowBot > lowTop + 4 ? new RectF(u(x), u(lowTop), u(x + wd), u(lowBot)) : null;
+        digestR = null;
+        if (stack() && digestN > 0) {                                 // the stack's overflow: one line on the right, above the devices; tap for the panel
+            String dl = "+" + digestN + " QUIET \u00B7 " + digestApps.toUpperCase(Locale.getDefault());
+            text(c, fit(dl, 9, mono, wd * 0.9f), x + wd, lowBot + 14, 9, mono, DIM, Paint.Align.RIGHT, true);
+            digestR = new RectF(u(x + wd * 0.3f), u(lowBot), u(x + wd), u(lowBot + 22));
+            lowBot += 16;
+        }
         if (ctx != null && Devices.on(ctx)) devices(c, x, wd, lowBot + 22);
         base = clockBase;
         if (android.os.SystemClock.uptimeMillis() < cardUntil) {     // owner card, over the tiles and notifications
