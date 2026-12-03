@@ -128,62 +128,10 @@ public class DossierAct extends Activity {
         v.invalidate();
     }
 
-    final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Path path = new Path();
-        final ArrayList<Object[]> hits = new ArrayList<Object[]>();   // {RectF, Runnable}
+    final class V extends HudView {
         long t0 = -1;
-        float contentH;
 
-        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; MetroShade.fonts(c); }
-
-        @Override protected void onMeasure(int w, int h) {
-            int W = MeasureSpec.getSize(w);
-            float need = Math.max(contentH, getResources().getDisplayMetrics().heightPixels);
-            setMeasuredDimension(W, Math.round(need));
-        }
-
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, int face) {
-            q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(al); q.setTextSize(sz * dp);
-            q.setTypeface(face == 0 ? MetroShade.mono(getContext()) : face == 1 ? MetroShade.light : MetroShade.semi);
-            q.setLetterSpacing(face == 0 ? 0.12f : 0);
-            c.drawText(s, x, y, q);
-            q.setLetterSpacing(0);
-        }
-
-        /** s in lines of at most w wide (max lines; the last one ends in an ellipsis when cut) */
-        ArrayList<String> wrap(String s, float w, int max) {
-            ArrayList<String> out = new ArrayList<String>();
-            String rest = s;
-            while (!rest.isEmpty() && out.size() < max) {
-                int n = q.breakText(rest, true, w, null);
-                if (n >= rest.length()) { out.add(rest); rest = ""; break; }
-                int sp = rest.lastIndexOf(' ', n);
-                if (sp <= 0) sp = n;
-                if (out.size() == max - 1) {
-                    int e = q.breakText(rest, true, w - q.measureText("…"), null);
-                    out.add(rest.substring(0, e).trim() + "…"); rest = ""; break;
-                }
-                out.add(rest.substring(0, sp).trim()); rest = rest.substring(sp).trim();
-            }
-            return out;
-        }
-
-        /** a rule and an accent heading; returns the y for the first line under it */
-        float section(Canvas c, String s, float y, float W, float m) {
-            y += 14 * dp;
-            q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(m, y, W - m, y + Math.max(1, dp), q);
-            y += 26 * dp;
-            text(c, s, m, y, 10, Metro.ACCENT, Paint.Align.LEFT, 0);
-            return y + 26 * dp;
-        }
-
-        void plate(Canvas c, RectF r, boolean on, String label) {
-            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, Math.min(r.width(), r.height()) * 0.28f, 2 * dp, r.width() * 0.3f);
-            q.setStyle(Paint.Style.FILL); q.setColor(on ? Metro.ACCENT : 0xFF000000); c.drawPath(path, q);
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(on ? Metro.ACCENT : Metro.LINE); c.drawPath(path, q);
-            text(c, label.toUpperCase(Locale.getDefault()), r.centerX(), r.centerY() + 4 * dp, 11, on ? MetroIcons.on(Metro.ACCENT) : Metro.TEXT, Paint.Align.CENTER, 0);
-        }
+        V(Context c) { super(c); }
 
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 40 * dp;
@@ -322,7 +270,7 @@ public class DossierAct extends Activity {
             for (int k = 0; k < People.PATTERNS.length; k++) {
                 RectF r = (RectF) hits.get(chip0 + k)[0];
                 String lab = k == 1 && People.morse(x.name) != null ? "Morse " + x.name.substring(0, 1).toUpperCase(Locale.getDefault()) + " " + People.morse(x.name).replace('.', '·').replace('-', '–') : People.PATTERNS[k];
-                plate(c, r, k == cur, lab);
+                plateFilled(c, r, k == cur, lab);
             }
             y += ch + 30 * dp;
             // ---- actions
@@ -332,25 +280,12 @@ public class DossierAct extends Activity {
             for (int i = 0; i < 3; i++) {
                 if (i < 2 && x.primary == null) continue;
                 RectF r = new RectF(m + i * (bw + 8 * dp), y, m + i * (bw + 8 * dp) + bw, y + bh);
-                plate(c, r, i == 0, acts[i]);
+                plateFilled(c, r, i == 0, acts[i]);
                 hits.add(new Object[]{r, run[i]});
             }
             y += bh + 32 * dp;
-            if (Math.abs(y - contentH) > dp) { contentH = y; requestLayout(); }
+            fitHeight(y);
         }
 
-        float downX, downY;
-
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getAction() == MotionEvent.ACTION_DOWN) { downX = e.getX(); downY = e.getY(); return true; }
-            if (e.getAction() == MotionEvent.ACTION_UP && Math.hypot(e.getX() - downX, e.getY() - downY) < 12 * dp) {
-                for (Object[] h : hits) if (((RectF) h[0]).contains(e.getX(), e.getY())) {
-                    MetroFx.haptic(this, MetroFx.TICK);
-                    ((Runnable) h[1]).run();
-                    return true;
-                }
-            }
-            return true;
-        }
     }
 }

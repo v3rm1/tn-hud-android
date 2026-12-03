@@ -83,14 +83,11 @@ public class ChronicleAct extends Activity {
 
     void start(Intent i) { try { startActivity(i); } catch (Throwable t) { Metro.toast(this, "No app for that"); } }
 
-    final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final Path path = new Path();
-        final ArrayList<Object[]> hits = new ArrayList<Object[]>();
-        float contentH;
+    final class V extends HudView {
         final GestureDetector gd;
 
         V(Context c) {
-            super(c); dp = c.getResources().getDisplayMetrics().density; MetroShade.fonts(c);
+            super(c);
             gd = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
                 @Override public boolean onDown(MotionEvent e) { return true; }
                 @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
@@ -98,39 +95,11 @@ public class ChronicleAct extends Activity {
                     go(vx > 0 ? -1 : 1);                                     // right: the day before
                     return true;
                 }
-                @Override public boolean onSingleTapUp(MotionEvent e) {
-                    for (Object[] h : hits) if (((RectF) h[0]).contains(e.getX(), e.getY())) { MetroFx.haptic(V.this, MetroFx.TICK); ((Runnable) h[1]).run(); return true; }
-                    return false;
-                }
+                @Override public boolean onSingleTapUp(MotionEvent e) { return tap(e.getX(), e.getY()); }
             });
         }
 
-        @Override protected void onMeasure(int w, int h) {
-            setMeasuredDimension(MeasureSpec.getSize(w), Math.round(Math.max(contentH, getResources().getDisplayMetrics().heightPixels)));
-        }
-
         @Override public boolean onTouchEvent(MotionEvent e) { return gd.onTouchEvent(e) || true; }
-
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, int face) {
-            q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(al); q.setTextSize(sz * dp);
-            q.setTypeface(face == 0 ? MetroShade.mono(getContext()) : face == 1 ? MetroShade.light : MetroShade.semi);
-            q.setLetterSpacing(face == 0 ? 0.12f : 0);
-            c.drawText(s, x, y, q); q.setLetterSpacing(0);
-        }
-
-        String fit(String s, float w) {
-            if (q.measureText(s) <= w) return s;
-            int n = q.breakText(s, true, w - q.measureText("…"), null);
-            return s.substring(0, Math.max(0, n)).trim() + "…";
-        }
-
-        float section(Canvas c, String s, float y, float W, float m) {
-            y += 14 * dp;
-            q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(m, y, W - m, y + Math.max(1, dp), q);
-            y += 26 * dp;
-            text(c, s, m, y, 10, Metro.ACCENT, Paint.Align.LEFT, 0);
-            return y + 24 * dp;
-        }
 
         /** the play-back: a plate to start it, and while playing (and after) the map with the paths so far, the clock and
          *  the latest moments; returns the y under it */
@@ -139,7 +108,7 @@ public class ChronicleAct extends Activity {
             RectF pr = new RectF(m, y, W - m, y + 40 * dp);
             long now = android.os.SystemClock.uptimeMillis();
             boolean playing = playAt >= 0 && now - playAt < PLAY_MS, played = playAt >= 0;
-            plate(c, pr, playing ? "\u25A0 STOP" : played ? "\u25B6 PLAY AGAIN" : "\u25B6 PLAY THE DAY", true);
+            plateLine(c, pr, playing ? "\u25A0 STOP" : played ? "\u25B6 PLAY AGAIN" : "\u25B6 PLAY THE DAY", true);
             hits.add(new Object[]{pr, new Runnable() { public void run() {
                 long n2 = android.os.SystemClock.uptimeMillis();
                 playAt = playAt >= 0 && n2 - playAt < PLAY_MS ? -1 : n2; invalidate();
@@ -196,12 +165,6 @@ public class ChronicleAct extends Activity {
             return y;
         }
 
-        void plate(Canvas c, RectF r, String label, boolean on) {
-            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, r.height() * 0.3f, 2 * dp, r.width() * 0.3f);
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(on ? Metro.ACCENT : Metro.LINE); c.drawPath(path, q);
-            text(c, label, r.centerX(), r.centerY() + 4 * dp, 11, on ? Metro.TEXT : Metro.DIM, Paint.Align.CENTER, 0);
-        }
-
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT, today = Days.day(System.currentTimeMillis());
@@ -218,8 +181,8 @@ public class ChronicleAct extends Activity {
             y += 20 * dp;
             float bw = (W - 2 * m - 10 * dp) / 2;
             RectF prev = new RectF(m, y, m + bw, y + 40 * dp), next = new RectF(W - m - bw, y, W - m, y + 40 * dp);
-            plate(c, prev, "◀ DAY BEFORE", true);
-            plate(c, next, "DAY AFTER ▶", day < today);
+            plateLine(c, prev, "◀ DAY BEFORE", true);
+            plateLine(c, next, "DAY AFTER ▶", day < today);
             hits.add(new Object[]{prev, new Runnable() { public void run() { go(-1); } }});
             if (day < today) hits.add(new Object[]{next, new Runnable() { public void run() { go(1); } }});
             y += 40 * dp;
@@ -311,7 +274,7 @@ public class ChronicleAct extends Activity {
             }
             if (!any) { y += 40 * dp; text(c, "NOTHING RECORDED THIS DAY", m, y, 12, Metro.DIM, Paint.Align.LEFT, 0); }
             y += 48 * dp;
-            if (Math.abs(y - contentH) > dp) { contentH = y; requestLayout(); }
+            fitHeight(y);
         }
     }
 }

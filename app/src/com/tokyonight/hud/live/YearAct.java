@@ -155,19 +155,13 @@ public class YearAct extends Activity {
 
     static int shade(float v, float[] q) { int s = 1; for (float c : q) if (v > c) s++; return s; }   // 1..5
 
-    final class V extends View {
-        final float dp; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); final Path path = new Path();
-        final ArrayList<Object[]> hits = new ArrayList<Object[]>();
-        float downX, downY;
+    final class V extends HudView {
+        final Paint p = q;
         int sel = -1;
 
-        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; MetroShade.fonts(c); }
+        V(Context c) { super(c); }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al) {
-            p.setStyle(Paint.Style.FILL); p.setColor(col); p.setTextAlign(al); p.setTextSize(sz * dp);
-            p.setTypeface(MetroShade.mono(getContext())); p.setLetterSpacing(0.1f);
-            c.drawText(s, x, y, p); p.setLetterSpacing(0);
-        }
+        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al) { text(c, s, x, y, sz, col, al, 0); }
 
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 40 * dp;
@@ -252,11 +246,5 @@ public class YearAct extends Activity {
 
         String fmt(float f) { return f >= 100 || f == Math.round(f) ? String.format(Locale.UK, "%,d", Math.round(f)) : String.format(Locale.UK, "%.1f", f); }
 
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getAction() == MotionEvent.ACTION_DOWN) { downX = e.getX(); downY = e.getY(); return true; }
-            if (e.getAction() == MotionEvent.ACTION_UP && Math.hypot(e.getX() - downX, e.getY() - downY) < 12 * dp)
-                for (Object[] h : hits) if (((RectF) h[0]).contains(e.getX(), e.getY())) { MetroFx.haptic(this, MetroFx.TICK); ((Runnable) h[1]).run(); return true; }
-            return true;
-        }
     }
 }
