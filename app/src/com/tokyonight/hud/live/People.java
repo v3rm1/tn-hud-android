@@ -91,7 +91,7 @@ final class People {
 
     static ArrayList<Person> pager(Context c) {
         ArrayList<Person> L = new ArrayList<Person>();
-        for (String line : c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("pgPeople", "").split("\n")) {
+        for (String line : Prefs.of(c).getString("pgPeople", "").split("\n")) {
             String[] f = line.split("\t", -1);
             if (f.length < 4 || f[0].isEmpty()) continue;
             Person p = new Person(); p.key = f[0]; p.name = f[1]; p.nums = f[2].isEmpty() ? new String[0] : f[2].split(",");
@@ -115,7 +115,7 @@ final class People {
             b.append(p.enc()).append('\n');
         }
         if (!put && pattern > 0) { Person p = new Person(); p.key = lookupKey; p.name = name; p.nums = nums; p.pattern = pattern; b.append(p.enc()).append('\n'); }
-        c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putString("pgPeople", b.toString().trim()).apply();
+        Prefs.of(c).edit().putString("pgPeople", b.toString().trim()).apply();
     }
 
     /** the last 8 digits: how numbers are compared (a country code or a leading 0 make no difference) */
@@ -248,7 +248,7 @@ final class People {
         String k = who.toLowerCase(Locale.ROOT) + "\u0001" + (app == null ? "" : app);
         Seen s = M.get(k);
         if (s == null) { if (M.size() > 600) return false; s = new Seen(); M.put(k, s); }
-        android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences p = Prefs.of(c);
         if (p.getLong("pplSince", 0) == 0) p.edit().putLong("pplSince", when).apply();
         if (when > s.last) { s.last = when; s.app = app; }
         s.days.add(Days.day(when));
@@ -409,7 +409,7 @@ final class People {
         java.util.Collections.sort(ch, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) { return (Integer) b[1] - (Integer) a[1]; } });
         int max = 1; for (Object[] o : ch) max = Math.max(max, (Integer) o[1]);
         for (Object[] o : ch) d.chan.add(new String[]{(String) o[0], (String) o[2], String.valueOf((Integer) o[1] / (float) max)});
-        long since = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getLong("pplSince", 0);
+        long since = Prefs.of(c).getLong("pplSince", 0);
         if (since > 0) d.since = new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(since));
     }
 

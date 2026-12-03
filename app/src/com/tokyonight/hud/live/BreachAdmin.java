@@ -12,7 +12,7 @@ import android.content.SharedPreferences;
  * Activate in Settings, or over adb: dpm set-active-admin com.tokyonight.hud.live/.BreachAdmin
  */
 public final class BreachAdmin extends DeviceAdminReceiver {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static android.content.ComponentName name(Context c) { return new android.content.ComponentName(c, BreachAdmin.class); }
 

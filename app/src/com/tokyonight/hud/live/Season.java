@@ -23,7 +23,7 @@ final class Season {
     static void tick(final Context c) {
         final android.location.Location f = Places.fix;
         if (f == null || System.currentTimeMillis() - at < 3 * 3600000L) return;
-        if (!c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("seOn", true)) return;
+        if (!Prefs.of(c).getBoolean("seOn", true)) return;
         at = System.currentTimeMillis();
         new Thread(new Runnable() { public void run() {
             try {

@@ -56,7 +56,7 @@ final class Devices {
     static final Handler h = new Handler(Looper.getMainLooper());
     static String wifiNow;                                        // the SSID the phone is on, or null
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("dvOn", true); }
     static boolean granted(Context c) { return c.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == 0; }
 

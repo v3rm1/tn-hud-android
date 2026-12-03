@@ -140,7 +140,7 @@ public class CallAct extends Activity {
                 np.text(c, pt, x, y, nsz, MetroShade.light, Metro.TEXT);
             }
             float sy = 276 * dp + (parts.size() - 1) * nsz * dp + 28 * dp;
-            if (getSharedPreferences("hud", MODE_PRIVATE).getBoolean("clContext", true)) {   // who this is to you: last message, a shared event, when you last spoke
+            if (Prefs.of(CallAct.this).getBoolean("clContext", true)) {   // who this is to you: last message, a shared event, when you last spoke
                 String[] cx = Caller.context(getContext(), num, who);
                 float cy0 = sy + (incoming || st != Call.STATE_ACTIVE ? 0 : 26 * dp);
                 Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG); fp.setTypeface(MetroShade.mono(getContext())); fp.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);

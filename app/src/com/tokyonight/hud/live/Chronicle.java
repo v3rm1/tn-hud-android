@@ -56,7 +56,7 @@ final class Chronicle {
         for (Long pt : d.photoTimes) d.moments.add(new Object[]{pt, "PHOTO", "photo"});
         for (Tracker.Track t : d.tracks) d.moments.add(new Object[]{t.start, t.kind, String.format(Locale.UK, "%.1f km", t.km)});
         sortMoments(d);
-        d.wx = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("chWx_" + day, null);
+        d.wx = Prefs.of(c).getString("chWx_" + day, null);
         return d;
     }
 
@@ -64,7 +64,7 @@ final class Chronicle {
     static void numbers(Context c, Day d) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(Days.start(d.day) + 3600000L);
         String key = Moments.dayKey(k) + ":";
-        for (String row : c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("bdHist", "").split(";")) {
+        for (String row : Prefs.of(c).getString("bdHist", "").split(";")) {
             if (!row.startsWith(key)) continue;
             String[] f = row.split(":");
             if (f.length < 6) return;
@@ -168,7 +168,7 @@ final class Chronicle {
 
     /** the day's weather from Open-Meteo, kept once fetched; null when there is no place or no network */
     static String weather(Context c, int day) {
-        android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences p = Prefs.of(c);
         String got = p.getString("chWx_" + day, null);
         if (got != null) return got;
         int today = Days.day(System.currentTimeMillis());
@@ -224,8 +224,8 @@ final class Chronicle {
     static final class Year { int day; String big, label, line1, line2; }
     static volatile Year year; static volatile int yearFor = -1; static volatile boolean yearBusy;
 
-    static boolean yearDone(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("chYearDone", -1) == Days.day(System.currentTimeMillis()); }
-    static void markYear(Context c) { c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putInt("chYearDone", Days.day(System.currentTimeMillis())).apply(); }
+    static boolean yearDone(Context c) { return Prefs.of(c).getInt("chYearDone", -1) == Days.day(System.currentTimeMillis()); }
+    static void markYear(Context c) { Prefs.of(c).edit().putInt("chYearDone", Days.day(System.currentTimeMillis())).apply(); }
 
     /** this date in the nearest earlier year with photos or events; worked out once a day in the background */
     static Year yearAgo(final Context c) {

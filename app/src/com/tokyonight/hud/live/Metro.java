@@ -74,7 +74,7 @@ final class Metro {
     static boolean calm(android.content.Context c) {
         boolean off = false;
         try { off = android.provider.Settings.Global.getFloat(c.getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f; } catch (Throwable ignored) { }
-        calm = off || c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).getBoolean("msCalm", false);
+        calm = off || Prefs.of(c).getBoolean("msCalm", false);
         return calm;
     }
 
@@ -101,7 +101,7 @@ final class Metro {
 
     static boolean glitch(android.content.Context c) {
         if (android.os.SystemClock.uptimeMillis() < calmUntil || calm(c)) return false;
-        return c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).getBoolean("msGlitch", true);
+        return Prefs.of(c).getBoolean("msGlitch", true);
     }
 
     /** s with the part past q (0..1) scrambled; spaces and dots stay */
@@ -150,7 +150,7 @@ final class Metro {
     }
 
     /** outline look everywhere (Tile colours: outline): squares and tiles drawn as coloured outlines on black, text in the colour */
-    static boolean outline(android.content.Context c) { return c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).getInt("msTileMode", 0) == 1; }
+    static boolean outline(android.content.Context c) { return Prefs.of(c).getInt("msTileMode", 0) == 1; }
 
     /** the corpo (daytime) accent */
     static final int CORPO = 0xFF7DCFFF;
@@ -334,7 +334,7 @@ final class Metro {
         return path;
     }
 
-    static boolean nightCity(Context c) { return c != null && c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("msTileStyle", 1) == 1; }
+    static boolean nightCity(Context c) { return c != null && Prefs.of(c).getInt("msTileStyle", 1) == 1; }
 
     static final class Chamfer extends Drawable {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), a = new Paint(Paint.ANTI_ALIAS_FLAG);

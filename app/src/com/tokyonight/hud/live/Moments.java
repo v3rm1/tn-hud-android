@@ -170,14 +170,14 @@ final class Moments {
     // ---------------------------------------------------------------- travel
     /** home's time zone: learnt while at home, else the phone's own until then */
     static String homeTz(Context c) {
-        String z = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("plHomeTz", null);
+        String z = Prefs.of(c).getString("plHomeTz", null);
         return z != null ? z : java.util.TimeZone.getDefault().getID();
     }
 
     /** at home: remember the forecast's time zone as home's */
     static void learnHome(Context c, HudRenderer.Data d) {
         if (d == null || d.locTz == null) return;
-        android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences p = Prefs.of(c);
         if (!d.locTz.equals(p.getString("plHomeTz", null))) p.edit().putString("plHomeTz", d.locTz).apply();
     }
 
@@ -535,7 +535,7 @@ final class Moments {
         new Thread(new Runnable() { public void run() {
             Week w = new Week();
             long t0 = weekStart(), now = System.currentTimeMillis();
-            android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+            android.content.SharedPreferences sp = Prefs.of(c);
             java.util.HashSet<Integer> days = new java.util.HashSet<Integer>();
             Calendar k = Calendar.getInstance(); k.setTimeInMillis(t0);
             for (int i = 0; i < 7 && k.getTimeInMillis() < now; i++) { days.add(dayKey(k)); k.add(Calendar.DAY_OF_YEAR, 1); }
@@ -617,7 +617,7 @@ final class Moments {
     }
 
     /** focus on until (ms; pref fcUntil): Do Not Disturb (priority) set by TN-HUD, feeds hidden on now */
-    static long focusUntil(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getLong("fcUntil", 0); }
+    static long focusUntil(Context c) { return Prefs.of(c).getLong("fcUntil", 0); }
     static boolean focusing(Context c) { return focusUntil(c) > System.currentTimeMillis(); }
 
     /** focus on until end, or off (end 0): Do Not Disturb through Shizuku, else the app's own policy access, else that
@@ -633,7 +633,7 @@ final class Moments {
                 done = true;
             }
         }
-        if (done) c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putLong("fcUntil", on ? end : 0).apply();
+        if (done) Prefs.of(c).edit().putLong("fcUntil", on ? end : 0).apply();
         return done;
     }
 

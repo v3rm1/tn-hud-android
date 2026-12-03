@@ -34,9 +34,9 @@ public class EscapeAct extends Activity {
 
     static void schedule(final Context c0, int seconds, String name) {
         final Context c = c0.getApplicationContext();
-        String who = name == null || name.trim().isEmpty() ? c.getSharedPreferences("hud", MODE_PRIVATE).getString("escName", "Home") : name.trim();
+        String who = name == null || name.trim().isEmpty() ? Prefs.of(c).getString("escName", "Home") : name.trim();
         long at = System.currentTimeMillis() + seconds * 1000L;
-        c.getSharedPreferences("hud", MODE_PRIVATE).edit().putString("escName", who).putLong("escAt", at).apply();
+        Prefs.of(c).edit().putString("escName", who).putLong("escAt", at).apply();
         if (main == null) main = new android.os.Handler(android.os.Looper.getMainLooper());
         main.removeCallbacksAndMessages(null);
         main.postDelayed(new Runnable() { public void run() { fire(c); } }, seconds * 1000L);
@@ -46,15 +46,15 @@ public class EscapeAct extends Activity {
     }
 
     static void cancel(Context c) {
-        c.getSharedPreferences("hud", MODE_PRIVATE).edit().remove("escAt").apply();
+        Prefs.of(c).edit().remove("escAt").apply();
         if (main != null) main.removeCallbacksAndMessages(null);
     }
 
     /** rings when one is due (and only once) */
     static void fire(Context c) {
-        long at = c.getSharedPreferences("hud", MODE_PRIVATE).getLong("escAt", 0);
+        long at = Prefs.of(c).getLong("escAt", 0);
         if (at == 0 || System.currentTimeMillis() < at - 3000) return;
-        c.getSharedPreferences("hud", MODE_PRIVATE).edit().remove("escAt").apply();
+        Prefs.of(c).edit().remove("escAt").apply();
         if (System.currentTimeMillis() - at > 10 * 60000L) return;            // far too late to be any use
         try { c.startActivity(new Intent(c, EscapeAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)); } catch (Throwable ignored) { }
     }
@@ -91,8 +91,8 @@ public class EscapeAct extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try { Activity.class.getMethod("setShowWhenLocked", boolean.class).invoke(this, true); Activity.class.getMethod("setTurnScreenOn", boolean.class).invoke(this, true); } catch (Throwable ignored) { }
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
-        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
-        name = getSharedPreferences("hud", MODE_PRIVATE).getString("escName", "Home");
+        Metro.loadAccent(Prefs.of(this));
+        name = Prefs.of(this).getString("escName", "Home");
         v = new V(this);
         setContentView(v);
         ring();

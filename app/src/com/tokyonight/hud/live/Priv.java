@@ -179,7 +179,7 @@ final class Priv {
     //      a reboot or a call with other flags, so TN-HUD applies them again whenever it gets Shizuku back and on screen-on.
     //      Each one is a pref (tkBar, tkShade, tkPeek, tkRecents); the shade is only taken while TN-HUD's panel is reachable.
     static String flags(Context c) {
-        android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences sp = Prefs.of(c);
         StringBuilder f = new StringBuilder();
         if (sp.getBoolean("tkBar", false)) f.append(" system-icons clock notification-icons");
         if (sp.getBoolean("tkShade", false) && ShadeService.instance != null && sp.getBoolean("shOn", true)) f.append(" statusbar-expansion quick-settings");

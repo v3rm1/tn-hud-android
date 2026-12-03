@@ -18,7 +18,7 @@ final class Layers {
     static final int NIGHT = 0xFF3D59A1, BLUE_HOUR = 0xFF7AA2F7, TWILIGHT = 0xFFBB9AF7, GOLDEN = 0xFFFF9E64, LOW = 0xFFE0AF68, DAY = 0xFF7DCFFF;
     static final int ICE = 0xFF7DCFFF, COLD = 0xFF7AA2F7, WARM = 0xFFE0AF68, HOT = 0xFFFF9E64, FREE = 0xFF9ECE6A, BUSY = 0xFFFF9E64;
 
-    static boolean on(Context c) { return c == null || c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("lyOn", true); }
+    static boolean on(Context c) { return c == null || Prefs.of(c).getBoolean("lyOn", true); }
 
     /** the sun's height as a colour: under -12 night, -12 to -6 blue hour, -6 to -1 twilight, -1 to 6 golden, 6 to 20 low, above day */
     static int sun(double alt) {

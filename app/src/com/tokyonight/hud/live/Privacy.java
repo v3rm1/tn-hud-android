@@ -185,5 +185,5 @@ final class Privacy {
         try { return c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0)).toString(); } catch (Throwable t) { return pkg; }
     }
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 }

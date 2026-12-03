@@ -15,7 +15,7 @@ import java.util.Locale;
  * first event, the to-dos still open, and the battery. Both are lines worked out here; NowFaces draws them and Compose ranks them.
  */
 final class Day {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static String today() { Calendar k = Calendar.getInstance(); return k.get(Calendar.YEAR) + "-" + k.get(Calendar.DAY_OF_YEAR); }
 

@@ -28,7 +28,7 @@ import java.util.Locale;
  *   Bluetooth    what connects where and when (car, earbuds, speaker), as context for the apps for now
  */
 final class Senses {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     // ================================================================ pocket
     static volatile boolean near, dark, pocket; static volatile long pocketAt;
@@ -207,7 +207,7 @@ final class Senses {
 
     /** at a known place with a good fix: its cells are learnt (with Flow's Wi-Fi, the same place ids) */
     static void learnCells(Context c) {
-        if (!c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("snCells", true)) return;   // switched off in Insights › Setup
+        if (!Prefs.of(c).getBoolean("snCells", true)) return;   // switched off in Insights › Setup
         android.location.Location f = Places.fix;
         if (f == null || System.currentTimeMillis() - f.getTime() > 5 * 60000L || f.getAccuracy() > 80) return;
         String id = Places.nowAt;

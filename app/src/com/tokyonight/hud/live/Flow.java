@@ -27,7 +27,7 @@ import java.util.Locale;
  *                     that isn't on your own tabs, about two taps; a launch from the grid for now without typing, two
  */
 final class Flow {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     // ================================================================ held pop-ups
     static final ArrayList<String[]> held = new ArrayList<String[]>();   // {app, title}
@@ -221,7 +221,7 @@ final class Flow {
     // ================================================================ Wi-Fi places
     /** at a known place with a good fix: the access points seen there are learnt for it */
     static void learnWifi(Context c) {
-        if (!c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("flWifi", true)) return;   // switched off in Insights › Setup
+        if (!Prefs.of(c).getBoolean("flWifi", true)) return;   // switched off in Insights › Setup
         android.location.Location f = Places.fix;
         if (f == null || System.currentTimeMillis() - f.getTime() > 5 * 60000L || f.getAccuracy() > 60) return;
         String id = Places.nowAt != null ? Places.nowAt : null;   // "home", "work", or a learnt place's id

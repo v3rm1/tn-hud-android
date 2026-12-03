@@ -42,7 +42,7 @@ public class HudDream extends DreamService implements SensorEventListener {
 
     /** 0..1 over the 15 minutes before the alarm (and 5 after): the wake light's level; 0 otherwise */
     float sunrise() {
-        if (!getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("dsSunrise", true)) return 0;
+        if (!Prefs.of(this).getBoolean("dsSunrise", true)) return 0;
         long al = Moments.nextAlarm(this), left = al - System.currentTimeMillis();
         if (al <= 0 || left > 15 * 60000L || left < -5 * 60000L) return 0;
         return Math.max(0.02f, Math.min(1, 1 - left / (15 * 60000f)));
@@ -94,7 +94,7 @@ public class HudDream extends DreamService implements SensorEventListener {
             float y0, x0;
             @Override protected void onDraw(Canvas c) {
                 c.drawColor(0xFF000000);
-                if (near && getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("dsPocket", true)) return;   // face down: nothing lit
+                if (near && Prefs.of(HudDream.this).getBoolean("dsPocket", true)) return;   // face down: nothing lit
                 face.draw(c, getWidth(), getHeight(), HudBus.data, dark(), charge());
                 float s = sunrise();
                 if (s > 0) {                                      // dawn from the bottom of the screen: deep red, then amber, then warm white

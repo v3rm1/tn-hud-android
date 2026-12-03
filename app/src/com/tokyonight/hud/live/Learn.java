@@ -26,7 +26,7 @@ import java.util.Map;
  *   unusual use    an app used today far beyond its daily average over the last two weeks
  */
 final class Learn {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static float day() { return System.currentTimeMillis() / 86400000f; }
     static float decay(float v, float since, float half) { return v * (float) Math.pow(0.5, Math.max(0, since) / half); }
 

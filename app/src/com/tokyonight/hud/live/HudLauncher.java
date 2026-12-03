@@ -103,7 +103,7 @@ public class HudLauncher extends Activity implements Jank.Named {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Jank.install(getApplication());                          // slow frames by screen, for Diagnostics
-        sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
+        sp = Prefs.of(this);
         la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
         dp = getResources().getDisplayMetrics().density;
         try { mono = Typeface.createFromAsset(getAssets(), "JetBrainsMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }

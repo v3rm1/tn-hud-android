@@ -131,7 +131,7 @@ final class Caller {
         if (c.checkSelfPermission("android.permission.READ_CALL_LOG") != 0) return out;
         final HashMap<String, Float> sc = new HashMap<String, Float>();
         HashMap<String, String[]> who = new HashMap<String, String[]>();
-        Morph.load(c.getSharedPreferences("hud", Context.MODE_PRIVATE)); Morph.totals.clear();
+        Morph.load(Prefs.of(c)); Morph.totals.clear();
         String[] cx = Morph.ctx(c, HudBus.data);
         int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         Cursor k = null;

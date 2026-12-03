@@ -28,7 +28,7 @@ import java.util.Locale;
  * TracksAct draws the week's paths over each other (a heat map of where you go) with the climbing per day.
  */
 final class Tracker {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("trOn", true); }
 
     // ================================================================ climbing: the barometer

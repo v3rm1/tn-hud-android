@@ -28,7 +28,7 @@ public class InsightAct extends Activity {
         super.onCreate(b);
         dp = getResources().getDisplayMetrics().density;
         MetroShade.fonts(this);
-        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        Metro.loadAccent(Prefs.of(this));
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         page = getIntent().getIntExtra("page", 1);
         LinearLayout root = new LinearLayout(this);
@@ -261,7 +261,7 @@ public class InsightAct extends Activity {
         if (share != null) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9.]+) mAh").matcher(share); if (m.find()) try { mah = Float.parseFloat(m.group(1)); } catch (NumberFormatException ignored) { } }
         long tot = 0; for (String[] x : cs) tot += Long.parseLong(x[1]);
         note("CPU time of each of TN-HUD's own tasks today" + (Float.isNaN(mah) ? "" : ", and its share of TN-HUD's " + String.format(Locale.US, "%.1f mAh", mah) + " since the last charge") + ". Switch off what you don't use.");
-        final android.content.SharedPreferences sp = getSharedPreferences("hud", MODE_PRIVATE);
+        final android.content.SharedPreferences sp = Prefs.of(this);
         for (String[] x : cs) {
             long ms = Long.parseLong(x[1]);
             String cost = ms + " MS" + (Float.isNaN(mah) || tot == 0 ? "" : String.format(Locale.US, " \u00b7 ~%.1f MAH", mah * ms / tot));

@@ -34,7 +34,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         MetroShade.fonts(c);
         MetroLock m = new MetroLock();
         m.ctx = c.getApplicationContext() != null ? c.getApplicationContext() : c;
-        m.prefs = m.ctx.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE);
+        m.prefs = Prefs.of(m.ctx);
         Typeface mono = null;
         try { mono = Typeface.createFromAsset(c.getAssets(), "JetBrainsMono-Regular.ttf"); } catch (Exception ignored) { }
         m.setTypefaces(MetroShade.light, MetroShade.regular, MetroShade.semi, mono);

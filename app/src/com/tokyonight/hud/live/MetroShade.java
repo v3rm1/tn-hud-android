@@ -63,7 +63,7 @@ final class MetroShade {
 
     MetroShade(Context ctx, Shade.Host h, Typeface tf, boolean overlay, int topPad) {
         c = ctx; host = h; mono = tf;
-        sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        sp = Prefs.of(c);
         Metro.loadAccent(sp);
         dp = c.getResources().getDisplayMetrics().density;
         fonts(c);

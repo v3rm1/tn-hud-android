@@ -42,7 +42,7 @@ final class ShardView extends View {
         super(c);
         this.host = host; this.key = key; this.app = app == null ? "" : app; this.title = title == null ? "" : title;
         this.body = body == null ? "" : body; this.at = at;
-        String[] ch = reply ? Moments.replies(c, c.getSharedPreferences("hud", Context.MODE_PRIVATE), Moments.indexOf(key), key) : new String[0];
+        String[] ch = reply ? Moments.replies(c, Prefs.of(c), Moments.indexOf(key), key) : new String[0];
         chips = ch; this.reply = ch.length > 0;                   // Android's suggested replies only; no chips row without them
         dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(c);

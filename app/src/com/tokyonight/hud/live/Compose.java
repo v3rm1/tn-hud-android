@@ -338,7 +338,7 @@ final class Compose {
             }
             case MetroStart.K_AWAY: return offset == 0 && Habits.digest(c).size() >= 3 ? r(0.93f, "back after a while: what came in") : r(0f, "");
             case MetroStart.K_ROUTINE: {
-                SharedPreferences pp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+                SharedPreferences pp = Prefs.of(c);
                 return offset == 0 && !pp.getBoolean("lnAutoQuiet", false) && !pp.getBoolean("lnAutoQuietAsked", false) && Habits.routineHere(c)
                         ? r(0.8f, "you usually silence the phone here at this hour") : r(0f, "");
             }
@@ -384,7 +384,7 @@ final class Compose {
     static synchronized ArrayList<MetroStart.Tile> build(MetroStart s, HudRenderer.Data d, int situ, ArrayList<MetroStart.Tile> prev, ArrayList<HudLauncher.App> all) {
         Context c = s.l;
         long cpu0 = android.os.SystemClock.currentThreadTimeMillis();
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         Morph.load(p); Morph.totals.clear();
         String[] cx = Morph.ctx(c, d);
         java.util.Set<String> pins = set(p, "nwPin"), hides = set(p, "nwHide");

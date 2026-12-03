@@ -36,9 +36,9 @@ public class YearAct extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
-        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        Metro.loadAccent(Prefs.of(this));
         today = Days.day(System.currentTimeMillis());
-        layer = Math.max(0, Math.min(LAYERS.length - 1, getSharedPreferences("hud", MODE_PRIVATE).getInt("yrLayer", 0)));
+        layer = Math.max(0, Math.min(LAYERS.length - 1, Prefs.of(this).getInt("yrLayer", 0)));
         v = new V(this); v.setBackgroundColor(0xFF000000);
         setContentView(v);
         load();
@@ -126,7 +126,7 @@ public class YearAct extends Activity {
             default: {                                                 // steps or screen time: Body's 60-day history
                 Arrays.fill(x, Float.NaN);
                 int col = layer == 5 ? 3 : 4;
-                for (String row : c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("bdHist", "").split(";")) {
+                for (String row : Prefs.of(c).getString("bdHist", "").split(";")) {
                     String[] f = row.split(":");
                     if (f.length < 6) continue;
                     try {
@@ -181,7 +181,7 @@ public class YearAct extends Activity {
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(i == layer ? acc : Metro.LINE); c.drawPath(path, p);
                 text(c, LAYERS[i], r.centerX(), r.centerY() + 4 * dp, 11, i == layer ? MetroIcons.on(acc) : Metro.SUB, Paint.Align.CENTER);
                 final int li = i;
-                hits.add(new Object[]{r, new Runnable() { public void run() { layer = li; sel = -1; getSharedPreferences("hud", MODE_PRIVATE).edit().putInt("yrLayer", li).apply(); load(); } }});
+                hits.add(new Object[]{r, new Runnable() { public void run() { layer = li; sel = -1; Prefs.of(YearAct.this).edit().putInt("yrLayer", li).apply(); load(); } }});
                 cx += w + 8 * dp;
             }
             y += 60 * dp;

@@ -20,7 +20,7 @@ import java.util.Locale;
  *                device your car, when do you go to bed, which app comes first in the morning
  */
 final class Features {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static volatile ArrayList<String> now = new ArrayList<String>(); static volatile long nowAt;
 
     static ArrayList<String> current(Context c) {

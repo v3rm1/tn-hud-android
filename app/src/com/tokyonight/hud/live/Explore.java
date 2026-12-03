@@ -48,7 +48,7 @@ final class Explore {
 
     /** each minute: the fix, and the path being recorded */
     static void tick(Context c) {
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         if (!p.getBoolean("exOn", true)) return;
         HashSet<Long> S = seen(c);
         int d = Moments.dayKey(java.util.Calendar.getInstance());
@@ -65,8 +65,8 @@ final class Explore {
         }
     }
 
-    static int newToday(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("exToday", 0); }
-    static int newThisWeek(Context c) { SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE); return p.getLong("exWeek", 0) == Moments.weekStart() ? p.getInt("exWeekN", 0) : 0; }
+    static int newToday(Context c) { return Prefs.of(c).getInt("exToday", 0); }
+    static int newThisWeek(Context c) { SharedPreferences p = Prefs.of(c); return p.getLong("exWeek", 0) == Moments.weekStart() ? p.getInt("exWeekN", 0) : 0; }
 
     // ================================================================ the streets around
     static volatile HashSet<Long> streets; static volatile String streetsKey; static volatile boolean busy;

@@ -23,7 +23,7 @@ import java.util.Locale;
  *   parking         where the car's Bluetooth last disconnected (Devices keeps it), and how far it is now
  */
 final class Life {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     // ================================================================ habit loops
     static final class Loops { HashMap<String, Integer> today = new HashMap<String, Integer>(); HashMap<String, Float> usual = new HashMap<String, Float>(); String top; int topN; float topUsual; }

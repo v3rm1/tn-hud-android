@@ -45,7 +45,7 @@ final class Debloat {
         List<List<String>> out = new ArrayList<List<String>>();
         for (int i = 0; i < 3; i++) out.add(new ArrayList<String>());
         for (String p : list(c)) out.get(!all.contains(p) ? 2 : off.contains(p) ? 0 : 1).add(p);
-        SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(c);
         int listed = out.get(0).size() + out.get(1).size();
         if (listed > 0 && out.get(0).size() * 2 >= listed && !sp.getBoolean("dbOn", false)) sp.edit().putBoolean("dbOn", true).apply();
         return out;
@@ -56,7 +56,7 @@ final class Debloat {
         List<List<String>> s = state(c);
         if (s == null) return -1;
         for (String p : s.get(1)) Priv.run("pm disable-user --user 0 " + p);
-        c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putBoolean("dbOn", true).apply();
+        Prefs.of(c).edit().putBoolean("dbOn", true).apply();
         return s.get(1).size();
     }
 
@@ -64,12 +64,12 @@ final class Debloat {
     static void restore(Context c) {
         if (!Priv.ready()) return;
         for (String p : list(c)) Priv.run("pm enable --user 0 " + p);
-        c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putBoolean("dbOn", false).apply();
+        Prefs.of(c).edit().putBoolean("dbOn", false).apply();
     }
 
     /** on screen-on: once per new build, put the list back if an update switched any of it on */
     static void afterUpdate(final Context c) {
-        final SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        final SharedPreferences sp = Prefs.of(c);
         final String fp = android.os.Build.FINGERPRINT;
         if (fp.equals(sp.getString("dbFp", null)) || !Priv.ready()) return;
         new Thread(new Runnable() { public void run() {

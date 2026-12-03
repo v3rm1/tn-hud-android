@@ -31,7 +31,7 @@ final class Scenes {
     static final String[] NAMES = {"bed", "door", "desk"};
     static final String[] TITLES = {"Bedside", "Front door", "Desk"};
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c, String name) { return sp(c).getBoolean("scOn_" + name, false); }
 
     static String title(String name) { for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(name)) return TITLES[i]; return null; }

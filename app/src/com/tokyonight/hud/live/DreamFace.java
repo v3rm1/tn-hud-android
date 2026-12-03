@@ -39,7 +39,7 @@ final class DreamFace {
 
     DreamFace(Context c) {
         this.c = c;
-        sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        sp = Prefs.of(c);
         dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(c);
         light = MetroShade.light; mono = MetroShade.mono(c);

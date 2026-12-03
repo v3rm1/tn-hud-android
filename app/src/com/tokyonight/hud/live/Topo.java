@@ -268,7 +268,7 @@ final class Topo {
         java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0);
         long t0 = k.getTimeInMillis();
         if (hikeToday(c) != null) return new long[]{t0, t0 + 86400000L};
-        if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) >= 11 || !c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("lkPostcard", true)) return null;
+        if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) >= 11 || !Prefs.of(c).getBoolean("lkPostcard", true)) return null;
         float km = 0; for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= t0 - 86400000L && t.start < t0) km += t.km;
         return km >= 1 ? new long[]{t0 - 86400000L, t0} : null;
     }
@@ -278,7 +278,7 @@ final class Topo {
         long[] f = featured(c);
         if (f == null || f[1] > System.currentTimeMillis()) return null;
         float km = 0, up = 0; for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= f[0] && t.start < f[1]) { km += t.km; up += t.gain; }
-        int nb = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("exYesterday", 0);
+        int nb = Prefs.of(c).getInt("exYesterday", 0);
         return String.format(Locale.US, "YESTERDAY \u00B7 %.1f KM \u00B7 \u2191 %d M", km, Math.round(up)) + (nb > 0 ? " \u00B7 " + nb + " NEW BLOCKS" : "");
     }
 
@@ -337,7 +337,7 @@ final class Topo {
     static boolean drawLock(Context c, Canvas cv, int W, int H, int accent) {
         Map0 m = ensure(c, W, H, accent);
         if (m == null || m.relief < 15) return false;
-        if (c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("lkTopoStyle", 1) == 1) { ridges(c, cv, m, W, H, accent); return true; }
+        if (Prefs.of(c).getInt("lkTopoStyle", 1) == 1) { ridges(c, cv, m, W, H, accent); return true; }
         draw(c, cv, m, W, H, accent, 1f, true);
         // the top half stays clear for the clock, the status line and the tiles: the map fades in below them
         Paint fade = new Paint();
@@ -550,7 +550,7 @@ final class Topo {
         @Override public void draw(Canvas cv) {
             android.graphics.Rect r = getBounds();
             cv.drawColor(0xFF000000);
-            if (!c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("msTopoHome", true)) return;
+            if (!Prefs.of(c).getBoolean("msTopoHome", true)) return;
             int W = r.width(), H = r.height();
             Map0 m = ensure(c, W, H, Metro.ACCENT);
             if (m == null || m.relief < 15 || W <= 0 || H <= 0) return;

@@ -73,7 +73,7 @@ final class Outside {
 
     /** the running total in km (adds each finished walk or run once) */
     static synchronized float walked(Context c) {
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         float tot = p.getFloat("wkKm", 0); long upTo = p.getLong("wkUpTo", 0), since = p.getLong("wkSince", 0);
         long now = System.currentTimeMillis(), newest = upTo; float add = 0;
         for (Tracker.Track t : Tracker.tracks(c)) {
@@ -91,8 +91,8 @@ final class Outside {
         return tot;
     }
 
-    static long since(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getLong("wkSince", 0); }
-    static boolean justPassed(Context c) { return System.currentTimeMillis() - c.getSharedPreferences("hud", Context.MODE_PRIVATE).getLong("wkPassedAt", 0) < 86400000L; }
+    static long since(Context c) { return Prefs.of(c).getLong("wkSince", 0); }
+    static boolean justPassed(Context c) { return System.currentTimeMillis() - Prefs.of(c).getLong("wkPassedAt", 0) < 86400000L; }
 
     static Mark passed(Context c, double km) { Mark m = null; for (Mark x : marks(c)) if (x.km <= km) m = x; return m; }
     static Mark next(Context c, double km) { for (Mark x : marks(c)) if (x.km > km) return x; return null; }

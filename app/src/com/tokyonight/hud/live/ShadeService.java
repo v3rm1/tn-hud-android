@@ -57,7 +57,7 @@ public class ShadeService extends AccessibilityService {
         Situ.watchSteps(this, true);                               // step cadence for the walking / running lock screen
         instance = this;
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
+        sp = Prefs.of(this);
         dp = getResources().getDisplayMetrics().density;
         try { mono = Typeface.createFromAsset(getAssets(), "JetBrainsMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }
         sp.registerOnSharedPreferenceChangeListener(prefL);
@@ -234,7 +234,7 @@ public class ShadeService extends AccessibilityService {
     }
 
     static boolean popsActive(Context c) {
-        if (instance == null || !c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("popShards", true)) return false;
+        if (instance == null || !Prefs.of(c).getBoolean("popShards", true)) return false;
         try { return android.provider.Settings.Global.getInt(c.getContentResolver(), "heads_up_notifications_enabled", 1) == 0; }
         catch (Throwable t) { return false; }
     }
@@ -253,7 +253,7 @@ public class ShadeService extends AccessibilityService {
         if (key == null) return;
         if (Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
         if (Flow.hold(this, i)) return;                           // busy: it waits for the next break
-        if (!i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && getSharedPreferences("hud", MODE_PRIVATE).getBoolean("lnNoteLearn", true)
+        if (!i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && Prefs.of(this).getBoolean("lnNoteLearn", true)
                 && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
         popData.clear();
         popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true), i.getStringExtra("pkg")});
@@ -557,7 +557,7 @@ public class ShadeService extends AccessibilityService {
                 final int c0 = ch;
                 MetroLock.hackKey = null;
                 UnlockAct.run(this, new Runnable() { public void run() {
-                    if (c0 == 0) getSharedPreferences("hud", MODE_PRIVATE).edit().putLong("lkMute_" + pkg, System.currentTimeMillis() + 3600000L).apply();
+                    if (c0 == 0) Prefs.of(ShadeService.this).edit().putLong("lkMute_" + pkg, System.currentTimeMillis() + 3600000L).apply();
                     else if (c0 == 1) Link.send(ShadeService.this, "snooze", key, 60);
                     else Link.send(ShadeService.this, "dismiss", key, 0);
                     MetroFx.pattern(ShadeService.this, MetroFx.HACK);

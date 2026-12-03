@@ -24,7 +24,7 @@ final class PanelBox {
 
     PanelBox(Context c, View panel, final Runnable close, boolean overlay) {
         this.panel = panel; this.overlay = overlay;
-        sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        sp = Prefs.of(c);
         dp = c.getResources().getDisplayMetrics().density;
         box = new FrameLayout(c);
         scrim = new View(c);

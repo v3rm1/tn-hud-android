@@ -25,7 +25,7 @@ final class Report {
     static ArrayList<String[]> week0(Context c) {
         ArrayList<String[]> L = new ArrayList<String[]>();
         ArrayList<float[]> days = new ArrayList<float[]>();      // {sleep, steps, screen, daylight}
-        for (String x : c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("bdHist", "").split(";")) {
+        for (String x : Prefs.of(c).getString("bdHist", "").split(";")) {
             String[] f = x.split(":");
             if (f.length < 6) continue;
             try { days.add(new float[]{Float.parseFloat(f[2]), Float.parseFloat(f[3]), Float.parseFloat(f[4]), Float.parseFloat(f[5])}); } catch (NumberFormatException ignored) { }

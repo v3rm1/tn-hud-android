@@ -16,7 +16,7 @@ import java.util.Locale;
 final class Gigs {
     static final class Gig { String id, text; float have, need; int xp; boolean done; String unit; }
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static float median(ArrayList<Float> L, float def) {
         if (L.isEmpty()) return def;

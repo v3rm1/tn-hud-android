@@ -20,7 +20,7 @@ import android.content.Intent;
 final class FocusTimer {
     private FocusTimer() { }
 
-    static long until(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getLong("ftUntil", 0); }
+    static long until(Context c) { return Prefs.of(c).getLong("ftUntil", 0); }
 
     static boolean running(Context c) { return until(c) > System.currentTimeMillis() && Moments.focusing(c); }
 
@@ -30,7 +30,7 @@ final class FocusTimer {
         final Context c = c0.getApplicationContext();
         long end = System.currentTimeMillis() + minutes * 60000L;
         if (!Moments.focus(c, end)) return false;
-        c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putLong("ftUntil", end).putLong("ftStart", System.currentTimeMillis()).putInt("ftPlan", minutes).putInt("ftUnlocks", 0).apply();
+        Prefs.of(c).edit().putLong("ftUntil", end).putLong("ftStart", System.currentTimeMillis()).putInt("ftPlan", minutes).putInt("ftUnlocks", 0).apply();
         if (h == null) h = new android.os.Handler(android.os.Looper.getMainLooper());
         h.removeCallbacksAndMessages(null);
         h.postDelayed(new Runnable() { public void run() { finish(c, true); } }, minutes * 60000L);
@@ -47,7 +47,7 @@ final class FocusTimer {
     static void finish(Context c, boolean timedOut) {
         long u = until(c);
         if (u == 0) return;                                        // already ended (the other of handler and alarm)
-        android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences p = Prefs.of(c);
         long st = p.getLong("ftStart", 0), now = Math.min(System.currentTimeMillis(), u);
         if (st > 0 && now - st >= 60000L) log(c, st, now, p.getInt("ftPlan", 0), p.getInt("ftUnlocks", 0));
         p.edit().remove("ftUntil").remove("ftStart").apply();
@@ -68,11 +68,11 @@ final class FocusTimer {
     /** an unlock while focus runs (ShadeService's user-present) */
     static void unlocked(Context c) {
         if (!running(c)) return;
-        android.content.SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences p = Prefs.of(c);
         p.edit().putInt("ftUnlocks", p.getInt("ftUnlocks", 0) + 1).apply();
     }
 
-    static int unlocks(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("ftUnlocks", 0); }
+    static int unlocks(Context c) { return Prefs.of(c).getInt("ftUnlocks", 0); }
 
     // ---------------------------------------------------------------- the log
     /** {start, end, planned min, unlocks} per session, oldest first */

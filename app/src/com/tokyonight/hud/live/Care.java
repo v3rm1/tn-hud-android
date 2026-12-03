@@ -20,7 +20,7 @@ import java.util.Locale;
  *                  for clearing; tickets and boarding passes (from travel and wallet apps) kept apart
  */
 final class Care {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     // ================================================================ self-healing
     static void installCrashLog(final Context c) {

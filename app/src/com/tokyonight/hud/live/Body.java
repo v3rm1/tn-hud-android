@@ -23,7 +23,7 @@ import java.util.Locale;
  *               exceeds both their spread and a floor (20 min, 1,500 steps ...)
  */
 final class Body {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static void tick(Context c) {
         SharedPreferences p = sp(c);
@@ -77,11 +77,11 @@ final class Body {
             public void onAccuracyChanged(android.hardware.Sensor x, int a) { }
         }, s, android.hardware.SensorManager.SENSOR_DELAY_NORMAL);
         boolean out = (!Float.isNaN(lux) && lux >= 1500) || Tracker.rec != null;
-        if (out) p.edit().putInt("bdDayLight", p.getInt("bdDayLight", 0) + 1).apply();
+        if (out) p.edit().putInt("bdLightMin", p.getInt("bdLightMin", 0) + 1).apply();
         lux = Float.NaN;
     }
 
-    static int daylightToday(Context c) { return sp(c).getInt("bdDayLight", 0); }
+    static int daylightToday(Context c) { return sp(c).getInt("bdLightMin", 0); }
 
     // ================================================================ floors
     static volatile int floor; static volatile String floorAt;
@@ -119,7 +119,7 @@ final class Body {
             HudRenderer.Data d = HudBus.data;
             float steps = p.getFloat("bdStepsLast", -1);
             float screen = Moments.screen(c, a, a + 86400000L) / 60000f;
-            String row = last + ":" + p.getFloat("bdBedLast", -1) + ":" + p.getFloat("bdSleepLast", -1) + ":" + steps + ":" + screen + ":" + p.getInt("bdDayLight", 0);
+            String row = last + ":" + p.getFloat("bdBedLast", -1) + ":" + p.getFloat("bdSleepLast", -1) + ":" + steps + ":" + screen + ":" + p.getInt("bdLightMin", 0);
             String h = p.getString("bdHist", "");
             ArrayList<String> L = new ArrayList<String>();
             for (String x : h.split(";")) if (!x.isEmpty()) L.add(x);
@@ -128,7 +128,7 @@ final class Body {
             StringBuilder b = new StringBuilder(); for (String x : L) { if (b.length() > 0) b.append(';'); b.append(x); }
             p.edit().putString("bdHist", b.toString()).apply();
         }
-        p.edit().putInt("bdDay", today).putInt("bdDayLight", 0).putInt("bdFloorsUp", 0).putFloat("bdBedLast", -1).putFloat("bdSleepLast", -1).apply();
+        p.edit().putInt("bdDay", today).putInt("bdLightMin", 0).putInt("bdFloorsUp", 0).putFloat("bdBedLast", -1).putFloat("bdSleepLast", -1).apply();
     }
 
     /** a night that ended: its bedtime (minutes, past 24 h allowed) and length, for the history */

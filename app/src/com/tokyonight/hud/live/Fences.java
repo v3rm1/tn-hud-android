@@ -20,7 +20,7 @@ final class Fences {
     static final String ACTION = "com.tokyonight.hud.live.FENCE";
     static final int MAX = 12;
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static PendingIntent pi(Context c, int i, String name, boolean create) {
         Intent in = new Intent(ACTION).setClass(c, FenceRx.class).putExtra("place", name == null ? "" : name);

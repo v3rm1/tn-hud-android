@@ -29,7 +29,7 @@ public class PeakAct extends Activity implements SensorEventListener {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        Metro.loadAccent(Prefs.of(this));
         v = new V(this);
         setContentView(v);
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);

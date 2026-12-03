@@ -125,7 +125,7 @@ final class Search {
             Object[] e = EscapeAct.parse(rest);
             if (e != null) {
                 int s = (Integer) e[0];
-                String who = e[1] != null ? (String) e[1] : c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("escName", "Home");
+                String who = e[1] != null ? (String) e[1] : Prefs.of(c).getString("escName", "Home");
                 out.add(new Rofi.Row(Rofi.Row.ACTION, "Escape call in " + (s >= 60 ? fmt(s / 60.0) + " min" : s + " s"), "a made-up call from " + who + "; \u201cescape off\u201d cancels it",
                         "escape|" + s + "|" + who, null));
             }
@@ -328,7 +328,7 @@ final class Search {
         final String to = to0;
         if (!ccy(from) || !ccy(to) || from.equals(to)) return null;
         double v = Double.parseDouble(m.group(1).replace(',', '.'));
-        final SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        final SharedPreferences p = Prefs.of(c);
         final String key = "fx_" + from + to;
         int day = Moments.dayKey(java.util.Calendar.getInstance());
         float rate = p.getInt(key + "_d", 0) == day ? p.getFloat(key, -1) : -1;

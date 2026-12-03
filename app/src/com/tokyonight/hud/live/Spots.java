@@ -22,7 +22,7 @@ import java.util.Locale;
  *                  per place the time there, screen time, the apps used most and the battery drain per hour
  */
 final class Spots {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     // ================================================================ named places
     static final class Spot { String name, ssid; double lat, lon; int acc; }

@@ -75,7 +75,7 @@ public class SetWallpaper extends Activity {
         setTheme(night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(b);
         Jank.install(getApplication());                          // its own resume then registers this window too
-        sp = getSharedPreferences("hud", MODE_PRIVATE);
+        sp = Prefs.of(this);
         dp = getResources().getDisplayMetrics().density;
         if (b == null) sp.edit().putInt("uiTab", 0).apply();     // a fresh start opens the root list; a recreate stays put
         build();

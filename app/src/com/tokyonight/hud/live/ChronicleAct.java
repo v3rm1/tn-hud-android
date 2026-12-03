@@ -35,7 +35,7 @@ public class ChronicleAct extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
-        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        Metro.loadAccent(Prefs.of(this));
         int today = Days.day(System.currentTimeMillis());
         day = Math.min(today, getIntent().getIntExtra("day", today));
         v = new V(this);

@@ -107,7 +107,7 @@ final class TermuxKit {
 
     /** called every minute (timers) and on events (4 charging, 5 Wi-Fi) by ShadeService; runs what's due in the background */
     static void tick(Context c, int event) {
-        android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences sp = Prefs.of(c);
         long now = System.currentTimeMillis();
         for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
             if (!e.getKey().startsWith("msDmn_") || !(e.getValue() instanceof Integer)) continue;

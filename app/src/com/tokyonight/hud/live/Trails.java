@@ -20,7 +20,7 @@ import java.util.Locale;
  *               how this one compares
  */
 final class Trails {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     // ================================================================ OpenStreetMap trails
     static final class Trail { String name; float[] lat, lon; }

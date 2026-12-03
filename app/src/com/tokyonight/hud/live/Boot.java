@@ -24,11 +24,11 @@ final class Boot extends View {
     static final int OK = 0xFF9ECE6A, WARN = 0xFFE0AF68, BAD = 0xFFF7768E;
 
     /** from the unlock (Day.unlocked): the next time start shows, it boots */
-    static void arm(Context c) { if (c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("msBoot", true)) c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putString("btDay", Day.today()).apply(); }
+    static void arm(Context c) { if (Prefs.of(c).getBoolean("msBoot", true)) Prefs.of(c).edit().putString("btDay", Day.today()).apply(); }
 
     /** start is showing: boot when armed for today and not booted yet */
     static void maybe(HudLauncher l, FrameLayout root) {
-        SharedPreferences p = l.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(l);
         String t = Day.today();
         if (!t.equals(p.getString("btDay", "")) || t.equals(p.getString("btShown", ""))) return;
         p.edit().putString("btShown", t).apply();
@@ -40,7 +40,7 @@ final class Boot extends View {
     /** {label, value, status, colour} */
     static ArrayList<Object[]> lines(Context c) {
         ArrayList<Object[]> L = new ArrayList<Object[]>();
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         HudRenderer.Data d = HudBus.data;
         float sleep = p.getFloat("bdSleepLast", -1);
         if (sleep > 0) L.add(row("SLEEP", Math.round(sleep) / 60 + "H" + String.format(Locale.ROOT, "%02d", Math.round(sleep) % 60), sleep >= 7 * 60 ? "OK" : sleep >= 6 * 60 ? "LOW" : "DEBT", sleep >= 7 * 60 ? OK : sleep >= 6 * 60 ? WARN : BAD));

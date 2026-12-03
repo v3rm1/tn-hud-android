@@ -15,7 +15,7 @@ import java.util.Calendar;
  * a morning. All of it stays on the phone; Entur only sees the stop's point, rounded as every departures query.
  */
 final class Commute {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static final class Stop { String name; double lat, lon; int n; }
 

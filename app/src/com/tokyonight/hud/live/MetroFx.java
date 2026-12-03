@@ -27,7 +27,7 @@ final class MetroFx {
 
     static void haptic(View v, int kind) {
         if (v == null) return;
-        SharedPreferences sp = v.getContext().getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(v.getContext());
         if (!sp.getBoolean("msHaptics", true)) return;
         try { v.performHapticFeedback(kind == TICK ? 1 /* VIRTUAL_KEY */ : 4 /* CLOCK_TICK */); } catch (Throwable ignored) { }
     }
@@ -35,7 +35,7 @@ final class MetroFx {
     static int choice(SharedPreferences sp, int kind) { return Math.max(0, Math.min(SOUNDS.length - 1, sp.getInt("msSnd" + kind, DEFAULTS[kind]))); }
 
     static void sound(Context c, int kind) {
-        SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(c);
         if (!sp.getBoolean("msSound", false)) return;
         play(c, choice(sp, kind));
     }
@@ -63,7 +63,7 @@ final class MetroFx {
     static final int SENT = 10, HACK = 11, CALL = 12, RELIC = 13, BREACH = 14, GIG = 15;
 
     static void pattern(Context c, int kind) {
-        if (c == null || !c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("msHaptics", true)) return;
+        if (c == null || !Prefs.of(c).getBoolean("msHaptics", true)) return;
         long[] t; int[] a;
         switch (kind) {
             case SENT:   t = new long[]{0, 18, 60, 18};                     a = new int[]{0, 160, 0, 220}; break;            // two light taps

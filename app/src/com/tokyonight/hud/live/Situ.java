@@ -134,7 +134,7 @@ final class Situ {
 
     /** a timer TN-HUD handed to the clock app: remembered for the countdown */
     static void startedTimer(android.content.Context c, int seconds) {
-        c.getSharedPreferences("hud", android.content.Context.MODE_PRIVATE).edit().putLong("tmEnd", System.currentTimeMillis() + seconds * 1000L).putInt("tmTotal", seconds).apply();
+        Prefs.of(c).edit().putLong("tmEnd", System.currentTimeMillis() + seconds * 1000L).putInt("tmTotal", seconds).apply();
     }
 
     // ---- steps: the step counter's events (batched by the sensor while the screen is off, flushed on wake) give the

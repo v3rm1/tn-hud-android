@@ -75,7 +75,7 @@ final class Morph {
     /** an app or tile opened now: counted in every level of the current context */
     static void record(Context c, String key) {
         if (key == null) return;
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         load(p);
         float t = today();
         long now = System.currentTimeMillis();
@@ -103,7 +103,7 @@ final class Morph {
 
     /** how often key followed the last thing opened (within 15 min of it), decayed; 0 when nothing was opened lately */
     static float chain(Context c, String key) {
-        if (lastKey == null) { SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE); lastKey = p.getString("mfLast", null); lastAt = p.getLong("mfLastAt", 0); }
+        if (lastKey == null) { SharedPreferences p = Prefs.of(c); lastKey = p.getString("mfLast", null); lastAt = p.getLong("mfLastAt", 0); }
         if (lastKey == null || System.currentTimeMillis() + Compose.offset - lastAt > CHAIN_MS || lastKey.equals(key)) return 0;
         return count("N" + lastKey, key);
     }
@@ -194,7 +194,7 @@ final class Morph {
      * last minute).
      */
     static ArrayList<MetroStart.Tile> suggest(Context c, ArrayList<MetroStart.Tile> base, ArrayList<MetroStart.Tile> guests, HudRenderer.Data d, int situ) {
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         load(p);
         totals.clear();
         String[] cx = ctx(c, d);
@@ -225,7 +225,7 @@ final class Morph {
 
     /** the app list's "for now" row: apps by usage in this context */
     static ArrayList<String> topApps(Context c, ArrayList<String> keys, int max) {
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         load(p);
         final String[] cx = ctx(c, HudBus.data);
         totals.clear();

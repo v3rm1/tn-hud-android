@@ -106,7 +106,7 @@ public class HudWallpaper extends WallpaperService {
 
         /** night mode (a muted slate; pref redMode): 0 off, 1 at night (sun < -6 deg), 2 aurora GO in the dark, 3 always */
         boolean redNow() {
-            android.content.SharedPreferences rp = getSharedPreferences("hud", Context.MODE_PRIVATE);
+            android.content.SharedPreferences rp = Prefs.of(HudWallpaper.this);
             int m = rp.getInt("redMode", 0);
             if (m == 3) return true;
             if (d.metroLock && (MetroLock.situ == Situ.NIGHT || MetroLock.situ == Situ.AMBIENT)) return true;   // situational lock: the muted night look at night (ambient at home has its own look)
@@ -127,7 +127,7 @@ public class HudWallpaper extends WallpaperService {
 
         /** light tick through the vibrator (EFFECT_TICK / EFFECT_CLICK on Android 10+, 12 ms pulse before) */
         void haptic(boolean click) {
-            if (!getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("haptic", true)) return;
+            if (!Prefs.of(HudWallpaper.this).getBoolean("msHaptics", true)) return;
             try {
                 android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
                 if (v == null || !v.hasVibrator()) return;
@@ -142,7 +142,7 @@ public class HudWallpaper extends WallpaperService {
         /** switch the virtual tab by context; a manual tab tap wins until the screen goes off */
         public void autoView() {
             if (s.avOverride || !d.splitPages || !d.virtualPages) return;
-            SharedPreferences sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
+            SharedPreferences sp = Prefs.of(HudWallpaper.this);
             int want = -1;
             if (want < 0 && sp.getBoolean("avHead", false) && s.headphones()) want = HudRenderer.MOD_MUSIC;
             if (want < 0 && sp.getBoolean("avCharge", false) && d.charging) want = HudRenderer.MOD_DEV;
@@ -257,7 +257,7 @@ public class HudWallpaper extends WallpaperService {
             // TN-HUD launcher: it owns the touches and forwards them; while it is in front, raw touches are ignored
             if ("tnhud.launcher".equals(action)) {
                 launcherMode = z == 1; launcherAt = System.currentTimeMillis(); d.launcherMode = launcherMode;
-                SharedPreferences lsp = getSharedPreferences("hud", Context.MODE_PRIVATE);
+                SharedPreferences lsp = Prefs.of(HudWallpaper.this);
                 if (launcherMode) { drawerOpen = false; d.noDock = true; } else d.noDock = lsp.getBoolean("noDock", false);
                 d.widgetLabel = lsp.getInt("wgId", -1) >= 0 ? lsp.getString("wgLabel", "WIDGET") : null;
                 if (visible && mode == HudRenderer.STATIC) frame();
@@ -269,12 +269,12 @@ public class HudWallpaper extends WallpaperService {
                 int[] vt = new int[3]; int nt = d.visibleTabs(vt);
                 if (nt > 1) {
                     vPage = ((vPage + z) % nt + nt) % nt; s.avOverride = true;
-                    getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putInt("vPage", vPage).apply();
+                    Prefs.of(HudWallpaper.this).edit().putInt("vPage", vPage).apply();
                     pageAt = SystemClock.uptimeMillis(); updatePaging(); haptic(false); frame();
                 }
             }
             if ("android.wallpaper.tap".equals(action)) {
-                if (!cmdTap) { cmdTap = true; getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putBoolean("cmdTap", true).apply(); }
+                if (!cmdTap) { cmdTap = true; Prefs.of(HudWallpaper.this).edit().putBoolean("cmdTap", true).apply(); }
                 if (mode == HudRenderer.STATIC) onTap(x, y);
             }
             return super.onCommand(action, x, y, z, extras, resultRequested);
@@ -343,7 +343,7 @@ public class HudWallpaper extends WallpaperService {
                     return;
                 }
                 if (drawerOpen || zoom >= 0.02f) return;                                                // taps belong to the drawer
-                if (!getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("hudTaps", true)) return;
+                if (!Prefs.of(HudWallpaper.this).getBoolean("hudTaps", true)) return;
                 if (e.getEventTime() - tdt < 350 && Math.hypot(dx, dy) < slop) {
                     int hitId = r.hit(e.getX(), e.getY());
                     boolean tab = hitId >= HudRenderer.HIT_TAB0 && hitId < HudRenderer.HIT_TAB0 + 3;
@@ -356,14 +356,14 @@ public class HudWallpaper extends WallpaperService {
 
         /** taps on empty home-screen areas (launcher sends WallpaperManager.COMMAND_TAP) */
         void onTap(int x, int y) {
-            if ((drawerOpen && !launcherMode) || zoom >= 0.02f || !getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("hudTaps", true)) return;
+            if ((drawerOpen && !launcherMode) || zoom >= 0.02f || !Prefs.of(HudWallpaper.this).getBoolean("hudTaps", true)) return;
             long nowT = SystemClock.uptimeMillis();
             // the same physical tap can arrive twice (raw touch + launcher command): same place, within 150 ms
             if (nowT - lastTapUp < 150 && Math.abs(x - lastTapX) < 40 && Math.abs(y - lastTapY) < 40) return;
             int hitId = r.hit(x, y);
             if (hitId == HudRenderer.HIT_NONE) return;
             lastTapUp = nowT; lastTapX = x; lastTapY = y;
-            SharedPreferences sp0 = getSharedPreferences("hud", Context.MODE_PRIVATE);
+            SharedPreferences sp0 = Prefs.of(HudWallpaper.this);
             if (HudRenderer.systemAction(hitId)) {               // 0 = off, 1 = single tap, 2 = double tap
                 int mode = sp0.getInt("sysTaps", 2);
                 if (mode == 0) return;
@@ -393,7 +393,7 @@ public class HudWallpaper extends WallpaperService {
             }
             haptic(hitId != HudRenderer.A_SKYMODE && hitId != HudRenderer.A_UTC && hitId != HudRenderer.HIT_DIAL
                     && hitId != HudRenderer.A_CALVIEW && hitId != HudRenderer.HIT_MOTION && !(hitId >= HudRenderer.HIT_TAB0 && hitId < HudRenderer.HIT_TAB0 + 3));
-            SharedPreferences sp = getSharedPreferences("hud", Context.MODE_PRIVATE);
+            SharedPreferences sp = Prefs.of(HudWallpaper.this);
             SharedPreferences.Editor e = sp.edit();
             if (hitId >= HudRenderer.HIT_TAB0 && hitId < HudRenderer.HIT_TAB0 + 3) {
                 int pg = hitId - HudRenderer.HIT_TAB0;

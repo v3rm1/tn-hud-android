@@ -27,7 +27,7 @@ final class LookPreview extends View {
 
     LookPreview(Context c) {
         super(c);
-        sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        sp = Prefs.of(c);
         dp = c.getResources().getDisplayMetrics().density;
         setContentDescription("Preview of start and the lock screen with these settings");
         MetroShade.fonts(c);

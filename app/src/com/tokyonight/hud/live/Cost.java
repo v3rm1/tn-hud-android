@@ -13,7 +13,7 @@ import java.util.Map;
  * Android's battery stats through Shizuku. Shown in Insights › Phone.
  */
 final class Cost {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static void run(Context c, String what, Runnable r) {
         long t0 = android.os.SystemClock.currentThreadTimeMillis();

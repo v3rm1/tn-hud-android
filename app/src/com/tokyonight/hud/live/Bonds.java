@@ -30,7 +30,7 @@ import java.util.TreeSet;
 final class Bonds {
     private Bonds() { }
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     // ---------------------------------------------------------------- reminders
     static ArrayList<String[]> reminders(Context c) {

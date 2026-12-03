@@ -122,11 +122,11 @@ final class Social {
         return 0;
     }
 
-    static boolean doneToday(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("soDone", -1) == Days.day(System.currentTimeMillis()); }
+    static boolean doneToday(Context c) { return Prefs.of(c).getInt("soDone", -1) == Days.day(System.currentTimeMillis()); }
 
     /** the tap: block the free evening (the calendar's new-event screen), and the tile folds for the day */
     static Intent block(Context c, Read r) {
-        c.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putInt("soDone", Days.day(System.currentTimeMillis())).apply();
+        Prefs.of(c).edit().putInt("soDone", Days.day(System.currentTimeMillis())).apply();
         if (r == null || r.freeFrom <= 0) return null;
         return new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
                 .putExtra(android.provider.CalendarContract.Events.TITLE, "Recharge")

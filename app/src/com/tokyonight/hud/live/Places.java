@@ -25,7 +25,7 @@ final class Places {
     static volatile Location fix;
     static volatile long askedAt;
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     /** a precise fix under 3 minutes old, or null (asking for one in the background) */
     static volatile long checkedAt;

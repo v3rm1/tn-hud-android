@@ -16,7 +16,7 @@ final class Stories {
     static volatile long lastAt; static volatile double lastLat, lastLon;
 
     static void tick(final Context c) {
-        final SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        final SharedPreferences p = Prefs.of(c);
         if (!p.getBoolean("stOn", true)) return;
         Story s = story;
         if (s != null && System.currentTimeMillis() - s.at > 20 * 60000L) story = null;

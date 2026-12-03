@@ -20,7 +20,7 @@ public class UpdateRx extends BroadcastReceiver {
             PendingIntent op = PendingIntent.getActivity(ac, 7101, wake, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
             if (op != null) { ((AlarmManager) ac.getSystemService(Context.ALARM_SERVICE)).cancel(op); op.cancel(); }
         } catch (Throwable ignored) { }
-        ac.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().remove("tnAlarms").remove("tnTimerAt").remove("tnSnoozeAt").remove("tnSnoozeId").apply();
+        Prefs.of(ac).edit().remove("tnAlarms").remove("tnTimerAt").remove("tnSnoozeAt").remove("tnSnoozeId").apply();
         final PendingResult pr = goAsync();                          // keep the receiver alive while the service is switched off and on
         new Thread(new Runnable() { public void run() {
             try { Thread.sleep(2500); } catch (InterruptedException ignored) { }   // let Android finish the update first

@@ -33,7 +33,7 @@ final class Later {
         return true;
     }
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static String clean(String s) { return s == null ? "" : s.replace('|', '/').replace('\n', ' '); }
 

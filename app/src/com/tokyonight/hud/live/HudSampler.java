@@ -267,7 +267,7 @@ final class HudSampler {
     void pressureTrend() {
         if (Float.isNaN(lastP)) { d.hPaTrend = Float.NaN; return; }
         long now = System.currentTimeMillis();
-        SharedPreferences sp = ctx.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(ctx);
         String h = sp.getString("pHist", "");
         StringBuilder keep = new StringBuilder();
         long bestDt = Long.MAX_VALUE; float best = Float.NaN;
@@ -407,7 +407,7 @@ final class HudSampler {
     }
 
     void countUnlock() {
-        SharedPreferences sp = ctx.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(ctx);
         long now = System.currentTimeMillis();
         if (now - sp.getLong("lastUnlock", 0) < 2000) return;          // another engine instance already counted it
         int day = dayKey(now);
@@ -428,13 +428,13 @@ final class HudSampler {
             stepOn = sm.registerListener(stepL, stepS, SensorManager.SENSOR_DELAY_NORMAL, 60000000);
             if (!stepOn) { d.steps = -1; d.stepsState = "STEP SENSOR BUSY"; return; }
         }
-        SharedPreferences sp = ctx.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(ctx);
         if (sp.getInt("stepDay", 0) != dayKey(System.currentTimeMillis())) d.steps = 0;
         else if (d.steps < 0) d.steps = (int) Math.max(0, sp.getLong("stepOff", 0) + sp.getLong("stepLast", 0) - sp.getLong("stepBase", 0));
     }
 
     void onSteps(long v) {
-        SharedPreferences sp = ctx.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(ctx);
         int day = dayKey(System.currentTimeMillis());
         long base = sp.getLong("stepBase", -1), last = sp.getLong("stepLast", -1), off = sp.getLong("stepOff", 0);
         int sday = sp.getInt("stepDay", 0);
@@ -484,7 +484,7 @@ final class HudSampler {
             if (fz != null) { long nw = System.currentTimeMillis(); for (int i = 0; i < tt.length && i < fz.length(); i++) if (Math.abs(tt[i] - nw) <= 1800000L) d.freezeM = (float) fz.optDouble(i, Double.NaN); }
             StringBuilder a = new StringBuilder(), b = new StringBuilder();
             for (int i = 0; i < tt.length; i++) { if (i > 0) { a.append(','); b.append(','); } a.append(tt[i] / 1000); b.append(Float.isNaN(vv[i]) ? "NaN" : String.valueOf(Math.round(vv[i]))); }
-            ctx.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putString("cloudT", a.toString()).putString("cloudV", b.toString()).apply();
+            Prefs.of(ctx).edit().putString("cloudT", a.toString()).putString("cloudV", b.toString()).apply();
         } catch (Exception e) { cT = null; cV = null; }
         try {
             JSONObject hr = fj.getJSONObject("hourly");
@@ -580,7 +580,7 @@ final class HudSampler {
                     d.kpFcT = ffc[0]; d.kpFcV = ffc[1]; fcAt = now;
                     StringBuilder a = new StringBuilder();
                     for (int i = 0; i < ffc[0].length; i++) { if (i > 0) a.append(','); a.append((long) (ffc[0][i] / 1000)).append(':').append(Math.round(ffc[1][i] * 100)); }
-                    ctx.getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putString("kpFc", a.toString()).putLong("kpFcAt", now).apply();
+                    Prefs.of(ctx).edit().putString("kpFc", a.toString()).putLong("kpFcAt", now).apply();
                 }
                 if (any) { spAt = now; d.swUpd = now; saveSpace(); }
                 if (visible) changed();
@@ -589,7 +589,7 @@ final class HudSampler {
     }
 
     void saveSpace() {
-        SharedPreferences.Editor e = ctx.getSharedPreferences("hud", Context.MODE_PRIVATE).edit();
+        SharedPreferences.Editor e = Prefs.of(ctx).edit();
         e.putLong("swUpd", d.swUpd).putFloat("kp", (float) d.kp).putFloat("bz", (float) d.bz).putFloat("swV", (float) d.swSpeed)
          .putFloat("xr", (float) d.xrFlux).putFloat("xrMax", (float) d.xrMax).putLong("xrMaxAt", d.xrMaxAt)
          .putInt("scR", d.scR).putInt("scS", d.scS).putInt("scG", d.scG);
@@ -605,7 +605,7 @@ final class HudSampler {
     long fcAt;
 
     void loadSpace() {
-        SharedPreferences sp = ctx.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(ctx);
         String fcs = sp.getString("kpFc", null);
         if (fcs != null && fcs.length() > 0) {
             String[] p = fcs.split(",");
@@ -951,7 +951,7 @@ final class HudSampler {
     }
 
     void prefs() {
-        SharedPreferences sp = ctx.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences sp = Prefs.of(ctx);
         d.motionOn = sp.getBoolean("motion", true);
         d.lkSpec = sp.getBoolean("lockSpec", true);
         lockMotion = sp.getBoolean("lockMotion", true);
@@ -1034,7 +1034,7 @@ final class HudSampler {
 
     /** per-source status for the Diagnostics card: time of the attempt and null (ok) or an error */
     void diag(String src, String err) {
-        SharedPreferences.Editor e = ctx.getSharedPreferences("hud", Context.MODE_PRIVATE).edit();
+        SharedPreferences.Editor e = Prefs.of(ctx).edit();
         long now = System.currentTimeMillis();
         e.putLong("dg_" + src + "_try", now);
         if (err == null) { e.putLong("dg_" + src + "_ok", now); e.remove("dg_" + src + "_err"); } else e.putString("dg_" + src + "_err", err);
@@ -1044,7 +1044,7 @@ final class HudSampler {
     void flushDiag(long now) {
         if (dgAt > 0 && frames > 0) {
             float mins = Math.max(1, (now - dgAt) / 60000f);
-            ctx.getSharedPreferences("hud", Context.MODE_PRIVATE).edit()
+            Prefs.of(ctx).edit()
                     .putFloat("dg_frameMs", frameNs / 1e6f / frames).putFloat("dg_framesH", frames / mins * 60f).putLong("dg_perfAt", now).apply();
         }
         dgAt = now; frameNs = 0; frames = 0;

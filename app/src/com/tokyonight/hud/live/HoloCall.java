@@ -71,7 +71,7 @@ final class HoloCall extends View {
 
     /** from the pull-down service's phone-state receiver */
     static void onState(ShadeService s, Intent i) {
-        if (!s.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("hcOn", false)) return;
+        if (!Prefs.of(s).getBoolean("hcOn", false)) return;
         if (DialerAct.isDefault(s)) return;                       // TN-HUD is the phone app: CallAct shows the call
         String st = i.getStringExtra(TelephonyManager.EXTRA_STATE);
         if (TelephonyManager.EXTRA_STATE_RINGING.equals(st)) {

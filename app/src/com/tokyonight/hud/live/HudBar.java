@@ -147,7 +147,7 @@ final class HudBar extends View {
     String live() {
         Context c = getContext();
         long now = System.currentTimeMillis();
-        android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences sp = Prefs.of(c);
         if (!sp.getBoolean("sbLive", true)) return "";
         long end = Situ.timerEnd(sp);
         if (end > now) { long s0 = (end - now + 999) / 1000; return String.format(java.util.Locale.US, "TIMER %02d:%02d", s0 / 60, s0 % 60); }

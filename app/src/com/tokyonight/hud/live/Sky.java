@@ -21,7 +21,7 @@ import java.util.Locale;
  *               screen is on, every 3 minutes) and its route from adsbdb (by callsign, kept)
  */
 final class Sky {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static String read(java.net.HttpURLConnection h) throws Exception {
         java.io.InputStream in = h.getInputStream();

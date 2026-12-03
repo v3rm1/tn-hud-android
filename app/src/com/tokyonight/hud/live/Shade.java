@@ -59,7 +59,7 @@ final class Shade {
 
     Shade(Context ctx, Host h, Typeface tf, boolean overlay) {
         c = ctx; host = h; mono = tf;
-        sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        sp = Prefs.of(c);
         dp = c.getResources().getDisplayMetrics().density;
         blur = Glass.blurAvailable(c);
         if (true) {                                              // Metro only (the HUD panel below is kept but no longer built)
@@ -577,7 +577,7 @@ final class Shade {
     /** a notification opened: a phone app's missed-call or voicemail note (not an ongoing call) opens TN-HUD's dialler on
      *  its recent calls; anything else its own intent */
     static void open(Context c, String pkg, boolean clearable, PendingIntent pi) throws Exception {
-        if (pkg != null && clearable && c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("dlCalls", true)) for (String p : PHONE_PKGS) if (p.equals(pkg)) {
+        if (pkg != null && clearable && Prefs.of(c).getBoolean("dlCalls", true)) for (String p : PHONE_PKGS) if (p.equals(pkg)) {
             c.startActivity(new Intent(c, DialerAct.class).putExtra("tab", "recent").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             return;
         }

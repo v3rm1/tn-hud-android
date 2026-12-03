@@ -31,7 +31,7 @@ public class WindDownAct extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
-        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        Metro.loadAccent(Prefs.of(this));
         Metro.calm(this);
         v = new V(this);
         setContentView(v);
@@ -40,14 +40,14 @@ public class WindDownAct extends Activity {
 
     /** the night mode for tonight: kept until the first unlock of the morning */
     static void night(Context c) {
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         if (p.getInt("redMode", 0) == 3) return;
         p.edit().putInt("wdRedWas", p.getInt("redMode", 0)).putInt("redMode", 3).putBoolean("wdNight", true).apply();
     }
 
     /** the morning: the night mode set by wind-down goes back to what it was */
     static void morning(Context c) {
-        SharedPreferences p = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        SharedPreferences p = Prefs.of(c);
         if (!p.getBoolean("wdNight", false)) return;
         p.edit().putInt("redMode", p.getInt("wdRedWas", 0)).remove("wdNight").remove("wdRedWas").apply();
     }

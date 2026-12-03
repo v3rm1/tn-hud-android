@@ -71,7 +71,7 @@ public class DialerAct extends Activity {
         super.onCreate(b);
         dp = getResources().getDisplayMetrics().density;
         MetroShade.fonts(this);
-        Metro.loadAccent(getSharedPreferences("hud", MODE_PRIVATE));
+        Metro.loadAccent(Prefs.of(this));
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -218,7 +218,7 @@ public class DialerAct extends Activity {
         sugg.removeAllViews();
         String digits = q.replaceAll("[^0-9]", "");
         if (digits.isEmpty()) {                                      // nothing typed: the last people you spoke to, then who you call here and now
-            ArrayList<String[]> sd = getSharedPreferences("hud", MODE_PRIVATE).getBoolean("clSpeed", true) ? Caller.speed(this, 2) : new ArrayList<String[]>();
+            ArrayList<String[]> sd = Prefs.of(this).getBoolean("clSpeed", true) ? Caller.speed(this, 2) : new ArrayList<String[]>();
             lastCalls(sugg, 4 - sd.size());
             for (String[] s : sd) sugg.addView(row(s[1] != null && !s[1].isEmpty() ? s[1] : s[0], "USUALLY NOW \u00b7 " + s[0], Metro.PURPLE, s[0]));
             return;

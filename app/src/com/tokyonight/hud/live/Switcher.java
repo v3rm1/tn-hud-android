@@ -96,7 +96,7 @@ final class Switcher extends View {
                 }
             }
         } catch (Throwable ignored) { }
-        android.content.SharedPreferences sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
+        android.content.SharedPreferences sp = Prefs.of(c);
         HashMap<String, Long> real = recents(c);                  // the system's own recents list, when TN-HUD may read it
         if (real != null) { last = real; alive.clear(); for (String pk : real.keySet()) { java.util.HashSet<String> a = new java.util.HashSet<String>(); a.add(""); alive.put(pk, a); } }
         for (java.util.Map.Entry<String, java.util.HashSet<String>> en : alive.entrySet())
@@ -250,7 +250,7 @@ final class Switcher extends View {
     boolean laidOut;
 
     /** the size rule (pref swSize): 0 by use today (recency breaks ties), 1 by most recent, 2 all the same size */
-    int mode() { return getContext().getSharedPreferences("hud", Context.MODE_PRIVATE).getInt("swSize", 0); }
+    int mode() { return Prefs.of(getContext()).getInt("swSize", 0); }
 
     /** heat 0..1, the fill's strength: today's time against the most used open app; by rank when sized by recency */
     float heat(Item it) {
@@ -511,7 +511,7 @@ final class Switcher extends View {
             return;
         }
         try { ((android.app.ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(it.pkg); } catch (Throwable ignored) { }
-        getContext().getSharedPreferences("hud", Context.MODE_PRIVATE).edit().putLong("swKill_" + it.pkg, System.currentTimeMillis()).apply();   // off the list until it is opened again
+        Prefs.of(getContext()).edit().putLong("swKill_" + it.pkg, System.currentTimeMillis()).apply();   // off the list until it is opened again
         MetroFx.pattern(getContext(), MetroFx.HACK);
         invalidate();
     }

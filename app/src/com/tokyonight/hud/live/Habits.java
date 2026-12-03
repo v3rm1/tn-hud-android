@@ -29,7 +29,7 @@ import java.util.Map;
  *   app buckets    Android's Adaptive Battery buckets (active, working set) as a starting guess for the apps for now
  */
 final class Habits {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     // ================================================================ tracking: Kalman filter over the fixes
     static double kLat = Double.NaN, kLon, kVar; static long kAt;

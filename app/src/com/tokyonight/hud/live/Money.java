@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  *                  (355-375) intervals at least twice: the next charge is the last plus the median interval
  */
 final class Money {
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("hud", Context.MODE_PRIVATE); }
+    static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
     static final Pattern PAID = Pattern.compile("(?i)\\b(bezahlt|zahlung|kartenzahlung|abbuchung|lastschrift|belastet|ausgabe|umsatz|abgebucht|paid|payment|purchase|spent|charged|transaction|you sent|gesendet|überwiesen|überweisung an)\\b");
     static final Pattern INCOMING = Pattern.compile("(?i)\\b(gutschrift|eingang|eingegangen|received|erhalten|refund|erstattung|rückzahlung|you got|zahlungseingang|cashback)\\b");
