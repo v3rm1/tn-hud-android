@@ -231,7 +231,9 @@ public class AskAct extends Activity {
     void ask(final String q, boolean spoken) {
         Turn t0 = new Turn(); t0.q = q; t0.spoken = spoken;
         job(t0, new Job() { public void run(Turn t) throws Exception {
-            state = "THINKING…"; redraw();
+            boolean saver = false;
+            try { saver = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode(); } catch (Throwable ignored) { }
+            state = saver ? "THINKING… · POWER SAVING SLOWS THE MODEL" : "THINKING…"; redraw();   // Samsung's power saving caps the cores' speed
             org.json.JSONObject r = Brain.route(AskAct.this, q);
             state = null;
             String in = r == null ? "answer" : r.optString("intent", "answer");

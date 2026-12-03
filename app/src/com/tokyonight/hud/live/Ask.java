@@ -54,9 +54,18 @@ final class Ask {
             + "# TN-HUD's on-device model: llama-server on 127.0.0.1:" + PORT + ", stopped after $3 seconds unused (default 600)\n"
             + "M=\"$HOME/.tnhud/models/$1\"; KEY=\"$2\"; IDLE=\"${3:-600}\"\n"
             + "[ -f \"$M\" ] || { echo \"no model $1\" >&2; exit 2; }\n"
-            + "pkill -f 'llama-server.*--port " + PORT + "' 2>/dev/null; sleep 0.3\n"
+            + "pkill -x llama-server 2>/dev/null; sleep 0.3\n"          // by process name: a pattern would also match this script's own command line
             + "touch \"$HOME/.tnhud/last\"\n"
-            + "llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" -c 4096 -np 1 -t 6 >\"$HOME/.tnhud/server.log\" 2>&1 &\n"
+            // the cores Android lets Termux use (a background app gets a few, some of them small) and, of those, the fast
+            // ones: one thread on each, pinned there, as more threads than cores (or a small core in the mix) stall every step
+            + "A=$(awk '/Cpus_allowed_list/ {print $2}' /proc/self/status); L=''\n"
+            + "for r in $(echo \"$A\" | tr , ' '); do for i in $(seq ${r%-*} ${r#*-}); do L=\"$L $i\"; done; done\n"
+            + "MAX=0; for i in $L; do f=$(cat /sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq 2>/dev/null || echo 0); [ \"$f\" -gt \"$MAX\" ] && MAX=$f; done\n"
+            + "BIG=''; N=0; MASK=0; for i in $L; do f=$(cat /sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq 2>/dev/null || echo 0); [ \"$f\" -ge $((MAX * 9 / 10)) ] && { BIG=\"$BIG,$i\"; N=$((N + 1)); MASK=$((MASK | (1 << i))); }; done\n"
+            + "BIG=${BIG#,}; PIN=''\n"
+            + "if [ \"$N\" -ge 1 ] && [ -x /system/bin/taskset ]; then PIN=\"/system/bin/taskset $(printf %x $MASK)\"; else N=$(nproc); fi\n"
+            + "echo \"TN-HUD: cores allowed $A, using $N on ${BIG:-all}\" >\"$HOME/.tnhud/server.log\"\n"
+            + "$PIN llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" -c 4096 -np 1 -t \"$N\" >>\"$HOME/.tnhud/server.log\" 2>&1 &\n"
             + "P=$!\n"
             + "while kill -0 $P 2>/dev/null; do\n"
             + "  sleep 30\n"
@@ -140,7 +149,7 @@ final class Ask {
         } }).start();
     }
 
-    static void stop(Context c) { Termux.run(c, "pkill -f 'llama-server.*--port " + PORT + "'", IGNORE); }
+    static void stop(Context c) { Termux.run(c, "pkill -x llama-server", IGNORE); }
 
     /** a question keeps the server from stopping itself */
     static void keepAlive(Context c) { try { Termux.run(c, "touch ~/.tnhud/last", IGNORE); } catch (Throwable ignored) { } }
@@ -157,10 +166,10 @@ final class Ask {
     static void remove(Context c, String f, Termux.Result r) {
         if (!modelFile(f)) { r.on("", "", -1, "Not a model file: " + f); return; }
         String base = f.endsWith(".part") ? f.substring(0, f.length() - 5) : f;
-        Termux.run(c, "pkill -f 'llama-server -m .*/" + base + " ' 2>/dev/null; rm -f \"$HOME/.tnhud/models/" + f + "\"", r);
+        Termux.run(c, "pgrep -a -x llama-server | grep -qF '/" + base + " ' && pkill -x llama-server; rm -f \"$HOME/.tnhud/models/" + f + "\"", r);
     }
 
-    static void forget(Context c) { Termux.session(c, "pkill -f 'llama-server.*--port " + PORT + "'; rm -rf ~/.tnhud/models; echo 'TN-HUD: models deleted.'"); }
+    static void forget(Context c) { Termux.session(c, "pkill -x llama-server; rm -rf ~/.tnhud/models; echo 'TN-HUD: models deleted.'"); }
 
     // ---------------------------------------------------------------- the server
 
