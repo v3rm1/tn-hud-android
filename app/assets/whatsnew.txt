@@ -237,3 +237,7 @@ Focus timer: a tile on the focus pivot. Drag for the minutes, tap to start Do No
 Focus log: the focus timer keeps every session; the tile shows the week's hours and your streak, and year in pixels has a FOCUS layer.
 Play the day: the chronicle's PLAY THE DAY replays a day in 20 seconds on the map, with events, calls and photos as they happened.
 Wind-down: tap the evening shutdown for a minute of slow breathing; then night mode until the morning.
+
+234
+Sliding between pivots: the page is rearranged after the slide, not at its start, so the first frame no longer stalls.
+The HUD lock screen's haptics follow the Haptics switch.

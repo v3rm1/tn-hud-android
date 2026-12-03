@@ -347,6 +347,10 @@ app/
     Plan.java            free times to offer someone, and the message
     FocusTimer.java      the focus timer tile and the focus log
     WindDownAct.java     the wind-down breathing
+    Days.java            epoch days, day starts and the clock time, one way everywhere
+    HudView.java         the scanner screens' shared drawing and taps
+    Prefs.java           the settings file, reached one way (PrefsTest guards its keys)
+    TileMenus.java       start's hold menus
     Social.java          the social battery
     Boot.java            the morning boot
     Sigil.java           contact sigils

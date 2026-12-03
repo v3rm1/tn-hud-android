@@ -230,6 +230,7 @@ final class MetroStart {
 
     void recompose() {
         if (grid == null) return;
+        if (grid.leaving != null) { grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 360); return; }   // mid-slide: after it (it stalled the slide's first frame by up to 70 ms)
         ownFaces();
         long up = SystemClock.uptimeMillis();
         if (grid.dragging != null || grid.ctl != null || grid.stackT != null || grid.pressed != null || up - grid.downAt < 1500) {
