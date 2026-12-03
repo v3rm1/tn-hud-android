@@ -218,3 +218,6 @@ The app list shows the new icons for Insights, Paths and Contacts too (it showed
 
 228
 Night mode is a dim, muted slate instead of deep red: the lock screen at night, the screen saver's night face and the settings preview.
+
+229
+Start is smoother, sliding to world above all: the terrain behind the tiles is drawn once and kept, and only what moves is drawn each frame.

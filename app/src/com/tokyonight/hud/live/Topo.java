@@ -444,6 +444,14 @@ final class Topo {
         if ((code == 45 || code == 48) && m.fog != null) { p.setAlpha(Math.round(220 * alpha)); cv.drawBitmap(m.fog, null, dst, p); }
         overlay(c, cv, m, W, H, accent, alpha);
         cv.restoreToCount(sv);
+        sky(c, cv, m, W, H, alpha);
+    }
+
+    /** what moves above the ground: cloud shadows with the wind, and the band of light at sunrise and sunset */
+    static void sky(Context c, Canvas cv, Map0 m, int W, int H, float alpha) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        HudRenderer.Data d = HudBus.data;
+        long t = android.os.SystemClock.uptimeMillis();
         // cloud shadows, drifting with the wind (they don't tilt: they are above the ground)
         float cloud = d == null || Double.isNaN(d.cloud) ? 0 : (float) d.cloud / 100f;
         if (cloud > 0.15f) {
@@ -480,25 +488,27 @@ final class Topo {
     }
 
     /** paths of the week, the one recording (live), home and work, and you (a slow pulse) */
-    static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha) {
+    static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha) { overlay(c, cv, m, W, H, accent, alpha, true, true); }
+
+    static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha, boolean still, boolean live) {
         float dp = c.getResources().getDisplayMetrics().density;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
         p.setStrokeWidth(2 * dp); p.setColor((accent & 0x00FFFFFF) | (Math.round(0xB0 * alpha) << 24));
         Path path = new Path();
-        for (Tracker.Track t : Tracker.week(c, 0)) { line(path, t.pts, m, W, H); cv.drawPath(path, p); }
-        java.util.ArrayList<double[]> rec = Tracker.rec;
+        if (still) for (Tracker.Track t : Tracker.week(c, 0)) { line(path, t.pts, m, W, H); cv.drawPath(path, p); }
+        java.util.ArrayList<double[]> rec = live ? Tracker.rec : null;
         if (rec != null && rec.size() > 1) {                        // the walk going on now, drawing itself
             p.setStrokeWidth(3 * dp); p.setColor((0xFF9ECE6A & 0x00FFFFFF) | (Math.round(0xE0 * alpha) << 24));
             line(path, new java.util.ArrayList<double[]>(rec), m, W, H); cv.drawPath(path, p);
         }
         p.setStyle(Paint.Style.FILL);
-        for (String w : new String[]{"home", "work"}) {
+        if (still) for (String w : new String[]{"home", "work"}) {
             double[] pl = Places.place(c, w);
             if (pl == null) continue;
             float x = px(m, pl[1], W), y = py(m, pl[0], H);
             p.setColor((Metro.TEXT & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawRect(x - 3 * dp, y - 3 * dp, x + 3 * dp, y + 3 * dp, p);
         }
-        android.location.Location f = Places.fix;
+        android.location.Location f = live ? Places.fix : null;
         if (f == null) return;
         float ph = (android.os.SystemClock.uptimeMillis() % 3000) / 3000f;
         float x = px(m, f.getLongitude(), W), y = py(m, f.getLatitude(), H);
@@ -523,15 +533,55 @@ final class Topo {
     static final class Home extends android.graphics.drawable.Drawable {
         final Context c;
         Home(Context c) { this.c = c; }
+        // The still layers (the relief, fog, the week's paths, home and work) drawn once into an image and kept until one
+        // of them changes; every frame then draws that image and only what moves. Redrawing the paths' thousands of
+        // points each frame made every frame of a page slide cost the GPU 40 to 90 ms.
+        android.graphics.Bitmap still; Map0 stillFor; String stillKey;
+
+        String key(Map0 m, int W, int H, int accent) {
+            java.util.ArrayList<Tracker.Track> wk = Tracker.week(c, 0);
+            long last = wk.isEmpty() ? 0 : wk.get(0).end;
+            HudRenderer.Data d = HudBus.data;
+            boolean fog = d != null && (d.wxCode == 45 || d.wxCode == 48);
+            double[] h = Places.place(c, "home"), w = Places.place(c, "work");
+            return W + "x" + H + "," + accent + "," + wk.size() + "," + last + "," + fog + "," + (h == null ? "" : h[0] + "," + h[1]) + "," + (w == null ? "" : w[0] + "," + w[1]);
+        }
+
         @Override public void draw(Canvas cv) {
             android.graphics.Rect r = getBounds();
             cv.drawColor(0xFF000000);
             if (!c.getSharedPreferences("hud", Context.MODE_PRIVATE).getBoolean("msTopoHome", true)) return;
-            Map0 m = ensure(c, r.width(), r.height(), Metro.ACCENT);
-            if (m == null || m.relief < 15) return;
+            int W = r.width(), H = r.height();
+            Map0 m = ensure(c, W, H, Metro.ACCENT);
+            if (m == null || m.relief < 15 || W <= 0 || H <= 0) return;
             float a = 0.42f * (1 - 0.7f * Math.max(0, Math.min(1, homeDim)));   // tiles stay readable
             a += (1f - a) * reveal;                                   // held: the map at full strength
-            Topo.draw(c, cv, m, r.width(), r.height(), Metro.ACCENT, a, true);
+            String k = key(m, W, H, Metro.ACCENT);
+            if (still == null || stillFor != m || !k.equals(stillKey)) {
+                try {
+                    if (still == null || still.getWidth() != W || still.getHeight() != H) still = android.graphics.Bitmap.createBitmap(W, H, android.graphics.Bitmap.Config.RGB_565);
+                    Canvas sc = new Canvas(still);
+                    sc.drawColor(0xFF000000);
+                    Paint bp = new Paint(Paint.FILTER_BITMAP_FLAG);
+                    android.graphics.RectF dst = new android.graphics.RectF(0, 0, W, H);
+                    sc.drawBitmap(m.bmp, null, dst, bp);
+                    HudRenderer.Data d = HudBus.data;
+                    if (d != null && (d.wxCode == 45 || d.wxCode == 48) && m.fog != null) { bp.setAlpha(220); sc.drawBitmap(m.fog, null, dst, bp); }
+                    overlay(c, sc, m, W, H, Metro.ACCENT, 1f, true, false);
+                    stillFor = m; stillKey = k;
+                } catch (Throwable t) { still = null; Topo.draw(c, cv, m, W, H, Metro.ACCENT, a, true); return; }
+            }
+            float dp = c.getResources().getDisplayMetrics().density;
+            HudRenderer.Data d = HudBus.data;
+            float ox = d == null ? 0 : d.tiltX * 14 * dp, oy = d == null ? 0 : d.tiltY * 14 * dp;   // parallax: the ground shifts as you tilt
+            int sv = cv.save();
+            cv.translate(ox, oy);
+            Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+            p.setAlpha(Math.round(255 * a));
+            cv.drawBitmap(still, 0, 0, p);
+            overlay(c, cv, m, W, H, Metro.ACCENT, a, false, true);   // the walk going on now, and you
+            cv.restoreToCount(sv);
+            sky(c, cv, m, W, H, a);
         }
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(android.graphics.ColorFilter f) { }
