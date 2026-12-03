@@ -277,3 +277,6 @@ Number-nerd clock: the clock tile glitches and names it when the time is prime, 
 
 246
 Model report card: search "model" to see how often TN-HUD's guesses held, whether its probabilities are calibrated, and which habits moved this week.
+
+247
+Screen saver face Life: the Game of Life, where every notification drops a glider in its app's colour. Settings › Screen saver › Face.

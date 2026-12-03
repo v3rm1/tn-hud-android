@@ -736,6 +736,7 @@ public class SetWallpaper extends Activity {
         } }));
         c4b.addView(r4b);
         c4b.addView(body("Then pick \u201cTN-HUD\u201d. Samsung: Settings \u203a Display \u203a Screen saver."));
+        c4b.addView(chipItem("Face", "Life: Conway's Game of Life where every notification drops a glider in its app's colour; tap to drop one yourself. \u201cLife by day\u201d keeps the nightstand at night and in a dark room.", "dsFaceMode", 0, new int[]{0, 1, 2}, new String[]{"Nightstand & desk", "Life by day", "Life"}));
         divider(c4b);
         c4b.addView(multiItem("Night", "What the nightstand shows.", new String[]{"Alarm and the sleep you'd get", "Sleep debt this week", "Tomorrow: first event, leave-by, frost", "Charging: time to full, watts, heat", "Quiet: Do Not Disturb, missed calls, messages to answer (names only)"},
                 new String[]{"dsAlarm", "dsDebt", "dsTomorrow", "dsCharge", "dsQuiet"}, null, null));

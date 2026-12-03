@@ -26,6 +26,14 @@ import android.view.WindowManager;
 public class HudDream extends DreamService implements SensorEventListener {
     final Handler h = new Handler(Looper.getMainLooper());
     DreamFace face;
+    LifeFace life;
+    long lifeNext = 1000;
+
+    /** the Life face now: always, or by day (not at night, in a dark room or in quiet hours) */
+    boolean lifeNow() {
+        int m = Prefs.of(this).getInt("dsFaceMode", 0);
+        return m == 2 || (m == 1 && !dark() && !Learn.quiet(this, System.currentTimeMillis()));
+    }
     View view;
     SensorManager sm;
     float lux = -1; boolean near;
@@ -35,7 +43,7 @@ public class HudDream extends DreamService implements SensorEventListener {
         if (view != null) view.invalidate();
         applyBrightness();
         long now = System.currentTimeMillis();
-        h.postDelayed(this, now < brightUntil ? 1000 : sunrise() > 0 ? 10000 : 60000 - now % 60000 + 50);
+        h.postDelayed(this, lifeNow() ? lifeNext : now < brightUntil ? 1000 : sunrise() > 0 ? 10000 : 60000 - now % 60000 + 50);
     } };
 
     boolean dark() { return lux >= 0 && lux < 3; }
@@ -90,12 +98,14 @@ public class HudDream extends DreamService implements SensorEventListener {
         setFullscreen(true);
         setScreenBright(false);
         face = new DreamFace(this);
+        life = new LifeFace(this);
         view = new View(this) {
             float y0, x0;
             @Override protected void onDraw(Canvas c) {
                 c.drawColor(0xFF000000);
                 if (near && Prefs.of(HudDream.this).getBoolean("dsPocket", true)) return;   // face down: nothing lit
-                face.draw(c, getWidth(), getHeight(), HudBus.data, dark(), charge());
+                if (lifeNow()) lifeNext = life.draw(c, getWidth(), getHeight(), dark() && System.currentTimeMillis() >= brightUntil);
+                else face.draw(c, getWidth(), getHeight(), HudBus.data, dark(), charge());
                 float s = sunrise();
                 if (s > 0) {                                      // dawn from the bottom of the screen: deep red, then amber, then warm white
                     int col = s < 0.4f ? 0xFFB3343F : s < 0.8f ? 0xFFFF9E64 : 0xFFFFE3B0;
@@ -111,7 +121,8 @@ public class HudDream extends DreamService implements SensorEventListener {
                     if (y0 - e.getY() > 160 * getResources().getDisplayMetrics().density) { finish(); return true; }   // swipe up: leave
                     boolean wasBright = System.currentTimeMillis() < brightUntil;
                     brightUntil = System.currentTimeMillis() + 10000;
-                    if (wasBright) face.tap(e.getX(), e.getY(), new Runnable() { public void run() { finish(); } });   // acting needs a bright screen first
+                    if (lifeNow()) life.tap(e.getX(), e.getY(), getWidth(), getHeight());   // Life: an R-pentomino where you touched
+                    else if (wasBright) face.tap(e.getX(), e.getY(), new Runnable() { public void run() { finish(); } });   // acting needs a bright screen first
                     h.removeCallbacks(tick); h.post(tick);
                 }
                 return true;
