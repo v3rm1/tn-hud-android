@@ -9,6 +9,7 @@ public class AlertJob extends JobService {
         new Thread(new Runnable() { public void run() {
             try { Alerts.evaluate(getApplicationContext()); } catch (Throwable ignored) { }
             try { Updates.daily(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Holidays.refresh(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;

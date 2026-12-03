@@ -259,3 +259,6 @@ Search "define" and a word for its meanings; enter shows the whole entry and pla
 
 240
 Updates from GitHub: Settings › Backup & about › Updates shows what changed and installs the new build after Android asks; once a day it lets you know when one is out.
+
+241
+Public holidays: now shows a holiday today or a long weekend ahead; plan with treats a weekday holiday like a weekend; on a holiday where a friend abroad lives, reconnect suggests saying hello.

@@ -39,11 +39,16 @@ final class Plan {
     /** up to n starts (ms) of free 2-hour windows over [from, to), never before now + 1 h, at most one per day while
      *  days remain, apart by 3 h; busy is sorted {start, end} with padding already applied */
     static ArrayList<Long> slots(ArrayList<long[]> busy, long from, long to, long now, int wake, int bed, int n) {
+        return slots(busy, from, to, now, wake, bed, n, new java.util.HashSet<Long>());
+    }
+
+    /** off: the starts of weekdays that are public holidays, planned like weekend days */
+    static ArrayList<Long> slots(ArrayList<long[]> busy, long from, long to, long now, int wake, int bed, int n, java.util.Set<Long> off) {
         ArrayList<long[]> cand = new ArrayList<long[]>();             // {start, day index, preference rank}
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(from);
         k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
         for (int di = 0; k.getTimeInMillis() < to && di < 31; di++, k.add(Calendar.DAY_OF_YEAR, 1)) {
-            boolean we = k.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY || k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY;
+            boolean we = k.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY || k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY || off.contains(k.getTimeInMillis());
             int a = Math.max(we ? 11 * 60 : 17 * 60 + 30, wake + 60), z = Math.min(we ? 20 * 60 : 21 * 60, bed - 120);
             long d0 = k.getTimeInMillis();
             for (int m = a; m <= z; m += 30) {
@@ -122,7 +127,7 @@ final class Plan {
         int[] sl = Learn.sleep(c, now);
         int wake = sl != null ? sl[1] : 8 * 60, bed = sl != null ? sl[0] : 23 * 60;
         if (bed < wake) bed += 24 * 60;
-        return slots(busy(c, a, b), a, b, now, wake, bed, 3);
+        return slots(busy(c, a, b), a, b, now, wake, bed, 3, Holidays.offDays(c, a, b));   // a weekday holiday is planned like a weekend day
     }
 
     /** the message in the app you use most with them: WhatsApp (text filled in) or SMS */

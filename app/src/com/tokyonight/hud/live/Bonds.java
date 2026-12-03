@@ -249,7 +249,7 @@ final class Bonds {
     }
 
     // ---------------------------------------------------------------- reconnect and drift
-    static final class Pick { String key, name, line1, line2; boolean drift; }
+    static final class Pick { String key, name, line1, line2; boolean drift, holiday; }
     static volatile Pick pick; static volatile int pickDay = -1; static volatile boolean picking;
 
     /** today's suggestion (Sunday from 16:00: the week's drift), worked out in the background; null until then or when none */
@@ -276,7 +276,7 @@ final class Bonds {
         e.apply();
     }
 
-    static final class Who { String key, name; boolean starred; TreeSet<Integer> days = new TreeSet<Integer>(); }
+    static final class Who { String key, name, cc; boolean starred; TreeSet<Integer> days = new TreeSet<Integer>(); }
 
     /** everyone you were in touch with in the last year: by contact, the days of calls and messages */
     static HashMap<String, Who> touch(Context c) {
@@ -299,6 +299,8 @@ final class Bonds {
                     firsts.put(f, firsts.containsKey(f) ? -1 : 1);
                     if (firsts.get(f) == 1) byName.put("\u0002" + f, key);
                 }
+                Who w0 = W.get(key);
+                if (w0.cc == null) w0.cc = Holidays.country(q.getString(0));   // "+91…": where they live, for their holidays
             }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         long now = System.currentTimeMillis();
@@ -357,6 +359,28 @@ final class Bonds {
         return b.length() == 0 ? null : b.toString();
     }
 
+    /** the person most in touch with you whose country (not yours) has a public holiday today; once a year each */
+    static Pick holidayAbroad(Context c, HashMap<String, Who> W, int today) {
+        String home = Holidays.home(c);
+        Calendar k = Calendar.getInstance();
+        Who best = null; Holidays.Day bh = null; double bs = 0;
+        for (Who w : W.values()) {
+            if (w.cc == null || w.cc.equals(home) || w.days.size() < 4 || today - sp(c).getInt("rcHol_" + w.key, -1000) < 300) continue;
+            Holidays.Day h = Holidays.on(c, w.cc, k);
+            if (h == null) continue;
+            double s = w.days.size() * (w.starred ? 1.5 : 1);
+            if (s > bs) { bs = s; best = w; bh = h; }
+        }
+        if (best == null) return null;
+        sp(c).edit().putInt("rcHol_" + best.key, today).apply();
+        Pick p = new Pick(); p.key = best.key; p.name = best.name; p.holiday = true;
+        p.line1 = (bh.name + " \u00b7 " + Holidays.countryName(best.cc)).toUpperCase(Locale.getDefault());
+        String r = People.rhythm(best.days, today);
+        int cut = r == null ? -1 : r.indexOf(", last ");
+        p.line2 = r == null || cut < 0 ? "SAY HELLO" : ("SAY HELLO \u00b7 LAST " + r.substring(cut + 7)).toUpperCase(Locale.getDefault());
+        return p;
+    }
+
     static Pick compute(Context c, int today, boolean sunday) {
         HashMap<String, Who> W = touch(c);
         if (sunday) {
@@ -368,6 +392,8 @@ final class Bonds {
                 return p;
             }
         }
+        Pick hp = holidayAbroad(c, W, today);                           // a public holiday where someone you're in touch with lives
+        if (hp != null) return hp;
         Who best = null; double bs = 0;
         for (Who w : W.values()) {
             if (today - sp(c).getInt("rcShown_" + w.key, -100) < 7) continue;   // not the same face all week

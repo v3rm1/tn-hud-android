@@ -234,6 +234,21 @@ final class NowFaces {
                     g.faces.stat(c, t, fg, big, p.drift ? "THIS WEEK \u00b7 PEOPLE" : "RECONNECT \u00b7 TAP FOR THEIR DOSSIER", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{p.line1, p.line2});
                     return true;
                 }
+                case MetroStart.K_HOLIDAY: {                       // a public holiday today, or the next long weekend
+                    Holidays.Off o = Holidays.next(g.getContext());
+                    if (o == null) { g.faces.stat(c, t, fg, "--", "HOLIDAYS"); return true; }
+                    String nm = o.day.name.toUpperCase(Locale.getDefault());
+                    if (o.today) {
+                        g.faces.stat(c, t, Metro.GREEN, "OFF", "PUBLIC HOLIDAY", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{nm, o.day.local.equals(o.day.name) ? "TAP FOR THE CALENDAR" : o.day.local.toUpperCase(Locale.getDefault())});
+                        return true;
+                    }
+                    java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK);
+                    long end = o.start + (o.days - 1) * 86400000L;
+                    boolean now0 = Days.day(o.start) == Days.day(System.currentTimeMillis());
+                    g.faces.stat(c, t, Metro.GREEN, o.days + " DAYS", now0 ? "LONG WEEKEND \u00b7 NOW" : "LONG WEEKEND AHEAD", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{nm, (f.format(new java.util.Date(o.start)) + " \u2013 " + f.format(new java.util.Date(end))).toUpperCase(Locale.UK)});
+                    return true;
+                }
                 case MetroStart.K_SOCIAL: {                        // time with people this week against your usual week
                     Social.Read so = Social.read(g.getContext());
                     if (so == null) { g.faces.stat(c, t, fg, "--", "SOCIAL BATTERY"); return true; }
