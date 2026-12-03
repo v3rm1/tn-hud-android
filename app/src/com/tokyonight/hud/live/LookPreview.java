@@ -13,15 +13,15 @@ import java.util.Locale;
 /**
  * The top of Settings › Look: a small start screen and lock screen drawn from the look settings as they are now, and
  * redrawn as they change (the settings page calls refresh on every pref change). Start: a hero tile, medium and
- * small app tiles in sample colours, in the chosen tile colours (solid, outline, mono), shape (cut or square), neon
- * glow, accent and compact spacing. Lock: the clock, the day name and a notification tile, muted slate when night
+ * small app tiles in sample colours, in the chosen tile colours (solid, outline, mono), shape (cut or square),
+ * accent and compact spacing. Lock: the clock, the day name and a notification tile, muted slate when night
  * mode is set to always. Only a sketch of the look: the real screens draw their live content.
  */
 final class LookPreview extends View {
     static final int[] SAMPLE = {0xFF7AA2F7, 0xFF9ECE6A, 0xFFBB9AF7, 0xFFE0AF68, 0xFFF7768E, 0xFF7DCFFF, 0xFF2AC3DE};
     final SharedPreferences sp;
     final float dp;
-    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path = new Path();
     final RectF r = new RectF();
 
@@ -29,7 +29,6 @@ final class LookPreview extends View {
         super(c);
         sp = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
         dp = c.getResources().getDisplayMetrics().density;
-        setLayerType(LAYER_TYPE_SOFTWARE, null);                  // the glow's blur mask
         setContentDescription("Preview of start and the lock screen with these settings");
         MetroShade.fonts(c);
     }
@@ -66,12 +65,6 @@ final class LookPreview extends View {
         int bg = mode == 0 ? col : Metro.TILE_BG, bd = mode == 1 ? col : mode == 2 ? Metro.LINE : col, fg = mode == 0 ? MetroIcons.on(col) : mode == 1 ? col : Metro.TEXT;
         if (cut) Metro.ncShape(path, l, t, rr, b, Math.min(rr - l, b - t) * 0.22f, 2 * dp, (rr - l) * 0.3f);
         else { path.reset(); path.addRect(l, t, rr, b, Path.Direction.CW); }
-        if (neon) {
-            glow.setMaskFilter(new android.graphics.BlurMaskFilter(5 * dp, android.graphics.BlurMaskFilter.Blur.OUTER));
-            int gc = mode == 0 ? col : bd == Metro.LINE ? Metro.ACCENT : bd;
-            glow.setColor((gc & 0xFFFFFF) | (Math.min(255, Math.round((mode == 0 ? 0x8C : 0x40) * Metro.GLOW)) << 24));
-            c.drawPath(path, glow);
-        }
         p.setStyle(Paint.Style.FILL); p.setColor(bg); c.drawPath(path, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(bd); c.drawPath(path, p);
         if (name != null) {

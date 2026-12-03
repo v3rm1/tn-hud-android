@@ -1283,7 +1283,7 @@ final class MetroStart {
         if (!on && shard != null) { view.removeView(shard); shard = null; }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
         if (cred != null) { cred.setVisibility(sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
-        on = on && !Metro.calm(l) && sp.getBoolean("msParallax", true) && sp.getBoolean("msCyber", true) && view.getVisibility() == View.VISIBLE;
+        on = false;                                                // the tilt only moved the tiles' glow, which is gone: no sensor, no redraws
         if (on == sensing) return;
         if (sm == null) sm = (android.hardware.SensorManager) l.getSystemService(Context.SENSOR_SERVICE);
         if (sm == null) return;
@@ -3639,16 +3639,7 @@ final class MetroStart {
             int bg = sc[0], fg = sc[1], bd = sc[2];
             Path sh = shape(t, r);
             curTile = t;
-            if (cyber() && leaving == null && !noGlow) {                       // neon: the tile's colour glowing past its edge (paused mid-slide)
-                if (glowF == null) glowF = new android.graphics.BlurMaskFilter(7 * dp, android.graphics.BlurMaskFilter.Blur.OUTER);
-                int gc = bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? (bd == Metro.LINE ? Metro.ACCENT : bd) : bg;
-                glow.setMaskFilter(glowF); glow.setStyle(Paint.Style.FILL);
-                glow.setColor((gc & 0xFFFFFF) | (Math.min(255, Math.round((bg == Metro.TILE_BG || bg == Metro.EMPTY_BG ? 0x40 : 0x8C) * Metro.GLOW)) << 24));
-                int kg = c.save();
-                c.translate(tiltX * 5 * dp, tiltY * 5 * dp);           // depth parallax: the glow shifts as the phone tilts
-                c.drawPath(sh, glow);
-                c.restoreToCount(kg);
-            }
+            // no glow around the tiles: it cost a blurred image of every tile on every frame, and made start lag
             p.setStyle(Paint.Style.FILL); p.setColor(bg); c.drawPath(sh, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(bd); c.drawPath(sh, p);
             p.setStyle(Paint.Style.FILL);

@@ -221,3 +221,6 @@ Night mode is a dim, muted slate instead of deep red: the lock screen at night, 
 
 229
 Start is smoother, sliding to world above all: the terrain behind the tiles is drawn once and kept, and only what moves is drawn each frame.
+
+230
+No neon glow around the tiles: start is cleaner and slides between pivots without stutter. Depth parallax went with it.
