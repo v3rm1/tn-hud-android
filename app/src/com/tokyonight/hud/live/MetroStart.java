@@ -1848,6 +1848,9 @@ final class MetroStart {
             R.add(new String[]{"WEEK", String.valueOf(k.get(Calendar.WEEK_OF_YEAR))});
             R.add(new String[]{"DAY", k.get(Calendar.DAY_OF_YEAR) + " / " + k.getActualMaximum(Calendar.DAY_OF_YEAR)});
             R.add(new String[]{"ZONE", java.util.TimeZone.getDefault().getID().toUpperCase(Locale.ROOT)});
+            java.util.ArrayList<String[]> nerd = Nerd.of(k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE));   // the minute as a number
+            for (String[] nz : nerd) R.add(new String[]{nz[0], nz[1].toUpperCase(Locale.ROOT)});
+            if (nerd.isEmpty()) R.add(new String[]{"NUMBER", Nerd.factors(k.get(Calendar.HOUR_OF_DAY) * 100 + k.get(Calendar.MINUTE))});
             long up = SystemClock.elapsedRealtime() / 60000;
             R.add(new String[]{"UPTIME", (up / 1440 > 0 ? up / 1440 + "D " : "") + (up / 60) % 24 + "H " + up % 60 + "M"});
         } else if (t.kind == K_MUSIC) {
@@ -3824,11 +3827,23 @@ final class MetroStart {
                 c.drawText(time, x, base, p);
                 p.setStyle(Paint.Style.FILL);
             }
-            text(c, time, x, base, ts, MetroShade.light, fg, Paint.Align.LEFT);
+            java.util.ArrayList<String[]> nerd = sp.getBoolean("msNerdClock", true) ? Nerd.of(k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE)) : new java.util.ArrayList<String[]>();
+            long into = System.currentTimeMillis() % 60000;
+            if (!nerd.isEmpty() && into < 900 && !Metro.calm) {            // a special minute begins: the time slips sideways in slices, settling
+                float top = base + fm.ascent * 0.78f, bot = base + fm.descent, sh = (bot - top) / 5, amp = (1 - into / 900f) * 7 * dp;
+                java.util.Random rnd = new java.util.Random(into / 45);
+                for (int i = 0; i < 5; i++) {
+                    int sv = c.save();
+                    c.clipRect(r.left, top + i * sh, r.right, top + (i + 1) * sh + (i == 4 ? 4 * dp : 0));
+                    text(c, time, x + (rnd.nextFloat() * 2 - 1) * amp, base, ts, MetroShade.light, fg, Paint.Align.LEFT);
+                    c.restoreToCount(sv);
+                }
+                postInvalidateOnAnimation();
+            } else text(c, time, x, base, ts, MetroShade.light, fg, Paint.Align.LEFT);
             String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault())
                     + " \u00b7 w" + k.get(Calendar.WEEK_OF_YEAR);
             text(c, fit(date, 11, l.mono, (wide ? r.width() * 0.62f : r.width() - 28 * dp)), x, base + 20 * sd, 11, l.mono, Layers.on(l) ? Layers.load(l, dim(fg, 0.85f)) : dim(fg, 0.85f), Paint.Align.LEFT);   // the date: today's calendar
-            bold(c, "CLOCK", x, r.bottom - 8 * dp, 10, dim(fg, 0.7f), Paint.Align.LEFT);
+            bold(c, nerd.isEmpty() ? "CLOCK" : "CLOCK \u00b7 " + nerd.get(0)[0], x, r.bottom - 8 * dp, 10, nerd.isEmpty() ? dim(fg, 0.7f) : Metro.ACCENT, Paint.Align.LEFT);
             if (!wide || d == null) return;
             float xr = r.right - 14 * dp;
             String temp = Float.isNaN(d.wxTemp) ? "--\u00b0" : String.format(Locale.US, "%.0f\u00b0", d.wxTemp).replace('-', '\u2212');

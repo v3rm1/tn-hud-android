@@ -271,3 +271,6 @@ Lyrics on the lock screen: the line being sung types itself out under the track,
 
 244
 Tapping a notification on the lock screen opens it again after you unlock.
+
+245
+Number-nerd clock: the clock tile glitches and names it when the time is prime, a palindrome, Fibonacci, a square, 12:34, 03:14 or 13:37.
