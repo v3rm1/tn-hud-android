@@ -990,6 +990,25 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile RectF lowR, daemonR, deckR, barR;
     static final RectF[] deckBtnR = new RectF[3];
     static volatile int daemonMode;                               // tap the daemon line: daemons, weather, air and space weather
+    float lyricH;                                                 // the lyric lines under the scrub bar (0 when none)
+
+    /** the line being sung, typing itself out, and the next one dimmed; the height used */
+    float lyrics(Canvas c, float x, float tw, float y) {
+        boolean playing = Link.mState == 3;
+        Lyrics.Lrc ly = Lyrics.now(ctx);
+        if (ly == null) { if (playing && Lyrics.busy != null) schedule(1000); return 0; }
+        long pos = Link.mPos + (playing && Link.mPosAt > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
+        int i = Lyrics.index(ly, pos);
+        String cur = i >= 0 ? ly.line[i] : "", nxt = i + 1 < ly.line.length ? ly.line[i + 1] : "";
+        if (cur.isEmpty()) cur = "\u266A";                             // before the first line, and the breaks between verses
+        long since = pos - (i >= 0 ? ly.at[i] : 0);
+        int n = Metro.calm || !playing ? cur.length() : (int) Math.max(1, Math.min(cur.length(), since / 28 + 1));   // typed in, 28 ms a letter
+        text(c, fit(cur.substring(0, n), 13, regular, tw), x, y, 13, regular, TEXT, Paint.Align.LEFT, false);
+        if (!nxt.isEmpty()) text(c, fit(nxt, 11, regular, tw), x, y + 16, 11, regular, DIM, Paint.Align.LEFT, false);
+        if (playing) schedule(n < cur.length() ? 40 : i + 1 < ly.at.length ? Math.max(40, Math.min(1000, (long) ((ly.at[i + 1] - pos) / Math.max(0.1f, Link.mSpeed)))) : 1000);
+        return nxt.isEmpty() ? 16 : 32;
+    }
+
     static volatile float scrubF = -1;                            // 0..1 while the track is being scrubbed
 
 
@@ -1317,8 +1336,9 @@ final class MetroLock implements HudRenderer.LockPainter {
                 barR = new RectF(u(x), u(base + 63), u(x + tw), u(base + 82));
             }
             deckR = new RectF(u(x), u(base + 42), u(x + wd), u(base + 82));
+            lyricH = scrubF < 0 && Link.mDur > 0 ? lyrics(c, x, tw, base + 92) : 0;
         }
-        float cellsY = base + (media ? 86 + (scrubF >= 0 ? 10 : 0) : 62);
+        float cellsY = base + (media ? 86 + lyricH + (scrubF >= 0 ? 10 : 0) : 62);
         boolean cells = d.charging || (d.battery >= 0 && d.battery <= 15 && (prefs == null || prefs.getBoolean("msHeat", true)));
         if (d.charging) recharge(c, d, x, wd, cellsY);
         else if (cells) lowCells(c, d, x, wd, cellsY);

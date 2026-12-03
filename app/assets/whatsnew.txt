@@ -265,3 +265,6 @@ Public holidays: now shows a holiday today or a long weekend ahead; plan with tr
 
 242
 Area scan: search "scan" or "nearby" for what Wikipedia knows around you, nearest first, with the way to each.
+
+243
+Lyrics on the lock screen: the line being sung types itself out under the track, in time with the music.
