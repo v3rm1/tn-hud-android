@@ -51,15 +51,57 @@ public class InCall extends InCallService {
 
     @Override public void onDestroy() { if (instance == this) instance = null; super.onDestroy(); }
 
-    /** the call shown first: ringing beats active beats the rest */
+    /** the call shown first: ringing beats active beats the rest; a conference's own legs are shown as the conference */
     static Call primary() {
         Call best = null;
         for (Call c : calls) {
+            if (c.getParent() != null) continue;
             int s = c.getState();
             if (s == Call.STATE_RINGING) return c;
             if (best == null || s == Call.STATE_ACTIVE || (s == Call.STATE_DIALING && best.getState() != Call.STATE_ACTIVE)) best = c;
         }
         return best;
+    }
+
+    /** the calls you'd see as lines: a conference counts once, not once per person in it */
+    static ArrayList<Call> lines() {
+        ArrayList<Call> L = new ArrayList<Call>();
+        for (Call c : calls) if (c.getParent() == null && c.getState() != Call.STATE_DISCONNECTED) L.add(c);
+        return L;
+    }
+
+    /** the other line than c (held, or the one waiting), or null */
+    static Call other(Call c) { for (Call o : lines()) if (o != c && o.getState() != Call.STATE_RINGING) return o; return null; }
+
+    /** two lines into one conference, the way the network offers it: true when asked */
+    static boolean merge(Call c) {
+        Call o = other(c);
+        if (o == null) return false;
+        java.util.List<Call> can = c.getConferenceableCalls();
+        if (can != null && can.contains(o)) { c.conference(o); return true; }
+        java.util.List<Call> can2 = o.getConferenceableCalls();
+        if (can2 != null && can2.contains(c)) { o.conference(c); return true; }
+        if (c.getDetails().can(Call.Details.CAPABILITY_MERGE_CONFERENCE)) { c.mergeConference(); return true; }
+        if (o.getDetails().can(Call.Details.CAPABILITY_MERGE_CONFERENCE)) { o.mergeConference(); return true; }
+        if (can != null && !can.isEmpty()) { c.conference(can.get(0)); return true; }
+        return false;
+    }
+
+    static boolean canMerge(Call c) {
+        Call o = other(c);
+        if (o == null) return false;
+        java.util.List<Call> can = c.getConferenceableCalls(), can2 = o.getConferenceableCalls();
+        return (can != null && !can.isEmpty()) || (can2 != null && !can2.isEmpty())
+                || c.getDetails().can(Call.Details.CAPABILITY_MERGE_CONFERENCE) || o.getDetails().can(Call.Details.CAPABILITY_MERGE_CONFERENCE);
+    }
+
+    /** the held line comes back, this one goes on hold */
+    static void swap(Call c) {
+        if (c.getDetails().can(Call.Details.CAPABILITY_SWAP_CONFERENCE)) { c.swapConference(); return; }
+        Call o = other(c);
+        if (o == null) return;
+        if (c.getState() == Call.STATE_ACTIVE) c.hold();
+        o.unhold();
     }
 
     static String number(Call c) {

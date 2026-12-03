@@ -107,7 +107,8 @@ public class CallAct extends Activity {
             c.drawRect(0, by - 120 * dp, W, by, p);
             p.setShader(null);
             Call shown = incoming ? ring : call;
-            String who = InCall.name(getContext(), shown), num = InCall.number(shown);
+            int legs = shown.getChildren() == null ? 0 : shown.getChildren().size();
+            String who = legs > 0 ? "conference \u00b7 " + (legs + 1) + " on the line" : InCall.name(getContext(), shown), num = legs > 0 ? "" : InCall.number(shown);
             np.text(c, incoming ? "incoming" : "link", x - 6 * dp, 150 * dp, 72, MetroShade.light, 0xFF1A1C26);
             String state = incoming ? (InCall.calls.size() > 1 ? "SECOND TRANSMISSION" : "INCOMING TRANSMISSION")
                     : st == Call.STATE_DIALING || st == Call.STATE_CONNECTING ? "ESTABLISHING LINK" : st == Call.STATE_HOLDING ? "LINK ON HOLD"
@@ -155,7 +156,8 @@ public class CallAct extends Activity {
             if (!incoming && st == Call.STATE_ACTIVE) {
                 long ct = 0; try { ct = call.getDetails().getConnectTimeMillis(); } catch (Throwable ignored) { }
                 long s = ct > 0 ? (System.currentTimeMillis() - ct) / 1000 : 0;
-                np.text(c, String.format(Locale.US, "%02d:%02d", s / 60, s % 60) + (InCall.calls.size() > 1 ? "   · " + (InCall.calls.size() - 1) + " ON HOLD" : ""), x, sy, 16, null, Metro.GREEN);
+                int lines = InCall.lines().size();
+                np.text(c, String.format(Locale.US, "%02d:%02d", s / 60, s % 60) + (lines > 1 ? "   · " + (lines - 1) + " ON HOLD" : ""), x, sy, 16, null, Metro.GREEN);
             }
             float ph = 92 * dp, gap = 14 * dp, bottom = H - 64 * dp;
             if (incoming) {
@@ -172,7 +174,8 @@ public class CallAct extends Activity {
                 np.draw(c, plates[1], Metro.RED, "END", "TAP · SEVER CONNECTION", 0, t, 1);
                 CallAudioState a = InCall.instance == null ? null : InCall.instance.getCallAudioState();
                 boolean muted = a != null && a.isMuted(), spk = a != null && a.getRoute() == CallAudioState.ROUTE_SPEAKER, bt = a != null && a.getRoute() == CallAudioState.ROUTE_BLUETOOTH;
-                String[] lab = {"MUTE", bt ? "BT" : "SPEAKER", "KEYPAD", st == Call.STATE_HOLDING ? "RESUME" : "HOLD", "ADD"};
+                boolean two = InCall.other(call) != null, merge = two && InCall.canMerge(call);   // a second line: swap between them, and merge when the network allows
+                String[] lab = {"MUTE", bt ? "BT" : "SPEAKER", "KEYPAD", two ? "SWAP" : st == Call.STATE_HOLDING ? "RESUME" : "HOLD", merge ? "MERGE" : "ADD"};
                 boolean[] on = {muted, spk || bt, keypad, st == Call.STATE_HOLDING, false};
                 int[] kc = {Metro.ORANGE, Metro.ACCENT, Metro.ACCENT, Metro.ORANGE, Metro.PURPLE};
                 float cw = (W - 2 * x - 4 * 8 * dp) / 5, cy = bottom - ph - 26 * dp - 48 * dp;
@@ -238,7 +241,8 @@ public class CallAct extends Activity {
                             ic.setAudioRoute(next);
                         }
                         else if (i == 2) keypad = !keypad;
-                        else if (i == 3) { if (call.getState() == Call.STATE_HOLDING) call.unhold(); else call.hold(); }
+                        else if (i == 3) { if (InCall.other(call) != null) InCall.swap(call); else if (call.getState() == Call.STATE_HOLDING) call.unhold(); else call.hold(); }
+                        else if (InCall.other(call) != null && InCall.canMerge(call)) { if (InCall.merge(call)) MetroFx.pattern(getContext(), MetroFx.HACK); }
                         else startActivity(new Intent(getContext(), DialerAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                         invalidate();
                         return true;

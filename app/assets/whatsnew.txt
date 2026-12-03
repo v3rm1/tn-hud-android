@@ -292,3 +292,6 @@ Ask runs TN-HUD's own features (scenes, focus, escape call, plan with, switches,
 
 251
 The build with Ask, the report card, Life and the number clock.
+
+252
+Calls: with two calls, SWAP between them and MERGE them into a conference.
