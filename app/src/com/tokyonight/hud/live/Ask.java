@@ -14,7 +14,6 @@ final class Ask {
     private Ask() { }
 
     static final int PORT = 8742;
-    static final String BASE = "http://127.0.0.1:" + PORT;
 
     /** {name, file, url, sha256, size, licence} */
     static final String[][] MODELS = {
@@ -100,11 +99,10 @@ final class Ask {
 
     /** 200 when the model is loaded, 503 while it loads, -1 when nothing listens */
     static int health() {
-        try {
-            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(BASE + "/health").openConnection();
-            h.setConnectTimeout(800); h.setReadTimeout(1500);
-            return h.getResponseCode();
-        } catch (Throwable t) { return -1; }
+        Local r = null;
+        try { r = Local.open("GET", "/health", null, null, 1500); return r.code; }
+        catch (Throwable t) { return -1; }
+        finally { if (r != null) r.close(); }
     }
 
     interface Stream { void on(String piece); }
@@ -114,29 +112,106 @@ final class Ask {
         org.json.JSONObject body = new org.json.JSONObject();
         body.put("messages", messages); body.put("max_tokens", max); body.put("temperature", schema != null ? 0.1 : 0.4);
         if (schema != null) body.put("response_format", new org.json.JSONObject().put("type", "json_object").put("schema", schema));
-        java.net.HttpURLConnection h = post(c, body);
-        org.json.JSONObject o = new org.json.JSONObject(Sky.read(h));
-        return o.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "");
+        Local r = post(c, body);
+        try {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[16384]; int n;
+            while ((n = r.in.read(b)) > 0) o.write(b, 0, n);
+            org.json.JSONObject js = new org.json.JSONObject(o.toString("UTF-8"));
+            return js.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "");
+        } finally { r.close(); }
     }
 
-    static java.net.HttpURLConnection post(Context c, org.json.JSONObject body) throws Exception {
-        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(BASE + "/v1/chat/completions").openConnection();
-        h.setRequestMethod("POST"); h.setDoOutput(true);
-        h.setRequestProperty("Content-Type", "application/json");
-        h.setRequestProperty("Authorization", "Bearer " + key(c));
-        h.setConnectTimeout(3000); h.setReadTimeout(120000);
-        java.io.OutputStream os = h.getOutputStream();
-        os.write(body.toString().getBytes("UTF-8")); os.close();
-        if (h.getResponseCode() != 200) throw new java.io.IOException("the model answered " + h.getResponseCode());
-        return h;
+    static Local post(Context c, org.json.JSONObject body) throws Exception {
+        Local r = Local.open("POST", "/v1/chat/completions", body.toString(), key(c), 120000);
+        if (r.code != 200) { r.close(); throw new java.io.IOException("the model answered " + r.code); }
+        return r;
+    }
+
+    /**
+     * A minimal HTTP/1.1 client for 127.0.0.1 only, over a plain socket. Android refuses cleartext HTTP for the whole
+     * app (targetSdk 28+), and the per-host exception needs a manifest attribute newer than the API 23 build knows;
+     * so the app stays https-only and this talks to the local model directly. Reads Content-Length or chunked bodies.
+     */
+    static final class Local {
+        int code; java.io.InputStream in; java.net.Socket s;
+
+        static Local open(String method, String path, String body, String key, int readMs) throws java.io.IOException {
+            Local r = new Local();
+            r.s = new java.net.Socket();
+            r.s.connect(new java.net.InetSocketAddress(java.net.InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), PORT), 1500);
+            r.s.setSoTimeout(readMs);
+            byte[] b = body == null ? new byte[0] : body.getBytes("UTF-8");
+            StringBuilder h = new StringBuilder(method).append(' ').append(path).append(" HTTP/1.1\r\nHost: 127.0.0.1:").append(PORT)
+                    .append("\r\nConnection: close\r\nAccept: */*\r\n");
+            if (key != null) h.append("Authorization: Bearer ").append(key).append("\r\n");
+            if (body != null) h.append("Content-Type: application/json\r\nContent-Length: ").append(b.length).append("\r\n");
+            h.append("\r\n");
+            java.io.OutputStream o = r.s.getOutputStream();
+            o.write(h.toString().getBytes("UTF-8")); o.write(b); o.flush();
+            java.io.InputStream in = new java.io.BufferedInputStream(r.s.getInputStream());
+            String st = line(in);
+            String[] f = st == null ? new String[0] : st.split(" ");
+            if (f.length < 2) { r.close(); throw new java.io.IOException("no answer"); }
+            r.code = Integer.parseInt(f[1]);
+            boolean chunked = false; long len = -1;
+            String ln;
+            while ((ln = line(in)) != null && !ln.isEmpty()) {
+                String l = ln.toLowerCase(java.util.Locale.ROOT);
+                if (l.startsWith("transfer-encoding:") && l.contains("chunked")) chunked = true;
+                else if (l.startsWith("content-length:")) try { len = Long.parseLong(l.substring(15).trim()); } catch (NumberFormatException ignored) { }
+            }
+            r.in = chunked ? new Chunked(in) : len >= 0 ? new Limited(in, len) : in;
+            return r;
+        }
+
+        void close() { try { s.close(); } catch (Throwable ignored) { } }
+
+        static String line(java.io.InputStream in) throws java.io.IOException {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            int c;
+            while ((c = in.read()) >= 0 && c != '\n') if (c != '\r') o.write(c);
+            return c < 0 && o.size() == 0 ? null : o.toString("UTF-8");
+        }
+    }
+
+    static final class Limited extends java.io.InputStream {
+        final java.io.InputStream in; long left;
+        Limited(java.io.InputStream in, long n) { this.in = in; left = n; }
+        @Override public int read() throws java.io.IOException { if (left <= 0) return -1; int c = in.read(); if (c >= 0) left--; return c; }
+        @Override public int read(byte[] b, int o, int n) throws java.io.IOException {
+            if (left <= 0) return -1;
+            int k = in.read(b, o, (int) Math.min(n, left)); if (k > 0) left -= k; return k;
+        }
+    }
+
+    static final class Chunked extends java.io.InputStream {
+        final java.io.InputStream in; long left; boolean end;
+        Chunked(java.io.InputStream in) { this.in = in; }
+        boolean next() throws java.io.IOException {
+            if (end) return false;
+            if (left > 0) return true;
+            String ln = Local.line(in);
+            while (ln != null && ln.isEmpty()) ln = Local.line(in);      // the CRLF after the last chunk's data
+            if (ln == null) { end = true; return false; }
+            int semi = ln.indexOf(';');
+            left = Long.parseLong((semi >= 0 ? ln.substring(0, semi) : ln).trim(), 16);
+            if (left == 0) { end = true; return false; }
+            return true;
+        }
+        @Override public int read() throws java.io.IOException { if (!next()) return -1; int c = in.read(); if (c >= 0) left--; return c; }
+        @Override public int read(byte[] b, int o, int n) throws java.io.IOException {
+            if (!next()) return -1;
+            int k = in.read(b, o, (int) Math.min(n, left)); if (k > 0) left -= k; return k;
+        }
     }
 
     /** stream an answer to the conversation (OpenAI-style messages); throws on failure */
     static void chat(Context c, org.json.JSONArray messages, Stream out) throws Exception {
         org.json.JSONObject body = new org.json.JSONObject();
         body.put("messages", messages); body.put("stream", true); body.put("max_tokens", 700); body.put("temperature", 0.6);
-        java.net.HttpURLConnection h = post(c, body);
-        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.getInputStream(), "UTF-8"));
+        Local h = post(c, body);
+        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.in, "UTF-8"));
         try {
             String ln;
             while ((ln = r.readLine()) != null) {
@@ -148,6 +223,6 @@ final class Ask {
                 String piece = delta == null ? null : delta.optString("content", null);
                 if (piece != null && !piece.equals("null") && !piece.isEmpty()) out.on(piece);
             }
-        } finally { r.close(); }
+        } finally { h.close(); }
     }
 }

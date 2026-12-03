@@ -289,3 +289,6 @@ Ask can do things: say or type "remind me to buy milk when I get home", "dinner 
 
 250
 Ask runs TN-HUD's own features (scenes, focus, escape call, plan with, switches, music), knows your calendar and the next departures, and can check the university GPU server read-only through eduVPN.
+
+251
+The build with Ask, the report card, Life and the number clock.
