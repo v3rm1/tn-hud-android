@@ -60,6 +60,7 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Actions in search: "call anna" and "text anna" (contacts with a number), "timer 10" (minutes; also 90 s, 1.5 h), "alarm 7:30" (or 7 pm), "note milk" and "remind keys @home" (a to-do on your first checklist tile; "@place" shows it when you arrive there).
 - Escape call: search "escape 5" (minutes; "escape 30 s", "escape 5 mum" names the caller, kept for next time; "escape off" cancels) and a made-up call rings then, over the lock screen, in the call screen's look: your ringtone (only vibration in vibrate mode, nothing in silent), answer for a running call timer with the screen off at your ear, end when you like. Nothing is dialled or logged.
 - NFC scenes (Settings › Start & now › Gestures): write a sticker and touch it. Bedside switches on Do Not Disturb until the alarm, night mode and the alarm check (NO ALARM SET opens the alarms); touch again in the morning to undo. Front door: one card with what you usually carry that isn't with you, when to leave and the open to-dos. Desk: 90 minutes of focus and the work tab, touch again to end. "scene bed" in search does the same without a tag.
+- Focus timer (a tile on the focus pivot, pinnable anywhere): drag sideways for the minutes (5 to 180), tap to start: Do Not Disturb (priority only) and the feeds hidden on now, with the time counting down. When it ends (or on a second tap) the place you are at applies its rules again (ringer, Do Not Disturb, look, pivot) as if you had just arrived; a quiet note says focus is done.
 - Switcher: two open apps you hopped between six times or more today become one more wide tile that opens them side by side.
 - Status bar: ROAM on mobile data abroad, SAVER with Android's data saver on (METERED on a metered Wi-Fi); tap the battery figure for its time to empty (learnt drain) or to full; an event shows its countdown from 15 minutes before.
 - Panel: hold a notification for chips: "@home", "@work" and your named places dismiss it and bring it back as a TN-HUD notification when you next arrive there (kept on the phone a week, left out of backups); QUIET / NOT QUIET sets how the app's notifications arrive. One person writing in two apps is one thread. An app whose notifications you swipe away eight times or more and open under 15 % of the time arrives quietly after a week (no pop-up card, no drop-in on the lock screen, in the lock digest).
@@ -343,6 +344,7 @@ app/
     Bonds.java           reminders and notes per person, conversation pulse, reconnect and drift
     Chronicle*.java      any day as one readout; "a year ago"
     Plan.java            free times to offer someone, and the message
+    FocusTimer.java      the focus timer tile
     Social.java          the social battery
     Boot.java            the morning boot
     Sigil.java           contact sigils

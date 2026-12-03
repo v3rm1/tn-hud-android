@@ -44,7 +44,7 @@ final class MetroStart {
     // nearest stop's departures, and the Bluetooth devices with their batteries
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
-    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122, K_SKYLINE = 123, K_EXPLORE = 124, K_STORY = 125, K_GIG = 126, K_DRIFT = 127, K_SEASON = 128, K_WINDOW = 129, K_WALKED = 130, K_PAIR = 131, K_BRIEF = 132, K_SHUT = 133, K_REPORT = 134, K_RECON = 135, K_YEAR = 136, K_SOCIAL = 137;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122, K_SKYLINE = 123, K_EXPLORE = 124, K_STORY = 125, K_GIG = 126, K_DRIFT = 127, K_SEASON = 128, K_WINDOW = 129, K_WALKED = 130, K_PAIR = 131, K_BRIEF = 132, K_SHUT = 133, K_REPORT = 134, K_RECON = 135, K_YEAR = 136, K_SOCIAL = 137, K_FTIMER = 138;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
@@ -74,12 +74,12 @@ final class MetroStart {
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
             case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine"; case K_GO: return "Go home / to work"; case K_NAV: return "Arrival"; case K_PATHS: return "Paths"; case K_SLOT: return "Free slot"; case K_REMIND: return "Reminder here"; case K_DELAY: return "Delay";
             case K_PARK: return "Parked car"; case K_TRIP: return "Trip"; case K_LOAD: return "Meeting load"; case K_FOCUSWIN: return "Focus window";
-            case K_SNOOP: return "Privacy"; case K_UPDATES: return "Updates"; case K_ASK: return "Teach"; case K_DEAD: return "Signal ahead"; case K_LOOPS: return "Quick checks"; case K_TRAIL: return "Trail"; case K_INSIGHT: return "Insights"; case K_PEAKS: return "Peaks"; case K_RAIN: return "Rain"; case K_WARN: return "Warnings"; case K_ENERGY: return "Alertness"; case K_SHIFT: return "Habit shift"; case K_FLOOR: return "Floor"; case K_SPEND: return "Spending"; case K_SUBS: return "Subscriptions"; case K_PLANE: return "Plane overhead"; case K_SKYLINE: return "Skyline"; case K_EXPLORE: return "Explorer"; case K_STORY: return "Nearby story"; case K_GIG: return "Gigs"; case K_DRIFT: return "Photo walk"; case K_SEASON: return "Season"; case K_WINDOW: return "Dry window"; case K_WALKED: return "Walked so far"; case K_PAIR: return "Split pair"; case K_BRIEF: return "Morning briefing"; case K_SHUT: return "Evening shutdown"; case K_REPORT: return "Week in review"; case K_RECON: return "Reconnect"; case K_YEAR: return "A year ago"; case K_SOCIAL: return "Social battery";
+            case K_SNOOP: return "Privacy"; case K_UPDATES: return "Updates"; case K_ASK: return "Teach"; case K_DEAD: return "Signal ahead"; case K_LOOPS: return "Quick checks"; case K_TRAIL: return "Trail"; case K_INSIGHT: return "Insights"; case K_PEAKS: return "Peaks"; case K_RAIN: return "Rain"; case K_WARN: return "Warnings"; case K_ENERGY: return "Alertness"; case K_SHIFT: return "Habit shift"; case K_FLOOR: return "Floor"; case K_SPEND: return "Spending"; case K_SUBS: return "Subscriptions"; case K_PLANE: return "Plane overhead"; case K_SKYLINE: return "Skyline"; case K_EXPLORE: return "Explorer"; case K_STORY: return "Nearby story"; case K_GIG: return "Gigs"; case K_DRIFT: return "Photo walk"; case K_SEASON: return "Season"; case K_WINDOW: return "Dry window"; case K_WALKED: return "Walked so far"; case K_PAIR: return "Split pair"; case K_BRIEF: return "Morning briefing"; case K_SHUT: return "Evening shutdown"; case K_REPORT: return "Week in review"; case K_RECON: return "Reconnect"; case K_YEAR: return "A year ago"; case K_SOCIAL: return "Social battery"; case K_FTIMER: return "Focus timer";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
 
-    static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_RINGER, K_CONTACT, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_FTIMER, K_RINGER, K_CONTACT, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS, K_SKYLINE, K_EXPLORE, K_STORY, K_GIG, K_DRIFT, K_SEASON, K_WINDOW, K_WALKED, K_BRIEF, K_SHUT, K_REPORT};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -162,7 +162,7 @@ final class MetroStart {
         for (ArrayList<Tile> L : extraTiles.values()) G.addAll(L);
         G.add(new Tile(K_DEPART, S_WIDE, null)); G.add(new Tile(K_DEVS, S_MEDIUM, null));
         ArrayList<Tile> ok = new ArrayList<Tile>();
-        for (Tile t : G) if (t.kind != K_WIDGET && t.kind != K_COUNT && t.kind != K_CHECK && t.kind != K_TIMER && t.kind != K_SHELL) ok.add(t);   // nothing whose state lives in its own tab
+        for (Tile t : G) if (t.kind != K_WIDGET && t.kind != K_COUNT && t.kind != K_CHECK && t.kind != K_TIMER && t.kind != K_FTIMER && t.kind != K_SHELL) ok.add(t);   // nothing whose state lives in its own tab
         return ok;
     }
 
@@ -439,6 +439,11 @@ final class MetroStart {
             if (n.equals("sky")) continue;
             ArrayList<Tile> L = new ArrayList<Tile>();
             if (!parse(sp.getString("msPv_" + n, null), L)) template(n, L);
+            else if (n.contains("focus") && !sp.getBoolean("ftAdded_" + n, false)) {   // a focus pivot made before the timer: it gets one, once
+                boolean has = false; for (Tile t : L) if (t.kind == K_FTIMER) has = true;
+                if (!has) { L.add(0, new Tile(K_FTIMER, S_WIDE, "25")); sp.edit().putString("msPv_" + n, flat(L)).apply(); }
+                sp.edit().putBoolean("ftAdded_" + n, true).apply();
+            }
             extraTiles.put(n, L);
         }
         tabNames.clear();
@@ -486,7 +491,7 @@ final class MetroStart {
             add(L, K_BATT, S_MEDIUM); add(L, K_POWER, S_SMALL); add(L, K_TEMP, S_SMALL); add(L, K_THERM, S_SMALL); add(L, K_RAM, S_SMALL); add(L, K_DISK, S_WIDE);
         }
         else if (n.contains("fit") || n.contains("health") || n.contains("walk")) { add(L, K_STEPS, S_WIDE); add(L, K_WX, S_WIDE); add(L, K_DARK, S_MEDIUM); add(L, K_MOON, S_MEDIUM); }
-        else if (n.contains("focus") || n.contains("work")) { add(L, K_CLOCK, S_WIDE); add(L, K_GIGS, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_HACK, S_MEDIUM); }
+        else if (n.contains("focus") || n.contains("work")) { if (n.contains("focus")) L.add(new Tile(K_FTIMER, S_WIDE, "25")); add(L, K_CLOCK, S_WIDE); add(L, K_GIGS, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_HACK, S_MEDIUM); }
         else if (n.contains("tools") || n.contains("cyber")) { add(L, K_HACK, S_MEDIUM); add(L, K_DOC, S_MEDIUM); add(L, K_BD, S_WIDE); }
         else if (n.contains("travel") || n.contains("go") || n.contains("trip")) {
             add(L, K_WX, S_WIDE); add(L, K_MAP, S_MEDIUM); add(L, K_PLACE, S_MEDIUM); add(L, K_THREAT, S_MEDIUM);
@@ -1481,6 +1486,7 @@ final class MetroStart {
             if (k == K_COUNT) { askText("counter name", "", new NameCb() { public void on(String n) { cur().add(new Tile(K_COUNT, S_SMALL, enc(n + "|0"))); saveCur(); refresh(); } }); return; }
             if (k == K_CHECK) { askText("first item", "", new NameCb() { public void on(String n) { cur().add(new Tile(K_CHECK, S_WIDE, enc("0|" + n))); saveCur(); refresh(); } }); return; }
             if (k == K_DEPART || k == K_DEVS) { cur().add(new Tile(k, k == K_DEPART ? S_WIDE : S_MEDIUM, null)); saveCur(); refresh(); return; }
+            if (k == K_FTIMER) { cur().add(0, new Tile(K_FTIMER, S_WIDE, "25")); saveCur(); refresh(); return; }
             if (k == K_TIMER || k == K_RINGER || k == K_NETW) { cur().add(new Tile(k, k == K_NETW ? S_MEDIUM : S_SMALL, k == K_TIMER ? "5" : null)); saveCur(); refresh(); return; }
             cur().add(new Tile(k, k == K_MAP ? S_MEDIUM : k == K_SHELL || k == K_FEED || k == K_GIGS || k == K_THREAT || k == K_PLACE ? (k == K_THREAT || k == K_PLACE ? S_MEDIUM : S_WIDE) : k == K_SYS || k >= K_WIND ? (k == K_WX || k == K_NET ? S_WIDE : S_SMALL) : k == K_CAL || k == K_MUSIC ? S_MEDIUM : S_WIDE, null));
             saveCur(); refresh();
@@ -2264,6 +2270,13 @@ final class MetroStart {
                 break;
             }
             case K_TIMER: timer(t); break;
+            case K_FTIMER: {                                      // focus for the minutes set, or end it now
+                if (FocusTimer.running(l)) { FocusTimer.finish(l, false); Metro.toast(l, "Focus off"); }
+                else if (FocusTimer.start(l, FocusTimer.minutes(t.key))) Metro.toast(l, "Focus until " + Day.hm(FocusTimer.until(l)));
+                else { Metro.toast(l, "Allow Do Not Disturb access for TN-HUD"); startIntent(new Intent("android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS")); }
+                grid.invalidate();
+                break;
+            }
             case K_SITU: situTap(); break;
             case K_BED: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
             case K_CODE: {
@@ -3175,6 +3188,7 @@ final class MetroStart {
                     ctl = null; ctlMoved = false;
                     if (pressed != null && !pressed.back && !inCorner(pressed, dx0, dy0)) {
                         if (pressed.kind == K_TIMER) { ctl = pressed; ctlV0 = timerMin(pressed); }
+                        if (pressed.kind == K_FTIMER && !FocusTimer.running(l)) { ctl = pressed; ctlV0 = FocusTimer.minutes(pressed.key); }
                         else if (pressed.kind == K_MUSIC && Link.mediaActive() && Link.mDur > 0 && pressed.size != S_SMALL && dy0 > pressed.r.bottom - pressed.r.height() * 0.3f) ctl = pressed;
                         if (ctl != null) getParent().requestDisallowInterceptTouchEvent(true);
                         else if (pressed.faces() > 1) { stackT = pressed; getParent().requestDisallowInterceptTouchEvent(true); }   // a stack: sideways swipes are its own
@@ -3196,6 +3210,9 @@ final class MetroStart {
                         if (ctl.kind == K_TIMER) {                     // one minute per 14 dp
                             int m = Math.max(1, Math.min(90, ctlV0 + Math.round(dx / (14 * dp))));
                             if (m != timerMin(ctl)) { ctl.key = String.valueOf(m); performHapticFeedback(1); }
+                        } else if (ctl.kind == K_FTIMER) {             // focus: five minutes per 14 dp
+                            int m = Math.max(5, Math.min(180, ctlV0 + 5 * Math.round(dx / (14 * dp))));
+                            if (m != FocusTimer.minutes(ctl.key)) { ctl.key = String.valueOf(m); performHapticFeedback(1); }
                         } else scrubF = Math.max(0, Math.min(1, (e.getX() - ctl.r.left) / ctl.r.width()));
                         invalidate();
                         return true;
@@ -3219,7 +3236,7 @@ final class MetroStart {
                     }
                     if (ctl != null && ctlMoved) {
                         Tile c0 = ctl; ctl = null;
-                        if (c0.kind == K_TIMER) { if (c0.orig != null) c0.orig.key = c0.key; saveCur(); }
+                        if (c0.kind == K_TIMER || c0.kind == K_FTIMER) { if (c0.orig != null) c0.orig.key = c0.key; saveCur(); }
                         else if (scrubF >= 0) { Link.send(l, "media", "seek:" + (long) (scrubF * Link.mDur), 0); scrubF = -1; }
                         invalidate();
                         return true;
@@ -3239,7 +3256,7 @@ final class MetroStart {
                 }
                 case MotionEvent.ACTION_CANCEL:
                     removeCallbacks(longPress);
-                    if (ctl != null && ctl.kind == K_TIMER && ctlMoved) saveCur();
+                    if (ctl != null && (ctl.kind == K_TIMER || ctl.kind == K_FTIMER) && ctlMoved) saveCur();
                     ctl = null; scrubF = -1; stackT = null;
                     if (dragging != null && dragMoved) saveCur();
                     dragging = null; pressed = null; invalidate();
@@ -3909,6 +3926,19 @@ final class MetroStart {
                 }
                 case K_DEPART: departTile(c, t, d, fg); return;
                 case K_DEVS: devicesTile(c, t, fg); return;
+                case K_FTIMER: {                                   // focus: the minutes to set, or the time left
+                    long left = FocusTimer.running(getContext()) ? FocusTimer.until(getContext()) - System.currentTimeMillis() : -1;
+                    if (left > 0) {
+                        long s = left / 1000;
+                        faces.stat(c, t, Metro.ACCENT, String.format(Locale.US, "%d:%02d", s / 60, s % 60), "FOCUS ON \u00b7 TAP TO END", t.size == S_SMALL ? new String[0]
+                                : new String[]{"DO NOT DISTURB UNTIL " + Day.hm(FocusTimer.until(getContext())), Places.nowAt != null && !Places.nowAt.isEmpty() ? "THEN " + Places.nowAt.toUpperCase(Locale.getDefault()) + "'S RULES" : "THEN AS BEFORE"});
+                        nextWake = Math.min(nextWake, 1000 - System.currentTimeMillis() % 1000);   // the seconds tick
+                    } else {
+                        int m = FocusTimer.minutes(t.key);
+                        faces.stat(c, t, fg, m + "'", ctl == t && ctlMoved ? "DRAG \u00b7 MIN" : "FOCUS \u00b7 MIN", t.size == S_SMALL ? new String[0] : new String[]{"TAP: DO NOT DISTURB, FEEDS HIDDEN", "DRAG SETS THE TIME"});
+                    }
+                    break;
+                }
                 case K_TIMER: {
                     int m = timerMin(t);
                     faces.stat(c, t, fg, String.valueOf(m), ctl == t && ctlMoved ? "DRAG · MIN" : "TIMER · MIN", t.size == S_SMALL ? new String[0] : new String[]{"TAP STARTS", "DRAG SETS"});

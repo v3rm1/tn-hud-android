@@ -229,3 +229,6 @@ No neon glow around the tiles: start is cleaner and slides between pivots withou
 Insights › Phone opens at once; the look-alike photo check fills in when done, and later checks read only new photos.
 Tile wear is gone: app tiles no longer crack.
 Panel: a "Mark as read" button also clears the notification.
+
+232
+Focus timer: a tile on the focus pivot. Drag for the minutes, tap to start Do Not Disturb; when the time is up your place's rules apply again.

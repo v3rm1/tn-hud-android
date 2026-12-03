@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="231" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="232" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -113,6 +113,7 @@
     <receiver android:name=".TermuxRx" android:exported="false"/>
     <activity android:name=".EscapeAct" android:exported="false" android:screenOrientation="portrait" android:excludeFromRecents="true" android:launchMode="singleInstance" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <receiver android:name=".EscapeAct$Rx" android:exported="false"/>
+    <receiver android:name=".FocusTimer$Rx" android:exported="false"/>
     <activity android:name=".Scenes$Run" android:exported="true" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:noHistory="true">
         <intent-filter>
             <action android:name="android.nfc.action.NDEF_DISCOVERED"/>
