@@ -1432,7 +1432,8 @@ public class HudLauncher extends Activity implements Jank.Named {
         if (!getPackageName().equals(cn.getPackageName())) return null;
         String c = cn.getClassName();
         String n = c.endsWith(".Contacts") ? "ic_app_contacts" : c.endsWith(".DialerAct") ? "ic_app_dialler" : c.endsWith(".Insights") || c.endsWith(".InsightAct") ? "ic_app_insights"
-                : c.endsWith(".Paths") || c.endsWith(".TracksAct") ? "ic_app_paths" : c.endsWith(".SetWallpaper") ? "ic_app_settings" : null;
+                : c.endsWith(".Paths") || c.endsWith(".TracksAct") ? "ic_app_paths" : c.endsWith(".SetWallpaper") ? "ic_app_settings"
+                : c.endsWith(".ChronicleAct") ? "ic_app_chronicle" : null;
         if (n == null) return null;
         try { return getDrawable(getResources().getIdentifier(n, "drawable", getPackageName())); } catch (Throwable t) { return null; }
     }

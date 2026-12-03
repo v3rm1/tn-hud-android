@@ -241,3 +241,6 @@ Wind-down: tap the evening shutdown for a minute of slow breathing; then night m
 234
 Sliding between pivots: the page is rearranged after the slide, not at its start, so the first frame no longer stalls.
 The HUD lock screen's haptics follow the Haptics switch.
+
+235
+Chronicle is in the app list, with its own icon.

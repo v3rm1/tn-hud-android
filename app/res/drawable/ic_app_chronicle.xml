@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chronicle: a chamfered dark tile with a neon line glyph (TN-HUD's own entries in the app list): a timeline, a day's
+     moments as nodes along it, the newest one lit -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+  <path android:fillColor="#FF16161E" android:strokeColor="#FF73DACA" android:strokeWidth="1.5"
+      android:pathData="M15,3h18l12,12v18l-12,12H15L3,33V15z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF73DACA" android:strokeAlpha="0.45" android:strokeWidth="1"
+      android:pathData="M30,6h4M36,10l3,3"/>
+  <group android:translateX="12" android:translateY="12">
+    <path android:fillColor="#00000000" android:strokeColor="#FF73DACA" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M6,2v20"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF73DACA" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M10,5h9M10,12h6M10,19h10"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF73DACA" android:strokeWidth="1.5"
+        android:pathData="M4,5a2,2 0 1,0 4,0a2,2 0 1,0 -4,0M4,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0"/>
+    <path android:fillColor="#FF73DACA" android:pathData="M3.5,19a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0"/>
+  </group>
+</vector>
