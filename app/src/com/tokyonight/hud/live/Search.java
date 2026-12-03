@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
  *   units      "5 mi", "12 kg in lb", "20 c", "100 km/h": the other unit; enter copies
  *   currency   "200 eur", "50 usd to sek": into your home currency (or the one named), at the ECB rate from
  *              frankfurter.app, fetched once a day per currency (only the two currency codes are sent)
+ *   scan       "scan", "nearby": the area scan (ScanAct; Wikipedia's articles around you)
  *   define     "define serendipity": meanings from the Free Dictionary API (Words; only the word is sent)
  *   settings   Android's settings pages by name
  * All of it is read on the phone except the exchange rate and definitions.
@@ -101,6 +102,10 @@ final class Search {
             String n = m.group(1).toLowerCase(Locale.ROOT).startsWith("bed") ? "bed" : m.group(1).toLowerCase(Locale.ROOT).contains("door") ? "door" : "desk";
             boolean sw = !n.equals("door");
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Scene: " + Scenes.title(n) + (sw ? (Scenes.on(c, n) ? " off" : " on") : ""), "the same as touching its NFC tag", "scene|" + n, null));
+            return;
+        }
+        if (r.matches("(?i)\\s*(?:scan|area scan|scan area|nearby|around me|what'?s (?:here|around))\\s*")) {
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Area scan", "what is around you, from Wikipedia (sends your position, rounded)", "scan|", null));
             return;
         }
         if (r.matches("(?i)\\s*(?:wind ?down|breathe|breathing)\\s*")) {
@@ -208,6 +213,7 @@ final class Search {
                 break;
             }
             case "scene": { String did = Scenes.run(l, f[1]); if (did != null) l.toast(did); break; }
+            case "scan": l.startActivity(new Intent(l, ScanAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "winddown": l.startActivity(new Intent(l, WindDownAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "year": l.startActivity(new Intent(l, YearAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "chronicle":

@@ -262,3 +262,6 @@ Updates from GitHub: Settings › Backup & about › Updates shows what changed 
 
 241
 Public holidays: now shows a holiday today or a long weekend ahead; plan with treats a weekday holiday like a weekend; on a holiday where a friend abroad lives, reconnect suggests saying hello.
+
+242
+Area scan: search "scan" or "nearby" for what Wikipedia knows around you, nearest first, with the way to each.
