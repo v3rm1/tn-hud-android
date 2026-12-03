@@ -129,8 +129,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # versions.txt: what the app's updater (Updates.java) compares with what is installed
+          code() { sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' "$1" | head -1; }
+          printf 'live %s\nicons %s\nlink %s\nsha %s\n' "$(code app/AndroidManifest.xml)" "$(code icons/AndroidManifest.xml)" \
+            "$(code link/AndroidManifest.xml)" "$GITHUB_SHA" > dist/versions.txt
+          cat dist/versions.txt
           gh release delete nightly --yes --cleanup-tag || true
-          gh release create nightly dist/TN-HUD-Live.apk dist/TN-HUD-Icons.apk dist/TN-HUD-Link.apk \
+          gh release create nightly dist/TN-HUD-Live.apk dist/TN-HUD-Icons.apk dist/TN-HUD-Link.apk dist/versions.txt \
             --prerelease --target "$GITHUB_SHA" \
             --title "TN-HUD nightly ($VER, ${GITHUB_SHA::7})" \
             --notes "Latest build of main at ${GITHUB_SHA::7}, replaced on every push. Signed with the release key."

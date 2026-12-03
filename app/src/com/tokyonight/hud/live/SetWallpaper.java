@@ -800,6 +800,32 @@ public class SetWallpaper extends Activity {
         // ---- appearance
 
         // ---- backup
+        LinearLayout cup = card("Updates", "New builds from GitHub (every push to main): what changed, then Android installs them after asking. TN-HUD Link and Icons are updated too when you use them. GitHub sees only your IP address.");
+        final TextView upState = body(installedLine());
+        cup.addView(upState);
+        cup.addView(switchItem("Check once a day", "A notification when a new version is out, once per version.", "upAuto", true, null));
+        final Updates.Info[] upInfo = new Updates.Info[1];
+        final Updates.Progress upSay = new Updates.Progress() { public void on(final String st) {
+            runOnUiThread(new Runnable() { public void run() { upState.setText(st); } });
+        } };
+        LinearLayout rup = row();
+        rup.addView(button("Check now", 1, new View.OnClickListener() { public void onClick(View v) {
+            upState.setText("Checking GitHub\u2026");
+            new Thread(new Runnable() { public void run() {
+                Updates.Info in = Updates.check(SetWallpaper.this);
+                upInfo[0] = in;
+                String s = Updates.summary(in);
+                if (in != null && in.changes != null) s += "\n\nWhat's new:\n" + in.changes;
+                upSay.on(s);
+            } }).start();
+        } }));
+        rup.addView(button("Install", 2, new View.OnClickListener() { public void onClick(View v) {
+            final Updates.Info in = upInfo[0];
+            if (in == null || in.newer.isEmpty()) { upState.setText(in == null ? "Check first." : "Up to date."); return; }
+            new Thread(new Runnable() { public void run() { Updates.install(SetWallpaper.this, in, upSay); } }).start();
+        } }));
+        cup.addView(rup);
+
         LinearLayout cb = card("Backup", "Save every setting (layouts, tile order, shortcuts, sizes, taps, alerts) to a file, or load one. Your city and location are left out, so a file is safe to share with friends.");
         cb.addView(switchItem("Include what TN-HUD learnt", "Places, trips, sleep, habits, the notification filter, Wi-Fi and cell maps, climbing and your recorded paths go into the backup too, so a new install keeps them. Off: settings only.", "bkLearnt", true, null));
         backupStatus = text("", 14, onSurfaceVar, false);
@@ -849,7 +875,7 @@ public class SetWallpaper extends Activity {
 
         // ---- about
         LinearLayout c7 = card("About & privacy", null);
-        c7.addView(body("Network use, each only while something needs it: weather, rain, cloud, wind, freezing level and air quality from Open-Meteo (rounded coordinates or your city); departures and trips from Entur (Norway) and NVBW's EFA (Baden-W\u00fcrttemberg); terrain tiles for the map from the AWS open elevation data (once per tile); place names via Android\u2019s geocoder; the exchange rate from frankfurter.app while abroad; a word\u2019s meanings from the Free Dictionary API when you search \u201cdefine \u2026\u201d; space weather from NOAA SWPC and orbital elements from CelesTrak (these two receive only your IP address). Aurora, twilight, meteors, moon and satellite passes are computed on the phone. No analytics, no accounts."));
+        c7.addView(body("Network use, each only while something needs it: weather, rain, cloud, wind, freezing level and air quality from Open-Meteo (rounded coordinates or your city); departures and trips from Entur (Norway) and NVBW's EFA (Baden-W\u00fcrttemberg); terrain tiles for the map from the AWS open elevation data (once per tile); place names via Android\u2019s geocoder; the exchange rate from frankfurter.app while abroad; new versions from GitHub once a day (Updates); a word\u2019s meanings from the Free Dictionary API when you search \u201cdefine \u2026\u201d; space weather from NOAA SWPC and orbital elements from CelesTrak (these two receive only your IP address). Aurora, twilight, meteors, moon and satellite passes are computed on the phone. No analytics, no accounts."));
         c7.addView(body("On the phone only: calendar, contacts, call log, steps, sensors, GNSS, Bluetooth, Wi-Fi and cell towers seen, usage events, notifications (through TN-HUD Link), Health Connect, and Android\u2019s app-ops record (through Shizuku, for the privacy audit). What TN-HUD learns from them never leaves the phone; Settings \u203a Learning & sensors \u203a Learning shows it and can forget it."));
         c7.addView(body("On the home screen, taps work like widgets: clock \u2192 alarms, events \u2192 calendar, + \u2192 new event, search \u2192 Google; weather \u2192 weather app if switched on; battery / storage / diagnostics \u2192 settings, devices \u2192 Bluetooth, network \u2192 internet panel as set under Taps (off, tap or double tap). Chips switch views: UTC, DAY / WEEK / MONTH, NOW / 22:00 / PLANETS; the 24 h dial toggles Sun / Moon and the motion graphs 15 s / 60 s."));
         c7.addView(body("Credits: weather Open-Meteo.com (CC BY 4.0). Star data d3-celestial © Olaf Frohn (BSD-3-Clause), Hipparcos / Yale Bright Star. Font JetBrains Mono © The JetBrains Mono Project Authors (SIL OFL 1.1, licence bundled). Space weather: NOAA Space Weather Prediction Center (public domain). Orbital elements: CelesTrak. SGP4 after Vallado et al. (2006). Voyager distances: linear model calibrated to NASA/JPL figures."));
@@ -1945,6 +1971,11 @@ public class SetWallpaper extends Activity {
             @Override public void setColorFilter(android.graphics.ColorFilter f) { }
             @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
         };
+    }
+
+    String installedLine() {
+        int l = Updates.installed(this, Link.PKG), i = Updates.installed(this, Updates.ICONS);
+        return "Installed: TN-HUD " + Updates.installed(this, getPackageName()) + (l >= 0 ? " \u00b7 Link " + l : "") + (i >= 0 ? " \u00b7 Icons " + i : "");
     }
 
     LinearLayout card(String title, String supporting) {

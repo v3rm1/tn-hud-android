@@ -256,3 +256,6 @@ Lock screen: every notification in one card stack; swipe sideways for the next o
 
 239
 Search "define" and a word for its meanings; enter shows the whole entry and plays how it is said.
+
+240
+Updates from GitHub: Settings › Backup & about › Updates shows what changed and installs the new build after Android asks; once a day it lets you know when one is out.

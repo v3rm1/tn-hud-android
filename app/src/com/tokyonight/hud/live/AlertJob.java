@@ -8,6 +8,7 @@ public class AlertJob extends JobService {
     @Override public boolean onStartJob(final JobParameters p) {
         new Thread(new Runnable() { public void run() {
             try { Alerts.evaluate(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Updates.daily(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;

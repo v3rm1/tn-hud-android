@@ -66,7 +66,7 @@ final class SettingsTree {
             {"Screen saver", "a nightstand at night, a desk deck by day, while charging", "TN-HUD screen saver"},
             {"System", "One UI takeovers and debloat, through Shizuku", "One UI takeovers", "Debloat"},
             {"Permissions", "notification link, location, data on this phone", "Notification link", "Location", "Notifications", "Data on this phone", "Always granted"},
-            {"Backup & about", "backup, diagnostics, privacy and credits", "Backup", "Diagnostics", "About & privacy"},
+            {"Backup & about", "updates, backup, diagnostics, privacy and credits", "Updates", "Backup", "Diagnostics", "About & privacy"},
     };
     final ArrayList<TextView> groupState = new ArrayList<TextView>();
     EditText search;
