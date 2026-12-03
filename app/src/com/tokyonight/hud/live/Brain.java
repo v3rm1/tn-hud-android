@@ -19,15 +19,23 @@ import java.util.Locale;
 final class Brain {
     private Brain() { }
 
-    static final String[] INTENTS = {"answer", "data", "todo", "event", "alarm", "timer", "remind", "shell"};
+    static final String[] INTENTS = {"answer", "data", "todo", "event", "alarm", "timer", "remind", "shell",
+            "scene", "focus", "winddown", "escape", "plan", "toggle", "media", "server"};
 
     static org.json.JSONObject schema() throws org.json.JSONException {
         org.json.JSONObject p = new org.json.JSONObject();
         p.put("intent", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(INTENTS))));
-        for (String s : new String[]{"text", "place", "person", "start", "location", "command", "explanation"}) p.put(s, new org.json.JSONObject().put("type", "string"));
+        for (String s : new String[]{"text", "place", "person", "start", "location", "command", "explanation", "when"}) p.put(s, new org.json.JSONObject().put("type", "string"));
+        p.put("name", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("bed").put("door").put("desk")));
+        p.put("setting", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(TOGGLES))));
+        p.put("on", new org.json.JSONObject().put("type", "boolean"));
+        p.put("media", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("play").put("pause").put("toggle").put("next").put("prev")));
+        p.put("check", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(Uni.CHECKS))));
         for (String s : new String[]{"minutes", "hour", "minute"}) p.put(s, new org.json.JSONObject().put("type", "integer"));
         return new org.json.JSONObject().put("type", "object").put("properties", p).put("required", new org.json.JSONArray().put("intent"));
     }
+
+    static final String[] TOGGLES = {"wifi", "bluetooth", "mobile_data", "airplane", "battery_saver", "do_not_disturb", "location", "auto_rotate", "torch"};
 
     static String now() {
         return new java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", Locale.UK).format(new java.util.Date());
@@ -44,7 +52,13 @@ final class Brain {
         String sys = "You turn a phone user's request into JSON for their launcher. Now: " + now() + ". Their places: " + places(c) + ".\n"
                 + "intent: todo (a to-do; text, and place if tied to one of their places), event (a calendar entry; text = title, start = local ISO time like 2026-12-05T19:00, minutes = length, location),"
                 + " alarm (hour, minute), timer (minutes), remind (something to bring up with a person when they next get in touch; person, text),"
-                + " shell (a Linux/Termux command they describe; command, explanation), data (a question about their own phone, sleep, steps, screen time, walks, battery, routines),"
+                + " shell (a Linux/Termux command they describe; command, explanation),"
+                + " scene (an NFC scene: name bed, door or desk), focus (a focus session; minutes), winddown (breathing, then night mode),"
+                + " escape (a made-up incoming call to get out of something; minutes until it rings, person = the caller's name if given),"
+                + " plan (find free times to meet someone and draft a message; person, when like saturday, tomorrow, weekend, next week),"
+                + " toggle (switch a phone setting; setting, on true/false), media (music keys; media),"
+                + " server (their university GPU server: is the sweep done, GPU use, failed jobs, disk; check = status, gpu, queue, fail or disk),"
+                + " data (a question about their own phone or day: sleep, steps, screen time, walks, battery, routines, calendar, what is on, the next bus or departure),"
                 + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only.";
         org.json.JSONArray m = new org.json.JSONArray()
                 .put(new org.json.JSONObject().put("role", "system").put("content", sys))
@@ -80,8 +94,40 @@ final class Brain {
             if (t1 > 0) b.append("Usual trip home to work now: ").append(t1).append(" min\n");
             if (t2 > 0) b.append("Usual trip work to home now: ").append(t2).append(" min\n");
         } catch (Throwable ignored) { }
+        b.append("Calendar, the next 7 days:\n").append(calendar(c));
+        try {
+            if (Transit.stop != null && System.currentTimeMillis() - Transit.fetchedAt < 15 * 60000L) {
+                b.append("Departures from the nearest stop, ").append(Transit.stop).append(" (").append(Math.round(Transit.stopM)).append(" m away):\n");
+                java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.UK);
+                int n = 0;
+                for (Transit.Dep d : Transit.deps) { if (n++ >= 10) break; b.append(hm.format(new java.util.Date(d.at))).append(' ').append(d.mode == null ? "" : d.mode + " ").append(d.line).append(" to ").append(d.dest).append(d.delay > 0 ? " (" + d.delay + " min late)" : "").append('\n'); }
+            } else b.append("Departures: none known right now (only near a stop in Norway or Baden-W\u00fcrttemberg).\n");
+        } catch (Throwable ignored) { }
         b.append("What has been learnt:\n").append(Learn.summary(c));
         return b.toString();
+    }
+
+    /** the calendar's next seven days, one line an event */
+    static String calendar(Context c) {
+        if (c.checkSelfPermission("android.permission.READ_CALENDAR") != 0) return "(no calendar permission)\n";
+        StringBuilder b = new StringBuilder();
+        android.database.Cursor k = null;
+        try {
+            long now = System.currentTimeMillis();
+            android.net.Uri.Builder u = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
+            android.content.ContentUris.appendId(u, now - 3600000L); android.content.ContentUris.appendId(u, now + 7 * 86400000L);
+            k = c.getContentResolver().query(u.build(), new String[]{android.provider.CalendarContract.Instances.TITLE, android.provider.CalendarContract.Instances.BEGIN,
+                    android.provider.CalendarContract.Instances.END, android.provider.CalendarContract.Instances.ALL_DAY, android.provider.CalendarContract.Instances.EVENT_LOCATION},
+                    null, null, android.provider.CalendarContract.Instances.BEGIN);
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK), d = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK);
+            int n = 0;
+            while (k != null && k.moveToNext() && n++ < 40) {
+                boolean all = k.getInt(3) != 0;
+                b.append(all ? d.format(new java.util.Date(k.getLong(1))) + " (all day)" : f.format(new java.util.Date(k.getLong(1))) + "\u2013" + Days.hm(k.getLong(2)))
+                        .append(": ").append(k.getString(0)).append(k.getString(4) == null || k.getString(4).isEmpty() ? "" : " at " + k.getString(4)).append('\n');
+            }
+        } catch (Throwable ignored) { } finally { if (k != null) k.close(); }
+        return b.length() == 0 ? "(nothing)\n" : b.toString();
     }
 
     static String factsPrompt(Context c) {

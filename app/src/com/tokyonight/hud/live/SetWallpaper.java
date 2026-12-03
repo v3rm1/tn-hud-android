@@ -313,6 +313,28 @@ public class SetWallpaper extends Activity {
         ai.addView(switchItem("Speak the answers", "When you asked by voice, the answer is read out, a little slower than usual.", "askSpeak", true, null));
         ai.addView(switchItem("Digest in words", "The lock screen's quiet notifications in one sentence. Starts the model when needed (memory and battery); secret notifications are left out, private ones by title only.", "askDigest", false, null));
         ai.addView(body("As the assistant: set TN-HUD as the digital assistant app (Settings \u203a Apps \u203a Default apps \u203a Digital assistant app), or the side key's double press to open TN-HUD Ask; it starts listening at once."));
+        ai.addView(body("University server (read-only, through eduVPN): Ask can check the GPU server (\u201cis the sweep done?\u201d, \u201chow much GPU is free?\u201d). The phone gets its own SSH key, made in Termux; its private half never leaves Termux. The server pins that key to a fixed list of read-only checks, and the phone pins the server's host key."));
+        final TextView uniState = body("");
+        ai.addView(uniState);
+        onResumeHooks.add(new Runnable() { public void run() {
+            String h = Uni.host(SetWallpaper.this);
+            uniState.setText(h == null ? "Server address: not set (uni_host.txt in TN-HUD's app folder)." : "Server: " + h + (Prefs.of(SetWallpaper.this).getBoolean("uniKey", false) ? " \u00b7 phone key made" : " \u00b7 no phone key yet")
+                    + (Uni.vpnUp(SetWallpaper.this) ? " \u00b7 VPN up" : " \u00b7 VPN down"));
+        } });
+        LinearLayout runi = row();
+        runi.addView(button("Make the phone's key", 2, new View.OnClickListener() { public void onClick(View v) {
+            uniState.setText("Making the key in Termux\u2026");
+            Uni.setup(SetWallpaper.this, new Termux.Result() { public void on(final String out, String err, final int exit, final String e2) {
+                runOnUiThread(new Runnable() { public void run() {
+                    uniState.setText(e2 != null ? e2 : exit != 0 ? "Termux failed (exit " + exit + ")" : "Key made. Its public half is in TN-HUD's app folder (tnhud_uni.pub), to add on the server from a computer:\n" + out.trim());
+                } });
+            } });
+        } }));
+        runi.addView(button("eduVPN", 2, new View.OnClickListener() { public void onClick(View v) {
+            Intent vi = Uni.vpnApp(SetWallpaper.this);
+            if (vi != null) startActivity(vi); else { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=org.eduvpn.app"))); } catch (Throwable ignored) { } }
+        } }));
+        ai.addView(runi);
         LinearLayout rai = row();
         rai.addView(button("Download & set up", 1, new View.OnClickListener() { public void onClick(View v) {
             String why = Ask.blocker(SetWallpaper.this);

@@ -173,6 +173,7 @@ public class AskAct extends Activity {
             org.json.JSONObject r = Brain.route(AskAct.this, q);
             state = null;
             String in = r == null ? "answer" : r.optString("intent", "answer");
+            if ("server".equals(in)) { server(t, r.optString("check", "status"), q); return; }
             if (!act(t, r, in)) {
                 if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this), q, false); }
                 else stream(t, null, q, true);
@@ -277,8 +278,117 @@ public class AskAct extends Activity {
                 } };
                 return true;
             }
+            case "scene": {
+                final String n = r.optString("name", "");
+                if (Scenes.title(n) == null) return false;
+                t.a = "Scene: " + Scenes.title(n); t.label = "RUN SCENE";
+                t.act = new Runnable() { public void run() { String did = Scenes.run(c, n); if (did != null) Metro.toast(c, did); } };
+                return true;
+            }
+            case "focus": {
+                final int m = r.optInt("minutes", 25) > 0 ? Math.min(240, r.optInt("minutes", 25)) : 25;
+                t.a = "Focus for " + m + " min"; t.label = "START FOCUS";
+                t.act = new Runnable() { public void run() { Metro.toast(c, FocusTimer.start(c, m) ? "Focus until " + Days.hm(System.currentTimeMillis() + m * 60000L) : "Focus needs do-not-disturb access"); } };
+                return true;
+            }
+            case "winddown":
+                t.a = "Wind down: a minute of slow breathing, then night mode"; t.label = "WIND DOWN";
+                t.act = new Runnable() { public void run() { startActivity(new Intent(c, WindDownAct.class)); } };
+                return true;
+            case "escape": {
+                final int m = Math.max(0, r.optInt("minutes", 5));
+                final String who = r.optString("person", "").trim().isEmpty() ? Prefs.of(c).getString("escName", "Home") : r.optString("person", "").trim();
+                t.a = "A made-up call from " + who + " in " + m + " min"; t.label = "SCHEDULE IT";
+                t.act = new Runnable() { public void run() { EscapeAct.schedule(c, Math.max(10, m * 60), who); Metro.toast(c, "Escape call at " + Days.hm(System.currentTimeMillis() + Math.max(10, m * 60) * 1000L)); } };
+                return true;
+            }
+            case "plan": {
+                final String[] who = People.person(c, r.optString("person", "").trim());
+                int[] rg = Plan.range(r.optString("when", ""), java.util.Calendar.getInstance());
+                if (who == null) return false;
+                if (rg == null) rg = new int[]{0, 7};
+                final ArrayList<Long> s = Plan.find(c, rg);
+                if (s.isEmpty()) { t.a = "No free two hours with " + who[1] + " then: the calendar is full."; return true; }
+                final long now = System.currentTimeMillis();
+                t.a = "Offer " + who[1] + ": " + Plan.message(s, now); t.label = "OPEN THE MESSAGE";
+                t.act = new Runnable() { public void run() {
+                    Intent i = Plan.compose(c, who[1], Plan.number(c, who[0]), Plan.message(s, now));
+                    try { startActivity(i); } catch (Throwable e) { if (i.getPackage() != null) try { startActivity(i.setPackage(null)); } catch (Throwable ignored) { } }
+                } };
+                return true;
+            }
+            case "toggle": {
+                final String what = r.optString("setting", "");
+                final boolean on = r.optBoolean("on", true);
+                if (what.isEmpty()) return false;
+                t.a = (what.equals("torch") ? "Torch" : what.replace('_', ' ') + (on ? " on" : " off")); t.label = "SWITCH";
+                t.act = new Runnable() { public void run() { t.a = toggle(c, what, on); redraw(); } };
+                return true;
+            }
+            case "media": {
+                final String k = r.optString("media", "toggle");
+                final String cmd = k.equals("next") ? "next" : k.equals("prev") ? "prev" : "toggle";
+                Link.send(c, "media", cmd, 0);                           // music keys act at once: nothing to undo
+                t.a = cmd.equals("toggle") ? "Play / pause" : cmd.equals("next") ? "Next track" : "Previous track";
+                return true;
+            }
             default: return false;
         }
+    }
+
+    /** a read-only check on the university server, then the model's two-sentence reading of it */
+    void server(final Turn t, String check, String q) throws Exception {
+        final Context c = this;
+        t.sys = "UNI SERVER \u00b7 " + check.toUpperCase(Locale.ROOT);
+        if (!Uni.ready(c)) { t.a = "The server link isn't set up: Settings \u203a Learning & sensors \u203a On-device model \u203a University server."; return; }
+        if (!Uni.vpnUp(c)) {
+            t.a = "eduVPN isn't connected, and the server is only reachable through it.";
+            final Intent vi = Uni.vpnApp(c);
+            if (vi != null) { t.label = "OPEN EDUVPN"; t.act = new Runnable() { public void run() { startActivity(vi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } }; }
+            else t.a += " eduVPN isn't installed (Play Store or F-Droid: eduVPN).";
+            return;
+        }
+        state = "ASKING THE SERVER\u2026"; redraw();
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        final String[] got = new String[1];
+        Uni.check(c, check, new Termux.Result() { public void on(String out, String err, int exit, String e2) {
+            got[0] = e2 != null ? "error: " + e2 : exit != 0 ? "ssh failed (exit " + exit + "): " + err.trim() : out.trim();
+            done.countDown();
+        } });
+        if (!done.await(40, java.util.concurrent.TimeUnit.SECONDS)) got[0] = "no answer from the server within 40 s";
+        state = null;
+        String raw = got[0].length() > 3500 ? got[0].substring(0, 3500) + "\n\u2026" : got[0];
+        t.a = raw + "\n\n";
+        final String head = t.a;
+        final StringBuilder a = new StringBuilder();
+        org.json.JSONArray m = new org.json.JSONArray()
+                .put(new org.json.JSONObject().put("role", "system").put("content", "Answer the user's question about their GPU server in at most two sentences, using only this output from it:\n" + raw))
+                .put(new org.json.JSONObject().put("role", "user").put("content", q));
+        Ask.chat(c, m, new Ask.Stream() { public void on(String piece) { a.append(piece); t.a = head + a; redraw(); } });
+    }
+
+    /** a phone setting switched; a line for the transcript */
+    static String toggle(Context c, String what, boolean on) {
+        String sh = null;
+        switch (what) {
+            case "wifi": sh = "svc wifi " + (on ? "enable" : "disable"); break;
+            case "bluetooth": sh = "svc bluetooth " + (on ? "enable" : "disable"); break;
+            case "mobile_data": sh = "svc data " + (on ? "enable" : "disable"); break;
+            case "airplane": sh = "cmd connectivity airplane-mode " + (on ? "enable" : "disable"); break;
+            case "battery_saver": return Toggles.setSaver(c, on) ? "Battery saver " + (on ? "on" : "off") : "Battery saver needs the secure-settings grant";
+            case "location": return Toggles.setLocation(c, on) ? "Location " + (on ? "on" : "off") : "Location needs the secure-settings grant";
+            case "auto_rotate": return Toggles.setAutoRotate(c, on) ? "Auto-rotate " + (on ? "on" : "off") : "Auto-rotate needs the modify-settings permission";
+            case "torch": Toggles.torch(c); return "Torch switched";
+            case "do_not_disturb": {
+                android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                try { nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY : android.app.NotificationManager.INTERRUPTION_FILTER_ALL); return "Do not disturb " + (on ? "on" : "off"); }
+                catch (Throwable t) { return "Do not disturb needs TN-HUD's do-not-disturb access"; }
+            }
+            default: return "Not a setting TN-HUD can switch";
+        }
+        if (!Priv.ready()) return "That needs Shizuku running";
+        Priv.runAsync(sh, null);
+        return what.replace('_', ' ') + " " + (on ? "on" : "off");
     }
 
     static long iso(String s) {
