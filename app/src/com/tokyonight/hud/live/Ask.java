@@ -109,10 +109,17 @@ final class Ask {
 
     interface Stream { void on(String piece); }
 
-    /** stream an answer to the conversation (OpenAI-style messages); throws on failure */
-    static void chat(Context c, org.json.JSONArray messages, Stream out) throws Exception {
+    /** one answer, not streamed; with a JSON schema the model can only answer in that shape */
+    static String complete(Context c, org.json.JSONArray messages, org.json.JSONObject schema, int max) throws Exception {
         org.json.JSONObject body = new org.json.JSONObject();
-        body.put("messages", messages); body.put("stream", true); body.put("max_tokens", 700); body.put("temperature", 0.6);
+        body.put("messages", messages); body.put("max_tokens", max); body.put("temperature", schema != null ? 0.1 : 0.4);
+        if (schema != null) body.put("response_format", new org.json.JSONObject().put("type", "json_object").put("schema", schema));
+        java.net.HttpURLConnection h = post(c, body);
+        org.json.JSONObject o = new org.json.JSONObject(Sky.read(h));
+        return o.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "");
+    }
+
+    static java.net.HttpURLConnection post(Context c, org.json.JSONObject body) throws Exception {
         java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(BASE + "/v1/chat/completions").openConnection();
         h.setRequestMethod("POST"); h.setDoOutput(true);
         h.setRequestProperty("Content-Type", "application/json");
@@ -121,6 +128,14 @@ final class Ask {
         java.io.OutputStream os = h.getOutputStream();
         os.write(body.toString().getBytes("UTF-8")); os.close();
         if (h.getResponseCode() != 200) throw new java.io.IOException("the model answered " + h.getResponseCode());
+        return h;
+    }
+
+    /** stream an answer to the conversation (OpenAI-style messages); throws on failure */
+    static void chat(Context c, org.json.JSONArray messages, Stream out) throws Exception {
+        org.json.JSONObject body = new org.json.JSONObject();
+        body.put("messages", messages); body.put("stream", true); body.put("max_tokens", 700); body.put("temperature", 0.6);
+        java.net.HttpURLConnection h = post(c, body);
         java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.getInputStream(), "UTF-8"));
         try {
             String ln;

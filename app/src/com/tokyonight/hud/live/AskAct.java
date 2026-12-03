@@ -2,8 +2,10 @@ package com.tokyonight.hud.live;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -13,18 +15,33 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * The on-device model's answers (Ask), as a scanner readout: the question, then the answer typing itself out as it
- * streams; a field at the bottom asks a follow-up in the same conversation (kept only while this screen is open).
- * Started from search ("ask why is the sky blue").
+ * The on-device model's screen (Ask, Brain), as a scanner readout. A request typed or spoken is routed (Brain.route):
+ * a question streams its answer; a question about you is answered from the phone's own figures; an action (to-do,
+ * calendar event, alarm, timer, a reminder with someone, a Termux command) is shown and runs only when you tap DO IT.
+ * Other modes: explain a notification, the day's vocab cards, a shell command from plain words. The microphone uses
+ * the on-device recognizer only (Voice); spoken questions get spoken answers. A field at the bottom takes follow-ups.
+ * Opened from search ("ask …", "$? …", "vocab"), a notification's hold chips (EXPLAIN), the vocab tile on now, and as
+ * Android's assistant (ACTION_ASSIST: starts listening). Extras are honoured only with TN-HUD's own token.
  */
 public class AskAct extends Activity {
+    static final class Turn {
+        String q, a = "", label, sys; boolean spoken, done, ran; Runnable act;
+        ArrayList<String[]> cards; boolean[] shown;
+    }
+
     V v;
     ScrollView sv;
     android.widget.EditText field;
+    android.widget.TextView mic;
+    android.speech.SpeechRecognizer rec;
     final org.json.JSONArray msgs = new org.json.JSONArray();
-    final ArrayList<String[]> turns = new ArrayList<String[]>();       // {question, answer so far}
+    final ArrayList<Turn> turns = new ArrayList<Turn>();
     volatile String state;
     volatile boolean busy;
+
+    static Intent open(Context c, String mode, String q) {
+        return new Intent(c, AskAct.class).putExtra("mode", mode).putExtra("q", q).putExtra("tnhud.token", HudLauncher.TOKEN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -39,8 +56,10 @@ public class AskAct extends Activity {
         sv.addView(v);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         Glass g = new Glass(this, true, null);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         field = g.field("");
-        field.setHint("follow-up…");
+        field.setHint("ask or tell…");
         field.setSingleLine(true);
         field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
         field.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
@@ -48,75 +67,288 @@ public class AskAct extends Activity {
                 String q = field.getText().toString().trim();
                 if (q.isEmpty() || busy) return true;
                 field.setText("");
-                ask(q);
+                ask(q, false);
                 return true;
             }
         });
-        root.addView(g.padded(field), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        mic = g.button("MIC", true);
+        mic.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { if (rec != null) stopListening(); else listen(); } });
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ml.leftMargin = g.px(8);
+        bar.addView(mic, ml);
+        root.addView(g.padded(bar), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         try { msgs.put(new org.json.JSONObject().put("role", "system").put("content",
                 "You are a concise assistant running offline on the user's phone. Answer briefly and plainly; say when you are unsure.")); } catch (Throwable ignored) { }
-        String q = getIntent().getStringExtra("q");
-        if (q != null && !q.trim().isEmpty()) ask(q.trim());
+        handle(getIntent());
     }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); handle(i); }
+
+    void handle(Intent i) {
+        if (i == null) return;
+        if (Intent.ACTION_ASSIST.equals(i.getAction()) || "android.intent.action.VOICE_COMMAND".equals(i.getAction())) { listen(); return; }   // the assistant key: listen at once
+        if (!HudLauncher.TOKEN.equals(i.getStringExtra("tnhud.token"))) return;   // only TN-HUD itself may hand over a question
+        String q = i.getStringExtra("q"), mode = i.getStringExtra("mode");
+        if ("vocab".equals(mode)) { vocab(); return; }
+        if ("listen".equals(mode)) { listen(); return; }
+        if (q == null || q.trim().isEmpty()) return;
+        if ("explain".equals(mode)) explain(q.trim());
+        else if ("shell".equals(mode)) ask("Give a Termux shell command to: " + q.trim(), false);
+        else ask(q.trim(), false);
+    }
+
+    @Override protected void onDestroy() { stopListening(); Voice.hush(); super.onDestroy(); }
 
     void redraw() { v.post(new Runnable() { public void run() { v.requestLayout(); v.invalidate(); sv.post(new Runnable() { public void run() { sv.fullScroll(ScrollView.FOCUS_DOWN); } }); } }); }
 
-    void ask(final String q) {
-        final String why = Ask.blocker(this);
-        final String[] turn = {q, ""};
-        turns.add(turn);
-        if (why != null) { state = why; redraw(); return; }
-        busy = true;
+    // ---------------------------------------------------------------- voice
+
+    void listen() {
+        if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) { requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1); return; }
+        Voice.hush();
+        state = "LISTENING · " + Voice.lang(this).toUpperCase(Locale.ROOT); mic.setText("STOP"); redraw();
+        rec = Voice.listen(this, new Voice.Heard() {
+            public void partial(String s) { field.setText(s); field.setSelection(s.length()); }
+            public void done(String s) { rec = null; mic.setText("MIC"); state = null; field.setText(""); ask(s, true); }
+            public void failed(String why) { rec = null; mic.setText("MIC"); state = why; redraw(); }
+        });
+        if (rec == null) mic.setText("MIC");
+    }
+
+    void stopListening() { if (rec != null) { try { rec.stopListening(); } catch (Throwable ignored) { } } }
+
+    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) { if (rc == 1 && r.length > 0 && r[0] == 0) listen(); }
+
+    // ---------------------------------------------------------------- the model
+
+    /** start the server if needed and wait until the model is loaded; throws when it doesn't come up */
+    void ready() throws Exception {
+        String why = Ask.blocker(this);
+        if (why != null) throw new java.io.IOException(why);
+        int hs = Ask.health();
+        if (hs < 0) { state = "STARTING THE MODEL…"; redraw(); Ask.start(this); }
+        else Ask.keepAlive(this);
+        long t0 = System.currentTimeMillis();
+        while ((hs = Ask.health()) != 200) {
+            long s = (System.currentTimeMillis() - t0) / 1000;
+            if (s > 120) throw new java.io.IOException("the model didn't start; is it set up? Settings › Learning & sensors › On-device model");
+            state = (hs < 0 ? "STARTING THE MODEL" : "LOADING THE MODEL") + " · " + s + " S";
+            redraw();
+            Thread.sleep(1000);
+        }
+        state = null;
+    }
+
+    interface Job { void run(Turn t) throws Exception; }
+
+    void job(final Turn t, final Job j) {
+        turns.add(t);
+        busy = true; redraw();
         new Thread(new Runnable() { public void run() {
-            try {
-                int hs = Ask.health();
-                if (hs < 0) { state = "STARTING THE MODEL…"; redraw(); Ask.start(AskAct.this); }
-                else Ask.keepAlive(AskAct.this);
-                long t0 = System.currentTimeMillis();
-                while ((hs = Ask.health()) != 200) {
-                    long s = (System.currentTimeMillis() - t0) / 1000;
-                    if (s > 120) throw new java.io.IOException("the model didn't start; is it set up? Settings › Learning & sensors › On-device model");
-                    state = (hs < 0 ? "STARTING THE MODEL" : "LOADING THE MODEL") + " · " + s + " S";
-                    redraw();
-                    Thread.sleep(1000);
-                }
-                state = null;
-                msgs.put(new org.json.JSONObject().put("role", "user").put("content", q));
-                final StringBuilder a = new StringBuilder();
-                Ask.chat(AskAct.this, msgs, new Ask.Stream() { public void on(String piece) { a.append(piece); turn[1] = a.toString(); redraw(); } });
-                msgs.put(new org.json.JSONObject().put("role", "assistant").put("content", a.toString()));
-            } catch (Throwable t) {
-                state = "NO ANSWER · " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
-            } finally { busy = false; redraw(); }
+            try { ready(); j.run(t); }
+            catch (Throwable e) { state = "NO ANSWER · " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
+            finally {
+                busy = false; t.done = true; redraw();
+                if (t.spoken && Prefs.of(AskAct.this).getBoolean("askSpeak", true) && !t.a.isEmpty()) Voice.speak(AskAct.this, t.label != null ? t.a + ". Tap do it to confirm." : t.a);
+            }
         } }).start();
     }
 
+    /** stream an answer; history: part of the conversation (follow-ups see it) */
+    void stream(final Turn t, String sys, String user, boolean history) throws Exception {
+        org.json.JSONArray m;
+        if (history) { msgs.put(new org.json.JSONObject().put("role", "user").put("content", user)); m = msgs; }
+        else m = new org.json.JSONArray().put(new org.json.JSONObject().put("role", "system").put("content", sys)).put(new org.json.JSONObject().put("role", "user").put("content", user));
+        final StringBuilder a = new StringBuilder();
+        Ask.chat(this, m, new Ask.Stream() { public void on(String piece) { a.append(piece); t.a = a.toString(); redraw(); } });
+        if (history) msgs.put(new org.json.JSONObject().put("role", "assistant").put("content", a.toString()));
+    }
+
+    void ask(final String q, boolean spoken) {
+        Turn t0 = new Turn(); t0.q = q; t0.spoken = spoken;
+        job(t0, new Job() { public void run(Turn t) throws Exception {
+            state = "THINKING…"; redraw();
+            org.json.JSONObject r = Brain.route(AskAct.this, q);
+            state = null;
+            String in = r == null ? "answer" : r.optString("intent", "answer");
+            if (!act(t, r, in)) {
+                if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this), q, false); }
+                else stream(t, null, q, true);
+            }
+        } });
+    }
+
+    void explain(final String text) {
+        Turn t0 = new Turn(); t0.q = text; t0.sys = "EXPLAIN · " + Brain.lang(this).toUpperCase(Locale.ROOT);
+        job(t0, new Job() { public void run(Turn t) throws Exception { stream(t, Brain.explainPrompt(AskAct.this), text, false); } });
+    }
+
+    void vocab() {
+        Turn t0 = new Turn(); t0.q = Brain.lang(this) + " words from your day"; t0.sys = "VOCAB · TAP A CARD TO TURN IT";
+        job(t0, new Job() { public void run(Turn t) throws Exception {
+            state = "PICKING WORDS…"; redraw();
+            org.json.JSONArray a = Brain.vocab(AskAct.this);
+            state = null;
+            ArrayList<String[]> L = new ArrayList<String[]>();
+            for (int i = 0; i < a.length(); i++) { org.json.JSONObject o = a.getJSONObject(i); L.add(new String[]{o.optString("word"), o.optString("meaning"), o.optString("example")}); }
+            t.cards = L; t.shown = new boolean[L.size()];
+            if (L.isEmpty()) t.a = "No " + Brain.lang(AskAct.this) + " words among today's notifications yet.";
+            Prefs.of(AskAct.this).edit().putInt("askVocabDay", Days.day(System.currentTimeMillis())).apply();
+        } });
+    }
+
+    /** an action from the router: described, and run only on DO IT; false when it isn't one */
+    boolean act(final Turn t, org.json.JSONObject r, String in) {
+        if (r == null) return false;
+        final Context c = this;
+        final String text = r.optString("text", "").trim(), place = r.optString("place", "").trim();
+        switch (in) {
+            case "todo": {
+                if (text.isEmpty()) return false;
+                final String todo = text + (place.isEmpty() || place.equalsIgnoreCase("none") ? "" : " @" + place.toLowerCase(Locale.ROOT));
+                t.a = "To-do: " + todo; t.label = "ADD TO-DO";
+                t.act = new Runnable() { public void run() {
+                    MetroStart ms = MetroStart.self;
+                    Metro.toast(c, ms != null && ms.addTodo(todo) ? "Added to your checklist" : "No checklist tile yet: add one on a pivot");
+                } };
+                return true;
+            }
+            case "event": {
+                final long start = iso(r.optString("start", ""));
+                if (start <= 0 || text.isEmpty()) return false;
+                final int len = r.optInt("minutes", 60) > 0 ? r.optInt("minutes", 60) : 60;
+                final String loc = r.optString("location", "").trim();
+                t.a = "Event: " + text + ", " + new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK).format(new java.util.Date(start)) + ", " + len + " min" + (loc.isEmpty() ? "" : ", " + loc);
+                t.label = "OPEN IN CALENDAR";
+                t.act = new Runnable() { public void run() {
+                    Intent i = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
+                            .putExtra(android.provider.CalendarContract.Events.TITLE, text)
+                            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, start + len * 60000L);
+                    if (!loc.isEmpty()) i.putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, loc);
+                    try { startActivity(i); } catch (Throwable e) { Metro.toast(c, "No calendar app"); }
+                } };
+                return true;
+            }
+            case "alarm": {
+                final int h = r.optInt("hour", -1), mi = Math.max(0, r.optInt("minute", 0));
+                if (h < 0 || h > 23 || mi > 59) return false;
+                t.a = String.format(Locale.ROOT, "Alarm %02d:%02d", h, mi); t.label = "SET ALARM";
+                t.act = new Runnable() { public void run() {
+                    try { startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, h)
+                            .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, mi).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)); Metro.toast(c, "Alarm set"); }
+                    catch (Throwable e) { Metro.toast(c, "No clock app"); }
+                } };
+                return true;
+            }
+            case "timer": {
+                final int m = r.optInt("minutes", 0);
+                if (m <= 0 || m > 24 * 60) return false;
+                t.a = "Timer " + m + " min"; t.label = "START TIMER";
+                t.act = new Runnable() { public void run() {
+                    try { startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, m * 60)
+                            .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)); Metro.toast(c, "Timer started"); }
+                    catch (Throwable e) { Metro.toast(c, "No clock app"); }
+                } };
+                return true;
+            }
+            case "remind": {
+                final String[] who = People.person(c, r.optString("person", "").trim());
+                if (who == null || text.isEmpty()) return false;
+                t.a = "Remember with " + who[1] + ": " + text; t.label = "KEEP IT";
+                t.act = new Runnable() { public void run() { Bonds.remind(c, who[0], who[1], text); Metro.toast(c, "Kept for " + who[1]); } };
+                return true;
+            }
+            case "shell": {
+                final String cmd = r.optString("command", "").trim();
+                if (cmd.isEmpty()) return false;
+                t.a = "$ " + cmd + "\n\n" + r.optString("explanation", "").trim(); t.label = "RUN IN TERMUX";
+                t.act = new Runnable() { public void run() {
+                    try {
+                        Termux.run(c, cmd, new Termux.Result() { public void on(String out, String err, int exit, String e2) {
+                            String o = (out + (err.isEmpty() ? "" : "\n" + err)).trim();
+                            if (o.length() > 3000) o = o.substring(0, 3000) + "\n…";
+                            t.a = "$ " + cmd + "\n\n" + (e2 != null ? e2 : o.isEmpty() ? "(no output, exit " + exit + ")" : o);
+                            redraw();
+                        } });
+                    } catch (Throwable e) { Metro.toast(c, "Termux refused: " + Termux.SETUP); }
+                } };
+                return true;
+            }
+            default: return false;
+        }
+    }
+
+    static long iso(String s) {
+        for (String f : new String[]{"yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm"}) {
+            try { return new java.text.SimpleDateFormat(f, Locale.ROOT).parse(s.replaceAll("(Z|[+-]\\d\\d:?\\d\\d)$", "")).getTime(); } catch (Throwable ignored) { }
+        }
+        return -1;
+    }
+
+    // ---------------------------------------------------------------- the readout
+
     final class V extends HudView {
         V(Context c) { super(c); }
+
+        float para(Canvas c, String text, float m, float y, float iw, int col, float size) {
+            q.setTypeface(MetroShade.regular); q.setTextSize(size * dp);
+            q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(Paint.Align.LEFT);
+            for (String p : text.split("\n")) {
+                if (p.trim().isEmpty()) { y += 8 * dp; continue; }
+                for (String s : wrap(p.replace("**", ""), iw, 200)) { c.drawText(s, m, y, q); y += size * 1.35f * dp; }
+            }
+            return y;
+        }
 
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 40 * dp, iw = W - 2 * m;
             hits.clear();
             text(c, "TN-HUD // ASK · " + Ask.model(getContext())[0].toUpperCase(Locale.ROOT) + " · ON THIS PHONE", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, 0);
             y += 34 * dp;
-            for (String[] t : turns) {
+            if (turns.isEmpty() && state == null) {
+                y = para(c, "Ask a question, or say what to do: “remind me to buy milk when I get home”, “dinner with Anna Friday 7 pm”, “timer 12 minutes”, “how did I sleep this week?”, “largest files in Downloads”. Nothing runs until you tap DO IT.", m, y, iw, Metro.DIM, 14);
+            }
+            for (final Turn t : turns) {
+                if (t.sys != null) { text(c, t.sys, m, y, 9, Metro.DIM, Paint.Align.LEFT, 0); y += 18 * dp; }
                 q.setTypeface(MetroShade.semi); q.setTextSize(18 * dp);
-                for (String s : wrap(t[0], iw, 6)) { text(c, s, m, y, 18, Metro.TEXT, Paint.Align.LEFT, 2); y += 24 * dp; }
+                for (String s : wrap((t.spoken ? "● " : "") + t.q, iw, 8)) { text(c, s, m, y, 18, Metro.TEXT, Paint.Align.LEFT, 2); y += 24 * dp; }
                 y += 6 * dp;
-                q.setTypeface(MetroShade.regular); q.setTextSize(15 * dp);
-                q.setStyle(Paint.Style.FILL); q.setColor(Metro.SUB); q.setTextAlign(Paint.Align.LEFT);
-                for (String para : t[1].split("\n")) {
-                    if (para.trim().isEmpty()) { y += 8 * dp; continue; }
-                    for (String s : wrap(para.replace("**", ""), iw, 200)) { c.drawText(s, m, y, q); y += 20 * dp; }
+                y = para(c, t.a, m, y, iw, Metro.SUB, 15);
+                if (t.cards != null) for (int i = 0; i < t.cards.size(); i++) {      // flash cards: the word, a tap shows the rest
+                    final int k = i; String[] cd = t.cards.get(i);
+                    float y0 = y;
+                    y += 8 * dp;
+                    q.setTypeface(MetroShade.semi); q.setTextSize(20 * dp);
+                    text(c, cd[0], m + 12 * dp, y + 18 * dp, 20, Metro.TEXT, Paint.Align.LEFT, 2);
+                    y += 30 * dp;
+                    if (t.shown[i]) { y = para(c, cd[1] + (cd[2].isEmpty() ? "" : "\n" + cd[2]), m + 12 * dp, y + 4 * dp, iw - 24 * dp, Metro.SUB, 14); }
+                    else { text(c, "TAP TO TURN", m + 12 * dp, y + 2 * dp, 9, Metro.DIM, Paint.Align.LEFT, 0); y += 14 * dp; }
+                    y += 6 * dp;
+                    RectF r = new RectF(m, y0, W - m, y);
+                    q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(t.shown[i] ? Metro.ACCENT : Metro.LINE); c.drawRect(r, q);
+                    hits.add(new Object[]{r, new Runnable() { public void run() { t.shown[k] = !t.shown[k]; invalidate(); requestLayout(); } }});
+                    y += 8 * dp;
+                }
+                if (t.act != null && t.done) {                       // the confirmation: nothing has run yet
+                    y += 8 * dp;
+                    float bw = (iw - 8 * dp) / 2, bh = 44 * dp;
+                    RectF a = new RectF(m, y, m + bw, y + bh), b = new RectF(m + bw + 8 * dp, y, W - m, y + bh);
+                    plateFilled(c, a, !t.ran, t.ran ? "DONE" : t.label);
+                    plateFilled(c, b, false, "CANCEL");
+                    if (!t.ran) {
+                        hits.add(new Object[]{a, new Runnable() { public void run() { t.ran = true; t.act.run(); invalidate(); } }});
+                        hits.add(new Object[]{b, new Runnable() { public void run() { t.act = null; t.a = t.a + "\n(cancelled)"; invalidate(); requestLayout(); } }});
+                    }
+                    y += bh + 8 * dp;
                 }
                 y += 22 * dp;
             }
             String st = state;
-            if (st != null) {
-                q.setTypeface(MetroShade.regular); q.setTextSize(12 * dp);
-                for (String s : wrap(st, iw, 4)) { text(c, s, m, y, 11, Metro.ACCENT, Paint.Align.LEFT, 0); y += 18 * dp; }
-            } else if (busy) text(c, "▌", m, y, 14, Metro.ACCENT, Paint.Align.LEFT, 0);
+            if (st != null) y = para(c, st, m, y, iw, Metro.ACCENT, 12);
+            else if (busy) text(c, "▌", m, y, 14, Metro.ACCENT, Paint.Align.LEFT, 0);
             fitHeight(y + 40 * dp);
         }
     }

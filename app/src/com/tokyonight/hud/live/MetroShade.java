@@ -769,6 +769,11 @@ final class MetroShade {
                 Metro.toast(c, "Back when you arrive at " + pl);
                 refillSoon();
             } }));
+            if (Ask.on(c)) row.addView(chip("EXPLAIN", new Runnable() { public void run() {   // translate and explain it, on this phone
+                final String txt = (Moments.str(Link.nTitle, i) + "\n" + Moments.str(Link.nText, i)).trim();
+                host.closeShade();
+                UnlockAct.run(c, new Runnable() { public void run() { c.startActivity(AskAct.open(c, "explain", txt)); } });
+            } }));
             final boolean q = Learn.quietSender(c, pk);
             row.addView(chip(q ? "NOT QUIET" : "QUIET", new Runnable() { public void run() {
                 Learn.setQuiet(c, pk, !q);

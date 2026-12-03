@@ -990,7 +990,8 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile RectF lowR, daemonR, deckR, barR;
     static final RectF[] deckBtnR = new RectF[3];
     static volatile int daemonMode;                               // tap the daemon line: daemons, weather, air and space weather
-    float lyricH;                                                 // the lyric lines under the scrub bar (0 when none)
+    float lyricH;
+    java.util.ArrayList<Integer> digestList = new java.util.ArrayList<Integer>();   // the quiet ones in the digest, for Brain.digest                                                 // the lyric lines under the scrub bar (0 when none)
 
     /** the line being sung, typing itself out, and the next one dimmed; the height used */
     float lyrics(Canvas c, float x, float tw, float y) {
@@ -1195,7 +1196,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 java.util.ArrayList<Integer> all = new java.util.ArrayList<Integer>(shown); all.addAll(rest);
                 shown.clear(); shown.addAll(all.subList(0, Math.min(200, all.size())));
                 if (rest.size() > 0) {                                  // the digest line sums up the quiet ones
-                    digestRep = -2; digestN = rest.size();
+                    digestRep = -2; digestN = rest.size(); digestList = new java.util.ArrayList<Integer>(rest);
                     java.util.LinkedHashSet<String> apps = new java.util.LinkedHashSet<String>();
                     for (int r : rest) { String pk = r < Link.nPkg.length ? Link.nPkg[r] : ""; apps.add(r < Link.nApp.length && Link.nApp[r].length() > 0 && !Link.nApp[r].equals(pk) ? Link.nApp[r] : label(pk)); }
                     java.util.ArrayList<String> al = new java.util.ArrayList<String>(apps);
@@ -1208,7 +1209,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             else if (room >= 2) { shown.addAll(rest.subList(0, room - 1)); rest = new java.util.ArrayList<Integer>(rest.subList(room - 1, rest.size())); }
             if (rest.size() == 1 && shown.size() < max) shown.add(rest.get(0));
             else if (rest.size() > 1) {                               // the digest: the quiet ones that didn't fit, in one card (or the stack's line), after the rest
-                digestRep = stack() ? -2 : rest.get(0); digestN = rest.size();
+                digestRep = stack() ? -2 : rest.get(0); digestN = rest.size(); digestList = new java.util.ArrayList<Integer>(rest);
                 java.util.LinkedHashSet<String> apps = new java.util.LinkedHashSet<String>();
                 for (int r : rest) { String pk = r < Link.nPkg.length ? Link.nPkg[r] : ""; apps.add(r < Link.nApp.length && Link.nApp[r].length() > 0 && !Link.nApp[r].equals(pk) ? Link.nApp[r] : label(pk)); }
                 java.util.ArrayList<String> al = new java.util.ArrayList<String>(apps);
@@ -1347,9 +1348,26 @@ final class MetroLock implements HudRenderer.LockPainter {
         digestR = null;
         if (stack() && digestN > 0) {                                 // the stack's overflow: one line on the right, above the devices; tap for the panel
             String dl = "+" + digestN + " QUIET \u00B7 " + digestApps.toUpperCase(Locale.getDefault());
-            text(c, fit(dl, 9, mono, wd * 0.9f), x + wd, lowBot + 14, 9, mono, DIM, Paint.Align.RIGHT, true);
-            digestR = new RectF(u(x + wd * 0.3f), u(lowBot), u(x + wd), u(lowBot + 22));
-            lowBot += 16;
+            String said = Brain.digest(ctx, digestList);                // the on-device model's sentence for them, when switched on
+            if (said != null) {
+                text(c, fit("+" + digestN + " QUIET", 9, mono, wd * 0.9f), x + wd, lowBot + 14, 9, mono, DIM, Paint.Align.RIGHT, true);
+                p.setTypeface(regular); p.setTextSize(u(11));
+                java.util.ArrayList<String> ln = new java.util.ArrayList<String>();
+                StringBuilder cur = new StringBuilder();
+                for (String w : said.split(" ")) {                         // two lines at most, right-aligned
+                    String tr = cur.length() == 0 ? w : cur + " " + w;
+                    if (p.measureText(tr) / k > wd * 0.9f && cur.length() > 0) { ln.add(cur.toString()); cur = new StringBuilder(w); if (ln.size() == 2) break; }
+                    else cur = new StringBuilder(tr);
+                }
+                if (ln.size() < 2 && cur.length() > 0) ln.add(cur.toString());
+                for (int li = 0; li < ln.size(); li++) text(c, fit(ln.get(li), 11, regular, wd * 0.9f), x + wd, lowBot + 30 + li * 15, 11, regular, SUB, Paint.Align.RIGHT, false);
+                digestR = new RectF(u(x + wd * 0.1f), u(lowBot), u(x + wd), u(lowBot + 24 + ln.size() * 15));
+                lowBot += 16 + ln.size() * 15;
+            } else {
+                text(c, fit(dl, 9, mono, wd * 0.9f), x + wd, lowBot + 14, 9, mono, DIM, Paint.Align.RIGHT, true);
+                digestR = new RectF(u(x + wd * 0.3f), u(lowBot), u(x + wd), u(lowBot + 22));
+                lowBot += 16;
+            }
         }
         if (ctx != null && Devices.on(ctx)) devices(c, x, wd, lowBot + 22);
         base = clockBase;

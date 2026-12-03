@@ -234,6 +234,10 @@ final class NowFaces {
                     g.faces.stat(c, t, fg, big, p.drift ? "THIS WEEK \u00b7 PEOPLE" : "RECONNECT \u00b7 TAP FOR THEIR DOSSIER", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{p.line1, p.line2});
                     return true;
                 }
+                case MetroStart.K_VOCAB:                           // flash cards from the day's words
+                    g.faces.stat(c, t, fg, "VOCAB", Brain.lang(g.getContext()).toUpperCase(Locale.getDefault()) + " \u00b7 FROM YOUR DAY",
+                            t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"SIX WORDS, PICKED ON THIS PHONE", "TAP FOR THE CARDS"});
+                    return true;
                 case MetroStart.K_HOLIDAY: {                       // a public holiday today, or the next long weekend
                     Holidays.Off o = Holidays.next(g.getContext());
                     if (o == null) { g.faces.stat(c, t, fg, "--", "HOLIDAYS"); return true; }

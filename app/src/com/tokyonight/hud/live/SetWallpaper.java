@@ -308,6 +308,11 @@ public class SetWallpaper extends Activity {
                 } });
             } }).start();
         } });
+        ai.addView(chipItem("Learning", "The language for explain and the vocab cards.", "askLang", 0, new int[]{0, 1, 2, 3}, new String[]{"German", "Norwegian", "French", "Spanish"}));
+        ai.addView(chipItem("Voice", "Speech recognition on the phone only (Android 12+); the language's model is downloaded by Android if missing.", "askVoice", 0, new int[]{0, 1, 2, 3}, new String[]{"Phone's", "English", "German", "Norwegian"}));
+        ai.addView(switchItem("Speak the answers", "When you asked by voice, the answer is read out, a little slower than usual.", "askSpeak", true, null));
+        ai.addView(switchItem("Digest in words", "The lock screen's quiet notifications in one sentence. Starts the model when needed (memory and battery); secret notifications are left out, private ones by title only.", "askDigest", false, null));
+        ai.addView(body("As the assistant: set TN-HUD as the digital assistant app (Settings \u203a Apps \u203a Default apps \u203a Digital assistant app), or the side key's double press to open TN-HUD Ask; it starts listening at once."));
         LinearLayout rai = row();
         rai.addView(button("Download & set up", 1, new View.OnClickListener() { public void onClick(View v) {
             String why = Ask.blocker(SetWallpaper.this);

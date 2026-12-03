@@ -1,0 +1,104 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * Voice for Ask, on the phone only:
+ *   listening  Android's on-device speech recognizer (SpeechRecognizer.createOnDeviceSpeechRecognizer, Android 12+):
+ *              the audio never leaves the phone. When it isn't there (or the language isn't downloaded), it says so
+ *              instead of falling back to a recognizer that may send audio to a server.
+ *   speaking   Android's text-to-speech, a little slower than its default (0.85).
+ * Language: the phone's, or the one picked under On-device model (askVoice: English, German, Norwegian).
+ */
+final class Voice {
+    private Voice() { }
+
+    interface Heard { void partial(String s); void done(String s); void failed(String why); }
+
+    static final String[] LANG = {"", "en-GB", "de-DE", "nb-NO"};
+
+    static String lang(Context c) { int i = Prefs.of(c).getInt("askVoice", 0); return i > 0 && i < LANG.length ? LANG[i] : Locale.getDefault().toLanguageTag(); }
+
+    /** the on-device recognizer, or null when this phone has none */
+    static SpeechRecognizer recognizer(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return null;
+        try {
+            boolean ok = (Boolean) SpeechRecognizer.class.getMethod("isOnDeviceRecognitionAvailable", Context.class).invoke(null, c);
+            if (!ok) return null;
+            return (SpeechRecognizer) SpeechRecognizer.class.getMethod("createOnDeviceSpeechRecognizer", Context.class).invoke(null, c);
+        } catch (Throwable t) { return null; }
+    }
+
+    static Intent intent(Context c) {
+        return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang(c))
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+    }
+
+    /** listen once; the recognizer is returned so it can be stopped and destroyed */
+    static SpeechRecognizer listen(final Context c, final Heard h) {
+        final SpeechRecognizer r = recognizer(c);
+        if (r == null) { h.failed("This phone has no on-device speech recognizer (Android 12+, Google's or Samsung's speech services)."); return null; }
+        r.setRecognitionListener(new RecognitionListener() {
+            public void onReadyForSpeech(Bundle b) { }
+            public void onBeginningOfSpeech() { }
+            public void onRmsChanged(float v) { }
+            public void onBufferReceived(byte[] b) { }
+            public void onEndOfSpeech() { }
+            public void onEvent(int t, Bundle b) { }
+            public void onPartialResults(Bundle b) { String s = first(b); if (s != null) h.partial(s); }
+            public void onResults(Bundle b) { String s = first(b); if (s == null || s.trim().isEmpty()) h.failed("Nothing heard."); else h.done(s.trim()); r.destroy(); }
+            public void onError(int e) {
+                r.destroy();
+                if (e == 12 || e == 13) {                                // the language isn't on the phone: ask Android to fetch it
+                    try { SpeechRecognizer.class.getMethod("triggerModelDownload", Intent.class).invoke(recognizer(c), intent(c)); } catch (Throwable ignored) { }
+                    h.failed("The speech model for " + lang(c) + " isn't on the phone yet; Android was asked to download it. Try again in a few minutes.");
+                } else if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) h.failed("Nothing heard.");
+                else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) h.failed("TN-HUD needs the microphone permission.");
+                else h.failed("Speech recognition stopped (error " + e + ").");
+            }
+        });
+        r.startListening(intent(c));
+        return r;
+    }
+
+    static String first(Bundle b) {
+        ArrayList<String> L = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        return L == null || L.isEmpty() ? null : L.get(0);
+    }
+
+    // ---------------------------------------------------------------- speaking
+
+    static android.speech.tts.TextToSpeech tts;
+    static boolean ttsReady;
+
+    static void speak(Context c, String text) {
+        final String s = text.replaceAll("[*_`#>]", "").replaceAll("\\s+", " ").trim();
+        if (s.isEmpty()) return;
+        final float rate = 0.85f;                                     // a little slower than the engine's default
+        if (tts == null) {
+            tts = new android.speech.tts.TextToSpeech(c.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
+                public void onInit(int st) { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) say(s, rate); }
+            });
+            return;
+        }
+        if (ttsReady) say(s, rate);
+    }
+
+    static void say(String s, float rate) {
+        tts.setSpeechRate(rate);
+        tts.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tnhud-ask");
+    }
+
+    static void hush() { if (tts != null) tts.stop(); }
+}

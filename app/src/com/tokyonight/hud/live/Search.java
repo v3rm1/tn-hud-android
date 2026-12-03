@@ -109,9 +109,13 @@ final class Search {
         if (m.find()) {
             String q = m.group(1).trim();
             if (!Ask.on(c)) out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask: the on-device model is off", "switch it on and download a model: Settings \u203a Learning & sensors \u203a On-device model", "askset|", null));
-            else out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask " + Ask.model(c)[0] + ": " + q, "answered on this phone (llama.cpp in Termux); nothing is sent", "ask|" + q, null));
+            else out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask " + Ask.model(c)[0] + ": " + q, "answered or done on this phone (llama.cpp in Termux); nothing is sent", "ask|" + q, null));
             return;
         }
+        m = Pattern.compile("^\\s*\\$\\?\\s*(.{2,})$").matcher(r);
+        if (m.find() && Ask.on(c)) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Shell for: " + m.group(1).trim(), "a Termux command from the on-device model; it runs only when you tap RUN", "askshell|" + m.group(1).trim(), null)); return; }
+        if (Ask.on(c) && r.matches("(?i)\\s*(?:vocab|words|flash ?cards)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, Brain.lang(c) + " words from your day", "flash cards from your notifications, picked on this phone", "askvocab|", null)); return; }
+        if (Ask.on(c) && r.matches("(?i)\\s*(?:voice|listen|dictate|talk)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask by voice", "on-device speech recognition; nothing is sent", "asklisten|", null)); return; }
         if (r.matches("(?i)\\s*(?:model|report card|model report|how good are (?:your|the) guesses)\\s*")) {
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Model report card", "how well TN-HUD's guesses held: hit rate, calibration, habits that moved", "card|", null));
             return;
@@ -225,7 +229,10 @@ final class Search {
                 break;
             }
             case "scene": { String did = Scenes.run(l, f[1]); if (did != null) l.toast(did); break; }
-            case "ask": l.startActivity(new Intent(l, AskAct.class).putExtra("q", a.substring(4)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
+            case "ask": l.startActivity(AskAct.open(l, "ask", a.substring(4))); break;
+            case "askshell": l.startActivity(AskAct.open(l, "shell", a.substring(9))); break;
+            case "askvocab": l.startActivity(AskAct.open(l, "vocab", null)); break;
+            case "asklisten": l.startActivity(AskAct.open(l, "listen", null)); break;
             case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & sensors").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "card": l.startActivity(new Intent(l, CardAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "scan": l.startActivity(new Intent(l, ScanAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;

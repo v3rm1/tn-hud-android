@@ -283,3 +283,6 @@ Screen saver face Life: the Game of Life, where every notification drops a glide
 
 248
 Ask on this phone: switch on the on-device model (Settings › Learning & sensors), download one, then search "ask" and a question. Nothing leaves the phone.
+
+249
+Ask can do things: say or type "remind me to buy milk when I get home", "dinner with Anna Friday 7 pm", "timer 12 minutes" or "how did I sleep this week?"; nothing runs until you tap DO IT. Voice on the phone only. Hold a notification › EXPLAIN to translate it; vocab cards from your day; the lock digest in words.

@@ -230,6 +230,15 @@ final class Habits {
         return out;
     }
 
+    /** up to n words seen in notifications (letters only, four or more), a different draw each day: for the vocab cards */
+    static synchronized ArrayList<String> wordList(Context c, int n) {
+        loadWords(sp(c));
+        ArrayList<String> L = new ArrayList<String>();
+        for (String w : words.keySet()) if (w.length() >= 4 && w.matches("\\p{L}+")) L.add(w);
+        java.util.Collections.shuffle(L, new java.util.Random(Days.day(System.currentTimeMillis())));
+        return new ArrayList<String>(L.subList(0, Math.min(n, L.size())));
+    }
+
     /** a notification opened (true) or swiped away: its words, once each */
     static synchronized void learnWords(Context c, String text, boolean opened) {
         SharedPreferences p = sp(c);
