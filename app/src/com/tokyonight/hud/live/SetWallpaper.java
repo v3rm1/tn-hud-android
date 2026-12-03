@@ -296,7 +296,7 @@ public class SetWallpaper extends Activity {
         ai.addView(switchItem("Ask on this phone", "Needs Termux (F-Droid or GitHub build) with allow-external-apps, and the Termux commands permission.", "askOn", false, null));
         String[] mlab = new String[Ask.MODELS.length]; int[] mval = new int[Ask.MODELS.length];
         for (int i = 0; i < mlab.length; i++) { mlab[i] = Ask.MODELS[i][0] + " \u00b7 " + Ask.MODELS[i][4]; mval[i] = i; }
-        ai.addView(chipItem("Model", "Bigger answers better and loads slower. Gemma: Google's Gemma terms; Qwen: Apache 2.0.", "askModel", 0, mval, mlab));
+        ai.addView(chipItem("Model", "3B answers better (German too) and loads slower. 1.5B: Apache 2.0; 3B: Qwen Research licence, non-commercial. After switching, tap Download & set up.", "askModel", 1, mval, mlab));
         final TextView aiState = body("");
         ai.addView(aiState);
         onResumeHooks.add(new Runnable() { public void run() {

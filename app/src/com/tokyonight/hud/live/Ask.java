@@ -17,16 +17,14 @@ final class Ask {
 
     /** {name, file, url, sha256, size, licence} */
     static final String[][] MODELS = {
-            {"Gemma 3 1B", "gemma-3-1b-it-Q4_K_M.gguf", "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf",
-                    "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135", "0.8 GB", "Gemma terms"},
             {"Qwen 2.5 1.5B", "qwen2.5-1.5b-instruct-q4_k_m.gguf", "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
                     "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e", "1.1 GB", "Apache 2.0"},
-            {"Gemma 3 4B", "gemma-3-4b-it-Q4_K_M.gguf", "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
-                    "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863", "2.5 GB", "Gemma terms"}};
+            {"Qwen 2.5 3B", "qwen2.5-3b-instruct-q4_k_m.gguf", "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+                    "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d", "2.1 GB", "Qwen Research licence (non-commercial)"}};
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("askOn", false); }
-    static String[] model(Context c) { return MODELS[Math.max(0, Math.min(MODELS.length - 1, sp(c).getInt("askModel", 0)))]; }
+    static String[] model(Context c) { return MODELS[Math.max(0, Math.min(MODELS.length - 1, sp(c).getInt("askModel", 1)))]; }
 
     /** the server's API key: random, made once, kept in TN-HUD's preferences */
     static String key(Context c) {
@@ -76,8 +74,7 @@ final class Ask {
                 + "  curl -L --fail -C - -o '" + m[1] + ".part' '" + m[2] + "'\n"
                 + "  echo '" + m[3] + "  " + m[1] + ".part' | sha256sum -c && mv '" + m[1] + ".part' '" + m[1] + "'\n"
                 + "fi\n"
-                + "cat > ~/.tnhud/ask-server.sh <<'TNHUD_EOF'\n" + WRAPPER + "TNHUD_EOF\n"
-                + "chmod 700 ~/.tnhud/ask-server.sh\n"
+                + "rm -f ~/.tnhud/models/gemma-3-*.gguf ~/.tnhud/models/gemma-3-*.gguf.part ~/.tnhud/ask-server.sh\n"   // models no longer offered, and the old wrapper (sent with each start now)
                 + "echo; echo 'TN-HUD: ready. Close this session and ask from search: ask ...'\n";
     }
 
