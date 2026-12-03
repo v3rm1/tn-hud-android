@@ -17,8 +17,9 @@ import java.util.regex.Pattern;
  *   units      "5 mi", "12 kg in lb", "20 c", "100 km/h": the other unit; enter copies
  *   currency   "200 eur", "50 usd to sek": into your home currency (or the one named), at the ECB rate from
  *              frankfurter.app, fetched once a day per currency (only the two currency codes are sent)
+ *   define     "define serendipity": meanings from the Free Dictionary API (Words; only the word is sent)
  *   settings   Android's settings pages by name
- * All of it is read on the phone except the exchange rate.
+ * All of it is read on the phone except the exchange rate and definitions.
  */
 final class Search {
     static final int MAX = 6;
@@ -34,6 +35,7 @@ final class Search {
         if (r.isEmpty()) return out;
         String q = HudLauncher.norm(r);
         actions(l, r, out);
+        Words.rows(r, later, out);
         Rofi.Row cv = convert(r);
         if (cv != null) out.add(cv);
         Rofi.Row cu = currency(l, r, later);
@@ -223,6 +225,7 @@ final class Search {
                 l.toast("Escape call at " + new java.text.SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new java.util.Date(System.currentTimeMillis() + s * 1000L)));
                 break;
             }
+            case "define": Words.open(l, f[1]); break;
             case "todo": {
                 MetroStart ms = MetroStart.self;
                 if (ms != null && ms.addTodo(a.substring(5))) l.toast("Added to your checklist");

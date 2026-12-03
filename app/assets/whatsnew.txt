@@ -253,3 +253,6 @@ Lock screen: each notification gets its own tile while there is room; only what 
 
 238
 Lock screen: every notification in one card stack; swipe sideways for the next or the last, it wraps round. The quiet ones are summed up in a line on the right above your devices.
+
+239
+Search "define" and a word for its meanings; enter shows the whole entry and plays how it is said.
