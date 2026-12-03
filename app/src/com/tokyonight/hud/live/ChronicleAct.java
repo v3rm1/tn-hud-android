@@ -21,7 +21,9 @@ import java.util.Locale;
 /**
  * The chronicle: any day you lived with the phone, as one readout (Chronicle has the data). The weather, the day's
  * numbers, the paths on a small map, the events, who you talked to (a tap opens their dossier) and the photos (a tap
- * opens one). Swipe sideways or tap the arrows for the day before or after; never past today. Opened from search
+ * opens one). Swipe sideways or tap the arrows for the day before or after; never past today. PLAY THE DAY plays it
+ * back in 20 seconds: the clock runs from the first thing to the last, the paths draw themselves on the map and the
+ * events, calls, photos and walks appear as their time comes. Opened from search
  * ("chronicle", "chronicle yesterday", "chronicle 3 dec") and from the "a year ago" tile.
  */
 public class ChronicleAct extends Activity {
@@ -46,7 +48,11 @@ public class ChronicleAct extends Activity {
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) { load(); }
 
+    long playAt = -1;                                              // when playing back started (uptime); -1 not playing
+    static final long PLAY_MS = 20000;
+
     void go(int delta) {
+        playAt = -1;
         int today = People.day(System.currentTimeMillis());
         int nd = Math.min(today, day + delta);
         if (nd == day) return;
@@ -126,6 +132,70 @@ public class ChronicleAct extends Activity {
             return y + 24 * dp;
         }
 
+        /** the play-back: a plate to start it, and while playing (and after) the map with the paths so far, the clock and
+         *  the latest moments; returns the y under it */
+        float play(Canvas c, Chronicle.Day x, float y, float W, float m) {
+            y += 16 * dp;
+            RectF pr = new RectF(m, y, W - m, y + 40 * dp);
+            long now = android.os.SystemClock.uptimeMillis();
+            boolean playing = playAt >= 0 && now - playAt < PLAY_MS, played = playAt >= 0;
+            plate(c, pr, playing ? "\u25A0 STOP" : played ? "\u25B6 PLAY AGAIN" : "\u25B6 PLAY THE DAY", true);
+            hits.add(new Object[]{pr, new Runnable() { public void run() {
+                long n2 = android.os.SystemClock.uptimeMillis();
+                playAt = playAt >= 0 && n2 - playAt < PLAY_MS ? -1 : n2; invalidate();
+            } }});
+            y += 40 * dp;
+            if (!played) return y;
+            long a = Long.MAX_VALUE, b = 0;
+            for (Object[] o : x.moments) { long t = (Long) o[0]; a = Math.min(a, t); b = Math.max(b, t); }
+            for (Tracker.Track t : x.tracks) { a = Math.min(a, t.start); b = Math.max(b, t.end); }
+            long d0 = Chronicle.start(x.day), d1 = Chronicle.start(x.day + 1) - 60000;
+            a = Math.max(d0, a - 20 * 60000L); b = Math.min(d1, b + 20 * 60000L);
+            if (b - a < 2 * 3600000L) { long mid = (a + b) / 2; a = Math.max(d0, mid - 3600000L); b = Math.min(d1, mid + 3600000L); }
+            float p = playing ? (now - playAt) / (float) PLAY_MS : 1f;
+            long t = a + (long) ((b - a) * p);
+            // the map: the paths up to t
+            RectF r = new RectF(m, y + 12 * dp, W - m, y + 12 * dp + (W - 2 * m) * 0.62f);
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE); c.drawRect(r, q);
+            if (!x.tracks.isEmpty()) {
+                double[] box = Tracker.box(x.tracks);
+                java.util.ArrayList<Tracker.Track> sofar = new java.util.ArrayList<Tracker.Track>();
+                for (Tracker.Track tr : x.tracks) {
+                    if (tr.start > t) continue;
+                    Tracker.Track part = new Tracker.Track();
+                    for (double[] pt : tr.pts) { if (pt[0] > t) break; part.pts.add(pt); }
+                    if (part.pts.size() > 1) sofar.add(part);
+                }
+                if (box != null) {
+                    RectF in = new RectF(r); in.inset(12 * dp, 12 * dp);
+                    q.setColor((Metro.ACCENT & 0xFFFFFF) | 0x33000000); q.setStrokeWidth(2 * dp); q.setStrokeCap(Paint.Cap.ROUND); q.setStrokeJoin(Paint.Join.ROUND);
+                    Tracker.draw(c, in, x.tracks, q, box);                  // the whole day faint
+                    q.setColor(Metro.ACCENT); q.setStrokeWidth(3 * dp);
+                    if (!sofar.isEmpty()) Tracker.draw(c, in, sofar, q, box);   // up to now bright
+                }
+            }
+            String clock = new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(t));
+            text(c, clock, r.left + 12 * dp, r.top + 40 * dp, 30, Metro.TEXT, Paint.Align.LEFT, 1);
+            q.setStyle(Paint.Style.FILL); q.setColor(Metro.RULE); c.drawRect(r.left, r.bottom - 3 * dp, r.right, r.bottom, q);
+            q.setColor(Metro.ACCENT); c.drawRect(r.left, r.bottom - 3 * dp, r.left + r.width() * p, r.bottom, q);
+            y = r.bottom + 24 * dp;
+            int shown = 0;                                              // the latest moments, newest first
+            for (int i = x.moments.size() - 1; i >= 0 && shown < 4; i--) {
+                Object[] o = x.moments.get(i);
+                long mt = (Long) o[0];
+                if (mt > t) continue;
+                boolean fresh = t - mt < (b - a) / 12;
+                String hm = new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(mt));
+                text(c, hm + "  " + o[1], m, y, 10, fresh ? Metro.ACCENT : Metro.DIM, Paint.Align.LEFT, 0);
+                q.setTypeface(MetroShade.semi); q.setTextSize(14 * dp);
+                text(c, fit((String) o[2], W - 2 * m - 130 * dp), m + 130 * dp, y, 14, fresh ? Metro.TEXT : Metro.SUB, Paint.Align.LEFT, 2);
+                y += 24 * dp; shown++;
+            }
+            if (shown == 0) { text(c, "THE DAY BEGINS\u2026", m, y, 10, Metro.DIM, Paint.Align.LEFT, 0); y += 24 * dp; }
+            if (playing) postInvalidateOnAnimation();
+            return y;
+        }
+
         void plate(Canvas c, RectF r, String label, boolean on) {
             Metro.ncShape(path, r.left, r.top, r.right, r.bottom, r.height() * 0.3f, 2 * dp, r.width() * 0.3f);
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(on ? Metro.ACCENT : Metro.LINE); c.drawPath(path, q);
@@ -156,6 +226,7 @@ public class ChronicleAct extends Activity {
             Chronicle.Day x = d;
             if (x == null) { text(c, "READING…", m, y + 40 * dp, 12, Metro.SUB, Paint.Align.LEFT, 0); return; }
             boolean any = false;
+            if (!x.tracks.isEmpty() || x.moments.size() >= 2) y = play(c, x, y, W, m);
             if (x.wx != null) { y = section(c, "WEATHER", y, W, m); text(c, x.wx, m, y, 17, Metro.TEXT, Paint.Align.LEFT, 2); y += 10 * dp; any = true; }
             if (!x.numbers.isEmpty()) {
                 y = section(c, "THE DAY", y, W, m);

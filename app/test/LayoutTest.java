@@ -196,6 +196,18 @@ public class LayoutTest {
         float[] yq = YearAct.cuts(yv);
         check("year: five shades, low to high", YearAct.shade(1, yq) == 1 && YearAct.shade(10, yq) == 5 && yq[0] <= yq[3], java.util.Arrays.toString(yq));
 
+        // ---- focus log
+        java.util.HashMap<Integer, Long> fd = new java.util.HashMap<Integer, Long>();
+        fd.put(100, 30L); fd.put(99, 50L); fd.put(98, 10L); fd.put(97, 40L);
+        check("focus: streak up to today", FocusTimer.streak(fd, 100) == 2, FocusTimer.streak(fd, 100));
+        check("focus: streak counts from yesterday when today has none yet", FocusTimer.streak(fd, 101) == 2, FocusTimer.streak(fd, 101));
+        check("focus: no streak after a gap", FocusTimer.streak(fd, 103) == 0, FocusTimer.streak(fd, 103));
+        java.util.ArrayList<long[]> fs = new java.util.ArrayList<long[]>();
+        long d0 = Chronicle.start(100) + 9 * 3600000L;
+        fs.add(new long[]{d0, d0 + 25 * 60000L, 25, 0}); fs.add(new long[]{d0 + 3600000L, d0 + 3600000L + 50 * 60000L, 50, 2});
+        check("focus: minutes per day", FocusTimer.perDay(fs).get(100) == 75L, FocusTimer.perDay(fs).get(100));
+        check("focus: minutes are 5 to 180", FocusTimer.minutes("2") == 5 && FocusTimer.minutes("500") == 180 && FocusTimer.minutes("x") == 25, FocusTimer.minutes("2"));
+
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

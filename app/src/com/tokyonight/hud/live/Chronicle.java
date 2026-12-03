@@ -37,6 +37,13 @@ final class Chronicle {
         ArrayList<String[]> events = new ArrayList<String[]>();    // {time, title}
         ArrayList<String[]> people = new ArrayList<String[]>();    // {name, what}
         ArrayList<Long> photos = new ArrayList<Long>(); int photoCount;
+        ArrayList<Object[]> moments = new ArrayList<Object[]>();   // {Long time, kind, text}, for playing the day back
+        ArrayList<Long> photoTimes = new ArrayList<Long>();
+    }
+
+    /** the moments in time order */
+    static void sortMoments(Day d) {
+        java.util.Collections.sort(d.moments, new java.util.Comparator<Object[]>() { public int compare(Object[] x, Object[] y) { return Long.compare((Long) x[0], (Long) y[0]); } });
     }
 
     static Day load(Context c, int day) {
@@ -44,10 +51,16 @@ final class Chronicle {
         long a = start(day), b = start(day + 1);
         d.title = new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.UK).format(new java.util.Date(a + 3600000L));
         numbers(c, d);
+        long fm = 0; int fs = 0;
+        for (long[] s : FocusTimer.sessions(c)) if (s[0] >= a && s[0] < b) { fm += (s[1] - s[0]) / 60000; fs++; }
+        if (fs > 0) d.numbers.add(new String[]{"FOCUS", (fm >= 60 ? fm / 60 + " h " + fm % 60 + " min" : fm + " min") + (fs > 1 ? " \u00b7 " + fs + "\u00d7" : "")});
         for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= a && t.start < b) d.tracks.add(t);
         events(c, d, a, b);
         people(c, d, a, b);
         photos(c, d, a, b, 12);
+        for (Long pt : d.photoTimes) d.moments.add(new Object[]{pt, "PHOTO", "photo"});
+        for (Tracker.Track t : d.tracks) d.moments.add(new Object[]{t.start, t.kind, String.format(Locale.UK, "%.1f km", t.km)});
+        sortMoments(d);
         d.wx = c.getSharedPreferences("hud", Context.MODE_PRIVATE).getString("chWx_" + day, null);
         return d;
     }
@@ -83,6 +96,7 @@ final class Chronicle {
                 String t = q.getString(0);
                 if (t == null || t.trim().isEmpty()) continue;
                 d.events.add(new String[]{q.getInt(2) == 1 ? "ALL DAY" : hm.format(new java.util.Date(q.getLong(1))), t.trim()});
+                if (q.getInt(2) != 1) d.moments.add(new Object[]{q.getLong(1), "EVENT", t.trim()});
             }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
     }
@@ -93,13 +107,14 @@ final class Chronicle {
         if (c.checkSelfPermission("android.permission.READ_CALL_LOG") == 0) {
             Cursor q = null;
             try {
-                q = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.DURATION, CallLog.Calls.TYPE},
+                q = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.DURATION, CallLog.Calls.TYPE, CallLog.Calls.DATE},
                         CallLog.Calls.DATE + ">=? AND " + CallLog.Calls.DATE + "<?", new String[]{String.valueOf(a), String.valueOf(b)}, CallLog.Calls.DATE);
                 while (q != null && q.moveToNext()) {
                     String n = q.getString(0) != null && !q.getString(0).isEmpty() ? q.getString(0) : q.getString(1);
                     if (n == null) continue;
                     long[] v = calls.get(n); if (v == null) { v = new long[3]; calls.put(n, v); }
                     v[0]++; v[1] += q.getLong(2); if (q.getInt(3) == CallLog.Calls.MISSED_TYPE) v[2]++;
+                    d.moments.add(new Object[]{q.getLong(4), q.getInt(3) == CallLog.Calls.MISSED_TYPE ? "MISSED" : "CALL", n});
                 }
             } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         }
@@ -133,12 +148,15 @@ final class Chronicle {
         if (c.checkSelfPermission(perm) != 0) return;
         Cursor q = null;
         try {
-            q = c.getContentResolver().query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, new String[]{android.provider.MediaStore.Images.Media._ID},
+            q = c.getContentResolver().query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, new String[]{android.provider.MediaStore.Images.Media._ID, android.provider.MediaStore.Images.Media.DATE_TAKEN},
                     android.provider.MediaStore.Images.Media.DATE_TAKEN + ">=? AND " + android.provider.MediaStore.Images.Media.DATE_TAKEN + "<?",
                     new String[]{String.valueOf(a), String.valueOf(b)}, android.provider.MediaStore.Images.Media.DATE_TAKEN);
             if (q == null) return;
             d.photoCount = q.getCount();
-            while (q.moveToNext() && d.photos.size() < max) d.photos.add(q.getLong(0));
+            while (q.moveToNext()) {
+                if (d.photos.size() < max) d.photos.add(q.getLong(0));
+                if (max > 0 && d.photoTimes.size() < 200) d.photoTimes.add(q.getLong(1));
+            }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
     }
 

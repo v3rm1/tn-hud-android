@@ -232,3 +232,8 @@ Panel: a "Mark as read" button also clears the notification.
 
 232
 Focus timer: a tile on the focus pivot. Drag for the minutes, tap to start Do Not Disturb; when the time is up your place's rules apply again.
+
+233
+Focus log: the focus timer keeps every session; the tile shows the week's hours and your streak, and year in pixels has a FOCUS layer.
+Play the day: the chronicle's PLAY THE DAY replays a day in 20 seconds on the map, with events, calls and photos as they happened.
+Wind-down: tap the evening shutdown for a minute of slow breathing; then night mode until the morning.

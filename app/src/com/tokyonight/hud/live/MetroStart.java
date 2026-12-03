@@ -2359,7 +2359,9 @@ final class MetroStart {
                 break;
             }
             case K_WALKED: startIntent(new Intent(l, TracksAct.class)); break;
-            case K_BRIEF: case K_SHUT: Day.done(l, t.kind == K_BRIEF); recomposeNow(); break;   // read: folds away for the day
+            case K_BRIEF: case K_SHUT: Day.done(l, t.kind == K_BRIEF); recomposeNow();          // read: folds away for the day
+                if (t.kind == K_SHUT) startIntent(new Intent(l, WindDownAct.class));   // the evening: a minute of breathing, then night mode
+                break;
             case K_RECON: {                                       // their dossier (call, text from there); the tile folds for the day
                 Bonds.Pick p = Bonds.pick(l);
                 Bonds.markDone(l, p);
@@ -3931,11 +3933,12 @@ final class MetroStart {
                     if (left > 0) {
                         long s = left / 1000;
                         faces.stat(c, t, Metro.ACCENT, String.format(Locale.US, "%d:%02d", s / 60, s % 60), "FOCUS ON \u00b7 TAP TO END", t.size == S_SMALL ? new String[0]
-                                : new String[]{"DO NOT DISTURB UNTIL " + Day.hm(FocusTimer.until(getContext())), Places.nowAt != null && !Places.nowAt.isEmpty() ? "THEN " + Places.nowAt.toUpperCase(Locale.getDefault()) + "'S RULES" : "THEN AS BEFORE"});
+                                : new String[]{"DO NOT DISTURB UNTIL " + Day.hm(FocusTimer.until(getContext())) + (FocusTimer.unlocks(getContext()) > 0 ? " \u00b7 " + FocusTimer.unlocks(getContext()) + " UNLOCK" + (FocusTimer.unlocks(getContext()) == 1 ? "" : "S") : ""),
+                                        Places.nowAt != null && !Places.nowAt.isEmpty() ? "THEN " + Places.nowAt.toUpperCase(Locale.getDefault()) + "'S RULES" : "THEN AS BEFORE"});
                         nextWake = Math.min(nextWake, 1000 - System.currentTimeMillis() % 1000);   // the seconds tick
                     } else {
                         int m = FocusTimer.minutes(t.key);
-                        faces.stat(c, t, fg, m + "'", ctl == t && ctlMoved ? "DRAG \u00b7 MIN" : "FOCUS \u00b7 MIN", t.size == S_SMALL ? new String[0] : new String[]{"TAP: DO NOT DISTURB, FEEDS HIDDEN", "DRAG SETS THE TIME"});
+                        faces.stat(c, t, fg, m + "'", ctl == t && ctlMoved ? "DRAG \u00b7 MIN" : "FOCUS \u00b7 MIN", t.size == S_SMALL ? new String[0] : new String[]{FocusTimer.weekLine(getContext()), "TAP STARTS \u00b7 DRAG SETS THE TIME"});
                     }
                     break;
                 }

@@ -339,7 +339,7 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
-            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) Day.unlocked(ShadeService.this);   // the morning briefing starts at the first unlock
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); }
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; Senses.startPocket(ShadeService.this); Senses.startTremor(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive

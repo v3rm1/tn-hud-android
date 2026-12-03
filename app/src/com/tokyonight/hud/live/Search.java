@@ -101,6 +101,10 @@ final class Search {
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Scene: " + Scenes.title(n) + (sw ? (Scenes.on(c, n) ? " off" : " on") : ""), "the same as touching its NFC tag", "scene|" + n, null));
             return;
         }
+        if (r.matches("(?i)\\s*(?:wind ?down|breathe|breathing)\\s*")) {
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Wind down", "a minute of slow breathing, then night mode until the morning", "winddown|", null));
+            return;
+        }
         if (r.matches("(?i)\\s*(?:year|year in pixels|chronicle year|pixels)\\s*")) {
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Year in pixels", "the last twelve months a square a day: people, photos, walks and more", "year|", null));
             return;
@@ -213,6 +217,7 @@ final class Search {
                 break;
             }
             case "scene": { String did = Scenes.run(l, f[1]); if (did != null) l.toast(did); break; }
+            case "winddown": l.startActivity(new Intent(l, WindDownAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "year": l.startActivity(new Intent(l, YearAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "chronicle":
                 l.startActivity(new Intent(l, ChronicleAct.class).putExtra("day", Integer.parseInt(f[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

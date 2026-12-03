@@ -26,8 +26,8 @@ import java.util.Locale;
  * from the chronicle's header and from search ("year").
  */
 public class YearAct extends Activity {
-    static final String[] LAYERS = {"PEOPLE", "SOCIAL", "PHOTOS", "EVENTS", "WALKED", "STEPS", "SCREEN"};
-    static final String[] UNITS = {"people", "min with people", "photos", "events", "km", "steps", "min on screen"};
+    static final String[] LAYERS = {"PEOPLE", "SOCIAL", "PHOTOS", "EVENTS", "WALKED", "STEPS", "SCREEN", "FOCUS"};
+    static final String[] UNITS = {"people", "min with people", "photos", "events", "km", "steps", "min on screen", "min focused"};
     V v;
     int layer;
     volatile float[] vals;                                         // index i: day (today - 364 + i); NaN: no data
@@ -116,6 +116,11 @@ public class YearAct extends Activity {
                     if (i >= 0 && i < 365 && !"RIDE".equals(t.kind)) x[i] += t.km;
                 }
                 for (int i = 0; i < 365 && first + i < oldest; i++) x[i] = Float.NaN;   // before the first path: no data
+                break;
+            }
+            case 7: {                                                  // focus: the focus timer's log
+                java.util.HashMap<Integer, Long> m = FocusTimer.perDay(FocusTimer.sessions(c));
+                for (java.util.Map.Entry<Integer, Long> e : m.entrySet()) { int i = e.getKey() - first; if (i >= 0 && i < 365) x[i] = e.getValue(); }
                 break;
             }
             default: {                                                 // steps or screen time: Body's 60-day history
@@ -240,7 +245,7 @@ public class YearAct extends Activity {
             if (days > 0) {
                 text(c, "AVERAGE " + fmt(total / days) + " " + UNITS[layer].toUpperCase(Locale.UK) + " A DAY", m, y, 10, Metro.SUB, Paint.Align.LEFT);
                 if (best >= 0 && x[best] > 0) text(c, "PEAK " + fmt(x[best]) + " · " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(Chronicle.start(today - 364 + best) + 3600000L)).toUpperCase(Locale.UK), m, y + 20 * dp, 10, Metro.SUB, Paint.Align.LEFT);
-                if (layer >= 5) text(c, "ONLY THE LAST 60 DAYS ARE KEPT FOR THIS LAYER", m, y + 40 * dp, 9, Metro.DIM, Paint.Align.LEFT);
+                if (layer == 5 || layer == 6) text(c, "ONLY THE LAST 60 DAYS ARE KEPT FOR THIS LAYER", m, y + 40 * dp, 9, Metro.DIM, Paint.Align.LEFT);
                 if (layer == 0) text(c, "MESSAGES COUNT FROM WHEN TN-HUD STARTED KEEPING THEM", m, y + 40 * dp, 9, Metro.DIM, Paint.Align.LEFT);
             } else text(c, "NO DATA FOR THIS LAYER YET", m, y, 10, Metro.DIM, Paint.Align.LEFT);
         }

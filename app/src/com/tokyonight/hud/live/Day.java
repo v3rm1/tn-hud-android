@@ -27,6 +27,7 @@ final class Day {
         if (today().equals(p.getString("dyFirstDay", ""))) return;
         p.edit().putString("dyFirstDay", today()).putLong("dyFirstAt", System.currentTimeMillis()).apply();
         Boot.arm(c);                                              // start boots up behind the day's numbers
+        WindDownAct.morning(c);                                   // last night's wind-down night mode ends
     }
 
     static boolean briefing(Context c) {
@@ -101,7 +102,7 @@ final class Day {
         boolean alarm = al > 0 && left < 16 * 60;
         String ev = firstEvent(d, 1);
         String bat = d == null || d.battery < 0 ? "" : d.battery + " %" + (d.charging ? " CHARGING" : d.battery < 50 ? " · CHARGE IT" : "");
-        return new String[]{alarm ? hm(al) : "NO ALARM", "TOMORROW" + (bat.isEmpty() ? "" : " · " + bat),
+        return new String[]{alarm ? hm(al) : "NO ALARM", "TAP: WIND DOWN" + (bat.isEmpty() ? "" : " · " + bat),
                 alarm ? left / 60 + " H " + left % 60 + " MIN SLEEP IF YOU GO NOW" : "NO ALARM SET",
                 ev == null ? "NOTHING EARLY TOMORROW" : "FIRST " + ev, todos == 0 ? "NO TO-DOS OPEN" : todos + " TO-DO" + (todos == 1 ? "" : "S") + " STILL OPEN"};
     }
