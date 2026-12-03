@@ -694,6 +694,7 @@ public class HudLauncher extends Activity implements Jank.Named {
             public boolean onItemLongClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
                 Object o = rows.get(pos);
                 if (o instanceof App) { v.performHapticFeedback(0); hold((App) o); }
+                else if (o instanceof String && ((String) o).startsWith("\u00a7")) { v.performHapticFeedback(0); groupMenu(AppGroups.groupOf((String) o)); }
                 return true;
             }
         });
@@ -949,10 +950,12 @@ public class HudLauncher extends Activity implements Jank.Named {
                 for (int g = 0; g < AppGroups.NAMES.length; g++) G.add(new ArrayList<App>());
                 for (App a : apps) {
                     if (hidden(a) && !showHidden) continue;
+                    int g = AppGroups.of(this, a);
+                    if (AppGroups.hidden(this, g) && !hidden(a)) { nHidden++; if (!showHidden) continue; }   // a hidden group: under "show hidden"
                     visible++;
-                    G.get(AppGroups.of(this, a)).add(a);
+                    G.get(g).add(a);
                 }
-                for (int g = 0; g < G.size(); g++) if (!G.get(g).isEmpty()) { rows.add(AppGroups.header(g)); rows.addAll(G.get(g)); }
+                for (int g : AppGroups.order(this)) if (!G.get(g).isEmpty()) { rows.add(AppGroups.header(g, AppGroups.hidden(this, g))); rows.addAll(G.get(g)); }
             } else for (App a : apps) {
                 if (hidden(a) && !showHidden) continue;
                 visible++;
@@ -1798,7 +1801,7 @@ public class HudLauncher extends Activity implements Jank.Named {
             r.addView(rule, lp);
         }
         boolean grp = o.startsWith("\u00a7");
-        String shown = grp ? o.substring(1) : o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
+        String shown = grp ? AppGroups.title(o) : o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
         TextView sq0 = (TextView) r.getChildAt(0);
         sq0.setLayoutParams(new LinearLayout.LayoutParams(grp ? ViewGroup.LayoutParams.WRAP_CONTENT : px(52), px(40)));   // a group: its name in full
         sq0.setTextSize(grp ? 18 : 26);
@@ -2227,9 +2230,25 @@ public class HudLauncher extends Activity implements Jank.Named {
             if (!(o instanceof String) || !((String) o).startsWith("\u00a7")) continue;
             int n = 0;
             for (int j = i + 1; j < rows.size() && rows.get(j) instanceof App; j++) n++;
-            names.add(((String) o).substring(1) + " \u00b7 " + n); pos.add(i);
+            names.add(AppGroups.title((String) o) + " \u00b7 " + n); pos.add(i);
         }
         glass().list("groups", names.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { list.setSelectionFromTop(pos.get(w), 0); } }).show();
+    }
+
+    /** hold a group's header: move it up or down among the groups shown, hide or show it, or go back to the usual order */
+    void groupMenu(final int g) {
+        if (g < 0) return;
+        final ArrayList<Integer> shown = new ArrayList<Integer>();
+        for (Object o : rows) if (o instanceof String && ((String) o).startsWith("\u00a7")) shown.add(AppGroups.groupOf((String) o));
+        final boolean hid = AppGroups.hidden(this, g);
+        final ArrayList<String> items = new ArrayList<String>(); final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        int at = shown.indexOf(g);
+        if (at > 0) { items.add("Move up"); acts.add(new Runnable() { public void run() { AppGroups.move(HudLauncher.this, g, -1, shown); filter(); } }); }
+        if (at >= 0 && at < shown.size() - 1) { items.add("Move down"); acts.add(new Runnable() { public void run() { AppGroups.move(HudLauncher.this, g, 1, shown); filter(); } }); }
+        items.add(hid ? "Show this group" : "Hide this group"); acts.add(new Runnable() { public void run() { AppGroups.setHidden(HudLauncher.this, g, !hid); filter(); } });
+        if (!sp.getString("lgOrder", "").isEmpty()) { items.add("Usual order"); acts.add(new Runnable() { public void run() { sp.edit().remove("lgOrder").apply(); filter(); } }); }
+        if (!sp.getString("lgHidden", "").isEmpty()) { items.add("Show all groups"); acts.add(new Runnable() { public void run() { sp.edit().remove("lgHidden").apply(); filter(); } }); }
+        glass().list(AppGroups.NAMES[g], items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 
     /** hold an app › Move to group…: your choice wins over the guess (pref lg_<package>; "guess again" clears it) */
