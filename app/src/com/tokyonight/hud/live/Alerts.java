@@ -29,7 +29,8 @@ public final class Alerts {
     static SharedPreferences sp(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     static boolean anyOn(SharedPreferences sp) {
-        return sp.getBoolean("alAurora", false) || sp.getBoolean("alStorm", false) || sp.getBoolean("alPass", false) || sp.getBoolean("alStarlink", false);
+        return sp.getBoolean("alAurora", false) || sp.getBoolean("alStorm", false) || sp.getBoolean("alPass", false) || sp.getBoolean("alStarlink", false)
+                || sp.getBoolean("upAuto", true);                       // the update check rides on the same job
     }
 
     /** schedule or cancel the periodic job to match the switches */

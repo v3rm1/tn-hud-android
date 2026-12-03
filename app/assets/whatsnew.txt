@@ -319,3 +319,6 @@ App groups: hold a group's header to move it up or down or hide it; a hidden gro
 
 260
 The on-device model loads again (its start no longer stopped itself) and runs on the fast cores Android allows it, one thread each, which answers many times faster. Ask says when power saving slows it.
+
+261
+Update notifications: checked every 6 hours, also when no sky alert is on (before, the check only ran with a sky alert switched on).

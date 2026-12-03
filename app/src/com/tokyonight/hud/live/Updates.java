@@ -20,7 +20,7 @@ import java.util.ArrayList;
  * the same signing certificate as the installed copy) and hands it to Android's package installer, which asks before
  * installing. TN-HUD itself goes last, since installing it ends this process.
  *
- * Once a day (Settings › Backup & about › Updates, on by default) AlertJob checks and posts a notification for a
+ * Every 6 hours (Settings › Backup & about › Updates, on by default) AlertJob checks and posts a notification for a
  * version not announced before. GitHub sees only the phone's IP address.
  */
 final class Updates {
@@ -96,11 +96,12 @@ final class Updates {
         return b.toString();
     }
 
-    // ---------------------------------------------------------------- once a day (AlertJob)
+    // ---------------------------------------------------------------- every 6 hours (AlertJob)
 
     static void daily(Context c) {
         SharedPreferences p = Prefs.of(c);
-        if (!p.getBoolean("upAuto", true) || System.currentTimeMillis() - p.getLong("upChecked", 0) < 23 * 3600000L) return;
+        if (!p.getBoolean("upAuto", true) || System.currentTimeMillis() - p.getLong("upAutoAt", 0) < 6 * 3600000L) return;   // every 6 hours; a check by hand doesn't delay it
+        p.edit().putLong("upAutoAt", System.currentTimeMillis()).apply();
         Info in = check(c);
         if (in == null || in.newer.isEmpty()) return;
         StringBuilder key = new StringBuilder();

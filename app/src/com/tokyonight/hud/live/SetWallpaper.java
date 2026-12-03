@@ -906,7 +906,7 @@ public class SetWallpaper extends Activity {
         LinearLayout cup = card("Updates", "New builds from GitHub (every push to main): what changed, then Android installs them after asking. TN-HUD Link and Icons are updated too when you use them. GitHub sees only your IP address.");
         final TextView upState = body(installedLine());
         cup.addView(upState);
-        cup.addView(switchItem("Check once a day", "A notification when a new version is out, once per version.", "upAuto", true, null));
+        cup.addView(switchItem("Check for updates", "Every 6 hours: a notification when a new version is out, once per version. Tap it to see what changed and install.", "upAuto", true, new Runnable() { public void run() { Alerts.ensureJob(SetWallpaper.this); } }));
         final Updates.Info[] upInfo = new Updates.Info[1];
         final Updates.Progress upSay = new Updates.Progress() { public void on(final String st) {
             runOnUiThread(new Runnable() { public void run() { upState.setText(st); } });
