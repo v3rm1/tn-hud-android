@@ -268,3 +268,6 @@ Area scan: search "scan" or "nearby" for what Wikipedia knows around you, neares
 
 243
 Lyrics on the lock screen: the line being sung types itself out under the track, in time with the music.
+
+244
+Tapping a notification on the lock screen opens it again after you unlock.

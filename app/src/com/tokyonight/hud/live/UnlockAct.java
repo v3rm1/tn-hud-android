@@ -56,8 +56,11 @@ public class UnlockAct extends Activity {
         pending = null;
         try { unregisterReceiver(present); } catch (Throwable ignored) { }
         h.removeCallbacksAndMessages(null);
+        // run it while this activity is still in front: Android lets an app start another app's activity (a notification's
+        // PendingIntent) only while it has a visible activity; once finished, TN-HUD is a background app and the start is
+        // dropped without a word
+        if (run && r != null) try { r.run(); } catch (Throwable ignored) { }
         finish();
         overridePendingTransition(0, 0);
-        if (run && r != null) h.post(r);
     }
 }
