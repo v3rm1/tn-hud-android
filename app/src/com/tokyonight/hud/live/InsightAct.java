@@ -110,7 +110,7 @@ public class InsightAct extends Activity {
             if (k == 2) return Spots.byPlace(this);
             if (k == 5) return Report.week(this);
             if (k == 0) return Cost.share(this);                       // TN-HUD's own drain, to scale each feature's share
-            if (k == 3) { Care.updatesAt = 0; Care.updates(this); Thread.sleep(800); return new Object[]{Care.updates, Care.bulky(), Care.duplicates(this), Care.screenshots(this), Cost.share(this)}; }
+            if (k == 3) { Care.updatesAt = 0; Care.updates(this); Thread.sleep(800); return new Object[]{Care.updates, Care.bulky(), Care.dupLast, Care.screenshots(this), Cost.share(this)}; }   // duplicates: the last check, a new one behind
         } catch (Throwable ignored) { }
         return null;
     }
@@ -214,11 +214,13 @@ public class InsightAct extends Activity {
             long tot = 0;
             for (Care.Item it : bulk) { tot += it.bytes; row(it.path.substring(it.path.lastIndexOf('/') + 1), it.what.toUpperCase(Locale.ROOT) + " · " + Care.size(it.bytes)); }
             if (!bulk.isEmpty()) deleteButton("Delete these " + bulk.size() + " (" + Care.size(tot) + ")", bulk);
-            ArrayList<ArrayList<Care.Item>> dup = o == null ? new ArrayList<ArrayList<Care.Item>>() : (ArrayList<ArrayList<Care.Item>>) o[2];
+            ArrayList<ArrayList<Care.Item>> dup = o == null || o[2] == null ? null : (ArrayList<ArrayList<Care.Item>>) o[2];
             head("Near-duplicate photos");
+            Care.duplicatesSoon(this, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { if (page == 3) show(3); } }); } });   // the page fills in when the check is done
+            if (dup == null) { note(Care.dupBusy ? "Checking the last 3,000 photos for look-alikes\u2026 (the first time takes a while; after that only new photos are read)" : "Not checked yet."); dup = new ArrayList<ArrayList<Care.Item>>(); }
             final ArrayList<Care.Item> extra = new ArrayList<Care.Item>(); long db = 0;
             for (ArrayList<Care.Item> g : dup) for (int i = 1; i < g.size(); i++) { extra.add(g.get(i)); db += g.get(i).bytes; }
-            if (dup.isEmpty()) note("None found among the last 3,000 photos.");
+            if (dup.isEmpty() && o != null && o[2] != null) note("None found among the last 3,000 photos.");
             else { note(dup.size() + " groups of look-alike photos; keeping the newest of each frees " + Care.size(db) + "."); deleteButton("Keep the newest, delete " + extra.size(), extra); }
             Care.Shots sh = o == null ? null : (Care.Shots) o[3];
             head("Screenshots");

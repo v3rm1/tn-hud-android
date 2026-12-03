@@ -123,26 +123,65 @@ final class Care {
         return out;
     }
 
-    /** near-duplicate photos: groups of two or more (the newest first), from MediaStore thumbnails. Blocking */
+    /** the last result (null until the first check) and when; the Phone page shows it at once and checks again behind it */
+    static volatile ArrayList<ArrayList<Item>> dupLast; static volatile long dupAt; static volatile boolean dupBusy;
+
+    /** check again in the background when the last check is over 10 minutes old; ready runs on a worker thread when done */
+    static void duplicatesSoon(final Context c, final Runnable ready) {
+        if (dupBusy || (dupLast != null && System.currentTimeMillis() - dupAt < 10 * 60000L)) return;
+        dupBusy = true;
+        new Thread(new Runnable() { public void run() {
+            try { dupLast = duplicates(c); dupAt = System.currentTimeMillis(); } catch (Throwable ignored) { }
+            dupBusy = false;
+            if (ready != null) ready.run();
+        } }).start();
+    }
+
+    /** each photo's 64-bit hash, kept by MediaStore id and modification time (files/dhash.tsv) so only new photos are read */
+    static java.util.HashMap<String, Long> hashCache(Context c) {
+        java.util.HashMap<String, Long> m = new java.util.HashMap<String, Long>();
+        try {
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(new java.io.File(c.getFilesDir(), "dhash.tsv")));
+            for (String l; (l = r.readLine()) != null; ) { int t = l.indexOf('\t'); if (t > 0) m.put(l.substring(0, t), Long.parseLong(l.substring(t + 1))); }
+            r.close();
+        } catch (Throwable ignored) { }
+        return m;
+    }
+
+    /** near-duplicate photos: groups of two or more (the newest first), from MediaStore thumbnails (hashes kept). Blocking */
     static ArrayList<ArrayList<Item>> duplicates(Context c) {
+        java.util.HashMap<String, Long> cache = hashCache(c), keep = new java.util.HashMap<String, Long>();
         ArrayList<ArrayList<Item>> groups = new ArrayList<ArrayList<Item>>();
         ArrayList<long[]> hashes = new ArrayList<long[]>(); ArrayList<Item> items = new ArrayList<Item>();
         android.database.Cursor q = null;
         try {
             q = c.getContentResolver().query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                    new String[]{android.provider.MediaStore.Images.Media._ID, android.provider.MediaStore.Images.Media.DATA, android.provider.MediaStore.Images.Media.SIZE, android.provider.MediaStore.Images.Media.DATE_TAKEN},
+                    new String[]{android.provider.MediaStore.Images.Media._ID, android.provider.MediaStore.Images.Media.DATA, android.provider.MediaStore.Images.Media.SIZE, android.provider.MediaStore.Images.Media.DATE_TAKEN,
+                            android.provider.MediaStore.Images.Media.DATE_MODIFIED},
                     null, null, android.provider.MediaStore.Images.Media.DATE_TAKEN + " DESC");
             int n = 0;
             while (q != null && q.moveToNext() && n++ < 3000) {
                 android.net.Uri u = android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, q.getLong(0));
-                android.graphics.Bitmap b = null;
-                try { b = (android.graphics.Bitmap) c.getContentResolver().getClass().getMethod("loadThumbnail", android.net.Uri.class, android.util.Size.class, android.os.CancellationSignal.class).invoke(c.getContentResolver(), u, new android.util.Size(64, 64), null); } catch (Throwable ignored) { }
-                if (b == null) continue;
-                long h = dhash(b); b.recycle();
+                String ck = q.getLong(0) + ":" + q.getLong(4);
+                Long ch = cache.get(ck);
+                long h;
+                if (ch != null) h = ch;
+                else {
+                    android.graphics.Bitmap b = null;
+                    try { b = (android.graphics.Bitmap) c.getContentResolver().getClass().getMethod("loadThumbnail", android.net.Uri.class, android.util.Size.class, android.os.CancellationSignal.class).invoke(c.getContentResolver(), u, new android.util.Size(64, 64), null); } catch (Throwable ignored) { }
+                    if (b == null) continue;
+                    h = dhash(b); b.recycle();
+                }
+                keep.put(ck, h);
                 Item it = new Item(); it.uri = u; it.path = q.getString(1); it.bytes = q.getLong(2); it.when = q.getLong(3); it.what = "photo";
                 hashes.add(new long[]{h}); items.add(it);
             }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+        try {                                                         // the hashes of the photos still there, for next time
+            StringBuilder sb = new StringBuilder();
+            for (java.util.Map.Entry<String, Long> e : keep.entrySet()) sb.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+            java.io.FileWriter w = new java.io.FileWriter(new java.io.File(c.getFilesDir(), "dhash.tsv")); w.write(sb.toString()); w.close();
+        } catch (Throwable ignored) { }
         boolean[] used = new boolean[items.size()];
         for (int i = 0; i < items.size(); i++) {
             if (used[i]) continue;

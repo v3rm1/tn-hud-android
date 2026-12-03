@@ -19,7 +19,6 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 - Motion and effects (each can be switched off): one pair throughout, parallax and decode: pivots, settings pages, the app list and start's tiles as you come back slide in layers (the far columns faster) while their text decodes; a press tilt toward the finger, text that decodes through glyphs whenever it changes and as a pivot, the app list, the sys sheet or the panel opens, acid-rain and smog chips from the air-quality index, tiles that flicker on low cells
 - Day / night cycle: the accent follows the sun, cyan by day and a brighter night colour after dark (accents: cyan, purple, amber, red)
 - Morning boot (Look › Morning boot): the first unlock of the day opens start behind a second and a half of boot lines with the day's numbers (sleep, the next alarm, battery, the weather link, the messages queued overnight, the first event), each OK or a warning, then ALL SYSTEMS NOMINAL. A tap skips it; never with reduce motion.
-- Tile wear (Look › Tile wear): an app used far more than usual this week (from 1.25 times the 3 weeks before, 3 hours or more) looks worn on start: scratches, then a crack from a corner that flickers when deep, then a chipped corner and torn slices. It heals as the week calms down; hold the tile for the hours.
 - Situation accent (Tiles › Accent follows the situation): the accent turns violet in quiet hours at home, amber while saving battery, red on a low battery and teal while you are in another time zone than home's.
 - Compact (Tiles › Compact): rows 80 % as tall with smaller gaps on start, shorter rows in the app list.
 - Pop-ups: every menu and dialog is one panel near the bottom of the screen: a mono breadcrumb (TN-HUD // MENU), an upper-case title over an accent rule, numbered rows, mono buttons on cut-corner plates.
@@ -347,7 +346,6 @@ app/
     Social.java          the social battery
     Boot.java            the morning boot
     Sigil.java           contact sigils
-    Wear.java            tile wear
     YearAct.java         year in pixels
     Scenes.java          NFC scenes: run, and write a tag
     Day.java             the morning briefing and the evening shutdown

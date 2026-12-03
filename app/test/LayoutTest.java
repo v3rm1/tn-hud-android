@@ -185,10 +185,6 @@ public class LayoutTest {
         check("social: a third heavier is low", Social.battery(800, 600) <= 35, Social.battery(800, 600));
 
         // ---- wear, sigils, year in pixels
-        long HR = 3600000L;
-        check("wear: a usual week is fine", Wear.level(5 * HR, 5 * HR) == 0 && Wear.level(2 * HR, 0) == 0, Wear.level(5 * HR, 5 * HR));
-        check("wear: twice usual is half worn", Math.abs(Wear.level(10 * HR, 5 * HR) - 0.75f) < 0.01f, Wear.level(10 * HR, 5 * HR));
-        check("wear: far over is worn through", Wear.level(20 * HR, 4 * HR) == 1f, Wear.level(20 * HR, 4 * HR));
         boolean[][] sg = Sigil.rings("Anna Berg"), sg2 = Sigil.rings("anna berg ");
         boolean same = true; int lit0 = 0, lit1 = 0;
         for (int kk = 0; kk < 3; kk++) for (int ii = 0; ii < 12; ii++) if (sg[kk][ii] != sg2[kk][ii]) same = false;

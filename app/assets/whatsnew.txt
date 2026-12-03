@@ -224,3 +224,8 @@ Start is smoother, sliding to world above all: the terrain behind the tiles is d
 
 230
 No neon glow around the tiles: start is cleaner and slides between pivots without stutter. Depth parallax went with it.
+
+231
+Insights › Phone opens at once; the look-alike photo check fills in when done, and later checks read only new photos.
+Tile wear is gone: app tiles no longer crack.
+Panel: a "Mark as read" button also clears the notification.

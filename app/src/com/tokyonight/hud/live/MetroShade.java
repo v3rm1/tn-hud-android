@@ -181,6 +181,12 @@ final class MetroShade {
         });
     }
 
+    /** a notification button that marks the message read ("Mark as read", "Als gelesen markieren", "Merk som lest", "Read") */
+    static boolean markRead(String t) {
+        String s = t == null ? "" : t.toLowerCase(Locale.ROOT).trim();
+        return s.contains("mark as read") || s.equals("read") || s.contains("gelesen") || s.contains("som lest") || s.contains("marquer comme lu") || s.contains("segna come letto");
+    }
+
     int px(float v) { return Math.round(v * dp); }
 
     LinearLayout.LayoutParams lp(int topDp) {
@@ -704,6 +710,8 @@ final class MetroShade {
             for (int k = 0; k < Link.nActT[i].length; k++) {
                 final PendingIntent api = k < Link.nActI[i].length ? Link.nActI[i][k] : null;
                 if (api == null) continue;
+                final boolean read = markRead(Link.nActT[i][k]);
+                final String rkey = i < Link.nKey.length ? Link.nKey[i] : null;
                 TextView b = ctv(Link.nActT[i][k].toUpperCase(Locale.getDefault()), 10, Metro.ACCENT, mono);
                 b.setLetterSpacing(0.08f);
                 b.setSingleLine(true); b.setEllipsize(TextUtils.TruncateAt.END);
@@ -716,6 +724,7 @@ final class MetroShade {
                     boolean act = false;
                     try { act = (Boolean) api.getClass().getMethod("isActivity").invoke(api); } catch (Throwable ignored) { }
                     try { Shade.sendPending(c, api); } catch (Throwable t) { Metro.toast(c, "That button no longer works"); }
+                    if (read && rkey != null) v.postDelayed(new Runnable() { public void run() { Link.send(c, "dismiss", rkey, 0); refillSoon(); } }, 700);   // read: gone, as One UI does (some apps only update theirs)
                     if (act) host.closeShade(); else refillSoon();   // a screen of its own: the panel steps aside
                 } });
                 LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32));
