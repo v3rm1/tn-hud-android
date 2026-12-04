@@ -48,6 +48,7 @@ public class ShadeService extends AccessibilityService {
             if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "shSide".equals(k)) { addStrip(); addBar(); }
             if ("sbOn".equals(k)) addBar();
             if ("wtTouch".equals(k) && !Watch.touchOn(s)) timeTouch(false);
+            if ("flFlip".equals(k)) { if (s.getBoolean("flFlip", true)) Flow.startFlip(ShadeService.this); else Flow.stopFlip(ShadeService.this); }
             if (k != null && (k.startsWith("tk") || "shOn".equals(k))) { Priv.takeovers(ShadeService.this); edgeSwipe(); if ("tkShade".equals(k)) addStrip(); }
         }
     };

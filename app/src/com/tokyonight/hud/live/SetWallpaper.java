@@ -410,7 +410,8 @@ public class SetWallpaper extends Activity {
             ((TextView) v).setText(Features.teaching(SetWallpaper.this) ? "TEACH MODE: ON" : "TEACH MODE FOR 7 DAYS");
         } }));
         busy.addView(switchItem("Hold pop-ups while busy", "In a meeting or focus, walking, cycling, driving or with the phone face down, pop-ups that aren't messages, calls or important wait and come as one card at the next break.", "flHold", true, null));
-        busy.addView(switchItem("Flip to quiet", "Face down and still for 5 seconds: Do Not Disturb until you pick it up (needs Shizuku).", "flFlip", true, null));
+        busy.addView(switchItem("Flip to quiet", "Face down on a table and still for 3 seconds: a short tick, and the ringer goes to vibrate (or Do Not Disturb comes on) until you pick it up. A ringer already quiet, or a Do Not Disturb you set, is left alone.", "flFlip", true, null));
+        busy.addView(chipItem("When flipped", "Vibrate works on its own; Do Not Disturb needs Shizuku.", "flFlipMode", 0, new int[]{0, 1}, new String[]{"Vibrate", "Do Not Disturb"}));
         busy.addView(switchItem("Quiet routines", "Where and when you usually silence the phone (three times at the same place and hour), TN-HUD sets vibrate on arrival and sound again when you leave.", "lnAutoQuiet", false, null));
         busy.addView(switchItem("Scrolling nudges", "A card after 30 minutes in one app, or a burst of app switching (from Android's usage events).", "lnScroll", true, null));
         if (Health.available()) lr.addView(button(Health.granted(this) ? "Health Connect: allowed" : "Use sleep and steps from Health Connect", 2, new View.OnClickListener() { public void onClick(View v) {

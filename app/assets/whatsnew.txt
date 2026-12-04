@@ -370,3 +370,30 @@ Spar: type "spar" in search or Ask for a role-play in the language you learn, wi
 
 277
 The room the smaller clocks leave is used: the lock screen shows the next event and the weather beside the time, and the home clock tile lists the next two events under the date.
+
+278
+For your wrist watch: search "watch accuracy" and tap as the second hand reaches 12; the rate in seconds a day, per resting position, shows there and on the home clock tile. Time by touch (Settings › Look, Shizuku): volume down twice with the screen off buzzes the time.
+
+279
+Gift ideas: when someone writes that they want or need something, it goes on a list in their dossier, with a reminder a week before their birthday.
+
+280
+Bin days for Mannheim and other Insert-IT cities (Settings › Lock screen); a shopping list filled from your messages that pops up at the supermarket; bills and due dates from notifications; what to wear on the lock screen in the morning.
+
+281
+Shops closed tomorrow nudges with your shopping list; spending so far on the home clock tile; return deadlines for deliveries.
+
+282
+Side quests: every Saturday a place near you that you've never been to. Reach it to unlock it on your map (search "side quests").
+
+283
+Side quests by mood: quiet evening, romantic dinner, a walk, coffee, or say what you feel like; three places open then.
+
+284
+Trips: your next trip from the calendar gets a packing list and a brief from Wikivoyage (search "trip").
+
+285
+Weekend plan on Friday afternoons (search "weekend"), and morning radio: a spoken briefing when your headphones connect.
+
+286
+Flip to quiet works with the screen off: face down on a table switches the ringer to vibrate (or Do Not Disturb, Settings › Busy) until you pick it up.

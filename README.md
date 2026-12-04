@@ -208,7 +208,7 @@ TN-HUD's settings open on a text-first list in the launcher's look (JetBrains Mo
 - Spending and subscriptions: payment notifications (a payment word and an amount in euros; refunds and incoming money skipped) give the week's spending by category; the same shop and amount charged monthly or yearly is a subscription, with a heads-up three days before the next one. Read and kept on the phone only.
 - Planes overhead: the nearest aircraft from the OpenSky Network and its route (adsbdb) on the lock screen and a tile, only while the screen is on.
 - Mistaken opens: an app left within 2.5 s of opening counts against it where it was opened; three times, a hint to move it. Fast taps or walking calm the motion (no glitch or sweeps) for 20 s.
-- Flip to quiet: face down and still for 5 s sets Do Not Disturb (through Shizuku) until picked up, never over one you set yourself.
+- Flip to quiet: face down on a table and still for 3 s switches the ringer to vibrate (or, with Shizuku, Do Not Disturb; Settings › Busy › When flipped) until picked up, with one short tick; a ringer already quiet or a Do Not Disturb you set is left alone. It works with the screen off: the proximity sensor (a wake-up sensor) starts a short gravity check.
 
 ### Maps, paths and travel
 

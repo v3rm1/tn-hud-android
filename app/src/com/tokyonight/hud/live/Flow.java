@@ -20,7 +20,7 @@ import java.util.Locale;
  *   delays            the trip leave-now planned, or the stop's next departure while you usually leave, running late
  *   mistaken opens    an app left within 2.5 s of opening it counts against it where it was opened from
  *   tempo             fast taps (or walking) calm the motion for 20 s: no glitch, no sweeps
- *   flip to quiet     face down and still for 5 s: Do Not Disturb (priority, through Shizuku) until it is picked up
+ *   flip to quiet     face down and still for 3 s: the ringer on vibrate (or Do Not Disturb, through Shizuku) until it is picked up
  *   Wi-Fi places      the Wi-Fi access points seen at each learnt place; with no fresh GPS fix, the best match names
  *                     the place (no GPS, works indoors)
  *   taps saved        an estimate of what now and the grid for now saved you: an app or a live tile opened from now
@@ -197,31 +197,107 @@ final class Flow {
 
     // ================================================================ flip to quiet
     static volatile boolean faceDown; static volatile long downSince; static volatile boolean flipped;
-    static android.hardware.SensorEventListener grav;
+    static android.hardware.SensorEventListener prox, grav;
+    static android.os.PowerManager.WakeLock checkLock;
 
+    /**
+     * Flip to quiet (pref flFlip; flFlipMode 0 vibrate, 1 Do Not Disturb through Shizuku). The proximity sensor is a
+     * wake-up sensor, so it is heard with the screen off: covered starts a short check (a wake lock of at most 8 s) of the
+     * gravity sensor; the screen facing down and still for 3 s switches the ringer to vibrate (or Do Not Disturb on), and
+     * uncovering it puts back what it was, unless you changed it meanwhile. A ringer already on vibrate or silent, or a
+     * Do Not Disturb you set, is left alone. (Before, a non-wake-up gravity sensor alone stopped reporting once the screen
+     * went off, so nothing happened.)
+     */
     static void startFlip(final Context c) {
-        if (grav != null || !sp(c).getBoolean("flFlip", true)) return;
-        android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
-        android.hardware.Sensor s = sm == null ? null : sm.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY);
-        if (s == null) return;
+        if (prox != null || !sp(c).getBoolean("flFlip", true)) return;
+        final android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+        if (sm == null) return;
+        android.hardware.Sensor p = null;
+        try { p = sm.getDefaultSensor(android.hardware.Sensor.TYPE_PROXIMITY, true); } catch (Throwable ignored) { }
+        if (p == null) p = sm.getDefaultSensor(android.hardware.Sensor.TYPE_PROXIMITY);
+        final android.hardware.Sensor g = sm.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY) != null
+                ? sm.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY) : sm.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
+        if (p == null || g == null) return;
         final Context app = c.getApplicationContext();
-        grav = new android.hardware.SensorEventListener() {
+        final float range = p.getMaximumRange();
+        prox = new android.hardware.SensorEventListener() {
             public void onSensorChanged(android.hardware.SensorEvent e) {
-                boolean down = e.values[2] < -9.0f;                  // the screen faces the table
-                long now = android.os.SystemClock.uptimeMillis();
-                if (down && !faceDown) downSince = now;
-                faceDown = down;
-                android.app.NotificationManager nm = (android.app.NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
-                boolean dndAlready = nm != null && nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
-                if (down && !flipped && !dndAlready && now - downSince > 5000 && Priv.ready() && sp(app).getBoolean("flFlip", true) && !Moments.focusing(app)) {   // never takes over a Do Not Disturb you set
-                    flipped = true; Priv.runAsync("cmd notification set_dnd priority", null);
-                } else if (!down && flipped) {
-                    flipped = false; if (!Moments.focusing(app)) Priv.runAsync("cmd notification set_dnd off", null);
-                }
+                boolean near = e.values[0] < Math.min(3f, range);
+                if (near) check(app, sm, g);
+                else { stopCheck(sm); faceDown = false; if (flipped) unflip(app); }
             }
             public void onAccuracyChanged(android.hardware.Sensor x, int a) { }
         };
-        try { sm.registerListener(grav, s, 500000, 5000000); } catch (Throwable t) { grav = null; }   // 2 Hz, batched 5 s
+        try { sm.registerListener(prox, p, android.hardware.SensorManager.SENSOR_DELAY_NORMAL); } catch (Throwable t) { prox = null; }
+    }
+
+    static void stopFlip(Context c) {
+        android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+        stopCheck(sm);
+        if (sm != null && prox != null) sm.unregisterListener(prox);
+        prox = null;
+    }
+
+    /** covered: watch gravity for up to 8 s; face down and still for 3 s flips */
+    static void check(final Context app, final android.hardware.SensorManager sm, android.hardware.Sensor g) {
+        if (grav != null || flipped) return;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) app.getSystemService(Context.POWER_SERVICE);
+            checkLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "tnhud:flip");
+            checkLock.acquire(8000);
+        } catch (Throwable ignored) { }
+        final long start = android.os.SystemClock.uptimeMillis();
+        downSince = 0;
+        grav = new android.hardware.SensorEventListener() {
+            float lx, ly, lz;
+            public void onSensorChanged(android.hardware.SensorEvent e) {
+                long now = android.os.SystemClock.uptimeMillis();
+                float x = e.values[0], y = e.values[1], z = e.values[2];
+                boolean down = z < -9.0f && Math.abs(x) < 2.5f && Math.abs(y) < 2.5f;   // the screen faces the table, lying flat
+                boolean still = Math.abs(x - lx) + Math.abs(y - ly) + Math.abs(z - lz) < 0.6f;
+                lx = x; ly = y; lz = z;
+                if (!down) downSince = 0;
+                else if (!still || downSince == 0) downSince = now;            // still being put down: count from when it settles
+                faceDown = down;
+                if (down && downSince > 0 && now - downSince >= 3000) { stopCheck(sm); flip(app); }
+                else if (now - start > 7500) stopCheck(sm);              // in a pocket or a bag: not this
+            }
+            public void onAccuracyChanged(android.hardware.Sensor x, int a) { }
+        };
+        try { sm.registerListener(grav, g, 100000); } catch (Throwable t) { grav = null; }
+    }
+
+    static void stopCheck(android.hardware.SensorManager sm) {
+        if (grav != null && sm != null) sm.unregisterListener(grav);
+        grav = null;
+        try { if (checkLock != null && checkLock.isHeld()) checkLock.release(); } catch (Throwable ignored) { }
+        checkLock = null;
+    }
+
+    static void flip(Context app) {
+        if (!sp(app).getBoolean("flFlip", true) || Moments.focusing(app)) return;
+        android.media.AudioManager am = (android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+        android.app.NotificationManager nm = (android.app.NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+        boolean dndAlready = nm != null && nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
+        if (dndAlready) return;                                         // never takes over a Do Not Disturb you set
+        if (sp(app).getInt("flFlipMode", 0) == 1) {
+            if (!Priv.ready()) return;
+            flipped = true; sp(app).edit().putInt("flFlipDid", 1).apply();
+            Priv.runAsync("cmd notification set_dnd priority", null);
+        } else {
+            if (am == null || am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL) return;   // already quiet: yours
+            try { am.setRingerMode(android.media.AudioManager.RINGER_MODE_VIBRATE); } catch (Throwable t) { return; }
+            flipped = true; sp(app).edit().putInt("flFlipDid", 0).apply();
+        }
+        MetroFx.wave(app, new long[]{0, 30}, new int[]{0, 160});        // one short tick: it heard you
+    }
+
+    static void unflip(Context app) {
+        flipped = false;
+        if (Moments.focusing(app)) return;
+        if (sp(app).getInt("flFlipDid", 0) == 1) { Priv.runAsync("cmd notification set_dnd off", null); return; }
+        android.media.AudioManager am = (android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+        try { if (am != null && am.getRingerMode() == android.media.AudioManager.RINGER_MODE_VIBRATE) am.setRingerMode(android.media.AudioManager.RINGER_MODE_NORMAL); } catch (Throwable ignored) { }
     }
 
     // ================================================================ Wi-Fi places
