@@ -334,3 +334,6 @@ Dialler: the number clears once the call is placed, so the keypad starts empty n
 
 265
 Ask sees the phone as it is now: weather and the next hours, rain, sun, battery, storage, network, sound, Bluetooth, music, the next alarm, steps, aurora and satellite passes. Asked what it can do, it says.
+
+266
+Ask is faster: timers, alarms, music keys and questions about the weather or the phone skip a step, and each question reads only the figures it needs. The models are now the faster Q4_0 files: download yours again (Settings › On-device model › Download & set up) and remove the old one from the list.

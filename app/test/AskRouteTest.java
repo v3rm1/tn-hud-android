@@ -1,0 +1,39 @@
+package com.tokyonight.hud.live;
+
+/** Brain.quickParse and Brain.topics: requests sorted without the model */
+public class AskRouteTest {
+    static int fail;
+    static void eq(String said, String want) {
+        Object[] r = Brain.quickParse(said);
+        String got = r == null ? "null" : java.util.Arrays.toString(r);
+        if (!got.equals(want)) { fail++; System.out.println("FAIL " + said + ": " + got + " (want " + want + ")"); }
+    }
+    public static void main(String[] a) {
+        eq("What's the weather", "[intent, data]");
+        eq("will it rain today?", "[intent, data]");
+        eq("how much battery is left", "[intent, data]");
+        eq("is the ISS visible tonight", "[intent, data]");
+        eq("how did I sleep", "[intent, data]");
+        eq("timer 10 min", "[intent, timer, minutes, 10]");
+        eq("set a timer for 2 hours", "[intent, timer, minutes, 120]");
+        eq("25 minute timer", "[intent, timer, minutes, 25]");
+        eq("alarm 7:30", "[intent, alarm, hour, 7, minute, 30]");
+        eq("set an alarm for 6 pm", "[intent, alarm, hour, 18, minute, 0]");
+        eq("wake me up at 12am", "[intent, alarm, hour, 0, minute, 0]");
+        eq("Pause.", "[intent, media, media, pause]");
+        eq("next song", "[intent, media, media, next]");
+        // left to the model
+        eq("what can you do", "null");
+        eq("remind me to bring an umbrella", "null");
+        eq("turn on battery saver", "null");
+        eq("what's on tomorrow", "null");
+        eq("when is the next bus", "null");
+        eq("alarm 25:00", "null");
+        eq("why is the sky blue", "null");
+        int t = Brain.topics("will it rain");
+        if (t != Brain.WX) { fail++; System.out.println("FAIL topics rain " + t); }
+        if (Brain.topics("tell me a joke") != Brain.ALL) { fail++; System.out.println("FAIL topics joke"); }
+        System.out.println(fail == 0 ? "ok" : fail + " failed");
+        if (fail > 0) System.exit(1);
+    }
+}

@@ -61,7 +61,49 @@ final class Brain {
         return "The user is looking at the \"" + pivotName + "\" page of their home screen. Its tiles show now (name: what is written on it):\n" + t;
     }
 
+    /** requests whose words leave no doubt, sorted without the model (it would take a few seconds); null when unsure */
+    static org.json.JSONObject quick(String said) {
+        Object[] r = quickParse(said);
+        if (r == null) return null;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            for (int i = 0; i < r.length; i += 2) o.put((String) r[i], r[i + 1]);
+            return o;
+        } catch (Throwable t) { return null; }
+    }
+
+    /** quick's answer as key, value pairs ("intent", "timer", "minutes", 10), plain Java so it can be tested off the phone */
+    static Object[] quickParse(String said) {
+        String l = said.toLowerCase(Locale.ROOT).trim().replaceAll("[.!?]+$", "").replaceAll("\\s+", " ");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(?:(?:set|start) )?(?:an? )?timer (?:for )?(\\d{1,3}) ?(min|mins|minutes?|m|h|hours?|hrs?)$|^(\\d{1,3}) ?(min|mins|minutes?|m|h|hours?|hrs?) timer$").matcher(l);
+        if (m.find()) {
+            int n = Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(3));
+            String u = m.group(2) != null ? m.group(2) : m.group(4);
+            return new Object[]{"intent", "timer", "minutes", u.startsWith("h") ? n * 60 : n};
+        }
+        m = java.util.regex.Pattern.compile("^(?:(?:set|add) )?(?:an? |my )?alarm (?:for |at )?(\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?$|^wake me (?:up )?at (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?$").matcher(l);
+        if (m.find()) {
+            int o = m.group(1) != null ? 0 : 3;
+            int h = Integer.parseInt(m.group(1 + o)), mi = m.group(2 + o) == null ? 0 : Integer.parseInt(m.group(2 + o));
+            String ap = m.group(3 + o);
+            if ("pm".equals(ap) && h < 12) h += 12; else if ("am".equals(ap) && h == 12) h = 0;
+            if (h > 23 || mi > 59) return null;
+            return new Object[]{"intent", "alarm", "hour", h, "minute", mi};
+        }
+        String[][] media = {{"pause", "pause"}, {"pause music", "pause"}, {"play", "play"}, {"play music", "play"}, {"resume", "play"},
+                {"next", "next"}, {"next song", "next"}, {"skip", "next"}, {"next track", "next"}, {"previous", "prev"}, {"previous song", "prev"}, {"last song", "prev"}};
+        for (String[] x : media) if (l.equals(x[0])) return new Object[]{"intent", "media", "media", x[1]};
+        // a question about the weather or the phone itself, with no request to do something
+        boolean question = l.matches("^(what|what's|whats|when|how|how's|hows|is|are|will|do|does|did|am|any|which|where|should|can i)\\b.*") || said.trim().endsWith("?");
+        boolean doing = l.matches(".*\\b(set|add|remind|create|schedule|book|turn|switch|start|stop|play|pause|send|text|call|message|plan|meet|run|make|write|tell me a|explain|translate)\\b.*");
+        int t = topics(l);
+        if (question && !doing && t != ALL && (t & ~(WX | DEVICE | MUSIC | SKY | HEALTH)) == 0) return new Object[]{"intent", "data"};
+        return null;
+    }
+
     static org.json.JSONObject route(Context c, String said) throws Exception {
+        org.json.JSONObject q = quick(said);
+        if (q != null) return q;
         String sys = "You turn a phone user's request into JSON for their launcher. Now: " + now() + ". Their places: " + places(c) + ".\n"
                 + "intent: todo (a to-do; text, and place if tied to one of their places), event (a calendar entry; text = title, start = local ISO time like 2026-12-05T19:00, minutes = length, location),"
                 + " alarm (hour, minute), timer (minutes), remind (something to bring up with a person when they next get in touch; person, text),"
@@ -82,8 +124,32 @@ final class Brain {
     }
 
     /** a read-only sheet of what TN-HUD knows about you, for "data" questions */
-    static String facts(Context c) {
-        StringBuilder b = new StringBuilder("Today is " + now() + ".\nDaily history (date: bedtime, sleep, steps, screen time, daylight):\n");
+    static String facts(Context c) { return facts(c, ALL); }
+
+    // what a data question is about, from its words, so the model reads only those figures (a phone reads its prompt slowly)
+    static final int WX = 1, DEVICE = 2, MUSIC = 4, SKY = 8, HEALTH = 16, CAL = 32, TRAVEL = 64, HABITS = 128, ALL = 255;
+    static final String[][] TOPIC_WORDS = {
+            {"weather", "rain", "umbrella", "temperature", "warm", "cold", " hot", "wind", "snow", "sunny", "sunrise", "sunset", "sunshine", "forecast", "degrees", "jacket", "humid", "air quality", "storm", "cloud"},
+            {"battery", "charg", "storage", "space", "network", "wifi", "wi-fi", "signal", "vpn", "bluetooth", "headphone", "earbud", "buds", "ringer", "silent", "volume", "do not disturb", "power sav", "phone"},
+            {"music", "song", "playing", "track", "artist", "album", "listening"},
+            {"aurora", "northern lights", "kp", "iss", "satellite", "space station", "starlink", "stars", "sky", "moon"},
+            {"sleep", "slept", "bed", "steps", "walk", "screen time", "daylight", "outside", "week", "unlock", "active", "tired"},
+            {"calendar", "meeting", "event", "appointment", "schedule", "agenda", "busy", "free", "what's on", "whats on", "plans", "anything on", "have on"},
+            {"bus", "train", "tram", "metro", "departure", "leave", "commute", "trip", "stop", "ferry", "get to", "home", "work", "late"},
+            {"usually", "routine", "habit", "normally", "learnt", "learned", "pattern", "often"}};
+
+    static int topics(String q) {
+        String l = " " + q.toLowerCase(Locale.ROOT) + " ";
+        int m = 0;
+        for (int i = 0; i < TOPIC_WORDS.length; i++) for (String w : TOPIC_WORDS[i]) if (l.contains(w)) { m |= 1 << i; break; }
+        return m == 0 ? ALL : m;
+    }
+
+    static String facts(Context c, int t) {
+        StringBuilder b = new StringBuilder("Today is " + now() + ".\n");
+        b.append(live(c, t));
+        if ((t & HEALTH) != 0) {
+        b.append("Daily history (date: bedtime, sleep, steps, screen time, daylight):\n");
         String[] rows = Prefs.of(c).getString("bdHist", "").split(";");
         for (int i = Math.max(0, rows.length - 21); i < rows.length; i++) {
             String[] f = rows[i].split(":");
@@ -98,19 +164,19 @@ final class Brain {
                         .append(li >= 0 ? Report.hm(Math.round(li)) : "?").append('\n');
             } catch (NumberFormatException ignored) { }
         }
-        b.append(live(c));
         b.append("Week in review (this week, change against last week):\n");
         for (String[] r : Report.week(c)) b.append(r[0]).append(": ").append(r[1]).append(r.length > 2 && !r[2].isEmpty() ? " (" + r[2] + ")" : "").append('\n');
         try { b.append("Walked today: ").append(String.format(Locale.US, "%.1f km", Outside.walked(c))).append('\n'); } catch (Throwable ignored) { }
-        try { String fc = Report.forecast(c, HudBus.data); if (fc != null) b.append("Battery: ").append(fc).append('\n'); } catch (Throwable ignored) { }
-        try {
+        }
+        if ((t & DEVICE) != 0) try { String fc = Report.forecast(c, HudBus.data); if (fc != null) b.append("Battery forecast: ").append(fc).append('\n'); } catch (Throwable ignored) { }
+        if ((t & TRAVEL) != 0) try {
             Calendar k = Calendar.getInstance();
             int t1 = Learn.trip(c, "home", "work", k.getTimeInMillis()), t2 = Learn.trip(c, "work", "home", k.getTimeInMillis());
             if (t1 > 0) b.append("Usual trip home to work now: ").append(t1).append(" min\n");
             if (t2 > 0) b.append("Usual trip work to home now: ").append(t2).append(" min\n");
         } catch (Throwable ignored) { }
-        b.append("Calendar, the next 7 days:\n").append(calendar(c));
-        try {
+        if ((t & CAL) != 0) b.append("Calendar, the next 7 days:\n").append(calendar(c));
+        if ((t & TRAVEL) != 0) try {
             if (Transit.stop != null && System.currentTimeMillis() - Transit.fetchedAt < 15 * 60000L) {
                 b.append("Departures from the nearest stop, ").append(Transit.stop).append(" (").append(Math.round(Transit.stopM)).append(" m away):\n");
                 java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.UK);
@@ -118,19 +184,20 @@ final class Brain {
                 for (Transit.Dep d : Transit.deps) { if (n++ >= 10) break; b.append(hm.format(new java.util.Date(d.at))).append(' ').append(d.mode == null ? "" : d.mode + " ").append(d.line).append(" to ").append(d.dest).append(d.delay > 0 ? " (" + d.delay + " min late)" : "").append('\n'); }
             } else b.append("Departures: none known right now (only near a stop in Norway or Baden-W\u00fcrttemberg).\n");
         } catch (Throwable ignored) { }
-        b.append("What has been learnt:\n").append(Learn.summary(c));
+        if ((t & (HABITS | TRAVEL)) != 0) b.append("What has been learnt:\n").append(Learn.summary(c));
         String pv = pivotNote();
         if (!pv.isEmpty()) b.append('\n').append(pv);
         return b.toString();
     }
 
     /** what the phone shows right now (HudBus.data, filled by the sampler): weather, battery, sound, network, devices, music, alarm, sky */
-    static String live(Context c) {
+    static String live(Context c, int t) {
         HudRenderer.Data d = HudBus.data;
         if (d == null) return "";
         StringBuilder b = new StringBuilder("Right now:\n");
         try {
-            if (!Float.isNaN(d.wxTemp)) {
+            if ((t & WX) == 0) { }
+            else if (!Float.isNaN(d.wxTemp)) {
                 b.append("Weather").append(d.wxCity == null ? "" : " in " + d.wxCity).append(": ").append(Math.round(d.wxTemp)).append(" \u00b0C");
                 if (d.wxCode >= 0) b.append(", ").append(MetroStart.wmo(d.wxCode));
                 if (!Float.isNaN(d.wxHi) && !Float.isNaN(d.wxLo)) b.append(", today ").append(Math.round(d.wxLo)).append(" to ").append(Math.round(d.wxHi)).append(" \u00b0C");
@@ -154,6 +221,7 @@ final class Brain {
                 }
                 if (d.lkSun != null) b.append(d.lkSunLabel == null ? "Sun" : d.lkSunLabel).append(": ").append(d.lkSun).append('\n');
             } else b.append("Weather: not known yet\n");
+            if ((t & DEVICE) != 0) {
             b.append("Battery: ").append(d.battery).append(" %").append(d.charging ? ", charging" + (d.plug == null ? "" : " (" + d.plug + ")") : "")
                     .append(d.fullInMs > 0 ? ", full in " + Report.hm(Math.round(d.fullInMs / 60000f)) : "")
                     .append(Float.isNaN(d.tempC) ? "" : ", " + Math.round(d.tempC) + " \u00b0C").append(d.saver ? ", power saving on" : "").append('\n');
@@ -165,11 +233,12 @@ final class Brain {
                 for (int i = 0; i < d.btN && i < d.btName.length; i++) b.append(' ').append(d.btName[i]).append(d.btLvl[i] >= 0 ? " " + d.btLvl[i] + " %" : "").append(';');
                 b.append('\n');
             }
-            if (d.mActive && d.mTitle != null) b.append(d.mPlaying ? "Playing: " : "Paused: ").append(d.mTitle).append(d.mArtist == null ? "" : " by " + d.mArtist).append('\n');
-            if (d.alarmAt > 0) b.append("Next alarm: ").append(new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(d.alarmAt))).append('\n');
-            if (d.steps >= 0) b.append("Steps today: ").append(d.steps).append(", unlocks today: ").append(d.unlocks).append('\n');
-            if (!Double.isNaN(d.kp)) b.append("Geomagnetic Kp: ").append(String.format(Locale.US, "%.1f", d.kp)).append(d.aurWhy == null ? "" : ", aurora: " + d.aurWhy).append('\n');
-            for (Sat.Pass p : d.pass) if (p != null && p.rise > System.currentTimeMillis())
+            }
+            if ((t & (MUSIC | DEVICE)) != 0 && d.mActive && d.mTitle != null) b.append(d.mPlaying ? "Playing: " : "Paused: ").append(d.mTitle).append(d.mArtist == null ? "" : " by " + d.mArtist).append('\n');
+            if ((t & (DEVICE | CAL | HEALTH)) != 0 && d.alarmAt > 0) b.append("Next alarm: ").append(new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(d.alarmAt))).append('\n');
+            if ((t & HEALTH) != 0 && d.steps >= 0) b.append("Steps today: ").append(d.steps).append(", unlocks today: ").append(d.unlocks).append('\n');
+            if ((t & SKY) != 0 && !Double.isNaN(d.kp)) b.append("Geomagnetic Kp: ").append(String.format(Locale.US, "%.1f", d.kp)).append(d.aurWhy == null ? "" : ", aurora: " + d.aurWhy).append('\n');
+            if ((t & SKY) != 0) for (Sat.Pass p : d.pass) if (p != null && p.rise > System.currentTimeMillis())
                 b.append("Next ").append(p.label).append(" pass: ").append(new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(p.rise)))
                         .append(String.format(Locale.US, ", highest %.0f\u00b0", p.maxEl)).append('\n');
         } catch (Throwable ignored) { }
@@ -205,9 +274,9 @@ final class Brain {
         return b.length() == 0 ? "(nothing)\n" : b.toString();
     }
 
-    static String factsPrompt(Context c) {
+    static String factsPrompt(Context c, String q) {
         return "Answer the user's question about themselves using only these figures from their phone. Quote the numbers you use; "
-                + "if the figures don't answer it, say what is missing. Be brief.\n\n" + facts(c);
+                + "if the figures don't answer it, say what is missing. Be brief.\n\n" + facts(c, topics(q));
     }
 
     static String explainPrompt(Context c) {
