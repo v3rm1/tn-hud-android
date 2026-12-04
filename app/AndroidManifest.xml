@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="262" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="263" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -140,7 +140,10 @@
     </activity>
     <activity android:name=".CardAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".ScanAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
-    <activity android:name=".DossierAct" android:exported="true" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
+    <!-- its own app (own task in the switcher, not stacked on settings or whatever TN-HUD screen opened it) -->
+    <activity android:name=".DossierAct" android:exported="true" android:label="Dossier" android:icon="@drawable/ic_app_dossier" android:launchMode="singleTask"
+        android:taskAffinity="com.tokyonight.hud.live.dossier" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.VIEW"/>
         <action android:name="com.android.contacts.action.QUICK_CONTACT"/>

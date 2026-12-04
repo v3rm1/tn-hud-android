@@ -22,7 +22,8 @@ import java.util.Locale;
  * next events together; each channel's share in 90 days and the weeks in touch; every contact detail (a tap calls,
  * mails, maps or opens it). Below: the pager buzz for this person (tap a pattern to set it and feel it) and call, text
  * and the contact card. Opened from search's contact rows and a speed-dial tile's menu, and from Settings › Phone &
- * calls for the people on the pager.
+ * calls for the people on the pager. Its own app (Dossier in the app list, its own task): from the app list it shows
+ * the person shown last, or the contacts to pick from.
  */
 public class DossierAct extends Activity {
     V v;
@@ -40,14 +41,35 @@ public class DossierAct extends Activity {
         sv.addView(v);
         setContentView(sv);
         final String u = uri();
-        if (u == null) { finish(); return; }
+        if (u == null) { pick(); return; }
         if (checkSelfPermission("android.permission.READ_CONTACTS") != 0) { requestPermissions(new String[]{"android.permission.READ_CONTACTS"}, 1); }
         load(u);
+    }
+
+    /** opened again for someone else (singleTask: one dossier task): show them; from the app list with nobody named,
+     *  stay on the one shown */
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String u = i.getStringExtra("uri") != null ? i.getStringExtra("uri") : i.getData() != null ? i.getData().toString() : null;
+        if (u == null) return;
+        setIntent(i);
+        d = null; failed = false; v.invalidate();
+        if (v.getParent() instanceof ScrollView) ((ScrollView) v.getParent()).scrollTo(0, 0);
+        load(u);
+    }
+
+    /** from the app list with nobody named: the person shown last, else the contacts to choose from */
+    void pick() {
+        String last = Prefs.of(this).getString("dsLastUri", null);
+        if (last != null) { setIntent(new Intent().putExtra("uri", last)); load(last); return; }
+        try { startActivity(new Intent(this, DialerAct.class).putExtra("tab", "contacts")); } catch (Throwable ignored) { }
+        finish();
     }
 
     void load(final String u) {
         new Thread(new Runnable() { public void run() {
             final People.Dossier x = People.dossier(DossierAct.this, Uri.parse(u));
+            if (x != null) Prefs.of(DossierAct.this).edit().putString("dsLastUri", u).apply();   // the app list's Dossier opens on them next time
             v.post(new Runnable() { public void run() { d = x; failed = x == null; v.requestLayout(); v.invalidate(); } });
         } }).start();
     }

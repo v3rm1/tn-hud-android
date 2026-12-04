@@ -325,3 +325,6 @@ Update notifications: checked every 6 hours, also when no sky alert is on (befor
 
 262
 Dialler: hold the number to paste a copied one (or copy it); a "paste number" row after you copy something; select a number in any app › Dial, or Share › Dial, puts it on the keypad.
+
+263
+Dossier is its own app: in the app list and the switcher, no longer stacked on settings. From the app list it opens on the person you looked at last.
