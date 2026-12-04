@@ -60,6 +60,39 @@ final class Trips {
             + "conference|konferenz|workshop|retreat|→|->|\\bto [A-Z]|\\bnach [A-Z]|\\btil [A-Z]|\\bin [A-Z][a-z]+\\b)");
     static final Pattern TO = Pattern.compile("(?:→|->|\\bto|\\bnach|\\btil|\\bin)\\s+([A-ZÀ-Ž][\\p{L}.' -]{2,30}?)(?:\\s*(?:[,(/·-]|$|\\bfor\\b|\\bfür\\b))");
 
+    // ---------------------------------------------------------------- bookings in notifications (Booking, Airbnb, Skyscanner, airlines, Flixbus)
+    static final String[] BOOK_PKGS = {"com.booking", "com.airbnb.android", "net.skyscanner.android.main", "de.flixbus.app", "com.norwegian.travelassistant", "com.lufthansa",
+            "com.afklm", "com.ryanair", "com.wizzair", "se.sas", "com.emirates", "in.goindigo", "com.wideroeas", "pl.lot", "com.google.android.gm", "com.microsoft.office.outlook"};
+    static final Pattern BOOKING = Pattern.compile("(?iu)(booking|buchung|reservation|reservierung|confirm|best\u00e4tig|check-in|einchecken|itinerary|reiseplan|your trip|deine reise|ihre reise|flight|flug|boarding pass|bordkarte|hotel|stay at|aufenthalt)");
+
+    /** LinkRx: a booking in a travel app's or a mail notification is kept 30 days (pref trNotes) for the trip finder */
+    static void seen(Context c) {
+        if (!on(c) || !Ask.on(c)) return;                                // only the model reads these for a destination and dates
+        SharedPreferences p = sp(c);
+        String kept = p.getString("trNotes", "");
+        StringBuilder add = new StringBuilder();
+        for (int i = 0; i < Link.nKey.length; i++) {
+            String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
+            boolean travel = false;
+            for (String s : BOOK_PKGS) if (pkg.startsWith(s)) travel = true;
+            for (String s : Moments.AIR_PKGS) if (pkg.startsWith(s)) travel = true;
+            if (!travel || (i < Link.nVis.length && Link.nVis[i] < 0) || Link.hiddenOnLock(c, i)) continue;
+            String t = Bonds.clean((i < Link.nTitle.length ? Link.nTitle[i] : "") + " \u2014 " + (i < Link.nText.length ? Link.nText[i] : ""));
+            if (!BOOKING.matcher(t).find() || kept.contains(t) || add.indexOf(t) >= 0) continue;
+            add.append(System.currentTimeMillis()).append('\t').append(i < Link.nApp.length ? Bonds.clean(Link.nApp[i]) : pkg).append('\t').append(t.length() > 300 ? t.substring(0, 300) : t).append('\n');
+        }
+        if (add.length() == 0) return;
+        StringBuilder b = new StringBuilder();
+        long cut = System.currentTimeMillis() - 30 * 86400000L;
+        for (String ln : (kept + add).split("\n")) {
+            String[] f = ln.split("\t", 3);
+            try { if (f.length == 3 && Long.parseLong(f[0]) > cut) b.append(ln).append('\n'); } catch (NumberFormatException ignored) { }
+        }
+        String s = b.toString();
+        while (s.length() > 4000) s = s.substring(s.indexOf('\n') + 1);
+        p.edit().putString("trNotes", s).putInt("trDay", -1).apply();   // look again today
+    }
+
     /** AlertJob, once a day: look at the calendar, keep the next trip and its brief's facts */
     static void daily(Context c) {
         if (!on(c) || c.checkSelfPermission("android.permission.READ_CALENDAR") != 0) return;
@@ -112,7 +145,8 @@ final class Trips {
                 if (multi || TRAVEL.matcher(title + " " + loc).find()) ev.add(new String[]{title, loc, String.valueOf(bd), String.valueOf(ed), all ? "1" : "0"});
             }
         } catch (Throwable ignored) { } finally { if (k != null) k.close(); }
-        if (ev.isEmpty()) return null;
+        boolean notes = Ask.on(c) && !sp(c).getString("trNotes", "").isEmpty();
+        if (ev.isEmpty() && !notes) return null;
         Trip t = Ask.on(c) ? model(c, ev) : null;
         if (t == null) t = rules(ev);
         return t;
@@ -142,7 +176,11 @@ final class Trips {
             java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
             for (String[] e : ev) b.append(f.format(new java.util.Date(Long.parseLong(e[2]) * 86400000L + 43200000L))).append(" to ")
                     .append(f.format(new java.util.Date(Long.parseLong(e[3]) * 86400000L + 43200000L))).append(": ").append(e[0]).append(e[1].isEmpty() ? "" : " @ " + e[1]).append('\n');
-            String sys = "These are calendar events of the user, who lives in " + homeCity(c) + ". Is there a trip away from home (travel, holiday, conference, visit)? "
+            for (String ln : sp(c).getString("trNotes", "").split("\n")) {       // bookings from travel apps and mail
+                String[] nf = ln.split("\t", 3);
+                if (nf.length == 3) b.append("Notification from ").append(nf[1]).append(" on ").append(f.format(new java.util.Date(Long.parseLong(nf[0])))).append(": ").append(nf[2]).append('\n');
+            }
+            String sys = "These are calendar events and booking notifications of the user, who lives in " + homeCity(c) + ". Is there a trip away from home in the next three weeks (travel, holiday, conference, visit)? "
                     + "Output JSON only: trip (true/false), destination (city in English), country (ISO 3166 two-letter code), start and end (ISO dates of the first and last day away), work (true if a work trip).";
             org.json.JSONObject p = new org.json.JSONObject()
                     .put("trip", new org.json.JSONObject().put("type", "boolean")).put("destination", new org.json.JSONObject().put("type", "string"))

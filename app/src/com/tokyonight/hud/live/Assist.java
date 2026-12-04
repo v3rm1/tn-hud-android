@@ -112,6 +112,13 @@ final class Assist {
         return installed(c, KEEP) ? i.setPackage(KEEP) : Intent.createChooser(i, "Keep the note in").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
+    /** a walk in Komoot (it takes map points): its planner at that place, or null without Komoot */
+    static Intent komoot(Context c, double lat, double lon, String name) {
+        if (!installed(c, "de.komoot.android")) return null;
+        return new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", lat, lon, lat, lon, android.net.Uri.encode(name))))
+                .setPackage("de.komoot.android").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
     static Intent claude(Context c, String text) {
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return installed(c, CLAUDE) ? i.setPackage(CLAUDE) : null;

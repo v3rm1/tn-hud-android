@@ -204,6 +204,7 @@ public class QuestAct extends Activity {
                 for (String s : wrap(mq.name, w - 2 * m, 26)) { text(c, s, m, y, 26, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 30 * dp; }
                 text(c, (mq.kind + " · " + Quests.far(mq, f)).toUpperCase(Locale.ROOT), m, y, 11, dim, Paint.Align.LEFT, true); y += 16 * dp;
                 float bx = chip(c, "GO", m, y, true, "gomood");
+                if (Assist.installed(cx, "de.komoot.android")) bx = chip(c, "KOMOOT", bx, y, false, "komootmood");
                 chip(c, "DROP", bx, y, false, "dropmood");
                 y += 60 * dp;
             }
@@ -221,6 +222,7 @@ public class QuestAct extends Activity {
                 for (String s : wrap(cur.brief == null ? "" : cur.brief, w - 2 * m, 15)) { text(c, s, m, y, 15, 0xCCFFFFFF, Paint.Align.LEFT, false); y += 20 * dp; }
                 y += 8 * dp;
                 float bx = chip(c, "GO", m, y, true, "go");
+                if (Assist.installed(cx, "de.komoot.android")) bx = chip(c, "KOMOOT", bx, y, false, "komoot");
                 if (Quests.canReroll(cx)) chip(c, "REROLL", bx, y, false, "reroll");
                 y += 56 * dp;
             }
@@ -280,6 +282,11 @@ public class QuestAct extends Activity {
                 else if (a.equals("reroll")) find(true);
                 else if (a.equals("go")) go(Quests.current(cx));
                 else if (a.equals("gomood")) go(Quests.mood(cx));
+                else if (a.equals("komoot") || a.equals("komootmood")) {   // plan the way there in Komoot
+                    Quests.Q kq = a.equals("komoot") ? Quests.current(cx) : Quests.mood(cx);
+                    Intent ki = kq == null ? null : Assist.komoot(cx, kq.lat, kq.lon, kq.name);
+                    if (ki != null) try { startActivity(ki); } catch (Throwable t) { Metro.toast(cx, "Komoot wouldn't open"); }
+                }
                 else if (a.equals("dropmood")) { Quests.setMood(cx, null); requestLayout(); }
                 MetroFx.haptic(this, 0);
                 invalidate();

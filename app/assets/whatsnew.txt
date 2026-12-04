@@ -418,3 +418,6 @@ Messages in your ears: with headphones on and the screen off, new messages are r
 
 293
 A spending tile is always on now: this week, today and this month; tap it for the week by shop.
+
+294
+Trips are found from booking notifications too (Booking, Airbnb, Skyscanner, airlines, Outlook). Walks from side quests and the weekend plan open in Komoot.
