@@ -20,25 +20,32 @@ final class Bills {
     static final Pattern WORDS = Pattern.compile("(?iu)\\b(due|bill|invoice|statement|payment|pay by|direct debit|amount|rechnung|fällig|faellig|zahlung|zahlbar|"
             + "lastschrift|abbuchung|mahnung|zahlungserinnerung|beitrag|abrechnung|betrag|überweis|forfall|faktura|regning)");
     static final java.util.Set<String> looked = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
-    static final ArrayList<Object[]> queue = new ArrayList<Object[]>();   // {Context, id, app, title, text}
+    static final ArrayList<Object[]> queue = new ArrayList<Object[]>();   // {Context, id, app, title, text, kind}
     static volatile boolean running;
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
 
-    /** every Link push: notifications that look like bills go to the model */
+    /** every Link push: notifications that look like bills, payments (Spend) or deliveries (Returns) go to the model, one
+     *  worker for all three */
     static void seen(Context c) {
-        if (!Mind.on(c, "mindBills")) return;
+        boolean bills = Mind.on(c, "mindBills"), spend = Mind.on(c, "mindSpend"), ret = Mind.on(c, "mindReturns");
+        if (!bills && !spend && !ret) return;
         for (int i = 0; i < Link.nKey.length; i++) {
             if ((i < Link.nVis.length && Link.nVis[i] < 0) || Link.hiddenOnLock(c, i)) continue;
             if (i < Link.nPkg.length && c.getPackageName().equals(Link.nPkg[i])) continue;   // not our own reminders
             String title = i < Link.nTitle.length && Link.nTitle[i] != null ? Link.nTitle[i] : "", text = i < Link.nText.length && Link.nText[i] != null ? Link.nText[i] : "";
             String all = title + " " + text;
-            if (all.trim().length() < 12 || !WORDS.matcher(all).find()) continue;
-            String id = Link.nKey[i] + "\u0001" + all.hashCode();
-            if (!looked.add(id)) continue;
-            if (looked.size() > 500) looked.clear();
-            synchronized (queue) { queue.add(new Object[]{c.getApplicationContext(), id, i < Link.nApp.length ? Link.nApp[i] : "", title, text}); }
-            if (!running) { running = true; new Thread(new Runnable() { public void run() { work(); } }, "mind-bills").start(); }
+            if (all.trim().length() < 12) continue;
+            String app = i < Link.nApp.length ? Link.nApp[i] : "";
+            for (String kind : new String[]{"bill", "spend", "ret"}) {
+                boolean want = kind.equals("bill") ? bills && WORDS.matcher(all).find() : kind.equals("spend") ? spend && Spend.match(all) : ret && Returns.WORDS.matcher(all).find();
+                if (!want) continue;
+                String id = kind + "\u0001" + Link.nKey[i] + "\u0001" + all.hashCode();
+                if (!looked.add(id)) continue;
+                if (looked.size() > 900) looked.clear();
+                synchronized (queue) { queue.add(new Object[]{c.getApplicationContext(), id, app, title, text, kind}); }
+            }
+            if (!queue.isEmpty() && !running) { running = true; new Thread(new Runnable() { public void run() { work(); } }, "mind-bills").start(); }
         }
     }
 
@@ -46,7 +53,12 @@ final class Bills {
         while (true) {
             Object[] q;
             synchronized (queue) { if (queue.isEmpty()) { running = false; return; } q = queue.remove(0); }
-            try { look((Context) q[0], (String) q[2], (String) q[3], (String) q[4]); } catch (Throwable ignored) { }
+            try {
+                String k = (String) q[5];
+                if (k.equals("bill")) look((Context) q[0], (String) q[2], (String) q[3], (String) q[4]);
+                else if (k.equals("spend")) Spend.look((Context) q[0], (String) q[2], (String) q[3], (String) q[4]);
+                else Returns.look((Context) q[0], (String) q[2], (String) q[3], (String) q[4]);
+            } catch (Throwable ignored) { }
         }
     }
 

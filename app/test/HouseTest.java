@@ -30,6 +30,19 @@ public class HouseTest {
         ok(Wear.pick(27, 0, 0, now).equals("t-shirt"), "27 " + Wear.pick(27, 0, 0, now));
         ok(Wear.pick(12, 0, now + 1800000L, now).equals("jacket · umbrella"), "rain soon " + Wear.pick(12, 0, now + 1800000L, now));
         ok(Wear.pick(12, 0, now + 5 * 3600000L, now).startsWith("jacket · umbrella after "), "rain later " + Wear.pick(12, 0, now + 5 * 3600000L, now));
+        ok(Spend.match("Sie haben 12,50 \u20ac bei REWE bezahlt"), "rewe paid");
+        ok(Spend.match("Payment of \u20ac4.20 to Starbucks"), "wallet");
+        ok(Spend.match("Kortkj\u00f8p 249,00 kr REMA 1000"), "nok card");
+        ok(!Spend.match("Your parcel is on its way"), "no amount");
+        ok(!Spend.match("50% off everything this weekend"), "offer without currency");
+        ok(Spend.money(2300, "EUR").equals("\u20ac23"), Spend.money(2300, "EUR"));
+        ok(Spend.money(450, "EUR").equals("\u20ac4.50"), Spend.money(450, "EUR"));
+        ok(Spend.money(24900, "NOK").equals("249 nok"), Spend.money(24900, "NOK"));
+        java.util.Calendar k = java.util.Calendar.getInstance(); k.set(2026, 11, 6, 15, 0);   // a Sunday
+        java.util.Calendar w = java.util.Calendar.getInstance(); w.setTimeInMillis(Spend.weekStart(k.getTimeInMillis()));
+        ok(w.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.MONDAY && w.get(java.util.Calendar.DAY_OF_MONTH) == 30, "week from Monday 30 Nov " + w.getTime());
+        ok(Returns.window("Amazon.de", 0) == 30 && Returns.window("Zalando", 0) == 100 && Returns.window("Otto", 0) == 14 && Returns.window("Otto", 30) == 30, "windows");
+        ok(Returns.WORDS.matcher("Ihr Paket wurde zugestellt").find(), "zugestellt");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

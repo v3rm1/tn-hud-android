@@ -59,6 +59,26 @@ final class Holidays {
         return L;
     }
 
+    /** the public holiday where you are on a calendar day (national, or regional for your state, e.g. DE-BW), or null */
+    static String here(Context c, String cc, String region, Calendar k) {
+        if (cc == null) return null;
+        String js = sp(c).getString("hol_" + cc + "_" + k.get(Calendar.YEAR), "");
+        String ymd = String.format(Locale.US, "%04d-%02d-%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH));
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(js);
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                if (!ymd.equals(o.optString("date"))) continue;
+                org.json.JSONArray ty = o.optJSONArray("types");
+                if (ty != null && !ty.toString().contains("\"Public\"")) continue;
+                org.json.JSONArray co = o.optJSONArray("counties");
+                if (!o.optBoolean("global", true) && (region == null || co == null || !co.toString().contains("\"" + region + "\""))) continue;
+                return o.optString("name");
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
     /** the holiday on a calendar day in a country, or null */
     static Day on(Context c, String cc, Calendar k) {
         if (cc == null) return null;

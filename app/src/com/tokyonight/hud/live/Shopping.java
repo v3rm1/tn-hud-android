@@ -66,6 +66,65 @@ final class Shopping {
         return L.isEmpty() ? null : "Shopping list: " + joined(L, 30);
     }
 
+    // ---------------------------------------------------------------- shops closed tomorrow (pref shopClosed)
+    static final String[][] STATES = {{"baden-w", "DE-BW"}, {"bayern", "DE-BY"}, {"bavaria", "DE-BY"}, {"berlin", "DE-BE"}, {"brandenburg", "DE-BB"},
+            {"bremen", "DE-HB"}, {"hamburg", "DE-HH"}, {"hessen", "DE-HE"}, {"hesse", "DE-HE"}, {"mecklenburg", "DE-MV"}, {"niedersachsen", "DE-NI"},
+            {"lower saxony", "DE-NI"}, {"nordrhein", "DE-NW"}, {"north rhine", "DE-NW"}, {"rheinland", "DE-RP"}, {"rhineland", "DE-RP"}, {"saarland", "DE-SL"},
+            {"sachsen-anhalt", "DE-ST"}, {"saxony-anhalt", "DE-ST"}, {"sachsen", "DE-SN"}, {"saxony", "DE-SN"}, {"schleswig", "DE-SH"}, {"th\u00fcringen", "DE-TH"}, {"thuringia", "DE-TH"}};
+
+    /** where you are for holidays: {country "DE", state "DE-BW" or ""}, from the last fix's address on the phone's
+     *  geocoder (so a foreign SIM doesn't matter), kept a day; the SIM's country without a fix */
+    static String[] where(Context c) {
+        SharedPreferences p = sp(c);
+        String cc = p.getString("holWhereCc", "");
+        if (cc.isEmpty() || System.currentTimeMillis() - p.getLong("holWhereAt", 0) > 86400000L) {
+            Location f = Places.fix;
+            if (f != null && android.location.Geocoder.isPresent()) try {
+                java.util.List<android.location.Address> a = new android.location.Geocoder(c, Locale.UK).getFromLocation(f.getLatitude(), f.getLongitude(), 1);
+                if (a != null && !a.isEmpty() && a.get(0).getCountryCode() != null) {
+                    String ncc = a.get(0).getCountryCode().toUpperCase(Locale.ROOT), adm = a.get(0).getAdminArea() == null ? "" : a.get(0).getAdminArea().toLowerCase(Locale.ROOT), code = "";
+                    if ("DE".equals(ncc)) for (String[] s : STATES) if (adm.startsWith(s[0])) { code = s[1]; break; }
+                    p.edit().putString("holWhereCc", ncc).putString("holWhereRegion", code).putLong("holWhereAt", System.currentTimeMillis()).apply();
+                    cc = ncc;
+                }
+            } catch (Throwable ignored) { }
+        }
+        if (cc.isEmpty()) { String h = Holidays.home(c); return h == null ? null : new String[]{h, ""}; }
+        return new String[]{cc, p.getString("holWhereRegion", "")};
+    }
+
+    /** why shops are shut on that day (Sunday, or the holiday's name), or null */
+    static String shut(Context c, String cc, String region, java.util.Calendar k) {
+        String h = Holidays.here(c, cc, region, k);
+        if (h != null) return h;
+        return k.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SUNDAY ? "Sunday" : null;
+    }
+
+    /** AlertJob: between 14:00 and 19:00, when tomorrow shops are shut and the list has something on it, once */
+    static void closedNudge(Context c) {
+        SharedPreferences p = sp(c);
+        if (!p.getBoolean("shopClosed", true)) return;
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        int h = now.get(java.util.Calendar.HOUR_OF_DAY);
+        if (h < 14 || h >= 19) return;
+        ArrayList<String[]> L = list(c);
+        if (L.isEmpty()) return;
+        String[] w = where(c);
+        String cc = w == null ? null : w[0], region = w == null || w[1].isEmpty() ? null : w[1];
+        if (cc != null) { Holidays.fetch(c, cc, now.get(java.util.Calendar.YEAR)); if (now.get(java.util.Calendar.MONTH) == java.util.Calendar.DECEMBER) Holidays.fetch(c, cc, now.get(java.util.Calendar.YEAR) + 1); }
+        java.util.Calendar k = (java.util.Calendar) now.clone(); k.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        String why = shut(c, cc, region, k);
+        if (why == null) return;
+        String key = String.valueOf(Days.day(k.getTimeInMillis()));
+        if (key.equals(p.getString("shopClosedTold", ""))) return;
+        int n = 1;                                                     // how many days in a row (Easter: Sunday and Monday)
+        for (int i = 0; i < 3; i++) { k.add(java.util.Calendar.DAY_OF_YEAR, 1); if (shut(c, cc, region, k) == null) break; n++; }
+        p.edit().putString("shopClosedTold", key).apply();
+        String reopen = new java.text.SimpleDateFormat("EEEE", Locale.UK).format(k.getTime());
+        Alerts.notify(c, NOTE_ID + 1, "Shops shut tomorrow" + (why.equals("Sunday") ? "" : " (" + why + ")") + (n > 1 ? ", open again " + reopen : "")
+                + " \u00b7 " + L.size() + (L.size() == 1 ? " thing" : " things"), joined(L, 20), new android.content.Intent(c, ShopAct.class));
+    }
+
     // ---------------------------------------------------------------- at a shop
     static String stayCell; static long stayFrom;
 

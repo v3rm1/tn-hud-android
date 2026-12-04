@@ -3891,6 +3891,8 @@ final class MetroStart {
                 text(c, fit(when + "  " + d.calT[e].toLowerCase(Locale.getDefault()), 11, l.mono, cw), x, ay, 11, l.mono, e == 0 ? fg : dim(fg, 0.7f), Paint.Align.LEFT);
                 ay += 16 * sd;
             }
+            String sl = ay < lim ? Spend.line(l) : null;                 // spending today and this week
+            if (sl != null) { text(c, fit(sl, 11, l.mono, cw), x, ay, 11, l.mono, dim(fg, 0.85f), Paint.Align.LEFT); ay += 16 * sd; }
             String bl = ay < lim ? Bills.line(l) : null;                 // the next bill within a week
             if (bl != null) { text(c, fit(bl, 11, l.mono, cw), x, ay, 11, l.mono, Metro.ACCENT, Paint.Align.LEFT); ay += 16 * sd; }
             String wl = ay < lim ? Watch.line(l) : null;                 // the wrist watch's rate (search "watch accuracy")
