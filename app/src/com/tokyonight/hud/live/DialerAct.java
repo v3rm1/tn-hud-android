@@ -31,6 +31,8 @@ import java.util.Locale;
  * on the right calls. Also the app list's "Contacts" (an alias that opens on contacts) and what other apps get when
  * they ask to show the contacts list; a single contact opens as a dossier (DossierAct). Calls go through Telecom, so emergency numbers, Wi-Fi calling and
  * dual SIM work as the system sets them up.
+ * Numbers from elsewhere: hold the number to paste a copied one (or copy it); a "paste number" row shows on the keypad
+ * after you copy text; select text in any app › Dial, or Share › Dial, puts the number in it on the keypad.
  */
 public class DialerAct extends Activity {
     static final int RC_CALL = 41;
@@ -89,6 +91,7 @@ public class DialerAct extends Activity {
         String pre = null;
         Intent i = getIntent();
         if (i != null && i.getData() != null && "tel".equals(i.getData().getScheme())) pre = i.getData().getSchemeSpecificPart();
+        else if (fromText(i) != null) pre = fromText(i);
         show(i != null && "recent".equals(i.getStringExtra("tab")) ? 1 : asContacts(i) ? 2 : 0);   // a missed call: the recent calls; "Contacts": the contacts
         if (pre != null) number.setText(pre);
     }
@@ -100,6 +103,65 @@ public class DialerAct extends Activity {
         if ("recent".equals(i.getStringExtra("tab"))) show(1);
         else if (asContacts(i)) show(2);
         else if (i.getData() != null && "tel".equals(i.getData().getScheme())) { show(0); number.setText(i.getData().getSchemeSpecificPart()); }
+        else if (fromText(i) != null) { show(0); number.setText(fromText(i)); }
+    }
+
+    /** the number in text handed over (select text › Dial, or Share › Dial), or null */
+    static String fromText(Intent i) {
+        if (i == null) return null;
+        CharSequence t = null;
+        if ("android.intent.action.PROCESS_TEXT".equals(i.getAction())) t = i.getCharSequenceExtra("android.intent.extra.PROCESS_TEXT");
+        else if (Intent.ACTION_SEND.equals(i.getAction())) t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        return t == null ? null : extract(t);
+    }
+
+    static final java.util.regex.Pattern PHONE = java.util.regex.Pattern.compile("(?:\\+|00)?\\(?[0-9][0-9 ()./\\-\u00a0]{3,}[0-9]");
+
+    /** the first phone number in a piece of text (5 to 17 digits, spaces, dots, dashes, slashes and brackets allowed),
+     *  as digits with a leading + kept; null when there is none */
+    static String extract(CharSequence text) {
+        if (text == null) return null;
+        java.util.regex.Matcher m = PHONE.matcher(text);
+        while (m.find()) {
+            String g = m.group().trim();
+            if (g.startsWith("+") || g.startsWith("00")) g = g.replaceAll("\\(\\s*0\\s*\\)", "");   // "+49 (0)171": the (0) is dialled only at home
+            String d = g.replaceAll("[^0-9]", "");
+            if (d.length() < 5 || d.length() > 17) continue;
+            return (g.startsWith("+") ? "+" : "") + d;
+        }
+        return null;
+    }
+
+    /** the clipboard's number; reading it is what makes Android show its "pasted" notice, so only on a tap */
+    String clipNumber() {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            android.content.ClipData cd = cm.getPrimaryClip();
+            if (cd == null || cd.getItemCount() == 0) return null;
+            return extract(cd.getItemAt(0).coerceToText(this));
+        } catch (Throwable t) { return null; }
+    }
+
+    /** text copied in the last 10 minutes (from the clip's description only, which reads nothing) */
+    boolean freshClip() {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            android.content.ClipDescription d = cm.getPrimaryClipDescription();
+            if (d == null || !(d.hasMimeType("text/*"))) return false;
+            long at = (Long) android.content.ClipDescription.class.getMethod("getTimestamp").invoke(d);   // API 26
+            return at > 0 && android.os.SystemClock.elapsedRealtime() - at < 600000L;   // the timestamp is elapsed time since boot
+        } catch (Throwable t) { return false; }
+    }
+
+    void paste() {
+        String n = clipNumber();
+        if (n == null) { Metro.toast(this, "No phone number on the clipboard"); return; }
+        show(0); number.setText(n);
+    }
+
+    @Override public void onWindowFocusChanged(boolean f) {
+        super.onWindowFocusChanged(f);
+        if (f && page == 0 && number != null && number.length() == 0) suggest("");   // the paste row, once something was copied
     }
 
     int px(float v) { return Math.round(v * dp); }
@@ -162,6 +224,16 @@ public class DialerAct extends Activity {
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
             public void afterTextChanged(Editable e) { suggest(e.toString()); }
         });
+        number.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {   // hold: paste a copied number, else copy this one
+            v.performHapticFeedback(0);
+            String n = clipNumber();
+            if (n != null && !n.equals(number.getText().toString())) { number.setText(n); return true; }
+            if (number.length() > 0) {
+                ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("number", number.getText()));
+                Metro.toast(DialerAct.this, "Number copied");
+            } else Metro.toast(DialerAct.this, "No phone number on the clipboard");
+            return true;
+        } });
         col.addView(number, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(64)));
         String[][] K = {{"1", ""}, {"2", "ABC"}, {"3", "DEF"}, {"4", "GHI"}, {"5", "JKL"}, {"6", "MNO"}, {"7", "PQRS"}, {"8", "TUV"}, {"9", "WXYZ"}, {"*", ""}, {"0", "+"}, {"#", ""}};
         for (int r = 0; r < 4; r++) {
@@ -218,6 +290,7 @@ public class DialerAct extends Activity {
         sugg.removeAllViews();
         String digits = q.replaceAll("[^0-9]", "");
         if (digits.isEmpty()) {                                      // nothing typed: the last people you spoke to, then who you call here and now
+            if (freshClip()) sugg.addView(actionRow("\u2398", "paste number", "FROM WHAT YOU COPIED \u00b7 TAP TO PUT IT ON THE KEYPAD", new View.OnClickListener() { public void onClick(View v) { paste(); } }));
             ArrayList<String[]> sd = Prefs.of(this).getBoolean("clSpeed", true) ? Caller.speed(this, 2) : new ArrayList<String[]>();
             lastCalls(sugg, 4 - sd.size());
             for (String[] s : sd) sugg.addView(row(s[1] != null && !s[1].isEmpty() ? s[1] : s[0], "USUALLY NOW \u00b7 " + s[0], Metro.PURPLE, s[0]));

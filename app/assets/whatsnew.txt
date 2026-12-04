@@ -322,3 +322,6 @@ The on-device model loads again (its start no longer stopped itself) and runs on
 
 261
 Update notifications: checked every 6 hours, also when no sky alert is on (before, the check only ran with a sky alert switched on).
+
+262
+Dialler: hold the number to paste a copied one (or copy it); a "paste number" row after you copy something; select a number in any app › Dial, or Share › Dial, puts it on the keypad.
