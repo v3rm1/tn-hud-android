@@ -17,7 +17,7 @@ import java.util.HashMap;
 import java.util.Locale;
 
 /**
- * App switcher as live tiles: the apps open now (up to eight, and a pair you hop between) on a four-column grid set
+ * App switcher as live tiles: all the apps open now (and a pair you hop between) on a four-column grid set
  * against the bottom of the screen, sized and lit by heat: the app used most today (recency breaks ties) is the large
  * tile at the top, then two halves, then wide and small tiles. Each tile shows its symbol and name and, as room allows,
  * where you left it (the track playing, its newest notification) and when you last used it and for how long today.
@@ -127,8 +127,7 @@ final class Switcher extends View {
             it.col = ShardView.appColour(c, pk);
             it.state = state(pk);
             it.icon = lineIcon(c, pk);
-            items.add(it);
-            if (items.size() >= 8) break;
+            items.add(it);                                        // every open app: a cap left the rest for the next visit
         }
         if (!sp.getBoolean("swPairs", true)) return;
         // pairs: two open apps you hopped between six times or more today (three round trips) are one more entry, after the
@@ -305,10 +304,11 @@ final class Switcher extends View {
         return out;
     }
 
+    static float rowH(float room, int rows, float gap) { return (room - Math.max(0, rows - 1) * gap) / Math.max(1, rows); }
+
     /** tiles by the size rule, packed (pack), the grid set down against the bottom of the screen (the thumb's half) */
     void layoutGrid() {
         float W = getWidth(), H = getHeight(), m = 16 * dp, gap = 6 * dp;
-        float cell = (W - 2 * m - (COLS - 1) * gap) / COLS;
         int md = mode();
         ArrayList<Item> L = new ArrayList<Item>();
         for (Item it : items) if (!it.gone) L.add(it);
@@ -318,9 +318,17 @@ final class Switcher extends View {
         java.util.Collections.sort(L, new java.util.Comparator<Item>() { public int compare(Item a, Item b) { return Float.compare(hv.get(b), hv.get(a)); } });
         boolean[] pair = new boolean[L.size()];
         for (int i = 0; i < pair.length; i++) pair[i] = L.get(i).pkg2 != null;
-        int[][] sp = spans(pair, md == 2), at = pack(sp, COLS);
+        float room = H - 72 * dp - 170 * dp;
+        // many apps: the usual sizes while rows stay at least 64 dp; else every app one small tile, on as many columns
+        // (4 to 6) as keep rows at least 52 dp; past that the rows flatten, never off screen
+        int cols = COLS; int[][] sp = spans(pair, md == 2), at = pack(sp, cols);
+        if (rowH(room, at[L.size()][0], gap) < 64 * dp) {
+            for (int i = 0; i < sp.length; i++) sp[i] = pair[i] ? new int[]{4, 1} : new int[]{1, 1};
+            for (cols = COLS; ; cols++) { at = pack(sp, cols); if (cols >= 6 || rowH(room, at[L.size()][0], gap) >= 52 * dp) break; }
+        }
+        float cell = (W - 2 * m - (cols - 1) * gap) / cols;
         int rows = at[L.size()][0];
-        float rowH = Math.min(cell, (H - 72 * dp - 170 * dp - Math.max(0, rows - 1) * gap) / Math.max(1, rows));   // many apps: flatter rows, never off screen
+        float rowH = Math.min(cell, rowH(room, rows, gap));
         float gh = rows * rowH + Math.max(0, rows - 1) * gap;
         gridTop = Math.max(170 * dp, H - 72 * dp - gh);
         for (int i = 0; i < L.size(); i++) {
@@ -394,6 +402,18 @@ final class Switcher extends View {
         float px0 = r.left + 10 * dp, tw = r.width() - 20 * dp;
         boolean big = r.height() > r.width() * 0.4f && r.width() > W * 0.6f, wide = r.width() > W * 0.3f;
         String nm = it.label;
+        if (!wide && (r.height() < 64 * dp || r.width() < 64 * dp)) {     // many apps: a small tile, the icon centred, the name under it if there is room
+            boolean named = r.height() >= 52 * dp && r.width() >= 52 * dp;
+            float is2 = Math.min(r.width(), r.height()) * (named ? 0.5f : 0.62f), iy2 = r.top + (r.height() - is2 - (named ? 12 * sd : 0)) / 2;
+            if (it.icon != null) icon(c, it.icon, r.centerX() - is2 / 2, iy2, is2, fg);
+            else text(c, Metro.sym(nm), r.centerX() - is2 / 3, iy2 + is2 * 0.8f, 14, MetroShade.semi, fg, false);
+            if (named) {
+                p.setTypeface(MetroShade.regular); p.setTextSize(9 * sd);
+                String n = fitTo(nm.toLowerCase(Locale.getDefault()), r.width() - 8 * dp);
+                text(c, n, r.centerX() - p.measureText(n) / 2, r.bottom - 5 * dp, 9, MetroShade.regular, fg, false);
+            }
+            return;
+        }
         float is = (big ? 52 : wide ? 34 : 26) * dp, iy = r.top + 8 * dp;
         if (it.icon != null) icon(c, it.icon, px0 - 2 * dp, iy, is, fg);
         else text(c, Metro.sym(it.pkg2 != null ? nm.split(" \\+ ", 2)[0] : nm), px0, r.top + (big ? 46 : 26) * sd, big ? 36 : wide ? 20 : 16, MetroShade.semi, fg, false);

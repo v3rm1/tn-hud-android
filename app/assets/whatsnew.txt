@@ -337,3 +337,6 @@ Ask sees the phone as it is now: weather and the next hours, rain, sun, battery,
 
 266
 Ask is faster: timers, alarms, music keys and questions about the weather or the phone skip a step, and each question reads only the figures it needs. The models are now the faster Q4_0 files: download yours again (Settings › On-device model › Download & set up) and remove the old one from the list.
+
+267
+Switcher: shows every open app at once, not the newest eight, so closing them no longer turns up a new set each visit. With many open, they become small tiles on up to six columns.
