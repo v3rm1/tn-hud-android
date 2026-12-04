@@ -3,6 +3,8 @@
 # Reference values were cross-checked against python sgp4 / skyfield and PyEphem.
 set -euo pipefail
 cd "$(dirname "$0")"
+# Android's regex engine (ICU) rejects a quantified boundary (\b? \b* \B+) that Java accepts: a crash at class load on the phone only
+if grep -nE '\\\\[bB][?*+{]' app/src/com/tokyonight/hud/live/*.java; then echo "FAIL: quantified \\b or \\B in a regex (ICU rejects it)"; exit 1; fi
 rm -rf build/test && mkdir -p build/test
 S=app/src/com/tokyonight/hud/live
 javac -nowarn -d build/test $S/Sgp4.java $S/Sat.java $S/Astro.java $S/SpaceWx.java $(ls app/test/*.java | grep -v 'MomentsTest\|LayoutTest\|PeopleTest\|DayTest\|PrefsTest\|AskRouteTest\|WatchTest\|HouseTest')

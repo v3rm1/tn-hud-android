@@ -3891,11 +3891,12 @@ final class MetroStart {
                 text(c, fit(when + "  " + d.calT[e].toLowerCase(Locale.getDefault()), 11, l.mono, cw), x, ay, 11, l.mono, e == 0 ? fg : dim(fg, 0.7f), Paint.Align.LEFT);
                 ay += 16 * sd;
             }
-            String sl = ay < lim ? Spend.line(l) : null;                 // spending today and this week
+            String sl = null, bl = null, wl = null;                     // the extra lines: one that fails is left out, never the home screen
+            try { sl = ay < lim ? Spend.line(l) : null; } catch (Throwable e) { sl = null; }   // spending today and this week
             if (sl != null) { text(c, fit(sl, 11, l.mono, cw), x, ay, 11, l.mono, dim(fg, 0.85f), Paint.Align.LEFT); ay += 16 * sd; }
-            String bl = ay < lim ? Bills.line(l) : null;                 // the next bill within a week
+            try { bl = ay < lim ? Bills.line(l) : null; } catch (Throwable e) { bl = null; }   // the next bill within a week
             if (bl != null) { text(c, fit(bl, 11, l.mono, cw), x, ay, 11, l.mono, Metro.ACCENT, Paint.Align.LEFT); ay += 16 * sd; }
-            String wl = ay < lim ? Watch.line(l) : null;                 // the wrist watch's rate (search "watch accuracy")
+            try { wl = ay < lim ? Watch.line(l) : null; } catch (Throwable e) { wl = null; }   // the wrist watch's rate (search "watch accuracy")
             if (wl != null) text(c, fit(wl, 11, l.mono, cw), x, ay, 11, l.mono, dim(fg, 0.7f), Paint.Align.LEFT);
             bold(c, nerd.isEmpty() ? "CLOCK" : "CLOCK \u00b7 " + nerd.get(0)[0], x, r.bottom - 8 * dp, 10, nerd.isEmpty() ? dim(fg, 0.7f) : Metro.ACCENT, Paint.Align.LEFT);
             if (!wide || d == null) return;

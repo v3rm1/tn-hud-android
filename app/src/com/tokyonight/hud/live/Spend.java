@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  */
 final class Spend {
     private Spend() { }
-    static final Pattern AMOUNT = Pattern.compile("(?iu)(\\d[\\d.,  ]*[.,]\\d{2}\\s?(€|eur|kr|nok|sek|dkk|£|gbp|\\$|usd|chf|zł|pln)\\b?|(€|£|\\$|eur|nok|chf)\\s?\\d)");
+    static final Pattern AMOUNT = Pattern.compile("(?iu)(\\d[\\d.,  ]*[.,]\\d{2}\\s?(€|eur|kr|nok|sek|dkk|£|gbp|\\$|usd|chf|zł|pln)|(€|£|\\$|eur|nok|chf)\\s?\\d)");
     static final Pattern WORDS = Pattern.compile("(?iu)\\b(paid|pay|bezahlt|zahlung|payment|purchase|einkauf|kauf|gekauft|abgebucht|belastet|transaction|transaktion|"
             + "umsatz|karte|card|betaling|betalt|spent|charged|ausgabe|lastschrift)|kjøp|zahlung");   // compounds too: Kortkjøp, Kartenzahlung
 

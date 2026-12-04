@@ -397,3 +397,6 @@ Weekend plan on Friday afternoons (search "weekend"), and morning radio: a spoke
 
 286
 Flip to quiet works with the screen off: face down on a table switches the ringer to vibrate (or Do Not Disturb, Settings › Busy) until you pick it up.
+
+287
+The home screen draws again: 286 crashed it while reading a payment pattern Android's regex engine rejects.
