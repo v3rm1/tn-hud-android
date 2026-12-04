@@ -19,8 +19,6 @@ import java.util.Locale;
  *   unknown     a number not in your contacts, labelled from your own history with it: declined or cut short
  *               (under 10 s) three times or more is "likely spam", else how often it called
  *   call later  decline with "I'll call you back at 18:30" (a text the system sends) and a reminder then (CallLaterRx)
- *   speed dial  who you call here and now (Morph, the same context as apps: place, part of day, weekday), for the
- *               dialler's first row; until that is learnt, the call log's calls at this hour of the day
  */
 final class Caller {
     static final HashMap<String, String[]> cache = new HashMap<String, String[]>();
@@ -119,41 +117,6 @@ final class Caller {
         PendingIntent pi = PendingIntent.getBroadcast(c, 7600 + (int) (at / 60000 % 100), i, PendingIntent.FLAG_UPDATE_CURRENT | 0x04000000 /* FLAG_IMMUTABLE */);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); } catch (Throwable t) { am.set(AlarmManager.RTC_WAKEUP, at, pi); }
-    }
-
-    // ---------------------------------------------------------------- speed dial
-    /** a call placed: counted in this context (place, part of day, weekday) */
-    static void called(Context c, String num) { if (!digits(num).isEmpty()) Morph.record(c, "tel:" + digits(num)); }
-
-    /** up to n numbers you call here and now, best first; [number, name] */
-    static ArrayList<String[]> speed(Context c, int n) {
-        ArrayList<String[]> out = new ArrayList<String[]>();
-        if (c.checkSelfPermission("android.permission.READ_CALL_LOG") != 0) return out;
-        final HashMap<String, Float> sc = new HashMap<String, Float>();
-        HashMap<String, String[]> who = new HashMap<String, String[]>();
-        Morph.load(Prefs.of(c)); Morph.totals.clear();
-        String[] cx = Morph.ctx(c, HudBus.data);
-        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        Cursor k = null;
-        try {
-            k = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE},
-                    CallLog.Calls.DATE + " > ?", new String[]{String.valueOf(System.currentTimeMillis() - 60 * 86400000L)}, CallLog.Calls.DATE + " DESC");
-            java.util.Calendar kk = java.util.Calendar.getInstance();
-            while (k != null && k.moveToNext()) {
-                String num = k.getString(0), d = digits(num);
-                if (d.length() < 5) continue;
-                if (!who.containsKey(d)) who.put(d, new String[]{num, k.getString(1)});
-                kk.setTimeInMillis(k.getLong(3));
-                int dh = Math.abs(kk.get(java.util.Calendar.HOUR_OF_DAY) - hr); dh = Math.min(dh, 24 - dh);
-                float w = (k.getInt(2) == CallLog.Calls.OUTGOING_TYPE ? 1f : 0.5f) * (dh <= 1 ? 1f : dh <= 3 ? 0.4f : 0.1f);   // calls at this time of day
-                sc.put(d, (sc.containsKey(d) ? sc.get(d) : 0) + w * 0.2f);
-            }
-        } catch (Throwable ignored) { } finally { if (k != null) k.close(); }
-        synchronized (Morph.class) { for (String d : who.keySet()) sc.put(d, sc.get(d) + 2f * Morph.usage(cx, "tel:" + d)); }   // learnt here and now counts most
-        ArrayList<String> L = new ArrayList<String>(sc.keySet());
-        java.util.Collections.sort(L, new java.util.Comparator<String>() { public int compare(String a, String b) { return Float.compare(sc.get(b), sc.get(a)); } });
-        for (String d : L) { if (out.size() >= n || sc.get(d) < 0.3f) break; out.add(who.get(d)); }
-        return out;
     }
 
     /** the reminder for "call later" */

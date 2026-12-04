@@ -411,7 +411,6 @@ public class SetWallpaper extends Activity {
         cards.addView(switchItem("Notifications learn from you", "The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up.", "lnNoteLearn", true, null));
         cards.addView(switchItem("Conversations across apps", "In the panel, one person writing in two apps (WhatsApp and SMS, say) shows as one thread.", "shPerson", true, null));
         phone.addView(switchItem("Caller context", "The call screen shows their last message, an event in the next week with their name in it, and when you last spoke; an unknown number is labelled from your own call history (declined or cut short three times: likely spam).", "clContext", true, null));
-        phone.addView(switchItem("Speed dial for now", "The dialler's list ends with who you usually call at this time and place.", "clSpeed", true, null));
         lr.addView(button("Forget what was learnt", 2, new View.OnClickListener() { public void onClick(View v) {
             glass().message("Forget what was learnt", "Usage, tile feedback, sleep, trips, battery, reach, search and notification learning all start again from nothing. Your tiles, pins and settings stay.", new String[]{"Cancel", "Forget"}, new Glass.Pick() { public void on(int w) {
                 if (w != 1) return;

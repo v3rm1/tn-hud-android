@@ -67,7 +67,6 @@ final class SettingDeps {
             {"tkBar", "@shizuku", "Needs Shizuku, above"}, {"tkShade", "@shizuku&@shade", "Needs Shizuku and the pull-down service"},
             {"tkPeek", "@shizuku", "Needs Shizuku, above"}, {"tkRecents", "@shizuku", "Needs Shizuku, above"}, {"tkSwipe", "@shizuku", "Needs Shizuku, above"},
             {"flFlip", "@shizuku", "Needs Shizuku (System \u203a One UI takeovers)"},
-            {"clSpeed", "tnDialer:0", "Needs TN-HUD as the phone app, above"},
             {"clContext", "hcOn:0", "Needs Holo call screen, above"},
             {"lkNoteTitle", "lkNotes:1", "Needs Notification tile"}, {"lkNoteText", "lkNotes:1&lkNoteTitle:1", "Needs Notification tile and Show titles"},
             {"lkReply", "lkNotes:1", "Needs Notification tile"}, {"lkShard", "lkNotes:1", "Needs Notification tile"},

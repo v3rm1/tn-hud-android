@@ -355,3 +355,6 @@ Switcher: TN-HUD's own windows are there too: settings, Ask, Dossier, the phone,
 
 272
 App list by group: the strip down the edge lists the groups instead of A to Z. Slide to one to see only its apps, most used first.
+
+273
+Dialler: the keypad shows no people until you type; matching contacts appear from the second digit. "Speed dial for now" is gone, and calls are no longer counted for it.

@@ -318,11 +318,8 @@ public class DialerAct extends Activity {
         if (sugg == null) return;
         sugg.removeAllViews();
         String digits = q.replaceAll("[^0-9]", "");
-        if (digits.isEmpty()) {                                      // nothing typed: the last people you spoke to, then who you call here and now
+        if (digits.isEmpty()) {                                      // nothing typed: no people (they show for what you type; recents has its own page), only a copied number
             if (freshClip()) sugg.addView(actionRow("\u2398", "paste number", "FROM WHAT YOU COPIED \u00b7 TAP TO PUT IT ON THE KEYPAD", new View.OnClickListener() { public void onClick(View v) { paste(); } }));
-            ArrayList<String[]> sd = Prefs.of(this).getBoolean("clSpeed", true) ? Caller.speed(this, 2) : new ArrayList<String[]>();
-            lastCalls(sugg, 4 - sd.size());
-            for (String[] s : sd) sugg.addView(row(s[1] != null && !s[1].isEmpty() ? s[1] : s[0], "USUALLY NOW \u00b7 " + s[0], Metro.PURPLE, s[0]));
             return;
         }
         if (digits.length() < 2 || checkSelfPermission("android.permission.READ_CONTACTS") != 0) return;
