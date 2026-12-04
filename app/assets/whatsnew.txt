@@ -430,3 +430,6 @@ The on-device model works in the background only when the phone is cool (not war
 
 297
 The on-device model is quicker and cooler: it runs on the graphics chip (tap Download & set up once in Settings › On-device model to install it), 1.5B is now the default model (half the memory; the one you have stands in until it is downloaded), prompts are ordered so the model reuses its work, and after background use it unloads in 5 minutes.
+
+298
+One on-device model now: Qwen 3 0.6B in 8 bits (0.64 GB), on the graphics chip, with its thinking switched off, so answers come in a moment. Tap Download & set up once (Settings › On-device model); it removes the Qwen 2.5 files.

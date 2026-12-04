@@ -17,17 +17,12 @@ final class Ask {
 
     /** {name, file, url, sha256, size, licence, the older file of the same model (Q4_K_M, used until the faster one is downloaded), exact size in bytes} */
     static final String[][] MODELS = {
-            {"Qwen 2.5 1.5B", "qwen2.5-1.5b-instruct-q4_0.gguf", "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_0.gguf",
-                    "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb", "1.0 GB", "Apache 2.0", "qwen2.5-1.5b-instruct-q4_k_m.gguf", "1066227232"},
-            {"Qwen 2.5 3B", "qwen2.5-3b-instruct-q4_0.gguf", "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_0.gguf",
-                    "670d82d0fbee6289b661eb323612c65bd2e97ec8c65cdbd9131aa44d30e9816a", "2.0 GB", "Qwen Research licence (non-commercial)", "qwen2.5-3b-instruct-q4_k_m.gguf", "1997879712"}};
+            {"Qwen 3 0.6B", "Qwen3-0.6B-Q8_0.gguf", "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf",
+                    "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031", "0.64 GB", "Apache 2.0", "", "639446688"}};   // 8-bit; on the Adreno through llama.cpp's OpenCL backend (it has a Q8_0 kernel for it)
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("askOn", false); }
-    static String[] model(Context c) {
-        if (!sp(c).getBoolean("askModel15", false)) sp(c).edit().putInt("askModel", 0).putBoolean("askModel15", true).apply();   // 2026-12-04: 1.5B is the default (half the memory; the 3B one made the phone swap and heat up)
-        return MODELS[Math.max(0, Math.min(MODELS.length - 1, sp(c).getInt("askModel", 0)))];
-    }
+    static String[] model(Context c) { return MODELS[0]; }   // one model (2026-12-04): Qwen 3 0.6B in 8 bits, on the graphics chip
 
     /** the server's API key: random, made once, kept in TN-HUD's preferences */
     static String key(Context c) {
@@ -57,7 +52,7 @@ final class Ask {
             + "# TN-HUD's on-device model: llama-server on 127.0.0.1:" + PORT + ", stopped when both deadlines (~/.tnhud/fg, ~/.tnhud/bg: epoch seconds) have passed\n"
             + "M=\"$HOME/.tnhud/models/$1\"; KEY=\"$2\"; IDLE=\"${3:-600}\"; GPU=\"${5:-1}\"\n"
             + "[ ! -f \"$M\" ] && [ -n \"$4\" ] && [ -f \"$HOME/.tnhud/models/$4\" ] && M=\"$HOME/.tnhud/models/$4\"\n"   // the older file until the new one is there
-            + "[ ! -f \"$M\" ] && for f in \"$HOME\"/.tnhud/models/qwen*.gguf; do [ -f \"$f\" ] && { M=\"$f\"; break; }; done\n"   // the chosen model not downloaded yet: another one that is
+            + "[ ! -f \"$M\" ] && for f in \"$HOME\"/.tnhud/models/*.gguf; do [ -f \"$f\" ] && { M=\"$f\"; break; }; done\n"   // the chosen model not downloaded yet: another one that is
             + "[ -f \"$M\" ] || { echo \"no model $1\" >&2; exit 2; }\n"
             + "echo $(( $(date +%s) + IDLE )) > \"$HOME/.tnhud/fg\"\n"
             + "pkill -x llama-server 2>/dev/null; sleep 0.3\n"          // by process name: a pattern would also match this script's own command line
@@ -73,7 +68,7 @@ final class Ask {
             + "echo \"TN-HUD: cores allowed $A, using $N on ${BIG:-all}\" >\"$HOME/.tnhud/server.log\"\n"
             // the graphics chip first (llama.cpp's OpenCL backend, tuned for Adreno and Q4_0): every layer on it; if it
             // doesn't come up within a minute (no backend, no driver), the CPU as before
-            + "run() { $PIN llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" -c 4096 -np 1 -t \"$N\" \"$@\" >>\"$HOME/.tnhud/server.log\" 2>&1 & P=$!; }\n"
+            + "run() { $PIN llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" --jinja -c 4096 -np 1 -t \"$N\" \"$@\" >>\"$HOME/.tnhud/server.log\" 2>&1 & P=$!; }\n"
             + "up() { for i in $(seq 1 60); do kill -0 $P 2>/dev/null || return 1; grep -q 'server is listening' \"$HOME/.tnhud/server.log\" && return 0; sleep 1; done; return 1; }\n"
             + "if [ \"$GPU\" = 1 ] && ls $PREFIX/lib/libggml-opencl.so >/dev/null 2>&1; then\n"
             + "  echo 'TN-HUD: trying the graphics chip' >>\"$HOME/.tnhud/server.log\"\n"
@@ -111,6 +106,7 @@ final class Ask {
                 + "  else rm -f '" + m[1] + ".part'; echo 'TN-HUD: the download is damaged and was deleted; tap Download & set up to start again.'; exit 1; fi\n"
                 + "fi\n"
                 + "pkill -x llama-server 2>/dev/null || true; rm -f '" + m[6] + "' '" + m[6] + ".part'\n"   // the older, slower file of this model: the new one replaces it
+                + "rm -f ~/.tnhud/models/qwen2.5-*.gguf ~/.tnhud/models/qwen2.5-*.gguf.part\n"   // the Qwen 2.5 models it replaces (up to 3 GB)
                 + "rm -f ~/.tnhud/models/gemma-3-*.gguf ~/.tnhud/models/gemma-3-*.gguf.part ~/.tnhud/ask-server.sh\n"   // models no longer offered, and the old wrapper (sent with each start now)
                 + "echo; echo 'TN-HUD: ready. Close this session and ask from search: ask ...'\n";
     }
@@ -239,6 +235,7 @@ final class Ask {
     static String complete(Context c, org.json.JSONArray messages, org.json.JSONObject schema, int max) throws Exception {
         org.json.JSONObject body = new org.json.JSONObject();
         body.put("messages", messages); body.put("max_tokens", max); body.put("temperature", schema != null ? 0.1 : 0.4);
+        body.put("chat_template_kwargs", new org.json.JSONObject().put("enable_thinking", false));   // Qwen 3 would think aloud first: slower, and not needed for these
         body.put("t_max_predict_ms", 30000);                          // the server stops generating after 30 s, even if nobody waits any more
         body.put("cache_prompt", true);
         if (schema != null) body.put("response_format", new org.json.JSONObject().put("type", "json_object").put("schema", schema));
@@ -339,7 +336,8 @@ final class Ask {
     /** stream an answer to the conversation (OpenAI-style messages); throws on failure */
     static void chat(Context c, org.json.JSONArray messages, Stream out) throws Exception {
         org.json.JSONObject body = new org.json.JSONObject();
-        body.put("messages", messages); body.put("stream", true); body.put("max_tokens", 700); body.put("temperature", 0.6);
+        body.put("messages", messages); body.put("stream", true); body.put("max_tokens", 700); body.put("temperature", 0.7);
+        body.put("chat_template_kwargs", new org.json.JSONObject().put("enable_thinking", false));
         Local h = post(c, body);
         java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.in, "UTF-8"));
         try {
