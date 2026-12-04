@@ -343,3 +343,6 @@ Switcher: shows every open app at once, not the newest eight, so closing them no
 
 268
 Peak finder: labels no longer overlap. The most prominent peaks are named first, each on the lowest free row above it, up to ten at a time; the others keep a dot, and a line says how many are in view.
+
+269
+Ask keeps working with the older model file until you download the faster one, and offers it with a tap. Peak finder names the peak you point at first. Switcher: small pair tiles show both apps. Dialler: says why a call or contact can't open, and takes you to the permission when one is missing.

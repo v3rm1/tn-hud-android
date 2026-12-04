@@ -369,7 +369,7 @@ public class SetWallpaper extends Activity {
                             if (!Ask.modelFile(f)) continue;
                             long bytes; try { bytes = Long.parseLong(line.substring(0, sp1)); } catch (NumberFormatException x) { continue; }
                             String name = f;
-                            for (String[] m : Ask.MODELS) if (f.startsWith(m[1])) name = m[0];
+                            for (String[] m : Ask.MODELS) { if (f.startsWith(m[1])) name = m[0]; else if (f.startsWith(m[6])) name = m[0] + " \u00b7 older, slower file (Download & set up replaces it)"; }
                             LinearLayout r = row();
                             TextView t = body(name + " \u00b7 " + String.format(java.util.Locale.UK, "%.1f GB", bytes / 1e9) + (f.endsWith(".part") ? " \u00b7 unfinished download" : "") + "\n" + f);
                             r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));

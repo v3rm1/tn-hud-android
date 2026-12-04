@@ -15,12 +15,12 @@ final class Ask {
 
     static final int PORT = 8742;
 
-    /** {name, file, url, sha256, size, licence} */
+    /** {name, file, url, sha256, size, licence, the older file of the same model (Q4_K_M, used until the faster one is downloaded)} */
     static final String[][] MODELS = {
             {"Qwen 2.5 1.5B", "qwen2.5-1.5b-instruct-q4_0.gguf", "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_0.gguf",
-                    "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb", "1.0 GB", "Apache 2.0"},
+                    "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb", "1.0 GB", "Apache 2.0", "qwen2.5-1.5b-instruct-q4_k_m.gguf"},
             {"Qwen 2.5 3B", "qwen2.5-3b-instruct-q4_0.gguf", "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_0.gguf",
-                    "670d82d0fbee6289b661eb323612c65bd2e97ec8c65cdbd9131aa44d30e9816a", "2.0 GB", "Qwen Research licence (non-commercial)"}};
+                    "670d82d0fbee6289b661eb323612c65bd2e97ec8c65cdbd9131aa44d30e9816a", "2.0 GB", "Qwen Research licence (non-commercial)", "qwen2.5-3b-instruct-q4_k_m.gguf"}};
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("askOn", false); }
@@ -53,6 +53,7 @@ final class Ask {
     static final String WRAPPER = "#!/data/data/com.termux/files/usr/bin/bash\n"
             + "# TN-HUD's on-device model: llama-server on 127.0.0.1:" + PORT + ", stopped after $3 seconds unused (default 600)\n"
             + "M=\"$HOME/.tnhud/models/$1\"; KEY=\"$2\"; IDLE=\"${3:-600}\"\n"
+            + "[ ! -f \"$M\" ] && [ -n \"$4\" ] && [ -f \"$HOME/.tnhud/models/$4\" ] && M=\"$HOME/.tnhud/models/$4\"\n"   // the older file until the new one is there
             + "[ -f \"$M\" ] || { echo \"no model $1\" >&2; exit 2; }\n"
             + "pkill -x llama-server 2>/dev/null; sleep 0.3\n"          // by process name: a pattern would also match this script's own command line
             + "touch \"$HOME/.tnhud/last\"\n"
@@ -83,6 +84,7 @@ final class Ask {
                 + "  curl -L --fail -C - -o '" + m[1] + ".part' '" + m[2] + "'\n"
                 + "  echo '" + m[3] + "  " + m[1] + ".part' | sha256sum -c && mv '" + m[1] + ".part' '" + m[1] + "'\n"
                 + "fi\n"
+                + "pkill -x llama-server 2>/dev/null || true; rm -f '" + m[6] + "' '" + m[6] + ".part'\n"   // the older, slower file of this model: the new one replaces it
                 + "rm -f ~/.tnhud/models/gemma-3-*.gguf ~/.tnhud/models/gemma-3-*.gguf.part ~/.tnhud/ask-server.sh\n"   // models no longer offered, and the old wrapper (sent with each start now)
                 + "echo; echo 'TN-HUD: ready. Close this session and ask from search: ask ...'\n";
     }
@@ -101,11 +103,14 @@ final class Ask {
         String body = WRAPPER.substring(WRAPPER.indexOf('\n') + 1);
         final String[] m = model(c);
         startError = null;
-        Termux.run(c, "set -- '" + m[1] + "' '" + key(c) + "' " + idle + "\n" + body, new Termux.Result() { public void on(String o, String e, int exit, String err) {
+        Termux.run(c, "set -- '" + m[1] + "' '" + key(c) + "' " + idle + " '" + m[6] + "'\n" + body, new Termux.Result() { public void on(String o, String e, int exit, String err) {
             if (exit == 2) startError = m[0] + " isn't on the phone yet: Settings \u203a Learning & sensors \u203a On-device model \u203a Download & set up.";
             else if (err != null) startError = err;
         } });
     }
+
+    /** the running server has the model's older, slower file (its new one not downloaded yet) */
+    static volatile boolean older;
 
     /** why the last start failed (the model file missing, Termux refusing), or null */
     static volatile String startError;
@@ -132,8 +137,10 @@ final class Ask {
         if (hs < 0) start(c);
         else if (hs == 200) {
             String f = loadedFile(c);
-            if (f != null && !f.equals(model(c)[1])) { start(c); return 0; }   // the wrapper stops the old server first
-            else keepAlive(c);
+            String[] m = model(c);
+            if (f != null && !f.equals(m[1]) && !f.equals(m[6])) { start(c); return 0; }   // the wrapper stops the old server first
+            older = f != null && f.equals(m[6]);
+            keepAlive(c);
         } else keepAlive(c);
         return hs;
     }

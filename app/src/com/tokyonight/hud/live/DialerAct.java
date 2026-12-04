@@ -61,11 +61,36 @@ public class DialerAct extends Activity {
         if (num.isEmpty()) return;
         if (checkSelfPermission("android.permission.CALL_PHONE") != 0) { pending = num; requestPermissions(new String[]{"android.permission.CALL_PHONE"}, RC_CALL); return; }
         try { ((TelecomManager) getSystemService(Context.TELECOM_SERVICE)).placeCall(android.net.Uri.fromParts("tel", num, null), new Bundle()); if (number != null) number.setText(""); }   // placed: the keypad starts empty next time
-        catch (Throwable t) { Metro.toast(this, "Couldn't place the call"); }
+        catch (SecurityException t) { needPermission("Phone", "place calls"); }
+        catch (Throwable t) {
+            try { startActivity(new Intent(Intent.ACTION_CALL, android.net.Uri.fromParts("tel", num, null))); if (number != null) number.setText(""); return; }   // the system's own way in
+            catch (Throwable t2) { Metro.toast(this, "Couldn't place the call: " + callTrouble(t)); }
+        }
+    }
+
+    /** why a call can't go out, in words: airplane mode, no SIM ready, else the system's own reason */
+    String callTrouble(Throwable t) {
+        try { if (android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.AIRPLANE_MODE_ON, 0) != 0) return "airplane mode is on"; } catch (Throwable ignored) { }
+        try {
+            int st = ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).getSimState();
+            if (st == android.telephony.TelephonyManager.SIM_STATE_ABSENT) return "no SIM in the phone";
+            if (st == android.telephony.TelephonyManager.SIM_STATE_PIN_REQUIRED || st == android.telephony.TelephonyManager.SIM_STATE_PUK_REQUIRED) return "the SIM is locked (enter its PIN)";
+        } catch (Throwable ignored) { }
+        return t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+    }
+
+    /** a permission TN-HUD was refused: say which and why, and open its settings page to allow it */
+    void needPermission(String which, String why) {
+        Metro.toast(this, "TN-HUD needs the " + which + " permission to " + why + ": allow it on the page that opens");
+        try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", getPackageName(), null))); } catch (Throwable ignored) { }
     }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] g) {
         if (rc == RC_CALL && g.length > 0 && g[0] == 0 && pending != null) call(pending);
+        else if (rc == RC_CALL && pending != null) {             // refused: say so, instead of nothing happening
+            if (!shouldShowRequestPermissionRationale("android.permission.CALL_PHONE")) needPermission("Phone", "place calls");
+            else Metro.toast(this, "No call: TN-HUD needs the Phone permission to place it");
+        }
         pending = null;
     }
 
@@ -176,8 +201,12 @@ public class DialerAct extends Activity {
 
     /** a contact's dossier (People): what tapping a contact does here */
     void dossier(long id) {
-        try { People.open(this, ContactsContract.Contacts.getLookupUri(getContentResolver(), android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id))); }
-        catch (Throwable t) { Metro.toast(this, "Couldn't open that contact"); }
+        if (checkSelfPermission("android.permission.READ_CONTACTS") != 0) { needPermission("Contacts", "show a contact"); return; }
+        android.net.Uri u = null;
+        try { u = ContactsContract.Contacts.getLookupUri(getContentResolver(), android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)); } catch (Throwable ignored) { }
+        if (u == null) { Metro.toast(this, "That contact no longer exists (deleted or merged)"); show(page); return; }
+        try { People.open(this, u); }
+        catch (Throwable t) { Metro.toast(this, "Couldn't open that contact: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage())); }
     }
 
     TextView tv(String s, float sp, int col, android.graphics.Typeface tf) {

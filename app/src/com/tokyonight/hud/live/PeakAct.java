@@ -104,10 +104,19 @@ public class PeakAct extends Activity implements SensorEventListener {
                 int dd = ((d % 360) + 360) % 360;
                 text(c, dd % 45 == 0 ? DIRS[dd / 45 * 2] : String.valueOf(dd), x, h - 40 * dp, 10, dd % 45 == 0 ? acc : Metro.SUB, Paint.Align.CENTER, true);
             }
-            // the peaks in view, the most prominent first (highest above the eye: Terrain sorts by apparent angle). Each label
+            // the peaks in view: the one you point at (nearest the centre line, within 4 degrees) first, then the most
+            // prominent (highest above the eye: Terrain sorts by apparent angle). Each label
             // takes the lowest of four rows above its peak where it overlaps no label placed before it, kept on screen;
             // a peak with no free row keeps only its dot, so labels never cover each other
-            ArrayList<Terrain.Peak> P = Terrain.peaks(getContext());
+            ArrayList<Terrain.Peak> P0 = Terrain.peaks(getContext()), P = null;
+            if (P0 != null) {
+                P = new ArrayList<Terrain.Peak>(P0);
+                Terrain.Peak aim = null; float best = 4f;
+                for (Terrain.Peak p : P) if (p.visible) { float d = Math.abs(((p.az - az + 540) % 360) - 180); if (d < best) { best = d; aim = p; } }
+                if (aim != null) { P.remove(aim); P.add(0, aim); }
+                // the centre line, so you see what you point at
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp * 0.6f)); q.setColor(0x30FFFFFF); c.drawLine(w / 2, 120 * dp, w / 2, h - 70 * dp, q);
+            }
             ArrayList<android.graphics.RectF> taken = new ArrayList<android.graphics.RectF>();
             int inView = 0, labelled = 0;
             float pad = 6 * dp, top = 116 * dp;
@@ -140,7 +149,7 @@ public class PeakAct extends Activity implements SensorEventListener {
                 text(c, sub, left, by, 10, Metro.SUB, Paint.Align.LEFT, true);
                 labelled++;
             }
-            if (inView > labelled) text(c, inView + " PEAKS IN VIEW \u00b7 " + labelled + " NAMED (THE MOST PROMINENT)", m, 106 * dp, 9, Metro.SUB, Paint.Align.LEFT, true);
+            if (inView > labelled) text(c, inView + " PEAKS IN VIEW \u00b7 " + labelled + " NAMED · POINT AT ONE FOR ITS NAME", m, 106 * dp, 9, Metro.SUB, Paint.Align.LEFT, true);
             // today's path of the sun over the skyline: golden below 6 degrees
             android.graphics.Paint sp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             java.util.Calendar k0 = java.util.Calendar.getInstance(); k0.set(java.util.Calendar.HOUR_OF_DAY, 0); k0.set(java.util.Calendar.MINUTE, 0);

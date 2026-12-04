@@ -402,15 +402,22 @@ final class Switcher extends View {
         float px0 = r.left + 10 * dp, tw = r.width() - 20 * dp;
         boolean big = r.height() > r.width() * 0.4f && r.width() > W * 0.6f, wide = r.width() > W * 0.3f;
         String nm = it.label;
-        if (!wide && (r.height() < 64 * dp || r.width() < 64 * dp)) {     // many apps: a small tile, the icon centred, the name under it if there is room
-            boolean named = r.height() >= 52 * dp && r.width() >= 52 * dp;
-            float is2 = Math.min(r.width(), r.height()) * (named ? 0.5f : 0.62f), iy2 = r.top + (r.height() - is2 - (named ? 12 * sd : 0)) / 2;
-            if (it.icon != null) icon(c, it.icon, r.centerX() - is2 / 2, iy2, is2, fg);
-            else text(c, Metro.sym(nm), r.centerX() - is2 / 3, iy2 + is2 * 0.8f, 14, MetroShade.semi, fg, false);
-            if (named) {
-                p.setTypeface(MetroShade.regular); p.setTextSize(9 * sd);
-                String n = fitTo(nm.toLowerCase(Locale.getDefault()), r.width() - 8 * dp);
-                text(c, n, r.centerX() - p.measureText(n) / 2, r.bottom - 5 * dp, 9, MetroShade.regular, fg, false);
+        if (r.height() < 64 * dp || (!wide && r.width() < 64 * dp)) {     // many apps: a small tile, the icon centred (a pair: one in each half), the name under it if there is room
+            boolean named = r.height() >= 52 * dp && r.width() >= 52 * dp, two = it.pkg2 != null;
+            String[] nms = two ? nm.split(" \\+ ", 2) : new String[]{nm};
+            for (int k = 0; k < nms.length; k++) {
+                float cx = two ? (k == 0 ? (r.left + r.centerX()) / 2 : (r.centerX() + r.right) / 2) : r.centerX(), cw = two ? r.width() / 2 : r.width();
+                int f = k == 0 ? fg : (al << 24) | ((ol ? it.col2 : MetroIcons.on(it.col2)) & 0xFFFFFF);
+                if (kill) f = fg;
+                android.graphics.Bitmap ic = k == 0 ? it.icon : it.icon2;
+                float is2 = Math.min(cw, r.height()) * (named ? 0.5f : 0.62f), iy2 = r.top + (r.height() - is2 - (named ? 12 * sd : 0)) / 2;
+                if (ic != null) icon(c, ic, cx - is2 / 2, iy2, is2, f);
+                else text(c, Metro.sym(nms[k]), cx - is2 / 3, iy2 + is2 * 0.8f, 14, MetroShade.semi, f, false);
+                if (named) {
+                    p.setTypeface(MetroShade.regular); p.setTextSize(9 * sd);
+                    String n = fitTo(nms[k].toLowerCase(Locale.getDefault()), cw - 8 * dp);
+                    text(c, n, cx - p.measureText(n) / 2, r.bottom - 5 * dp, 9, MetroShade.regular, f, false);
+                }
             }
             return;
         }
