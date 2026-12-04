@@ -1295,6 +1295,21 @@ final class MetroLock implements HudRenderer.LockPainter {
             p.setStyle(Paint.Style.FILL);
         } else text(c, time, x - 4 + 1.4f, base + 0.9f, 104 * ck, light, alpha(PURPLE, 0.45f), Paint.Align.LEFT, false);   // holo: a faint offset copy
         text(c, time, x - 4, base, 104 * ck, light, TEXT, Paint.Align.LEFT, false);
+        if (ck < 1) {                                             // the room a smaller clock leaves at its right: what's next, and the weather
+            p.setTypeface(light); p.setTextSize(u(104 * ck));
+            float rx = x - 4 + p.measureText(time) / k + 18, rw = x + wd - rx;
+            if (rw > 110) {
+                String nx = null;
+                long wall = System.currentTimeMillis();
+                for (int e = 0; e < d.calN && e < 2 && nx == null; e++) if (d.calT[e] != null && d.calE[e] > wall)
+                    nx = (d.calB[e] <= wall ? "now" : d.calAll[e] ? "today" : hm(d, d.calB[e])) + "  " + d.calT[e].toLowerCase(Locale.getDefault());
+                String wx = Float.isNaN(d.wxTemp) ? null : String.format(Locale.US, "%.0f\u00b0", d.wxTemp).replace('-', '\u2212') + "  " + MetroStart.wmo(d.wxCode)
+                        + (d.lkRain != null && !d.lkRain.isEmpty() ? " \u00b7 " + d.lkRain.toLowerCase(Locale.getDefault()) : "");
+                float ly = base - 104 * ck * 0.72f + 14;
+                if (nx != null) { text(c, fit(nx, 13, mono, rw), rx, ly, 13, mono, TEXT, Paint.Align.LEFT, false); ly += 20; }
+                if (wx != null) text(c, fit(wx, 13, mono, rw), rx, ly, 13, mono, layers ? Layers.temp(d.wxTemp, SUB) : SUB, Paint.Align.LEFT, false);
+            }
+        }
         String day = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         String date = new java.text.SimpleDateFormat("d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         text(c, day, x, base + 34, 28, light, layers ? Layers.temp(d.wxTemp, TEXT) : TEXT, Paint.Align.LEFT, false);   // the day name: the temperature

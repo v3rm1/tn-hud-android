@@ -3879,6 +3879,18 @@ final class MetroStart {
             String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault())
                     + " \u00b7 w" + k.get(Calendar.WEEK_OF_YEAR);
             text(c, fit(date, 11, l.mono, (wide ? r.width() * 0.62f : r.width() - 28 * dp)), x, base + 20 * sd, 11, l.mono, Layers.on(l) ? Layers.load(l, dim(fg, 0.85f)) : dim(fg, 0.85f), Paint.Align.LEFT);   // the date: today's calendar
+            // the room a smaller clock leaves (Settings › Clock size): what's next in the calendar, one line an event
+            float ay = base + 20 * sd + 17 * sd, lim = r.bottom - 22 * dp, cw = wide ? r.width() * 0.62f : r.width() - 28 * dp;
+            long wall = System.currentTimeMillis();
+            if (d != null) for (int e = 0; e < d.calN && e < 2 && ay < lim; e++) {
+                if (d.calT[e] == null || d.calE[e] <= wall) continue;
+                Calendar ek = Calendar.getInstance(); ek.setTimeInMillis(d.calB[e]);
+                boolean today = ek.get(Calendar.DAY_OF_YEAR) == k.get(Calendar.DAY_OF_YEAR) && ek.get(Calendar.YEAR) == k.get(Calendar.YEAR);
+                String when = d.calB[e] <= wall ? "now" : d.calAll[e] ? (today ? "today" : new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(ek.getTime()).toLowerCase(Locale.getDefault()))
+                        : (today ? "" : new java.text.SimpleDateFormat("EEE ", Locale.getDefault()).format(ek.getTime()).toLowerCase(Locale.getDefault())) + new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(ek.getTime());
+                text(c, fit(when + "  " + d.calT[e].toLowerCase(Locale.getDefault()), 11, l.mono, cw), x, ay, 11, l.mono, e == 0 ? fg : dim(fg, 0.7f), Paint.Align.LEFT);
+                ay += 16 * sd;
+            }
             bold(c, nerd.isEmpty() ? "CLOCK" : "CLOCK \u00b7 " + nerd.get(0)[0], x, r.bottom - 8 * dp, 10, nerd.isEmpty() ? dim(fg, 0.7f) : Metro.ACCENT, Paint.Align.LEFT);
             if (!wide || d == null) return;
             float xr = r.right - 14 * dp;

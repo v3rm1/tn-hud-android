@@ -367,3 +367,6 @@ The on-device model now reads messages as they come, each switchable in Settings
 
 276
 Spar: type "spar" in search or Ask for a role-play in the language you learn, with each of your replies corrected and the English beside it. "stop" ends it. The fixer feed's cards get gig lines written by the on-device model.
+
+277
+The room the smaller clocks leave is used: the lock screen shows the next event and the weather beside the time, and the home clock tile lists the next two events under the date.
