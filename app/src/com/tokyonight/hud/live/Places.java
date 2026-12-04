@@ -97,6 +97,7 @@ final class Places {
             p.edit().putString("plNow", at == null ? "" : at).apply();
         }
         nowAt = at;
+        try { Quests.at(c, f); } catch (Throwable ignored) { }       // reached this week's side quest
         if (at == null) try { Shopping.near(c, f); } catch (Throwable ignored) { }   // at a shop with things on the list
         else Shopping.stayCell = null;
         if (at == null && f.getAccuracy() < 150) {

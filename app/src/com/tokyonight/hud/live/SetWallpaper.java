@@ -737,6 +737,7 @@ public class SetWallpaper extends Activity {
             br.addView(button("What I carry…", 2, new View.OnClickListener() { public void onClick(View v) { carryPicker(); } }));
             plc.addView(br);
         }
+        plc.addView(switchItem("Side quests", "Every Saturday a named place within 1.5 km you've never been to (a caf\u00e9, park, viewpoint, museum, artwork, bookshop\u2026) becomes your quest; get within 60 m and it's unlocked on your map (search \u201cside quests\u201d). To find places, OpenStreetMap is asked once a week with your position rounded to about 100 m.", "sqOn", true, null));
         plc.addView(switchItem("Loud outside work", "When you leave work (more than 200 m from it), the ringer goes back to sound (not silent or vibrate; the volume stays as it is). Only on the way out: silencing the phone elsewhere still sticks.", "rgLoud", true, null));
         plc.addView(text("Home and work drive departures, leave-now, the carry check, loud outside work and place to-dos (\u201ckeys @home\u201d). Set them here (while you're there, or by address), or let TN-HUD learn them: home from the Wi-Fi the phone sleeps on, work from weekday hours. Being on a place's Wi-Fi counts as being there. Google's saved Home and Work can't be read by other apps.", 13, onSurfaceVar, false));
         final TextView placeState = text(Places.describe(this, "home") + "\n" + Places.describe(this, "work"), 13, onSurface, false);
