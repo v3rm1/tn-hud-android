@@ -16,6 +16,8 @@ final class AppGroups {
 
     static final String[] NAMES = {"samsung", "social & chat", "camera & photos", "work", "music & video", "maps & travel",
             "money", "shopping & post", "health & food", "games", "news & learning", "ai & google", "tools", "other"};
+    /** for the strip down the app list's edge */
+    static final String[] SHORT = {"SAM", "SOC", "CAM", "WRK", "MED", "MAP", "MON", "SHP", "FIT", "GAM", "NWS", "AI", "TLS", "OTH"};
     static final int SAMSUNG = 0, SOCIAL = 1, CAMERA = 2, WORK = 3, MEDIA = 4, MAPS = 5, MONEY = 6, SHOP = 7, HEALTH = 8, GAMES = 9,
             NEWS = 10, AI = 11, TOOLS = 12, OTHER = 13;
 

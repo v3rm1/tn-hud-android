@@ -352,3 +352,6 @@ Ask: the model download resumes by itself when the connection drops or stalls (u
 
 271
 Switcher: TN-HUD's own windows are there too: settings, Ask, Dossier, the phone, Chronicle, Insights and Paths, each its own tile. Tap to return, pull sideways to close just that one.
+
+272
+App list by group: the strip down the edge lists the groups instead of A to Z. Slide to one to see only its apps, most used first.

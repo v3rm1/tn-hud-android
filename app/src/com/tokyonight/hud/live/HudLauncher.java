@@ -906,6 +906,8 @@ public class HudLauncher extends Activity implements Jank.Named {
         String q = norm(raw);
         lastQ = q;
         if (!q.isEmpty()) letter = null;
+        boolean grouped = sp.getInt("lnOrder", 0) == 1;
+        if (letter != null && letter.startsWith("\u00a7") != grouped) letter = null;   // a letter left from the other order
         boolean letterMode = q.isEmpty() && letter != null;
         boolean showHidden = q.length() > 0 && sp.getBoolean("lnSearchHidden", true);
         int visible = 0;
@@ -914,9 +916,10 @@ public class HudLauncher extends Activity implements Jank.Named {
         if (letterMode) {                                           // the scrubber's letter: only its apps, most used first
             ArrayList<App> m = new ArrayList<App>();
             final long now = System.currentTimeMillis();
-            for (App a : apps) if (!hidden(a) && firstLetter(a).equals(letter)) m.add(a);
+            int lg = grouped ? AppGroups.groupOf(letter + "\t") : -1;   // by group: the strip holds groups, "\u00a7" + number
+            for (App a : apps) if (!hidden(a) && (grouped ? AppGroups.of(this, a) == lg : firstLetter(a).equals(letter))) m.add(a);
             Collections.sort(m, new Comparator<App>() { public int compare(App x, App y) { return Float.compare(y.now(now), x.now(now)); } });
-            rows.add(letter);
+            rows.add(grouped ? AppGroups.header(lg, AppGroups.hidden(this, lg)) : letter);
             rows.addAll(m);
             visible = m.size();
         } else if (q.isEmpty()) {
@@ -1000,7 +1003,7 @@ public class HudLauncher extends Activity implements Jank.Named {
         }
         fillNow(nowApps);
         letters.clear();
-        for (App a : apps) if (!hidden(a)) letters.add(firstLetter(a));
+        for (App a : apps) if (!hidden(a)) letters.add(grouped ? "\u00a7" + AppGroups.of(this, a) : firstLetter(a));
         if (scrub != null) scrub.invalidate();
         int total = 0;
         for (App a : apps) if (!hidden(a)) total++;
@@ -1954,7 +1957,17 @@ public class HudLauncher extends Activity implements Jank.Named {
      *  on each change, the letter big beside the thumb). Slide left off the strip onto an app and lift: it opens. Lift on
      *  the strip: the letter stays (back or the star clears it). */
     final class Scrub extends View {
-        final String[] L = {"★", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "#"};
+        final String[] AZ = {"★", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "#"};
+        String[] L = AZ, show = AZ;                                // keys (letters, or "\u00a7" + group) and what the strip shows
+
+        /** A-Z, or by group the groups in your order that have apps and aren't hidden, each by a short name */
+        void keys() {
+            if (sp.getInt("lnOrder", 0) != 1) { L = AZ; show = AZ; return; }
+            ArrayList<String> k = new ArrayList<String>(), sh = new ArrayList<String>();
+            k.add("★"); sh.add("★");
+            for (int g : AppGroups.order(HudLauncher.this)) if (letters.contains("\u00a7" + g) && !AppGroups.hidden(HudLauncher.this, g)) { k.add("\u00a7" + g); sh.add(AppGroups.SHORT[g]); }
+            L = k.toArray(new String[0]); show = sh.toArray(new String[0]);
+        }
         final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
         int cur = -1, hot = -1; boolean touching, picking;
         View lit;
@@ -1963,6 +1976,7 @@ public class HudLauncher extends Activity implements Jank.Named {
         int at(float y) { return Math.max(0, Math.min(L.length - 1, (int) (y / Math.max(1, getHeight()) * L.length))); }
 
         @Override protected void onDraw(Canvas c) {
+            if (!touching) keys();
             float step = getHeight() / (float) L.length;
             q.setStyle(Paint.Style.FILL);
             q.setTypeface(MetroShade.mono(getContext())); q.setTextAlign(Paint.Align.CENTER); q.setTextSize(11 * dp);
@@ -1970,17 +1984,20 @@ public class HudLauncher extends Activity implements Jank.Named {
             for (int i = 0; i < L.length; i++) {
                 boolean has = i == 0 || letters.contains(L[i]), on = L[i].equals(sel);
                 q.setColor(on ? Metro.ACCENT : has ? FG : LINE);
-                c.drawText(L[i], getWidth() / 2f, step * i + step / 2 + 4 * dp, q);
+                q.setTextSize((show[i].length() > 1 ? 9 : 11) * dp);
+                c.drawText(show[i], getWidth() / 2f, step * i + step / 2 + 4 * dp, q);
             }
             if (touching && cur >= 0 && !picking) {                 // the letter big beside the thumb
-                float cy = step * cur + step / 2, bw = 56 * dp, bx = -bw - 14 * dp;
+                String big = L[cur].startsWith("\u00a7") ? AppGroups.NAMES[AppGroups.groupOf(L[cur] + "\t")] : L[cur];
+                q.setTypeface(MetroShade.semi); q.setTextSize((big.length() > 2 ? 20 : 34) * dp);
+                float cy = step * cur + step / 2, bw = Math.max(56 * dp, q.measureText(big) + 24 * dp), bx = -bw - 14 * dp;
                 q.setColor(0xF2000000);
                 android.graphics.Path p = new android.graphics.Path();
                 p.moveTo(bx, cy - bw / 2); p.lineTo(bx + bw - 12 * dp, cy - bw / 2); p.lineTo(bx + bw, cy - bw / 2 + 12 * dp); p.lineTo(bx + bw, cy + bw / 2); p.lineTo(bx, cy + bw / 2); p.close();
                 c.drawPath(p, q);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.ACCENT); c.drawPath(p, q);
-                q.setStyle(Paint.Style.FILL); q.setTypeface(MetroShade.semi); q.setTextSize(34 * dp); q.setColor(Metro.TEXT);
-                c.drawText(L[cur], bx + bw / 2, cy + 12 * dp, q);
+                q.setStyle(Paint.Style.FILL); q.setTypeface(MetroShade.semi); q.setTextSize((big.length() > 2 ? 20 : 34) * dp); q.setColor(Metro.TEXT);
+                c.drawText(big, bx + bw / 2, cy + (big.length() > 2 ? 7 : 12) * dp, q);
             }
         }
 
