@@ -10,6 +10,7 @@ public class AlertJob extends JobService {
             try { Alerts.evaluate(getApplicationContext()); } catch (Throwable ignored) { }
             try { Updates.daily(getApplicationContext()); } catch (Throwable ignored) { }
             try { Holidays.refresh(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Gifts.daily(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;

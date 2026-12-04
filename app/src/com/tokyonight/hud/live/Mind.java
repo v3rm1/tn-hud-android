@@ -16,6 +16,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *   translate  a message in another language gets an English line under it (pref mindTranslate)
  *   urgent     during focus or Do Not Disturb, message pop-ups wait; the model lets through only the urgent ones ("call me
  *              asap", "I'm outside"), with a strong buzz (pref mindUrgent); the rest come at the next break
+ *   gifts      something the sender says they want, need or would love goes on their gift list in the dossier, with
+ *              a reminder a week before their birthday (Gifts; pref mindGifts)
  *   promises   a reply you send from TN-HUD that promises something ("I'll send it tomorrow") becomes a reminder kept with
  *              that person, shown when they next get in touch (Bonds.remind; pref mindPromises)
  *
@@ -36,7 +38,7 @@ final class Mind {
     static final ConcurrentHashMap<String, Intent> waiting = new ConcurrentHashMap<String, Intent>();
 
     static boolean on(Context c, String pref) { return Ask.on(c) && Prefs.of(c).getBoolean(pref, true); }
-    static boolean any(Context c) { return Ask.on(c) && (on(c, "mindPlans") || on(c, "mindTranslate") || on(c, "mindUrgent")); }
+    static boolean any(Context c) { return Ask.on(c) && (on(c, "mindPlans") || on(c, "mindTranslate") || on(c, "mindUrgent") || on(c, "mindGifts")); }
 
     static String id(String key, String text) { return key + "\u0001" + (text == null ? "" : text.hashCode()); }
 
@@ -101,16 +103,18 @@ final class Mind {
     }
 
     static void look(Context c, Info f, String key, String who, String text) throws Exception {
-        boolean plans = on(c, "mindPlans"), tr = on(c, "mindTranslate"), urg = on(c, "mindUrgent") && waiting.containsKey(key);
-        if (!plans && !tr && !urg) return;
+        boolean plans = on(c, "mindPlans"), tr = on(c, "mindTranslate"), urg = on(c, "mindUrgent") && waiting.containsKey(key), gifts = on(c, "mindGifts");
+        if (!plans && !tr && !urg && !gifts) return;
         if (!ready(c)) return;
         String sys = "You read one message the user received on their phone. Now: " + Brain.now() + ". Output JSON only:\n"
                 + "english: if the message is not in English, its English translation, else empty.\n"
                 + "plan: if it proposes or confirms meeting or doing something at a stated day or time, a short title (like \"dinner with " + (who == null ? "them" : who) + "\"), else empty.\n"
                 + "start: the plan's local start as ISO time like 2026-12-05T19:00, else empty. minutes: its length (default 60). location: its place, else empty.\n"
-                + "urgent: true only if the sender needs the user right now (an emergency, \"call me asap\", \"I'm outside\", \"where are you\", running late for a meeting with the user), else false.";
+                + "urgent: true only if the sender needs the user right now (an emergency, \"call me asap\", \"I'm outside\", \"where are you\", running late for a meeting with the user), else false.\n"
+                + "wish: if the sender says they want, need, would love or are missing a thing or an experience that could be a gift (\"I really need new running shoes\", \"I'd love to try that ramen place\"), "
+                + "that thing in a few English words (\"running shoes\"), else empty. Not things they ask the user to do or bring now.";
         org.json.JSONObject p = new org.json.JSONObject();
-        for (String s : new String[]{"english", "plan", "start", "location"}) p.put(s, new org.json.JSONObject().put("type", "string"));
+        for (String s : new String[]{"english", "plan", "start", "location", "wish"}) p.put(s, new org.json.JSONObject().put("type", "string"));
         p.put("minutes", new org.json.JSONObject().put("type", "integer"));
         p.put("urgent", new org.json.JSONObject().put("type", "boolean"));
         org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", p)
@@ -128,6 +132,14 @@ final class Mind {
             String loc = r.optString("location", "").trim(); f.planWhere = loc.isEmpty() ? null : loc;
         }
         f.urgent = urg && r.optBoolean("urgent", false);
+        final String wish = r.optString("wish", "").trim();
+        if (gifts && !wish.isEmpty() && wish.length() < 60 && who != null && !who.isEmpty()) {
+            final String[] pk = People.person(c, who);
+            if (pk != null && Gifts.add(c, pk[0], wish)) {
+                final Context ac = c.getApplicationContext();
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { Metro.toast(ac, "Gift idea for " + pk[1] + ": " + wish); } });
+            }
+        }
     }
 
     /** the plan chip's label: "+ FRI 5 DEC 19:00 · DINNER WITH ANNA" */

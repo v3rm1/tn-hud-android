@@ -296,6 +296,7 @@ final class People {
         int[] weeks = new int[12];                                  // days in touch per week, oldest first
         String since;                                               // messages counted from
         int n90, out90, in90; long sec90; TreeSet<Integer> callDays = new TreeSet<Integer>();
+        ArrayList<String[]> gifts = new ArrayList<String[]>();       // {idea, day said} (Gifts)
         ArrayList<String> rems = new ArrayList<String>();           // what to remember with them (Bonds)
         String note = "";
         android.graphics.Bitmap photo;
@@ -380,6 +381,7 @@ final class People {
             if (pl[1] != null) d.rows.add(new String[]{pl[0].isEmpty() ? "PULSE" : "", pl[1], pl[2]});
         }
         d.rems = Bonds.forKey(c, d.key);
+        d.gifts = Gifts.of(c, d.key);
         d.note = Bonds.note(c, d.key);
         channels(c, d, byApp, Days.day(now));
         weeks(d, days, Days.day(now));

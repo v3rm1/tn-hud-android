@@ -125,6 +125,14 @@ public class DossierAct extends Activity {
                 } }).setNegativeButton("Keep", null).show();
     }
 
+    void giftDone(final String[] g) {
+        if (d == null) return;
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setMessage("Remove \u201c" + g[0] + "\u201d from the gift ideas?")
+                .setPositiveButton("Remove", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
+                    Gifts.remove(DossierAct.this, d.key, g[0]); d.gifts.remove(g); v.invalidate();
+                } }).setNegativeButton("Keep", null).show();
+    }
+
     void editNote() {
         if (d == null) return;
         final android.widget.EditText e = new android.widget.EditText(this);
@@ -194,6 +202,20 @@ public class DossierAct extends Activity {
                 q.setTypeface(MetroShade.semi); q.setTextSize(17 * dp);
                 for (String s : wrap(r, W - 2 * m, 3)) { text(c, s, m, y, 17, Metro.TEXT, Paint.Align.LEFT, 2); y += 22 * dp; }
                 hits.add(new Object[]{new RectF(0, y0, W, y), new Runnable() { public void run() { remDone(r); } }});
+                y += 12 * dp;
+            }
+            // ---- gift ideas from their messages: a tap removes one
+            if (!x.gifts.isEmpty()) {
+                text(c, "GIFT IDEAS \u00b7 FROM THEIR MESSAGES", m, y, 10, acc, Paint.Align.LEFT, 0); y += 22 * dp;
+                for (int gi = x.gifts.size() - 1; gi >= 0; gi--) {
+                    final String[] g = x.gifts.get(gi);
+                    float y0 = y - 16 * dp;
+                    q.setTypeface(MetroShade.semi); q.setTextSize(16 * dp);
+                    for (String s : wrap(g[0], W - 2 * m - 80 * dp, 2)) { text(c, s, m, y, 16, Metro.TEXT, Paint.Align.LEFT, 2); y += 21 * dp; }
+                    text(c, Gifts.said(g[1]).toUpperCase(Locale.UK), W - m, y0 + 16 * dp, 9, Metro.DIM, Paint.Align.RIGHT, 0);
+                    hits.add(new Object[]{new RectF(0, y0, W, y), new Runnable() { public void run() { giftDone(g); } }});
+                    y += 4 * dp;
+                }
                 y += 12 * dp;
             }
             // ---- the readout, revealed by a sweeping scan line
