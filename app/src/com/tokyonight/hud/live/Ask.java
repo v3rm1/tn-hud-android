@@ -15,12 +15,12 @@ final class Ask {
 
     static final int PORT = 8742;
 
-    /** {name, file, url, sha256, size, licence, the older file of the same model (Q4_K_M, used until the faster one is downloaded)} */
+    /** {name, file, url, sha256, size, licence, the older file of the same model (Q4_K_M, used until the faster one is downloaded), exact size in bytes} */
     static final String[][] MODELS = {
             {"Qwen 2.5 1.5B", "qwen2.5-1.5b-instruct-q4_0.gguf", "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_0.gguf",
-                    "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb", "1.0 GB", "Apache 2.0", "qwen2.5-1.5b-instruct-q4_k_m.gguf"},
+                    "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb", "1.0 GB", "Apache 2.0", "qwen2.5-1.5b-instruct-q4_k_m.gguf", "1066227232"},
             {"Qwen 2.5 3B", "qwen2.5-3b-instruct-q4_0.gguf", "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_0.gguf",
-                    "670d82d0fbee6289b661eb323612c65bd2e97ec8c65cdbd9131aa44d30e9816a", "2.0 GB", "Qwen Research licence (non-commercial)", "qwen2.5-3b-instruct-q4_k_m.gguf"}};
+                    "670d82d0fbee6289b661eb323612c65bd2e97ec8c65cdbd9131aa44d30e9816a", "2.0 GB", "Qwen Research licence (non-commercial)", "qwen2.5-3b-instruct-q4_k_m.gguf", "1997879712"}};
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("askOn", false); }
@@ -81,13 +81,23 @@ final class Ask {
                 + "mkdir -p ~/.tnhud/models && chmod 700 ~/.tnhud\n"
                 + "cd ~/.tnhud/models\n"
                 + "if ! echo '" + m[3] + "  " + m[1] + "' | sha256sum -c --status 2>/dev/null; then\n"
-                + "  curl -L --fail -C - -o '" + m[1] + ".part' '" + m[2] + "'\n"
-                + "  echo '" + m[3] + "  " + m[1] + ".part' | sha256sum -c && mv '" + m[1] + ".part' '" + m[1] + "'\n"
+                // a dropped connection (the CDN closes long downloads now and then) resumes where it stopped, up to 30 times;
+                // a stall under 10 kB/s for 60 s counts as dropped
+                + "  for i in $(seq 1 30); do\n"
+                + "    curl -L --fail -C - --speed-limit 10240 --speed-time 60 -o '" + m[1] + ".part' '" + m[2] + "' && break\n"
+                + "    [ \"$(stat -c %s '" + m[1] + ".part' 2>/dev/null || echo 0)\" -ge " + bytes(m) + " ] && break\n"   // already whole: the server refuses a range past the end
+                + "    echo \"TN-HUD: connection dropped, resuming ($i of 30)\"; sleep 5\n"
+                + "  done\n"
+                + "  if echo '" + m[3] + "  " + m[1] + ".part' | sha256sum -c; then mv '" + m[1] + ".part' '" + m[1] + "'\n"
+                + "  else rm -f '" + m[1] + ".part'; echo 'TN-HUD: the download is damaged and was deleted; tap Download & set up to start again.'; exit 1; fi\n"
                 + "fi\n"
                 + "pkill -x llama-server 2>/dev/null || true; rm -f '" + m[6] + "' '" + m[6] + ".part'\n"   // the older, slower file of this model: the new one replaces it
                 + "rm -f ~/.tnhud/models/gemma-3-*.gguf ~/.tnhud/models/gemma-3-*.gguf.part ~/.tnhud/ask-server.sh\n"   // models no longer offered, and the old wrapper (sent with each start now)
                 + "echo; echo 'TN-HUD: ready. Close this session and ask from search: ask ...'\n";
     }
+
+    /** the model file's exact size in bytes (field 7) */
+    static long bytes(String[] m) { return Long.parseLong(m[7]); }
 
     static void setup(Context c) { Termux.session(c, setupScript(model(c))); }
 

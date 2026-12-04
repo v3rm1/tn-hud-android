@@ -346,3 +346,6 @@ Peak finder: labels no longer overlap. The most prominent peaks are named first,
 
 269
 Ask keeps working with the older model file until you download the faster one, and offers it with a tap. Peak finder names the peak you point at first. Switcher: small pair tiles show both apps. Dialler: says why a call or contact can't open, and takes you to the permission when one is missing.
+
+270
+Ask: the model download resumes by itself when the connection drops or stalls (up to 30 times), instead of stopping at "SSL_read: unexpected eof". Tap Download & set up again: it continues from what is already there.
