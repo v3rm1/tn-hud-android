@@ -19,6 +19,7 @@ public class AlertJob extends JobService {
             try { Trips.daily(getApplicationContext()); } catch (Throwable ignored) { }
             try { Weekend.friday(getApplicationContext()); } catch (Throwable ignored) { }
             try { Radio.prepare(getApplicationContext()); } catch (Throwable ignored) { }
+            try { WeekAhead.sunday(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;

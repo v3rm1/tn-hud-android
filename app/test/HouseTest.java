@@ -72,6 +72,9 @@ public class HouseTest {
         ok(tm.find() && tm.group(1).equals("Oslo"), "to Oslo");
         tm = Trips.TO.matcher("ICE nach Berlin Hbf ");
         ok(tm.find() && tm.group(1).startsWith("Berlin"), "nach Berlin");
+        ok("https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc/0?context=x".equals(WeekAhead.join("Join: https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc/0?context=x  more text")), "teams link");
+        ok("https://uia.zoom.us/j/123456".equals(WeekAhead.join("<a href=\"https://uia.zoom.us/j/123456\">")), "zoom link");
+        ok(WeekAhead.join("Room 3.1, https://example.com/x") == null, "no meeting link");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }
