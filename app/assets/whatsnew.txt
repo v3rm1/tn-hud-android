@@ -340,3 +340,6 @@ Ask is faster: timers, alarms, music keys and questions about the weather or the
 
 267
 Switcher: shows every open app at once, not the newest eight, so closing them no longer turns up a new set each visit. With many open, they become small tiles on up to six columns.
+
+268
+Peak finder: labels no longer overlap. The most prominent peaks are named first, each on the lowest free row above it, up to ten at a time; the others keep a dot, and a line says how many are in view.

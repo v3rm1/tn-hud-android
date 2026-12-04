@@ -104,23 +104,43 @@ public class PeakAct extends Activity implements SensorEventListener {
                 int dd = ((d % 360) + 360) % 360;
                 text(c, dd % 45 == 0 ? DIRS[dd / 45 * 2] : String.valueOf(dd), x, h - 40 * dp, 10, dd % 45 == 0 ? acc : Metro.SUB, Paint.Align.CENTER, true);
             }
-            // the peaks in view
+            // the peaks in view, the most prominent first (highest above the eye: Terrain sorts by apparent angle). Each label
+            // takes the lowest of four rows above its peak where it overlaps no label placed before it, kept on screen;
+            // a peak with no free row keeps only its dot, so labels never cover each other
             ArrayList<Terrain.Peak> P = Terrain.peaks(getContext());
-            int shown = 0; float lastX = -1000;
+            ArrayList<android.graphics.RectF> taken = new ArrayList<android.graphics.RectF>();
+            int inView = 0, labelled = 0;
+            float pad = 6 * dp, top = 116 * dp;
             if (P != null) for (Terrain.Peak p : P) {
                 if (!p.visible) continue;
                 float da = ((p.az - az + 540) % 360) - 180;
                 if (Math.abs(da) > fov / 2) continue;
+                inView++;
                 float x = w / 2 + da * ppd, y = cy - (p.ang - pitch) * ppd;
-                if (Math.abs(x - lastX) < 28 * dp && shown > 0) continue;
-                float ty = Math.max(130 * dp, y - 70 * dp - (shown % 3) * 26 * dp);
-                q.setStyle(Paint.Style.STROKE); q.setColor(acc); q.setStrokeWidth(Math.max(1, dp)); c.drawLine(x, y, x, ty + 4 * dp, q);
-                q.setStyle(Paint.Style.FILL); c.drawCircle(x, y, 2.5f * dp, q);
-                Paint.Align al = x < w * 0.3f ? Paint.Align.LEFT : x > w * 0.7f ? Paint.Align.RIGHT : Paint.Align.CENTER;
-                text(c, p.name.toUpperCase(Locale.getDefault()), x, ty - 12 * dp, 12, Metro.TEXT, al, true);
-                text(c, String.format(Locale.US, "%d M · %.1f KM", Math.round(p.ele), p.dist / 1000f), x, ty, 10, Metro.SUB, al, true);
-                lastX = x; shown++;
+                q.setStyle(Paint.Style.FILL); q.setColor(acc); c.drawCircle(x, y, 2.5f * dp, q);
+                if (labelled >= 10) continue;
+                String nm = p.name.toUpperCase(Locale.getDefault()), sub = String.format(Locale.US, "%d M · %.1f KM", Math.round(p.ele), p.dist / 1000f);
+                q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp); float bw = q.measureText(nm);
+                q.setTextSize(10 * dp); bw = Math.max(bw, q.measureText(sub));
+                float bh = 28 * dp, left = Math.max(m, Math.min(w - m - bw, x - bw / 2));
+                android.graphics.RectF box = null;
+                for (int row = 0; row < 4 && box == null; row++) {
+                    float by = y - 44 * dp - row * (bh + pad);         // the label's baseline (its distance line)
+                    if (by - bh < top) break;
+                    android.graphics.RectF r = new android.graphics.RectF(left - pad, by - bh - pad / 2, left + bw + pad, by + pad);
+                    boolean free = true;
+                    for (android.graphics.RectF t : taken) if (android.graphics.RectF.intersects(t, r)) { free = false; break; }
+                    if (free) box = r;
+                }
+                if (box == null) continue;
+                taken.add(box);
+                float by = box.bottom - pad;
+                q.setStyle(Paint.Style.STROKE); q.setColor(acc); q.setStrokeWidth(Math.max(1, dp)); c.drawLine(x, y - 4 * dp, x, by + 4 * dp, q);
+                text(c, nm, left, by - 12 * dp, 12, Metro.TEXT, Paint.Align.LEFT, true);
+                text(c, sub, left, by, 10, Metro.SUB, Paint.Align.LEFT, true);
+                labelled++;
             }
+            if (inView > labelled) text(c, inView + " PEAKS IN VIEW \u00b7 " + labelled + " NAMED (THE MOST PROMINENT)", m, 106 * dp, 9, Metro.SUB, Paint.Align.LEFT, true);
             // today's path of the sun over the skyline: golden below 6 degrees
             android.graphics.Paint sp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             java.util.Calendar k0 = java.util.Calendar.getInstance(); k0.set(java.util.Calendar.HOUR_OF_DAY, 0); k0.set(java.util.Calendar.MINUTE, 0);
