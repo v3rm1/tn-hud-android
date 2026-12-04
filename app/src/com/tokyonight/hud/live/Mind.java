@@ -95,7 +95,44 @@ final class Mind {
         } });
     }
 
+    /**
+     * Background use of the model (reading messages, bills, payments, deliveries, briefs, headlines) only when the phone
+     * can take it: not while it is warm (Android's thermal status moderate or worse, or the battery at 40 °C or more), not
+     * on a battery under 30 % unless charging, and at most 20 calls an hour. Each call runs the CPU's big cores flat out
+     * for seconds, more when memory is short: unchecked, they kept the phone warm all evening (2026-12-04: about two a
+     * minute, 1.5 cores busy for 10 hours). What you ask for yourself (readyNow) isn't limited.
+     */
     static boolean ready(Context c) throws Exception {
+        if (!cool(c)) return false;
+        synchronized (calls) {
+            long now = System.currentTimeMillis();
+            while (!calls.isEmpty() && now - calls.get(0) > 3600000L) calls.remove(0);
+            if (calls.size() >= 20) return false;
+            calls.add(now);
+        }
+        return readyNow(c);
+    }
+
+    static final ArrayList<Long> calls = new ArrayList<Long>();
+
+    /** cool enough and charged enough for background model work */
+    static boolean cool(Context c) {
+        HudRenderer.Data d = HudBus.data;
+        if (d != null && d.battery < 30 && !d.charging) return false;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            int ts = (Integer) android.os.PowerManager.class.getMethod("getCurrentThermalStatus").invoke(pm);   // API 29
+            if (ts >= 2 /* THERMAL_STATUS_MODERATE */) return false;
+        } catch (Throwable ignored) { }
+        try {
+            android.content.Intent b = c.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (b != null && b.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) >= 400) return false;   // tenths of °C
+        } catch (Throwable ignored) { }
+        return true;
+    }
+
+    /** the model for something you asked for now: only the battery floor */
+    static boolean readyNow(Context c) throws Exception {
         HudRenderer.Data d = HudBus.data;
         if (d != null && d.battery < 15 && !d.charging) return false;
         if (Ask.blocker(c) != null) return false;

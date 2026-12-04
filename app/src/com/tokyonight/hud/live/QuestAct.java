@@ -68,7 +68,7 @@ public class QuestAct extends Activity {
         new Thread(new Runnable() { public void run() {
             int md = -1; String cu = null;
             try {
-                if (Mind.ready(QuestAct.this)) {
+                if (Mind.readyNow(QuestAct.this)) {
                     org.json.JSONArray en = new org.json.JSONArray(); for (String n : Moods.NAMES) en.put(n);
                     org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
                             .put("mood", new org.json.JSONObject().put("type", "string").put("enum", en))

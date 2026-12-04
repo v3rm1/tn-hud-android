@@ -89,7 +89,7 @@ final class Assist {
         org.json.JSONArray en = new org.json.JSONArray();
         for (int i = 0; i < E.size() && i < 80; i++) en.put(E.get(i).getKey());
         try {
-            if (!Mind.ready(c)) return null;
+            if (!Mind.readyNow(c)) return null;
             org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
                     .put("artist", new org.json.JSONObject().put("type", "string").put("enum", en))).put("required", new org.json.JSONArray().put("artist"));
             org.json.JSONArray m = new org.json.JSONArray()

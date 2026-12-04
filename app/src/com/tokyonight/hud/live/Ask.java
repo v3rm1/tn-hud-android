@@ -204,6 +204,8 @@ final class Ask {
     static String complete(Context c, org.json.JSONArray messages, org.json.JSONObject schema, int max) throws Exception {
         org.json.JSONObject body = new org.json.JSONObject();
         body.put("messages", messages); body.put("max_tokens", max); body.put("temperature", schema != null ? 0.1 : 0.4);
+        body.put("t_max_predict_ms", 30000);                          // the server stops generating after 30 s, even if nobody waits any more
+        body.put("cache_prompt", true);
         if (schema != null) body.put("response_format", new org.json.JSONObject().put("type", "json_object").put("schema", schema));
         Local r = post(c, body);
         try {

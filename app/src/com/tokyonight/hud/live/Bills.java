@@ -20,6 +20,7 @@ final class Bills {
     static final Pattern WORDS = Pattern.compile("(?iu)\\b(due|bill|invoice|statement|payment|pay by|direct debit|amount|rechnung|fällig|faellig|zahlung|zahlbar|"
             + "lastschrift|abbuchung|mahnung|zahlungserinnerung|beitrag|abrechnung|betrag|überweis|forfall|faktura|regning)");
     static final java.util.Set<String> looked = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    static final java.util.Map<String, Long> lastByKey = java.util.Collections.synchronizedMap(new java.util.HashMap<String, Long>());
     static final ArrayList<Object[]> queue = new ArrayList<Object[]>();   // {Context, id, app, title, text, kind}
     static volatile boolean running;
 
@@ -33,6 +34,7 @@ final class Bills {
         for (int i = 0; i < Link.nKey.length; i++) {
             if ((i < Link.nVis.length && Link.nVis[i] < 0) || Link.hiddenOnLock(c, i)) continue;
             if (i < Link.nPkg.length && c.getPackageName().equals(Link.nPkg[i])) continue;   // not our own reminders
+            if (i < Link.nClear.length && !Link.nClear[i]) continue;     // ongoing ones (players, downloads, navigation, calls) update all the time: never bills
             String title = i < Link.nTitle.length && Link.nTitle[i] != null ? Link.nTitle[i] : "", text = i < Link.nText.length && Link.nText[i] != null ? Link.nText[i] : "";
             String all = title + " " + text;
             if (all.trim().length() < 12) continue;
@@ -40,9 +42,13 @@ final class Bills {
             for (String kind : new String[]{"bill", "spend", "ret"}) {
                 boolean want = kind.equals("bill") ? bills && WORDS.matcher(all).find() : kind.equals("spend") ? spend && Spend.match(all) : ret && Returns.WORDS.matcher(all).find();
                 if (!want) continue;
-                String id = kind + "\u0001" + Link.nKey[i] + "\u0001" + all.hashCode();
+                String id = kind + "\u0001" + Link.nKey[i] + "\u0001" + all.hashCode(), byKey = kind + "\u0001" + Link.nKey[i];
+                Long lastK = lastByKey.get(byKey);
+                if (lastK != null && System.currentTimeMillis() - lastK < 6 * 3600000L) continue;   // an updating notification is read once in 6 h
                 if (!looked.add(id)) continue;
+                lastByKey.put(byKey, System.currentTimeMillis());
                 if (looked.size() > 900) looked.clear();
+                if (lastByKey.size() > 900) lastByKey.clear();
                 synchronized (queue) { queue.add(new Object[]{c.getApplicationContext(), id, app, title, text, kind}); }
             }
             if (!queue.isEmpty() && !running) { running = true; new Thread(new Runnable() { public void run() { work(); } }, "mind-bills").start(); }

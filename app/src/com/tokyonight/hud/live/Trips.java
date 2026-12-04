@@ -358,7 +358,7 @@ final class Trips {
         } catch (Throwable ignored) { }
         String out = text == null ? "" : text;
         if (Ask.on(c)) try {
-            if (Mind.ready(c)) {
+            if (Mind.readyNow(c)) {                                     // you opened the trip page
                 double[] w = wx(c);
                 String sys = "The user travels to " + t.dest + (t.cc == null ? "" : " (" + t.cc + ")") + " for " + nights(t) + " nights" + (t.work ? " for work" : "")
                         + (w == null ? "" : String.format(Locale.US, ", %.0f to %.0f °C", w[0], w[1])) + ". Write a brief: five short lines, each starting with a label: "
