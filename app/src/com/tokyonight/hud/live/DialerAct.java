@@ -60,7 +60,7 @@ public class DialerAct extends Activity {
         num = num == null ? "" : num.trim();
         if (num.isEmpty()) return;
         if (checkSelfPermission("android.permission.CALL_PHONE") != 0) { pending = num; requestPermissions(new String[]{"android.permission.CALL_PHONE"}, RC_CALL); return; }
-        try { ((TelecomManager) getSystemService(Context.TELECOM_SERVICE)).placeCall(android.net.Uri.fromParts("tel", num, null), new Bundle()); }
+        try { ((TelecomManager) getSystemService(Context.TELECOM_SERVICE)).placeCall(android.net.Uri.fromParts("tel", num, null), new Bundle()); if (number != null) number.setText(""); }   // placed: the keypad starts empty next time
         catch (Throwable t) { Metro.toast(this, "Couldn't place the call"); }
     }
 

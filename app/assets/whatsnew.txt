@@ -328,3 +328,6 @@ Dialler: hold the number to paste a copied one (or copy it); a "paste number" ro
 
 263
 Dossier is its own app: in the app list and the switcher, no longer stacked on settings. From the app list it opens on the person you looked at last.
+
+264
+Dialler: the number clears once the call is placed, so the keypad starts empty next time.
