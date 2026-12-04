@@ -97,6 +97,8 @@ final class Places {
             p.edit().putString("plNow", at == null ? "" : at).apply();
         }
         nowAt = at;
+        if (at == null) try { Shopping.near(c, f); } catch (Throwable ignored) { }   // at a shop with things on the list
+        else Shopping.stayCell = null;
         if (at == null && f.getAccuracy() < 150) {
             String cl = cell(f), lastKey = p.getString("plVisitLast", "");
             long lastAt = p.getLong("plVisitAt", 0);

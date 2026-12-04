@@ -318,6 +318,8 @@ public class SetWallpaper extends Activity {
         ai.addView(switchItem("Only urgent while you focus", "During focus or Do Not Disturb, message pop-ups wait while the model reads them; only urgent ones (\u201ccall me asap\u201d, \u201cI'm outside\u201d) come through, with three long buzzes. The rest come at the next break.", "mindUrgent", true, null));
         ai.addView(switchItem("Keep your promises", "A reply you send from TN-HUD that promises something (\u201cI'll send it tomorrow\u201d) is kept with that person and shown when they next get in touch.", "mindPromises", true, null));
         ai.addView(switchItem("Gift ideas", "When someone writes that they want, need or would love something (\u201cI really need new running shoes\u201d), it goes on a gift list in their dossier; a week before their birthday you get the list. Tap an idea in the dossier to remove it.", "mindGifts", true, null));
+        ai.addView(switchItem("Shopping list", "When someone asks you to buy or pick something up (\u201ccan you get milk?\u201d) or says it has run out, it goes on the shopping list (search \u201cshopping list\u201d). Stay a few minutes at a supermarket or grocer and a notification lists it; to know it's a shop, OpenStreetMap is asked once for that spot, only while the list has something on it.", "mindShopping", true, null));
+        ai.addView(switchItem("Bills and due dates", "A notification that looks like a bill (\u201cRechnung\u201d, \u201cdue\u201d, \u201cLastschrift\u201d\u2026) is read for payee, amount and due date. Two days before, a reminder; within a week, a countdown on the home clock tile. Secret and lock-hidden notifications are never read.", "mindBills", true, null));
         ai.addView(body("As the assistant: set TN-HUD as the digital assistant app (Settings \u203a Apps \u203a Default apps \u203a Digital assistant app), or the side key's double press to open TN-HUD Ask; it starts listening at once."));
         ai.addView(body("University server (read-only, through eduVPN): Ask can check the GPU server (\u201cis the sweep done?\u201d, \u201chow much GPU is free?\u201d). The phone gets its own SSH key, made in Termux; its private half never leaves Termux. The server pins that key to a fixed list of read-only checks, and the phone pins the server's host key."));
         final TextView uniState = body("");
@@ -675,6 +677,8 @@ public class SetWallpaper extends Activity {
         mBox.addView(switchItem("Digest", "Every notification gets its own tile while there is room; notifications you can't reply to and that aren't urgent that don't fit share one card (\u201c6 from Shop, News\u201d) after the rest; tap it for the panel.", "lkDigest", true, null));
         mBox.addView(switchItem("Raise to peek", "Picking the phone up drops the newest notification in again for three seconds (Samsung's pick-up sensor).", "lkPeek", true, null));
         subhead(mBox, "Tiles and the status line");
+        mBox.addView(switchItem("What to wear", "Mornings, the weather beside the clock says what to wear for the rest of your day (the coldest it gets with the wind, rain and from when).", "lkWear", true, null));
+        mBox.addView(binItem());
         mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
         mBox.addView(text("Hold the status line for glyphs: draw a letter to open an app (C camera, M music, P phone, S messages, B browser, L maps, Z settings, O home). Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Hike summary", "After a hike (3 km or 100 m climbed today) the status line shows the day's distance, climb and time.", "lkHike", true, null));
@@ -2488,6 +2492,87 @@ public class SetWallpaper extends Activity {
     }
 
     /** list item: which app opens when the weather is tapped */
+    // ---- bin days (Bins): city, street, house number, looked up on Insert-IT's waste calendar
+    View binItem() {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setMinimumHeight(px(72));
+        r.setPadding(0, px(10), 0, px(10));
+        r.addView(text("Bin days", 16, onSurface, false));
+        final TextView sub = text(binLabel(), 14, onSurfaceVar, false);
+        r.addView(sub);
+        r.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
+        r.setClickable(true);
+        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { binCity(sub); } });
+        return r;
+    }
+
+    String binLabel() {
+        if (!Bins.on(this)) return "Off \u00b7 the evening before a collection, which bins go out (Mannheim and other Insert-IT cities)";
+        int n = Bins.dates(this).size();
+        return sp.getString("binAddr", "") + " \u00b7 " + Bins.CITIES[Math.min(Bins.CITIES.length - 1, sp.getInt("binCity", 0))][0] + (n > 0 ? " \u00b7 " + n + " collections ahead" : "");
+    }
+
+    void binCity(final TextView sub) {
+        final String[] names = new String[Bins.CITIES.length + 1];
+        for (int i = 0; i < Bins.CITIES.length; i++) names[i] = Bins.CITIES[i][0];
+        names[names.length - 1] = "Off";
+        glass().list("Bin days \u00b7 city", names, Bins.on(this) ? sp.getInt("binCity", 0) : -1, new Glass.Pick() { public void on(int w) {
+            if (w == names.length - 1) { Bins.off(SetWallpaper.this); sub.setText(binLabel()); return; }
+            binAddress(w, sub);
+        } }).show();
+    }
+
+    void binAddress(final int city, final TextView sub) {
+        final Glass g = glass();
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        final EditText st = g.field(""), hn = g.field("");
+        st.setHint("STREET (MANNHEIM: E.G. \u201cA 3\u201d OR \u201cSECKENHEIMER STR.\u201d)"); st.setSingleLine(true);
+        hn.setHint("HOUSE NUMBER"); hn.setSingleLine(true);
+        box.addView(g.padded(st)); box.addView(g.padded(hn));
+        g.sheet("Bin days \u00b7 " + Bins.CITIES[city][0], box, new String[]{"Cancel", "Find"}, new Glass.Pick() { public void on(int w) {
+            if (w != 1) return;
+            final String street = st.getText().toString().trim(), num = hn.getText().toString().trim();
+            if (street.isEmpty() || num.isEmpty()) { Metro.toast(SetWallpaper.this, "Street and house number"); return; }
+            new Thread(new Runnable() { public void run() {
+                try {
+                    final ArrayList<String[]> S = Bins.streets(city, street);
+                    runOnUiThread(new Runnable() { public void run() {
+                        if (S.isEmpty()) { Metro.toast(SetWallpaper.this, "No street like \u201c" + street + "\u201d"); return; }
+                        String[] exact = null;
+                        for (String[] s : S) if (s[1].equalsIgnoreCase(street)) exact = s;
+                        if (exact != null || S.size() == 1) { binNumber(city, exact != null ? exact : S.get(0), num, sub); return; }
+                        String[] nm = new String[Math.min(S.size(), 40)];
+                        for (int i = 0; i < nm.length; i++) nm[i] = S.get(i)[1];
+                        glass().list("Which street?", nm, -1, new Glass.Pick() { public void on(int k) { binNumber(city, S.get(k), num, sub); } }).show();
+                    } });
+                } catch (final Throwable t) { runOnUiThread(new Runnable() { public void run() { Metro.toast(SetWallpaper.this, "Couldn't reach the waste calendar"); } }); }
+            } }).start();
+        } }).show();
+    }
+
+    void binNumber(final int city, final String[] street, final String num, final TextView sub) {
+        new Thread(new Runnable() { public void run() {
+            try {
+                final ArrayList<String[]> H = Bins.locations(city, street[0], num);
+                String[] pick = null;
+                for (String[] h : H) if (h[1].equalsIgnoreCase(num)) pick = h;
+                if (pick == null && H.size() == 1) pick = H.get(0);
+                if (pick == null) {
+                    runOnUiThread(new Runnable() { public void run() { Metro.toast(SetWallpaper.this, H.isEmpty() ? "No house " + num + " on " + street[1] : "More than one match: try the exact number"); } });
+                    return;
+                }
+                Bins.set(SetWallpaper.this, city, Integer.parseInt(pick[0]), street[1] + " " + pick[1]);
+                final boolean ok = Bins.refresh(SetWallpaper.this, true);
+                runOnUiThread(new Runnable() { public void run() {
+                    sub.setText(binLabel());
+                    ArrayList<String[]> D = Bins.dates(SetWallpaper.this);
+                    Metro.toast(SetWallpaper.this, !ok ? "Saved; the calendar comes later" : D.isEmpty() ? "No collections found" : "Next: " + D.get(0)[1] + " " + D.get(0)[0].substring(6) + "." + D.get(0)[0].substring(4, 6) + ".");
+                } });
+            } catch (Throwable t) { runOnUiThread(new Runnable() { public void run() { Metro.toast(SetWallpaper.this, "Couldn't reach the waste calendar"); } }); }
+        } }).start();
+    }
+
     View wxAppItem() {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.VERTICAL);

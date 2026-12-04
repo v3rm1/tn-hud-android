@@ -18,6 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *              asap", "I'm outside"), with a strong buzz (pref mindUrgent); the rest come at the next break
  *   gifts      something the sender says they want, need or would love goes on their gift list in the dossier, with
  *              a reminder a week before their birthday (Gifts; pref mindGifts)
+ *   shopping   something the sender asks you to buy or pick up, or says has run out at home, goes on the shopping list
+ *              (Shopping; pref mindShopping)
  *   promises   a reply you send from TN-HUD that promises something ("I'll send it tomorrow") becomes a reminder kept with
  *              that person, shown when they next get in touch (Bonds.remind; pref mindPromises)
  *
@@ -38,7 +40,7 @@ final class Mind {
     static final ConcurrentHashMap<String, Intent> waiting = new ConcurrentHashMap<String, Intent>();
 
     static boolean on(Context c, String pref) { return Ask.on(c) && Prefs.of(c).getBoolean(pref, true); }
-    static boolean any(Context c) { return Ask.on(c) && (on(c, "mindPlans") || on(c, "mindTranslate") || on(c, "mindUrgent") || on(c, "mindGifts")); }
+    static boolean any(Context c) { return Ask.on(c) && (on(c, "mindPlans") || on(c, "mindTranslate") || on(c, "mindUrgent") || on(c, "mindGifts") || on(c, "mindShopping")); }
 
     static String id(String key, String text) { return key + "\u0001" + (text == null ? "" : text.hashCode()); }
 
@@ -103,8 +105,8 @@ final class Mind {
     }
 
     static void look(Context c, Info f, String key, String who, String text) throws Exception {
-        boolean plans = on(c, "mindPlans"), tr = on(c, "mindTranslate"), urg = on(c, "mindUrgent") && waiting.containsKey(key), gifts = on(c, "mindGifts");
-        if (!plans && !tr && !urg && !gifts) return;
+        boolean plans = on(c, "mindPlans"), tr = on(c, "mindTranslate"), urg = on(c, "mindUrgent") && waiting.containsKey(key), gifts = on(c, "mindGifts"), shop = on(c, "mindShopping");
+        if (!plans && !tr && !urg && !gifts && !shop) return;
         if (!ready(c)) return;
         String sys = "You read one message the user received on their phone. Now: " + Brain.now() + ". Output JSON only:\n"
                 + "english: if the message is not in English, its English translation, else empty.\n"
@@ -112,11 +114,14 @@ final class Mind {
                 + "start: the plan's local start as ISO time like 2026-12-05T19:00, else empty. minutes: its length (default 60). location: its place, else empty.\n"
                 + "urgent: true only if the sender needs the user right now (an emergency, \"call me asap\", \"I'm outside\", \"where are you\", running late for a meeting with the user), else false.\n"
                 + "wish: if the sender says they want, need, would love or are missing a thing or an experience that could be a gift (\"I really need new running shoes\", \"I'd love to try that ramen place\"), "
-                + "that thing in a few English words (\"running shoes\"), else empty. Not things they ask the user to do or bring now.";
+                + "that thing in a few English words (\"running shoes\"), else empty. Not things they ask the user to do or bring now.\n"
+                + "buy: things the sender asks the user to buy, get or pick up from a shop, or says have run out at home (\"can you get milk and eggs?\", \"we're out of coffee\"), "
+                + "each in a few English words, else an empty list.";
         org.json.JSONObject p = new org.json.JSONObject();
         for (String s : new String[]{"english", "plan", "start", "location", "wish"}) p.put(s, new org.json.JSONObject().put("type", "string"));
         p.put("minutes", new org.json.JSONObject().put("type", "integer"));
         p.put("urgent", new org.json.JSONObject().put("type", "boolean"));
+        p.put("buy", new org.json.JSONObject().put("type", "array").put("items", new org.json.JSONObject().put("type", "string")));
         org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", p)
                 .put("required", new org.json.JSONArray().put("english").put("plan").put("urgent"));
         org.json.JSONArray m = new org.json.JSONArray()
@@ -132,6 +137,18 @@ final class Mind {
             String loc = r.optString("location", "").trim(); f.planWhere = loc.isEmpty() ? null : loc;
         }
         f.urgent = urg && r.optBoolean("urgent", false);
+        org.json.JSONArray buy = r.optJSONArray("buy");
+        if (shop && buy != null) {
+            final StringBuilder got = new StringBuilder();
+            for (int i = 0; i < buy.length() && i < 10; i++) {
+                String it = buy.optString(i, "").trim();
+                if (Shopping.add(c, it, who)) { if (got.length() > 0) got.append(", "); got.append(it); }
+            }
+            if (got.length() > 0) {
+                final Context ac = c.getApplicationContext();
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { Metro.toast(ac, "Shopping list: " + got); } });
+            }
+        }
         final String wish = r.optString("wish", "").trim();
         if (gifts && !wish.isEmpty() && wish.length() < 60 && who != null && !who.isEmpty()) {
             final String[] pk = People.person(c, who);

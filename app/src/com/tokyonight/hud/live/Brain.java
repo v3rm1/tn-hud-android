@@ -129,12 +129,13 @@ final class Brain {
     // what a data question is about, from its words, so the model reads only those figures (a phone reads its prompt slowly)
     static final int WX = 1, DEVICE = 2, MUSIC = 4, SKY = 8, HEALTH = 16, CAL = 32, TRAVEL = 64, HABITS = 128, ALL = 255;
     static final String[][] TOPIC_WORDS = {
-            {"weather", "rain", "umbrella", "temperature", "warm", "cold", " hot", "wind", "snow", "sunny", "sunrise", "sunset", "sunshine", "forecast", "degrees", "jacket", "humid", "air quality", "storm", "cloud"},
+            {"weather", "rain", "umbrella", "wear", "coat", "temperature", "warm", "cold", " hot", "wind", "snow", "sunny", "sunrise", "sunset", "sunshine", "forecast", "degrees", "jacket", "humid", "air quality", "storm", "cloud"},
             {"battery", "charg", "storage", "space", "network", "wifi", "wi-fi", "signal", "vpn", "bluetooth", "headphone", "earbud", "buds", "ringer", "silent", "volume", "do not disturb", "power sav", "phone"},
             {"music", "song", "playing", "track", "artist", "album", "listening"},
             {"aurora", "northern lights", "kp", "iss", "satellite", "space station", "starlink", "stars", "sky", "moon"},
             {"sleep", "slept", "bed", "steps", "walk", "screen time", "daylight", "outside", "week", "unlock", "active", "tired"},
-            {"calendar", "meeting", "event", "appointment", "schedule", "agenda", "busy", "free", "what's on", "whats on", "plans", "anything on", "have on"},
+            {"calendar", "meeting", "event", "appointment", "schedule", "agenda", "busy", "free", "what's on", "whats on", "plans", "anything on", "have on",
+                    "bin", "rubbish", "trash", "garbage", "recycling", "collection", "shopping", "groceries", "buy", "get from the shop", "bill", "due", "pay ", "invoice", "debit"},
             {"bus", "train", "tram", "metro", "departure", "leave", "commute", "trip", "stop", "ferry", "get to", "home", "work", "late"},
             {"usually", "routine", "habit", "normally", "learnt", "learned", "pattern", "often"}};
 
@@ -201,7 +202,7 @@ final class Brain {
                 b.append("Weather").append(d.wxCity == null ? "" : " in " + d.wxCity).append(": ").append(Math.round(d.wxTemp)).append(" \u00b0C");
                 if (d.wxCode >= 0) b.append(", ").append(MetroStart.wmo(d.wxCode));
                 if (!Float.isNaN(d.wxHi) && !Float.isNaN(d.wxLo)) b.append(", today ").append(Math.round(d.wxLo)).append(" to ").append(Math.round(d.wxHi)).append(" \u00b0C");
-                if (!Float.isNaN(d.wxWind)) b.append(", wind ").append(Math.round(d.wxWind)).append(" km/h");
+                if (!Float.isNaN(d.wxWind)) b.append(", wind ").append(Math.round(d.wxWind)).append(" m/s");
                 if (d.wxRh >= 0) b.append(", humidity ").append(d.wxRh).append(" %");
                 if (d.aqi >= 0) b.append(", air quality index ").append(d.aqi);
                 if (d.wxUpd > 0) b.append(" (as of ").append(Days.hm(d.wxUpd)).append(')');
@@ -241,6 +242,8 @@ final class Brain {
             if ((t & SKY) != 0) for (Sat.Pass p : d.pass) if (p != null && p.rise > System.currentTimeMillis())
                 b.append("Next ").append(p.label).append(" pass: ").append(new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(p.rise)))
                         .append(String.format(Locale.US, ", highest %.0f\u00b0", p.maxEl)).append('\n');
+            if ((t & WX) != 0) { String w = Wear.line(d); if (w != null) b.append("What to wear today: ").append(w).append('\n'); }
+            if ((t & CAL) != 0) for (String s : new String[]{Bins.facts(c), Shopping.facts(c), Bills.facts(c)}) if (s != null) b.append(s).append('\n');
         } catch (Throwable ignored) { }
         return b.toString();
     }

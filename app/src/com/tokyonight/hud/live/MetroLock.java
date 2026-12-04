@@ -1303,11 +1303,14 @@ final class MetroLock implements HudRenderer.LockPainter {
                 long wall = System.currentTimeMillis();
                 for (int e = 0; e < d.calN && e < 2 && nx == null; e++) if (d.calT[e] != null && d.calE[e] > wall)
                     nx = (d.calB[e] <= wall ? "now" : d.calAll[e] ? "today" : hm(d, d.calB[e])) + "  " + d.calT[e].toLowerCase(Locale.getDefault());
-                String wx = Float.isNaN(d.wxTemp) ? null : String.format(Locale.US, "%.0f\u00b0", d.wxTemp).replace('-', '\u2212') + "  " + MetroStart.wmo(d.wxCode)
-                        + (d.lkRain != null && !d.lkRain.isEmpty() ? " \u00b7 " + d.lkRain.toLowerCase(Locale.getDefault()) : "");
+                String wear = prefs != null && prefs.getBoolean("lkWear", true) && Wear.morning() ? Wear.line(d) : null;   // mornings: what to wear in place of the sky
+                String wx = Float.isNaN(d.wxTemp) ? null : String.format(Locale.US, "%.0f\u00b0", d.wxTemp).replace('-', '\u2212') + "  "
+                        + (wear != null ? wear : MetroStart.wmo(d.wxCode) + (d.lkRain != null && !d.lkRain.isEmpty() ? " \u00b7 " + d.lkRain.toLowerCase(Locale.getDefault()) : ""));
+                String bins = Bins.tonight(ctx);                          // evenings: which bins go out
+                if (bins != null) { if (nx == null) nx = bins; else wx = bins; }
                 float ly = base - 104 * ck * 0.72f + 14;
-                if (nx != null) { text(c, fit(nx, 13, mono, rw), rx, ly, 13, mono, TEXT, Paint.Align.LEFT, false); ly += 20; }
-                if (wx != null) text(c, fit(wx, 13, mono, rw), rx, ly, 13, mono, layers ? Layers.temp(d.wxTemp, SUB) : SUB, Paint.Align.LEFT, false);
+                if (nx != null) { text(c, fit(nx, 13, mono, rw), rx, ly, 13, mono, nx == bins ? Metro.ACCENT : TEXT, Paint.Align.LEFT, false); ly += 20; }
+                if (wx != null) text(c, fit(wx, 13, mono, rw), rx, ly, 13, mono, wx == bins ? Metro.ACCENT : layers ? Layers.temp(d.wxTemp, SUB) : SUB, Paint.Align.LEFT, false);
             }
         }
         String day = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
