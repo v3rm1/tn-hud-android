@@ -70,9 +70,10 @@ final class Bills {
 
     static void look(final Context c, String app, String title, String text) throws Exception {
         if (!Mind.ready(c)) return;
-        String sys = "You read one phone notification. Now: " + Brain.now() + ". Is it a bill, invoice, direct debit or payment the user must make or that will be "
+        String sys = "You read one phone notification." + " Is it a bill, invoice, direct debit or payment the user must make or that will be "
                 + "taken from their account, with a due or collection date? Output JSON only: bill (true/false), payee (who is paid, short), amount (with currency, "
                 + "like \"€54.20\", or empty), due (the due date as ISO date like 2026-12-15, or empty). Receipts for payments already made are not bills.";
+        sys += "\nNow: " + Brain.now() + ".";   // last, so the start of the prompt stays the same and the model reuses its cache
         org.json.JSONObject p = new org.json.JSONObject()
                 .put("bill", new org.json.JSONObject().put("type", "boolean"))
                 .put("payee", new org.json.JSONObject().put("type", "string"))

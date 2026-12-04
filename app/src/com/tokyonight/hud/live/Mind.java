@@ -110,7 +110,7 @@ final class Mind {
             if (calls.size() >= 20) return false;
             calls.add(now);
         }
-        return readyNow(c);
+        return ready0(c, false);
     }
 
     static final ArrayList<Long> calls = new ArrayList<Long>();
@@ -132,11 +132,13 @@ final class Mind {
     }
 
     /** the model for something you asked for now: only the battery floor */
-    static boolean readyNow(Context c) throws Exception {
+    static boolean readyNow(Context c) throws Exception { return ready0(c, true); }
+
+    static boolean ready0(Context c, boolean fg) throws Exception {
         HudRenderer.Data d = HudBus.data;
         if (d != null && d.battery < 15 && !d.charging) return false;
         if (Ask.blocker(c) != null) return false;
-        Ask.ensure(c);
+        Ask.ensure(c, fg);
         for (int t = 0; t < 90 && Ask.health() != 200; t++) Thread.sleep(1000);
         return Ask.health() == 200;
     }
@@ -145,7 +147,7 @@ final class Mind {
         boolean plans = on(c, "mindPlans"), tr = on(c, "mindTranslate"), urg = on(c, "mindUrgent") && waiting.containsKey(key), gifts = on(c, "mindGifts"), shop = on(c, "mindShopping");
         if (!plans && !tr && !urg && !gifts && !shop) return;
         if (!ready(c)) return;
-        String sys = "You read one message the user received on their phone. Now: " + Brain.now() + ". Output JSON only:\n"
+        String sys = "You read one message the user received on their phone." + " Output JSON only:\n"
                 + "english: if the message is not in English, its English translation, else empty.\n"
                 + "plan: if it proposes or confirms meeting or doing something at a stated day or time, a short title (like \"dinner with " + (who == null ? "them" : who) + "\"), else empty.\n"
                 + "start: the plan's local start as ISO time like 2026-12-05T19:00, else empty. minutes: its length (default 60). location: its place, else empty.\n"
@@ -154,6 +156,7 @@ final class Mind {
                 + "that thing in a few English words (\"running shoes\"), else empty. Not things they ask the user to do or bring now.\n"
                 + "buy: things the sender asks the user to buy, get or pick up from a shop, or says have run out at home (\"can you get milk and eggs?\", \"we're out of coffee\"), "
                 + "each in a few English words, else an empty list.";
+        sys += "\nNow: " + Brain.now() + ".";   // last, so the start of the prompt stays the same and the model reuses its cache
         org.json.JSONObject p = new org.json.JSONObject();
         for (String s : new String[]{"english", "plan", "start", "location", "wish"}) p.put(s, new org.json.JSONObject().put("type", "string"));
         p.put("minutes", new org.json.JSONObject().put("type", "integer"));

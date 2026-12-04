@@ -121,7 +121,7 @@ final class Brain {
     static org.json.JSONObject route(Context c, String said) throws Exception {
         org.json.JSONObject q = quick(said);
         if (q != null) return q;
-        String sys = "You turn a phone user's request into JSON for their launcher. Now: " + now() + ". Their places: " + places(c) + ".\n"
+        String sys = "You turn a phone user's request into JSON for their launcher." + " Their places: " + places(c) + ".\n"
                 + "intent: todo (a to-do; text, and place if tied to one of their places), event (a calendar entry; text = title, start = local ISO time like 2026-12-05T19:00, minutes = length, location),"
                 + " alarm (hour, minute), timer (minutes), remind (something to bring up with a person when they next get in touch; person, text),"
                 + " shell (a Linux/Termux command they describe; command, explanation),"
@@ -138,6 +138,7 @@ final class Brain {
                 + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"
                 + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
                 + (pivotNote().isEmpty() ? "" : " They asked from their home screen's \"" + pivotName + "\" page: a question about what it shows (a tile, the weather, what is next) is data.");
+        sys += "\nNow: " + now() + ".";   // last, so the start of the prompt stays the same and the model reuses its cache
         org.json.JSONArray m = new org.json.JSONArray()
                 .put(new org.json.JSONObject().put("role", "system").put("content", sys))
                 .put(new org.json.JSONObject().put("role", "user").put("content", said));
@@ -361,7 +362,7 @@ final class Brain {
             String out = null;
             try {
                 if (list.length() > 0 && Ask.blocker(c) == null) {
-                    Ask.ensure(c);                                       // the switch says the model may start for this
+                    Ask.ensure(c, false);                                // the switch says the model may start for this (background: 5 minutes)
                     for (int t = 0; t < 90 && Ask.health() != 200; t++) Thread.sleep(1000);
                     org.json.JSONArray m = new org.json.JSONArray()
                             .put(new org.json.JSONObject().put("role", "system").put("content", "Summarise these phone notifications in one short sentence of at most 18 words, grouping similar ones and keeping times and numbers. No preamble."))

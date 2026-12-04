@@ -427,3 +427,6 @@ Answering a call no longer puts it on hold when you lift your finger. Updates wa
 
 296
 The on-device model works in the background only when the phone is cool (not warm, battery under 40 °C, above 30 % or charging) and at most 20 times an hour; each answer stops after 30 seconds; changing notifications (players, downloads) are no longer read again and again. What you ask yourself isn't limited.
+
+297
+The on-device model is quicker and cooler: it runs on the graphics chip (tap Download & set up once in Settings › On-device model to install it), 1.5B is now the default model (half the memory; the one you have stands in until it is downloaded), prompts are ordered so the model reuses its work, and after background use it unloads in 5 minutes.

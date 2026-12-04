@@ -24,7 +24,10 @@ final class Ask {
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("askOn", false); }
-    static String[] model(Context c) { return MODELS[Math.max(0, Math.min(MODELS.length - 1, sp(c).getInt("askModel", 1)))]; }
+    static String[] model(Context c) {
+        if (!sp(c).getBoolean("askModel15", false)) sp(c).edit().putInt("askModel", 0).putBoolean("askModel15", true).apply();   // 2026-12-04: 1.5B is the default (half the memory; the 3B one made the phone swap and heat up)
+        return MODELS[Math.max(0, Math.min(MODELS.length - 1, sp(c).getInt("askModel", 0)))];
+    }
 
     /** the server's API key: random, made once, kept in TN-HUD's preferences */
     static String key(Context c) {
@@ -51,10 +54,12 @@ final class Ask {
 
     /** the server wrapper: starts llama-server on localhost with the key, stops it after 10 minutes without a question */
     static final String WRAPPER = "#!/data/data/com.termux/files/usr/bin/bash\n"
-            + "# TN-HUD's on-device model: llama-server on 127.0.0.1:" + PORT + ", stopped after $3 seconds unused (default 600)\n"
-            + "M=\"$HOME/.tnhud/models/$1\"; KEY=\"$2\"; IDLE=\"${3:-600}\"\n"
+            + "# TN-HUD's on-device model: llama-server on 127.0.0.1:" + PORT + ", stopped when both deadlines (~/.tnhud/fg, ~/.tnhud/bg: epoch seconds) have passed\n"
+            + "M=\"$HOME/.tnhud/models/$1\"; KEY=\"$2\"; IDLE=\"${3:-600}\"; GPU=\"${5:-1}\"\n"
             + "[ ! -f \"$M\" ] && [ -n \"$4\" ] && [ -f \"$HOME/.tnhud/models/$4\" ] && M=\"$HOME/.tnhud/models/$4\"\n"   // the older file until the new one is there
+            + "[ ! -f \"$M\" ] && for f in \"$HOME\"/.tnhud/models/qwen*.gguf; do [ -f \"$f\" ] && { M=\"$f\"; break; }; done\n"   // the chosen model not downloaded yet: another one that is
             + "[ -f \"$M\" ] || { echo \"no model $1\" >&2; exit 2; }\n"
+            + "echo $(( $(date +%s) + IDLE )) > \"$HOME/.tnhud/fg\"\n"
             + "pkill -x llama-server 2>/dev/null; sleep 0.3\n"          // by process name: a pattern would also match this script's own command line
             + "touch \"$HOME/.tnhud/last\"\n"
             // the cores Android lets Termux use (a background app gets a few, some of them small) and, of those, the fast
@@ -66,11 +71,23 @@ final class Ask {
             + "BIG=${BIG#,}; PIN=''\n"
             + "if [ \"$N\" -ge 1 ] && [ -x /system/bin/taskset ]; then PIN=\"/system/bin/taskset $(printf %x $MASK)\"; else N=$(nproc); fi\n"
             + "echo \"TN-HUD: cores allowed $A, using $N on ${BIG:-all}\" >\"$HOME/.tnhud/server.log\"\n"
-            + "$PIN llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" -c 4096 -np 1 -t \"$N\" >>\"$HOME/.tnhud/server.log\" 2>&1 &\n"
-            + "P=$!\n"
+            // the graphics chip first (llama.cpp's OpenCL backend, tuned for Adreno and Q4_0): every layer on it; if it
+            // doesn't come up within a minute (no backend, no driver), the CPU as before
+            + "run() { $PIN llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" -c 4096 -np 1 -t \"$N\" \"$@\" >>\"$HOME/.tnhud/server.log\" 2>&1 & P=$!; }\n"
+            + "up() { for i in $(seq 1 60); do kill -0 $P 2>/dev/null || return 1; grep -q 'server is listening' \"$HOME/.tnhud/server.log\" && return 0; sleep 1; done; return 1; }\n"
+            + "if [ \"$GPU\" = 1 ] && ls $PREFIX/lib/libggml-opencl.so >/dev/null 2>&1; then\n"
+            + "  echo 'TN-HUD: trying the graphics chip' >>\"$HOME/.tnhud/server.log\"\n"
+            + "  export LD_LIBRARY_PATH=$PREFIX/lib:/vendor/lib64\n"
+            + "  run -ngl 99\n"
+            // up, and llama.cpp's OpenCL backend picked the Adreno and put layers on it (its own log lines)
+            + "  if ! up || ! grep -q 'ggml_opencl' \"$HOME/.tnhud/server.log\" || ! grep -qE 'offloaded [1-9][0-9]*/[0-9]+ layers to GPU' \"$HOME/.tnhud/server.log\"; then\n"
+            + "    kill $P 2>/dev/null; sleep 0.5; unset LD_LIBRARY_PATH; echo 'TN-HUD: graphics chip failed, CPU instead' >>\"$HOME/.tnhud/server.log\"; run\n"
+            + "  fi\n"
+            + "else run; fi\n"
             + "while kill -0 $P 2>/dev/null; do\n"
             + "  sleep 30\n"
-            + "  [ $(( $(date +%s) - $(stat -c %Y \"$HOME/.tnhud/last\") )) -gt \"$IDLE\" ] && kill $P\n"
+            + "  F=$(cat \"$HOME/.tnhud/fg\" 2>/dev/null || echo 0); B=$(cat \"$HOME/.tnhud/bg\" 2>/dev/null || echo 0)\n"
+            + "  [ $(date +%s) -gt $(( F > B ? F : B )) ] && kill $P\n"   // your own use keeps it your idle time; background use 5 minutes
             + "done\n";
 
     /** a visible Termux session: install llama-cpp, download the model (resumable), check its SHA-256, write the wrapper */
@@ -78,6 +95,8 @@ final class Ask {
         return "set -e\n"
                 + "echo 'TN-HUD: setting up the on-device model (" + m[0] + ", " + m[4] + ")'\n"
                 + "pkg install -y llama-cpp curl\n"
+                + "pkg install -y llama-cpp-backend-opencl || echo 'TN-HUD: no graphics-chip backend; the CPU it is'\n"   // Adreno: much faster reading of the prompt, cooler
+                + "pkg install -y ocl-icd opencl-vendor-driver 2>/dev/null || pkg install -y ocl-icd 2>/dev/null || true\n"   // the OpenCL loader and the phone's own driver behind it
                 + "mkdir -p ~/.tnhud/models && chmod 700 ~/.tnhud\n"
                 + "cd ~/.tnhud/models\n"
                 + "if ! echo '" + m[3] + "  " + m[1] + "' | sha256sum -c --status 2>/dev/null; then\n"
@@ -108,12 +127,17 @@ final class Ask {
 
     /** start the server (returns at once; the Termux task lasts as long as the server). The wrapper goes along each
      *  time, so a setup from an older version never runs stale; the model stays loaded for the chosen idle time. */
-    static void start(Context c) {
-        int idle = IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))] * 60;
+    static void start(Context c) { start(c, true); }
+
+    static int idle(Context c) { return IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))] * 60; }
+
+    /** fg: you asked (the server stays your idle time); else background use (5 minutes after the last call) */
+    static void start(Context c, boolean fg) {
+        int idle = fg ? idle(c) : 300;
         String body = WRAPPER.substring(WRAPPER.indexOf('\n') + 1);
         final String[] m = model(c);
-        startError = null;
-        Termux.run(c, "set -- '" + m[1] + "' '" + key(c) + "' " + idle + " '" + m[6] + "'\n" + body, new Termux.Result() { public void on(String o, String e, int exit, String err) {
+        startError = null; startedFor = m[1];
+        Termux.run(c, "set -- '" + m[1] + "' '" + key(c) + "' " + idle + " '" + m[6] + "' " + (sp(c).getBoolean("askGpu", true) ? 1 : 0) + "\n" + body, new Termux.Result() { public void on(String o, String e, int exit, String err) {
             if (exit == 2) startError = m[0] + " isn't on the phone yet: Settings \u203a Learning & sensors \u203a On-device model \u203a Download & set up.";
             else if (err != null) startError = err;
         } });
@@ -142,14 +166,18 @@ final class Ask {
 
     /** make sure the chosen model is the one running: start it when nothing runs, restart when another model (one
      *  chosen before, or left from an older version) is loaded, else keep it alive. Returns the health seen, or 0 after a restart. */
-    static int ensure(Context c) {
+    static int ensure(Context c) { return ensure(c, true); }
+
+    static int ensure(Context c, boolean fg) {
+        lastFg = fg;
         int hs = health();
-        if (hs < 0) start(c);
+        if (hs < 0) start(c, fg);
         else if (hs == 200) {
             String f = loadedFile(c);
             String[] m = model(c);
-            if (f != null && !f.equals(m[1]) && !f.equals(m[6])) { start(c); return 0; }   // the wrapper stops the old server first
-            older = f != null && f.equals(m[6]);
+            boolean fallback = f != null && !f.equals(m[1]) && !f.equals(m[6]) && m[1].equals(startedFor);   // started for this model, but it isn't downloaded: another file stood in
+            if (f != null && !f.equals(m[1]) && !f.equals(m[6]) && !fallback) { start(c, fg); return 0; }   // the wrapper stops the old server first
+            older = f != null && (f.equals(m[6]) || fallback);
             keepAlive(c);
         } else keepAlive(c);
         return hs;
@@ -168,8 +196,15 @@ final class Ask {
 
     static void stop(Context c) { Termux.run(c, "pkill -x llama-server", IGNORE); }
 
-    /** a question keeps the server from stopping itself */
-    static void keepAlive(Context c) { try { Termux.run(c, "touch ~/.tnhud/last", IGNORE); } catch (Throwable ignored) { } }
+    static volatile boolean lastFg = true;
+    static volatile String startedFor;                                    // the model file the last start asked for
+
+    /** a question keeps the server from stopping itself: your own for your idle time, background use for 5 minutes */
+    static void keepAlive(Context c) {
+        long until = System.currentTimeMillis() / 1000 + (lastFg ? idle(c) : 300);
+        String f = lastFg ? "fg" : "bg";
+        try { Termux.run(c, "touch ~/.tnhud/last; o=$(cat ~/.tnhud/" + f + " 2>/dev/null || echo 0); [ " + until + " -gt \"$o\" ] && echo " + until + " > ~/.tnhud/" + f, IGNORE); } catch (Throwable ignored) { }
+    }
 
     /** the model files in Termux, one "bytes name" line each (finished and half-downloaded) */
     static void installed(Context c, Termux.Result r) {
