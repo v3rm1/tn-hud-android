@@ -126,7 +126,10 @@ final class Quests {
     // ---------------------------------------------------------------- by mood (Moods): three to choose from, now
     static final class Opt { Q q; String sub; boolean fresh; double s; }
 
-    static ArrayList<Opt> moodPick(Context c, Location f, int mood, String cuisine) throws Exception {
+    static ArrayList<Opt> moodPick(Context c, Location f, int mood, String cuisine) throws Exception { return moodPick(c, f, mood, cuisine, null, 3); }
+
+    /** at: the time it's for (null: now, or tonight for dinner); up to n options */
+    static ArrayList<Opt> moodPick(Context c, Location f, int mood, String cuisine, Calendar at, int n) throws Exception {
         ArrayList<Opt> out = new ArrayList<Opt>();
         if (mood == Moods.NEW) {                                       // the weekly kind of quest, three of them
             java.util.HashSet<String> ids = new java.util.HashSet<String>();
@@ -142,7 +145,7 @@ final class Quests {
         org.json.JSONArray el = overpass("[out:json][timeout:25];(" + Moods.query(mood, ar) + ");out center tags 600;");
         if (el == null) return out;
         String visits = sp(c).getString("plVisits", "");
-        Calendar k = Moods.when(mood, Calendar.getInstance());
+        Calendar k = at != null ? at : Moods.when(mood, Calendar.getInstance());
         Random r = new Random();
         for (int i = 0; i < el.length(); i++) {
             org.json.JSONObject o = el.getJSONObject(i), t = o.optJSONObject("tags");
@@ -152,8 +155,8 @@ final class Quests {
             if (Double.isNaN(la) || Double.isNaN(lo)) continue;
             float[] d = new float[1];
             Location.distanceBetween(f.getLatitude(), f.getLongitude(), la, lo, d);
-            Location at = new Location("q"); at.setLatitude(la); at.setLongitude(lo);
-            boolean visited = visits.contains(Places.cell(at) + "|");
+            Location here = new Location("q"); here.setLatitude(la); here.setLongitude(lo);
+            boolean visited = visits.contains(Places.cell(here) + "|");
             String oh = t.optString("opening_hours", null);
             int open = Moods.open(oh, k);
             double s = Moods.score(mood, t, d[0], open, visited, cuisine);
@@ -169,7 +172,7 @@ final class Quests {
             out.add(x);
         }
         java.util.Collections.sort(out, new java.util.Comparator<Opt>() { public int compare(Opt a, Opt b) { return Double.compare(b.s, a.s); } });
-        while (out.size() > 3) out.remove(out.size() - 1);
+        while (out.size() > n) out.remove(out.size() - 1);
         return out;
     }
 

@@ -182,6 +182,10 @@ final class Devices {
                 d.connected = true; d.lastSeen = now;
                 int b = batteryOf(bd); if (b >= 0) d.battery = b;
                 ArrayList<D> m = new ArrayList<D>(missing); if (m.remove(d)) missing = m;   // turned up
+                try {                                                  // headphones in the morning: the radio briefing
+                    android.bluetooth.BluetoothClass bc = bd.getBluetoothClass();
+                    if (bc != null && bc.getMajorDeviceClass() == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO) Radio.connected(c);
+                } catch (Throwable ignored) { }
             } else if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(a)) {
                 d.connected = false; d.lastSeen = now;
                 HudRenderer.Data hd = HudBus.data;                 // where it was last with the phone

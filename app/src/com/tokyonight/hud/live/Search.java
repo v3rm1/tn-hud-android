@@ -31,7 +31,8 @@ final class Search {
             {"Watch accuracy", "time your wrist watch against network time, s/day"},
             {"Shopping list", "what to get; from your messages, and at the shop"},
             {"Side quests", "a place near you you've never been, every Saturday; your unlocked map"},
-            {"Trip & packing", "your next trip from the calendar: brief, weather, holidays, packing list"}};
+            {"Trip & packing", "your next trip from the calendar: brief, weather, holidays, packing list"},
+            {"Weekend plan", "a walk in the dry hours, dinner, someone to ask; from the forecast and your free time"}};
 
     /** rows for raw (apps not included); later runs when a slow source (the exchange rate) arrives */
     static final Pattern SETTING_WISH = Pattern.compile("(?i)\\b(make|turn|stop|hide|show|change|smaller|bigger|larger|less|more|disable|enable|switch|setting|settings|don'?t|no more|without)\\b");
@@ -124,6 +125,12 @@ final class Search {
         m = Pattern.compile("^\\s*\\$\\?\\s*(.{2,})$").matcher(r);
         if (m.find() && Ask.on(c)) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Shell for: " + m.group(1).trim(), "a Termux command from the on-device model; it runs only when you tap RUN", "askshell|" + m.group(1).trim(), null)); return; }
         if (Ask.on(c) && r.matches("(?i)\\s*(?:vocab|words|flash ?cards)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, Brain.lang(c) + " words from your day", "flash cards from your notifications, picked on this phone", "askvocab|", null)); return; }
+        if (r.matches("(?i)\\s*(radio|morning radio|briefing|tn-hud fm)\\s*")) out.add(new Rofi.Row(Rofi.Row.ACTION, "Morning radio", "your briefing read aloud now", "radio|", null));
+        if (Quests.on(c) && r.trim().length() >= 4 && (r.trim().contains(" ") || r.matches("(?i)\\s*(walk|dinner|coffee|quiet)\\s*"))) {   // a side quest for a mood
+            Object[] md = Moods.parse(r);
+            if (md != null) out.add(new Rofi.Row(Rofi.Row.ACTION, "Side quest: " + Moods.NAMES[(Integer) md[0]] + (md[1] == null ? "" : " \u00b7 " + md[1]),
+                    "three places near you for it, open then, new ones first", "quest|" + r.trim(), null));
+        }
         m = Pattern.compile("(?i)^\\s*(?:spar|practi[sc]e|role ?play)\\b[:\\s]*(.*)$").matcher(r);
         if (m.find() && Ask.on(c)) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Spar in " + Brain.lang(c) + (m.group(1).trim().isEmpty() ? "" : ": " + m.group(1).trim()), "a role-play on this phone; each reply corrected, with the English", "askspar|" + m.group(1).trim(), null)); return; }
         if (Ask.on(c) && r.matches("(?i)\\s*(?:voice|listen|dictate|talk)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask by voice", "on-device speech recognition; nothing is sent", "asklisten|", null)); return; }
@@ -244,6 +251,8 @@ final class Search {
             case "askshell": l.startActivity(AskAct.open(l, "shell", a.substring(9))); break;
             case "askvocab": l.startActivity(AskAct.open(l, "vocab", null)); break;
             case "askspar": l.startActivity(AskAct.open(l, "spar", a.substring(8))); break;
+            case "quest": l.startActivity(QuestAct.open(l, a.substring(6)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
+            case "radio": Radio.now(l); l.toast("TN-HUD FM, on air"); break;
             case "asklisten": l.startActivity(AskAct.open(l, "listen", null)); break;
             case "askfind": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("ask", a.substring(8)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); break;
             case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & sensors").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
@@ -415,7 +424,7 @@ final class Search {
                 case Rofi.Row.ACTION: act(l, r.arg); return true;
                 case Rofi.Row.PAGE: {
                     int k = Integer.parseInt(r.arg);
-                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : SetWallpaper.class;
+                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : k == 8 ? WeekendAct.class : SetWallpaper.class;
                     l.startActivity(new Intent(l, a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     return true;
                 }
