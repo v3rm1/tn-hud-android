@@ -76,6 +76,9 @@ public class HouseTest {
         ok("https://uia.zoom.us/j/123456".equals(WeekAhead.join("<a href=\"https://uia.zoom.us/j/123456\">")), "zoom link");
         ok(WeekAhead.join("Room 3.1, https://example.com/x") == null, "no meeting link");
         ok(SmartAlarm.level(73, 1, 80) == 2 && SmartAlarm.level(61, -1, 60) == 2 && SmartAlarm.level(65, 6, 90) == 1 && SmartAlarm.level(65, 6, 40) == 0 && SmartAlarm.level(3, 4, 0) == 0, "alarm weather levels");
+        ok(Ears.shorten("Running ten minutes late").equals("Running ten minutes late"), "short message as is");
+        String longMsg = "Hey! I wanted to tell you that the meeting tomorrow moved to the big room on the third floor. Also bring the slides. And the printouts for everyone, please, thanks a lot. See you there at nine sharp, and do not forget the coffee for the team either.";
+        ok(Ears.shorten(longMsg).endsWith("\u2026 and more.") && Ears.shorten(longMsg).length() < 200, "long message cut " + Ears.shorten(longMsg));
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

@@ -412,3 +412,6 @@ Week ahead on Sunday evenings (search "week ahead"): each day's events and weath
 
 291
 Smart alarm: on snowy, icy or stormy mornings, early starts or RNV and DB disruptions, TN-HUD rings up to 45 minutes before your alarm (which stays as it is) and tells you the night before, with UNDO.
+
+292
+Messages in your ears: with headphones on and the screen off, new messages are read out quietly. Quiet at venues: at a cinema, theatre, church or library the ringer goes to vibrate until you leave.

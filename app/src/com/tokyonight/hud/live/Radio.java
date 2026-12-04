@@ -102,9 +102,13 @@ final class Radio {
     }
 
     /** read a script aloud now (main thread) */
+    static void play(Context c0, final String text) { play(c0, text, false); }
+
+    /** duck: music keeps playing, quieter, under it (messages in your ears); else it pauses (the briefing) */
     @SuppressWarnings("deprecation")
-    static void play(Context c0, final String text) {
+    static void play(Context c0, final String text, final boolean duck) {
         final Context c = c0.getApplicationContext();
+        if (duck && tts != null) return;                              // the briefing is on: a message waits for the pull-down
         stop(c);
         final android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         focusL = new android.media.AudioManager.OnAudioFocusChangeListener() { public void onAudioFocusChange(int f) { if (f == android.media.AudioManager.AUDIOFOCUS_LOSS) stop(c); } };
@@ -118,7 +122,8 @@ final class Radio {
                 public void onDone(String id) { new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { stop(c); } }); }
                 public void onError(String id) { new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { stop(c); } }); }
             });
-            if (am != null) am.requestAudioFocus(focusL, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+            if (am != null) am.requestAudioFocus(focusL, android.media.AudioManager.STREAM_MUSIC,
+                    duck ? android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK : android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
             // headphone presses come here while it speaks: any of them stops it
             try {
                 session = new android.media.session.MediaSession(c, "tnhud-radio");

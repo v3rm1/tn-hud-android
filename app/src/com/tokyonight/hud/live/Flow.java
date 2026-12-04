@@ -296,6 +296,7 @@ final class Flow {
         flipped = false;
         if (Moments.focusing(app)) return;
         if (sp(app).getInt("flFlipDid", 0) == 1) { Priv.runAsync("cmd notification set_dnd off", null); return; }
+        if (Venue.active(app)) return;                                  // in a cinema or a church: vibrate stays until you leave
         android.media.AudioManager am = (android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         try { if (am != null && am.getRingerMode() == android.media.AudioManager.RINGER_MODE_VIBRATE) am.setRingerMode(android.media.AudioManager.RINGER_MODE_NORMAL); } catch (Throwable ignored) { }
     }
