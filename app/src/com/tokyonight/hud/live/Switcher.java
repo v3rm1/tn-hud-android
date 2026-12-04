@@ -29,7 +29,9 @@ import java.util.Locale;
 final class Switcher extends View {
     interface Host { void close(Switcher s); }
 
-    static final class Item { String pkg, pkg2, label, state; long last, today; int col, col2; final RectF r = new RectF(); boolean gone; android.graphics.Bitmap icon, icon2; }
+    static final class Item { String pkg, pkg2, label, state; long last, today; int col, col2; final RectF r = new RectF(); boolean gone; android.graphics.Bitmap icon, icon2;
+        Object task;   // one of TN-HUD's own windows (settings, Ask, Dossier …): its ActivityManager.AppTask
+        boolean same(Item o) { return task != null || o.task != null ? this == o : pkg.equals(o.pkg); } }
 
     final Host host;
     final ArrayList<Item> items = new ArrayList<Item>();
@@ -73,6 +75,7 @@ final class Switcher extends View {
         long since = Math.max(now - android.os.SystemClock.elapsedRealtime(), now - 86400000L);
         HashMap<String, Integer> hops = new HashMap<String, Integer>();   // "a|b" (sorted): quick hops between two apps today
         String prevPk = null; long prevTs = 0;
+        HashMap<String, Long> ownAt = new HashMap<String, Long>();       // TN-HUD's own activities: last resumed
         try {
             android.app.usage.UsageEvents ev = um.queryEvents(since, now);
             android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
@@ -86,6 +89,7 @@ final class Switcher extends View {
                         hops.put(key, (hops.containsKey(key) ? hops.get(key) : 0) + 1);
                     }
                     prevPk = pk; prevTs = e.getTimeStamp();
+                    if (pk.equals(c.getPackageName())) ownAt.put(cl, e.getTimeStamp());
                     last.put(pk, e.getTimeStamp());
                     java.util.HashSet<String> a = alive.get(pk);
                     if (a == null) { a = new java.util.HashSet<String>(); alive.put(pk, a); }
@@ -129,6 +133,8 @@ final class Switcher extends View {
             it.icon = lineIcon(c, pk);
             items.add(it);                                        // every open app: a cap left the rest for the next visit
         }
+        own(c, items, ownAt, today.containsKey(c.getPackageName()) ? today.get(c.getPackageName()) : 0);
+        java.util.Collections.sort(items, new java.util.Comparator<Item>() { public int compare(Item a, Item b) { return Long.compare(b.last, a.last); } });
         if (!sp.getBoolean("swPairs", true)) return;
         // pairs: two open apps you hopped between six times or more today (three round trips) are one more entry, after the
         // newest app, that opens them side by side
@@ -136,13 +142,13 @@ final class Switcher extends View {
         for (java.util.Map.Entry<String, Integer> h : hops.entrySet()) if (h.getValue() > bn) {
             String[] ab = h.getKey().split("\\|");
             Item a = null, b = null;
-            for (Item it : items) { if (it.pkg.equals(ab[0])) a = it; if (it.pkg.equals(ab[1])) b = it; }
+            for (Item it : items) { if (it.task != null) continue; if (it.pkg.equals(ab[0])) a = it; if (it.pkg.equals(ab[1])) b = it; }
             if (a != null && b != null) { bn = h.getValue(); best = h.getKey(); }
         }
         if (best != null) {
             String[] ab = best.split("\\|");
             Item a = null, b = null;
-            for (Item it : items) { if (it.pkg.equals(ab[0])) a = it; if (it.pkg.equals(ab[1])) b = it; }
+            for (Item it : items) { if (it.task != null) continue; if (it.pkg.equals(ab[0])) a = it; if (it.pkg.equals(ab[1])) b = it; }
             if (b.last > a.last) { Item x = a; a = b; b = x; }       // the one you were in last goes on top
             Item pr = new Item();
             pr.pkg = a.pkg; pr.pkg2 = b.pkg; pr.icon = a.icon; pr.icon2 = b.icon; pr.label = a.label + " + " + b.label; pr.col = a.col; pr.col2 = b.col;
@@ -150,6 +156,44 @@ final class Switcher extends View {
             pr.state = "SIDE BY SIDE \u00b7 " + bn + " HOPS TODAY";
             items.add(Math.min(1, items.size()), pr);
         }
+    }
+
+    /** TN-HUD's own windows with a task of their own (settings, Ask, Dossier, the phone, Chronicle, Insights, Paths), from
+     *  ActivityManager.getAppTasks (no permission needed): each its own tile, opened and closed through its AppTask */
+    static final String[][] OWN = {{".SetWallpaper", "TN-HUD settings"}, {".AskAct", null}, {".DossierAct", null}, {".DialerAct", null},
+            {".ChronicleAct", null}, {".InsightAct", null}, {".TracksAct", null}, {".PeakAct", null}, {".YearAct", null}, {".CardAct", null}};
+
+    static void own(Context c, ArrayList<Item> items, HashMap<String, Long> at, long today) {
+        try {
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            String me = c.getPackageName();
+            for (android.app.ActivityManager.AppTask t : ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getAppTasks()) {
+                android.app.ActivityManager.RecentTaskInfo ri = t.getTaskInfo();
+                android.content.ComponentName base = ri.baseIntent != null && ri.baseIntent.getComponent() != null ? ri.baseIntent.getComponent() : ri.origActivity;
+                if (base == null) continue;
+                String cls = base.getClassName(), label = null; boolean known = false;
+                for (String[] o : OWN) if (cls.equals(me + o[0])) { known = true; label = o[1]; }
+                if (!known) continue;                             // home, the switcher, calls and other passing screens stay out
+                Item it = new Item();
+                it.pkg = me; it.task = t;
+                try { if (label == null) label = String.valueOf(pm.getActivityInfo(base, 0).loadLabel(pm)); } catch (Throwable x) { label = "TN-HUD"; }
+                it.label = label;
+                Long l = at.get(cls);
+                try { if (ri.topActivity != null && at.containsKey(ri.topActivity.getClassName())) l = Math.max(l == null ? 0 : l, at.get(ri.topActivity.getClassName())); } catch (Throwable ignored) { }
+                it.last = l != null ? l : System.currentTimeMillis() - 86400000L;
+                it.today = today;
+                it.col = Metro.ACCENT;
+                try {
+                    int size = Math.round(56 * c.getResources().getDisplayMetrics().density);
+                    android.graphics.drawable.Drawable d = pm.getActivityIcon(base);
+                    android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+                    d.setBounds(0, 0, size, size); d.draw(new Canvas(b));
+                    HudLauncher.outlinize(b, size, false);
+                    it.icon = b;
+                } catch (Throwable ignored) { }
+                items.add(it);
+            }
+        } catch (Throwable ignored) { }
     }
 
     /**
@@ -509,14 +553,16 @@ final class Switcher extends View {
                     return true;
                 }
                 if (keep) {
-                    for (Item it : items) if (!it.gone && it != h && it.pkg2 == null && !it.pkg.equals(h.pkg) && !it.pkg.equals(h.pkg2)) terminate(it);
+                    for (Item it : items) if (!it.gone && it != h && it.pkg2 == null && !it.same(h) && (h.pkg2 == null || !it.pkg.equals(h.pkg2))) terminate(it);
                     laidOut = false; invalidate(); return true;
                 }
                 if (Math.abs(dx) > getWidth() / 3f) { terminate(h); laidOut = false; invalidate(); return true; }
                 if (pop) { MetroFx.both(this, MetroFx.TICK); popUp(h.pkg); return true; }
                 if (!moved && h.r.contains(x, y)) {
                     MetroFx.both(this, MetroFx.TICK);
-                    if (h.pkg2 != null) openPair(h); else open(getContext().getPackageManager().getLaunchIntentForPackage(h.pkg));
+                    if (h.pkg2 != null) openPair(h);
+                    else if (h.task != null) { try { ((android.app.ActivityManager.AppTask) h.task).moveToFront(); } catch (Throwable ignored) { } host.close(this); }
+                    else open(getContext().getPackageManager().getLaunchIntentForPackage(h.pkg));
                     return true;
                 }
                 invalidate();                                     // moved off, or pulled too little: nothing
@@ -530,6 +576,12 @@ final class Switcher extends View {
     void terminate(Item it) {
         it.gone = true;
         if (it.pkg2 != null) return;                              // a pair entry only leaves the arc; its apps stay
+        if (it.task != null) {                                    // TN-HUD's own window: its task ends, the rest of TN-HUD stays
+            try { ((android.app.ActivityManager.AppTask) it.task).finishAndRemoveTask(); } catch (Throwable ignored) { }
+            MetroFx.pattern(getContext(), MetroFx.HACK);
+            invalidate();
+            return;
+        }
         Integer task = taskOf.get(it.pkg);
         if (task != null && Priv.ready()) {                       // Shizuku: really close it, gone from One UI's recents too
             Priv.runAsync("am stack remove " + task, null);

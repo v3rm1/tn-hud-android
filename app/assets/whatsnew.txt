@@ -349,3 +349,6 @@ Ask keeps working with the older model file until you download the faster one, a
 
 270
 Ask: the model download resumes by itself when the connection drops or stalls (up to 30 times), instead of stopping at "SSL_read: unexpected eof". Tap Download & set up again: it continues from what is already there.
+
+271
+Switcher: TN-HUD's own windows are there too: settings, Ask, Dossier, the phone, Chronicle, Insights and Paths, each its own tile. Tap to return, pull sideways to close just that one.
