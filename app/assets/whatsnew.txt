@@ -421,3 +421,6 @@ A spending tile is always on now: this week, today and this month; tap it for th
 
 294
 Trips are found from booking notifications too (Booking, Airbnb, Skyscanner, airlines, Outlook). Walks from side quests and the weekend plan open in Komoot.
+
+295
+Answering a call no longer puts it on hold when you lift your finger. Updates wait until a call ends: installing during one closed the call screen for the rest of the call, and Android then held WhatsApp and Messenger calls back as call waiting.

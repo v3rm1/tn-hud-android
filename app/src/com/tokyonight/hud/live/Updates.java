@@ -118,8 +118,18 @@ final class Updates {
 
     interface Progress { void on(String state); }
 
+    /** a phone or VoIP call is on (Telecom), or the in-call screen has a call */
+    static boolean inCall(Context c) {
+        if (InCall.instance != null && !InCall.calls.isEmpty()) return true;
+        try { return ((android.telecom.TelecomManager) c.getSystemService(Context.TELECOM_SERVICE)).isInCall(); } catch (Throwable t) { return false; }
+    }
+
     /** download, check and install every newer APK (network; not on the main thread). TN-HUD itself goes last. */
     static void install(Context c, Info in, Progress pr) {
+        if (inCall(c)) {                                               // installing kills TN-HUD, and with it the call screen: Android doesn't bring it back
+            pr.on("You're on a call: install after it ends (an update now would close the call screen for the rest of the call).");
+            return;
+        }
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             boolean can = true;
             try { can = (Boolean) PackageManager.class.getMethod("canRequestPackageInstalls").invoke(c.getPackageManager()); } catch (Throwable ignored) { }

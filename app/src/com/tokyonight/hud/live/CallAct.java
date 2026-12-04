@@ -193,6 +193,8 @@ public class CallAct extends Activity {
             postInvalidateDelayed(holdBar >= 0 ? 16 : 100);
         }
 
+        boolean downRinging;                                      // this touch began on the ringing screen
+
         void act(int bar, Call c) {
             MetroFx.pattern(getContext(), bar == 0 ? MetroFx.HACK : MetroFx.BREACH);
             try {
@@ -207,6 +209,7 @@ public class CallAct extends Activity {
             Call ring = ringing(), call = InCall.primary();
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    downRinging = ring != null;
                     if (ring != null) {
                         holdBar = plates[0].contains(x, y) ? 0 : plates[1].contains(x, y) ? 1 : -1;
                         if (holdBar >= 0) { holdAt = SystemClock.uptimeMillis(); fired = false; performHapticFeedback(1); }
@@ -218,6 +221,7 @@ public class CallAct extends Activity {
                     if (holdBar >= 0 && !plates[holdBar].contains(x, y)) holdBar = -1;
                     return true;
                 case MotionEvent.ACTION_UP:
+                    if (downRinging && ring == null) { downRinging = false; holdBar = -1; return true; }   // the finger that answered lifts: not a tap on the call's chips (it put calls on hold)
                     if (ring != null) {
                         for (int i = 0; i < 2; i++) if (holdBar < 0 && later[i].contains(x, y)) {   // decline with "I'll call you back at …" and a reminder
                             MetroFx.pattern(getContext(), MetroFx.BREACH);
