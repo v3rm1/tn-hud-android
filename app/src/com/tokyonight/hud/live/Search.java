@@ -27,7 +27,8 @@ final class Search {
 
     static final String[][] PAGES = {
             {"Insights", "where your time and battery go, privacy, habits"}, {"Paths", "where you walked, ran and rode"},
-            {"Peak finder", "name the hills you look at"}, {"TN-HUD settings", "look, tiles, lock screen, permissions"}};
+            {"Peak finder", "name the hills you look at"}, {"TN-HUD settings", "look, tiles, lock screen, permissions"},
+            {"Watch accuracy", "time your wrist watch against network time, s/day"}};
 
     /** rows for raw (apps not included); later runs when a slow source (the exchange rate) arrives */
     static final Pattern SETTING_WISH = Pattern.compile("(?i)\\b(make|turn|stop|hide|show|change|smaller|bigger|larger|less|more|disable|enable|switch|setting|settings|don'?t|no more|without)\\b");
@@ -411,7 +412,7 @@ final class Search {
                 case Rofi.Row.ACTION: act(l, r.arg); return true;
                 case Rofi.Row.PAGE: {
                     int k = Integer.parseInt(r.arg);
-                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : SetWallpaper.class;
+                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : SetWallpaper.class;
                     l.startActivity(new Intent(l, a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     return true;
                 }

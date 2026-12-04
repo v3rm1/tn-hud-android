@@ -435,6 +435,7 @@ public class SetWallpaper extends Activity {
         look.addView(switchItem("Neon glow", "The cyberpunk layer: big type and the active pivot glow softly, the sys sheet has a neon edge.", "msCyber", true, null));
         look.addView(chipItem("Clock size", "The clocks on the home screen, lock screen, pull-down and wallpaper. Small leaves the time to your watch; the screen saver keeps its large clock.",
                 "clockSize", 0, new int[]{0, 1, 2}, new String[]{"Small", "Medium", "Large"}));
+        look.addView(switchItem("Time by touch", "With the screen off, press volume down twice quickly: the phone buzzes the time to the nearest quarter hour, a long pulse for each hour (1\u201312), then a short one per quarter. Needs Shizuku, to read the volume key while the screen is off (key codes only). Music keeps its volume.", "wtTouch", false, null));
         look.addView(chipItem("Accent", "The colour for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
         look.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", false, null));
         cm.addView(switchItem("Terrain behind the tiles", "The topographic map of where you are, faint behind start's tiles (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));

@@ -3891,6 +3891,8 @@ final class MetroStart {
                 text(c, fit(when + "  " + d.calT[e].toLowerCase(Locale.getDefault()), 11, l.mono, cw), x, ay, 11, l.mono, e == 0 ? fg : dim(fg, 0.7f), Paint.Align.LEFT);
                 ay += 16 * sd;
             }
+            String wl = ay < lim ? Watch.line(l) : null;                 // the wrist watch's rate (search "watch accuracy")
+            if (wl != null) text(c, fit(wl, 11, l.mono, cw), x, ay, 11, l.mono, dim(fg, 0.7f), Paint.Align.LEFT);
             bold(c, nerd.isEmpty() ? "CLOCK" : "CLOCK \u00b7 " + nerd.get(0)[0], x, r.bottom - 8 * dp, 10, nerd.isEmpty() ? dim(fg, 0.7f) : Metro.ACCENT, Paint.Align.LEFT);
             if (!wide || d == null) return;
             float xr = r.right - 14 * dp;
