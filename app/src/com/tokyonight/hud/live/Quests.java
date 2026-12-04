@@ -76,7 +76,7 @@ final class Quests {
                 + "nwr" + ar + "[historic~\"^(castle|monument|ruins|city_gate|tower|fort|manor|archaeological_site|building)$\"][name];"   // not memorials (Stolpersteine)
                 + "nwr" + ar + "[shop~\"^(books|second_hand|antiques|music)$\"][name];"
                 + ");out center tags 1500;";
-        org.json.JSONArray el = new org.json.JSONObject(Bins.get("https://overpass-api.de/api/interpreter?data=" + Bins.enc(q))).optJSONArray("elements");
+        org.json.JSONArray el = overpass(q);
         if (el == null) return null;
         SharedPreferences p = sp(c);
         String seen = p.getString("sqSeen", ","), visits = p.getString("plVisits", "");
@@ -112,6 +112,84 @@ final class Quests {
         for (Q x : from) if (x.kind.equals(kk)) of.add(x);
         return of.get(r.nextInt(of.size()));
     }
+
+    static String lastQ; static org.json.JSONArray lastEl; static long lastAt;
+
+    /** an Overpass query's elements; the same query within 10 minutes is answered from the last time */
+    static synchronized org.json.JSONArray overpass(String q) throws Exception {
+        if (q.equals(lastQ) && System.currentTimeMillis() - lastAt < 10 * 60000L) return lastEl;
+        org.json.JSONArray el = new org.json.JSONObject(Bins.get("https://overpass-api.de/api/interpreter?data=" + Bins.enc(q))).optJSONArray("elements");
+        lastQ = q; lastEl = el; lastAt = System.currentTimeMillis();
+        return el;
+    }
+
+    // ---------------------------------------------------------------- by mood (Moods): three to choose from, now
+    static final class Opt { Q q; String sub; boolean fresh; double s; }
+
+    static ArrayList<Opt> moodPick(Context c, Location f, int mood, String cuisine) throws Exception {
+        ArrayList<Opt> out = new ArrayList<Opt>();
+        if (mood == Moods.NEW) {                                       // the weekly kind of quest, three of them
+            java.util.HashSet<String> ids = new java.util.HashSet<String>();
+            for (int i = 0; i < 8 && out.size() < 3; i++) {
+                Q q = pick(c, f);
+                if (q == null || !ids.add(q.id)) continue;
+                Opt o = new Opt(); o.q = q; o.fresh = true; o.sub = q.kind + " \u00b7 " + far(q, f); out.add(o);
+            }
+            return out;
+        }
+        double lat = Math.round(f.getLatitude() * 1000) / 1000.0, lon = Math.round(f.getLongitude() * 1000) / 1000.0;
+        String ar = String.format(Locale.US, "(around:%d,%.3f,%.3f)", Moods.RADIUS[mood], lat, lon);
+        org.json.JSONArray el = overpass("[out:json][timeout:25];(" + Moods.query(mood, ar) + ");out center tags 600;");
+        if (el == null) return out;
+        String visits = sp(c).getString("plVisits", "");
+        Calendar k = Moods.when(mood, Calendar.getInstance());
+        Random r = new Random();
+        for (int i = 0; i < el.length(); i++) {
+            org.json.JSONObject o = el.getJSONObject(i), t = o.optJSONObject("tags");
+            if (t == null || t.optString("name").isEmpty()) continue;
+            double la = o.has("lat") ? o.optDouble("lat") : o.optJSONObject("center") != null ? o.optJSONObject("center").optDouble("lat") : Double.NaN;
+            double lo = o.has("lon") ? o.optDouble("lon") : o.optJSONObject("center") != null ? o.optJSONObject("center").optDouble("lon") : Double.NaN;
+            if (Double.isNaN(la) || Double.isNaN(lo)) continue;
+            float[] d = new float[1];
+            Location.distanceBetween(f.getLatitude(), f.getLongitude(), la, lo, d);
+            Location at = new Location("q"); at.setLatitude(la); at.setLongitude(lo);
+            boolean visited = visits.contains(Places.cell(at) + "|");
+            String oh = t.optString("opening_hours", null);
+            int open = Moods.open(oh, k);
+            double s = Moods.score(mood, t, d[0], open, visited, cuisine);
+            if (Double.isNaN(s)) continue;
+            Opt x = new Opt();
+            x.q = new Q(); x.q.id = o.optString("type") + o.optLong("id"); x.q.name = t.optString("name"); x.q.lat = la; x.q.lon = lo; x.q.at = System.currentTimeMillis();
+            String what = t.optString("cuisine").isEmpty() ? label(t) : t.optString("cuisine").replace('_', ' ').replace(";", ", ");
+            x.q.kind = what; x.q.brief = Moods.NAMES[mood];
+            x.fresh = !visited;
+            x.s = s + r.nextDouble() * 1.2;                               // a little chance, so it isn't always the same three
+            String hrs = open > 0 ? Moods.until(oh, k) : "";
+            x.sub = what + " \u00b7 " + far(x.q, f) + (hrs.isEmpty() ? "" : " \u00b7 " + hrs);
+            out.add(x);
+        }
+        java.util.Collections.sort(out, new java.util.Comparator<Opt>() { public int compare(Opt a, Opt b) { return Double.compare(b.s, a.s); } });
+        while (out.size() > 3) out.remove(out.size() - 1);
+        return out;
+    }
+
+    static String label(org.json.JSONObject t) {
+        String k = kind(t);
+        if (k != null) return k;
+        String a = t.optString("amenity");
+        if (a.equals("bar")) return "bar";
+        if (a.equals("pub")) return "pub";
+        if (a.equals("restaurant")) return "restaurant";
+        if (!t.optString("natural").isEmpty()) return t.optString("natural").equals("wood") ? "woods" : "water";
+        return "place";
+    }
+
+    /** the mood quest, for the next 12 hours (pref sqMood, the same line as sqCur) */
+    static Q mood(Context c) {
+        Q q = parse(sp(c).getString("sqMood", ""));
+        return q != null && System.currentTimeMillis() - q.at < 12 * 3600000L ? q : null;
+    }
+    static void setMood(Context c, Q q) { if (q == null) sp(c).edit().remove("sqMood").apply(); else { q.at = System.currentTimeMillis(); sp(c).edit().putString("sqMood", line(q)).apply(); } }
 
     /** set q as this week's quest, remember it was offered, and write its brief */
     static void give(Context c, Q q, boolean tell) {
@@ -188,9 +266,23 @@ final class Quests {
 
     static boolean canReroll(Context c) { return sp(c).getInt("sqReroll", -1) != Days.day(System.currentTimeMillis()) / 7; }
 
-    /** each fix: within 60 m of the quest completes it */
+    /** each fix: within 60 m of the quest (or the mood quest) completes it */
     static void at(Context c, Location f) {
         if (f == null || f.getAccuracy() > 80 || !on(c)) return;
+        Q mq = mood(c);
+        if (mq != null) {
+            float[] d = new float[1];
+            Location.distanceBetween(f.getLatitude(), f.getLongitude(), mq.lat, mq.lon, d);
+            if (d[0] <= 60) {
+                setMood(c, null);
+                mq.kind = mq.brief == null || mq.brief.isEmpty() ? mq.kind : mq.brief;   // on the map as the mood it was for
+                SharedPreferences p = sp(c);
+                boolean known = p.getString("sqDone", "").contains(mq.id + "\t");
+                if (!known) p.edit().putString("sqDone", p.getString("sqDone", "") + line(mq).replaceAll("\t[^\t]*$", "") + "\n").apply();
+                MetroFx.pattern(c, MetroFx.HACK);
+                Alerts.notify(c, NOTE_ID + 1, "QUEST COMPLETE // " + mq.name, "Enjoy the " + mq.kind + "." + (known ? "" : " Unlocked on your map."), new android.content.Intent(c, QuestAct.class));
+            }
+        }
         Q q = current(c);
         if (q == null) return;
         float[] d = new float[1];

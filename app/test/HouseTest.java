@@ -43,6 +43,25 @@ public class HouseTest {
         ok(w.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.MONDAY && w.get(java.util.Calendar.DAY_OF_MONTH) == 30, "week from Monday 30 Nov " + w.getTime());
         ok(Returns.window("Amazon.de", 0) == 30 && Returns.window("Zalando", 0) == 100 && Returns.window("Otto", 0) == 14 && Returns.window("Otto", 30) == 30, "windows");
         ok(Returns.WORDS.matcher("Ihr Paket wurde zugestellt").find(), "zugestellt");
+        ok(((Integer) Moods.parse("romantic dinner")[0]) == Moods.DINNER, "dinner");
+        ok("italian".equals(Moods.parse("italian tonight")[1]), "cuisine");
+        ok(((Integer) Moods.parse("I want a quiet evening")[0]) == Moods.QUIET, "quiet");
+        ok(((Integer) Moods.parse("maybe a walk by the river")[0]) == Moods.WALK, "walk");
+        ok(((Integer) Moods.parse("somewhere to read with coffee")[0]) == Moods.COFFEE, "coffee");
+        ok(Moods.parse("battery level") == null, "not a mood");
+        java.util.Calendar sat = java.util.Calendar.getInstance(); sat.set(2026, 11, 5, 20, 0);    // Saturday 20:00
+        java.util.Calendar sun = java.util.Calendar.getInstance(); sun.set(2026, 11, 6, 12, 0);    // Sunday noon
+        java.util.Calendar late = java.util.Calendar.getInstance(); late.set(2026, 11, 6, 0, 30);  // Sunday 00:30
+        ok(Moods.open("Mo-Sa 17:00-23:00", sat) == 1, "open Sat evening");
+        ok(Moods.open("Mo-Sa 17:00-23:00", sun) == -1, "closed Sunday");
+        ok(Moods.open("Mo-Fr 08:00-18:00; Sa 09:00-14:00", sat) == -1, "Sat closed by 20:00");
+        ok(Moods.open("Tu-Su 18:00-01:00", late) == 1, "past midnight, Saturday's late hours");
+        ok(Moods.open("Mo-Su 11:30-14:30,17:30-22:30", sat) == 1, "two spans");
+        ok(Moods.open("Mo-Su 11:30-14:30,17:30-20:30", sat) == -1, "closing within the hour");
+        ok(Moods.open("24/7", sun) == 1, "24/7");
+        ok(Moods.open("", sun) == 0 && Moods.open("Mo-Fr 10:00-18:00; PH off", sun) == -1, "unknown and holiday rule");
+        ok(Moods.open("sunrise-sunset", sun) == 0, "unreadable is unknown");
+        ok(Moods.until("Mo-Sa 17:00-23:00", sat).equals("until 23:00"), Moods.until("Mo-Sa 17:00-23:00", sat));
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }
