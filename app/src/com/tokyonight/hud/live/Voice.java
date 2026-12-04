@@ -46,7 +46,10 @@ final class Voice {
     }
 
     /** listen once; the recognizer is returned so it can be stopped and destroyed */
-    static SpeechRecognizer listen(final Context c, final Heard h) {
+    static SpeechRecognizer listen(final Context c, final Heard h) { return listen(c, h, false); }
+
+    /** long: dictation (brain dump), waiting through pauses of up to 3 s before it counts as finished */
+    static SpeechRecognizer listen(final Context c, final Heard h, boolean long0) {
         final SpeechRecognizer r = recognizer(c);
         if (r == null) { h.failed("This phone has no on-device speech recognizer (Android 12+, Google's or Samsung's speech services)."); return null; }
         r.setRecognitionListener(new RecognitionListener() {
@@ -68,7 +71,11 @@ final class Voice {
                 else h.failed("Speech recognition stopped (error " + e + ").");
             }
         });
-        r.startListening(intent(c));
+        Intent in = intent(c);
+        if (long0) in.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
+        r.startListening(in);
         return r;
     }
 

@@ -403,3 +403,6 @@ The home screen draws again: 286 crashed it while reading a payment pattern Andr
 
 288
 Ask is your assistant: set it as the digital assistant app (Settings › On-device model) and hold the side key or press your earbuds. It opens apps, calls and texts people, gives directions, plays music, adds to Google Tasks, the shopping list and Keep, reads and answers your messages, and sets volume and brightness. An Ask tile for quick settings, and "ask Claude instead" under answers.
+
+289
+Brain dump: hold Ask's MIC (or search "brain dump") and say everything on your mind; it's sorted into your shopping list, Google Tasks, the calendar, things to tell people, bills and notes, for one tap. Events from Ask now go straight into your calendar once you allow it.

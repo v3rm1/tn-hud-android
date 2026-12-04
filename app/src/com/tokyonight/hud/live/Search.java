@@ -125,6 +125,7 @@ final class Search {
         m = Pattern.compile("^\\s*\\$\\?\\s*(.{2,})$").matcher(r);
         if (m.find() && Ask.on(c)) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Shell for: " + m.group(1).trim(), "a Termux command from the on-device model; it runs only when you tap RUN", "askshell|" + m.group(1).trim(), null)); return; }
         if (Ask.on(c) && r.matches("(?i)\\s*(?:vocab|words|flash ?cards)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, Brain.lang(c) + " words from your day", "flash cards from your notifications, picked on this phone", "askvocab|", null)); return; }
+        if (Ask.on(c) && r.matches("(?i)\\s*(brain ?dump|dump|braindump)\\s*")) out.add(new Rofi.Row(Rofi.Row.ACTION, "Brain dump", "say it all; it's sorted into shopping, to-dos, events, people, bills and notes", "askdump|", null));
         if (r.matches("(?i)\\s*(radio|morning radio|briefing|tn-hud fm)\\s*")) out.add(new Rofi.Row(Rofi.Row.ACTION, "Morning radio", "your briefing read aloud now", "radio|", null));
         if (Quests.on(c) && r.trim().length() >= 4 && (r.trim().contains(" ") || r.matches("(?i)\\s*(walk|dinner|coffee|quiet)\\s*"))) {   // a side quest for a mood
             Object[] md = Moods.parse(r);
@@ -254,6 +255,7 @@ final class Search {
             case "quest": l.startActivity(QuestAct.open(l, a.substring(6)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "radio": Radio.now(l); l.toast("TN-HUD FM, on air"); break;
             case "asklisten": l.startActivity(AskAct.open(l, "listen", null)); break;
+            case "askdump": l.startActivity(AskAct.open(l, "dump", null)); break;
             case "askfind": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("ask", a.substring(8)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); break;
             case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & sensors").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "card": l.startActivity(new Intent(l, CardAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;

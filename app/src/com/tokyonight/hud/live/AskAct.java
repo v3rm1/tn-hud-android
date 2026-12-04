@@ -26,6 +26,7 @@ import java.util.Locale;
 public class AskAct extends Activity {
     static final class Turn {
         String q, a = "", label, sys; boolean spoken, done, ran, chat; Runnable act;
+        ArrayList<Object[]> items;                                // a brain dump's parts: {kind, line, Runnable, Boolean on}
         ArrayList<String[]> cards; boolean[] shown;
     }
 
@@ -73,7 +74,8 @@ public class AskAct extends Activity {
         });
         bar.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         mic = g.button("MIC", true);
-        mic.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { if (rec != null) stopListening(); else listen(); } });
+        mic.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { if (dumping) { dumping = false; stopListening(); if (rec == null) finishDump(); } else if (rec != null) stopListening(); else listen(); } });
+        mic.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View x) { if (rec == null && !busy) startDump(); return true; } });   // hold: brain dump
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ml.leftMargin = g.px(8);
         bar.addView(mic, ml);
@@ -157,6 +159,7 @@ public class AskAct extends Activity {
         String q = i.getStringExtra("q"), mode = i.getStringExtra("mode");
         if ("vocab".equals(mode)) { vocab(); return; }
         if ("listen".equals(mode)) { listen(); return; }
+        if ("dump".equals(mode)) { startDump(); return; }
         if ("spar".equals(mode)) { startSpar(q); return; }
         if (q == null || q.trim().isEmpty()) return;
         if ("explain".equals(mode)) explain(q.trim());
@@ -184,7 +187,134 @@ public class AskAct extends Activity {
 
     void stopListening() { if (rec != null) { try { rec.stopListening(); } catch (Throwable ignored) { } } }
 
-    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) { if (rc == 1 && r.length > 0 && r[0] == 0) listen(); }
+    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
+        if (rc == 1 && r.length > 0 && r[0] == 0) listen();
+        if (rc == 2) { Prefs.of(this).edit().putBoolean("calAsked", true).apply(); Runnable a = afterCal; afterCal = null; if (a != null) a.run(); }
+    }
+
+    Runnable afterCal;
+
+    /** an event: straight into your calendar when allowed (asked once), else its own new-event screen */
+    void addEvent(final String title, final long start, final int min, final String loc) {
+        if (!Cal.can(this) && !Prefs.of(this).getBoolean("calAsked", false)) {
+            afterCal = new Runnable() { public void run() { addEvent(title, start, min, loc); } };
+            requestPermissions(new String[]{"android.permission.WRITE_CALENDAR"}, 2);
+            return;
+        }
+        if (Cal.insert(this, title, start, min, loc) >= 0) Metro.toast(this, "In your calendar: " + title);
+        else handoff(Cal.screen(title, start, min, loc));
+    }
+
+    // ---------------------------------------------------------------- other apps' screens, one after another (Tasks, Keep, the calendar)
+    final ArrayList<Intent> handoffs = new ArrayList<Intent>();
+
+    void handoff(Intent i) { handoffs.add(i); if (handoffs.size() == 1) nextHandoff(); }
+
+    void nextHandoff() {
+        if (handoffs.isEmpty()) return;
+        try { startActivity(handoffs.get(0)); } catch (Throwable e) { Metro.toast(this, "No app for that"); handoffs.remove(0); nextHandoff(); }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (!handoffs.isEmpty()) { handoffs.remove(0); if (!handoffs.isEmpty()) v.postDelayed(new Runnable() { public void run() { nextHandoff(); } }, 400); }
+    }
+
+    // ---------------------------------------------------------------- brain dump: say it all, the model sorts it
+    boolean dumping;
+    final StringBuilder dumpBuf = new StringBuilder();
+
+    void startDump() {
+        if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) { requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1); return; }
+        Voice.hush();
+        dumping = true; dumpBuf.setLength(0);
+        mic.setText("DONE");
+        dumpListen();
+    }
+
+    void dumpListen() {
+        state = "BRAIN DUMP \u00b7 SAY IT ALL \u00b7 TAP DONE WHEN FINISHED"; redraw();
+        rec = Voice.listen(this, new Voice.Heard() {
+            public void partial(String s) { field.setText(dumpBuf + s); field.setSelection(field.getText().length()); }
+            public void done(String s) { rec = null; dumpBuf.append(s.trim()).append(". "); field.setText(dumpBuf); if (dumping) dumpListen(); else finishDump(); }
+            public void failed(String why) { rec = null; if (dumpBuf.length() > 0 || !dumping) finishDump(); else { dumping = false; mic.setText("MIC"); state = why; redraw(); } }
+        }, true);
+        if (rec == null) { dumping = false; mic.setText("MIC"); }
+    }
+
+    void finishDump() {
+        dumping = false; mic.setText("MIC"); field.setText(""); state = null;
+        String all = dumpBuf.toString().trim();
+        dumpBuf.setLength(0);
+        if (all.isEmpty()) { redraw(); return; }
+        dump(all, true);
+    }
+
+    /** the model splits a ramble into parts: things to buy, to-dos, events, things to tell someone, bills, notes */
+    void dump(final String said, boolean spoken) {
+        Turn t0 = new Turn(); t0.q = said; t0.spoken = spoken; t0.sys = "BRAIN DUMP";
+        job(t0, new Job() { public void run(final Turn t) throws Exception {
+            state = "SORTING\u2026"; redraw();
+            org.json.JSONObject it = new org.json.JSONObject()
+                    .put("kind", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("shop").put("task").put("event").put("tell").put("bill").put("note")))
+                    .put("text", new org.json.JSONObject().put("type", "string")).put("person", new org.json.JSONObject().put("type", "string"))
+                    .put("start", new org.json.JSONObject().put("type", "string")).put("minutes", new org.json.JSONObject().put("type", "integer"))
+                    .put("amount", new org.json.JSONObject().put("type", "string"));
+            org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
+                    .put("items", new org.json.JSONObject().put("type", "array").put("items", new org.json.JSONObject().put("type", "object").put("properties", it).put("required", new org.json.JSONArray().put("kind").put("text")))))
+                    .put("required", new org.json.JSONArray().put("items"));
+            org.json.JSONArray m = new org.json.JSONArray()
+                    .put(new org.json.JSONObject().put("role", "system").put("content", "Split what the user said into separate items. Now: " + Brain.now() + ". Kinds: shop (something to buy; text = the item), "
+                            + "task (a to-do; text short, starting with a verb), event (an appointment; text = title, start = local ISO time like 2026-12-09T09:00, minutes), "
+                            + "tell (something to tell or ask a person when next in touch; person, text), bill (something to pay; text = who is paid, amount, start = due date as ISO date), "
+                            + "note (anything else worth keeping; text). Keep their words; invent nothing. Output JSON only: items."))
+                    .put(new org.json.JSONObject().put("role", "user").put("content", said));
+            org.json.JSONArray a = new org.json.JSONObject(Ask.complete(AskAct.this, m, schema, 500)).optJSONArray("items");
+            state = null;
+            t.items = new ArrayList<Object[]>();
+            for (int i = 0; a != null && i < a.length() && i < 20; i++) {
+                org.json.JSONObject o = a.optJSONObject(i);
+                if (o != null) { Object[] x = dumpItem(o); if (x != null) t.items.add(x); }
+            }
+            if (t.items.isEmpty()) { t.a = "Nothing to sort in that."; t.items = null; return; }
+            t.a = t.items.size() + (t.items.size() == 1 ? " thing" : " things") + ". Untick what's wrong:";
+            t.label = "DO THE TICKED";
+            t.act = new Runnable() { public void run() {
+                int n = 0;
+                for (Object[] x : t.items) if ((Boolean) x[3]) { try { ((Runnable) x[2]).run(); n++; } catch (Throwable ignored) { } }
+                Metro.toast(AskAct.this, n + (n == 1 ? " thing" : " things") + " done");
+            } };
+        } });
+    }
+
+    /** {kind, line, Runnable, on} for one sorted item, or null */
+    Object[] dumpItem(org.json.JSONObject o) {
+        final Context c = this;
+        final String k = o.optString("kind"), text = o.optString("text", "").trim(), who = o.optString("person", "").trim();
+        if (text.isEmpty()) return null;
+        if (k.equals("shop")) return new Object[]{k, "BUY \u00b7 " + text, new Runnable() { public void run() { Shopping.add(c, text, ""); } }, true};
+        if (k.equals("task")) return new Object[]{k, "TO-DO \u00b7 " + text + (Assist.installed(c, Assist.TASKS) ? " (Google Tasks)" : ""), new Runnable() { public void run() { handoff(Assist.task(c, text)); } }, true};
+        if (k.equals("event")) {
+            final long st = iso(o.optString("start", ""));
+            final int min = o.optInt("minutes", 60) > 0 ? Math.min(600, o.optInt("minutes", 60)) : 60;
+            if (st <= 0) return new Object[]{"task", "TO-DO \u00b7 " + text + " (no time heard)", new Runnable() { public void run() { handoff(Assist.task(c, text)); } }, true};
+            return new Object[]{k, "EVENT \u00b7 " + text + " \u00b7 " + new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK).format(new java.util.Date(st)),
+                    new Runnable() { public void run() { addEvent(text, st, min, ""); } }, true};
+        }
+        if (k.equals("tell")) {
+            final String[] p = People.person(c, who);
+            if (p == null) return new Object[]{"note", "NOTE \u00b7 " + (who.isEmpty() ? "" : who + ": ") + text, new Runnable() { public void run() { handoff(Assist.note(c, (who.isEmpty() ? "" : who + ": ") + text)); } }, true};
+            return new Object[]{k, "TELL " + p[1].toUpperCase(Locale.getDefault()) + " \u00b7 " + text, new Runnable() { public void run() { Bonds.remind(c, p[0], p[1], text); } }, true};
+        }
+        if (k.equals("bill")) {
+            final int day = Bills.isoDay(o.optString("start", ""));
+            final String amt = o.optString("amount", "").trim();
+            return new Object[]{k, "BILL \u00b7 " + text + (amt.isEmpty() ? "" : " " + amt) + (day > 0 ? " \u00b7 due " + Bills.when(day) : ""), new Runnable() { public void run() {
+                if (day > 0) Bills.add(c, day, text, amt); else handoff(Assist.task(c, "Pay " + text + (amt.isEmpty() ? "" : " " + amt)));
+            } }, true};
+        }
+        return new Object[]{"note", "NOTE \u00b7 " + text, new Runnable() { public void run() { handoff(Assist.note(c, text)); } }, true};
+    }
 
     // ---------------------------------------------------------------- the model
 
@@ -274,6 +404,8 @@ public class AskAct extends Activity {
     }
 
     void ask(final String q, boolean spoken) {
+        java.util.regex.Matcher dm = java.util.regex.Pattern.compile("(?i)^\\s*(?:brain ?)?dump\\b[:\\s]*(.+)$").matcher(q);
+        if (dm.find()) { dump(dm.group(1).trim(), spoken); return; }
         java.util.regex.Matcher sm = java.util.regex.Pattern.compile("(?i)^\\s*(?:spar|practi[sc]e|role ?play)\\b[:\\s]*(.*)$").matcher(q);
         if (sm.find()) { startSpar(sm.group(1)); return; }
         if (spar != null) {
@@ -392,15 +524,8 @@ public class AskAct extends Activity {
                 final int len = r.optInt("minutes", 60) > 0 ? r.optInt("minutes", 60) : 60;
                 final String loc = r.optString("location", "").trim();
                 t.a = "Event: " + text + ", " + new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK).format(new java.util.Date(start)) + ", " + len + " min" + (loc.isEmpty() ? "" : ", " + loc);
-                t.label = "OPEN IN CALENDAR";
-                t.act = new Runnable() { public void run() {
-                    Intent i = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
-                            .putExtra(android.provider.CalendarContract.Events.TITLE, text)
-                            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
-                            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, start + len * 60000L);
-                    if (!loc.isEmpty()) i.putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, loc);
-                    try { startActivity(i); } catch (Throwable e) { Metro.toast(c, "No calendar app"); }
-                } };
+                t.label = "ADD TO CALENDAR";
+                t.act = new Runnable() { public void run() { addEvent(text, start, len, loc); } };
                 return true;
             }
             case "alarm": {
@@ -725,6 +850,15 @@ public class AskAct extends Activity {
                     q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(t.shown[i] ? Metro.ACCENT : Metro.LINE); c.drawRect(r, q);
                     hits.add(new Object[]{r, new Runnable() { public void run() { t.shown[k] = !t.shown[k]; invalidate(); requestLayout(); } }});
                     y += 8 * dp;
+                }
+                if (t.items != null) for (final Object[] x : t.items) {          // a brain dump's parts: tap to untick
+                    float y0 = y;
+                    boolean on = (Boolean) x[3];
+                    q.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setColor(on ? Metro.ACCENT : Metro.DIM);
+                    c.drawRect(m, y + 4 * dp, m + 14 * dp, y + 18 * dp, q);
+                    float yy = para(c, (String) x[1], m + 24 * dp, y + 16 * dp, iw - 24 * dp, on ? Metro.TEXT : Metro.DIM, 14);
+                    y = Math.max(yy, y + 26 * dp) + 4 * dp;
+                    if (!t.ran) hits.add(new Object[]{new RectF(m, y0, W - m, y), new Runnable() { public void run() { x[3] = !(Boolean) x[3]; invalidate(); } }});
                 }
                 if (t.chat && t.done && t.a.length() > 0 && Assist.installed(getContext(), Assist.CLAUDE)) {
                     final String qq = t.q;                               // too big for the model on the phone: hand it over
