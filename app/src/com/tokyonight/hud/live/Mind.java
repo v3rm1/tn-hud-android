@@ -159,6 +159,66 @@ final class Mind {
         return true;
     }
 
+    // ---------------------------------------------------------------- gig lines for the fixer feed
+    /** gig lines by notification key and text: what the card is, in the feed's netrunner voice (pref askGigs) */
+    static final ConcurrentHashMap<String, String> gigs = new ConcurrentHashMap<String, String>();
+    static final java.util.LinkedHashMap<String, String> gigWant = new java.util.LinkedHashMap<String, String>();   // id -> "app: title — text"
+    static volatile boolean gigBusy;
+
+    /** notification i's gig line, or null; asks for it (batched with the others shown, one model call) when there is none yet */
+    static String gig(Context c, int i) {
+        if (i < 0 || i >= Link.nKey.length || !Ask.on(c) || !Prefs.of(c).getBoolean("askGigs", true)) return null;
+        if ((i < Link.nVis.length && Link.nVis[i] < 0) || Link.hiddenOnLock(c, i)) return null;   // secret or hidden: never read
+        String id = id(Link.nKey[i], i < Link.nText.length ? Link.nText[i] : "");
+        String g = gigs.get(id);
+        if (g != null) return g.isEmpty() ? null : g;
+        boolean priv = i < Link.nVis.length && Link.nVis[i] == 0;
+        String app = i < Link.nApp.length ? Link.nApp[i] : "", t = Moments.str(Link.nTitle, i), x = priv ? "" : Moments.str(Link.nText, i);
+        synchronized (gigWant) { if (!gigWant.containsKey(id)) gigWant.put(id, app + ": " + t + (x.isEmpty() ? "" : " \u2014 " + (x.length() > 160 ? x.substring(0, 160) : x))); }
+        if (!gigBusy) {
+            gigBusy = true;
+            final Context ac = c.getApplicationContext();
+            new Thread(new Runnable() { public void run() {
+                try { Thread.sleep(400); gigRun(ac); } catch (Throwable ignored) { }
+                gigBusy = false;
+            } }, "mind-gigs").start();
+        }
+        return null;
+    }
+
+    static void gigRun(Context c) throws Exception {
+        java.util.ArrayList<String> ids = new java.util.ArrayList<String>(), lines = new java.util.ArrayList<String>();
+        synchronized (gigWant) {
+            for (java.util.Map.Entry<String, String> e : gigWant.entrySet()) { if (ids.size() >= 8) break; ids.add(e.getKey()); lines.add(e.getValue()); }
+            for (String k : ids) gigWant.remove(k);
+        }
+        if (ids.isEmpty()) return;
+        for (String k : ids) gigs.put(k, "");                      // asked once; a failure leaves the plain card
+        HudRenderer.Data d = HudBus.data;
+        if (d != null && d.battery < 15 && !d.charging) return;
+        if (!ready(c)) return;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < lines.size(); i++) b.append(i + 1).append(". ").append(lines.get(i)).append('\n');
+        String sys = "You are the fixer in a cyberpunk phone interface. Rewrite each phone notification as one gig line of at most 60 characters, "
+                + "terse netrunner slang (run, drop, courier, payout, intel, ping, contact, deadline), lower case. Keep its facts (who, what, times, amounts) exactly; "
+                + "invent nothing. Output JSON only: lines, one per notification in order.";
+        org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
+                .put("lines", new org.json.JSONObject().put("type", "array").put("items", new org.json.JSONObject().put("type", "string"))))
+                .put("required", new org.json.JSONArray().put("lines"));
+        org.json.JSONArray m = new org.json.JSONArray()
+                .put(new org.json.JSONObject().put("role", "system").put("content", sys))
+                .put(new org.json.JSONObject().put("role", "user").put("content", b.toString()));
+        org.json.JSONArray out = new org.json.JSONObject(Ask.complete(c, m, schema, 60 + 30 * ids.size())).optJSONArray("lines");
+        if (out == null) return;
+        for (int i = 0; i < ids.size() && i < out.length(); i++) {
+            String g = out.optString(i, "").trim().replace('\n', ' ');
+            if (g.length() > 80) g = g.substring(0, 80);
+            gigs.put(ids.get(i), g);
+        }
+        while (gigs.size() > 400) gigs.remove(gigs.keys().nextElement());
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { Link.changed(); } });
+    }
+
     // ---------------------------------------------------------------- promises in your replies
     /** a reply sent from TN-HUD: if it promises something, keep it with that person */
     static void sent(final Context c, final String key, final String text) {

@@ -120,6 +120,8 @@ final class Search {
         m = Pattern.compile("^\\s*\\$\\?\\s*(.{2,})$").matcher(r);
         if (m.find() && Ask.on(c)) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Shell for: " + m.group(1).trim(), "a Termux command from the on-device model; it runs only when you tap RUN", "askshell|" + m.group(1).trim(), null)); return; }
         if (Ask.on(c) && r.matches("(?i)\\s*(?:vocab|words|flash ?cards)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, Brain.lang(c) + " words from your day", "flash cards from your notifications, picked on this phone", "askvocab|", null)); return; }
+        m = Pattern.compile("(?i)^\\s*(?:spar|practi[sc]e|role ?play)\\b[:\\s]*(.*)$").matcher(r);
+        if (m.find() && Ask.on(c)) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Spar in " + Brain.lang(c) + (m.group(1).trim().isEmpty() ? "" : ": " + m.group(1).trim()), "a role-play on this phone; each reply corrected, with the English", "askspar|" + m.group(1).trim(), null)); return; }
         if (Ask.on(c) && r.matches("(?i)\\s*(?:voice|listen|dictate|talk)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask by voice", "on-device speech recognition; nothing is sent", "asklisten|", null)); return; }
         if (r.matches("(?i)\\s*(?:model|report card|model report|how good are (?:your|the) guesses)\\s*")) {
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Model report card", "how well TN-HUD's guesses held: hit rate, calibration, habits that moved", "card|", null));
@@ -237,6 +239,7 @@ final class Search {
             case "ask": l.startActivity(AskAct.open(l, "ask", a.substring(4))); break;
             case "askshell": l.startActivity(AskAct.open(l, "shell", a.substring(9))); break;
             case "askvocab": l.startActivity(AskAct.open(l, "vocab", null)); break;
+            case "askspar": l.startActivity(AskAct.open(l, "spar", a.substring(8))); break;
             case "asklisten": l.startActivity(AskAct.open(l, "listen", null)); break;
             case "askfind": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("ask", a.substring(8)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); break;
             case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & sensors").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;

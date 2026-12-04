@@ -677,6 +677,12 @@ final class MetroShade {
             TextView gig = ctv("CARD \u00b7 " + who.toUpperCase(java.util.Locale.ROOT), 10, Metro.ACCENT, mono);
             gig.setSingleLine(true); gig.setEllipsize(TextUtils.TruncateAt.END);
             item.addView(gig);
+            String gl = Mind.gig(c, i);                            // the on-device model's gig line for it, when there is one
+            if (gl != null) {
+                TextView g2 = ctv("// " + gl, 11, Metro.ACCENT, mono);
+                g2.setSingleLine(true); g2.setEllipsize(TextUtils.TruncateAt.END); g2.setAlpha(0.8f);
+                item.addView(g2);
+            }
         }
         if (i < Link.nTitle.length && Link.nTitle[i].length() > 0) {
             TextView tt = ctv(Link.nTitle[i], 17, FG, semi);

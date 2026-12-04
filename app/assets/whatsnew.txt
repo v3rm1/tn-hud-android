@@ -364,3 +364,6 @@ Clocks are smaller on the home screen, lock screen, pull-down and wallpaper, so 
 
 275
 The on-device model now reads messages as they come, each switchable in Settings › On-device model: a chip to put a proposed plan in your calendar, an English line under messages in other languages, only urgent messages through while you focus, and promises in your replies kept with the person. Share or select text › Ask for a summary. Type a wish like "smaller clock" in search to find the setting.
+
+276
+Spar: type "spar" in search or Ask for a role-play in the language you learn, with each of your replies corrected and the English beside it. "stop" ends it. The fixer feed's cards get gig lines written by the on-device model.

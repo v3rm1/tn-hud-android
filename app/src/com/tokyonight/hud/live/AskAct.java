@@ -85,6 +85,7 @@ public class AskAct extends Activity {
         root.addView(g.padded(bar), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         if (!load()) resetMsgs();
+        spar = Prefs.of(this).getString("askSpar", null);          // a role-play left going carries on
         Ask.warm(this);                                               // the model starts loading while you type or speak
         handle(getIntent());
     }
@@ -133,6 +134,7 @@ public class AskAct extends Activity {
     }
 
     void clearSession() {
+        spar = null; Prefs.of(this).edit().remove("askSpar").apply();
         turns.clear(); resetMsgs(); state = null;
         sessionFile().delete();
         redraw();
@@ -152,6 +154,7 @@ public class AskAct extends Activity {
         String q = i.getStringExtra("q"), mode = i.getStringExtra("mode");
         if ("vocab".equals(mode)) { vocab(); return; }
         if ("listen".equals(mode)) { listen(); return; }
+        if ("spar".equals(mode)) { startSpar(q); return; }
         if (q == null || q.trim().isEmpty()) return;
         if ("explain".equals(mode)) explain(q.trim());
         else if ("shell".equals(mode)) ask("Give a Termux shell command to: " + q.trim(), false);
@@ -233,7 +236,49 @@ public class AskAct extends Activity {
         if (history) msgs.put(new org.json.JSONObject().put("role", "assistant").put("content", a.toString()));
     }
 
+    // ---------------------------------------------------------------- sparring: a role-play in the language you learn
+    static final String[] SCENES = {"a café owner taking your order", "a ticket inspector on a train", "a neighbour asking about a parcel left with you",
+            "a pharmacist", "a stranger asking you the way to the station", "a colleague at the coffee machine on Monday", "a market stall seller",
+            "a doctor's receptionist booking an appointment", "a hotel receptionist", "a friend planning the weekend"};
+    String spar;                                                  // the scene while sparring, else null (pref askSpar keeps it across restarts)
+
+    String sparSys() {
+        String lang = Brain.lang(this);
+        java.util.ArrayList<String> w = new java.util.ArrayList<String>();
+        try { w = Habits.wordList(this, 40); } catch (Throwable ignored) { }
+        return "You are role-playing " + spar + " with the user, who is learning " + lang + " and reads English. Stay in the role. Speak only " + lang
+                + ", one or two short, simple sentences (level A2 to B1), and keep the conversation going with a question now and then.\n"
+                + "Every reply has exactly three lines:\n"
+                + "1. your line in " + lang + "\n"
+                + "2. \u270e then the user's last message corrected, with the mistake named in a few English words; or \u270e correct, if it had none; or leave this line out on your first turn\n"
+                + "3. EN: your line in English\n"
+                + (w.isEmpty() ? "" : "When they fit, use a few " + lang + " words from the user's own messages: " + android.text.TextUtils.join(", ", w) + ".\n")
+                + "If the user writes in English, answer in " + lang + " anyway and show in line 2 how to say what they wrote.";
+    }
+
+    /** start a scene (or a random one): a fresh conversation in which the model speaks first */
+    void startSpar(String scene) {
+        clearSession();
+        spar = scene == null || scene.trim().isEmpty() ? SCENES[new java.util.Random().nextInt(SCENES.length)] : scene.trim();
+        Prefs.of(this).edit().putString("askSpar", spar).apply();
+        Turn t0 = new Turn(); t0.q = "spar: " + spar; t0.sys = "SPAR \u00b7 " + Brain.lang(this).toUpperCase(Locale.ROOT) + " \u00b7 SAY STOP TO END";
+        job(t0, new Job() { public void run(Turn t) throws Exception { stream(t, sparSys(), "(Begin the scene with your first line.)", true); } });
+    }
+
+    void stopSpar() {
+        spar = null; Prefs.of(this).edit().remove("askSpar").apply();
+        Turn t = new Turn(); t.q = "stop"; t.a = "Sparring over."; t.done = true; turns.add(t); resetMsgs(); save(); redraw();
+    }
+
     void ask(final String q, boolean spoken) {
+        java.util.regex.Matcher sm = java.util.regex.Pattern.compile("(?i)^\\s*(?:spar|practi[sc]e|role ?play)\\b[:\\s]*(.*)$").matcher(q);
+        if (sm.find()) { startSpar(sm.group(1)); return; }
+        if (spar != null) {
+            if (q.trim().matches("(?i)stop|end|ende|slutt|schluss|quit")) { stopSpar(); return; }
+            Turn s0 = new Turn(); s0.q = q; s0.spoken = spoken; s0.sys = "SPAR \u00b7 " + spar.toUpperCase(Locale.getDefault());
+            job(s0, new Job() { public void run(Turn t) throws Exception { stream(t, sparSys(), q, true); } });
+            return;
+        }
         Turn t0 = new Turn(); t0.q = q; t0.spoken = spoken;
         job(t0, new Job() { public void run(Turn t) throws Exception {
             boolean saver = false;
