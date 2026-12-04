@@ -331,3 +331,6 @@ Dossier is its own app: in the app list and the switcher, no longer stacked on s
 
 264
 Dialler: the number clears once the call is placed, so the keypad starts empty next time.
+
+265
+Ask sees the phone as it is now: weather and the next hours, rain, sun, battery, storage, network, sound, Bluetooth, music, the next alarm, steps, aurora and satellite passes. Asked what it can do, it says.

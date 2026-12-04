@@ -71,7 +71,7 @@ final class Brain {
                 + " plan (find free times to meet someone and draft a message; person, when like saturday, tomorrow, weekend, next week),"
                 + " toggle (switch a phone setting; setting, on true/false), media (music keys; media),"
                 + " server (their university GPU server: is the sweep done, GPU use, failed jobs, disk; check = status, gpu, queue, fail or disk),"
-                + " data (a question about their own phone or day: sleep, steps, screen time, walks, battery, routines, calendar, what is on, the next bus or departure),"
+                + " data (a question about their own phone, day or surroundings: weather, rain, sun, sleep, steps, screen time, walks, battery, storage, network, Bluetooth, music, alarms, routines, calendar, what is on, the next bus or departure, aurora, satellites),"
                 + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
                 + (pivotNote().isEmpty() ? "" : " They asked from their home screen's \"" + pivotName + "\" page: a question about what it shows (a tile, the weather, what is next) is data.");
         org.json.JSONArray m = new org.json.JSONArray()
@@ -98,6 +98,7 @@ final class Brain {
                         .append(li >= 0 ? Report.hm(Math.round(li)) : "?").append('\n');
             } catch (NumberFormatException ignored) { }
         }
+        b.append(live(c));
         b.append("Week in review (this week, change against last week):\n");
         for (String[] r : Report.week(c)) b.append(r[0]).append(": ").append(r[1]).append(r.length > 2 && !r[2].isEmpty() ? " (" + r[2] + ")" : "").append('\n');
         try { b.append("Walked today: ").append(String.format(Locale.US, "%.1f km", Outside.walked(c))).append('\n'); } catch (Throwable ignored) { }
@@ -122,6 +123,64 @@ final class Brain {
         if (!pv.isEmpty()) b.append('\n').append(pv);
         return b.toString();
     }
+
+    /** what the phone shows right now (HudBus.data, filled by the sampler): weather, battery, sound, network, devices, music, alarm, sky */
+    static String live(Context c) {
+        HudRenderer.Data d = HudBus.data;
+        if (d == null) return "";
+        StringBuilder b = new StringBuilder("Right now:\n");
+        try {
+            if (!Float.isNaN(d.wxTemp)) {
+                b.append("Weather").append(d.wxCity == null ? "" : " in " + d.wxCity).append(": ").append(Math.round(d.wxTemp)).append(" \u00b0C");
+                if (d.wxCode >= 0) b.append(", ").append(MetroStart.wmo(d.wxCode));
+                if (!Float.isNaN(d.wxHi) && !Float.isNaN(d.wxLo)) b.append(", today ").append(Math.round(d.wxLo)).append(" to ").append(Math.round(d.wxHi)).append(" \u00b0C");
+                if (!Float.isNaN(d.wxWind)) b.append(", wind ").append(Math.round(d.wxWind)).append(" km/h");
+                if (d.wxRh >= 0) b.append(", humidity ").append(d.wxRh).append(" %");
+                if (d.aqi >= 0) b.append(", air quality index ").append(d.aqi);
+                if (d.wxUpd > 0) b.append(" (as of ").append(Days.hm(d.wxUpd)).append(')');
+                b.append('\n');
+                if (d.lkRain != null && !d.lkRain.isEmpty()) b.append("Rain: ").append(d.lkRain).append('\n');
+                if (d.dryAt > 0) b.append("Raining now, dry from ").append(Days.hm(d.dryAt)).append('\n');
+                if (d.hrT != null && d.hrTemp != null) {
+                    b.append("Next hours (time: \u00b0C, chance of rain):");
+                    long now = System.currentTimeMillis(); int n = 0;
+                    for (int i = 0; i < d.hrT.length && n < 12; i++) {
+                        if (d.hrT[i] < now - 3600000L) continue;
+                        b.append(' ').append(Days.hm(d.hrT[i])).append(": ").append(Math.round(d.hrTemp[i]));
+                        if (d.hrPop != null && i < d.hrPop.length) b.append(", ").append(Math.round(d.hrPop[i])).append(" %");
+                        b.append(';'); n++;
+                    }
+                    b.append('\n');
+                }
+                if (d.lkSun != null) b.append(d.lkSunLabel == null ? "Sun" : d.lkSunLabel).append(": ").append(d.lkSun).append('\n');
+            } else b.append("Weather: not known yet\n");
+            b.append("Battery: ").append(d.battery).append(" %").append(d.charging ? ", charging" + (d.plug == null ? "" : " (" + d.plug + ")") : "")
+                    .append(d.fullInMs > 0 ? ", full in " + Report.hm(Math.round(d.fullInMs / 60000f)) : "")
+                    .append(Float.isNaN(d.tempC) ? "" : ", " + Math.round(d.tempC) + " \u00b0C").append(d.saver ? ", power saving on" : "").append('\n');
+            b.append("Storage free: ").append(d.free >> 30).append(" of ").append(d.total >> 30).append(" GB\n");
+            if (d.net != null) b.append("Network: ").append(d.net).append(d.carrier == null ? "" : ", " + d.carrier).append(d.vpn ? ", VPN on" : "").append('\n');
+            if (d.ringer != null) b.append("Sound: ").append(d.ringer).append(d.dnd ? ", do not disturb on" : "").append('\n');
+            if (d.btN > 0) {
+                b.append("Bluetooth devices:");
+                for (int i = 0; i < d.btN && i < d.btName.length; i++) b.append(' ').append(d.btName[i]).append(d.btLvl[i] >= 0 ? " " + d.btLvl[i] + " %" : "").append(';');
+                b.append('\n');
+            }
+            if (d.mActive && d.mTitle != null) b.append(d.mPlaying ? "Playing: " : "Paused: ").append(d.mTitle).append(d.mArtist == null ? "" : " by " + d.mArtist).append('\n');
+            if (d.alarmAt > 0) b.append("Next alarm: ").append(new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(d.alarmAt))).append('\n');
+            if (d.steps >= 0) b.append("Steps today: ").append(d.steps).append(", unlocks today: ").append(d.unlocks).append('\n');
+            if (!Double.isNaN(d.kp)) b.append("Geomagnetic Kp: ").append(String.format(Locale.US, "%.1f", d.kp)).append(d.aurWhy == null ? "" : ", aurora: " + d.aurWhy).append('\n');
+            for (Sat.Pass p : d.pass) if (p != null && p.rise > System.currentTimeMillis())
+                b.append("Next ").append(p.label).append(" pass: ").append(new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(p.rise)))
+                        .append(String.format(Locale.US, ", highest %.0f\u00b0", p.maxEl)).append('\n');
+        } catch (Throwable ignored) { }
+        return b.toString();
+    }
+
+    /** what Ask can do here, for plain answers ("what can you do") */
+    static final String SELF = "You are Ask, the assistant in TN-HUD, the launcher on the user's phone, running on the phone itself; nothing leaves it."
+            + " Besides answering questions you can: answer from the phone's own figures (weather, battery, sleep, steps, screen time, calendar, the next departures, music, alarms, the sky),"
+            + " add to-dos, calendar entries, alarms, timers and reminders for a person, switch phone settings, control music, start a focus session or wind-down,"
+            + " find free times to meet someone, check their university GPU server and suggest Termux commands. Be brief.";
 
     /** the calendar's next seven days, one line an event */
     static String calendar(Context c) {

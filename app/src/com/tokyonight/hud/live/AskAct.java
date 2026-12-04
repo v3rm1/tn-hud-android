@@ -240,7 +240,7 @@ public class AskAct extends Activity {
             if ("server".equals(in)) { server(t, r.optString("check", "status"), q); return; }
             if (!act(t, r, in)) {
                 if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this), q, false); }
-                else stream(t, Brain.pivotNote().isEmpty() ? null : Brain.pivotNote(), q, true);
+                else stream(t, Brain.SELF + (Brain.pivotNote().isEmpty() ? "" : "\n\n" + Brain.pivotNote()), q, true);
             }
         } });
     }
