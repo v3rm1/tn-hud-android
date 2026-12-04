@@ -22,7 +22,18 @@ public class AskRouteTest {
         eq("wake me up at 12am", "[intent, alarm, hour, 0, minute, 0]");
         eq("Pause.", "[intent, media, media, pause]");
         eq("next song", "[intent, media, media, next]");
-        // left to the model
+        eq("open komoot", "[intent, open, app, komoot]");
+        eq("call Anna", "[intent, call, person, anna]");
+        eq("navigate home", "[intent, navigate, location, home]");
+        eq("directions to Mannheim Hbf", "[intent, navigate, location, mannheim hbf]");
+        eq("add milk and eggs to my shopping list", "[intent, shop, text, milk and eggs]");
+        eq("buy coffee", "[intent, shop, text, coffee]");
+        eq("volume 40", "[intent, level, control, volume, level, 40]");
+        eq("set brightness to 70%", "[intent, level, control, brightness, level, 70]");
+        eq("read my messages", "[intent, read]");
+        eq("play something calm", "[intent, music, text, something calm]");
+        eq("open a timer for 5 minutes", "null");
+                // left to the model
         eq("what can you do", "null");
         eq("remind me to bring an umbrella", "null");
         eq("turn on battery saver", "null");

@@ -20,18 +20,20 @@ final class Brain {
     private Brain() { }
 
     static final String[] INTENTS = {"answer", "data", "todo", "event", "alarm", "timer", "remind", "shell",
-            "scene", "focus", "winddown", "escape", "plan", "toggle", "media", "server"};
+            "scene", "focus", "winddown", "escape", "plan", "toggle", "media", "server",
+            "open", "call", "text", "navigate", "music", "task", "shop", "note", "read", "reply", "level", "claude"};
 
     static org.json.JSONObject schema() throws org.json.JSONException {
         org.json.JSONObject p = new org.json.JSONObject();
         p.put("intent", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(INTENTS))));
-        for (String s : new String[]{"text", "place", "person", "start", "location", "command", "explanation", "when"}) p.put(s, new org.json.JSONObject().put("type", "string"));
+        for (String s : new String[]{"text", "place", "person", "start", "location", "command", "explanation", "when", "app"}) p.put(s, new org.json.JSONObject().put("type", "string"));
+        p.put("control", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("volume").put("brightness")));
         p.put("name", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("bed").put("door").put("desk")));
         p.put("setting", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(TOGGLES))));
         p.put("on", new org.json.JSONObject().put("type", "boolean"));
         p.put("media", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("play").put("pause").put("toggle").put("next").put("prev")));
         p.put("check", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(Uni.CHECKS))));
-        for (String s : new String[]{"minutes", "hour", "minute"}) p.put(s, new org.json.JSONObject().put("type", "integer"));
+        for (String s : new String[]{"minutes", "hour", "minute", "level"}) p.put(s, new org.json.JSONObject().put("type", "integer"));
         return new org.json.JSONObject().put("type", "object").put("properties", p).put("required", new org.json.JSONArray().put("intent"));
     }
 
@@ -93,6 +95,21 @@ final class Brain {
         String[][] media = {{"pause", "pause"}, {"pause music", "pause"}, {"play", "play"}, {"play music", "play"}, {"resume", "play"},
                 {"next", "next"}, {"next song", "next"}, {"skip", "next"}, {"next track", "next"}, {"previous", "prev"}, {"previous song", "prev"}, {"last song", "prev"}};
         for (String[] x : media) if (l.equals(x[0])) return new Object[]{"intent", "media", "media", x[1]};
+        m = java.util.regex.Pattern.compile("^(?:open|launch|start) (?:the )?(.{2,40}?)(?: app)?$").matcher(l);
+        if (m.find() && !m.group(1).matches(".*\\b(timer|alarm|focus)\\b.*")) return new Object[]{"intent", "open", "app", m.group(1)};
+        m = java.util.regex.Pattern.compile("^(?:call|ring|phone) ([a-z\u00c0-\u017e][a-z\u00c0-\u017e .'-]{1,40})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "call", "person", m.group(1)};
+        m = java.util.regex.Pattern.compile("^(?:navigate|directions|take me|get me|route) (?:me )?(?:to |home$)?(.{0,60})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "navigate", "location", l.matches(".*\\bhome$") && m.group(1).isEmpty() ? "home" : m.group(1)};
+        m = java.util.regex.Pattern.compile("^(?:add )?(.{2,80}?) to (?:the |my )?shopping(?: list)?$|^(?:buy|we need) (.{2,60})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "shop", "text", m.group(1) != null ? m.group(1) : m.group(2)};
+        m = java.util.regex.Pattern.compile("^(?:set )?(?:the )?(volume|brightness)(?: to)? (\\d{1,3}) ?%?$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "level", "control", m.group(1), "level", Math.min(100, Integer.parseInt(m.group(2)))};
+        if (l.matches("^(?:read|what are|any) (?:me )?(?:my )?(?:new )?messages\\??$")) return new Object[]{"intent", "read"};
+        m = java.util.regex.Pattern.compile("^play (.{2,60})$").matcher(l);
+        if (m.find() && !m.group(1).equals("music")) return new Object[]{"intent", "music", "text", m.group(1)};
+        m = java.util.regex.Pattern.compile("^ask claude:? (.{4,})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "claude", "text", said.trim().replaceFirst("(?i)^ask claude:?\\s*", "")};
         // a question about the weather or the phone itself, with no request to do something
         boolean question = l.matches("^(what|what's|whats|when|how|how's|hows|is|are|will|do|does|did|am|any|which|where|should|can i)\\b.*") || said.trim().endsWith("?");
         boolean doing = l.matches(".*\\b(set|add|remind|create|schedule|book|turn|switch|start|stop|play|pause|send|text|call|message|plan|meet|run|make|write|tell me a|explain|translate)\\b.*");
@@ -114,6 +131,11 @@ final class Brain {
                 + " toggle (switch a phone setting; setting, on true/false), media (music keys; media),"
                 + " server (their university GPU server: is the sweep done, GPU use, failed jobs, disk; check = status, gpu, queue, fail or disk),"
                 + " data (a question about their own phone, day or surroundings: weather, rain, sun, sleep, steps, screen time, walks, battery, storage, network, Bluetooth, music, alarms, routines, calendar, what is on, the next bus or departure, aurora, satellites),"
+                + " open (open an app or a TN-HUD page; app = its name), call (phone someone; person), text (write someone a message; person, text = the message),"
+                + " navigate (directions; location, e.g. home, work or an address), music (play music in Samsung Music; text = a song, artist, album or mood like calm),"
+                + " task (a to-do for Google Tasks; text), shop (things to buy for the shopping list; text = the items, comma separated), note (a note to keep; text),"
+                + " read (read out their latest messages; person if only from one), reply (answer the latest message from someone; person, text),"
+                + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"
                 + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
                 + (pivotNote().isEmpty() ? "" : " They asked from their home screen's \"" + pivotName + "\" page: a question about what it shows (a tile, the weather, what is next) is data.");
         org.json.JSONArray m = new org.json.JSONArray()

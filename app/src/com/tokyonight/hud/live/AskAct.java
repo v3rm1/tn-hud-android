@@ -25,7 +25,7 @@ import java.util.Locale;
  */
 public class AskAct extends Activity {
     static final class Turn {
-        String q, a = "", label, sys; boolean spoken, done, ran; Runnable act;
+        String q, a = "", label, sys; boolean spoken, done, ran, chat; Runnable act;
         ArrayList<String[]> cards; boolean[] shown;
     }
 
@@ -144,7 +144,10 @@ public class AskAct extends Activity {
 
     void handle(Intent i) {
         if (i == null) return;
-        if (Intent.ACTION_ASSIST.equals(i.getAction()) || "android.intent.action.VOICE_COMMAND".equals(i.getAction())) { listen(); return; }   // the assistant key: listen at once
+        if (Intent.ACTION_ASSIST.equals(i.getAction()) || "android.intent.action.VOICE_COMMAND".equals(i.getAction())) {   // the assistant key, side key or earbuds: listen at once
+            try { Activity.class.getMethod("setShowWhenLocked", boolean.class).invoke(this, true); Activity.class.getMethod("setTurnScreenOn", boolean.class).invoke(this, true); } catch (Throwable ignored) { }   // over the lock screen; anything that acts unlocks first
+            listen(); return;
+        }
         if (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_PROCESS_TEXT.equals(i.getAction())) {   // Share › Ask, or select text › Ask: you chose to hand it over
             CharSequence s = Intent.ACTION_SEND.equals(i.getAction()) ? i.getCharSequenceExtra(Intent.EXTRA_TEXT) : i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
             if (s != null && s.toString().trim().length() > 0) shared(s.toString().trim(), i.getStringExtra(Intent.EXTRA_SUBJECT));
@@ -290,7 +293,7 @@ public class AskAct extends Activity {
             if ("server".equals(in)) { server(t, r.optString("check", "status"), q); return; }
             if (!act(t, r, in)) {
                 if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this, q), q, false); }
-                else stream(t, Brain.SELF + (Brain.pivotNote().isEmpty() ? "" : "\n\n" + Brain.pivotNote()), q, true);
+                else { t.chat = true; stream(t, Brain.SELF + (Brain.pivotNote().isEmpty() ? "" : "\n\n" + Brain.pivotNote()), q, true); }
             }
         } });
     }
@@ -374,6 +377,7 @@ public class AskAct extends Activity {
         switch (in) {
             case "todo": {
                 if (text.isEmpty()) return false;
+                if ((place.isEmpty() || place.equalsIgnoreCase("none")) && Assist.installed(c, Assist.TASKS)) return act(t, r, "task");   // your default: Google Tasks
                 final String todo = text + (place.isEmpty() || place.equalsIgnoreCase("none") ? "" : " @" + place.toLowerCase(Locale.ROOT));
                 t.a = "To-do: " + todo; t.label = "ADD TO-DO";
                 t.act = new Runnable() { public void run() {
@@ -498,8 +502,115 @@ public class AskAct extends Activity {
                 t.a = cmd.equals("toggle") ? "Play / pause" : cmd.equals("next") ? "Next track" : "Previous track";
                 return true;
             }
+            case "open": {
+                final Object[] a = Assist.app(c, r.optString("app", text));
+                if (a == null) { t.a = "No app called \u201c" + r.optString("app", text) + "\u201d"; return true; }
+                t.a = "Opening " + a[0];
+                runOnUiThread(new Runnable() { public void run() { try { startActivity(((Intent) a[1]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { Metro.toast(c, "It wouldn't open"); } } });
+                return true;
+            }
+            case "call": {
+                final String[] who = People.person(c, r.optString("person", text).trim());
+                if (who == null) { t.a = "No contact called \u201c" + r.optString("person", text) + "\u201d"; return true; }
+                final String num = Plan.number(c, who[0]);
+                if (num == null) { t.a = who[1] + " has no number"; return true; }
+                t.a = "Call " + who[1] + " (" + num + ")"; t.label = "CALL";
+                t.act = new Runnable() { public void run() {
+                    Intent i = new Intent(checkSelfPermission("android.permission.CALL_PHONE") == 0 ? Intent.ACTION_CALL : Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(num)));
+                    try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { Metro.toast(c, "Couldn't place the call"); }
+                } };
+                return true;
+            }
+            case "text": {
+                final String[] who = People.person(c, r.optString("person", "").trim());
+                if (who == null || text.isEmpty()) return false;
+                t.a = "To " + who[1] + ": " + text; t.label = "OPEN THE MESSAGE";
+                t.act = new Runnable() { public void run() {
+                    Intent i = Plan.compose(c, who[1], Plan.number(c, who[0]), text);
+                    try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { if (i.getPackage() != null) try { startActivity(i.setPackage(null)); } catch (Throwable ignored) { } }
+                } };
+                return true;
+            }
+            case "navigate": {
+                final String to = r.optString("location", text).trim();
+                if (to.isEmpty()) return false;
+                t.a = "Directions to " + to;
+                runOnUiThread(new Runnable() { public void run() {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                    catch (Throwable e) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e2) { Metro.toast(c, "No maps app"); } }
+                } });
+                return true;
+            }
+            case "music": {
+                if (text.isEmpty()) return false;
+                t.a = Assist.music(c, text);                              // on the worker: the model may pick from your library
+                return true;
+            }
+            case "task": {
+                if (text.isEmpty()) return false;
+                t.a = "Google Tasks: " + text; t.label = "ADD TO TASKS";
+                t.act = new Runnable() { public void run() { try { startActivity(Assist.task(c, text)); } catch (Throwable e) { Metro.toast(c, "Google Tasks wouldn't open"); } } };
+                return true;
+            }
+            case "shop": {
+                if (text.isEmpty()) return false;
+                StringBuilder got = new StringBuilder();
+                for (String it : text.split(",| and ")) if (Shopping.add(c, it.trim(), "")) { if (got.length() > 0) got.append(", "); got.append(it.trim()); }
+                t.a = got.length() == 0 ? "Already on the shopping list" : "Shopping list: " + got;
+                return true;
+            }
+            case "note": {
+                if (text.isEmpty()) return false;
+                t.a = "Note: " + text; t.label = "KEEP IT";
+                t.act = new Runnable() { public void run() { try { startActivity(Assist.note(c, text)); } catch (Throwable e) { Metro.toast(c, "No notes app"); } } };
+                return true;
+            }
+            case "read": {
+                ArrayList<Object[]> L = Assist.messages(c, r.optString("person", ""));
+                if (L.isEmpty()) { t.a = "No new messages"; return true; }
+                StringBuilder b = new StringBuilder();
+                for (int i = 0; i < L.size() && i < 5; i++) {
+                    String tx = (String) L.get(i)[3];
+                    if (tx.length() > 160) tx = tx.substring(0, 157) + "\u2026";
+                    b.append(L.get(i)[1]).append(((String) L.get(i)[2]).isEmpty() ? "" : " on " + L.get(i)[2]).append(": ").append(tx).append('\n');
+                }
+                if (locked()) { final String all = b.toString().trim(); t.a = L.size() + (L.size() == 1 ? " message" : " messages") + ": unlock to hear them"; t.label = "UNLOCK";
+                    t.act = new Runnable() { public void run() { t.a = all; redraw(); if (t.spoken) Voice.speak(c, all); } }; return true; }
+                t.a = b.toString().trim();
+                return true;
+            }
+            case "reply": {
+                ArrayList<Object[]> L = Assist.messages(c, r.optString("person", ""));
+                if (L.isEmpty() || text.isEmpty()) { t.a = "No message to answer" + (r.optString("person", "").isEmpty() ? "" : " from " + r.optString("person", "")); return true; }
+                final int i = (Integer) L.get(0)[0];
+                final String key = Link.nKey[i], who = (String) L.get(0)[1];
+                if (i >= Link.nReply.length || !Link.nReply[i]) { t.a = who + "'s message has no reply button"; return true; }
+                t.a = "Reply to " + who + ": " + text; t.label = "SEND";
+                t.act = new Runnable() { public void run() { Link.reply(c, key, text); Metro.toast(c, "Sent to " + who); } };
+                return true;
+            }
+            case "level": {
+                final String ctl = r.optString("control", "volume");
+                final int lv = r.optInt("level", -1);
+                if (lv < 0) return false;
+                runOnUiThread(new Runnable() { public void run() { t.a = Assist.level(c, ctl, lv); redraw(); } });
+                t.a = ctl + " " + lv + " %";
+                return true;
+            }
+            case "claude": {
+                final Intent i = Assist.claude(c, text.isEmpty() ? t.q : text);
+                if (i == null) { t.a = "The Claude app isn't installed"; return true; }
+                t.a = "Handing it to Claude";
+                runOnUiThread(new Runnable() { public void run() { try { startActivity(i); } catch (Throwable e) { Metro.toast(c, "Claude wouldn't open"); } } });
+                return true;
+            }
             default: return false;
         }
+    }
+
+    boolean locked() {
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        return km != null && km.isKeyguardLocked();
     }
 
     /** a read-only check on the university server, then the model's two-sentence reading of it */
@@ -615,6 +726,13 @@ public class AskAct extends Activity {
                     hits.add(new Object[]{r, new Runnable() { public void run() { t.shown[k] = !t.shown[k]; invalidate(); requestLayout(); } }});
                     y += 8 * dp;
                 }
+                if (t.chat && t.done && t.a.length() > 0 && Assist.installed(getContext(), Assist.CLAUDE)) {
+                    final String qq = t.q;                               // too big for the model on the phone: hand it over
+                    text(c, "ASK CLAUDE INSTEAD \u203a", W - m, y + 4 * dp, 9, Metro.DIM, Paint.Align.RIGHT, 0);
+                    hits.add(new Object[]{new RectF(W / 2, y - 12 * dp, W, y + 14 * dp), new Runnable() { public void run() {
+                        Intent ci = Assist.claude(AskAct.this, qq); if (ci != null) try { startActivity(ci); } catch (Throwable ignored) { } } }});
+                    y += 18 * dp;
+                }
                 if (t.act != null && t.done) {                       // the confirmation: nothing has run yet
                     y += 8 * dp;
                     float bw = (iw - 8 * dp) / 2, bh = 44 * dp;
@@ -622,7 +740,7 @@ public class AskAct extends Activity {
                     plateFilled(c, a, !t.ran, t.ran ? "DONE" : t.label);
                     plateFilled(c, b, false, "CANCEL");
                     if (!t.ran) {
-                        hits.add(new Object[]{a, new Runnable() { public void run() { t.ran = true; t.act.run(); invalidate(); save(); } }});
+                        hits.add(new Object[]{a, new Runnable() { public void run() { t.ran = true; UnlockAct.run(AskAct.this, t.act); invalidate(); save(); } }});   // locked: unlock first
                         hits.add(new Object[]{b, new Runnable() { public void run() { t.act = null; t.a = t.a + "\n(cancelled)"; invalidate(); requestLayout(); save(); } }});
                     }
                     y += bh + 8 * dp;

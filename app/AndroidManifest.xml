@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="287" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="288" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -105,6 +105,10 @@
       <meta-data android:name="android.accessibilityservice" android:resource="@xml/shade"/>
     </service>
     <service android:name=".Tiles$Panel" android:label="HUD panel" android:icon="@drawable/ic_stat" android:exported="true"
+        android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+    </service>
+    <service android:name=".Tiles$AskTile" android:label="Ask" android:icon="@drawable/ic_app_ask" android:exported="true"
         android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
       <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
     </service>

@@ -29,6 +29,18 @@ public final class Tiles {
         @Override public void onClick() { home(this, "popup"); }
     }
 
+    /** Ask from the quick settings: it opens listening (over the lock screen too; anything that acts unlocks first) */
+    public static final class AskTile extends TileService {
+        @Override public void onStartListening() { label(this, "Ask"); }
+        @Override public void onClick() {
+            Intent i = new Intent(this, AskAct.class).setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 77, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                else startActivityAndCollapse(i);
+            } catch (Throwable ignored) { }
+        }
+    }
+
     static void label(TileService t, String l) {
         try { Tile q = t.getQsTile(); if (q == null) return; q.setLabel(l); q.setState(Tile.STATE_INACTIVE); q.updateTile(); } catch (Throwable ignored) { }
     }

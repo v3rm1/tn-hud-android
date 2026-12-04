@@ -400,3 +400,6 @@ Flip to quiet works with the screen off: face down on a table switches the ringe
 
 287
 The home screen draws again: 286 crashed it while reading a payment pattern Android's regex engine rejects.
+
+288
+Ask is your assistant: set it as the digital assistant app (Settings › On-device model) and hold the side key or press your earbuds. It opens apps, calls and texts people, gives directions, plays music, adds to Google Tasks, the shopping list and Keep, reads and answers your messages, and sets volume and brightness. An Ask tile for quick settings, and "ask Claude instead" under answers.

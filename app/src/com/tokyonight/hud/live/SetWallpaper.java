@@ -311,6 +311,7 @@ public class SetWallpaper extends Activity {
         ai.addView(chipItem("Keep loaded", "How long the model stays in memory after the last question: longer answers at once, but holds 1 to 3 GB.", "askIdle", 0, new int[]{0, 1, 2}, new String[]{"10 min", "30 min", "2 h"}));
         ai.addView(chipItem("Learning", "The language for explain and the vocab cards.", "askLang", 0, new int[]{0, 1, 2, 3}, new String[]{"German", "Norwegian", "French", "Spanish"}));
         ai.addView(chipItem("Voice", "Speech recognition on the phone only (Android 12+); the language's model is downloaded by Android if missing.", "askVoice", 0, new int[]{0, 1, 2, 3}, new String[]{"Phone's", "English", "German", "Norwegian"}));
+        ai.addView(assistantItem());
         ai.addView(switchItem("Speak the answers", "When you asked by voice, the answer is read out, a little slower than usual.", "askSpeak", true, null));
         ai.addView(switchItem("Digest in words", "The lock screen's quiet notifications in one sentence. Starts the model when needed (memory and battery); secret notifications are left out, private ones by title only.", "askDigest", false, null));
         ai.addView(switchItem("Plans in messages", "A message that proposes a time (\u201cdinner Friday 7?\u201d) gets a chip in the pull-down that opens your calendar's new event, filled in. Nothing is added until you save it there.", "mindPlans", true, null));
@@ -2500,6 +2501,27 @@ public class SetWallpaper extends Activity {
     }
 
     /** list item: which app opens when the weather is tapped */
+    // ---- Ask as the phone's assistant: Android's digital assistant setting (you choose; TN-HUD can't take the role itself)
+    View assistantItem() {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setMinimumHeight(px(72));
+        r.setPadding(0, px(10), 0, px(10));
+        r.addView(text("Ask as your assistant", 16, onSurface, false));
+        String holder = android.provider.Settings.Secure.getString(getContentResolver(), "assistant");
+        boolean ours = holder != null && holder.startsWith(getPackageName());
+        r.addView(text(ours ? "On: holding the side key, your earbuds' assistant press and the Ask tile in quick settings open Ask, listening"
+                : "Tap, then Digital assistant app \u203a TN-HUD: holding the side key and your earbuds' assistant press open Ask. Add the Ask tile to quick settings too.", 14, onSurfaceVar, false));
+        r.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
+        r.setClickable(true);
+        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            for (String a : new String[]{"android.settings.MANAGE_DEFAULT_APPS_SETTINGS", "android.settings.VOICE_INPUT_SETTINGS", android.provider.Settings.ACTION_SETTINGS}) {
+                try { startActivity(new Intent(a)); return; } catch (Throwable ignored) { }
+            }
+        } });
+        return r;
+    }
+
     // ---- bin days (Bins): city, street, house number, looked up on Insert-IT's waste calendar
     View binItem() {
         LinearLayout r = new LinearLayout(this);
