@@ -122,6 +122,31 @@ final class Spend {
         return tileVal;
     }
 
+    /** {currency, today, week, month (from the 1st)} in cents, or null with nothing this month */
+    static Object[] totals(Context c) {
+        ArrayList<String[]> L = log(c);
+        long t = System.currentTimeMillis();
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(dayStart(t)); k.set(Calendar.DAY_OF_MONTH, 1);
+        long month = k.getTimeInMillis();
+        String cur = usual(L, Math.min(month, weekStart(t)));
+        if (cur == null) return null;
+        return new Object[]{cur, sum(L, cur, dayStart(t)), sum(L, cur, weekStart(t)), sum(L, cur, month)};
+    }
+
+    /** this week's payments, newest first: "Mon  REWE  €12.50" */
+    static ArrayList<String> weekLines(Context c) {
+        ArrayList<String> out = new ArrayList<String>();
+        ArrayList<String[]> L = log(c);
+        long wk = weekStart(System.currentTimeMillis());
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK);
+        for (int i = L.size() - 1; i >= 0; i--) {
+            String[] f = L.get(i);
+            if (Long.parseLong(f[0]) < wk) continue;
+            out.add(df.format(new java.util.Date(Long.parseLong(f[0]))) + "  " + f[3] + "  " + money(Long.parseLong(f[1]), f[2]));
+        }
+        return out;
+    }
+
     static String facts(Context c) {
         ArrayList<String[]> L = log(c);
         long t = System.currentTimeMillis(), wk = weekStart(t);

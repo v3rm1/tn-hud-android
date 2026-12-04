@@ -329,6 +329,13 @@ final class NowFaces {
                     return true;
                 }
                 case MetroStart.K_SPEND: {
+                    Object[] st = Prefs.of(g.getContext()).getBoolean("mindSpend", true) ? Spend.totals(g.getContext()) : null;
+                    if (st != null) {                                  // from the on-device model's reading of payment notifications
+                        String cu = (String) st[0];
+                        g.faces.stat(c, t, fg, Spend.money((Long) st[2], cu), "SPENT THIS WEEK", t.size == MetroStart.S_SMALL ? new String[0]
+                                : new String[]{("TODAY " + Spend.money((Long) st[1], cu)).toUpperCase(Locale.getDefault()), ("MONTH " + Spend.money((Long) st[3], cu)).toUpperCase(Locale.getDefault())});
+                        return true;
+                    }
                     Object[] ws = Money.weekSum(g.getContext()); java.util.ArrayList<?> cs = (java.util.ArrayList<?>) ws[1];
                     g.faces.stat(c, t, fg, Money.eur((Float) ws[0]), "SPENT THIS WEEK", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{cs.size() > 0 ? String.valueOf(cs.get(0)).toUpperCase(Locale.getDefault()) : "FROM PAYMENT NOTIFICATIONS", cs.size() > 1 ? String.valueOf(cs.get(1)).toUpperCase(Locale.getDefault()) : ""});
                     return true;

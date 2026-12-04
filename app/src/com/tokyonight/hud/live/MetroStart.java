@@ -2166,6 +2166,17 @@ final class MetroStart {
             }
             case K_FLOOR: l.glass().message("Floor", "Floor " + Body.floor + " (from the barometer, against where it read when you arrived).\nFloors climbed today: " + Body.floorsToday(l) + ".", new String[]{"OK"}, null).show(); break;
             case K_SPEND: {
+                Object[] st = sp.getBoolean("mindSpend", true) ? Spend.totals(l) : null;
+                if (st != null) {                                          // the week's payments and the week by shop
+                    String cu = (String) st[0];
+                    java.util.ArrayList<String> it = new java.util.ArrayList<String>();
+                    it.add(("TODAY " + Spend.money((Long) st[1], cu) + " \u00b7 MONTH " + Spend.money((Long) st[3], cu)).toUpperCase(java.util.Locale.getDefault()));
+                    String f = Spend.facts(l);
+                    if (f != null && f.contains("by shop:")) for (String s0 : f.substring(f.indexOf("by shop:") + 8).split(";")) if (!s0.trim().isEmpty()) it.add(s0.trim());
+                    it.addAll(Spend.weekLines(l));
+                    l.glass().list("This week " + Spend.money((Long) st[2], cu), "FROM PAYMENT NOTIFICATIONS", it.toArray(new String[0]), -1, null).show();
+                    break;
+                }
                 java.util.ArrayList<Money.Pay> P = Money.week(l); Object[] ws = Money.weekSum(l);
                 java.util.ArrayList<String> it = new java.util.ArrayList<String>();
                 for (Object o : (java.util.ArrayList<?>) ws[1]) it.add(String.valueOf(o).toUpperCase(java.util.Locale.getDefault()));

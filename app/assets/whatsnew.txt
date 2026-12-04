@@ -415,3 +415,6 @@ Smart alarm: on snowy, icy or stormy mornings, early starts or RNV and DB disrup
 
 292
 Messages in your ears: with headphones on and the screen off, new messages are read out quietly. Quiet at venues: at a cinema, theatre, church or library the ringer goes to vibrate until you leave.
+
+293
+A spending tile is always on now: this week, today and this month; tap it for the week by shop.

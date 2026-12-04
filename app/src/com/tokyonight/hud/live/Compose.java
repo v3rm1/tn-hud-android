@@ -478,6 +478,9 @@ final class Compose {
         // context row (the clock first when it isn't the hero); fewer and larger while walking or on a low battery
         int ctx = 0;
         if (!used.contains(MetroStart.K_CLOCK) && !hides.contains("k:" + MetroStart.K_CLOCK)) { L.add(new MetroStart.Tile(MetroStart.K_CLOCK, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_CLOCK); ctx++; }
+        if (Prefs.of(s.l).getBoolean("nowSpend", true) && !used.contains(MetroStart.K_SPEND)) {   // spending: always on now (Settings › Now › Spending tile)
+            L.add(new MetroStart.Tile(MetroStart.K_SPEND, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_SPEND); why.put("k:" + MetroStart.K_SPEND, "pinned: spending"); ctx++;
+        }
         if (quiet) {                                              // night at home: tomorrow's first event and a timer, then two apps
             order = new ArrayList<Integer>();
             for (int k : new int[]{MetroStart.K_SHUT, MetroStart.K_BED, MetroStart.K_CAL, MetroStart.K_TIMER}) if (sc.containsKey(k) && ((k != MetroStart.K_BED && k != MetroStart.K_SHUT) || sc.get(k) > 0.3f)) { order.add(k); sc.put(k, Math.max(0.6f, sc.get(k))); why.put("k:" + k, "quiet hours at home"); }
