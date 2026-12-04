@@ -79,7 +79,7 @@ final class MetroShade {
         top.setGravity(Gravity.BOTTOM);
         LinearLayout left = new LinearLayout(c);
         left.setOrientation(LinearLayout.VERTICAL);
-        clock = ctv("", 54, FG, light);
+        clock = ctv("", 54 * Metro.clockK(Prefs.of(c)), FG, light);
         left.addView(clock);
         date = tv("", 11, DIM);
         date.setPadding(0, px(4), 0, 0);

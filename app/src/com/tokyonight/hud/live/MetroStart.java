@@ -3851,7 +3851,7 @@ final class MetroStart {
             boolean h24 = android.text.format.DateFormat.is24HourFormat(l);
             String time = new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(k.getTime());
             boolean wide = t.size == S_WIDE;
-            float ts = wide ? 76 : 44;
+            float ts = (wide ? 76 : 44) * Metro.clockK(sp);
             p.setTypeface(MetroShade.condL); p.setTextSize(ts * sd);
             Paint.FontMetrics fm = p.getFontMetrics();
             float base = y - fm.ascent * 0.78f;

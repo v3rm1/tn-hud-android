@@ -906,7 +906,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         // AMBIENT: a quiet clock and the one notification that matters
         int col = alpha(PAPER, 0.85f);
         String t = clockText(d, now);
-        text(c, t, x - 4, 250, 120, light, col, Paint.Align.LEFT, false);
+        text(c, t, x - 4, 250, 120 * Metro.clockK(prefs), light, col, Paint.Align.LEFT, false);
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
         String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         text(c, date, x, 286, 22, light, alpha(PAPER, 0.55f), Paint.Align.LEFT, false);
@@ -1283,17 +1283,18 @@ final class MetroLock implements HudRenderer.LockPainter {
         c.restoreToCount(lay);
         // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
+        float ck = Metro.clockK(prefs);                            // Settings › Clock size
         String time = d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
                 : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
         boolean layers = Layers.on(ctx);
         int sunC = layers ? Layers.sunNow(d) : 0;
         if (sunC != 0) {                                          // colour layer: an outline in the sun's colour (its height where you are)
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(3f)); p.setStrokeJoin(Paint.Join.ROUND);
-            p.setTypeface(light); p.setTextSize(u(104)); p.setColor(sunC); p.setTextAlign(Paint.Align.LEFT);
+            p.setTypeface(light); p.setTextSize(u(104 * ck)); p.setColor(sunC); p.setTextAlign(Paint.Align.LEFT);
             c.drawText(time, u(x - 4), u(base), p);
             p.setStyle(Paint.Style.FILL);
-        } else text(c, time, x - 4 + 1.4f, base + 0.9f, 104, light, alpha(PURPLE, 0.45f), Paint.Align.LEFT, false);   // holo: a faint offset copy
-        text(c, time, x - 4, base, 104, light, TEXT, Paint.Align.LEFT, false);
+        } else text(c, time, x - 4 + 1.4f, base + 0.9f, 104 * ck, light, alpha(PURPLE, 0.45f), Paint.Align.LEFT, false);   // holo: a faint offset copy
+        text(c, time, x - 4, base, 104 * ck, light, TEXT, Paint.Align.LEFT, false);
         String day = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         String date = new java.text.SimpleDateFormat("d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
         text(c, day, x, base + 34, 28, light, layers ? Layers.temp(d.wxTemp, TEXT) : TEXT, Paint.Align.LEFT, false);   // the day name: the temperature

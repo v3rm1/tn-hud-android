@@ -358,3 +358,6 @@ App list by group: the strip down the edge lists the groups instead of A to Z. S
 
 273
 Dialler: the keypad shows no people until you type; matching contacts appear from the second digit. "Speed dial for now" is gone, and calls are no longer counted for it.
+
+274
+Clocks are smaller on the home screen, lock screen, pull-down and wallpaper, so the time is left to your watch. Settings › Look › Clock size: small (new default), medium or large (as before). The screen saver keeps its large clock.

@@ -1301,8 +1301,8 @@ public final class HudRenderer {
         int hh = cal.get(Calendar.HOUR_OF_DAY), mm = cal.get(Calendar.MINUTE), ss = cal.get(Calendar.SECOND);
         String hm = d.h24 ? String.format(Locale.US, "%02d:%02d", hh, mm)
                 : String.format(Locale.US, "%d:%02d", (hh + 11) % 12 + 1, mm);
-        float cx = holo(c, decode(hm, dec, seed), x0 - 8, 334, 236, FG, ACCENT);
-        holo(c, String.format(Locale.US, ":%02d", ss), cx + 4, 334, 84, COMMENT, 0);
+        float cx = holo(c, decode(hm, dec, seed), x0 - 8, 334, 236 * Metro.clockK, FG, ACCENT);   // Settings › Clock size
+        holo(c, String.format(Locale.US, ":%02d", ss), cx + 4, 334, 84 * Metro.clockK, COMMENT, 0);
         if (!d.h24 && !d.clockUtc) textF(c, hh < 12 ? "AM" : "PM", cx + 12, 258, COMMENT, 38);
         if (d.clockUtc) textF(c, "UTC", cx + 12, 258, MAGENTA, 38);
         String date = (d.clockUtc ? "UTC " : "") + String.format(Locale.US, "%ta %<td %<tb", cal).toUpperCase(Locale.US);

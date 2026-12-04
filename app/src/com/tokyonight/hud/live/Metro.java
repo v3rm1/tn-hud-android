@@ -78,7 +78,14 @@ final class Metro {
         return calm;
     }
 
+    /** the clocks' size (pref clockSize: 0 small, 1 medium, 2 large), as a factor on their usual size; the screen
+     *  saver keeps its own. Small by default: a glance at the phone shouldn't be the way to tell the time. */
+    static final float[] CLOCK_K = {0.55f, 0.75f, 1f};
+    static volatile float clockK = CLOCK_K[0];
+    static float clockK(android.content.SharedPreferences sp) { return CLOCK_K[Math.max(0, Math.min(2, sp == null ? 0 : sp.getInt("clockSize", 0)))]; }
+
     static void loadAccent0(android.content.SharedPreferences sp) {
+        clockK = clockK(sp);
         if (sp != null) calm = calm || sp.getBoolean("msCalm", false);
         int i = sp == null ? 0 : sp.getInt("msAccent", 0);
         i = Math.max(0, Math.min(ACCENTS.length - 1, i));

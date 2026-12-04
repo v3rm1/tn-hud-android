@@ -87,7 +87,7 @@ final class Shade {
         android.widget.TextClock clock = new android.widget.TextClock(c);
         clock.setFormat24Hour("HH:mm"); clock.setFormat12Hour("h:mm");
         clock.setTypeface(mono); clock.setTextColor(FG);
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44 * Metro.clockK(Prefs.of(c)));
         clock.setIncludeFontPadding(false);
         left.addView(clock);
         sysInfo = tv("", 11, COMMENT);
