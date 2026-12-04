@@ -1,0 +1,196 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.content.Intent;
+
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The on-device model (Ask) reading messages as they come, one at a time on a worker thread, nothing leaving the phone.
+ * Each switch is in Settings › Learning & sensors › On-device model and needs Ask on:
+ *
+ *   plans      a message proposing a time ("dinner Friday 7?") gets a one-tap chip in the pull-down that opens the
+ *              calendar's new-event screen filled in (pref mindPlans); nothing is added without that tap
+ *   translate  a message in another language gets an English line under it (pref mindTranslate)
+ *   urgent     during focus or Do Not Disturb, message pop-ups wait; the model lets through only the urgent ones ("call me
+ *              asap", "I'm outside"), with a strong buzz (pref mindUrgent); the rest come at the next break
+ *   promises   a reply you send from TN-HUD that promises something ("I'll send it tomorrow") becomes a reminder kept with
+ *              that person, shown when they next get in touch (Bonds.remind; pref mindPromises)
+ *
+ * Only conversations (messages you can reply to) are read; secret notifications and those hidden on the lock screen
+ * never are. One model call per new message, at most one at a time, and none while the battery is under 15 %.
+ */
+final class Mind {
+    private Mind() { }
+
+    static final class Info { String english; String plan; long planAt; int planMin = 60; String planWhere; boolean urgent; boolean done; }
+
+    /** results by notification key and message text (a new message under the same key is read again) */
+    static final ConcurrentHashMap<String, Info> info = new ConcurrentHashMap<String, Info>();
+    static final ArrayList<Object[]> queue = new ArrayList<Object[]>();   // {id, Context, key, who, text}
+    static volatile boolean running;
+
+    /** message pop-ups held for their urgency, by key: shown when the model says urgent */
+    static final ConcurrentHashMap<String, Intent> waiting = new ConcurrentHashMap<String, Intent>();
+
+    static boolean on(Context c, String pref) { return Ask.on(c) && Prefs.of(c).getBoolean(pref, true); }
+    static boolean any(Context c) { return Ask.on(c) && (on(c, "mindPlans") || on(c, "mindTranslate") || on(c, "mindUrgent")); }
+
+    static String id(String key, String text) { return key + "\u0001" + (text == null ? "" : text.hashCode()); }
+
+    /** what the model made of notification i, or null while it hasn't read it (or won't) */
+    static Info of(int i) {
+        if (i < 0 || i >= Link.nKey.length) return null;
+        Info f = info.get(id(Link.nKey[i], i < Link.nText.length ? Link.nText[i] : ""));
+        return f != null && f.done ? f : null;
+    }
+
+    /** every Link push: new messages go in the queue */
+    static void seen(Context c) {
+        if (!any(c)) return;
+        for (int i = 0; i < Link.nKey.length; i++) {
+            boolean conv = (i < Link.nConv.length && Link.nConv[i]) || (i < Link.nReply.length && Link.nReply[i]);
+            if (!conv || (i < Link.nVis.length && Link.nVis[i] < 0) || Link.hiddenOnLock(c, i)) continue;
+            String text = i < Link.nText.length ? Link.nText[i] : "";
+            if (text == null || text.trim().length() < 4) continue;
+            String who = Bonds.partner(i);
+            read(c, Link.nKey[i], who == null ? (i < Link.nTitle.length ? Link.nTitle[i] : "") : who, text);
+        }
+    }
+
+    static synchronized void read(Context c, String key, String who, String text) {
+        String id = id(key, text);
+        if (info.containsKey(id)) return;
+        info.put(id, new Info());
+        while (info.size() > 300) info.remove(info.keys().nextElement());
+        queue.add(new Object[]{id, c.getApplicationContext(), key, who, text});
+        if (!running) { running = true; new Thread(new Runnable() { public void run() { work(); } }, "mind").start(); }
+    }
+
+    static void work() {
+        while (true) {
+            Object[] q;
+            synchronized (Mind.class) { if (queue.isEmpty()) { running = false; return; } q = queue.remove(0); }
+            Context c = (Context) q[1];
+            Info f = info.get((String) q[0]);
+            if (f == null) continue;
+            try { look(c, f, (String) q[2], (String) q[3], (String) q[4]); } catch (Throwable ignored) { }
+            f.done = true;
+            if (f.urgent) { Intent i = waiting.remove((String) q[2]); if (i != null) pop(i);  MetroFx.pattern(c, MetroFx.URGENT); }
+            else waiting.remove((String) q[2]);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { Link.changed(); } });   // the pull-down redraws with the chip or the English line
+        }
+    }
+
+    static void pop(final Intent i) {
+        i.putExtra("tnUrgent", true);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() {
+            ShadeService s = ShadeService.instance; if (s != null) s.pop(i);
+        } });
+    }
+
+    static boolean ready(Context c) throws Exception {
+        HudRenderer.Data d = HudBus.data;
+        if (d != null && d.battery < 15 && !d.charging) return false;
+        if (Ask.blocker(c) != null) return false;
+        Ask.ensure(c);
+        for (int t = 0; t < 90 && Ask.health() != 200; t++) Thread.sleep(1000);
+        return Ask.health() == 200;
+    }
+
+    static void look(Context c, Info f, String key, String who, String text) throws Exception {
+        boolean plans = on(c, "mindPlans"), tr = on(c, "mindTranslate"), urg = on(c, "mindUrgent") && waiting.containsKey(key);
+        if (!plans && !tr && !urg) return;
+        if (!ready(c)) return;
+        String sys = "You read one message the user received on their phone. Now: " + Brain.now() + ". Output JSON only:\n"
+                + "english: if the message is not in English, its English translation, else empty.\n"
+                + "plan: if it proposes or confirms meeting or doing something at a stated day or time, a short title (like \"dinner with " + (who == null ? "them" : who) + "\"), else empty.\n"
+                + "start: the plan's local start as ISO time like 2026-12-05T19:00, else empty. minutes: its length (default 60). location: its place, else empty.\n"
+                + "urgent: true only if the sender needs the user right now (an emergency, \"call me asap\", \"I'm outside\", \"where are you\", running late for a meeting with the user), else false.";
+        org.json.JSONObject p = new org.json.JSONObject();
+        for (String s : new String[]{"english", "plan", "start", "location"}) p.put(s, new org.json.JSONObject().put("type", "string"));
+        p.put("minutes", new org.json.JSONObject().put("type", "integer"));
+        p.put("urgent", new org.json.JSONObject().put("type", "boolean"));
+        org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", p)
+                .put("required", new org.json.JSONArray().put("english").put("plan").put("urgent"));
+        org.json.JSONArray m = new org.json.JSONArray()
+                .put(new org.json.JSONObject().put("role", "system").put("content", sys))
+                .put(new org.json.JSONObject().put("role", "user").put("content", (who == null ? "" : "From " + who + ": ") + text));
+        org.json.JSONObject r = new org.json.JSONObject(Ask.complete(c, m, schema, 220));
+        String en = r.optString("english", "").trim();
+        if (tr && !en.isEmpty() && !en.equalsIgnoreCase(text.trim())) f.english = en;
+        String plan = r.optString("plan", "").trim();
+        long at = AskAct.iso(r.optString("start", ""));
+        if (plans && !plan.isEmpty() && at > System.currentTimeMillis() - 3600000L) {
+            f.plan = plan; f.planAt = at; f.planMin = r.optInt("minutes", 60) > 0 ? Math.min(600, r.optInt("minutes", 60)) : 60;
+            String loc = r.optString("location", "").trim(); f.planWhere = loc.isEmpty() ? null : loc;
+        }
+        f.urgent = urg && r.optBoolean("urgent", false);
+    }
+
+    /** the plan chip's label: "+ FRI 5 DEC 19:00 · DINNER WITH ANNA" */
+    static String planLabel(Info f) {
+        return "+ " + new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK).format(new java.util.Date(f.planAt)).toUpperCase(Locale.UK) + " · " + f.plan.toUpperCase(Locale.getDefault());
+    }
+
+    /** the calendar's own new-event screen, filled in: you check it and save there */
+    static void addPlan(Context c, Info f) {
+        Intent i = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
+                .putExtra(android.provider.CalendarContract.Events.TITLE, f.plan)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, f.planAt)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, f.planAt + f.planMin * 60000L)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (f.planWhere != null) i.putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, f.planWhere);
+        try { c.startActivity(i); } catch (Throwable e) { Metro.toast(c, "No calendar app"); }
+    }
+
+    // ---------------------------------------------------------------- urgent: held during focus until read
+    /** during focus or Do Not Disturb, a message pop-up waits for the model; true when it is held */
+    static boolean holdForUrgency(Context c, Intent i) {
+        if (i.getBooleanExtra("tnUrgent", false) || !on(c, "mindUrgent")) return false;
+        if (!Moments.focusing(c) && Link.dnd <= 1) return false;
+        String key = i.getStringExtra("key"), text = i.getStringExtra("text");
+        if (key == null || key.startsWith("tnhud:") || text == null || text.trim().isEmpty()) return false;
+        waiting.put(key, i);
+        info.remove(id(key, text));                               // read again, now with urgency asked
+        read(c, key, i.getStringExtra("title"), text);
+        return true;
+    }
+
+    // ---------------------------------------------------------------- promises in your replies
+    /** a reply sent from TN-HUD: if it promises something, keep it with that person */
+    static void sent(final Context c, final String key, final String text) {
+        if (!on(c, "mindPromises") || text == null || text.trim().length() < 8) return;
+        int k = Moments.indexOf(key);
+        final String who = k >= 0 ? Bonds.partner(k) : null;
+        if (who == null) return;
+        final Context ac = c.getApplicationContext();
+        new Thread(new Runnable() { public void run() {
+            try {
+                if (!ready(ac)) return;
+                String sys = "The user sent this reply to " + who + ". Now: " + Brain.now() + ". Does it promise that the user will do something later "
+                        + "(\"I'll send it tomorrow\", \"will call you after work\")? Output JSON only: promise (true/false), task (what the user promised, "
+                        + "short, starting with a verb, in English, like \"send the slides\"), when (when they said, like \"tomorrow\", or empty).";
+                org.json.JSONObject p = new org.json.JSONObject()
+                        .put("promise", new org.json.JSONObject().put("type", "boolean"))
+                        .put("task", new org.json.JSONObject().put("type", "string"))
+                        .put("when", new org.json.JSONObject().put("type", "string"));
+                org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", p).put("required", new org.json.JSONArray().put("promise"));
+                org.json.JSONArray m = new org.json.JSONArray()
+                        .put(new org.json.JSONObject().put("role", "system").put("content", sys))
+                        .put(new org.json.JSONObject().put("role", "user").put("content", text));
+                org.json.JSONObject r = new org.json.JSONObject(Ask.complete(ac, m, schema, 80));
+                String task = r.optString("task", "").trim(), when = r.optString("when", "").trim();
+                if (!r.optBoolean("promise", false) || task.isEmpty()) return;
+                final String[] pk = People.person(ac, who);
+                if (pk == null) return;
+                Bonds.remind(ac, pk[0], pk[1], "you promised: " + task + (when.isEmpty() ? "" : " (" + when + ")"));
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() {
+                    Metro.toast(ac, "Kept for " + pk[1] + ": " + task);
+                } });
+            } catch (Throwable ignored) { }
+        } }, "mind-promise").start();
+    }
+}

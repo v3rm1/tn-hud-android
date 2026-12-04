@@ -30,12 +30,16 @@ final class Search {
             {"Peak finder", "name the hills you look at"}, {"TN-HUD settings", "look, tiles, lock screen, permissions"}};
 
     /** rows for raw (apps not included); later runs when a slow source (the exchange rate) arrives */
+    static final Pattern SETTING_WISH = Pattern.compile("(?i)\\b(make|turn|stop|hide|show|change|smaller|bigger|larger|less|more|disable|enable|switch|setting|settings|don'?t|no more|without)\\b");
+
     static ArrayList<Rofi.Row> rows(HudLauncher l, String raw, boolean settings, Runnable later) {
         ArrayList<Rofi.Row> out = new ArrayList<Rofi.Row>();
         String r = raw == null ? "" : raw.trim();
         if (r.isEmpty()) return out;
         String q = HudLauncher.norm(r);
         actions(l, r, out);
+        if (Ask.on(l) && r.split("\\s+").length >= 2 && SETTING_WISH.matcher(r).find())   // "smaller clock": the on-device model finds the setting
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Find in settings: " + r, "the on-device model picks the TN-HUD setting and opens it", "askfind|" + r, null));
         Words.rows(r, later, out);
         Rofi.Row cv = convert(r);
         if (cv != null) out.add(cv);
@@ -234,6 +238,7 @@ final class Search {
             case "askshell": l.startActivity(AskAct.open(l, "shell", a.substring(9))); break;
             case "askvocab": l.startActivity(AskAct.open(l, "vocab", null)); break;
             case "asklisten": l.startActivity(AskAct.open(l, "listen", null)); break;
+            case "askfind": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("ask", a.substring(8)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); break;
             case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & sensors").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "card": l.startActivity(new Intent(l, CardAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "scan": l.startActivity(new Intent(l, ScanAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;

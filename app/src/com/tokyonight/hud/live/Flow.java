@@ -47,6 +47,12 @@ final class Flow {
     static synchronized boolean hold(Context c, android.content.Intent i) {
         if (!sp(c).getBoolean("flHold", true)) return false;
         String key = i.getStringExtra("key");
+        if (i.getBooleanExtra("tnUrgent", false)) return false;    // the on-device model found it urgent
+        if (Mind.holdForUrgency(c, i)) {                           // focus or Do Not Disturb: a message waits for the model to read it
+            held.add(new String[]{i.getStringExtra("app"), i.getStringExtra("title")});
+            while (held.size() > 30) held.remove(0);
+            return true;
+        }
         if (key == null || key.startsWith("tnhud:") || i.getBooleanExtra("reply", false)) return false;   // messages always through
         int k = Moments.indexOf(key);
         if (k >= 0 && ((k < Link.nImp.length && Link.nImp[k] >= 4 && !Habits.noise(c, k)) || (k < Link.nConv.length && Link.nConv[k]))) return false;

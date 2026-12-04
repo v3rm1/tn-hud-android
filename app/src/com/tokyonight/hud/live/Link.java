@@ -127,6 +127,11 @@ final class Link {
             nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nPub = nKey; nVis = new int[0]; nWhen = new long[0]; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
             mTitle = null; mPkg = null; mArt = null; mArtBytes = null;
         }
+        changed();
+    }
+
+    /** tell the listeners (main thread): after a push, or when something about the notifications was worked out */
+    static void changed() {
         Listener[] ls;
         synchronized (Link.class) { ls = listeners.toArray(new Listener[0]); }
         for (Listener l : ls) try { l.onLink(); } catch (Throwable ignored) { }
@@ -178,7 +183,11 @@ final class Link {
     static void send(Context c, String cmd, String key, int mode) { send(c, cmd, key, mode, null); }
 
     /** inline reply through the notification's own reply action (Link v2+) */
-    static void reply(Context c, String key, String text) { send(c, "reply", key, 0, text); try { Bonds.replied(c, key); } catch (Throwable ignored) { } }
+    static void reply(Context c, String key, String text) {
+        send(c, "reply", key, 0, text);
+        try { Bonds.replied(c, key); } catch (Throwable ignored) { }
+        try { Mind.sent(c, key, text); } catch (Throwable ignored) { }   // a promise in it is kept with the person
+    }
 
     static void send(Context c, String cmd, String key, int mode, String text) {
         try {

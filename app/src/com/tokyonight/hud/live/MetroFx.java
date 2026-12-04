@@ -60,7 +60,7 @@ final class MetroFx {
     }
 
     // ---- haptic signatures: each event has its own pattern (ms on/off with strengths), so the phone in a pocket says what happened
-    static final int SENT = 10, HACK = 11, CALL = 12, RELIC = 13, BREACH = 14, GIG = 15;
+    static final int SENT = 10, HACK = 11, CALL = 12, RELIC = 13, BREACH = 14, GIG = 15, URGENT = 16;
 
     static void pattern(Context c, int kind) {
         if (c == null || !Prefs.of(c).getBoolean("msHaptics", true)) return;
@@ -71,6 +71,7 @@ final class MetroFx {
             case CALL:   t = new long[]{0, 90, 80, 90, 80, 220};            a = new int[]{0, 255, 0, 255, 0, 200}; break;    // short short long
             case RELIC:  t = new long[]{0, 30, 20, 8, 20, 8, 20, 30};       a = new int[]{0, 255, 0, 90, 0, 90, 0, 255}; break;   // a glitch stutter
             case BREACH: t = new long[]{0, 10, 25, 10, 25, 10, 25, 10, 80, 120}; a = new int[]{0, 90, 0, 120, 0, 150, 0, 180, 0, 255}; break;
+            case URGENT: t = new long[]{0, 160, 90, 160, 90, 160};          a = new int[]{0, 255, 0, 255, 0, 255}; break;    // three long: let through while you focus
             default:     t = new long[]{0, 25, 90, 25};                     a = new int[]{0, 200, 0, 120}; break;            // GIG: a soft double
         }
         wave(c, t, a);

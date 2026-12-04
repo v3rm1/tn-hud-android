@@ -361,3 +361,6 @@ Dialler: the keypad shows no people until you type; matching contacts appear fro
 
 274
 Clocks are smaller on the home screen, lock screen, pull-down and wallpaper, so the time is left to your watch. Settings › Look › Clock size: small (new default), medium or large (as before). The screen saver keeps its large clock.
+
+275
+The on-device model now reads messages as they come, each switchable in Settings › On-device model: a chip to put a proposed plan in your calendar, an English line under messages in other languages, only urgent messages through while you focus, and promises in your replies kept with the person. Share or select text › Ask for a summary. Type a wish like "smaller clock" in search to find the setting.

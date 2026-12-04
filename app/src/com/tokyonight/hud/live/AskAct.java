@@ -143,6 +143,11 @@ public class AskAct extends Activity {
     void handle(Intent i) {
         if (i == null) return;
         if (Intent.ACTION_ASSIST.equals(i.getAction()) || "android.intent.action.VOICE_COMMAND".equals(i.getAction())) { listen(); return; }   // the assistant key: listen at once
+        if (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_PROCESS_TEXT.equals(i.getAction())) {   // Share › Ask, or select text › Ask: you chose to hand it over
+            CharSequence s = Intent.ACTION_SEND.equals(i.getAction()) ? i.getCharSequenceExtra(Intent.EXTRA_TEXT) : i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+            if (s != null && s.toString().trim().length() > 0) shared(s.toString().trim(), i.getStringExtra(Intent.EXTRA_SUBJECT));
+            return;
+        }
         if (!HudLauncher.TOKEN.equals(i.getStringExtra("tnhud.token"))) return;   // only TN-HUD itself may hand over a question
         String q = i.getStringExtra("q"), mode = i.getStringExtra("mode");
         if ("vocab".equals(mode)) { vocab(); return; }
@@ -243,6 +248,58 @@ public class AskAct extends Activity {
                 else stream(t, Brain.SELF + (Brain.pivotNote().isEmpty() ? "" : "\n\n" + Brain.pivotNote()), q, true);
             }
         } });
+    }
+
+    /** text shared to Ask (or a link to a page, fetched over https and reduced to its text): the gist in a few points,
+     *  and the unusual terms in plain words. At most 6000 characters go to the model (its context is 4096 tokens). */
+    void shared(final String text, final String subject) {
+        Turn t0 = new Turn();
+        boolean link = text.matches("(?s)\\s*https?://\\S+\\s*") || (text.length() < 400 && text.matches("(?s).*https://\\S+.*") && text.split("\\s+").length < 30);
+        t0.q = link ? "this page" : (subject != null && !subject.trim().isEmpty() ? subject.trim() : text.length() > 70 ? text.substring(0, 70) + "\u2026" : text);
+        t0.sys = "SHARED \u00b7 SUMMARY ON THIS PHONE";
+        final boolean isLink = link;
+        job(t0, new Job() { public void run(Turn t) throws Exception {
+            String body = text;
+            if (isLink) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("https://\\S+").matcher(text);
+                if (!m.find()) throw new Exception("only https links can be read");
+                state = "READING THE PAGE\u2026"; redraw();
+                String[] pg = page(m.group());
+                state = null;
+                if (pg[0] != null && !pg[0].isEmpty()) t.q = pg[0];
+                body = pg[1];
+                if (body.trim().length() < 80) throw new Exception("the page has too little text to read (it may need a login or JavaScript)");
+            }
+            if (body.length() > 6000) { body = body.substring(0, 6000); t.sys = "SHARED \u00b7 THE FIRST 6000 CHARACTERS"; }
+            stream(t, "Summarise the text the user shares in at most five short bullet points (\u2022), in English whatever its language. "
+                    + "Then, under \"Terms:\", explain up to three technical or unusual terms from it in plain words, one line each, or leave that out. Be brief.", body, false);
+        } });
+    }
+
+    /** {title, text} of a web page: the paragraphs when there are enough of them, else everything outside scripts and styles */
+    static String[] page(String url) throws Exception {
+        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) TN-HUD");
+        h.setConnectTimeout(10000); h.setReadTimeout(15000); h.setInstanceFollowRedirects(true);
+        java.io.InputStream in = h.getInputStream();
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[16384]; int n;
+        while ((n = in.read(b)) > 0 && o.size() < 3000000) o.write(b, 0, n);
+        in.close();
+        String html = o.toString("UTF-8");
+        java.util.regex.Matcher tm = java.util.regex.Pattern.compile("(?is)<title[^>]*>(.*?)</title>").matcher(html);
+        String title = tm.find() ? clean(tm.group(1)) : null;
+        html = html.replaceAll("(?is)<(script|style|noscript|nav|footer|header|aside)[^>]*>.*?</\\1>", " ");
+        StringBuilder p = new StringBuilder();
+        java.util.regex.Matcher pm = java.util.regex.Pattern.compile("(?is)<(p|h[1-3]|li)[^>]*>(.*?)</\\1>").matcher(html);
+        while (pm.find()) { String s = clean(pm.group(2)); if (s.length() > 30) p.append(s).append('\n'); }
+        String text = p.length() >= 500 ? p.toString() : clean(html);
+        return new String[]{title, text};
+    }
+
+    static String clean(String s) {
+        return s.replaceAll("(?s)<[^>]+>", " ").replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
+                .replaceAll("&#?\\w+;", " ").replaceAll("[ \\t\\x0B\\f\\r]+", " ").replaceAll("\\n\\s*\\n+", "\n").trim();
     }
 
     void explain(final String text) {

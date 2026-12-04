@@ -13,5 +13,6 @@ public class LinkRx extends BroadcastReceiver {
         Link.update(i);
         try { Money.scan(c); } catch (Throwable ignored) { }
         try { People.onLink(c); } catch (Throwable ignored) { }   // the pager buzz, and who messaged when
+        try { Mind.seen(c); } catch (Throwable ignored) { }       // the on-device model reads new messages (plans, English, urgency)
     }
 }

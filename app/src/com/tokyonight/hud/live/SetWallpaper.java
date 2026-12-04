@@ -313,6 +313,10 @@ public class SetWallpaper extends Activity {
         ai.addView(chipItem("Voice", "Speech recognition on the phone only (Android 12+); the language's model is downloaded by Android if missing.", "askVoice", 0, new int[]{0, 1, 2, 3}, new String[]{"Phone's", "English", "German", "Norwegian"}));
         ai.addView(switchItem("Speak the answers", "When you asked by voice, the answer is read out, a little slower than usual.", "askSpeak", true, null));
         ai.addView(switchItem("Digest in words", "The lock screen's quiet notifications in one sentence. Starts the model when needed (memory and battery); secret notifications are left out, private ones by title only.", "askDigest", false, null));
+        ai.addView(switchItem("Plans in messages", "A message that proposes a time (\u201cdinner Friday 7?\u201d) gets a chip in the pull-down that opens your calendar's new event, filled in. Nothing is added until you save it there.", "mindPlans", true, null));
+        ai.addView(switchItem("Messages in English", "A message in another language gets an English line under it in the pull-down.", "mindTranslate", true, null));
+        ai.addView(switchItem("Only urgent while you focus", "During focus or Do Not Disturb, message pop-ups wait while the model reads them; only urgent ones (\u201ccall me asap\u201d, \u201cI'm outside\u201d) come through, with three long buzzes. The rest come at the next break.", "mindUrgent", true, null));
+        ai.addView(switchItem("Keep your promises", "A reply you send from TN-HUD that promises something (\u201cI'll send it tomorrow\u201d) is kept with that person and shown when they next get in touch.", "mindPromises", true, null));
         ai.addView(body("As the assistant: set TN-HUD as the digital assistant app (Settings \u203a Apps \u203a Default apps \u203a Digital assistant app), or the side key's double press to open TN-HUD Ask; it starts listening at once."));
         ai.addView(body("University server (read-only, through eduVPN): Ask can check the GPU server (\u201cis the sweep done?\u201d, \u201chow much GPU is free?\u201d). The phone gets its own SSH key, made in Termux; its private half never leaves Termux. The server pins that key to a fixed list of read-only checks, and the phone pins the server's host key."));
         final TextView uniState = body("");
@@ -1012,6 +1016,8 @@ public class SetWallpaper extends Activity {
         if (want != null && tree0.group(want) > 0) sp.edit().putInt("uiTab", tree0.group(want)).apply();
         select(Math.max(0, Math.min(pageViews.size() - 1, sp.getInt("uiTab", 0))));
         for (Runnable r : onResumeHooks) r.run();
+        final String wish = getIntent() == null ? null : getIntent().getStringExtra("ask");   // from search: a setting in plain words
+        if (wish != null && !wish.trim().isEmpty()) root.post(new Runnable() { public void run() { tree0.askFind(wish.trim()); } });
     }
 
     // ------------------------------------------------------------------ arrange (v22)

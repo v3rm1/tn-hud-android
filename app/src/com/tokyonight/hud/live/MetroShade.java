@@ -703,6 +703,21 @@ final class MetroShade {
             }
             item.addView(th, 1);                                   // under the title, before the newest message
         }
+        final Mind.Info mi = Mind.of(i);                           // what the on-device model made of it: English, a plan
+        if (mi != null && mi.english != null) {
+            TextView en = ctv("EN \u00b7 " + mi.english, 13, Metro.ACCENT, light);
+            en.setMaxLines(4); en.setEllipsize(TextUtils.TruncateAt.END);
+            en.setPadding(0, px(3), 0, 0);
+            item.addView(en);
+        }
+        if (mi != null && mi.plan != null) {
+            LinearLayout pr = new LinearLayout(c);
+            pr.setPadding(0, px(6), 0, px(2));
+            TextView pc = chip(Mind.planLabel(mi), new Runnable() { public void run() { Mind.addPlan(c, mi); } });
+            pc.setEllipsize(TextUtils.TruncateAt.END);
+            pr.addView(pc);
+            item.addView(pr);
+        }
         if (i < Link.nReply.length && Link.nReply[i]) item.addView(replyRow(i));
         if (i < Link.nActT.length && Link.nActT[i].length > 0) {     // the app's own buttons: pause the VPN, close incognito tabs, mark as read
             LinearLayout acts = new LinearLayout(c);

@@ -194,8 +194,71 @@ final class SettingsTree {
                     n++;
                 }
                 if (n == 0) { TextView none = a.text("NO MATCH", 12, a.onSurfaceVar, false); none.setTypeface(MetroShade.mono(a)); none.setPadding(a.px(4), a.px(12), 0, 0); hits.addView(none); }
+                if (terms.length >= 2 && Ask.on(a)) {                 // in plain words: the on-device model picks the row
+                    final String said = e.toString().trim();
+                    treeRow(hits, "AI", "find the setting for \u201c" + said + "\u201d", "the on-device model reads the settings' names and opens the one it picks", new View.OnClickListener() { public void onClick(View v) { askFind(said); } });
+                }
             }
         });
+    }
+
+    /** every row of every card: {page, card, row view, "GROUP / CARD / headline"} */
+    ArrayList<Object[]> allRows() {
+        ArrayList<Object[]> L = new ArrayList<Object[]>();
+        for (Object[] sc : a.sections) {
+            ViewGroup card = (ViewGroup) sc[2]; int pg = (Integer) sc[0];
+            for (int r = 1; r < card.getChildCount(); r++) {
+                View rowV = card.getChildAt(r);
+                StringBuilder rb = new StringBuilder(); texts(rowV, rb);
+                String head = rb.toString().trim().split("\n", 2)[0].trim();
+                if (head.length() < 3 || head.length() > 60) continue;
+                L.add(new Object[]{pg, card, rowV, groups(pg).toLowerCase(Locale.ROOT) + " / " + sc[1] + " / " + head});
+            }
+        }
+        return L;
+    }
+
+    /** a wish in plain words ("smaller clock"): the on-device model picks the row, which opens with a highlight */
+    void askFind(final String said) {
+        final ArrayList<Object[]> L = allRows();
+        if (L.isEmpty()) return;
+        Metro.toast(a, "Finding the setting\u2026");
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        new Thread(new Runnable() { public void run() {
+            int pick = -1; String why = null;
+            try {
+                if (Ask.blocker(a) != null) throw new Exception(Ask.blocker(a));
+                Ask.ensure(a);
+                for (int t = 0; t < 90 && Ask.health() != 200; t++) Thread.sleep(1000);
+                StringBuilder b = new StringBuilder();                 // one line a card: "group / card: 12 headline; 13 headline" (short: the model's context is 4096 tokens)
+                Object lastCard = null;
+                for (int i = 0; i < L.size(); i++) {
+                    String full = (String) L.get(i)[3]; int cut = full.lastIndexOf(" / ");
+                    if (L.get(i)[1] != lastCard) { b.append(lastCard == null ? "" : "\n").append(full.substring(0, cut)).append(':'); lastCard = L.get(i)[1]; }
+                    b.append(' ').append(i).append(' ').append(full.substring(cut + 3)).append(';');
+                }
+                org.json.JSONObject schema = new org.json.JSONObject().put("type", "object")
+                        .put("properties", new org.json.JSONObject().put("pick", new org.json.JSONObject().put("type", "integer")))
+                        .put("required", new org.json.JSONArray().put("pick"));
+                org.json.JSONArray m = new org.json.JSONArray()
+                        .put(new org.json.JSONObject().put("role", "system").put("content", "These are the settings of the user's phone launcher, one card per line (group / card: number setting; ...):\n"
+                                + b + "\nThe user wants something changed. Output JSON only: pick, the number of the one setting that does it, or -1 if none does."))
+                        .put(new org.json.JSONObject().put("role", "user").put("content", said));
+                pick = new org.json.JSONObject(Ask.complete(a, m, schema, 20)).optInt("pick", -1);
+            } catch (Throwable t) { why = t.getMessage(); }
+            final int k = pick; final String w = why;
+            h.post(new Runnable() { public void run() {
+                if (k < 0 || k >= L.size()) { Metro.toast(a, w != null ? "The model couldn't answer: " + w : "No setting does that"); return; }
+                final Object[] o = L.get(k);
+                final int pg = (Integer) o[0]; final View card = (View) o[1], rowV = (View) o[2];
+                a.select(pg);
+                rowV.post(new Runnable() { public void run() {
+                    a.scrollUnderBar(pg, card.getTop() + rowV.getTop() - a.px(16));
+                    rowV.setBackgroundColor(0x337AA2F7);
+                    rowV.postDelayed(new Runnable() { public void run() { rowV.setBackgroundColor(0); } }, 2200);
+                } });
+            } });
+        } }, "settings-find").start();
     }
 
     String groups(int page) { return page >= 1 && page <= TREE.length ? TREE[page - 1][0].toUpperCase(Locale.getDefault()) : "MORE"; }
