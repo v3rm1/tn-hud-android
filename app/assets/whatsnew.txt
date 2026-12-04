@@ -433,3 +433,6 @@ The on-device model is quicker and cooler: it runs on the graphics chip (tap Dow
 
 298
 One on-device model now: Qwen 3 0.6B in 8 bits (0.64 GB), on the graphics chip, with its thinking switched off, so answers come in a moment. Tap Download & set up once (Settings › On-device model); it removes the Qwen 2.5 files.
+
+299
+A notification that won't go away (an app left it behind, like F-Droid's finished update): hold it in the pull-down and tap STOP APP (with Shizuku). Stopping the app removes it; the app starts normally next time.

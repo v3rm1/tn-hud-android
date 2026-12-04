@@ -795,6 +795,12 @@ final class MetroShade {
                 host.closeShade();
                 UnlockAct.run(c, new Runnable() { public void run() { c.startActivity(AskAct.open(c, "explain", txt)); } });
             } }));
+            if (!clearable && Priv.ready() && !pk.isEmpty() && !pk.equals(c.getPackageName()) && !pk.startsWith("com.android.") && !pk.equals("android") && pk.matches("[A-Za-z0-9_.]+"))   // stuck: an app's "ongoing" one left behind (F-Droid's finished repo update, a task that never ended)
+                row.addView(chip("STOP APP", new Runnable() { public void run() {
+                    Priv.runAsync("am force-stop " + pk, null);       // stopping the app takes its notifications with it; it starts normally next time
+                    Metro.toast(c, "Stopped " + (i < Link.nApp.length ? Link.nApp[i] : pk) + ": its stuck notification is gone");
+                    refillSoon();
+                } }));
             final boolean q = Learn.quietSender(c, pk);
             row.addView(chip(q ? "NOT QUIET" : "QUIET", new Runnable() { public void run() {
                 Learn.setQuiet(c, pk, !q);
