@@ -409,3 +409,6 @@ Brain dump: hold Ask's MIC (or search "brain dump") and say everything on your m
 
 290
 Week ahead on Sunday evenings (search "week ahead"): each day's events and weather, JOIN buttons for Teams, Zoom and Meet, bins, bills, birthdays and trips, and one line on the week.
+
+291
+Smart alarm: on snowy, icy or stormy mornings, early starts or RNV and DB disruptions, TN-HUD rings up to 45 minutes before your alarm (which stays as it is) and tells you the night before, with UNDO.

@@ -75,6 +75,7 @@ public class HouseTest {
         ok("https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc/0?context=x".equals(WeekAhead.join("Join: https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc/0?context=x  more text")), "teams link");
         ok("https://uia.zoom.us/j/123456".equals(WeekAhead.join("<a href=\"https://uia.zoom.us/j/123456\">")), "zoom link");
         ok(WeekAhead.join("Room 3.1, https://example.com/x") == null, "no meeting link");
+        ok(SmartAlarm.level(73, 1, 80) == 2 && SmartAlarm.level(61, -1, 60) == 2 && SmartAlarm.level(65, 6, 90) == 1 && SmartAlarm.level(65, 6, 40) == 0 && SmartAlarm.level(3, 4, 0) == 0, "alarm weather levels");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="290" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="291" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -19,7 +19,9 @@
   <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
   <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
   <uses-permission android:name="android.permission.READ_CALENDAR"/>
-  <uses-permission android:name="android.permission.WRITE_CALENDAR"/>                <!-- Ask and brain dump add events straight to your calendar, asked once -->
+  <uses-permission android:name="android.permission.WRITE_CALENDAR"/>
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>                <!-- the smart alarm rings at its minute (AlarmManager.setAlarmClock) -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>                <!-- Ask and brain dump add events straight to your calendar, asked once -->
   <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <uses-permission android:name="android.permission.WRITE_CONTACTS"/>
   <!-- holo call (opt-in): see who's ringing, answer or decline from the Metro call screen -->
@@ -168,6 +170,9 @@
     <activity android:name=".TripAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".WeekendAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".WeekAheadAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".AlarmAct" android:exported="false" android:excludeFromRecents="true"
+        android:launchMode="singleInstance" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <receiver android:name=".SmartAlarm$Rx" android:exported="false"/>
     <activity android:name=".PinAct" android:exported="true" android:permission="android.permission.DUMP" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true"/>
     <!-- recorded paths shared as GPX files (read access granted per share) -->
     <provider android:name=".Gpx" android:authorities="com.tokyonight.hud.live.gpx" android:exported="false" android:grantUriPermissions="true"/>
