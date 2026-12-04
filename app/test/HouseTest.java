@@ -62,6 +62,16 @@ public class HouseTest {
         ok(Moods.open("", sun) == 0 && Moods.open("Mo-Fr 10:00-18:00; PH off", sun) == -1, "unknown and holiday rule");
         ok(Moods.open("sunrise-sunset", sun) == 0, "unreadable is unknown");
         ok(Moods.until("Mo-Sa 17:00-23:00", sat).equals("until 23:00"), Moods.until("Mo-Sa 17:00-23:00", sat));
+        ok("G".equals(Trips.plug("GB")) && "C/F".equals(Trips.plug("NO")) && "J".equals(Trips.plug("CH")) && "A/B".equals(Trips.plug("US")), "plugs");
+        java.util.ArrayList<String> P = Trips.rules(3, new double[]{-2, 4, 70}, "NO", "DE", false);
+        ok(P.contains("warm coat") && P.contains("umbrella or rain jacket") && P.contains("ID card") && !P.contains("passport") && !P.toString().contains("adapter"), "Oslo winter " + P);
+        ok(P.contains("4\u00d7 underwear"), "underwear for 4 days " + P);
+        P = Trips.rules(5, new double[]{18, 29, 10}, "GB", "DE", true);
+        ok(P.contains("passport") && P.contains("plug adapter (type G)") && P.contains("swimwear") && P.contains("laptop & charger") && P.contains("laundry bag"), "London summer work " + P);
+        java.util.regex.Matcher tm = Trips.TO.matcher("Flight to Oslo (SK4712) ");
+        ok(tm.find() && tm.group(1).equals("Oslo"), "to Oslo");
+        tm = Trips.TO.matcher("ICE nach Berlin Hbf ");
+        ok(tm.find() && tm.group(1).startsWith("Berlin"), "nach Berlin");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

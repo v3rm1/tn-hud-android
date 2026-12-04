@@ -16,6 +16,7 @@ public class AlertJob extends JobService {
             try { Returns.remind(getApplicationContext()); } catch (Throwable ignored) { }
             try { Shopping.closedNudge(getApplicationContext()); } catch (Throwable ignored) { }
             try { Quests.weekly(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Trips.daily(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;

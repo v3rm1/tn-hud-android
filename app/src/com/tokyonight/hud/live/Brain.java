@@ -136,7 +136,7 @@ final class Brain {
             {"sleep", "slept", "bed", "steps", "walk", "screen time", "daylight", "outside", "week", "unlock", "active", "tired"},
             {"calendar", "meeting", "event", "appointment", "schedule", "agenda", "busy", "free", "what's on", "whats on", "plans", "anything on", "have on",
                     "bin", "rubbish", "trash", "garbage", "recycling", "collection", "shopping", "groceries", "buy", "get from the shop", "bill", "due", "pay ", "invoice", "debit", "spent", "spend", "money", "return", "parcel", "order"},
-            {"bus", "train", "tram", "metro", "departure", "leave", "commute", "trip", "stop", "ferry", "get to", "home", "work", "late"},
+            {"bus", "train", "tram", "metro", "departure", "leave", "commute", "trip", "pack", "travel", "holiday", "stop", "ferry", "get to", "home", "work", "late"},
             {"usually", "routine", "habit", "normally", "learnt", "learned", "pattern", "often"}};
 
     static int topics(String q) {
@@ -243,6 +243,7 @@ final class Brain {
                 b.append("Next ").append(p.label).append(" pass: ").append(new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(p.rise)))
                         .append(String.format(Locale.US, ", highest %.0f\u00b0", p.maxEl)).append('\n');
             if ((t & WX) != 0) { String w = Wear.line(d); if (w != null) b.append("What to wear today: ").append(w).append('\n'); }
+            if ((t & (CAL | TRAVEL)) != 0) { String tr = Trips.facts(c); if (tr != null) b.append(tr).append('\n'); }
             if ((t & CAL) != 0) for (String s : new String[]{Bins.facts(c), Shopping.facts(c), Bills.facts(c), Spend.facts(c), Returns.facts(c)}) if (s != null) b.append(s).append('\n');
         } catch (Throwable ignored) { }
         return b.toString();
