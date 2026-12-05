@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Termux:API: a chamfered dark tile with a neon line glyph, drawn by TN-HUD's app list for Termux and its add-ons (they
+     all ship the same icon): a plug, the phone's functions for scripts -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+  <path android:fillColor="#FF16161E" android:strokeColor="#FF73DACA" android:strokeWidth="1.5"
+      android:pathData="M15,3h18l12,12v18l-12,12H15L3,33V15z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF73DACA" android:strokeAlpha="0.45" android:strokeWidth="1"
+      android:pathData="M30,6h4M36,10l3,3"/>
+  <group android:translateX="12" android:translateY="12">
+    <path android:fillColor="#00000000" android:strokeColor="#FF73DACA" android:strokeWidth="1.8" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M9,3v5M15,3v5"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF73DACA" android:strokeWidth="1.8" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M6,8h12v3a6,6 0,0 1,-12 0z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF73DACA" android:strokeWidth="1.8" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M12,17v4"/>
+  </group>
+</vector>

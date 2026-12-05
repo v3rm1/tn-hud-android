@@ -1320,6 +1320,7 @@ public class HudLauncher extends Activity implements Jank.Named {
                     IconPacks pack = original || work ? null : pack();
                     Drawable d = ownIcon(cn);                        // TN-HUD's own entries: their icons by name (an alias reports its target's)
                     if (d == null && pack != null) d = pack.icon(cn, dpi);
+                    if (d == null && !original) d = termuxIcon(pkg);    // Termux and its add-ons all ship one icon
                     bm = renderIcon(d != null ? d : info.getBadgedIcon(dpi), size, frame && loadFrames(), fx, work);
                     if (bm != null) saveIcon(f, bm);
                 } catch (Throwable ignored) { }
@@ -1455,6 +1456,17 @@ public class HudLauncher extends Activity implements Jank.Named {
         try { return getDrawable(getResources().getIdentifier(n, "drawable", getPackageName())); } catch (Throwable t) { return null; }
     }
 
+    /** Termux, Termux:Boot, :Float, :API, :Widget, :Styling and :Tasker all ship the same icon: each gets its own
+     *  TN-HUD tile (an icon pack's own icon for them still wins); null for other apps. */
+    Drawable termuxIcon(String pkg) {
+        String n = pkg.equals("com.termux") ? "ic_app_termux" : pkg.equals("com.termux.boot") ? "ic_app_termux_boot"
+                : pkg.equals("com.termux.window") ? "ic_app_termux_float" : pkg.equals("com.termux.api") ? "ic_app_termux_api"
+                : pkg.equals("com.termux.widget") ? "ic_app_termux_widget" : pkg.equals("com.termux.styling") ? "ic_app_termux_styling"
+                : pkg.equals("com.termux.tasker") ? "ic_app_termux_tasker" : null;
+        if (n == null) return null;
+        try { return getDrawable(getResources().getIdentifier(n, "drawable", getPackageName())); } catch (Throwable t) { return null; }
+    }
+
     int selfVersion = -1;
     int selfVersion() {
         if (selfVersion < 0) try { selfVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Throwable t) { selfVersion = 0; }
@@ -1462,7 +1474,7 @@ public class HudLauncher extends Activity implements Jank.Named {
     }
 
     java.io.File iconFile(String sig, String pkg, String key) {
-        if (pkg.equals(getPackageName())) key = key + "@" + selfVersion();   // TN-HUD's own entries: drawn again when an update changes their icons
+        if (pkg.equals(getPackageName()) || pkg.startsWith("com.termux")) key = key + "@" + selfVersion();   // TN-HUD's own entries and the Termux tiles: drawn again when an update changes their icons
         return new java.io.File(new java.io.File(new java.io.File(iconRoot(), sig), pkg), Integer.toHexString(key.hashCode()) + ".png");
     }
 

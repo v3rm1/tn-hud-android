@@ -466,3 +466,6 @@ World follows the sun: weather, camera, paths and gigs always; peaks, planes, ne
 
 309
 Lock screen: a smaller clock with everything under it moved up; a notification card is only as tall as it needs (room for reply chips only on messages you can answer); the quiet-notifications line no longer runs over the lyrics.
+
+310
+App list: Termux and its add-ons (Boot, Float, API, Widget, Styling, Tasker) each get their own icon instead of the same Termux one; an icon pack's own icons for them still win.
