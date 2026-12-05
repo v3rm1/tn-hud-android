@@ -460,3 +460,6 @@ With Termux:Boot installed and Keep loaded set to Always, the on-device model st
 
 307
 Camera is its own app in the app list (film recipe, light meter, postcards, assignment, firmware), and World has a camera stack. Settings are regrouped: Days & errands (trips, weekends, mornings, shopping, bills) and Devices (Bluetooth devices, headphones, camera, watch, sensors) have their own groups.
+
+308
+World follows the sun: weather, camera, paths and gigs always; peaks, planes, new ground and where to go by day; the dark sky, satellite passes and aurora after sunset.

@@ -115,6 +115,7 @@ final class MetroStart {
     TextView hint;
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
     final ArrayList<Tile> skyTiles = new ArrayList<Tile>(), sysTiles = new ArrayList<Tile>();
+    final ArrayList<Tile> skyAll = new ArrayList<Tile>();                 // world as arranged; skyTiles is the part for now (day or night)
     int page = P_START;                                           // sys | start | sky
     final TextView[] pivots = new TextView[12];
     // pivots: sys (a sheet), start, sky, then the user's own pivots (pref msPivots, "name,name"; tiles in msPv_<name>)
@@ -160,7 +161,7 @@ final class MetroStart {
     ArrayList<Tile> guests() {
         ArrayList<Tile> G = new ArrayList<Tile>();
         for (int k = 1; k < tabNames.size(); k++) { ArrayList<Tile> L = new ArrayList<Tile>(); parse(sp.getString("msTiles_" + k, ""), L); G.addAll(L); }
-        G.addAll(skyTiles);
+        G.addAll(skyAll);
         for (ArrayList<Tile> L : extraTiles.values()) G.addAll(L);
         G.add(new Tile(K_DEPART, S_WIDE, null)); G.add(new Tile(K_DEVS, S_MEDIUM, null));
         ArrayList<Tile> ok = new ArrayList<Tile>();
@@ -211,6 +212,7 @@ final class MetroStart {
 
     /** your own pivots stay as you arranged them; their stacks show the tile that fits now (unless flipped in the last minute) */
     void ownFaces() {
+        skyFilter(false);                                         // sunset or sunrise: world's night or day tiles
         if (!isOwn(page) && !isSky(page)) return;                  // horizon's stacks follow the moment too
         HudRenderer.Data d = HudBus.data;
         String[] cx = Morph.ctx(l, d);
@@ -585,19 +587,73 @@ final class MetroStart {
         return t;
     }
 
-    /** horizon: the sky and the land around you. Few tiles on show, each a stack whose face follows the moment */
+    /** horizon: the sky and the land around you. Few tiles on show, each a stack whose face follows the moment. The
+     *  weather, camera, paths and gigs are always there; the land and what flies by by day; the night sky, space
+     *  weather and satellite passes after sunset (skyFilter) */
+    static final int[][] HORIZON = {
+            {K_SKYLINE, S_WIDE, K_WX, K_RAIN, K_SEASON, K_WARN},   // always: the sky over the hills: sun, moon, rain, weather
+            {K_RECIPE, S_WIDE, K_ASSIGN, K_METER},                 // always: the camera: the light now, this week's theme, a meter
+            {K_PATHS, S_WIDE, K_TRAIL},                            // always: where you went
+            {K_GIG, S_MEDIUM},                                     // always
+            {K_PEAKS, S_MEDIUM, K_FLOOR},                          // day: the hills in view
+            {K_PLANE, S_MEDIUM},                                   // day: what flies over
+            {K_EXPLORE, S_LARGE},                                  // day: new ground
+            {K_DRIFT, S_WIDE, K_STORY},                            // day: where to go
+            {K_DARK, S_MEDIUM, K_MOON, K_METEOR, K_CLOUD},         // night: the dark, the moon, meteors, cloud
+            {K_ISS, S_MEDIUM, K_CSS, K_TRAIN},                     // night: satellite passes
+            {K_AURORA, S_WIDE, K_BZ, K_WIND, K_XRAY}};             // night: space weather
+
     static void horizon(ArrayList<Tile> L) {
         L.clear();
-        L.add(stack(K_SKYLINE, S_WIDE, K_WX, K_RAIN, K_SEASON, K_WARN));          // the sky over the hills: sun, moon, rain, weather
-        L.add(stack(K_PEAKS, S_MEDIUM, K_FLOOR));
-        L.add(stack(K_DARK, S_MEDIUM, K_MOON, K_METEOR, K_CLOUD));                 // the night
-        L.add(stack(K_AURORA, S_WIDE, K_BZ, K_WIND, K_XRAY));                      // space weather
-        L.add(stack(K_ISS, S_MEDIUM, K_CSS, K_TRAIN, K_PLANE));                    // what passes overhead
-        L.add(stack(K_GIG, S_MEDIUM));
-        L.add(new Tile(K_EXPLORE, S_LARGE, null));
-        L.add(stack(K_DRIFT, S_WIDE, K_STORY));                                    // where to go
-        L.add(stack(K_PATHS, S_WIDE, K_TRAIL));                                    // where you went
-        L.add(stack(K_RECIPE, S_WIDE, K_ASSIGN, K_METER));                         // the camera: the light now, this week's theme, a meter
+        for (int[] h : HORIZON) {
+            if (h.length == 2) { L.add(h[0] == K_EXPLORE ? new Tile(h[0], h[1], null) : stack(h[0], h[1])); continue; }
+            L.add(stack(h[0], h[1], java.util.Arrays.copyOfRange(h, 2, h.length)));
+        }
+    }
+
+    /** a world tile's part of the day, by its face on top: 0 always, 1 day (sun up), 2 night (after sunset) */
+    static int dayPart(int kind) {
+        switch (kind) {
+            case K_PEAKS: case K_FLOOR: case K_EXPLORE: case K_DRIFT: case K_STORY: case K_PLANE: return 1;
+            case K_DARK: case K_MOON: case K_METEOR: case K_CLOUD: case K_AURORA: case K_BZ: case K_WIND: case K_XRAY: case K_ISS: case K_CSS: case K_TRAIN: return 2;
+            default: return 0;
+        }
+    }
+
+    /** the sun below the horizon where you are (sunset to sunrise); by the clock (19:00 to 07:00) without a fix */
+    static boolean afterSunset() {
+        android.location.Location f = Places.fix;
+        if (f != null) try { return Astro.pos(Astro.SUN, System.currentTimeMillis(), f.getLatitude(), f.getLongitude())[0] < -0.833; } catch (Throwable ignored) { }
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return h >= 19 || h < 7;
+    }
+
+    int skyPart = -1;
+
+    /** world shows the always tiles and the day's or the night's; again at sunset and sunrise (not mid-edit) */
+    void skyFilter(boolean force) {
+        int p = afterSunset() ? 2 : 1;
+        if (!force && p == skyPart) return;
+        if (!force && grid != null && (grid.dragging != null || grid.ctl != null)) return;
+        skyPart = p;
+        skyTiles.clear();
+        for (Tile t : skyAll) { int q = dayPart(t.kind); if (q == 0 || q == p) skyTiles.add(t); }
+        if (!force && grid != null && isSky(page)) { morphAt = SystemClock.uptimeMillis(); grid.layout(grid.getWidth()); grid.requestLayout(); grid.invalidate(); }
+    }
+
+    /** world after an edit: the shown tiles in their new order, the other part's tiles where they were */
+    void skySave() {
+        ArrayList<Tile> out = new ArrayList<Tile>();
+        java.util.Iterator<Tile> shown = new ArrayList<Tile>(skyTiles).iterator();
+        java.util.HashSet<Tile> vis = new java.util.HashSet<Tile>();
+        for (Tile t : skyAll) { int q = dayPart(t.kind); if (q == 0 || q == skyPart) vis.add(t); }
+        for (Tile t : skyAll) {
+            if (!vis.contains(t)) out.add(t);                         // the other part's: kept in place
+            else if (shown.hasNext()) out.add(shown.next());          // a shown slot: the next shown tile, as now arranged
+        }
+        while (shown.hasNext()) out.add(shown.next());                // added in this edit
+        skyAll.clear(); skyAll.addAll(out);
+        sp.edit().putString("msSky", flat(skyAll)).apply();
     }
 
     void buildPages() {
@@ -614,9 +670,21 @@ final class MetroStart {
             }
             sp.edit().putBoolean("msSkyCam", true).apply();
         }
-        if (parse(sp.getString("msSky", null), skyTiles) && parse(sp.getString("msSys", null), sysTiles)) { sysShortcuts(); return; }
-        skyTiles.clear(); sysTiles.clear();
-        if (!parse(sp.getString("msSky", null), skyTiles)) horizon(skyTiles);
+        if (!sp.getBoolean("msSkyDN", false)) {                    // once: world in day, night and always stacks; your own tiles kept at the end
+            ArrayList<Tile> W = new ArrayList<Tile>(), H = new ArrayList<Tile>(); horizon(H);
+            java.util.HashSet<Integer> ks = new java.util.HashSet<Integer>();
+            for (Tile t : H) { ks.add(t.kind); if (t.stack != null) for (Tile u : t.stack) ks.add(u.kind); }
+            if (parse(sp.getString("msSky", null), W)) for (Tile t : W) {
+                boolean known = ks.contains(t.kind) && t.kind != K_APP;
+                if (t.stack != null) for (Tile u : t.stack) if (ks.contains(u.kind) && u.kind != K_APP) known = true;
+                if (!known) H.add(t);
+            }
+            sp.edit().putBoolean("msSkyDN", true).putString("msSky", flat(H)).apply();
+        }
+        skyAll.clear();
+        if (!parse(sp.getString("msSky", null), skyAll)) horizon(skyAll);
+        skyFilter(true);
+        sysTiles.clear();
         if (parse(sp.getString("msSys", null), sysTiles)) { sysShortcuts(); return; }
         add(sysTiles, K_BATT, S_MEDIUM); add(sysTiles, K_POWER, S_SMALL); add(sysTiles, K_TEMP, S_SMALL); add(sysTiles, K_RAM, S_SMALL);
         add(sysTiles, K_DISK, S_SMALL); add(sysTiles, K_NET, S_WIDE); add(sysTiles, K_BT, S_MEDIUM); add(sysTiles, K_UP, S_SMALL);
@@ -672,7 +740,8 @@ final class MetroStart {
     void saveCur() {
         if (page == P_START) return;                              // "now" is built, not saved
         else if (isOwn(page)) sp.edit().putString("msPv_" + pivotName(page), flat(cur())).apply();
-        else sp.edit().putString(isSky(page) ? "msSky" : "msSys", flat(cur())).apply();
+        else if (isSky(page)) skySave();
+        else sp.edit().putString("msSys", flat(cur())).apply();
     }
 
     /** switch pivot (pivot tap, back / home): the panorama slide below, starting from rest */

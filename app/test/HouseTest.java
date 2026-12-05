@@ -94,6 +94,13 @@ public class HouseTest {
         String[] f = Fuji.parseFirmware(fw);
         ok(f != null && f[0].equals("1.32") && f[1].equals("01.15.2026") && f[2].endsWith("A firmware bug is fixed."), "firmware " + java.util.Arrays.toString(f));
         ok(Fuji.theme().length() > 2, "theme");
+        int[] parts = new int[3];
+        for (int[] h : MetroStart.HORIZON) {
+            int p0 = MetroStart.dayPart(h[0]); parts[p0]++;
+            for (int i = 2; i < h.length; i++) ok(MetroStart.dayPart(h[i]) == p0, "world stack " + h[0] + " is all one part (" + h[i] + ")");
+        }
+        ok(parts[0] == 4 && parts[1] == 4 && parts[2] == 3, "world: 4 always, 4 day, 3 night " + java.util.Arrays.toString(parts));
+        ok(MetroStart.dayPart(MetroStart.K_SKYLINE) == 0 && MetroStart.dayPart(MetroStart.K_RECIPE) == 0 && MetroStart.dayPart(MetroStart.K_PATHS) == 0 && MetroStart.dayPart(MetroStart.K_GIG) == 0, "always tiles");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }
