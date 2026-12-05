@@ -445,3 +445,6 @@ The on-device model now really runs on the graphics chip: it loads the phone's o
 
 302
 The graphics chip is now kept once it works: the model was running on it, but TN-HUD missed the sign that it had started and switched to the processor after a minute.
+
+303
+The on-device model can stay loaded: Settings › On-device model › Keep loaded › Always. No wait before answers (about 45 s on the graphics chip otherwise); it holds about 1.8 GB and starts again by itself if Android stops it.

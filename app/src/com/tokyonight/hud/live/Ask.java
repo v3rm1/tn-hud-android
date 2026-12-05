@@ -128,17 +128,27 @@ final class Ask {
     static final Termux.Result IGNORE = new Termux.Result() { public void on(String o, String e, int x, String err) { } };
 
     /** start the server (returns at once; the Termux task lasts as long as the server) */
-    static final int[] IDLE_MIN = {10, 30, 120};
+    static final int[] IDLE_MIN = {10, 30, 120, 0};                    // 0: always (stays loaded; restarted if Android stops it)
 
     /** start the server (returns at once; the Termux task lasts as long as the server). The wrapper goes along each
      *  time, so a setup from an older version never runs stale; the model stays loaded for the chosen idle time. */
     static void start(Context c) { start(c, true); }
 
-    static int idle(Context c) { return IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))] * 60; }
+    static int idle(Context c) { int m = IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))]; return m == 0 ? 10 * 365 * 86400 : m * 60; }
+
+    /** Keep loaded: Always */
+    static boolean always(Context c) { return IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))] == 0; }
+
+    /** called every 15 min (AlertJob): with Always, start the model again when nothing listens (Android stopped Termux,
+     *  a reboot); not while the phone is hot or under 30 % */
+    static void keepUp(Context c) {
+        if (!on(c) || !always(c) || blocker(c) != null || !Mind.cool(c)) return;
+        if (health() < 0) start(c, true);
+    }
 
     /** fg: you asked (the server stays your idle time); else background use (5 minutes after the last call) */
     static void start(Context c, boolean fg) {
-        int idle = fg ? idle(c) : 300;
+        int idle = fg || always(c) ? idle(c) : 300;
         String body = WRAPPER.substring(WRAPPER.indexOf('\n') + 1);
         final String[] m = model(c);
         startError = null; startedFor = m[1];
@@ -206,8 +216,9 @@ final class Ask {
 
     /** a question keeps the server from stopping itself: your own for your idle time, background use for 5 minutes */
     static void keepAlive(Context c) {
-        long until = System.currentTimeMillis() / 1000 + (lastFg ? idle(c) : 300);
-        String f = lastFg ? "fg" : "bg";
+        boolean fg = lastFg || always(c);
+        long until = System.currentTimeMillis() / 1000 + (fg ? idle(c) : 300);
+        String f = fg ? "fg" : "bg";
         try { Termux.run(c, "touch ~/.tnhud/last; o=$(cat ~/.tnhud/" + f + " 2>/dev/null || echo 0); [ " + until + " -gt \"$o\" ] && echo " + until + " > ~/.tnhud/" + f, IGNORE); } catch (Throwable ignored) { }
     }
 

@@ -21,6 +21,7 @@ public class AlertJob extends JobService {
             try { Radio.prepare(getApplicationContext()); } catch (Throwable ignored) { }
             try { WeekAhead.sunday(getApplicationContext()); } catch (Throwable ignored) { }
             try { SmartAlarm.tick(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Ask.keepUp(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;
