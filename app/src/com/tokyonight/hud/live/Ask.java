@@ -66,19 +66,27 @@ final class Ask {
             + "BIG=${BIG#,}; PIN=''\n"
             + "if [ \"$N\" -ge 1 ] && [ -x /system/bin/taskset ]; then PIN=\"/system/bin/taskset $(printf %x $MASK)\"; else N=$(nproc); fi\n"
             + "echo \"TN-HUD: cores allowed $A, using $N on ${BIG:-all}\" >\"$HOME/.tnhud/server.log\"\n"
-            // the graphics chip first (llama.cpp's OpenCL backend, tuned for Adreno and Q4_0): every layer on it; if it
-            // doesn't come up within a minute (no backend, no driver), the CPU as before
+            // the graphics chip first (llama.cpp's OpenCL backend, tuned for Adreno): every layer on it; if no attempt
+            // comes up with layers on it within a minute (no backend, no driver), the CPU as before
             + "run() { $PIN llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" --jinja -c 4096 -np 1 -t \"$N\" \"$@\" >>\"$HOME/.tnhud/server.log\" 2>&1 & P=$!; }\n"
-            + "up() { for i in $(seq 1 60); do kill -0 $P 2>/dev/null || return 1; grep -q 'server is listening' \"$HOME/.tnhud/server.log\" && return 0; sleep 1; done; return 1; }\n"
-            + "if [ \"$GPU\" = 1 ] && ls $PREFIX/lib/libggml-opencl.so >/dev/null 2>&1; then\n"
-            + "  echo 'TN-HUD: trying the graphics chip' >>\"$HOME/.tnhud/server.log\"\n"
-            + "  export LD_LIBRARY_PATH=$PREFIX/lib:/vendor/lib64\n"
-            + "  run -ngl 99\n"
-            // up, and llama.cpp's OpenCL backend picked the Adreno and put layers on it (its own log lines)
-            + "  if ! up || ! grep -q 'ggml_opencl' \"$HOME/.tnhud/server.log\" || ! grep -qE 'offloaded [1-9][0-9]*/[0-9]+ layers to GPU' \"$HOME/.tnhud/server.log\"; then\n"
-            + "    kill $P 2>/dev/null; sleep 0.5; unset LD_LIBRARY_PATH; echo 'TN-HUD: graphics chip failed, CPU instead' >>\"$HOME/.tnhud/server.log\"; run\n"
-            + "  fi\n"
-            + "else run; fi\n"
+            + "up() { for i in $(seq 1 60); do kill -0 $P 2>/dev/null || return 1; tail -n +$S \"$HOME/.tnhud/server.log\" | grep -q 'server is listening' && return 0; sleep 1; done; return 1; }\n"
+            // up, and llama.cpp's OpenCL backend put layers on the Adreno (its own log line, from this attempt only)
+            + "gpu() { S=$(( $(wc -l < \"$HOME/.tnhud/server.log\") + 1 )); echo \"TN-HUD: trying the graphics chip ($1)\" >>\"$HOME/.tnhud/server.log\"; run -ngl 99\n"
+            + "  if up && tail -n +$S \"$HOME/.tnhud/server.log\" | grep -qE 'offloaded [1-9][0-9]*/[0-9]+ layers to GPU'; then return 0; fi\n"
+            + "  kill $P 2>/dev/null; sleep 0.5; return 1; }\n"
+            + "VCL=''; for f in /vendor/lib64/libOpenCL.so /system/vendor/lib64/libOpenCL.so; do [ -s \"$f\" ] && { VCL=$f; break; }; done\n"
+            + "OK=0\n"
+            + "if [ \"$GPU\" = 1 ] && [ -n \"$VCL\" ] && ls $PREFIX/lib/libggml-opencl.so >/dev/null 2>&1; then\n"
+            + "  export LD_LIBRARY_PATH=$PREFIX/lib:${VCL%/*}\n"   // the driver's own libraries (libOpenCL_adreno.so) beside it
+            // the phone's OpenCL library directly (public, so Termux may load it; on Qualcomm it is itself a loader that finds
+            // the Adreno driver): Termux's ocl-icd finds no platform when opencl-vendor-driver's copy of it stayed empty
+            // (its install script needs patchelf and readelf)
+            + "  export LD_PRELOAD=$VCL; gpu 'phone driver' && OK=1; unset LD_PRELOAD\n"
+            // else through Termux's loader, pointed at the same library
+            + "  if [ $OK = 0 ]; then export OCL_ICD_FILENAMES=$VCL OCL_ICD_ASSUME_ICD_EXTENSION=1; gpu 'ocl-icd' && OK=1; fi\n"
+            + "  [ $OK = 1 ] || { unset LD_LIBRARY_PATH OCL_ICD_FILENAMES OCL_ICD_ASSUME_ICD_EXTENSION; echo 'TN-HUD: graphics chip failed, CPU instead' >>\"$HOME/.tnhud/server.log\"; }\n"
+            + "fi\n"
+            + "[ $OK = 1 ] || run\n"
             + "while kill -0 $P 2>/dev/null; do\n"
             + "  sleep 30\n"
             + "  F=$(cat \"$HOME/.tnhud/fg\" 2>/dev/null || echo 0); B=$(cat \"$HOME/.tnhud/bg\" 2>/dev/null || echo 0)\n"

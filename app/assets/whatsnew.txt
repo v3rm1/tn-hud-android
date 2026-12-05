@@ -439,3 +439,6 @@ A notification that won't go away (an app left it behind, like F-Droid's finishe
 
 300
 The morning radio and messages read in your ears speak at a calm pace of their own; before, they took the phone's speech rate (yours is set to 1.86×).
+
+301
+The on-device model now really runs on the graphics chip: it loads the phone's own graphics driver. Before, it fell back to the processor without saying so. No new setup needed: the next start uses it.
