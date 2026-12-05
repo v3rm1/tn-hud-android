@@ -442,3 +442,6 @@ The morning radio and messages read in your ears speak at a calm pace of their o
 
 301
 The on-device model now really runs on the graphics chip: it loads the phone's own graphics driver. Before, it fell back to the processor without saying so. No new setup needed: the next start uses it.
+
+302
+The graphics chip is now kept once it works: the model was running on it, but TN-HUD missed the sign that it had started and switched to the processor after a minute.

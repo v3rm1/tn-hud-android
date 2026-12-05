@@ -69,10 +69,11 @@ final class Ask {
             // the graphics chip first (llama.cpp's OpenCL backend, tuned for Adreno): every layer on it; if no attempt
             // comes up with layers on it within a minute (no backend, no driver), the CPU as before
             + "run() { $PIN llama-server -m \"$M\" --host 127.0.0.1 --port " + PORT + " --api-key \"$KEY\" --jinja -c 4096 -np 1 -t \"$N\" \"$@\" >>\"$HOME/.tnhud/server.log\" 2>&1 & P=$!; }\n"
-            + "up() { for i in $(seq 1 60); do kill -0 $P 2>/dev/null || return 1; tail -n +$S \"$HOME/.tnhud/server.log\" | grep -q 'server is listening' && return 0; sleep 1; done; return 1; }\n"
-            // up, and llama.cpp's OpenCL backend put layers on the Adreno (its own log line, from this attempt only)
+            + "up() { for i in $(seq 1 ${1:-60}); do kill -0 $P 2>/dev/null || return 1; tail -n +$S \"$HOME/.tnhud/server.log\" | grep -qE 'server is listening|listening on http' && return 0; sleep 1; done; return 1; }\n"
+            // up (the OpenCL backend builds its kernels first: ~45 s on the Adreno 750), and this attempt's log lines without
+            // llama.cpp's own no-GPU messages (current builds no longer print the offloaded-layers line by default)
             + "gpu() { S=$(( $(wc -l < \"$HOME/.tnhud/server.log\") + 1 )); echo \"TN-HUD: trying the graphics chip ($1)\" >>\"$HOME/.tnhud/server.log\"; run -ngl 99\n"
-            + "  if up && tail -n +$S \"$HOME/.tnhud/server.log\" | grep -qE 'offloaded [1-9][0-9]*/[0-9]+ layers to GPU'; then return 0; fi\n"
+            + "  if up 150 && ! tail -n +$S \"$HOME/.tnhud/server.log\" | grep -qiE 'no usable GPU|platform IDs not available|offloaded 0/|failed to (create|initiali[sz]e)'; then return 0; fi\n"
             + "  kill $P 2>/dev/null; sleep 0.5; return 1; }\n"
             + "VCL=''; for f in /vendor/lib64/libOpenCL.so /system/vendor/lib64/libOpenCL.so; do [ -s \"$f\" ] && { VCL=$f; break; }; done\n"
             + "OK=0\n"
