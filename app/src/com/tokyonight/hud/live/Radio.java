@@ -115,6 +115,7 @@ final class Radio {
         tts = new android.speech.tts.TextToSpeech(c, new android.speech.tts.TextToSpeech.OnInitListener() { public void onInit(int st) {
             if (st != android.speech.tts.TextToSpeech.SUCCESS || tts == null) { stop(c); return; }
             try { tts.setLanguage(Locale.UK); } catch (Throwable ignored) { }
+            tts.setSpeechRate(0.9f); tts.setPitch(1f);                 // its own pace: unset, the engine takes the phone's default rate (here 1.86x, a rap)
             tts.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                     .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
             tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {

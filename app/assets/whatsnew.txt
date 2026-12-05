@@ -436,3 +436,6 @@ One on-device model now: Qwen 3 0.6B in 8 bits (0.64 GB), on the graphics chip, 
 
 299
 A notification that won't go away (an app left it behind, like F-Droid's finished update): hold it in the pull-down and tap STOP APP (with Shizuku). Stopping the app removes it; the app starts normally next time.
+
+300
+The morning radio and messages read in your ears speak at a calm pace of their own; before, they took the phone's speech rate (yours is set to 1.86×).
