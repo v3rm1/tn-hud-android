@@ -1958,7 +1958,10 @@ final class MetroStart {
             case K_WX: openWeather(); break;
             case K_PHOTOS:
                 if (!photos.allowed()) photos.ask();
-                else startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY));
+                else {
+                    Intent g = l.getPackageManager().getLaunchIntentForPackage(Postcard.GALLERY);   // Samsung Gallery, else the phone's gallery app
+                    startIntent(g != null ? g : Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY));
+                }
                 break;
             case K_CAL: startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); break;
             case K_MUSIC:

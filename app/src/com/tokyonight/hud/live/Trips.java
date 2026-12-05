@@ -100,6 +100,8 @@ final class Trips {
         int today = Days.day(System.currentTimeMillis());
         if (p.getInt("trDay", -1) != today) {
             Trip t = find(c);
+            Trip ended = parse(p.getString("trNext", ""));
+            if (t != null && ended != null && ended.end < today && !ended.id.equals(t.id)) p.edit().putString("trLast", line(ended)).apply();   // for its postcard
             if (t != null) {
                 Trip old = next(c);
                 if (old != null && old.id.equals(t.id) && !Double.isNaN(old.lat)) { t.lat = old.lat; t.lon = old.lon; t.cc = old.cc; t.tz = old.tz; }

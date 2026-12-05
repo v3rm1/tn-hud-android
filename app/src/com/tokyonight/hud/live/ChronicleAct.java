@@ -264,8 +264,7 @@ public class ChronicleAct extends Activity {
                         c.drawBitmap(bm, src, r, null);
                     } else { q.setStyle(Paint.Style.FILL); q.setColor(Metro.RULE); c.drawRect(r, q); }
                     hits.add(new Object[]{r, new Runnable() { public void run() {
-                        start(new Intent(Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id))
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                        start(Postcard.view(ChronicleAct.this, android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)));   // Samsung Gallery
                     } }});
                 }
                 y += ((x.photos.size() + 3) / 4) * (cell + gap);

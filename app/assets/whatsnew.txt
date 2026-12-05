@@ -448,3 +448,6 @@ The graphics chip is now kept once it works: the model was running on it, but TN
 
 303
 The on-device model can stay loaded: Settings › On-device model › Keep loaded › Always. No wait before answers (about 45 s on the graphics chip otherwise); it holds about 1.8 GB and starts again by itself if Android stops it.
+
+304
+Postcards: the day after a trip, pick one of its photos and TN-HUD writes a few lines from the trip; send it as a postcard (stamp, postmark, your text in ink) or as the photo with the text, by WhatsApp or Signal. Also Share › Postcard in Samsung Gallery, or search "postcard". Photos now open in Samsung Gallery.
