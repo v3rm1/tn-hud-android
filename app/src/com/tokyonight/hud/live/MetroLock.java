@@ -557,6 +557,16 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     boolean replyOn() { return prefs == null || prefs.getBoolean("lkReply", true); }
 
+    /** one notification's card height: room for the reply chips only when this one gets them */
+    float noteHeight(int i) {
+        float h = noteText() ? 100 : 64;
+        if (!replyOn() || i < 0) return h;
+        String key = i < Link.nKey.length ? Link.nKey[i] : null;
+        boolean hk = hacking(key);
+        boolean chips = hk || (i < Link.nReply.length && Link.nReply[i] && !Link.hiddenOnLock(ctx, i));
+        return h + (chips ? 30 : 0);
+    }
+
     /** quick-reply chips along the bottom of a message the app lets you answer (sent by TN-HUD Link once the phone is
      *  unlocked); none on a notification whose content the lock screen hides */
     void chips(Canvas c, int i, float x, float y, float w, float h, int fg) {
@@ -1077,7 +1087,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         // ---- layout, top down: clock and date under the status bar, the detailed status, the four tiles, the newest
         //      notification, then the lower deck (status line, track, charging cells), all well above the fingerprint
         //      sensor and One UI's bottom strip
-        float base = 150;                                         // clock baseline
+        float ck = Metro.clockK(prefs) * 0.8f;                    // Settings › Clock size; the lock screen's a size down (more room under it)
+        float base = 104 + 80 * ck;                               // clock baseline: the smaller the clock, the higher the rest
         if (depth) {                                              // the day name behind the clock, drifting with the tilt
             String dn = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(now)).toLowerCase(Locale.getDefault());
             text(c, dn, x - 14 + tx * 18, base - 12 + ty * 12, 150, light, alpha(Metro.ACCENT, 0.07f), Paint.Align.LEFT, false);
@@ -1241,20 +1252,20 @@ final class MetroLock implements HudRenderer.LockPainter {
             float ny = tilesTop + ts + 12;
             int fi = shown.get(front);
             noteShown = fi;
-            note(c, fi, x, ny, wd, noteH, n > 1 ? (front + 1) + "/" + n : null);
+            float nh0 = noteHeight(fi);
+            note(c, fi, x, ny, wd, nh0, n > 1 ? (front + 1) + "/" + n : null);
             replyR = new RectF[0];
-            if (replyOn()) chips(c, fi, x, ny, wd, noteH, MetroIcons.on(colourOf(i0(fi))));
-            notesH = noteH;
+            if (replyOn()) chips(c, fi, x, ny, wd, nh0, MetroIcons.on(colourOf(i0(fi))));
+            notesH = nh0;
             long sa = up0 - shardAt;
             if (shardKey != null && sa < 2300) {
                 int si = -1; for (int i = 0; i < Link.nKey.length; i++) if (shardKey.equals(Link.nKey[i])) { si = i; break; }
-                if (si >= 0) shard(c, si, x, ny, wd, noteH, sa);
+                if (si >= 0) shard(c, si, x, ny, wd, nh0, sa);
             } else shardKey = null;
             noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + notesH));
             if (manual) schedule(1000);
         } else if (!shown.isEmpty()) {
             int n = shown.size();
-            notesH = noteH;
             long up = android.os.SystemClock.uptimeMillis(), slot = 8000, ph = up % slot;
             int auto = (int) ((up / slot) % n);
             boolean manual = up < noteSelUntil && noteSel >= 0;
@@ -1263,7 +1274,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             v = v * v * (3 - 2 * v);
             schedule(manual ? 1000 : n > 1 ? (v > 0 ? 40 : slot - 400 - ph) : 1000);
             noteShown = shown.get(pos);
-            float ny = tilesTop + ts + 12, nh = noteH;
+            float ny = tilesTop + ts + 12, nh = Math.max(noteHeight(shown.get(pos)), n > 1 ? noteHeight(shown.get(nxt)) : 0);
+            notesH = nh;
             int k = c.save();
             c.clipRect(u(x), u(ny), u(x + wd), u(ny + nh));
             note(c, shown.get(pos), x, ny - v * (nh + 8), wd, nh, n > 1 ? (pos + 1) + "/" + n : null);
@@ -1278,12 +1290,11 @@ final class MetroLock implements HudRenderer.LockPainter {
             } else shardKey = null;
             noteR = new RectF(u(x), u(ny), u(x + wd), u(ny + nh));
         } else noteShown = -1;
-        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + Math.max(noteH, notesH)));   // the status line too: hold it for the owner card
+        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(tilesTop + ts + 12 + (notesH > 0 ? notesH : noteH)));   // the status line too: hold it for the owner card
 
         c.restoreToCount(lay);
         // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
-        float ck = Metro.clockK(prefs);                            // Settings › Clock size
         String time = d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
                 : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
         boolean layers = Layers.on(ctx);
@@ -1362,7 +1373,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         boolean cells = d.charging || (d.battery >= 0 && d.battery <= 15 && (prefs == null || prefs.getBoolean("msHeat", true)));
         if (d.charging) recharge(c, d, x, wd, cellsY);
         else if (cells) lowCells(c, d, x, wd, cellsY);
-        float lowBot = cells ? cellsY + 4 : cellsY - 18;
+        float lowBot = cells ? cellsY + 4 : media && lyricH > 0 ? base + 92 + lyricH - 16 + 6 : cellsY - 18;   // under the last lyric line, not over it
         lowR = lowBot > lowTop + 4 ? new RectF(u(x), u(lowTop), u(x + wd), u(lowBot)) : null;
         digestR = null;
         if (stack() && digestN > 0) {                                 // the stack's overflow: one line on the right, above the devices; tap for the panel

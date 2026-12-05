@@ -463,3 +463,6 @@ Camera is its own app in the app list (film recipe, light meter, postcards, assi
 
 308
 World follows the sun: weather, camera, paths and gigs always; peaks, planes, new ground and where to go by day; the dark sky, satellite passes and aurora after sunset.
+
+309
+Lock screen: a smaller clock with everything under it moved up; a notification card is only as tall as it needs (room for reply chips only on messages you can answer); the quiet-notifications line no longer runs over the lyrics.
