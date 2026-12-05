@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The on-device model (Ask) reading messages as they come, one at a time on a worker thread, nothing leaving the phone.
- * Each switch is in Settings › Learning & sensors › On-device model and needs Ask on:
+ * Each switch is in Settings › Learning & model › On-device model and needs Ask on:
  *
  *   plans      a message proposing a time ("dinner Friday 7?") gets a one-tap chip in the pull-down that opens the
  *              calendar's new-event screen filled in (pref mindPlans); nothing is added without that tap

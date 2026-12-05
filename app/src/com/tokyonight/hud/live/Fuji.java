@@ -48,6 +48,12 @@ final class Fuji {
         return SUNNY;
     }
 
+    /** a rough EV100 for a light (sunny 16 and its cousins), for the meter tile before the phone meters */
+    static double evGuess(String light) {
+        return light.equals(SNOW) ? 16 : light.equals(SUNNY) ? 15 : light.equals(PARTLY) ? 14 : light.equals(GOLDEN) ? 12 : light.equals(OVERCAST) ? 12
+                : light.equals(FOG) ? 12 : light.equals(RAIN) ? 11 : light.equals(BLUE) ? 8 : 5;
+    }
+
     static String lightNow(Context c) {
         HudRenderer.Data d = HudBus.data;
         Location f = Places.fix;

@@ -77,7 +77,7 @@ final class SettingDeps {
             {"lkSituTimer", "lkSitu:1", "Needs Situational lock"},
             {"dvCarry", "dvOn:1", "Needs Device batteries, above"},
             {"alQuietFrom", "alQuiet:1", "Needs Quiet hours"}, {"alQuietTo", "alQuiet:1", "Needs Quiet hours"},
-            {"cmOn", "trOn:1", "Needs Paths and climbing (Learning & sensors)"},
+            {"cmOn", "trOn:1", "Needs Paths and climbing (Learning & model)"},
     };
     LookPreview lookPreview;
     final java.util.HashMap<String, View[]> rowOf = new java.util.HashMap<String, View[]>();   // key -> {row, its text column}

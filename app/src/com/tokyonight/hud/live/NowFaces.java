@@ -193,6 +193,33 @@ final class NowFaces {
                     g.faces.stat(c, t, fg, Math.round(st.dist) + " M", st.title.toUpperCase(Locale.getDefault()), t.size == MetroStart.S_SMALL ? new String[0] : new String[]{st.line, "WIKIPEDIA \u00b7 TAP TO READ"});
                     return true;
                 }
+                case MetroStart.K_RECIPE: {                        // the film recipe for the light now
+                    String lt = Fuji.lightNow(g.getContext());
+                    String[] rc = Fuji.recipes(lt).get(0);
+                    java.util.HashMap<String, String> v = new java.util.HashMap<String, String>();
+                    for (int i = 3; i + 1 < rc.length; i += 2) v.put(rc[i], rc[i + 1]);
+                    g.faces.stat(c, t, fg, rc[0], "FILM RECIPE \u00b7 " + lt.toUpperCase(Locale.UK), t.size == MetroStart.S_SMALL ? new String[0] : new String[]{
+                            (v.get("Film simulation") + " \u00b7 " + v.get("Dynamic range")).toUpperCase(Locale.UK),
+                            ("WB " + v.get("White balance") + " \u00b7 H " + v.get("Highlight") + " S " + v.get("Shadow")).toUpperCase(Locale.UK)});
+                    return true;
+                }
+                case MetroStart.K_ASSIGN: {                        // this week's photo assignment
+                    Quests.Q q = Quests.current(g.getContext());
+                    g.faces.stat(c, t, fg, Fuji.theme(), "PHOTO ASSIGNMENT \u00b7 THIS WEEK", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{q != null ? ("AT THE SIDE QUEST: " + q.name).toUpperCase(Locale.getDefault()) : "ANYWHERE YOU GO"});
+                    return true;
+                }
+                case MetroStart.K_METER: {                         // an exposure from the light outside (tap to meter for real)
+                    String lt = Fuji.lightNow(g.getContext());
+                    android.content.SharedPreferences p = Prefs.of(g.getContext());
+                    double f = MeterAct.APERTURES[Math.max(0, Math.min(MeterAct.APERTURES.length - 1, p.getInt("mtAp", 4)))];
+                    int iso = MeterAct.ISOS[Math.max(0, Math.min(MeterAct.ISOS.length - 1, p.getInt("mtIso", 0)))];
+                    double ev = Fuji.evGuess(lt);
+                    String fs = f == Math.rint(f) ? String.valueOf((int) f) : String.valueOf(f);
+                    g.faces.stat(c, t, fg, Fuji.speed(Fuji.shutter(ev, f, iso, 0)), "LIGHT METER \u00b7 ESTIMATE", t.size == MetroStart.S_SMALL ? new String[0]
+                            : new String[]{"F/" + fs + " \u00b7 ISO " + iso + " \u00b7 EV " + Math.round(ev) + " (" + lt.toUpperCase(Locale.UK) + ")", "TAP TO METER WITH THE PHONE"});
+                    return true;
+                }
                 case MetroStart.K_GIG: {                           // this week's three challenges
                     java.util.ArrayList<Gigs.Gig> G = Gigs.week(g.getContext());
                     int done = 0; for (Gigs.Gig x : G) if (x.done) done++;

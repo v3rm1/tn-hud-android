@@ -264,6 +264,13 @@ final class Compose {
             }
             case MetroStart.K_EXPLORE: return offset == 0 && out && !car && Explore.newToday(c) > 0 ? r(0.25f, "new ground today") : r(0f, "");
             case MetroStart.K_STORY: return offset == 0 && Stories.story != null ? r(0.7f, "a story where you are") : r(0f, "");
+            case MetroStart.K_RECIPE: {                                    // the light is worth a photo
+                if (offset != 0 || !Fuji.on(c)) return r(0f, "");
+                String lt = Fuji.lightNow(c);
+                return lt.equals(Fuji.GOLDEN) || lt.equals(Fuji.BLUE) || lt.equals(Fuji.FOG) || lt.equals(Fuji.SNOW) ? r(0.6f, "good light for photos: " + lt) : lt.equals(Fuji.NIGHT) ? r(0.1f, "") : r(0.3f, "today's film recipe");
+            }
+            case MetroStart.K_ASSIGN: return offset == 0 && Fuji.on(c) ? r(weekend ? 0.45f : 0.2f, "this week's photo assignment") : r(0f, "");
+            case MetroStart.K_METER: return offset == 0 && Fuji.on(c) ? r(0.1f, "light meter") : r(0f, "");
             case MetroStart.K_GIG: {
                 if (offset != 0) return r(0f, "");
                 for (Gigs.Gig x : Gigs.week(c)) if (!x.done && x.have / Math.max(1e-6f, x.need) >= 0.75f) return r(0.35f, "a gig nearly done");
@@ -557,7 +564,7 @@ final class Compose {
             case MetroStart.K_LEAVE: case MetroStart.K_DEPART: case MetroStart.K_DELAY: case MetroStart.K_NAV: case MetroStart.K_GO: case MetroStart.K_RAIL: case MetroStart.K_FLIGHT: case MetroStart.K_TRIP: case MetroStart.K_PARK: case MetroStart.K_AWAY: case MetroStart.K_PLACE: case MetroStart.K_MAP: case MetroStart.K_TRAVEL: return G_GO;
             case MetroStart.K_WX: case MetroStart.K_RAIN: case MetroStart.K_WARN: case MetroStart.K_WINDOW: case MetroStart.K_CLOUD: case MetroStart.K_WIND: case MetroStart.K_SEASON: case MetroStart.K_SKYLINE: case MetroStart.K_GOLDEN: return G_SKY;
             case MetroStart.K_AURORA: case MetroStart.K_BZ: case MetroStart.K_XRAY: case MetroStart.K_DARK: case MetroStart.K_MOON: case MetroStart.K_METEOR: case MetroStart.K_ISS: case MetroStart.K_CSS: case MetroStart.K_TRAIN: case MetroStart.K_PLANE: return G_NIGHT;
-            case MetroStart.K_PEAKS: case MetroStart.K_FLOOR: case MetroStart.K_EXPLORE: case MetroStart.K_DRIFT: case MetroStart.K_STORY: case MetroStart.K_PATHS: case MetroStart.K_TRAIL: case MetroStart.K_WALKED: case MetroStart.K_GIG: return G_LAND;
+            case MetroStart.K_PEAKS: case MetroStart.K_FLOOR: case MetroStart.K_EXPLORE: case MetroStart.K_DRIFT: case MetroStart.K_STORY: case MetroStart.K_PATHS: case MetroStart.K_TRAIL: case MetroStart.K_WALKED: case MetroStart.K_GIG: case MetroStart.K_RECIPE: case MetroStart.K_ASSIGN: case MetroStart.K_METER: return G_LAND;
             case MetroStart.K_CHAT: case MetroStart.K_JOIN: case MetroStart.K_UNANS: case MetroStart.K_RECON: case MetroStart.K_FEED: case MetroStart.K_CONTACT: case MetroStart.K_CODE: case MetroStart.K_PARCEL: return G_TALK;
             case MetroStart.K_BATT: case MetroStart.K_CHARGE: case MetroStart.K_POWER: case MetroStart.K_TEMP: case MetroStart.K_RAM: case MetroStart.K_DISK: case MetroStart.K_NET: case MetroStart.K_NETW: case MetroStart.K_BT: case MetroStart.K_DEVS: case MetroStart.K_UP: case MetroStart.K_THERM: case MetroStart.K_OS: case MetroStart.K_SYS: case MetroStart.K_SNOOP: case MetroStart.K_UPDATES: case MetroStart.K_DEAD: case MetroStart.K_LOOPS: case MetroStart.K_UNUSUAL: case MetroStart.K_RINGER: case MetroStart.K_THREAT: return G_PHONE;
             case MetroStart.K_STEPS: case MetroStart.K_ENERGY: case MetroStart.K_SHIFT: case MetroStart.K_SOCIAL: case MetroStart.K_HOLIDAY: case MetroStart.K_VOCAB: return G_BODY;

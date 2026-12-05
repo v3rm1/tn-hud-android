@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 /**
  * "ask …" in search, answered by a language model running on this phone: llama.cpp's llama-server in Termux, bound
  * to 127.0.0.1 with a random API key only TN-HUD knows, so nothing leaves the phone and other apps can't use it.
- * Off until switched on (Settings › Learning & sensors › On-device model); the download is a separate, visible step:
+ * Off until switched on (Settings › Learning & model › On-device model); the download is a separate, visible step:
  * a Termux session installs llama-cpp, fetches the chosen GGUF from Hugging Face and checks its SHA-256.
  * The server starts on the first question (loading takes a few seconds) and stops itself after 10 minutes unused.
  */
@@ -172,7 +172,7 @@ final class Ask {
         // kept as ~/.tnhud/start.sh (the directory is private): Termux:Boot replays the last start after the phone starts
         String cmd = "mkdir -p ~/.tnhud && cat > ~/.tnhud/start.sh <<'TNHUD_START'\n" + script + "TNHUD_START\nchmod 700 ~/.tnhud/start.sh\n" + boot(c) + "exec bash ~/.tnhud/start.sh\n";
         Termux.run(c, cmd, new Termux.Result() { public void on(String o, String e, int exit, String err) {
-            if (exit == 2) startError = m[0] + " isn't on the phone yet: Settings \u203a Learning & sensors \u203a On-device model \u203a Download & set up.";
+            if (exit == 2) startError = m[0] + " isn't on the phone yet: Settings \u203a Learning & model \u203a On-device model \u203a Download & set up.";
             else if (err != null) startError = err;
         } });
     }

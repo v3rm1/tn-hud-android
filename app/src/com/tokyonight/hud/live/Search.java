@@ -121,7 +121,7 @@ final class Search {
         m = ASK.matcher(r);
         if (m.find()) {
             String q = m.group(1).trim();
-            if (!Ask.on(c)) out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask: the on-device model is off", "switch it on and download a model: Settings \u203a Learning & sensors \u203a On-device model", "askset|", null));
+            if (!Ask.on(c)) out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask: the on-device model is off", "switch it on and download a model: Settings \u203a Learning & model \u203a On-device model", "askset|", null));
             else Ask.warm(c);                                            // the model loads while the question is typed
             if (Ask.on(c)) out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask " + Ask.model(c)[0] + ": " + q, "answered or done on this phone (llama.cpp in Termux); nothing is sent", "ask|" + q, null));
             return;
@@ -261,7 +261,7 @@ final class Search {
             case "asklisten": l.startActivity(AskAct.open(l, "listen", null)); break;
             case "askdump": l.startActivity(AskAct.open(l, "dump", null)); break;
             case "askfind": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("ask", a.substring(8)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); break;
-            case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & sensors").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
+            case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & model").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "card": l.startActivity(new Intent(l, CardAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "scan": l.startActivity(new Intent(l, ScanAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "winddown": l.startActivity(new Intent(l, WindDownAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;

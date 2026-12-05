@@ -168,7 +168,7 @@ public class QuestAct extends Activity {
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
             text(c, "TN-HUD // SIDE QUESTS", m, y, 11, acc, Paint.Align.LEFT, true);
             Context cx = getContext();
-            if (!Quests.on(cx)) { text(c, "Side quests are off (Settings › Places)", m, y + 40 * dp, 13, dim, Paint.Align.LEFT, true); return; }
+            if (!Quests.on(cx)) { text(c, "Side quests are off (Settings › Days & errands)", m, y + 40 * dp, 13, dim, Paint.Align.LEFT, true); return; }
             Location f = Places.fix;
 
             // ---- a quest for a mood, now

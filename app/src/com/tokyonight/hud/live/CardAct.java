@@ -14,7 +14,7 @@ import java.util.Locale;
  * The model's report card (Card has the numbers), drawn as a scanner readout: today's hit rate of the grid for now
  * with 14 days of bars, how often each rank held, a reliability diagram (predicted against observed, notifications and
  * now tiles) with its calibration error, and the habits that gained or lost weight this week. Search "model" or
- * "report card"; Settings › Learning & sensors › Learning.
+ * "report card"; Settings › Learning & model › Learning.
  */
 public class CardAct extends Activity {
     @Override protected void onCreate(Bundle b) {

@@ -17,7 +17,7 @@ import java.util.List;
  *           Learn's quiet hours and the bedtime tile prefer them to the screen-off guess
  *   steps   each of the last 7 days' total, into the step log the week tile reads
  *
- * Read every six hours on a worker thread, only once READ_SLEEP / READ_STEPS are granted (Settings › Learning & sensors › Learning).
+ * Read every six hours on a worker thread, only once READ_SLEEP / READ_STEPS are granted (Settings › Learning & model › Learning).
  */
 final class Health {
     static final String SLEEP = "android.permission.health.READ_SLEEP", STEPS = "android.permission.health.READ_STEPS", ELEV = "android.permission.health.READ_ELEVATION_GAINED";

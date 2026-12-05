@@ -77,7 +77,7 @@ public class LayoutTest {
             check("settings: group " + f.get(0) + " named once", groups.add(f.get(0)), f.get(0));
             named.addAll(f.subList(2, f.size()));
         }
-        check("settings: 13 groups", groups.size() == 13, groups.size());
+        check("settings: 15 groups", groups.size() == 15, groups.size());
         for (String c : built) {
             int k = 0; for (String n : named) if (n.equals(c)) k++;
             check("settings: card \"" + c + "\" in exactly one group", k == 1, k);

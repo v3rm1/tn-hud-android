@@ -457,3 +457,6 @@ For your Fujifilm X-T50: search "film recipe" for a recipe matched to the light 
 
 306
 With Termux:Boot installed and Keep loaded set to Always, the on-device model starts by itself 30 seconds after the phone starts.
+
+307
+Camera is its own app in the app list (film recipe, light meter, postcards, assignment, firmware), and World has a camera stack. Settings are regrouped: Days & errands (trips, weekends, mornings, shopping, bills) and Devices (Bluetooth devices, headphones, camera, watch, sensors) have their own groups.

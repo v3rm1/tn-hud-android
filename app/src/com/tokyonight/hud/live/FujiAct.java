@@ -13,7 +13,8 @@ import android.view.View;
 import java.util.ArrayList;
 import java.util.Locale;
 
-/** Film recipe for the light outside now (Fuji), NEXT for the others; the week's photo assignment; firmware; the light meter. */
+/** Camera (its own app in the list): the film recipe for the light outside now (Fuji), NEXT for the others; the light
+ *  meter; postcards; the week's photo assignment; firmware. */
 public class FujiAct extends Activity {
     V v;
     String light;
@@ -49,6 +50,7 @@ public class FujiAct extends Activity {
     void act(String a) {
         if (a.equals("next")) idx = (idx + 1) % list.size();
         else if (a.equals("meter")) startActivity(new Intent(this, MeterAct.class));
+        else if (a.equals("postcard")) startActivity(new Intent(this, PostcardAct.class));
         else if (a.equals("check")) check();
         else if (a.equals("page")) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Fuji.url(this)))); } catch (Throwable t) { Metro.toast(this, "No browser"); } }
         else if (a.equals("quest")) startActivity(new Intent(this, QuestAct.class));
@@ -89,7 +91,7 @@ public class FujiAct extends Activity {
             float w = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
             Context k = getContext();
-            text(c, "TN-HUD // FILM RECIPE · " + Fuji.modelName(k), m, y, 11, acc, Paint.Align.LEFT, true);
+            text(c, "TN-HUD // CAMERA · " + Fuji.modelName(k), m, y, 11, acc, Paint.Align.LEFT, true);
             y += 22 * dp;
             HudRenderer.Data d = HudBus.data;
             String now = light.toUpperCase(Locale.UK) + (d != null && !Float.isNaN(d.wxTemp) ? String.format(Locale.US, " · %.0f°", d.wxTemp) : "");
@@ -108,7 +110,9 @@ public class FujiAct extends Activity {
             }
             y += 6 * dp;
             float bx = chip(c, "NEXT RECIPE " + (idx + 1) + "/" + list.size(), m, y, true, "next");
-            chip(c, "LIGHT METER", bx, y, false, "meter");
+            bx = chip(c, "LIGHT METER", bx, y, false, "meter");
+            if (bx + 110 * dp > w) { bx = m; y += 42 * dp; }
+            chip(c, "POSTCARD", bx, y, false, "postcard");
             y += 70 * dp;
             // the week's assignment
             text(c, "THIS WEEK'S ASSIGNMENT", m, y, 11, acc, Paint.Align.LEFT, true); y += 34 * dp;

@@ -161,7 +161,7 @@ final class Switcher extends View {
     /** TN-HUD's own windows with a task of their own (settings, Ask, Dossier, the phone, Chronicle, Insights, Paths), from
      *  ActivityManager.getAppTasks (no permission needed): each its own tile, opened and closed through its AppTask */
     static final String[][] OWN = {{".SetWallpaper", "TN-HUD settings"}, {".AskAct", null}, {".DossierAct", null}, {".DialerAct", null},
-            {".ChronicleAct", null}, {".InsightAct", null}, {".TracksAct", null}, {".PeakAct", null}, {".YearAct", null}, {".CardAct", null}};
+            {".ChronicleAct", null}, {".InsightAct", null}, {".TracksAct", null}, {".PeakAct", null}, {".YearAct", null}, {".CardAct", null}, {".FujiAct", null}};
 
     static void own(Context c, ArrayList<Item> items, HashMap<String, Long> at, long today) {
         try {

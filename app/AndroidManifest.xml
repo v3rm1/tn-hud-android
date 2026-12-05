@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="306" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="307" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -172,7 +172,11 @@
     <activity android:name=".PostcardAct" android:exported="true" android:label="Postcard" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
       <intent-filter android:label="Postcard"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="image/*"/></intent-filter>
     </activity>
-    <activity android:name=".FujiAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <!-- Camera: its own app in the list (film recipe, light meter, assignment, firmware, postcards) -->
+    <activity android:name=".FujiAct" android:exported="true" android:label="Camera" android:icon="@drawable/ic_app_camera"
+        android:taskAffinity="com.tokyonight.hud.live.camera" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
     <activity android:name=".MeterAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".WeekendAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".WeekAheadAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>

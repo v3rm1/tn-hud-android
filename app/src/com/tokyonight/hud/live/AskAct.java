@@ -328,7 +328,7 @@ public class AskAct extends Activity {
         while ((hs = Ask.health()) != 200) {
             long s = (System.currentTimeMillis() - t0) / 1000;
             if (Ask.startError != null) throw new java.io.IOException(Ask.startError);
-            if (s > 120) throw new java.io.IOException("the model didn't start; is it set up? Settings › Learning & sensors › On-device model");
+            if (s > 120) throw new java.io.IOException("the model didn't start; is it set up? Settings › Learning & model › On-device model");
             state = (hs < 0 ? "STARTING THE MODEL" : "LOADING THE MODEL") + " · " + s + " S";
             redraw();
             Thread.sleep(1000);
@@ -742,7 +742,7 @@ public class AskAct extends Activity {
     void server(final Turn t, String check, String q) throws Exception {
         final Context c = this;
         t.sys = "UNI SERVER \u00b7 " + check.toUpperCase(Locale.ROOT);
-        if (!Uni.ready(c)) { t.a = "The server link isn't set up: Settings \u203a Learning & sensors \u203a On-device model \u203a University server."; return; }
+        if (!Uni.ready(c)) { t.a = "The server link isn't set up: Settings \u203a Learning & model \u203a On-device model \u203a University server."; return; }
         if (!Uni.vpnUp(c)) {
             t.a = "eduVPN isn't connected, and the server is only reachable through it.";
             final Intent vi = Uni.vpnApp(c);
