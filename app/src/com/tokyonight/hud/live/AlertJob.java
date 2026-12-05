@@ -23,6 +23,7 @@ public class AlertJob extends JobService {
             try { SmartAlarm.tick(getApplicationContext()); } catch (Throwable ignored) { }
             try { Ask.keepUp(getApplicationContext()); } catch (Throwable ignored) { }
             try { Postcard.afterTrip(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Fuji.firmware(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;

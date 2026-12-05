@@ -32,7 +32,7 @@ final class Assist {
             String pg = Search.PAGES[i][0].toLowerCase(Locale.ROOT);
             if (pg.equals(n) || pg.startsWith(n + " ") || (n.length() >= 4 && pg.contains(n))) {
                 Class<?> a = i == 0 ? InsightAct.class : i == 1 ? TracksAct.class : i == 2 ? PeakAct.class : i == 4 ? WatchAct.class : i == 5 ? ShopAct.class
-                        : i == 6 ? QuestAct.class : i == 7 ? TripAct.class : i == 8 ? WeekendAct.class : i == 9 ? WeekAheadAct.class : i == 10 ? PostcardAct.class : SetWallpaper.class;
+                        : i == 6 ? QuestAct.class : i == 7 ? TripAct.class : i == 8 ? WeekendAct.class : i == 9 ? WeekAheadAct.class : i == 10 ? PostcardAct.class : i == 11 ? FujiAct.class : i == 12 ? MeterAct.class : SetWallpaper.class;
                 return new Object[]{Search.PAGES[i][0], new Intent(c, a)};
             }
         }

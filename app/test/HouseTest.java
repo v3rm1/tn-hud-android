@@ -79,6 +79,21 @@ public class HouseTest {
         ok(Ears.shorten("Running ten minutes late").equals("Running ten minutes late"), "short message as is");
         String longMsg = "Hey! I wanted to tell you that the meeting tomorrow moved to the big room on the third floor. Also bring the slides. And the printouts for everyone, please, thanks a lot. See you there at nine sharp, and do not forget the coffee for the team either.";
         ok(Ears.shorten(longMsg).endsWith("\u2026 and more.") && Ears.shorten(longMsg).length() < 200, "long message cut " + Ears.shorten(longMsg));
+        ok(Fuji.light(3, 30).equals(Fuji.OVERCAST) && Fuji.light(0, 4).equals(Fuji.GOLDEN) && Fuji.light(3, 4).equals(Fuji.OVERCAST) && Fuji.light(61, 20).equals(Fuji.RAIN)
+                && Fuji.light(45, 20).equals(Fuji.FOG) && Fuji.light(73, 20).equals(Fuji.SNOW) && Fuji.light(0, -3).equals(Fuji.BLUE) && Fuji.light(0, -12).equals(Fuji.NIGHT), "light");
+        for (String lt : new String[]{Fuji.SUNNY, Fuji.PARTLY, Fuji.OVERCAST, Fuji.RAIN, Fuji.FOG, Fuji.SNOW, Fuji.GOLDEN, Fuji.BLUE, Fuji.NIGHT}) {
+            java.util.ArrayList<String[]> R = Fuji.recipes(lt);
+            ok(R.size() == Fuji.RECIPES.length && (R.get(0)[1].equals(lt) || lt.equals(Fuji.PARTLY) && R.get(0)[1].equals(Fuji.PARTLY)), "a recipe for " + lt);
+        }
+        for (String[] r : Fuji.RECIPES) ok(r.length % 2 == 1 && r.length >= 21, "recipe pairs " + r[0]);
+        ok(Math.abs(Fuji.ev100(2560) - 10) < 0.01, "EV100 of 2560 lux " + Fuji.ev100(2560));
+        ok(Fuji.speed(Fuji.shutter(15, 16, 100, 0)).equals("1/125"), "sunny 16 " + Fuji.speed(Fuji.shutter(15, 16, 100, 0)));
+        ok(Fuji.speed(1 / 250.0).equals("1/250") && Fuji.speed(2.4).equals("2.5\u2033") && Fuji.speed(80).equals("1\u203220\u2033") && Fuji.speed(0.4).equals("0.4\u2033"), "speeds " + Fuji.speed(2.4) + " " + Fuji.speed(80) + " " + Fuji.speed(0.4));
+        String fw = "<div class=\"accordion-item open\"> <a class=\"accordion-title\" href=\"javascript:;\">\n\t\tVer.1.32\t</a> <div class=\"accordion-content\"> <p>The firmware update Ver.1.32 from Ver.1.31 incorporates the following issues:</p> <ol><li><p>A firmware bug is fixed.</p></li></ol> </div></div>"
+                + "<small class=\"post-list__date\">01.15.2026</small> <span class=\"post-list__title\">X-T50 Firmware Update Ver.1.32</span>";
+        String[] f = Fuji.parseFirmware(fw);
+        ok(f != null && f[0].equals("1.32") && f[1].equals("01.15.2026") && f[2].endsWith("A firmware bug is fixed."), "firmware " + java.util.Arrays.toString(f));
+        ok(Fuji.theme().length() > 2, "theme");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

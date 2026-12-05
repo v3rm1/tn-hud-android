@@ -308,6 +308,7 @@ final class Trips {
         LinkedHashMap<String, String> m = new LinkedHashMap<String, String>();
         String never = p.getString("packNever", "\n");
         for (String s : rules(nights(t), wx(c), t.cc, Holidays.home(c), t.work)) if (!never.contains("\n" + s + "\n")) m.put(s.toLowerCase(Locale.ROOT), s);
+        for (String s : Fuji.kit(c, nights(t))) if (!never.contains("\n" + s + "\n")) m.put(s.toLowerCase(Locale.ROOT), s);   // shot with the camera lately
         for (String s : p.getString("packMine", "").split("\n")) if (!s.isEmpty() && !never.contains("\n" + s + "\n")) m.put(s.toLowerCase(Locale.ROOT), s);
         for (String s : p.getString("trExtra", "").split("\n")) if (!s.isEmpty() && !never.contains("\n" + s + "\n")) m.put(s.toLowerCase(Locale.ROOT), s);
         for (String s : m.values()) L.add(new String[]{s, ""});

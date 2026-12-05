@@ -202,7 +202,7 @@ final class Quests {
         p.edit().putString("sqCur", line(q)).putString("sqSeen", seen + q.id + ",").putLong("sqGiven", System.currentTimeMillis()).apply();
         q.brief = brief(c, q);
         p.edit().putString("sqCur", line(q)).apply();
-        if (tell) Alerts.notify(c, NOTE_ID, "SIDE QUEST // " + q.name, q.brief + " · " + far(q, Places.fix), new android.content.Intent(c, QuestAct.class));
+        if (tell) Alerts.notify(c, NOTE_ID, "SIDE QUEST // " + q.name, q.brief + " · " + far(q, Places.fix) + (Fuji.on(c) ? " · photo assignment: " + Fuji.theme() : ""), new android.content.Intent(c, QuestAct.class));
     }
 
     /** the mission line: from the on-device model when Ask is on, else a template */

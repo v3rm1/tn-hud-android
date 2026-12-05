@@ -451,3 +451,6 @@ The on-device model can stay loaded: Settings › On-device model › Keep loade
 
 304
 Postcards: the day after a trip, pick one of its photos and TN-HUD writes a few lines from the trip; send it as a postcard (stamp, postmark, your text in ink) or as the photo with the text, by WhatsApp or Signal. Also Share › Postcard in Samsung Gallery, or search "postcard". Photos now open in Samsung Gallery.
+
+305
+For your Fujifilm X-T50: search "film recipe" for a recipe matched to the light outside now (eleven more with NEXT), "light meter" to meter with the phone (aperture, ISO, ND filters), a weekly photo assignment with the side quest, a note when new firmware is out, and the camera kit on trip packing lists when you have shot with it lately.
