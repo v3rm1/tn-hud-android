@@ -136,12 +136,28 @@ final class Ask {
 
     static int idle(Context c) { int m = IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))]; return m == 0 ? 10 * 365 * 86400 : m * 60; }
 
+    static final String BOOT_PKG = "com.termux.boot";
+    /** Termux:Boot's script: 30 s after the phone starts (network and graphics driver up), the last start again */
+    static final String BOOT_ON = "mkdir -p ~/.termux/boot && printf '%s\\n' '#!/data/data/com.termux/files/usr/bin/sh'"
+            + " '# TN-HUD: the on-device model after the phone starts (Keep loaded: Always); written and removed by TN-HUD'"
+            + " 'sleep 30' '[ -f ~/.tnhud/start.sh ] && nohup bash ~/.tnhud/start.sh >/dev/null 2>&1 &'"
+            + " > ~/.termux/boot/tnhud-model.sh && chmod 700 ~/.termux/boot/tnhud-model.sh\n";
+    static final String BOOT_OFF = "rm -f ~/.termux/boot/tnhud-model.sh\n";
+
+    /** the boot script's line for a start: written with Always and Termux:Boot installed, else removed */
+    static String boot(Context c) {
+        boolean want = always(c) && Assist.installed(c, BOOT_PKG);
+        sp(c).edit().putBoolean("askBoot", want).apply();
+        return want ? BOOT_ON : BOOT_OFF;
+    }
+
     /** Keep loaded: Always */
     static boolean always(Context c) { return IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))] == 0; }
 
     /** called every 15 min (AlertJob): with Always, start the model again when nothing listens (Android stopped Termux,
      *  a reboot); not while the phone is hot or under 30 % */
     static void keepUp(Context c) {
+        if (on(c) && blocker(c) == null && sp(c).getBoolean("askBoot", false) != (always(c) && Assist.installed(c, BOOT_PKG))) Termux.run(c, boot(c), IGNORE);   // the setting changed since the last start
         if (!on(c) || !always(c) || blocker(c) != null || !Mind.cool(c)) return;
         if (health() < 0) start(c, true);
     }
@@ -152,7 +168,10 @@ final class Ask {
         String body = WRAPPER.substring(WRAPPER.indexOf('\n') + 1);
         final String[] m = model(c);
         startError = null; startedFor = m[1];
-        Termux.run(c, "set -- '" + m[1] + "' '" + key(c) + "' " + idle + " '" + m[6] + "' " + (sp(c).getBoolean("askGpu", true) ? 1 : 0) + "\n" + body, new Termux.Result() { public void on(String o, String e, int exit, String err) {
+        String script = "set -- '" + m[1] + "' '" + key(c) + "' " + idle + " '" + m[6] + "' " + (sp(c).getBoolean("askGpu", true) ? 1 : 0) + "\n" + body;
+        // kept as ~/.tnhud/start.sh (the directory is private): Termux:Boot replays the last start after the phone starts
+        String cmd = "mkdir -p ~/.tnhud && cat > ~/.tnhud/start.sh <<'TNHUD_START'\n" + script + "TNHUD_START\nchmod 700 ~/.tnhud/start.sh\n" + boot(c) + "exec bash ~/.tnhud/start.sh\n";
+        Termux.run(c, cmd, new Termux.Result() { public void on(String o, String e, int exit, String err) {
             if (exit == 2) startError = m[0] + " isn't on the phone yet: Settings \u203a Learning & sensors \u203a On-device model \u203a Download & set up.";
             else if (err != null) startError = err;
         } });

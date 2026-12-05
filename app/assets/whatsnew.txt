@@ -454,3 +454,6 @@ Postcards: the day after a trip, pick one of its photos and TN-HUD writes a few 
 
 305
 For your Fujifilm X-T50: search "film recipe" for a recipe matched to the light outside now (eleven more with NEXT), "light meter" to meter with the phone (aperture, ISO, ND filters), a weekly photo assignment with the side quest, a note when new firmware is out, and the camera kit on trip packing lists when you have shot with it lately.
+
+306
+With Termux:Boot installed and Keep loaded set to Always, the on-device model starts by itself 30 seconds after the phone starts.

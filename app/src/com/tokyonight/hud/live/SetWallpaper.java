@@ -307,7 +307,7 @@ public class SetWallpaper extends Activity {
                 } });
             } }).start();
         } });
-        ai.addView(chipItem("Keep loaded", "How long the model stays in memory after the last question: longer answers at once, but holds about 1.8 GB. Always keeps it loaded (no start-up wait, ~45 s on the graphics chip) and starts it again if Android stops it.", "askIdle", 0, new int[]{0, 1, 2, 3}, new String[]{"10 min", "30 min", "2 h", "Always"}));
+        ai.addView(chipItem("Keep loaded", "How long the model stays in memory after the last question: longer answers at once, but holds about 1.8 GB. Always keeps it loaded (no start-up wait, ~45 s on the graphics chip), starts it again if Android stops it, and with Termux:Boot installed starts it when the phone starts.", "askIdle", 0, new int[]{0, 1, 2, 3}, new String[]{"10 min", "30 min", "2 h", "Always"}));
         ai.addView(chipItem("Learning", "The language for explain and the vocab cards.", "askLang", 0, new int[]{0, 1, 2, 3}, new String[]{"German", "Norwegian", "French", "Spanish"}));
         ai.addView(chipItem("Voice", "Speech recognition on the phone only (Android 12+); the language's model is downloaded by Android if missing.", "askVoice", 0, new int[]{0, 1, 2, 3}, new String[]{"Phone's", "English", "German", "Norwegian"}));
         ai.addView(assistantItem());
