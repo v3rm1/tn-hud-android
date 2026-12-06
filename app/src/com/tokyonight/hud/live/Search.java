@@ -36,7 +36,8 @@ final class Search {
             {"Week ahead", "each day's events and weather, bins, bills, birthdays, trips; join buttons for online meetings"},
             {"Postcard", "a photo from your trip and a few lines, sent to someone; or Share › Postcard in the Gallery"},
             {"Film recipe", "a Fujifilm film-simulation recipe for the light outside now; the week's photo assignment; firmware"},
-            {"Light meter", "the phone's light sensor as an incident meter: shutter for your aperture, ISO and ND filter"}};
+            {"Light meter", "the phone's light sensor as an incident meter: shutter for your aperture, ISO and ND filter"},
+            {"Stars tonight", "the dark, moonless, clear hours tonight, the Milky Way's core, exposure for the X-T50"}};
 
     /** rows for raw (apps not included); later runs when a slow source (the exchange rate) arrives */
     static final Pattern SETTING_WISH = Pattern.compile("(?i)\\b(make|turn|stop|hide|show|change|smaller|bigger|larger|less|more|disable|enable|switch|setting|settings|don'?t|no more|without)\\b");
@@ -430,7 +431,7 @@ final class Search {
                 case Rofi.Row.ACTION: act(l, r.arg); return true;
                 case Rofi.Row.PAGE: {
                     int k = Integer.parseInt(r.arg);
-                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : k == 8 ? WeekendAct.class : k == 9 ? WeekAheadAct.class : k == 10 ? PostcardAct.class : k == 11 ? FujiAct.class : k == 12 ? MeterAct.class : SetWallpaper.class;
+                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : k == 8 ? WeekendAct.class : k == 9 ? WeekAheadAct.class : k == 10 ? PostcardAct.class : k == 11 ? FujiAct.class : k == 12 ? MeterAct.class : k == 13 ? FujiAct.class : SetWallpaper.class;
                     l.startActivity(new Intent(l, a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     return true;
                 }

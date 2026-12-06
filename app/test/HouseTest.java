@@ -101,6 +101,35 @@ public class HouseTest {
         }
         ok(parts[0] == 4 && parts[1] == 4 && parts[2] == 3, "world: 4 always, 4 day, 3 night " + java.util.Arrays.toString(parts));
         ok(MetroStart.dayPart(MetroStart.K_SKYLINE) == 0 && MetroStart.dayPart(MetroStart.K_RECIPE) == 0 && MetroStart.dayPart(MetroStart.K_PATHS) == 0 && MetroStart.dayPart(MetroStart.K_GIG) == 0, "always tiles");
+        // where each photo was taken
+        java.util.ArrayList<double[]> hist = new java.util.ArrayList<double[]>();
+        hist.add(new double[]{1000000, 49.0, 8.0, 100}); hist.add(new double[]{1000000 + 20 * 60000L, 49.1, 8.2, 120});
+        double[] at = Geotag.locate(hist, 1000000 + 5 * 60000L);
+        ok(at != null && Math.abs(at[0] - 49.025) < 1e-9 && Math.abs(at[1] - 8.05) < 1e-9 && Math.abs(at[2] - 105) < 1e-9, "geotag interpolates " + java.util.Arrays.toString(at));
+        hist.clear(); hist.add(new double[]{0, 49.0, 8.0, Double.NaN}); hist.add(new double[]{4 * 3600000L, 49.0005, 8.0005, Double.NaN});
+        at = Geotag.locate(hist, 2 * 3600000L);
+        ok(at != null && at[0] == 49.0, "geotag: stayed put for 4 h");
+        hist.clear(); hist.add(new double[]{0, 49.0, 8.0, 0}); hist.add(new double[]{4 * 3600000L, 50.0, 9.0, 0});
+        ok(Geotag.locate(hist, 2 * 3600000L) == null, "geotag: moved far in a gap, no guess");
+        ok(Geotag.locate(hist, 8 * 60000L) != null && Geotag.locate(hist, 12 * 60000L) == null, "geotag: nearest within 10 min");
+        java.util.TimeZone ber = java.util.TimeZone.getTimeZone("Europe/Berlin");
+        ok(Geotag.takenAt("2026:12:05 14:00:00", "+01:00", ber) == 1796475600000L, "takenAt with offset " + Geotag.takenAt("2026:12:05 14:00:00", "+01:00", ber));
+        ok(Geotag.takenAt("2026:07:05 14:00:00", null, ber) == 1783252800000L, "takenAt in summer time " + Geotag.takenAt("2026:07:05 14:00:00", null, ber));
+        ok(Geotag.takenAt("garbage", null, ber) == -1, "takenAt garbage");
+        ok(Geotag.dms(49.5).equals("49/1,30/1,0/1000") && Geotag.dms(-8.4669).equals("8/1,28/1,840/1000"), "dms " + Geotag.dms(49.5) + " " + Geotag.dms(-8.4669));
+        // stars tonight (Mannheim)
+        long t0 = 1765386000000L;                                     // 2025-12-10 17:00 UTC
+        long[] ct = new long[30]; float[] clear = new float[30], cloudy = new float[30];
+        for (int i = 0; i < 30; i++) { ct[i] = t0 + i * 3600000L; cloudy[i] = 90; }
+        double[] wd = Fuji.astro(t0, 49.49, 8.47, ct, clear);
+        System.out.println("  astro Dec clear " + java.util.Arrays.toString(wd));
+        ok(wd[0] > 0 && wd[6] == 1 && wd[0] >= t0 && wd[1] - wd[0] >= 3600000, "astro: a dark December evening before moonrise");
+        double[] wc = Fuji.astro(t0, 49.49, 8.47, ct, cloudy);
+        ok(wc[0] == 0 && (wc[7] == 3 || wc[7] == 2), "astro: cloudy night has no window " + java.util.Arrays.toString(wc));
+        double[] ws = Fuji.astro(1782064800000L, 49.49, 8.47, null, null);  // 2026-06-21 18:00 UTC
+        System.out.println("  astro June " + java.util.Arrays.toString(ws));
+        ok(ws[6] == 0, "astro: no full darkness at midsummer in Mannheim");
+        ok(Math.abs(Fuji.npf(16, 2.8) - 11.83) < 0.05, "NPF 16 mm f/2.8 " + Fuji.npf(16, 2.8));
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

@@ -125,7 +125,7 @@ public class ShadeService extends AccessibilityService {
                 Cost.run(cx, "signal", new Runnable() { public void run() { Senses.signal(cx); } });
                 Cost.run(cx, "rain, warnings, planes", new Runnable() { public void run() { Sky.tick(cx); } });
                 Cost.run(cx, "daylight, floors, rhythm", new Runnable() { public void run() { Body.tick(cx); } });
-                Cost.run(cx, "explorer, stories, gigs", new Runnable() { public void run() { Explore.tick(cx); Stories.tick(cx); Season.tick(cx); if (System.currentTimeMillis() / 60000 % 10 == 0) Gigs.tick(cx); } });
+                Cost.run(cx, "explorer, stories, gigs", new Runnable() { public void run() { Explore.tick(cx); Geotag.log(cx); Stories.tick(cx); Season.tick(cx); if (System.currentTimeMillis() / 60000 % 10 == 0) Gigs.tick(cx); } });
                 Cost.run(cx, "places", new Runnable() { public void run() { Life.dwell(cx); } });
                 Cost.run(cx, "commute", new Runnable() { public void run() { Commute.tick(cx); } });
                 if (System.currentTimeMillis() / 60000 % 5 == 2) Cost.run(cx, "arrivals", new Runnable() { public void run() { Places.track(cx); } });   // arrivals without start on screen

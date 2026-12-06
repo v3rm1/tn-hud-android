@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 final class Fuji {
     private Fuji() { }
 
-    static final int NOTE_ID = 4798;
+    static final int NOTE_ID = 4801, ASTRO_ID = 4803;
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("fjOn", true); }
@@ -253,5 +253,105 @@ final class Fuji {
         if (best >= 1) return (best == Math.rint(best) ? String.valueOf((int) best) : String.format(Locale.US, "%.1f", best)) + "″";
         if (best > 0.3) return String.format(Locale.US, "%.1f″", best);
         return "1/" + Math.round(1 / best);
+    }
+
+    // ---------------------------------------------------------------- the astro window
+
+    static final double CORE_RA = 266.405, CORE_DEC = -28.936;    // the galactic centre (Sagittarius A*)
+    static final double PITCH_UM = 3.04;                           // X-T50: 40 MP on APS-C, 7728 px across 23.5 mm
+    static final long STEP = 10 * 60000L;
+
+    /** the cloud cover at t from the hourly forecast (the nearest hour within 45 minutes), or -1 */
+    static float cloudAt(long t, long[] ct, float[] cv) {
+        if (ct == null || cv == null) return -1;
+        int best = -1; long bd = 45 * 60000L + 1;
+        for (int i = 0; i < Math.min(ct.length, cv.length); i++) { long d = Math.abs(ct[i] - t); if (d < bd) { bd = d; best = i; } }
+        return best < 0 ? -1 : cv[best];
+    }
+
+    /** tonight's best hours for stars from t0, in 10-minute steps until the night ends:
+     *  {start, end, coreStart, coreEnd, moon %, cloud % (-1 unknown), fully dark 1/0, why not (0 ok, 1 no darkness, 2 the moon, 3 cloud)};
+     *  start 0 when no stretch of 30 minutes or more is dark, moonless (or a thin moon) and clear (30 % or less) */
+    static double[] astro(long t0, double lat, double lon, long[] ct, float[] cv) {
+        t0 = (t0 / STEP) * STEP;
+        int n = 0, first = -1;
+        double[] sun = new double[110], moon = new double[110], core = new double[110]; float[] cl = new float[110];
+        for (int i = 0; i < 110; i++) {                                 // 18 h ahead; the night is the first stretch below -12 deg
+            long t = t0 + i * STEP;
+            sun[i] = Astro.pos(Astro.SUN, t, lat, lon)[0];
+            if (first < 0 && sun[i] < -12) first = i;
+            if (first >= 0 && sun[i] >= -12) break;
+            moon[i] = Astro.pos(Astro.MOON, t, lat, lon)[0];
+            core[i] = Astro.altAz(CORE_RA, CORE_DEC, Astro.lst(Astro.jd(t), lon), lat)[0];
+            cl[i] = cloudAt(t, ct, cv);
+            n = i + 1;
+        }
+        double[] r = new double[8];
+        r[5] = -1;
+        if (first < 0) { r[7] = 1; r[4] = Math.round(Astro.moonPhase(t0)[0] * 100); return r; }
+        double min = 0; for (int i = first; i < n; i++) min = Math.min(min, sun[i]);
+        double thr = min < -18 ? -18 : -15;
+        r[6] = min < -18 ? 1 : 0;
+        double illum = Astro.moonPhase(t0 + (first + n) / 2 * STEP)[0];
+        r[4] = Math.round(illum * 100);
+        int bs = -1, bl = 0, dark = 0, moonOk = 0;
+        for (int i = first, run = 0; i <= n; i++) {
+            boolean d = i < n && sun[i] < thr, m = i < n && (moon[i] < 0 || illum < 0.3), c = i < n && cl[i] <= 30;
+            if (d) dark++; if (d && m) moonOk++;
+            if (d && m && c) run++;
+            else { if (run > bl) { bl = run; bs = i - run; } run = 0; }
+        }
+        if (bl < 3 || min >= -15) { r[7] = dark == 0 ? 1 : moonOk == 0 ? 2 : 3; return r; }
+        r[0] = t0 + bs * STEP; r[1] = t0 + (bs + bl) * STEP;
+        float sum = 0; int k = 0;
+        for (int i = bs; i < bs + bl; i++) {
+            if (cl[i] >= 0) { sum += cl[i]; k++; }
+            if (core[i] > 5) { if (r[2] == 0) r[2] = t0 + i * STEP; r[3] = t0 + (i + 1) * STEP; }
+        }
+        r[5] = k == 0 ? -1 : Math.round(sum / k);
+        return r;
+    }
+
+    /** the longest exposure before stars trail on the X-T50, by the NPF rule, in seconds */
+    static double npf(double focal, double fNumber) { return (35 * fNumber + 30 * PITCH_UM) / focal; }
+
+    static String hm(long t) { return new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(t)); }
+
+    /** {headline, moon and cloud, the core, settings}; null without a position */
+    static String[] astroLines(long now) {
+        HudRenderer.Data d = HudBus.data;
+        if (d == null || Double.isNaN(d.obsLat)) return null;
+        double[] a = astro(now, d.obsLat, d.obsLon, d.cloudT, d.cloudV);
+        String moon = "moon " + (int) a[4] + "%";
+        if (a[0] == 0) {
+            String why = a[7] == 1 ? "the nights are too light now" : a[7] == 2 ? "the moon is up through the dark hours" : "too cloudy in the dark hours";
+            return new String[]{"No clear dark hours tonight", why + " \u00B7 " + moon, "", ""};
+        }
+        String head = (a[0] <= now ? "Now" : hm((long) a[0])) + "\u2013" + hm((long) a[1]) + (a[6] == 1 ? "" : " (never fully dark)");
+        String sky = moon + (a[5] >= 0 ? " \u00B7 cloud " + (int) a[5] + "%" : " \u00B7 no cloud forecast that far");
+        String core = a[2] == 0 ? "the Milky Way's core stays below the horizon; the summer band and the winter Milky Way are fainter"
+                : "the Milky Way's core " + hm((long) a[2]) + "\u2013" + hm((long) a[3]) + ", low in the south";
+        String set = String.format(Locale.UK, "16 mm f/2.8: %.0f s \u00B7 23 mm f/2: %.0f s \u00B7 ISO 3200, 3900 K, manual focus on a bright star, 2 s timer, IBIS off on a tripod",
+                Math.floor(npf(16, 2.8)), Math.floor(npf(23, 2)));
+        return new String[]{head, sky, core, set};
+    }
+
+    /** from 15:00 (AlertJob): a clear dark window of an hour or more tonight, told once a day */
+    static void astroNote(Context c) {
+        SharedPreferences p = sp(c);
+        if (!on(c) || !p.getBoolean("fjAstro", true)) return;
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        int h = k.get(java.util.Calendar.HOUR_OF_DAY), day = k.get(java.util.Calendar.DAY_OF_YEAR);
+        if (h < 15 || h >= 22 || p.getInt("fjAstroDay", -1) == day) return;
+        HudRenderer.Data d = HudBus.data;
+        if (d == null || Double.isNaN(d.obsLat) || d.cloudT == null) return;
+        long now = System.currentTimeMillis();
+        double[] a = astro(now, d.obsLat, d.obsLon, d.cloudT, d.cloudV);
+        p.edit().putInt("fjAstroDay", day).apply();
+        if (a[0] == 0 || a[1] - a[0] < 60 * 60000L || a[5] < 0) return;
+        String[] L = astroLines(now);
+        if (L == null) return;
+        Alerts.notify(c, ASTRO_ID, "Clear dark sky tonight " + L[0], L[1] + " \u00B7 " + L[2] + " \u00B7 " + L[3].substring(0, L[3].indexOf(" \u00B7 ISO")),
+                new android.content.Intent(c, FujiAct.class));
     }
 }

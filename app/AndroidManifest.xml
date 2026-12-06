@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="310" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="311" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -41,6 +41,7 @@
   <!-- Metro sys sheet: today's busiest apps (Settings > Usage access; nothing is shown without it) -->
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
   <!-- Metro Photos tile: the newest pictures in the gallery (asked for when the tile is tapped) -->
+  <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
   <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
@@ -177,6 +178,8 @@
         android:taskAffinity="com.tokyonight.hud.live.camera" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
+    <activity android:name=".GeotagAct" android:exported="false" android:excludeFromRecents="true" android:taskAffinity=""
+        android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
     <activity android:name=".MeterAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".WeekendAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".WeekAheadAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>

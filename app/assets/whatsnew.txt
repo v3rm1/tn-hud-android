@@ -469,3 +469,6 @@ Lock screen: a smaller clock with everything under it moved up; a notification c
 
 310
 App list: Termux and its add-ons (Boot, Float, API, Widget, Styling, Tasker) each get their own icon instead of the same Termux one; an icon pack's own icons for them still win.
+
+311
+Camera: STARS TONIGHT shows the dark, moonless, clear hours, when the Milky Way's core is up and how long to expose (search "stars tonight"), with a note in the afternoon on a good night. X-T50 photos that reach the phone get where they were taken, from your paths, after Android asks once per batch, so Samsung Gallery puts them on its map.

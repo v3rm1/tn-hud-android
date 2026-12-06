@@ -123,6 +123,18 @@ public class FujiAct extends Activity {
                 hits.add(new Object[]{new RectF(m, y - 24 * dp, w - m, y + 4 * dp), "quest"});
             }
             y += 44 * dp;
+            // the astro window
+            String[] st = Prefs.of(k).getBoolean("fjAstro", true) ? Fuji.astroLines(System.currentTimeMillis()) : null;
+            if (st != null) {
+                text(c, "STARS TONIGHT", m, y, 11, acc, Paint.Align.LEFT, true); y += 34 * dp;
+                for (String s : wrap(st[0], w - 2 * m, 24)) { text(c, s, m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 28 * dp; }
+                for (int i = 1; i < 4; i++) {
+                    if (st[i].isEmpty()) continue;
+                    for (String s : wrap(st[i], w - 2 * m, 14)) { text(c, s, m, y, 14, dim, Paint.Align.LEFT, false); y += 19 * dp; }
+                    y += 4 * dp;
+                }
+                y += 40 * dp;
+            }
             // firmware
             text(c, "FIRMWARE", m, y, 11, acc, Paint.Align.LEFT, true); y += 30 * dp;
             String[] f = Prefs.of(k).getString("fjFwLatest", "").split("\t", 3);

@@ -30,7 +30,7 @@ import java.util.Locale;
 final class Postcard {
     private Postcard() { }
 
-    static final int NOTE_ID = 4797;
+    static final int NOTE_ID = 4800;
     static final String GALLERY = "com.sec.android.gallery3d";
 
     static boolean on(Context c) { return Prefs.of(c).getBoolean("pcOn", true); }
