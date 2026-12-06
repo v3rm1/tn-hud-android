@@ -318,8 +318,8 @@ final class MetroStart {
                 if (f0 == null || moved || (z != null && z != t.size)) t.bornAt = up1;
             }
         } };
-        if (!fade) { swap.run(); quietLook(); return; }
-        final float target = Compose.quiet ? 0.7f : 1f;
+        if (!fade) { swap.run(); tileLook(); return; }
+        final float target = tileAlpha();
         grid.animate().cancel();
         grid.animate().alpha(0f).setDuration(140).withEndAction(new Runnable() { public void run() {
             swap.run();
@@ -327,8 +327,6 @@ final class MetroStart {
         } }).start();
     }
 
-    /** quiet hours on now: the page dims */
-    void quietLook() { if (grid != null) grid.setAlpha(page == P_START && Compose.quiet ? 0.7f : 1f); }
 
     // ---- peek: now as the rules see it an hour from now, for eight seconds
     long peekUntil;
@@ -772,6 +770,7 @@ final class MetroStart {
         Metro.decode(sub, sub.getText(), 80);                       // the line under the names decodes too
         scroll.smoothScrollTo(0, 0);
         grid.animate().cancel();
+        tileLook();                                                // a fade cut short ends at the tiles' level
         grid.setTranslationX(0);
         if (slideAnim != null) slideAnim.cancel();
         slideAnim = android.animation.ValueAnimator.ofFloat(0, 1);
@@ -799,6 +798,10 @@ final class MetroStart {
         grid.setTranslationX(d);
     }
 
+    /** every pivot's tiles: 70 %, 55 % in quiet hours at home */
+    static float tileAlpha() { return Compose.quiet ? 0.55f : 0.7f; }
+    void tileLook() { if (grid != null) grid.setAlpha(tileAlpha()); }
+
     void springBack() {
         android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2f);
         grid.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
@@ -806,7 +809,7 @@ final class MetroStart {
 
     void hintText() {
         if (hint == null) return;
-        quietLook();
+        tileLook();
         if (page == P_SYS) hint.setText("\u2190 start   \u21e3 panel");
         else hint.setText((page < lastPage() ? "\u2190 " : "") + "\u2192 " + (page == P_START ? "sys" : "") + "   \u21e3 panel");   // only the pivot you're on is named
         paintTabs();

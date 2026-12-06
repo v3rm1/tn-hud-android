@@ -472,3 +472,6 @@ App list: Termux and its add-ons (Boot, Float, API, Widget, Styling, Tasker) eac
 
 311
 Camera: STARS TONIGHT shows the dark, moonless, clear hours, when the Milky Way's core is up and how long to expose (search "stars tonight"), with a note in the afternoon on a good night. X-T50 photos that reach the phone get where they were taken, from your paths, after Android asks once per batch, so Samsung Gallery puts them on its map.
+
+312
+Tiles on every pivot (now, world, focus and the rest) at 70 %, and 55 % in quiet hours at home.
