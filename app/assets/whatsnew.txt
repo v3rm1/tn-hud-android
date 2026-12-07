@@ -481,3 +481,6 @@ Maps: YOU · height now sits beside your dot (it used to mark a contour near the
 now: while a flight tile shows, the airline, calendar and mail tiles repeating that flight give way to it.
 Ask is GHOST: a dry, quick netrunner construct riding along in your phone, plain when it is serious (Settings › Learning & model › Ask's persona).
 Flight mode by itself: on at take-off, off after landing, from the cabin pressure (Settings › Days & errands).
+
+314
+Map look (Settings › Home screen, next to Terrain behind the tiles): Lines, cyan contour lines with a faint glow, smoothed so flat ground no longer breaks into bubbles, your height's line and you in violet; Relief, only the slopes lit by the Sun; Dots, the same light as a halftone.

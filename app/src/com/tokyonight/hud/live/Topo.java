@@ -85,7 +85,7 @@ final class Topo {
 
     // ================================================================ render
     static final class Map0 {
-        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths;
+        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, look;
         float[] E; int gw, gh, ridgeW;                            // the heights, for the ridgelines
         float[] dots = new float[0];                              // points on the lines, for rain ripples
     }
@@ -106,7 +106,7 @@ final class Topo {
             mn = Math.min(mn, e); mx = Math.max(mx, e);
         }
         if (miss > gw * gh / 4) return null;                        // the terrain isn't there (offline)
-        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you;
+        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.look = look(c);
         m.E = E; m.gw = gw; m.gh = gh; m.mn = mn; m.mx = mx;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
@@ -119,6 +119,8 @@ final class Topo {
         double lx = Math.sin(az) * Math.cos(alt), ly = -Math.cos(az) * Math.cos(alt), lz = Math.sin(alt);
         double cell = mpp * step;
         int[] shade = new int[gw * gh], fog = new int[gw * gh];
+        float[] lit = new float[gw * gh];                           // how lit each cell is, 0..1 (relief and halftone)
+        int style = look(c);
         float[] grad = new float[gw * gh];
         int base = (night ? accent : 0xFFC0CAF5) & 0x00FFFFFF;
         for (int j = 1; j < gh - 1; j++) for (int i = 1; i < gw - 1; i++) {
@@ -128,14 +130,32 @@ final class Topo {
             double s0 = (nx * lx + ny * ly + lz) / nl;
             int a = (int) Math.max(0, Math.min(night ? 26 : 46, (s0 - lz) * (night ? 30 : 90)));
             shade[j * gw + i] = (a << 24) | base;
+            lit[j * gw + i] = (float) Math.max(0, Math.min(1, s0));
+            if (style == LOOK_RELIEF) {                                  // the relief alone: the slopes lit by the Sun, in the accent
+                float v = (float) Math.pow(lit[j * gw + i], 1.6) * 0.62f;
+                shade[j * gw + i] = 0xFF000000 | (Math.round(((accent >> 16) & 0xFF) * v) << 16) | (Math.round(((accent >> 8) & 0xFF) * v) << 8) | Math.round((accent & 0xFF) * v);
+            }
             float lowness = 1 - (E[j * gw + i] - mn) / Math.max(1, mx - mn);   // fog: the valleys first
             fog[j * gw + i] = ((int) (Math.max(0, lowness - 0.45f) / 0.55f * 150) << 24) | 0x1A1F2E;
         }
-        Bitmap sh = Bitmap.createBitmap(shade, gw, gh, Bitmap.Config.ARGB_8888);
-        cv.drawBitmap(sh, null, new android.graphics.RectF(-step, -step, (gw - 1) * step, (gh - 1) * step), new Paint(Paint.FILTER_BITMAP_FLAG));
-        sh.recycle();
+        if (style != LOOK_DOTS) {
+            Bitmap sh = Bitmap.createBitmap(shade, gw, gh, Bitmap.Config.ARGB_8888);
+            cv.drawBitmap(sh, null, new android.graphics.RectF(-step, -step, (gw - 1) * step, (gh - 1) * step), new Paint(Paint.FILTER_BITMAP_FLAG));
+            sh.recycle();
+        } else {                                                      // halftone: a dot every 9 dp, as big as the slope is lit
+            Paint dp0 = new Paint(Paint.ANTI_ALIAS_FLAG); dp0.setColor((accent & 0x00FFFFFF) | 0xC0000000);
+            float sp = 9 * dpx, rmax = 3.8f * dpx;
+            for (float y = sp / 2; y < h; y += sp) for (float x = sp / 2; x < w; x += sp) {
+                int i = Math.min(gw - 1, Math.round(x / step)), j = Math.min(gh - 1, Math.round(y / step));
+                float v = lit[j * gw + i];
+                if (v > 0.08f) cv.drawCircle(x, y, rmax * v * v, dp0);
+            }
+        }
         m.fog = Bitmap.createBitmap(fog, gw, gh, Bitmap.Config.ARGB_8888);
-        // ---- contours
+        // ---- contours (the lines look only): over the heights smoothed (two 3 x 3 box passes, so flat ground and
+        // noise don't break into bubbles), cyan with a faint glow; your height's line violet
+        if (style != LOOK_LINES) { trails(c, cv, lat0, lat1, lon0, lon1, w, h, dpx, night, new java.util.ArrayList<android.graphics.RectF>()); m.bmp = b; return m; }
+        float[] Es = smooth(smooth(E, gw, gh), gw, gh);
         float relief = mx - mn;
         float[] gs = grad.clone(); java.util.Arrays.sort(gs);
         double minIv = gs[(int) (gs.length * 0.9f)] * mpp * 5;
@@ -144,6 +164,8 @@ final class Topo {
         for (float n : nice) if (relief / n <= 28 && n >= minIv) { iv = n; break; }
         Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setStrokeCap(Paint.Cap.ROUND);
         Paint lab = new Paint(Paint.ANTI_ALIAS_FLAG); lab.setTextSize(9 * dpx * 2); lab.setTypeface(MetroShade.mono(c));
+        Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG); glow.setStyle(Paint.Style.STROKE); glow.setStrokeCap(Paint.Cap.ROUND);
+        glow.setMaskFilter(new android.graphics.BlurMaskFilter(3 * dpx, android.graphics.BlurMaskFilter.Blur.NORMAL));
         java.util.ArrayList<Float> dots = new java.util.ArrayList<Float>();
         java.util.ArrayList<Float> levels = new java.util.ArrayList<Float>();
         for (float lvl = (float) Math.ceil(mn / iv) * iv; lvl <= mx; lvl += iv) levels.add(lvl);
@@ -155,14 +177,15 @@ final class Topo {
             boolean index = !mine && Math.round(lvl / iv) % 5 == 0;
             boolean snow = !Float.isNaN(freeze) && lvl >= freeze;
             boolean climbed = climb != null && lvl >= climb[0] && lvl <= climb[1];
-            int col = snow ? 0xFFE8ECF8 : accent;
+            int col = mine ? YOU_COL : snow ? 0xFFE8ECF8 : LINE_COL;
             int al = mine ? 0xB0 : (index ? (night ? 0x60 : 0x50) : (night ? 0x34 : 0x2A)) + (climbed ? 0x40 : 0) + (snow ? 0x18 : 0);
             ln.setStrokeWidth((mine ? 1.6f : index ? 1.1f : climbed ? 0.9f : 0.6f) * dpx * 2);   // hairlines: the lock screen's text sits over them
             ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
+            glow.setStrokeWidth(ln.getStrokeWidth() * 4); glow.setColor((col & 0x00FFFFFF) | (Math.min(255, al / 3) << 24));
             Path p = new Path();
             int labels = 0; float lastLx = -999, lastLy = -999;
             for (int j = 0; j < gh - 1; j++) for (int i = 0; i < gw - 1; i++) {
-                float a = E[j * gw + i], bb = E[j * gw + i + 1], cc = E[(j + 1) * gw + i + 1], dd = E[(j + 1) * gw + i];
+                float a = Es[j * gw + i], bb = Es[j * gw + i + 1], cc = Es[(j + 1) * gw + i + 1], dd = Es[(j + 1) * gw + i];
                 int k = (a > lvl ? 8 : 0) | (bb > lvl ? 4 : 0) | (cc > lvl ? 2 : 0) | (dd > lvl ? 1 : 0);
                 if (k == 0 || k == 15) continue;
                 float x = i * step, y = j * step, s0 = step;
@@ -190,9 +213,34 @@ final class Topo {
                     }
                 }
             }
+            if (index || mine) cv.drawPath(p, glow);
             cv.drawPath(p, ln);
         }
-        // trails from OpenStreetMap: faint dashes, a few names
+        trails(c, cv, lat0, lat1, lon0, lon1, w, h, dpx, night, taken);
+        m.dots = new float[dots.size()];
+        for (int i = 0; i < dots.size(); i++) m.dots[i] = dots.get(i);
+        m.bmp = b;
+        return m;
+    }
+
+    static final int LOOK_LINES = 0, LOOK_RELIEF = 1, LOOK_DOTS = 2;
+    static final int LINE_COL = 0xFF7DCFFF, YOU_COL = 0xFFBB9AF7;     // the lines look: cyan contours, you in violet
+    /** the map's look (pref mapLook): contour lines, relief shading or halftone dots */
+    static int look(Context c) { return Prefs.of(c).getInt("mapLook", LOOK_LINES); }
+
+    /** a 3 x 3 box blur of the height grid */
+    static float[] smooth(float[] E, int gw, int gh) {
+        float[] o = new float[E.length];
+        for (int j = 0; j < gh; j++) for (int i = 0; i < gw; i++) {
+            float sum = 0; int n = 0;
+            for (int y = Math.max(0, j - 1); y <= Math.min(gh - 1, j + 1); y++) for (int x = Math.max(0, i - 1); x <= Math.min(gw - 1, i + 1); x++) { sum += E[y * gw + x]; n++; }
+            o[j * gw + i] = sum / n;
+        }
+        return o;
+    }
+
+    /** trails from OpenStreetMap: faint dashes, a few names */
+    static void trails(Context c, Canvas cv, double lat0, double lat1, double lon0, double lon1, int w, int h, float dpx, boolean night, java.util.ArrayList<android.graphics.RectF> taken) {
         try {
             java.util.ArrayList<Trails.Trail> tr = Trails.trails(c, Math.floor(lat0 * 50) / 50, Math.ceil(lat1 * 50) / 50, Math.floor(lon0 * 50) / 50, Math.ceil(lon1 * 50) / 50);
             Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setStyle(Paint.Style.STROKE); tp.setStrokeWidth(0.9f * dpx * 2);
@@ -216,10 +264,6 @@ final class Topo {
                 }
             }
         } catch (Throwable ignored) { }
-        m.dots = new float[dots.size()];
-        for (int i = 0; i < dots.size(); i++) m.dots[i] = dots.get(i);
-        m.bmp = b;
-        return m;
     }
 
     static float fr(float lvl, float a, float b) { float d = b - a; return Math.abs(d) < 1e-3 ? 0.5f : Math.max(0, Math.min(1, (lvl - a) / d)); }
@@ -309,7 +353,7 @@ final class Topo {
         Map0 m = lock;
         boolean moved = Double.isNaN(cLat) || Transit.metres(cLat, cLon, la, lo) > 3000;
         int paths = Tracker.tracks(c).size() + (Tracker.rec != null ? 1000 : 0);
-        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths) && !busy) {
+        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths || m.look != look(c)) && !busy) {
             busy = true;
             if (moved) { cLat = la; cLon = lo; }
             final double ca = cLat, co = cLon; final int pc = paths;
@@ -516,6 +560,7 @@ final class Topo {
         if (f == null) return;
         float ph = (android.os.SystemClock.uptimeMillis() % 3000) / 3000f;
         float x = px(m, f.getLongitude(), W), y = py(m, f.getLatitude(), H);
+        accent = look(c) == LOOK_LINES ? YOU_COL : 0xFFC0CAF5;       // you apart from the map: violet over the cyan lines, pale over the accent's light
         p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawCircle(x, y, 3.5f * dp, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 200 * alpha) << 24));
         cv.drawCircle(x, y, (4 + ph * 22) * dp, p);
