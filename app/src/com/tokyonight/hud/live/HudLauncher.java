@@ -571,6 +571,7 @@ public class HudLauncher extends Activity implements Jank.Named {
             case Gestures.CALL_PROMPT: try { startActivity(new Intent(this, DialerAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } break;   // the phone app
             case Gestures.INSIGHTS: startActivity(new Intent(this, InsightAct.class).putExtra("page", 0)); break;
             case Gestures.PATHS: startActivity(new Intent(this, TracksAct.class)); break;
+            case Gestures.MAP: { MetroStart m = MetroStart.self; if (m != null) m.showMap(); break; }
             case Gestures.SWITCHER:
                 if (ShadeService.instance != null) ShadeService.instance.showSwitcher();
                 else toast("The app switcher needs the TN-HUD pull-down service (Settings \u203a Permissions)");

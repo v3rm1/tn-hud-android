@@ -898,7 +898,12 @@ final class MetroStart {
     static volatile MetroStart self;
     Topo.Home topoBg;                                              // the terrain, faint, behind the tiles
 
-    boolean revealing; android.animation.ValueAnimator revealAnim;
+    boolean revealing, mapLatched; android.animation.ValueAnimator revealAnim;
+
+    /** the gesture action "Show the map": the tiles fade away until the next touch */
+    void showMap() { if (!sp.getBoolean("msTopoHome", true) || page == P_SYS) return; revealMap(true); mapLatched = true; }
+
+    static float spread(MotionEvent e) { return e.getPointerCount() < 2 ? 0 : (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)); }
 
     /** hold empty space on start: everything on it fades away and the terrain shows at full strength; let go to bring
      *  it back (the parallax-and-decode pair is for changes of page; this is a look behind) */
@@ -2366,7 +2371,7 @@ final class MetroStart {
     }
 
     // ------------------------------------------------------------------ scroll container: pull down at the top, swipe left
-    boolean scanning, scanTouch;
+    boolean scanning, scanTouch, mapTouch; float spread0;
 
     final class StartScroll extends ScrollView {
         float x0, y0; boolean atTop, hTrack; long t0;
@@ -2383,14 +2388,26 @@ final class MetroStart {
         final Runnable scanOn = new Runnable() { public void run() { scanning = true; MetroFx.both(grid, MetroFx.SHEET); grid.invalidate(); } };
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
             int act = e.getActionMasked();
-            // scanner: hold two fingers on start for a moment; lift to end
+            if (mapLatched) {                                       // the map shown by a gesture: a touch brings the tiles back
+                if (act == MotionEvent.ACTION_DOWN) { mapLatched = false; revealMap(false); }
+                return true;
+            }
+            // two fingers on start: held still for a moment, the scanner; spread apart, the map (the tiles fade until you lift)
             if (act == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2 && grid.dragging == null) {
                 MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
-                hTrack = false; scanTouch = true; postDelayed(scanOn, 350);
+                hTrack = false; scanTouch = true; mapTouch = false; spread0 = spread(e); postDelayed(scanOn, 350);
                 return true;
             }
             if (scanTouch) {
-                if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) { scanTouch = false; removeCallbacks(scanOn); if (scanning) { scanning = false; grid.invalidate(); } }
+                if (act == MotionEvent.ACTION_MOVE && !scanning && !mapTouch && e.getPointerCount() >= 2 && spread(e) - spread0 > 48 * dp
+                        && sp.getBoolean("msTopoHome", true)) {
+                    removeCallbacks(scanOn); mapTouch = true; revealMap(true);
+                }
+                if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                    scanTouch = false; removeCallbacks(scanOn);
+                    if (scanning) { scanning = false; grid.invalidate(); }
+                    if (mapTouch) { mapTouch = false; revealMap(false); }
+                }
                 return true;
             }
             if (act == MotionEvent.ACTION_DOWN) {

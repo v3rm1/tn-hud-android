@@ -484,3 +484,6 @@ Flight mode by itself: on at take-off, off after landing, from the cabin pressur
 
 314
 Map look (Settings › Home screen, next to Terrain behind the tiles): Lines, cyan contour lines with a faint glow, smoothed so flat ground no longer breaks into bubbles, your height's line and you in violet; Relief, only the slopes lit by the Sun; Dots, the same light as a halftone.
+
+315
+The map behind the tiles: spread two fingers on the home screen and the tiles fade away until you lift (two fingers held still is still the scanner); or set any launcher gesture to Show the map, and a touch brings the tiles back.
