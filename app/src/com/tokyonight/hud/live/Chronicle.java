@@ -56,7 +56,7 @@ final class Chronicle {
         for (Long pt : d.photoTimes) d.moments.add(new Object[]{pt, "PHOTO", "photo"});
         for (Tracker.Track t : d.tracks) d.moments.add(new Object[]{t.start, t.kind, String.format(Locale.UK, "%.1f km", t.km)});
         sortMoments(d);
-        d.wx = Prefs.of(c).getString("chWx_" + day, null);
+        d.wx = Cache.get(c, "dayWx", String.valueOf(day));
         return d;
     }
 
@@ -168,8 +168,7 @@ final class Chronicle {
 
     /** the day's weather from Open-Meteo, kept once fetched; null when there is no place or no network */
     static String weather(Context c, int day) {
-        android.content.SharedPreferences p = Prefs.of(c);
-        String got = p.getString("chWx_" + day, null);
+        String got = Cache.get(c, "dayWx", String.valueOf(day));
         if (got != null) return got;
         int today = Days.day(System.currentTimeMillis());
         if (day >= today) return null;
@@ -186,7 +185,7 @@ final class Chronicle {
             double hi = dl.getJSONArray("temperature_2m_max").getDouble(0), lo = dl.getJSONArray("temperature_2m_min").getDouble(0);
             double rain = dl.getJSONArray("precipitation_sum").optDouble(0, 0);
             String s = Math.round(lo) + "–" + Math.round(hi) + "° · " + MetroStart.wmo(code).toLowerCase(Locale.ROOT) + (rain >= 0.5 ? String.format(Locale.UK, " · %.0f mm", rain) : "");
-            if (today - day > 6) p.edit().putString("chWx_" + day, s).apply();   // recent days may still be corrected
+            if (today - day > 6) Cache.put(c, "dayWx", String.valueOf(day), s, 1200);   // recent days may still be corrected
             return s;
         } catch (Throwable t) { return null; }
     }

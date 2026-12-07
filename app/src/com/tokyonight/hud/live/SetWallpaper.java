@@ -2729,6 +2729,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] buf = new byte[8192]; int n;
             while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            Cost.net(bo.size());
             return bo.toString("UTF-8");
         } finally { con.disconnect(); }
     }

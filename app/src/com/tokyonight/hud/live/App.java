@@ -30,6 +30,8 @@ public class App extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        final Application app = this;
+        new Thread(new Runnable() { public void run() { Cache.moveOut(app, "shopCell_", "vq_", "chWx_", "cs_"); } }, "tnhud-cache").start();   // once
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             public void onActivityCreated(Activity a, Bundle b) { back(a); }
             public void onActivityStarted(Activity a) { edge(a); }

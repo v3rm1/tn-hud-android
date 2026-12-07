@@ -290,13 +290,21 @@ final class HudSampler {
         }
     }
 
-    void setSensors(boolean want) {
+    void setSensors(boolean want) { setSensors(want, true); }
+
+    boolean gyroOn;
+
+    /** the accelerometer, and the gyroscope only when gyro (the home screen's motion graph): the lock screen's tilt and
+     *  its motion alert need gravity alone, and the gyroscope costs more power than the accelerometer */
+    void setSensors(boolean want, boolean gyro) {
         if (sm == null) sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
         if (sm == null) return;
+        if (want && sensorsOn && (gyro && sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null) != gyroOn) { sm.unregisterListener(sel); sensorsOn = false; }   // switching with or without
         if (want && !sensorsOn) {
-            Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), g = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+            Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), g = gyro ? sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) : null;
             if (a != null) sm.registerListener(sel, a, SensorManager.SENSOR_DELAY_UI);
             if (g != null) sm.registerListener(sel, g, SensorManager.SENSOR_DELAY_UI);
+            gyroOn = g != null;
             sensorsOn = a != null || g != null;
             java.util.Arrays.fill(lastA, 0f); java.util.Arrays.fill(lastG, 0f); stillSince = 0;
             d.clearMotion();

@@ -148,8 +148,7 @@ final class Shopping {
 
     /** the shop's name (or "the shop") if a supermarket or grocer is near this cell, else null; asked once per cell */
     static String shopAt(Context c, String cell, Location f) {
-        SharedPreferences p = sp(c);
-        String k = "shopCell_" + cell, v = p.getString(k, null);
+        String v = Cache.get(c, "shops", cell);
         if (v != null) return v.isEmpty() ? null : v;
         try {
             String q = String.format(Locale.US, "[out:json][timeout:15];nwr(around:80,%.5f,%.5f)[shop~\"^(supermarket|convenience|greengrocer|grocery|bakery|chemist)$\"];out tags 1;",
@@ -161,7 +160,7 @@ final class Shopping {
                 org.json.JSONObject t = el.getJSONObject(0).optJSONObject("tags");
                 name = t == null ? "the shop" : t.optString("name", t.optString("brand", "the shop"));
             }
-            p.edit().putString(k, name).apply();
+            Cache.put(c, "shops", cell, name, 800);
             return name.isEmpty() ? null : name;
         } catch (Throwable e) { return null; }
     }

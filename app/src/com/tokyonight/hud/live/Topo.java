@@ -418,11 +418,15 @@ final class Topo {
      *  into a bitmap; your row carries a dot, and the pulse and weather stay out of it (calm under the clock) */
     static void ridges(Context c, Canvas cv, Map0 m, int W, int H, int accent) {
         float dp = c.getResources().getDisplayMetrics().density;
+        float top = H * 0.66f, amp = 54 * dp;
+        int y0 = Math.max(0, (int) (top - amp - 4 * dp));            // the image holds only the band the ridges fill (about a
+                                                                      // third of the screen), not a whole transparent screen
         if (m.ridges == null || m.ridgeW != W) {
-            Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            Bitmap b = Bitmap.createBitmap(W, H - y0, Bitmap.Config.ARGB_8888);
             Canvas rc = new Canvas(b);
+            rc.translate(0, -y0);
             int rows = 34;
-            float top = H * 0.66f, bot = H * 0.985f, amp = 54 * dp, relief = Math.max(1, m.mx - m.mn);   // below the tiles and the notification card
+            float bot = H * 0.985f, relief = Math.max(1, m.mx - m.mn);   // below the tiles and the notification card
             Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
             int pal = Palette.mapPal(c);
             Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setStrokeJoin(Paint.Join.ROUND);
@@ -446,7 +450,7 @@ final class Topo {
             }
             m.ridges = b; m.ridgeW = W;
         }
-        cv.drawBitmap(m.ridges, 0, 0, null);
+        cv.drawBitmap(m.ridges, 0, y0, null);
         // your routes on the ridgelines: each point on its row at its height; the week's faint, today's and the one recording bright
         java.util.Calendar k0 = java.util.Calendar.getInstance(); k0.set(java.util.Calendar.HOUR_OF_DAY, 0); k0.set(java.util.Calendar.MINUTE, 0);
         long today = k0.getTimeInMillis();
@@ -474,7 +478,7 @@ final class Topo {
         float f = Math.max(0, Math.min(1, (fy - 0.12f) / 0.76f));
         int j = Math.round((0.12f + f * 0.76f) * (m.gh - 1)), i = Math.round((float) ((fx.getLongitude() - m.lon0) / (m.lon1 - m.lon0)) * (m.gw - 1));
         if (i < 0 || i >= m.gw) return;
-        float top = H * 0.66f, bot = H * 0.985f, base = top + (bot - top) * f, a = 54 * dp * (0.55f + 0.45f * f);
+        float bot = H * 0.985f, base = top + (bot - top) * f, a = 54 * dp * (0.55f + 0.45f * f);
         float x = i * (W / (float) (m.gw - 1)), y = base - (m.E[j * m.gw + i] - m.mn) / Math.max(1, m.mx - m.mn) * a;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(accent);
         cv.drawCircle(x, y, 3 * dp, p);
@@ -505,8 +509,16 @@ final class Topo {
         sky(c, cv, m, W, H, alpha);
     }
 
-    /** what moves above the ground: cloud shadows with the wind, and the band of light at sunrise and sunset */
-    static void sky(Context c, Canvas cv, Map0 m, int W, int H, float alpha) {
+    /** what moves above the ground: cloud shadows with the wind, and the band of light at sunrise and sunset. Drawn up to
+     *  4 times a second, so nothing is built per frame: each cloud's gradient is made once (centred on 0, moved by a
+     *  matrix), the band's once per alpha and Sun bearing, and the Sun's position once a minute */
+    static final Paint skyP = new Paint(Paint.ANTI_ALIAS_FLAG), bandP = new Paint();
+    static final android.graphics.Matrix skyM = new android.graphics.Matrix();
+    static android.graphics.RadialGradient[] cloudSh = new android.graphics.RadialGradient[0]; static int cloudKey = -1;
+    static android.graphics.LinearGradient bandSh; static String bandKey = "";
+    static double[] sunNow; static long sunAt; static double sunLat, sunLon;
+
+    static synchronized void sky(Context c, Canvas cv, Map0 m, int W, int H, float alpha) {   // home and the lock screen may draw on different threads
         float dp = c.getResources().getDisplayMetrics().density;
         HudRenderer.Data d = HudBus.data;
         long t = android.os.SystemClock.uptimeMillis();
@@ -517,30 +529,45 @@ final class Topo {
             float spd = d == null || Float.isNaN(d.wxWind) ? 3 : d.wxWind;
             double toward = Math.toRadians(dir + 180);
             float vx = (float) Math.sin(toward) * spd * 0.6f * dp, vy = (float) -Math.cos(toward) * spd * 0.6f * dp;   // px per second
-            int n = Math.round(cloud * 9);
-            Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            for (int i = 0; i < n; i++) {
+            int n = Math.round(cloud * 9), al = Math.round(90 * alpha * cloud);
+            int key = n * 1000 + al;
+            if (key != cloudKey) {
+                android.graphics.RadialGradient[] g = new android.graphics.RadialGradient[n];
+                for (int i = 0; i < n; i++) g[i] = new android.graphics.RadialGradient(0, 0, (120 + (i * 37) % 120) * dp, al << 24, 0, android.graphics.Shader.TileMode.CLAMP);
+                cloudSh = g; cloudKey = key;
+            }
+            for (int i = 0; i < n && i < cloudSh.length; i++) {
                 float r0 = (120 + (i * 37) % 120) * dp;
                 float x = ((i * 271.7f + vx * t / 1000f) % (W + 2 * r0) + W + 2 * r0) % (W + 2 * r0) - r0;
                 float y = ((i * 613.3f + vy * t / 1000f) % (H + 2 * r0) + H + 2 * r0) % (H + 2 * r0) - r0;
-                cp.setShader(new android.graphics.RadialGradient(x, y, r0, (Math.round(90 * alpha * cloud) << 24), 0, android.graphics.Shader.TileMode.CLAMP));
-                cv.drawCircle(x, y, r0, cp);
+                skyM.setTranslate(x, y); cloudSh[i].setLocalMatrix(skyM);
+                skyP.setShader(cloudSh[i]);
+                cv.drawCircle(x, y, r0, skyP);
             }
+            skyP.setShader(null);
         }
         // sunrise and sunset: a band of light sweeping across in the Sun's direction
         try {
-            double[] sp = Astro.pos(Astro.SUN, System.currentTimeMillis(), (m.lat0 + m.lat1) / 2, (m.lon0 + m.lon1) / 2);
+            long now = System.currentTimeMillis();
+            double la = (m.lat0 + m.lat1) / 2, lo = (m.lon0 + m.lon1) / 2;
+            if (sunNow == null || now - sunAt > 60000L || la != sunLat || lo != sunLon) { sunNow = Astro.pos(Astro.SUN, now, la, lo); sunAt = now; sunLat = la; sunLon = lo; }
+            double[] sp = sunNow;
             if (sp[0] > -3 && sp[0] < 7) {
                 double a = Math.toRadians(sp[1]);
                 float ux = (float) Math.sin(a), uy = (float) -Math.cos(a);
                 float ph = (t % 9000) / 9000f;
                 float span = (float) Math.hypot(W, H);
                 float cx = W / 2f + ux * (ph - 0.5f) * span, cy = H / 2f + uy * (ph - 0.5f) * span;   // moves away from the Sun
-                Paint sw = new Paint();
-                int warm = 0xFFFF9E64 & 0x00FFFFFF;
-                sw.setShader(new android.graphics.LinearGradient(cx - ux * 120 * dp, cy - uy * 120 * dp, cx + ux * 120 * dp, cy + uy * 120 * dp,
-                        new int[]{0, (Math.round(46 * alpha) << 24) | warm, 0}, null, android.graphics.Shader.TileMode.CLAMP));
-                cv.drawRect(0, 0, W, H, sw);
+                int al = Math.round(46 * alpha);
+                String key = Math.round(sp[1]) + "," + al + "," + dp;
+                if (!key.equals(bandKey)) {
+                    bandSh = new android.graphics.LinearGradient(-ux * 120 * dp, -uy * 120 * dp, ux * 120 * dp, uy * 120 * dp,
+                            new int[]{0, (al << 24) | (0xFFFF9E64 & 0x00FFFFFF), 0}, null, android.graphics.Shader.TileMode.CLAMP);
+                    bandKey = key;
+                }
+                skyM.setTranslate(cx, cy); bandSh.setLocalMatrix(skyM);
+                bandP.setShader(bandSh);
+                cv.drawRect(0, 0, W, H, bandP);
             }
         } catch (Throwable ignored) { }
     }

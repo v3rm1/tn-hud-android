@@ -431,6 +431,12 @@ public class HouseTest {
         ok(Palette.nearest(0xFFF0F0F0) == Palette.PALE && Palette.nearest(0xFF303030) == Palette.SLATE, "tile palette: greys to pale and slate");
         ok(Palette.alpha(0xFF123456, 0x80) == 0x80123456, "alpha");
         ok(Osm.timeout("[out:json][timeout:60];node;out;") == 60 && Osm.timeout("node;out;") == 25, "overpass: read timeout from the query");
+        // v322: caches and download counts
+        java.util.HashMap<String, Object> cm = new java.util.HashMap<String, Object>();
+        cm.put("a", "300\tx"); cm.put("b", "100\ty"); cm.put("c", "200\tz"); cm.put("d", "old");
+        ok(Cache.oldest(cm, 2).equals(java.util.Arrays.asList("d", "b")), "cache: the oldest go first (no time counts as oldest)");
+        Cost.net(1234); Cost.net(66);
+        ok(Long.valueOf(1300).equals(Cost.pending.get("\u0001HouseTest")), "downloads: counted for the class that asked");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

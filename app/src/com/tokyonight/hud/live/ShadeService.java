@@ -119,6 +119,9 @@ public class ShadeService extends AccessibilityService {
                 if (am != null) { Habits.ringer(ShadeService.this, am.getRingerMode()); Spots.ringerChanged(ShadeService.this, am.getRingerMode()); }   // learnt quiet routines; a place's learnt ringer
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
                 final Context cx = ShadeService.this;               // each minute task timed (CPU), for Insights › Phone
+                // the minute tasks on their own thread (tnhud-minute), not the main thread that draws: they used to take
+                // most of TN-HUD's main-thread CPU and made frames late; what shows a card stays here
+                minuteH().post(new Runnable() { public void run() {
                 Cost.run(cx, "quiet routines", new Runnable() { public void run() { Habits.routineTick(cx); } });
                 Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx); TurnBack.tick(cx); AutoFlight.tick(cx); Below.flight(cx); Signal.tick(cx); if (((android.os.PowerManager) cx.getSystemService(POWER_SERVICE)).isInteractive()) Rooms.tick(cx); } });
                 Cost.run(cx, "self-healing", new Runnable() { public void run() { Care.heal(cx); } });
@@ -130,15 +133,16 @@ public class ShadeService extends AccessibilityService {
                 Cost.run(cx, "commute", new Runnable() { public void run() { Commute.tick(cx); } });
                 if (System.currentTimeMillis() / 60000 % 5 == 2) Cost.run(cx, "arrivals", new Runnable() { public void run() { Places.track(cx); } });   // arrivals without start on screen
                 if (System.currentTimeMillis() / 60000 % 10 == 5) Cost.run(cx, "cell towers", new Runnable() { public void run() { Senses.learnCells(cx); } });
-                Flow.startFlip(ShadeService.this);
                 if (System.currentTimeMillis() / 60000 % 10 == 0) Cost.run(cx, "Wi-Fi places", new Runnable() { public void run() { Flow.learnWifi(cx); } });
+                Cost.run(cx, "Health Connect", new Runnable() { public void run() { Health.refresh(cx); } });
+                } });
+                Flow.startFlip(ShadeService.this);
                 android.app.KeyguardManager km0 = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
                 if (km0 == null || !km0.isKeyguardLocked()) {
                     String[] hl = Flow.release(ShadeService.this, screenBack); screenBack = false;
                     if (hl != null) pop(new Intent().putExtra("key", "tnhud:held").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
                             .putExtra("title", hl[0]).putExtra("text", hl[1]).putExtra("when", System.currentTimeMillis()).putExtra("clear", true).putExtra("reply", false));
                 }
-                Cost.run(cx, "Health Connect", new Runnable() { public void run() { Health.refresh(cx); } });
                 String[] sc = Habits.scroll(ShadeService.this);
                 if (sc != null) {                                    // a nudge as a card over the app
                     Intent pi = new Intent().putExtra("key", "tnhud:scroll").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
@@ -148,6 +152,17 @@ public class ShadeService extends AccessibilityService {
             }
         }
     };
+    android.os.Handler minuteH;
+    /** the minute tasks' thread, background priority, started on first use */
+    android.os.Handler minuteH() {
+        if (minuteH == null) {
+            android.os.HandlerThread t = new android.os.HandlerThread("tnhud-minute", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            t.start();
+            minuteH = new android.os.Handler(t.getLooper());
+        }
+        return minuteH;
+    }
+
     final Runnable barTick = new Runnable() { public void run() {   // every 3 s while the screen is on (the data rate)
         if (bar == null) return;
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);

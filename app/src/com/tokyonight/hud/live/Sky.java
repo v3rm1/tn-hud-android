@@ -30,6 +30,7 @@ final class Sky {
         byte[] b = new byte[16384]; int n;
         while ((n = in.read(b)) > 0) o.write(b, 0, n);
         in.close();
+        Cost.net(o.size());
         return o.toString("UTF-8");
     }
 

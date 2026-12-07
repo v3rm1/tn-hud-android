@@ -41,6 +41,9 @@ final class Health {
         java.util.HashMap<Integer, Double> day = new java.util.HashMap<Integer, Double>();
         for (java.util.Map.Entry<String, Double> x : per.entrySet()) { int dk = Integer.parseInt(x.getKey().substring(0, x.getKey().indexOf('|'))); Double v = day.get(dk); if (v == null || x.getValue() > v) day.put(dk, x.getValue()); }
         for (java.util.Map.Entry<Integer, Double> x : day.entrySet()) e.putFloat("trHcElev_" + x.getKey(), x.getValue().floatValue());
+        java.util.Calendar old = java.util.Calendar.getInstance(); old.add(java.util.Calendar.DAY_OF_YEAR, -60);
+        int keep = Moments.dayKey(old);                              // the climbing log keeps 60 days (Tracker.log): older days go
+        for (String k : Learn.sp(c).getAll().keySet()) if (k.startsWith("trHcElev_")) try { if (Integer.parseInt(k.substring(9)) < keep) e.remove(k); } catch (NumberFormatException x) { e.remove(k); }
         e.apply();
     }
     static volatile long readAt;

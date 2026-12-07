@@ -36,6 +36,7 @@ final class Bins {
             java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
             byte[] b = new byte[8192]; int n;
             while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            Cost.net(o.size());
             return o.toString("UTF-8");
         } finally { h.disconnect(); }
     }

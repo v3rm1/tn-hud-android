@@ -106,11 +106,31 @@ final class TermuxKit {
     static int trigger(android.content.SharedPreferences sp, String cmd) { return sp.getInt(key(cmd), 0); }
 
     /** called every minute (timers) and on events (4 charging, 5 Wi-Fi) by ShadeService; runs what's due in the background */
+    /** the msDmn_ entries, read once and again only when one of them changes: getAll copied the whole settings file
+     *  every minute */
+    static volatile java.util.Map<String, Integer> dmn;
+    static android.content.SharedPreferences.OnSharedPreferenceChangeListener dmnL;
+
+    static synchronized java.util.Map<String, Integer> daemons(android.content.SharedPreferences sp) {
+        if (dmnL == null) {
+            dmnL = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
+                public void onSharedPreferenceChanged(android.content.SharedPreferences p, String k) { if (k == null || k.startsWith("msDmn_")) dmn = null; }
+            };
+            sp.registerOnSharedPreferenceChangeListener(dmnL);
+        }
+        java.util.Map<String, Integer> m = dmn;
+        if (m == null) {
+            m = new java.util.HashMap<String, Integer>();
+            for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) if (e.getKey().startsWith("msDmn_") && e.getValue() instanceof Integer) m.put(e.getKey(), (Integer) e.getValue());
+            dmn = m;
+        }
+        return m;
+    }
+
     static void tick(Context c, int event) {
         android.content.SharedPreferences sp = Prefs.of(c);
         long now = System.currentTimeMillis();
-        for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
-            if (!e.getKey().startsWith("msDmn_") || !(e.getValue() instanceof Integer)) continue;
+        for (java.util.Map.Entry<String, Integer> e : daemons(sp).entrySet()) {
             int tr = (Integer) e.getValue();
             String cmd;
             try { cmd = java.net.URLDecoder.decode(e.getKey().substring(6), "UTF-8"); } catch (Exception x) { continue; }

@@ -115,7 +115,7 @@ final class Pantry {
     static String shopHere(Context c) {
         android.location.Location f = Places.fix;
         if (f == null || System.currentTimeMillis() - f.getTime() > 10 * 60000L) return null;
-        String v = sp(c).getString("shopCell_" + Places.cell(f), null);
+        String v = Cache.get(c, "shops", Places.cell(f));
         return v == null || v.isEmpty() ? null : v;
     }
 

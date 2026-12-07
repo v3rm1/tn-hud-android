@@ -532,3 +532,9 @@ OpenStreetMap lookups no longer time out on big areas.
 321
 Battery: path recording no longer starts GPS indoors (on Wi-Fi), and gives up for 10 minutes when it can't get a fix.
 Battery: the steadier-taps motion sensor runs only while you touch the screen, not all day.
+
+322
+Built for Android 17 (API 37): screens keep clear of the status and navigation bars, and back works with predictive back.
+Battery: the minute tasks no longer run on the drawing thread; the map stops redrawing while home is hidden; no gyroscope on the lock screen.
+Memory: a smaller icon cache that shrinks in the background; a lighter lock-screen map.
+Insights › Phone: what each feature downloaded today.

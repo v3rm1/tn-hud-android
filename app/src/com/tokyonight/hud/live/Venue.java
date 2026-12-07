@@ -57,8 +57,7 @@ final class Venue {
 
     /** {name, kind, lat, lon} of a quiet venue within 70 m of the cell, or null; asked once per cell */
     static String[] venue(Context c, String cell, Location f) {
-        SharedPreferences p = sp(c);
-        String k = "vq_" + cell, v = p.getString(k, null);
+        String v = Cache.get(c, "venues", cell);
         if (v != null) return v.isEmpty() ? null : v.split("\t");
         try {
             String q = String.format(Locale.US, "[out:json][timeout:15];nwr(around:70,%.5f,%.5f)[amenity~\"^(cinema|theatre|place_of_worship|library|concert_hall|arts_centre)$\"];out center tags 1;",
@@ -73,7 +72,7 @@ final class Venue {
                 String name = t == null ? kind : t.optString("name", kind);
                 out = Bonds.clean(name) + "\t" + kind + "\t" + la + "\t" + lo;
             }
-            p.edit().putString(k, out).apply();
+            Cache.put(c, "venues", cell, out, 800);
             return out.isEmpty() ? null : out.split("\t");
         } catch (Throwable e) { return null; }
     }

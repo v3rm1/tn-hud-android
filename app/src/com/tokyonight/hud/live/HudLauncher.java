@@ -145,6 +145,17 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         HudBus.listen(new HudBus.WidgetListener() { public void onWidgetRect(int[] r) { placeWidget(r); } });
     }
 
+    /** memory back to Android when home leaves the screen: the icon cache cut to a quarter (a third of the A-Z list
+     *  re-renders on return, off the main thread), all of it when Android runs short; the map's still layer (a
+     *  full-screen image, redrawn from the map on the next frame) */
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            icons.trimToSize(level >= TRIM_MEMORY_BACKGROUND ? 0 : icons.maxSize() / 4);
+            if (start != null && start.topoBg != null) start.topoBg.still = null;
+        }
+    }
+
     @Override protected void onStop() {
         Link.listen(linkL, false);
         HudBus.listen(null);
@@ -1295,7 +1306,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     /** icons are rendered once to bitmaps (shareable between the frequent row and the A-Z list), off the main thread */
     final android.util.LruCache<String, Bitmap> icons = new android.util.LruCache<String, Bitmap>(
-            (int) Math.min(64L << 20, Runtime.getRuntime().maxMemory() / 6)) {
+            (int) Math.min(24L << 20, Runtime.getRuntime().maxMemory() / 8)) {   // 24 MB: about 300 icons; was 64
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
     final java.util.HashSet<String> iconPending = new java.util.HashSet<String>();

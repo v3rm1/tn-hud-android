@@ -204,6 +204,8 @@ public class InsightAct extends Activity {
             if (share != null) row("Battery", share.toUpperCase(Locale.getDefault()));
             ArrayList<String[]> cs = Cost.today(this);
             if (!cs.isEmpty()) { head("Work per feature today"); note("CPU time of TN-HUD's own tasks today (the minute tasks and composing now)."); for (String[] x : cs) row(x[0], x[1] + " MS"); }
+            ArrayList<String[]> nb = Cost.netToday(this);
+            if (!nb.isEmpty()) { head("Downloads per feature today"); note("What each part of TN-HUD downloaded today, named by the code that asked."); for (String[] x : nb) row(x[0], Care.size(Long.parseLong(x[1]))); }
             head("Updated today");
             ArrayList<Care.Update> up = o == null ? new ArrayList<Care.Update>() : (ArrayList<Care.Update>) o[0];
             if (up.isEmpty()) note("No app updates in the last 24 h.");

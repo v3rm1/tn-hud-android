@@ -86,11 +86,11 @@ public class HudWallpaper extends WallpaperService {
         boolean visible, ready, hw = true, registered;
         /** lock screen: motion alert (only after the phone has been still for 3 s), spectrum ring. */
         long lockLive(long now) {
-            s.setSensors(visible && s.lockMotion);
+            s.setSensors(visible && s.lockMotion, false);
             if (s.sensorsOn && (s.lastA[0] != 0 || s.lastA[1] != 0 || s.lastA[2] != 0)) {
                 float a = (float) Math.sqrt(s.lastA[0] * s.lastA[0] + s.lastA[1] * s.lastA[1] + s.lastA[2] * s.lastA[2]);
                 float dev = Math.abs(a - 9.81f);
-                float w = (float) Math.sqrt(s.lastG[0] * s.lastG[0] + s.lastG[1] * s.lastG[1] + s.lastG[2] * s.lastG[2]);
+                float w = s.gyroOn ? (float) Math.sqrt(s.lastG[0] * s.lastG[0] + s.lastG[1] * s.lastG[1] + s.lastG[2] * s.lastG[2]) : 0;   // gravity alone on the lock screen
                 if (dev < 0.35f && w < 0.15f) { if (s.stillSince == 0) s.stillSince = now; }
                 else if (dev > 1.2f || w > 0.8f) {
                     if (s.stillSince != 0 && now - s.stillSince > 3000) s.alertUntil = now + 2500;

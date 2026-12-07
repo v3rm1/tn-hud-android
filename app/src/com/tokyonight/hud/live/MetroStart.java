@@ -926,6 +926,10 @@ final class MetroStart {
     /** while start shows: its background redrawn 4 times a second when something on the map moves */
     final Runnable topoTick = new Runnable() { public void run() {
         if (view == null) return;
+        if (view.getWindowVisibility() != View.VISIBLE) return;    // home not on screen (another app, screen off): the loop
+                                                                   // stops until the window shows again (the listener at
+                                                                   // view.post below); it used to wake the main thread every
+                                                                   // second all day
         boolean on = view.isShown() && sp.getBoolean("msTopoHome", true);
         int mv = on ? Topo.moving() : 0;                         // 2: weather or a walk moving, 1: only the pulse
         if (mv > 0) view.invalidate();
@@ -943,6 +947,9 @@ final class MetroStart {
         view = new FrameLayout(l);
         view.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));
         view.post(topoTick);                                      // the map's moving parts
+        view.getViewTreeObserver().addOnWindowVisibilityChangeListener(new android.view.ViewTreeObserver.OnWindowVisibilityChangeListener() {
+            public void onWindowVisibilityChanged(int v) { if (v == View.VISIBLE) { view.removeCallbacks(topoTick); view.post(topoTick); } }
+        });
         view.setFitsSystemWindows(true);
 
         scroll = new StartScroll(l);
