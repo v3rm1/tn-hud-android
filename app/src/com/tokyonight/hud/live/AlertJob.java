@@ -32,6 +32,7 @@ public class AlertJob extends JobService {
             try { Quadrate.fetch(getApplicationContext()); } catch (Throwable ignored) { }
             try { InSeason.fetch(getApplicationContext()); } catch (Throwable ignored) { }
             try { Plays.weekly(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Pantry.nudge(getApplicationContext()); } catch (Throwable ignored) { }
             try { Kitchen.rearm(getApplicationContext()); } catch (Throwable ignored) { }      // after a reboot: the timers, dinner steps and ferment checks
             jobFinished(p, false);
         } }).start();

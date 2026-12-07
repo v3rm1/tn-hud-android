@@ -133,6 +133,22 @@ public class DossierAct extends Activity {
                 } }).setNegativeButton("Keep", null).show();
     }
 
+    /** AT THE TABLE: the diet, then allergies, then dislikes */
+    void editTable() {
+        final People.Dossier x = d;
+        if (x == null) return;
+        PageView.pick(this, "What " + x.name.split(" ")[0] + " eats", Guests.DIETS, new Glass.Pick() { public void on(final int w) {
+            Prefs.of(DossierAct.this).edit().putInt("gsDiet_" + x.key, w).apply();
+            PageView.ask(DossierAct.this, "Allergies", "e.g. nuts, shellfish (empty: none)", Guests.allergy(DossierAct.this, x.key), android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String a) {
+                Prefs.of(DossierAct.this).edit().putString("gsAllergy_" + x.key, a).apply();
+                PageView.ask(DossierAct.this, "Doesn't like", "e.g. coriander, olives", Guests.dislike(DossierAct.this, x.key), android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String dd) {
+                    Prefs.of(DossierAct.this).edit().putString("gsDislike_" + x.key, dd).apply();
+                    v.invalidate();
+                } });
+            } });
+        } });
+    }
+
     void editNote() {
         if (d == null) return;
         final android.widget.EditText e = new android.widget.EditText(this);
@@ -281,6 +297,24 @@ public class DossierAct extends Activity {
                 text(c, s, m, y, 15, x.note.isEmpty() ? Metro.DIM : Metro.TEXT, Paint.Align.LEFT, 2); y += 20 * dp;
             }
             hits.add(new Object[]{new RectF(0, n0, W, y), new Runnable() { public void run() { editNote(); } }});
+            // ---- at the table (Guests): what they eat, allergies, dislikes, what you cooked for them; a tap edits
+            y = section(c, "AT THE TABLE", y, W, m);
+            float g0 = y - 16 * dp;
+            int dt = Guests.diet(getContext(), x.key);
+            String al = Guests.allergy(getContext(), x.key), dl = Guests.dislike(getContext(), x.key);
+            q.setTypeface(MetroShade.regular); q.setTextSize(15 * dp);
+            if (dt == 0 && al.isEmpty() && dl.isEmpty()) { text(c, "Tap to note what they eat: diet, allergies, dislikes. The dinner countdown checks dishes against it.", m, y, 13, Metro.DIM, Paint.Align.LEFT, 2); y += 20 * dp; }
+            else {
+                text(c, Guests.DIETS[dt], m, y, 15, Metro.TEXT, Paint.Align.LEFT, 2); y += 20 * dp;
+                if (!al.isEmpty()) for (String s : wrap("Allergies: " + al, W - 2 * m, 3)) { text(c, s, m, y, 15, 0xFFFF7A93, Paint.Align.LEFT, 2); y += 20 * dp; }
+                if (!dl.isEmpty()) for (String s : wrap("Doesn't like: " + dl, W - 2 * m, 3)) { text(c, s, m, y, 15, Metro.SUB, Paint.Align.LEFT, 2); y += 20 * dp; }
+            }
+            java.util.ArrayList<String[]> ck = Guests.cookedFor(getContext(), x.key);
+            for (int k = 0; k < Math.min(3, ck.size()); k++) {
+                text(c, "COOKED " + new java.text.SimpleDateFormat("d MMM yyyy", Locale.UK).format(new java.util.Date(Long.parseLong(ck.get(k)[0]))).toUpperCase(Locale.UK) + " · " + ck.get(k)[1],
+                        m, y, 11, Metro.DIM, Paint.Align.LEFT, 0); y += 18 * dp;
+            }
+            hits.add(new Object[]{new RectF(0, g0, W, y), new Runnable() { public void run() { editTable(); } }});
             float bottom = y;
             if (reveal < 1f) {                                        // the scan: what is below the line is still hidden
                 float line = top + (bottom - top) * reveal;

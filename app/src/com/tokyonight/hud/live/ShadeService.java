@@ -120,7 +120,7 @@ public class ShadeService extends AccessibilityService {
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
                 final Context cx = ShadeService.this;               // each minute task timed (CPU), for Insights › Phone
                 Cost.run(cx, "quiet routines", new Runnable() { public void run() { Habits.routineTick(cx); } });
-                Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx); TurnBack.tick(cx); AutoFlight.tick(cx); Below.flight(cx); } });
+                Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx); TurnBack.tick(cx); AutoFlight.tick(cx); Below.flight(cx); Signal.tick(cx); if (((android.os.PowerManager) cx.getSystemService(POWER_SERVICE)).isInteractive()) Rooms.tick(cx); } });
                 Cost.run(cx, "self-healing", new Runnable() { public void run() { Care.heal(cx); } });
                 Cost.run(cx, "signal", new Runnable() { public void run() { Senses.signal(cx); } });
                 Cost.run(cx, "rain, warnings, planes", new Runnable() { public void run() { Sky.tick(cx); } });
@@ -348,7 +348,7 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
-            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; timeTouch(false); Senses.startPocket(ShadeService.this); Senses.startTremor(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive

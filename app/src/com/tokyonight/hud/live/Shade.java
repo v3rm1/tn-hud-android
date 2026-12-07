@@ -587,7 +587,30 @@ final class Shade {
     static boolean clear(int i) { return i < Link.nClear.length && Link.nClear[i]; }
     static String pkg(int i) { return i < Link.nPkg.length ? Link.nPkg[i] : null; }
 
-    static void sendPending(Context c, PendingIntent pi) throws Exception {
+    /** a broadcast or service PendingIntent (Chrome's "Close all Incognito tabs", many apps' trampolines) relies on
+     *  the 30 s background allowance Android's notification service grants its receiver; sent by TN-HUD it arrives
+     *  without it, the receiver can't start its service and the app falls back to opening itself. With Shizuku the
+     *  same allowance is given first (cmd deviceidle tempwhitelist), then the intent is sent off the main thread. */
+    static boolean needsAllowance(PendingIntent pi) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return false;
+        try {
+            for (String m : new String[]{"isBroadcast", "isService", "isForegroundService"})
+                if ((Boolean) PendingIntent.class.getMethod(m).invoke(pi)) return true;
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    static void sendPending(final Context c, final PendingIntent pi) throws Exception {
+        if (needsAllowance(pi) && Priv.ready()) {
+            final String pkg = pi.getCreatorPackage();
+            if (pkg != null && pkg.matches("[A-Za-z0-9._]+")) {
+                new Thread(new Runnable() { public void run() {
+                    Priv.run("cmd deviceidle tempwhitelist -d 30000 " + pkg);
+                    try { pi.send(); } catch (Throwable ignored) { }
+                } }).start();
+                return;
+            }
+        }
         android.os.Bundle opt = null;
         if (android.os.Build.VERSION.SDK_INT >= 34) {
             try {

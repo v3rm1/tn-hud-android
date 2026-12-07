@@ -301,6 +301,8 @@ public class SetWallpaper extends Activity {
         onResumeHooks.add(lrRefresh);
         lrRefresh.run();
         world.addView(switchItem("Paths and climbing", "Walks, runs and rides are recorded as paths (GPS while you move, nothing sent anywhere), and the barometer counts the metres you climb. Kept 90 days.", "trOn", true, null));
+        world.addView(switchItem("Signal map", "Each minute with a good location, the mobile signal's strength is logged when you've moved 40 m (on the phone only, a year): search \u201csignal map\u201d for it kriged between the samples, and the best spot near you for a call.", "sgOn", true, null));
+        world.addView(switchItem("Room sense", "At home, with the screen on, which room you're in from the Wi-Fi signals (k-nearest neighbours over the rooms you taught under search \u201croom sense\u201d): a room can open an app on unlock or start focus.", "rmOn", true, null));
         world.addView(switchItem("Summit log", "Peaks your recorded walks reach (within 50 m of OpenStreetMap's peaks, the peak finder's list) are logged with the date and the metres climbed, with a note after the walk; peaks passed within 400 m are near misses (search \u201csummits\u201d).", "smOn", true, null));
         world.addView(switchItem("Turn back by", "On a walk being recorded, after 45 minutes and 1 km out: when to turn round to be back before dusk the way you came, at your own pace (with the climbing back). A note 30 minutes before, and a long buzz when it's time.", "tbOn", true, null));
         world.addView(multiItem("Sky, body and money", "Rain from the DWD radar (Bright Sky), official warnings (DWD and NINA), planes overhead (OpenSky), daylight minutes, floors from the barometer, and spending read from payment notifications (on the phone only).", new String[]{"Rain arriving", "Official warnings", "Planes overhead", "Daylight minutes", "Floors", "Spending and subscriptions"}, new String[]{"skRain", "skWarn", "skPlanes", "bdDaylight", "bdFloors", "mnOn"}, null, null));
@@ -884,7 +886,7 @@ public class SetWallpaper extends Activity {
         } }));
         c4b.addView(r4b);
         c4b.addView(body("Then pick \u201cTN-HUD\u201d. Samsung: Settings \u203a Display \u203a Screen saver."));
-        c4b.addView(chipItem("Face", "Life: Conway's Game of Life where every notification drops a glider in its app's colour; tap to drop one yourself. \u201cLife by day\u201d keeps the nightstand at night and in a dark room.", "dsFaceMode", 0, new int[]{0, 1, 2}, new String[]{"Nightstand & desk", "Life by day", "Life"}));
+        c4b.addView(chipItem("Face", "Life: Conway's Game of Life where every notification drops a glider in its app's colour; tap to drop one yourself. Paths: Dijkstra, A* and greedy search racing over your own streets from home to a corner (tap for another). \u201cLife by day\u201d keeps the nightstand at night and in a dark room.", "dsFaceMode", 0, new int[]{0, 1, 2, 3, 4}, new String[]{"Nightstand & desk", "Life by day", "Life", "Paths by day", "Paths"}));
         divider(c4b);
         c4b.addView(multiItem("Night", "What the nightstand shows.", new String[]{"Alarm and the sleep you'd get", "Sleep debt this week", "Tomorrow: first event, leave-by, frost", "Charging: time to full, watts, heat", "Quiet: Do Not Disturb, missed calls, messages to answer (names only)"},
                 new String[]{"dsAlarm", "dsDebt", "dsTomorrow", "dsCharge", "dsQuiet"}, null, null));

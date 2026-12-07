@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kitchen: a chamfered dark tile with a neon pot and steam (TN-HUD's own entries in the app list) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+  <path android:fillColor="#FF16161E" android:strokeColor="#FF9ECE6A" android:strokeWidth="1.5"
+      android:pathData="M15,3h18l12,12v18l-12,12H15L3,33V15z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF9ECE6A" android:strokeAlpha="0.45" android:strokeWidth="1"
+      android:pathData="M30,6h4M36,10l3,3"/>
+  <group android:translateX="12" android:translateY="12">
+    <path android:fillColor="#00000000" android:strokeColor="#FF9ECE6A" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,12h16v6a3,3 0 0,1 -3,3H7a3,3 0 0,1 -3,-3z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF9ECE6A" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M2,12h20"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF9ECE6A" android:strokeAlpha="0.7" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M9,8c-1,-1.5 1,-2.5 0,-4M15,8c-1,-1.5 1,-2.5 0,-4"/>
+  </group>
+</vector>

@@ -7,6 +7,11 @@ public class HouseTest {
     static int fail;
     static void ok(boolean b, String what) { if (!b) { fail++; System.out.println("FAIL " + what); } }
 
+    static void permute(int[] a, int k, java.util.ArrayList<int[]> out) {
+        if (k == a.length) { out.add(a.clone()); return; }
+        for (int i = k; i < a.length; i++) { int t = a[k]; a[k] = a[i]; a[i] = t; permute(a, k + 1, out); t = a[k]; a[k] = a[i]; a[i] = t; }
+    }
+
     public static void main(String[] a) {
         String ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261208\r\nSUMMARY:Leerung: Wertstoff\r\nEND:VEVENT\r\n"
                 + "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261210\r\nSUMMARY:Leerung: Papier\r\nEND:VEVENT\r\n"
@@ -310,6 +315,109 @@ public class HouseTest {
         for (String[] x : sgs) { Steam.Game g = new Steam.Game(); g.name = x[0]; g.playMin = Integer.parseInt(x[1]); g.last = Long.parseLong(x[2]); g.ttbMin = Integer.parseInt(x[3]); sg.add(g); }
         java.util.ArrayList<Steam.Game> rk = Steam.ranked(sg, 150, 200 * 86400L);
         ok(rk.get(0).name.equals("Epic") && rk.get(2).name.equals("Done") && Steam.why(rk.get(0), 150, 200 * 86400L).startsWith("FINISH IT TONIGHT"), "steam: finish it tonight first");
+        // v319: groceries
+        ok(Pantry.shelf("Hackfleisch gemischt") == 1 && Pantry.shelf("fresh basil") == 5 && Pantry.shelf("Vollmilch") == 7 && Pantry.shelf("Basmati rice") == 365 && Pantry.shelf("Kerzen") == 14, "pantry: shelf lives");
+        ok(Pantry.tripPos(0, 5) == 0 && Pantry.tripPos(4, 5) == 1 && Pantry.tripPos(0, 1) == 0.5, "aisle: place in the trip");
+        java.util.HashMap<String, double[]> ord = Pantry.parseOrder("bananas\t0.100\t3\nmilk\t0.900\t3\nbread\t0.500\t2\n");
+        java.util.ArrayList<String[]> sl = new java.util.ArrayList<String[]>();
+        for (String it : new String[]{"milk", "candles", "bread", "bananas"}) sl.add(new String[]{it, "", "0"});
+        java.util.ArrayList<String[]> so = Pantry.sorted(sl, ord);
+        ok(so.get(0)[0].equals("bananas") && so.get(1)[0].equals("bread") && so.get(2)[0].equals("milk") && so.get(3)[0].equals("candles"), "aisle: the list in the shop's order");
+        java.util.ArrayList<String> pn = new java.util.ArrayList<String>(); pn.add(Pantry.norm("Lentils")); pn.add(Pantry.norm("Zwiebeln"));
+        ok(Pantry.have("1 1/2 cups red lentils", pn) && Pantry.have("2 Zwiebeln, gewürfelt", pn) && !Pantry.have("200 g spinach", pn) && Pantry.staple("Salt and pepper") && !Pantry.staple("2 red peppers"), "cook: what you have");
+        Recipe ra = new Recipe(); ra.name = "Dal"; ra.ingredients.add("1 cup lentils"); ra.ingredients.add("1 onion"); ra.ingredients.add("salt");
+        Recipe rb = new Recipe(); rb.name = "Saag"; rb.ingredients.add("500 g spinach"); rb.ingredients.add("1 onion"); rb.ingredients.add("200 g paneer");
+        java.util.ArrayList<Recipe> rr = new java.util.ArrayList<Recipe>(); rr.add(rb); rr.add(ra);
+        long nowP = 100 * 86400000L;
+        java.util.ArrayList<String[]> pan = new java.util.ArrayList<String[]>();
+        pan.add(new String[]{"lentils", "0", String.valueOf(nowP + 300 * 86400000L), ""}); pan.add(new String[]{"onions", "0", String.valueOf(nowP + 20 * 86400000L), ""});
+        pan.add(new String[]{"spinach", "0", String.valueOf(nowP), ""});
+        java.util.ArrayList<Object[]> ck = Pantry.cook(rr, pan, nowP);
+        ok(((Recipe) ck.get(0)[0]).name.equals("Dal") && ((java.util.ArrayList<?>) ck.get(0)[1]).isEmpty() && ((java.util.ArrayList<?>) ck.get(1)[1]).size() == 1 && (Integer) ck.get(1)[2] == 1, "cook: fewest missing first, due-soon counted");
+        java.util.ArrayList<String> items = new java.util.ArrayList<String>(); for (String it : new String[]{"milk", "2 eggs", "bread", "coriander"}) items.add(it);
+        ok(SharedList.got("Got milk and eggs!", items).toString().equals("[milk, 2 eggs]"), "shared list: got " + SharedList.got("Got milk and eggs!", items));
+        ok(SharedList.got("Got everything, but no bread", items).toString().equals("[milk, 2 eggs, coriander]") && SharedList.got("on my way", items).isEmpty()
+                && SharedList.got("Couldn't get coriander. Got everything else", items).toString().equals("[milk, 2 eggs, bread]"), "shared list: all but, nothing, negation " + SharedList.got("Got everything, but no bread", items));
+        // v319: guests
+        Recipe rg = new Recipe(); rg.name = "Pad thai"; rg.ingredients.add("200 g rice noodles"); rg.ingredients.add("2 tbsp fish sauce"); rg.ingredients.add("50 g peanuts"); rg.ingredients.add("2 eggs");
+        ok(Guests.clash(rg, 1, "", "").contains("fish") && Guests.clash(rg, 2, "", "").contains("dairy, eggs or honey") && Guests.clash(rg, 3, "", "").isEmpty(), "guests: diets " + Guests.clash(rg, 1, "", ""));
+        ok(Guests.clash(rg, 0, "peanuts", "").contains("allergy: peanuts") && Guests.clash(rg, 0, "", "coriander").isEmpty() && Guests.clash(rg, 0, "egg", "").contains("allergy: eggs"),
+                "guests: allergies " + Guests.clash(rg, 0, "peanuts", ""));
+        Recipe rp = new Recipe(); rp.name = "Pasta"; rp.ingredients.add("400 g Spaghetti"); rp.ingredients.add("Parmesan");
+        ok(Guests.clash(rp, 0, "gluten", "").contains("allergy: Spaghetti") && Guests.clash(rp, 0, "lactose", "").contains("allergy: Parmesan"), "guests: allergens behind names " + Guests.clash(rp, 0, "gluten", ""));
+        // v319: isochrones
+        java.util.ArrayList<Iso.Stop> ist = new java.util.ArrayList<Iso.Stop>();
+        Iso.Stop sx1 = new Iso.Stop(); sx1.name = "Far"; sx1.lat = 49.53; sx1.lon = 8.47; sx1.min = 10; ist.add(sx1);
+        Iso.Field fld = Iso.field(49.49, 8.47, ist, 45, 80);
+        int[] oc = Iso.cell(fld, 49.49, 8.47), fc = Iso.cell(fld, 49.53, 8.47);
+        ok(oc != null && fld.at(oc[0], oc[1]) < 1.5 && fc != null && Math.abs(fld.at(fc[0], fc[1]) - 10) < 3 && fld.via[fc[1] * fld.n + fc[0]] == 0, "iso: walk near, ride far (" + (fc == null ? "-" : fld.at(fc[0], fc[1])) + ")");
+        java.util.ArrayList<float[]> ring = Iso.contour(fld, 15);
+        double rmin = 1e9, rmax = 0; float ocx = oc[0] + 0.5f, ocy = oc[1] + 0.5f;
+        for (float[] sgm : ring) { double d = Math.hypot(sgm[0] - ocx, sgm[1] - ocy); if (d < 25) { rmin = Math.min(rmin, d); rmax = Math.max(rmax, d); } }
+        double cellM = (fld.lat0 - fld.lat1) * 110540.0 / fld.n;
+        ok(!ring.isEmpty() && Math.abs(rmin * cellM - 15 * Iso.WALK) < 2 * cellM && Math.abs(rmax * cellM - 15 * Iso.WALK) < 2 * cellM, "iso: the 15 minute walk is a circle of 960 m (" + Math.round(rmin * cellM) + "-" + Math.round(rmax * cellM) + ")");
+        Iso.Field sq = new Iso.Field(); sq.n = 2; sq.t = new float[]{10, 20, 20, 10};
+        ok(Iso.contour(sq, 15).size() == 2, "iso: a saddle gives two segments");
+        // v319: rooms
+        java.util.ArrayList<Rooms.Sample> rs = new java.util.ArrayList<Rooms.Sample>();
+        java.util.Random rng = new java.util.Random(3);
+        String[] rooms = {"kitchen", "desk", "bedroom"}; int[][] base = {{-40, -70, -80}, {-75, -45, -70}, {-80, -72, -42}};
+        for (int r = 0; r < 3; r++) for (int i = 0; i < 4; i++) { Rooms.Sample smp = new Rooms.Sample(); smp.room = rooms[r]; for (int ai = 0; ai < 3; ai++) smp.ap.put("ap" + ai, base[r][ai] + rng.nextInt(7) - 3); rs.add(smp); }
+        java.util.HashMap<String, Integer> probe = new java.util.HashMap<String, Integer>(); probe.put("ap0", -74); probe.put("ap1", -47); probe.put("ap2", -69);
+        Object[] cls = Rooms.classify(rs, probe, -1);
+        Object[] cc = Rooms.crossCheck(rs);
+        ok("desk".equals(cls[0]) && (Integer) cls[1] == 3 && (Integer) cc[0] == 12 && (Integer) cc[1] == 12, "rooms: kNN and leave-one-out");
+        java.util.HashMap<String, Integer> ra1 = new java.util.HashMap<String, Integer>(), ra2 = new java.util.HashMap<String, Integer>(); ra1.put("a", -50); ra2.put("b", -50);
+        ok(Math.abs(Rooms.distance(ra1, ra2) - 50) < 1e-9, "rooms: an unheard AP counts as -100");
+        // v319: kriging
+        double[][] Aeq = {{2, 1, 5}, {1, 3, 10}};
+        double[] sol = Signal.solve(Aeq, 2);
+        ok(Math.abs(sol[0] - 1) < 1e-9 && Math.abs(sol[1] - 3) < 1e-9, "kriging: the linear solve");
+        java.util.ArrayList<double[]> kp = new java.util.ArrayList<double[]>();
+        java.util.Random kr = new java.util.Random(5);
+        for (int i = 0; i < 150; i++) { double xx = kr.nextDouble() * 2000 - 1000, yy = kr.nextDouble() * 2000 - 1000; kp.add(new double[]{xx, yy, -80 - xx / 40.0 + kr.nextGaussian()}); }
+        double[][] kpa = kp.toArray(new double[0][]);
+        double[] vg = Signal.variogram(kpa);
+        double[] at0 = Signal.krige(kpa, 0, 0, vg, 12), atS = Signal.krige(kpa, kpa[0][0], kpa[0][1], vg, 12), far = Signal.krige(kpa, 5000, 5000, vg, 12);
+        ok(Math.abs(at0[0] + 80) < 2 && Math.abs(atS[0] - kpa[0][2]) < 2 && far[1] > at0[1], "kriging: a slope recovered, more doubt far away (" + String.format(java.util.Locale.ROOT, "%.1f, var %.1f vs %.1f", at0[0], at0[1], far[1]) + ")");
+        ok(Signal.compass(0, 100).equals("N") && Signal.compass(100, -100).equals("SE"), "signal: compass");
+        // v319: max square
+        java.util.HashSet<Long> cells = new java.util.HashSet<Long>();
+        for (long yy = 0; yy < 5; yy++) for (long xx = 0; xx < 5; xx++) if (!(xx == 4 && yy == 4)) cells.add(Squares.key(xx + 100, yy + 37000));
+        for (long xx = 0; xx < 10; xx++) cells.add(Squares.key(xx + 100, 37010));
+        long[] mx = Squares.max(cells);
+        ok(mx[0] == 4 && mx[1] == 100 && mx[2] == 37000, "squares: the largest full square " + java.util.Arrays.toString(mx));
+        java.util.ArrayList<long[]> nx = Squares.next(cells, mx);
+        ok(nx.get(0)[0] == 1 && nx.get(0)[1] == 100 && nx.get(0)[2] == 37000, "squares: one cell to 5 x 5 " + java.util.Arrays.toString(nx.get(0)));
+        ok(Squares.cluster(cells).size() == 9, "squares: cluster " + Squares.cluster(cells).size());
+        // v319: errands
+        java.util.Random er = new java.util.Random(11);
+        boolean exactOk = true;
+        for (int trial = 0; trial < 20; trial++) {
+            int kinds = 4, per = 2, n = 1 + kinds * per;
+            int[] kindOf = new int[n]; kindOf[0] = -1;
+            double[][] pos = new double[n][2];
+            for (int vv = 1; vv < n; vv++) { kindOf[vv] = (vv - 1) / per; pos[vv][0] = er.nextDouble() * 1000; pos[vv][1] = er.nextDouble() * 1000; }
+            double[][] tt = new double[n][n];
+            for (int ia = 0; ia < n; ia++) for (int ib = 0; ib < n; ib++) tt[ia][ib] = Math.hypot(pos[ia][0] - pos[ib][0], pos[ia][1] - pos[ib][1]) / 80;
+            final int closedNode = 1 + er.nextInt(n - 1);
+            Errands.Open op = new Errands.Open() { public boolean ok(int node, double minute) { return node != closedNode || minute > 30; } };
+            double[] ex = Errands.solveExact(kindOf, kinds, tt, op, true);
+            double brute = Double.MAX_VALUE;
+            int[] perm = {0, 1, 2, 3};
+            java.util.ArrayList<int[]> perms = new java.util.ArrayList<int[]>();
+            permute(perm, 0, perms);
+            for (int[] pm : perms) for (int br = 0; br < 16; br++) {
+                int[] order = new int[kinds];
+                for (int i2 = 0; i2 < kinds; i2++) order[i2] = 1 + pm[i2] * per + ((br >> i2) & 1);
+                double[] cst = Errands.cost(order, tt, op, true);
+                if (cst[1] == 0) brute = Math.min(brute, cst[0]);
+            }
+            if (ex == null ? brute != Double.MAX_VALUE : Math.abs(ex[kinds] - brute) > 1e-6) exactOk = false;
+            double[] an = Errands.solveAnneal(kindOf, kinds, tt, op, true, new java.util.Random(trial));
+            if (an != null && an[kinds] < brute - 1e-6) exactOk = false;
+        }
+        ok(exactOk, "errands: the DP matches brute force over orders and branches; annealing never beats it");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

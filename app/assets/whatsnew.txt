@@ -508,3 +508,17 @@ Library doctor (search "music library"): missing covers found and written in, ar
 Rewind: what you play, any day: hours, top artists, albums and tracks; and albums you loved and haven't heard in months.
 Game night: your BoardGameGeek games that fit the people and the time; invite someone for a free evening.
 Backlog roulette: a game from your Steam library sized to tonight's free time.
+
+319
+Kitchen is its own app now: recipes, groceries and dinner in one, in the app list.
+Pantry: what you tick off the list goes in with a use-by; "use soon" at 17:00, and recipes ranked by what you already have.
+The shopping list learns each shop's aisle order from the order you tick things off there.
+Send the list to someone; their "got milk and eggs" ticks things off.
+Guest notes in the dossier: diet, allergies, dislikes and what you cooked them; the dinner page warns about clashes.
+Isochrones: how far you get in 15, 30 and 45 minutes on foot and by public transport.
+Room sense: which room you're in from the Wi-Fi (k-nearest neighbours); a room can open an app or start focus.
+Signal map: mobile signal where you've been, kriged in between, and the best spot nearby for a call.
+Max square: the largest square of explored cells, and the cells that make it bigger.
+Errands: the quickest open order through every errand (exact up to 10), buzzed stop to stop.
+Paths screen saver: Dijkstra, A* and greedy racing over your own streets.
+Fixed: tapping "Close all Incognito tabs" (and other notifications like it) now does that instead of opening the app (needs Shizuku).

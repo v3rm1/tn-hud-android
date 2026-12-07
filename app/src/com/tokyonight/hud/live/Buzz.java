@@ -87,7 +87,7 @@ final class Buzz {
         if (gps != null && lm != null) try { lm.removeUpdates(gps); } catch (Throwable ignored) { }
         gps = null; prev = null;
         Alerts.cancel(c, NOTE_ID);
-        if (tell) Metro.toast(c, "Buzz guidance off");
+        if (tell) { Metro.toast(c, "Buzz guidance off"); Prefs.of(c).edit().remove("erStops").apply(); }   // STOP ends an errand route too
     }
 
     static void fix(Context c, Location l) {
@@ -99,7 +99,9 @@ final class Buzz {
         if (d <= 25) {
             buzz(c, THERE);
             stop(c, false);
-            Alerts.notify(c, NOTE_ID, "You're there", tName);
+            String here = tName;
+            if (Errands.arrived(c)) Metro.toast(c, "At " + here + " · next: " + tName);   // the errand route goes on
+            else Alerts.notify(c, NOTE_ID, "You're there", here);
             return;
         }
         double course = Double.NaN;
