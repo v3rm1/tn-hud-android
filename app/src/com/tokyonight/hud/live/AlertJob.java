@@ -28,6 +28,8 @@ public class AlertJob extends JobService {
             try { Geotag.scan(getApplicationContext()); } catch (Throwable ignored) { }
             try { JetLag.tick(getApplicationContext()); } catch (Throwable ignored) { }
             try { Below.tick(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Summits.scan(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Quadrate.fetch(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;

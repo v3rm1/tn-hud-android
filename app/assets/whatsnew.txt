@@ -493,3 +493,8 @@ Jet-lag plan: before a trip 3 or more hours away in time, bed and the alarm move
 Out of the window: during a flight, a quiet notification names the town below and the cities, peaks and lakes to the left and right, offline.
 Turn back by: on a recorded walk, when to turn round to be back before dark at your own pace, with a buzz when it's time.
 Buzz guidance: search “buzz me home” or share a place from a maps app, and walk with the phone in your pocket: two short buzzes left, one long right, three long you're there.
+
+317
+Summit log: the peaks your recorded walks reach, with a note after the walk, and the near misses (search “summits”).
+Sun and moon lines: where the Sun and Moon rise and set from where you are on any day, and the next days they rise or set right behind a peak in view or a place you share from a maps app.
+Mannheim's Quadrate: “Q7 12” in a message gets chips for the map and buzz guidance; in search too, and an event at one gets its time to leave.

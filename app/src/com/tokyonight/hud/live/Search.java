@@ -39,7 +39,9 @@ final class Search {
             {"Light meter", "the phone's light sensor as an incident meter: shutter for your aperture, ISO and ND filter"},
             {"Stars tonight", "the dark, moonless, clear hours tonight, the Milky Way's core, exposure for the X-T50"},
             {"Buzz me home", "walk home with the phone in your pocket: two short buzzes left, one long right"},
-            {"Buzz me to work", "walk to work with the phone in your pocket: two short buzzes left, one long right"}};
+            {"Buzz me to work", "walk to work with the phone in your pocket: two short buzzes left, one long right"},
+            {"Summits", "the peaks your walks reached, and the near misses"},
+            {"Sun & moon lines", "where the Sun and Moon rise and set, and when they line up behind a peak or place"}};
 
     /** rows for raw (apps not included); later runs when a slow source (the exchange rate) arrives */
     static final Pattern SETTING_WISH = Pattern.compile("(?i)\\b(make|turn|stop|hide|show|change|smaller|bigger|larger|less|more|disable|enable|switch|setting|settings|don'?t|no more|without)\\b");
@@ -80,6 +82,12 @@ final class Search {
     static final Pattern TODO = Pattern.compile("(?i)^\\s*(?:note|todo|to-do|remind|remember)\\s+(.+)$");
 
     static void actions(Context c, String r, ArrayList<Rofi.Row> out) {
+        Object[] qd = Quadrate.search(c, r);
+        if (qd != null) {
+            String ll = String.format(Locale.US, "%.6f|%.6f", (Double) qd[1], (Double) qd[2]);
+            out.add(new Rofi.Row(Rofi.Row.ACTION, qd[0] + ", Mannheim", "on the map", "qmap|" + ll + "|" + qd[0], null));
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Buzz me to " + qd[0], "walk with the phone in your pocket: two short left, one long right", "qbuzz|" + ll + "|" + qd[0], null));
+        }
         Matcher m = TIMER.matcher(r);
         if (m.find()) {
             double v = Double.parseDouble(m.group(1).replace(',', '.'));
@@ -227,6 +235,13 @@ final class Search {
 
     static void act(HudLauncher l, String a) {
         String[] f = a.split("\\|", 3);
+        if (a.startsWith("qmap|") || a.startsWith("qbuzz|")) {
+            String[] g = a.split("\\|", 4);
+            Object[] qd = {g[3], Double.parseDouble(g[1]), Double.parseDouble(g[2])};
+            if (g[0].equals("qmap")) { try { l.startActivity(Quadrate.mapIntent(qd).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { l.toast("No maps app"); } }
+            else { Buzz.start(l, (Double) qd[1], (Double) qd[2], g[3]); l.toast("Buzzing you to " + g[3]); }
+            return;
+        }
         switch (f[0]) {
             case "timer":
                 l.startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, Integer.parseInt(f[1]))
@@ -433,7 +448,7 @@ final class Search {
                 case Rofi.Row.ACTION: act(l, r.arg); return true;
                 case Rofi.Row.PAGE: {
                     int k = Integer.parseInt(r.arg);
-                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : k == 8 ? WeekendAct.class : k == 9 ? WeekAheadAct.class : k == 10 ? PostcardAct.class : k == 11 ? FujiAct.class : k == 12 ? MeterAct.class : k == 13 ? FujiAct.class : SetWallpaper.class;
+                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : k == 8 ? WeekendAct.class : k == 9 ? WeekAheadAct.class : k == 10 ? PostcardAct.class : k == 11 ? FujiAct.class : k == 12 ? MeterAct.class : k == 13 ? FujiAct.class : k == 16 ? SummitAct.class : k == 17 ? AlignAct.class : SetWallpaper.class;
                     Intent go = new Intent(l, a);
                     if (k == 14 || k == 15) go = new Intent(l, BuzzAct.class).putExtra("to", k == 14 ? "home" : "work");
                     l.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

@@ -171,6 +171,31 @@ public class HouseTest {
         for (double h : hs) hk.add(new double[]{0, 0, 0, h});
         float[] cl = TurnBack.climb(hk);
         ok(Math.abs(cl[0] - 20) < 0.01 && Math.abs(cl[1] - 30) < 0.01, "turn back: climb " + cl[0] + " up, " + cl[1] + " down");
+        // summits: a path over the Königstuhl (568 m) and past the Kohlhof
+        java.util.ArrayList<double[]> sp = new java.util.ArrayList<double[]>();
+        for (int i = 0; i <= 40; i++) sp.add(new double[]{i * 60000L, 49.3900 + i * 0.0002, 8.7250 + i * 0.0001, 300 + i * 6});
+        java.util.LinkedHashMap<Integer, Float> sh = Summits.closest(sp, new double[][]{{49.3940, 8.7270}, {49.3960, 8.7310}, {49.4100, 8.7400}});
+        ok(sh.size() == 2 && sh.get(0) < 1 && sh.get(1) > 50 && sh.get(1) < 400 && !sh.containsKey(2), "summits: " + sh);
+        ok(Summits.ord(1).equals("1st") && Summits.ord(12).equals("12th") && Summits.ord(23).equals("23rd"), "summits: ordinals");
+        // sun and moon lines: Mannheim, midsummer and midwinter sunrise azimuths, and a line-up found where the Sun rises
+        java.util.Calendar mk = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Europe/Berlin"));
+        mk.clear(); mk.set(2026, java.util.Calendar.JUNE, 21);
+        double[] jun = Align.riseSet(Astro.SUN, mk.getTimeInMillis(), 49.49, 8.47);
+        mk.clear(); mk.set(2026, java.util.Calendar.DECEMBER, 21);
+        double[] dec = Align.riseSet(Astro.SUN, mk.getTimeInMillis(), 49.49, 8.47);
+        ok(Math.abs(jun[1] - 50) < 2 && Math.abs(dec[1] - 128) < 2 && jun[0] > 0 && dec[2] > dec[0], "align: sunrise azimuths " + jun[1] + ", " + dec[1]);
+        mk.clear(); mk.set(2026, java.util.Calendar.MARCH, 1);
+        double[] mar = Align.riseSet(Astro.SUN, mk.getTimeInMillis(), 49.49, 8.47);
+        mk.clear(); mk.set(2026, java.util.Calendar.FEBRUARY, 20);
+        java.util.ArrayList<double[]> au = Align.lineUps(Astro.SUN, 49.49, 8.47, mar[1], -0.833, mk.getTimeInMillis(), 20);
+        boolean hitMar = false; for (double[] u : au) if (u[1] == 1 && Math.abs(u[0] - mar[0]) < 3 * 86400000L) hitMar = true;
+        ok(hitMar, "align: the Sun rises behind 1 March's sunrise point around then (" + au.size() + ")");
+        ok(Math.abs(Align.off(359, 1) + 2) < 1e-9 && Math.abs(Align.off(10, 350) - 20) < 1e-9, "align: offsets");
+        // Quadrate
+        java.util.HashMap<String, double[]> qm = Quadrate.parse("Q7\t12\t49.4870\t8.4600\nQ7\t\t49.4872\t8.4605\nN2\t1-10\t49.4880\t8.4650\nP7\t18\t49.4860\t8.4700\n");
+        Object[] qa = Quadrate.find(qm, "Meet at Q7 12 at 7?"), qb = Quadrate.find(qm, "im Büro N2, 4"), qc = Quadrate.find(qm, "A5 10 km stau"), qe = Quadrate.find(qm, "Q7 99");
+        ok(qa != null && "Q7 12".equals(qa[0]) && qb != null && "N2 4".equals(qb[0]) && qc == null && qe == null, "quadrate: " + (qa == null ? null : qa[0]) + ", " + (qb == null ? null : qb[0]));
+        ok(Quadrate.find(qm, "Q712") == null && Quadrate.find(qm, "Q7 12b") != null && Quadrate.BLOCK.matcher("q7").find(), "quadrate: forms");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

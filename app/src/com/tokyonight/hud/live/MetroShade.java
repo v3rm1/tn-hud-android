@@ -724,6 +724,17 @@ final class MetroShade {
             pr.addView(pc);
             item.addView(pr);
         }
+        final Object[] qd = i < Link.nText.length ? Quadrate.find(c, (i < Link.nTitle.length ? Link.nTitle[i] : "") + "\n" + Link.nText[i]) : null;
+        if (qd != null) {                                          // a Mannheim Quadrate address: the map, or buzz guidance there
+            LinearLayout qr = new LinearLayout(c);
+            qr.setPadding(0, px(6), 0, px(2));
+            qr.addView(chip(qd[0] + " \u00b7 MAP", new Runnable() { public void run() {
+                try { c.startActivity(Quadrate.mapIntent(qd).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { Metro.toast(c, "No maps app"); } } }));
+            TextView bz = chip("BUZZ ME THERE", new Runnable() { public void run() { Buzz.start(c, (Double) qd[1], (Double) qd[2], (String) qd[0]); Metro.toast(c, "Buzzing you to " + qd[0]); } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.leftMargin = px(6);
+            qr.addView(bz, lp);
+            item.addView(qr);
+        }
         if (i < Link.nReply.length && Link.nReply[i]) item.addView(replyRow(i));
         if (i < Link.nActT.length && Link.nActT[i].length > 0) {     // the app's own buttons: pause the VPN, close incognito tabs, mark as read
             LinearLayout acts = new LinearLayout(c);

@@ -255,6 +255,8 @@ final class Moments {
     static double[] geocode(final Context c, final String q) {
         double[] lk = mapsLink(q);                                 // a Google Maps link carries its own coordinates
         if (lk != null) return lk;
+        Object[] qd = Quadrate.find(c, q);                          // Mannheim's "Q7 12": the geocoder doesn't know them
+        if (qd != null) return new double[]{(Double) qd[1], (Double) qd[2]};
         double[] ll = geo.get(q);
         if (ll != null) return ll.length == 2 ? ll : null;
         if (!android.location.Geocoder.isPresent()) return null;
