@@ -87,6 +87,35 @@ public final class Alerts {
         } catch (Throwable ignored) { }
     }
 
+    static final String LIVE = "live";
+
+    /** a quiet, ongoing notification that is updated in place (guidance, what is below): no sound, no buzz.
+     *  open: what a tap starts (null: nothing); stop: a STOP action (null: none) */
+    @SuppressWarnings("deprecation")
+    static void live(Context c, int id, String title, String text, Intent open, PendingIntent stop) {
+        try {
+            if (c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0 && android.os.Build.VERSION.SDK_INT >= 33) return;
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            Notification.Builder b;
+            try {
+                Class<?> ncl = Class.forName("android.app.NotificationChannel");
+                Object ch = ncl.getConstructor(String.class, CharSequence.class, int.class).newInstance(LIVE, "Live guidance", 2 /* IMPORTANCE_LOW */);
+                ncl.getMethod("setDescription", String.class).invoke(ch, "Buzz guidance and what is below the plane, updated as you go");
+                NotificationManager.class.getMethod("createNotificationChannel", ncl).invoke(nm, ch);
+                b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, LIVE);
+            } catch (Throwable t) { b = new Notification.Builder(c); }
+            b.setSmallIcon(c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName())).setContentTitle(title).setContentText(text)
+                    .setStyle(new Notification.BigTextStyle().bigText(text)).setColor(0xFF7AA2F7).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false);
+            if (open != null) b.setContentIntent(PendingIntent.getActivity(c, id, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | 0x04000000));
+            if (stop != null) b.addAction(0, "STOP", stop);
+            nm.notify(id, b.build());
+        } catch (Throwable ignored) { }
+    }
+
+    static void cancel(Context c, int id) {
+        try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id); } catch (Throwable ignored) { }
+    }
+
     // ------------------------------------------------------------------ evaluation (worker thread)
 
     /** called by AlertJob: refresh space weather if stale, aurora / storm checks, (re)schedule pass alarms */

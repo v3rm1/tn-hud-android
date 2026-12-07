@@ -42,7 +42,7 @@ final class Day {
         SharedPreferences p = sp(c);
         Calendar k = Calendar.getInstance();
         int m = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE);
-        if (!p.getBoolean("dyShut", true) || m < 20 * 60 + 30 || today().equals(p.getString("dyShutDone", ""))) return false;
+        if (!p.getBoolean("dyShut", true) || m < 20 * 60 + 30 + JetLag.tonight(c) || today().equals(p.getString("dyShutDone", ""))) return false;
         android.location.Location f = Places.fix;
         return Situ.atHome() || "home".equals(Places.nowAt) || (f != null && "home".equals(Places.at(c, f)));
     }

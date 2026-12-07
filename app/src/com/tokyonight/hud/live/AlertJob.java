@@ -26,6 +26,8 @@ public class AlertJob extends JobService {
             try { Fuji.firmware(getApplicationContext()); } catch (Throwable ignored) { }
             try { Fuji.astroNote(getApplicationContext()); } catch (Throwable ignored) { }
             try { Geotag.scan(getApplicationContext()); } catch (Throwable ignored) { }
+            try { JetLag.tick(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Below.tick(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }).start();
         return true;

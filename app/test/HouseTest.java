@@ -143,6 +143,34 @@ public class HouseTest {
         AutoFlight.State hold = new AutoFlight.State();
         int hu = 0, hd = 0; for (int i = 0; i < 80; i++) { int e = hold.feed(i * 60000L, i < 5 ? 100 : i < 20 ? 100 + (i - 5) * 130 : 2050, 0, true, false); if (e > 0) hu++; if (e < 0) hd++; }
         ok(hu == 1 && hd == 0, "flight: cruising isn't landing");
+        // jet lag: Mannheim to Tokyo (+8 h) and to New York (-6 h)
+        ok(JetLag.preDays(8) == 3 && JetLag.preDays(3) == 2 && JetLag.preDays(2.5f) == 0, "jet lag: days of shifting");
+        ok(JetLag.shiftMin(8, 2) == -60 && JetLag.shiftMin(8, 0) == -180 && JetLag.shiftMin(8, 3) == 0 && JetLag.shiftMin(-6, 0) == 180, "jet lag: shifts");
+        ok(java.util.Arrays.equals(JetLag.light(8, 420, 3, 0), new int[]{540, 840, 420, 540}), "jet lag: Tokyo day 1 " + java.util.Arrays.toString(JetLag.light(8, 420, 3, 0)));
+        ok(java.util.Arrays.equals(JetLag.light(-6, 420, 3, 0), new int[]{1200, 1380, -1, -1}), "jet lag: New York day 1 " + java.util.Arrays.toString(JetLag.light(-6, 420, 3, 0)));
+        ok(JetLag.light(8, 420, 3, 5) == null && JetLag.way(10) == -14, "jet lag: caught up; 10 h east goes west round");
+        // out of the window: Mannheim to Oslo
+        java.util.ArrayList<double[]> R = Below.route(49.49, 8.47, 59.91, 10.75);
+        double gapMax = 0; for (int i = 1; i < R.size(); i++) gapMax = Math.max(gapMax, Below.km(R.get(i - 1)[0], R.get(i - 1)[1], R.get(i)[0], R.get(i)[1]));
+        double[] last = R.get(R.size() - 1);
+        ok(R.size() >= 19 && R.size() <= 22 && gapMax <= 60.5 && Math.abs(last[0] - 59.91) < 1e-6 && Math.abs(last[1] - 10.75) < 1e-6, "below: route " + R.size() + " points, " + gapMax + " km apart");
+        java.util.ArrayList<Below.Sight> S = new java.util.ArrayList<Below.Sight>();
+        Below.Sight ci = new Below.Sight(); ci.kind = "city"; ci.name = "Hamburg"; ci.lat = 53.55; ci.lon = 10.0; ci.rank = 80; S.add(ci);
+        Below.Sight lk = new Below.Sight(); lk.kind = "lake"; lk.name = "Schweriner See"; lk.lat = 53.7; lk.lon = 11.0; lk.rank = 35; S.add(lk);
+        String[] v = Below.view(S, 53.6, 10.05, 0);                  // flying north over Hamburg: the lake is to the right
+        ok(v[0] != null && v[0].startsWith("Hamburg") && v[1] == null && v[2] != null && v[2].startsWith("Schweriner See"), "below: " + java.util.Arrays.toString(v));
+        // buzz guidance
+        ok(Buzz.side(0, 300) == -1 && Buzz.side(0, 60) == 1 && Buzz.side(0, 180) == 2 && Buzz.side(350, 10) == 0, "buzz: sides");
+        double[] g1 = Buzz.coords("geo:49.4875,8.466?q=49.4875,8.466(Wasserturm)"), g2 = Buzz.coords("https://www.google.com/maps/place/Wasserturm/@49.4840,8.4757,17z/data=!3d49.4842!4d8.4759"),
+                g3 = Buzz.coords("Wasserturm\n49.4875, 8.4660"), g4 = Buzz.coords("https://maps.app.goo.gl/abc", true);
+        ok(g1 != null && g1[0] == 49.4875 && g2 != null && g2[1] == 8.4757 && g3 != null && g3[1] == 8.466 && g4 == null, "buzz: coordinates");
+        // turn back by
+        ok(TurnBack.backMin(120, 600, 100) == 77 && TurnBack.backMin(60, 0, 0) == 66, "turn back: " + TurnBack.backMin(120, 600, 100));
+        java.util.ArrayList<double[]> hk = new java.util.ArrayList<double[]>();
+        double[] hs = {100, 101, 104, 110, 108, 120, 118, 115, 90};
+        for (double h : hs) hk.add(new double[]{0, 0, 0, h});
+        float[] cl = TurnBack.climb(hk);
+        ok(Math.abs(cl[0] - 20) < 0.01 && Math.abs(cl[1] - 30) < 0.01, "turn back: climb " + cl[0] + " up, " + cl[1] + " down");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

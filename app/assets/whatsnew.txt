@@ -487,3 +487,9 @@ Map look (Settings › Home screen, next to Terrain behind the tiles): Lines, cy
 
 315
 The map behind the tiles: spread two fingers on the home screen and the tiles fade away until you lift (two fingers held still is still the scanner); or set any launcher gesture to Show the map, and a touch brings the tiles back.
+
+316
+Jet-lag plan: before a trip 3 or more hours away in time, bed and the alarm move an hour a day towards it; once there, a morning note says when to get daylight and when to keep it dim.
+Out of the window: during a flight, a quiet notification names the town below and the cities, peaks and lakes to the left and right, offline.
+Turn back by: on a recorded walk, when to turn round to be back before dark at your own pace, with a buzz when it's time.
+Buzz guidance: search “buzz me home” or share a place from a maps app, and walk with the phone in your pocket: two short buzzes left, one long right, three long you're there.

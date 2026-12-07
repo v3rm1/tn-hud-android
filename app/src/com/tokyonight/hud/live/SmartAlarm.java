@@ -23,7 +23,8 @@ import java.util.Locale;
  *                 minutes earlier)
  *   disruption    in the hour before the alarm, an RNV or DB notification about a disruption, delay or cancellation:
  *                 10 minutes before your alarm (or at once if that has passed)
- * The largest reason wins, never more than 45 minutes. The night before, one notification ("Alarm moved to 6:40: snow")
+ *   jet lag     before a trip 3 hours or more east, the plan's step for that morning (JetLag): 1 to 3 hours
+ * The largest reason wins, never more than 45 minutes (jet lag's steps excepted). The night before, one notification ("Alarm moved to 6:40: snow")
  * with UNDO. Kept: saUser (your alarm, ms), saAt (TN-HUD's, ms), saWhy.
  */
 final class SmartAlarm {
@@ -89,7 +90,10 @@ final class SmartAlarm {
             int need = (int) Math.min(45, 60 - (first - t) / 60000L);
             if (need > best) { best = need; why = "first event at " + Days.hm(first); }
         }
-        return best >= 5 ? new Object[]{Math.min(45, best), why} : null;
+        int cap = 45;
+        int jl = -JetLag.alarmShift(c, t);                              // going east: up to 3 hours earlier, a step a day
+        if (jl > best) { best = jl; cap = jl; why = "jet lag, an hour a day towards " + Trips.next(c).dest; }
+        return best >= 5 ? new Object[]{Math.min(cap, best), why} : null;
     }
 
     /** {0 fine, 1 heavy rain, 2 snow or ice} around the alarm and the hour after; null without a forecast */

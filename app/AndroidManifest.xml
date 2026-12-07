@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="315" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="316" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -180,6 +180,11 @@
     </activity>
     <activity android:name=".GeotagAct" android:exported="false" android:excludeFromRecents="true" android:taskAffinity=""
         android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+    <activity android:name=".BuzzAct" android:exported="true" android:label="Buzz me there" android:excludeFromRecents="true" android:taskAffinity=""
+        android:theme="@android:style/Theme.Translucent.NoTitleBar">
+      <intent-filter android:label="Buzz me there"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+      <intent-filter android:label="Buzz me there"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="geo"/></intent-filter>
+    </activity>
     <activity android:name=".MeterAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".WeekendAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".WeekAheadAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
