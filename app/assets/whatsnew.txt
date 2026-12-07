@@ -528,3 +528,7 @@ Map colours: the ground, contours, dots and ridgelines coloured by height (Night
 Tile palette: app colours moved to the nearest Tokyo Night colour, so the tiles look like one set.
 Tiles on now sit at the same level as on every other pivot; guesses get a dashed edge instead of fading.
 OpenStreetMap lookups no longer time out on big areas.
+
+321
+Battery: path recording no longer starts GPS indoors (on Wi-Fi), and gives up for 10 minutes when it can't get a fix.
+Battery: the steadier-taps motion sensor runs only while you touch the screen, not all day.

@@ -23,7 +23,10 @@ import java.util.Locale;
  *              used for a day when it is higher
  *   paths      walking, running and cycling (step cadence, or the transport mode) start a GPS track, 4 s / 4 m; it stops
  *              after four still minutes and is kept when it is 300 m and 5 minutes or more: files/tracks/<start>.trk,
- *              "time lat lon altitude" per point, the last 90 days
+ *              "time lat lon altitude" per point, the last 90 days. GPS is the costliest thing the phone does, so a path
+ *              doesn't start while the phone is on Wi-Fi (indoors: pacing the flat or an office isn't a walk, and the
+ *              GPS can't see the sky there; walking out drops the Wi-Fi within a minute), and one without a usable fix
+ *              after 2 minutes stops and waits 10 before trying again (noFixUntil)
  *
  * TracksAct draws the week's paths over each other (a heat map of where you go) with the climbing per day.
  */
@@ -101,6 +104,19 @@ final class Tracker {
         return new float[]{length(new ArrayList<double[]>(r)), (System.currentTimeMillis() - recStart) / 60000f, recGain};
     }
     static android.location.LocationListener gps;
+    static volatile long noFixUntil;                               // no usable fix last time: no automatic path until then
+
+    /** on Wi-Fi (any Wi-Fi network up, a VPN over it too): indoors or beside a building */
+    static boolean onWifi(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
 
     /** every minute (ShadeService): start a path when you set off, end it after four still minutes */
     static void tick(final Context c) {
@@ -111,7 +127,8 @@ final class Tracker {
         long now = System.currentTimeMillis();
         if (active) stillSince = 0; else if (stillSince == 0) stillSince = now;
         if (manual) { if (rec == null) begin(c); return; }          // a trail started by hand runs until the tile ends it
-        if (rec == null && active) begin(c);
+        if (rec != null && rec.isEmpty() && now - recStart > 2 * 60000L) { end(c); noFixUntil = now + 10 * 60000L; return; }   // no sky
+        if (rec == null && active && now > noFixUntil && !onWifi(c)) begin(c);
         else if (rec != null && !active && now - stillSince > 4 * 60000L) end(c);
     }
 

@@ -356,6 +356,8 @@ public class HudLauncher extends Activity implements Jank.Named {
         lastY = e.getRawY();
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Flow.touch(e.getEventTime());   // tempo
         Senses.touching = e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE;   // the hand's steadiness is measured while touching
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Senses.touch(this, true);
+        else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) Senses.touch(this, false);
         int w = getResources().getDisplayMetrics().widthPixels;
         if (e.getActionMasked() == MotionEvent.ACTION_UP && w > 0) Learn.tap(this, e.getRawX() / w);
         if (holdApp != null) {

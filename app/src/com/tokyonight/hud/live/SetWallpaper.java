@@ -421,7 +421,7 @@ public class SetWallpaper extends Activity {
         lr.addView(button("Model report card", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, CardAct.class)); } }));
         sens.addView(switchItem("Pocket awareness", "Proximity covered and dark: pop-ups wait, the lock screen draws nothing and ignores touches.", "snPocket", true, null));
         sens.addView(switchItem("Ready when picked up", "Samsung's pick-up sensor: now and the apps for now are worked out before you unlock.", "snPickup", true, null));
-        sens.addView(switchItem("Steadier taps", "When your hand shakes (cold, walking, tired), tiles take taps that land just beside them.", "snTremor", true, null));
+        sens.addView(switchItem("Steadier taps", "When your hand shakes (cold, walking, tired), tiles take taps that land just beside them. The motion sensor runs only while a finger is on the screen.", "snTremor", true, null));
         final boolean teachOn = Features.teaching(this);
         lr.addView(button(teachOn ? "Teach mode: on" : "Teach mode for 7 days", 2, new View.OnClickListener() { public void onClick(View v) {
             sp.edit().putLong("lnTeachUntil", Features.teaching(SetWallpaper.this) ? 0 : System.currentTimeMillis() + 7 * 86400000L).remove("lnAskedDay").apply();

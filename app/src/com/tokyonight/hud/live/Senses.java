@@ -131,6 +131,23 @@ final class Senses {
         sm.registerListener(acc, s, SensorManager.SENSOR_DELAY_GAME);
     }
 
+    /** the sensor (a fusion of accelerometer and gyroscope at 50 Hz) only while a finger is on TN-HUD and 3 s after:
+     *  it used to run all day, screen off too, for a number read only while touching */
+    static final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+    static Runnable tremorOff;
+
+    static void touch(final Context c, boolean down) {
+        if (tremorOff == null) tremorOff = new Runnable() { public void run() { stopTremor(c.getApplicationContext()); } };
+        h.removeCallbacks(tremorOff);
+        if (down) startTremor(c.getApplicationContext()); else h.postDelayed(tremorOff, 3000);
+    }
+
+    static void stopTremor(Context c) {
+        SensorManager sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+        if (sm != null && acc != null) sm.unregisterListener(acc);
+        acc = null;
+    }
+
     /** extra hit margin for touch targets, 0..10 dp: steady hands get none */
     static float margin() { return Math.max(0, Math.min(10, (tremor - 0.25f) * 25)); }
 

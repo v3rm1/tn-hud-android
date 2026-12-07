@@ -69,7 +69,7 @@ public class ShadeService extends AccessibilityService {
         f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(screenRx, f);
         Care.installCrashLog(this);                               // a crash is kept for Diagnostics
-        Senses.startPocket(this); Senses.startTremor(this);
+        Senses.startPocket(this);
         Senses.startPickup(this, new Runnable() { public void run() {   // picked up: now and the app list's guesses get ready before the unlock
             if (sp.getBoolean("lkPeek", true)) { MetroLock.peekAt = android.os.SystemClock.uptimeMillis(); MetroLock.kickNow(); }   // the newest notification drops in
             final MetroStart ms = MetroStart.self;
@@ -350,7 +350,7 @@ public class ShadeService extends AccessibilityService {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
             if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; timeTouch(false); Senses.startPocket(ShadeService.this); Senses.startTremor(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; timeTouch(false); Senses.startPocket(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };
