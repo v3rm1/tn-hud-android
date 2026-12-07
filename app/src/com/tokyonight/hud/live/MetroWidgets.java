@@ -206,7 +206,7 @@ final class MetroWidgets {
         void face(AppWidgetProviderInfo info) {
             String pkg = info.provider.getPackageName(), name;
             try { name = String.valueOf(l.getPackageManager().getApplicationLabel(l.getPackageManager().getApplicationInfo(pkg, 0))); } catch (Throwable e) { name = pkg; }
-            int col = MetroIcons.colour(l, pkg);
+            int col = Palette.tile(l, MetroIcons.colour(l, pkg));
             face = new android.widget.TextView(l);
             face.setText(name.toLowerCase(java.util.Locale.getDefault()));
             face.setTextColor(MetroIcons.on(col));

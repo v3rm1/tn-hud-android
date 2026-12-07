@@ -522,3 +522,9 @@ Max square: the largest square of explored cells, and the cells that make it big
 Errands: the quickest open order through every errand (exact up to 10), buzzed stop to stop.
 Paths screen saver: Dijkstra, A* and greedy racing over your own streets.
 Fixed: tapping "Close all Incognito tabs" (and other notifications like it) now does that instead of opening the app (needs Shizuku).
+
+320
+Map colours: the ground, contours, dots and ridgelines coloured by height (Night, Moss, Dusk or Accent).
+Tile palette: app colours moved to the nearest Tokyo Night colour, so the tiles look like one set.
+Tiles on now sit at the same level as on every other pivot; guesses get a dashed edge instead of fading.
+OpenStreetMap lookups no longer time out on big areas.

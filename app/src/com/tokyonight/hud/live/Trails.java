@@ -39,23 +39,13 @@ final class Trails {
         String js = null;
         try {
             if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 86400000L) {
-                byte[] b = new byte[(int) f.length()]; java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f)); in.readFully(b); in.close();
-                js = new String(b, "UTF-8");
+                js = Disk.text(f);
             } else if (loading.add(k)) {
                 String bb = String.format(Locale.US, "(%.5f,%.5f,%.5f,%.5f)", lat0, lon0, lat1, lon1);
                 String q = "[out:json][timeout:25];(relation[\"route\"~\"^(hiking|foot)$\"]" + bb + ";)->.r;.r out geom 60;"
                         + "way[\"highway\"~\"^(path|track|footway|bridleway|steps)$\"][\"name\"]" + bb + ";out geom 500;";
-                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://overpass-api.de/api/interpreter").openConnection();
-                h.setRequestProperty("User-Agent", "tn-hud-android/1.0"); h.setConnectTimeout(10000); h.setReadTimeout(40000);
-                h.setDoOutput(true);
-                h.getOutputStream().write(("data=" + java.net.URLEncoder.encode(q, "UTF-8")).getBytes("UTF-8"));
-                java.io.InputStream in = h.getInputStream();
-                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[16384]; int n;
-                while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-                in.close();
-                js = o.toString("UTF-8");
-                java.io.FileOutputStream fo = new java.io.FileOutputStream(f); fo.write(o.toByteArray()); fo.close();
+                js = Osm.query(q);
+                java.io.FileOutputStream fo = new java.io.FileOutputStream(f); fo.write(js.getBytes("UTF-8")); fo.close();
             }
         } catch (Throwable ignored) { } finally { loading.remove(k); }
         L = new ArrayList<Trail>();

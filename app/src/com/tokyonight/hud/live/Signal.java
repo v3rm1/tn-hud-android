@@ -66,8 +66,8 @@ final class Signal {
 
     static void trim(File f, long since) throws Exception {
         StringBuilder b = new StringBuilder();
-        for (String ln : new String(Quadrate.read(f), "UTF-8").split("\n")) { String[] x = ln.split("\t"); if (x.length >= 5 && Long.parseLong(x[0]) >= since) b.append(ln).append('\n'); }
-        java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(b.toString().getBytes("UTF-8")); o.close();
+        for (String ln : Disk.text(f).split("\n")) { String[] x = ln.split("\t"); if (x.length >= 5 && Long.parseLong(x[0]) >= since) b.append(ln).append('\n'); }
+        Disk.write(f, b.toString());
     }
 
     static ArrayList<S> load(Context c) {
@@ -75,7 +75,7 @@ final class Signal {
         File f = file(c);
         if (!f.exists()) return out;
         try {
-            for (String ln : new String(Quadrate.read(f), "UTF-8").split("\n")) {
+            for (String ln : Disk.text(f).split("\n")) {
                 String[] x = ln.split("\t");
                 if (x.length < 5) continue;
                 S s = new S(); s.at = Long.parseLong(x[0]); s.lat = Double.parseDouble(x[1]); s.lon = Double.parseDouble(x[2]); s.dbm = Integer.parseInt(x[3]); s.kind = x[4];

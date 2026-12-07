@@ -1854,7 +1854,7 @@ public class HudLauncher extends Activity implements Jank.Named {
         boolean hid = hidden(a);
         TextView tile = (TextView) r.getChildAt(0);
         MetroIcons.Art art = metroArt(a);                       // the app's icon colour; text, no icon
-        int tc = art != null ? art.colour : Metro.TILE_BG;
+        int tc = art != null ? Palette.tile(this, art.colour) : Metro.TILE_BG;
         tile.setText(Metro.sym(a.label));
         if (Metro.outline(this)) {                                 // outline look: the app's colour as the edge and the letters
             int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */
@@ -1949,7 +1949,7 @@ public class HudLauncher extends Activity implements Jank.Named {
             TextView tile = monoBold(Metro.sym(a.label), 16, 0xFF000000);
             tile.setGravity(Gravity.CENTER);
             MetroIcons.Art art = metroArt(a);
-            int tc = art != null ? art.colour : Metro.TILE_BG;
+            int tc = art != null ? Palette.tile(this, art.colour) : Metro.TILE_BG;
             if (Metro.outline(this)) { int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */ tile.setTextColor(oc); tile.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); }
             else { tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG); tile.setBackground(new Metro.Cut(tc, px(10), 0)); }
             int ts = sp.getBoolean("msCompact", false) ? 44 : 54;

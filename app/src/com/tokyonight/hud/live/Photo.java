@@ -41,10 +41,7 @@ final class Photo {
                     String bb = String.format(Locale.US, "(%.3f,%.3f,%.3f,%.3f)", la - 0.06, lo - 0.09, la + 0.06, lo + 0.09);
                     String q = "[out:json][timeout:40];(node[\"tourism\"=\"viewpoint\"]" + bb + ";node[\"historic\"~\"^(castle|ruins|monument|memorial|city_gate|tower)$\"][\"name\"]" + bb
                             + ";node[\"waterway\"=\"waterfall\"]" + bb + ";node[\"man_made\"=\"tower\"][\"tourism\"]" + bb + ";);out 300;";
-                    java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://overpass-api.de/api/interpreter").openConnection();
-                    h.setRequestProperty("User-Agent", "tn-hud-android/1.0"); h.setConnectTimeout(10000); h.setReadTimeout(60000); h.setDoOutput(true);
-                    h.getOutputStream().write(("data=" + java.net.URLEncoder.encode(q, "UTF-8")).getBytes("UTF-8"));
-                    os = Sky.read(h); save(fo, os);
+                    os = Osm.query(q); save(fo, os);
                 }
                 HashMap<Long, Spot> by = new HashMap<Long, Spot>();
                 org.json.JSONArray g = new org.json.JSONObject(cm).getJSONObject("query").getJSONArray("geosearch");
@@ -78,11 +75,10 @@ final class Photo {
 
     static String cached(File f) throws Exception {
         if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 30 * 86400000L) return null;
-        byte[] b = new byte[(int) f.length()]; java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f)); in.readFully(b); in.close();
-        return new String(b, "UTF-8");
+        return Disk.text(f);
     }
 
-    static void save(File f, String s) throws Exception { java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(s.getBytes("UTF-8")); o.close(); }
+    static void save(File f, String s) throws Exception { Disk.write(f, s); }
 
     /** "File:Heidelberg - Alte Brücke 2019 (3).jpg" -> "Heidelberg - Alte Brücke" */
     static String title(String t) {

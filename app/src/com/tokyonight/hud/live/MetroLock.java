@@ -42,7 +42,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     }
 
     android.content.Context ctx;
-    int colourOf(String pkg) { return ctx == null ? Metro.colourFor(pkg) : MetroIcons.colour(ctx, pkg); }
+    int colourOf(String pkg) { return ctx == null ? Metro.colourFor(pkg) : Palette.tile(ctx, MetroIcons.colour(ctx, pkg)); }
 
     void setTypefaces(Typeface l, Typeface r0, Typeface s, Typeface m) {
         if (l != null) light = l; if (r0 != null) regular = r0; if (s != null) semi = s; if (m != null) mono = m;

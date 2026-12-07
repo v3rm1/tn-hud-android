@@ -69,7 +69,7 @@ final class InSeason {
         ArrayList<String[]> out = new ArrayList<String[]>();
         File f = file(c);
         if (!f.exists()) return out;
-        try { for (String ln : new String(Quadrate.read(f), "UTF-8").split("\n")) { String[] x = ln.split("\t", -1); if (x.length >= 5) out.add(x); } } catch (Throwable ignored) { }
+        try { for (String ln : Disk.text(f).split("\n")) { String[] x = ln.split("\t", -1); if (x.length >= 5) out.add(x); } } catch (Throwable ignored) { }
         return out;
     }
 
@@ -89,14 +89,13 @@ final class InSeason {
             String around = "(around:5000," + ll[0] + "," + ll[1] + ")";
             String q = "[out:json][timeout:60];(nwr[amenity=marketplace]" + around + ";nwr[shop~\"^(supermarket|convenience|deli|greengrocer|grocery)$\"][name~\"" + ASIAN.pattern().replace("(?i)", "") + "\",i]" + around
                     + ";nwr[shop~\"^(supermarket|convenience|deli|greengrocer|grocery)$\"][origin~\"asia|china|thai|viet|korea|japan|india\",i]" + around + ";);out center tags;";
-            String body = Bins.get("https://overpass-api.de/api/interpreter?data=" + Bins.enc(q));
+            String body = Osm.query(q);
             org.json.JSONArray el = new org.json.JSONObject(body).getJSONArray("elements");
             StringBuilder b = new StringBuilder();
             for (int i = 0; i < el.length(); i++) {
                 org.json.JSONObject e = el.getJSONObject(i), t = e.optJSONObject("tags");
                 if (t == null) continue;
-                org.json.JSONObject ce = e.optJSONObject("center");
-                double a = ce != null ? ce.optDouble("lat") : e.optDouble("lat"), o = ce != null ? ce.optDouble("lon") : e.optDouble("lon");
+                double a = Osm.lat(e), o = Osm.lon(e);
                 if (Double.isNaN(a) || Double.isNaN(o)) continue;
                 boolean market = "marketplace".equals(t.optString("amenity"));
                 String name = t.optString("name", market ? "Market" : "Asian grocer").replace('\t', ' ');

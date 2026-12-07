@@ -3161,7 +3161,7 @@ final class MetroStart {
                 case K_CLOCK: return 0xFF7AA2F7;
                 case K_AURORA: return 0xFFBB9AF7;
                 case K_CAL: return 0xFFFF9E64;
-                case K_MUSIC: return artColour();                 // the playing album's own colour
+                case K_MUSIC: return Palette.tile(l, artColour());   // the playing album's colour, in the palette
                 case K_PHOTOS: return 0;
                 case K_RECIPE: case K_ASSIGN: case K_METER: return 0xFFE0AF68;
                 case K_SYS: return 0;
@@ -3175,7 +3175,7 @@ final class MetroStart {
                     HudLauncher.App a = app(t.key);
                     if (a == null) return 0;
                     MetroIcons.Art art = l.metroArt(a);
-                    return art != null ? art.colour : MetroIcons.colour(l, a.cn.getPackageName());   // the app's own icon colour
+                    return Palette.tile(l, art != null ? art.colour : MetroIcons.colour(l, a.cn.getPackageName()));   // the app's icon colour, in the palette (msTilePal)
                 }
             }
         }
@@ -3513,12 +3513,17 @@ final class MetroStart {
             if (pressed == add) { p.setColor(0x33FFFFFF); c.drawRect(r, p); }
         }
 
+        /** every tile at the pivots' one level (tileAlpha); on now a learnt guess (conf under 0.9) is marked by a dashed
+         *  accent edge, its dashes shorter the less sure it is, not by fading it (pref nwFade) */
         void drawTile(Canvas c, Tile t, int idx, HudRenderer.Data d, long now) {
-            if (t.conf >= 0.9f || page != P_START || leaving != null || !sp.getBoolean("nwFade", true)) { drawTile0(c, t, idx, d, now); return; }   // mid-slide: no offscreen fade layer (it cost the GPU 40-70 ms a frame)
-            int al = Math.round(150 + 105 * Math.max(0, Math.min(1, t.conf)));   // a learnt guess is as bright as it is sure; a rule's tile is full
-            int k = c.saveLayerAlpha(t.r.left - 20 * dp, t.r.top - 20 * dp, t.r.right + 20 * dp, t.r.bottom + 20 * dp, al, Canvas.ALL_SAVE_FLAG);
             drawTile0(c, t, idx, d, now);
-            c.restoreToCount(k);
+            if (t.conf >= 0.9f || page != P_START || !sp.getBoolean("nwFade", true)) return;
+            float on = (3 + 7 * Math.max(0, Math.min(1, t.conf))) * dp;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(Palette.alpha(Metro.ACCENT, 0xCC));
+            p.setPathEffect(new DashPathEffect(new float[]{on, 4 * dp}, 0));
+            tmp.set(t.r); tmp.inset(dp, dp);
+            c.drawPath(shape(t, tmp), p);
+            p.setPathEffect(null); p.setStyle(Paint.Style.FILL);
         }
 
         void drawTile0(Canvas c, Tile t, int idx, HudRenderer.Data d, long now) {
@@ -4234,7 +4239,7 @@ final class MetroStart {
                         + "node" + a + "[shop~\"^(supermarket|convenience)$\"];"
                         + "node" + a + "[highway=bus_stop];"
                         + "node" + a + "[railway~\"^(station|halt|tram_stop)$\"];);out 80;";
-                org.json.JSONArray el = new org.json.JSONObject(SetWallpaper.get(new java.net.URL("https://overpass-api.de/api/interpreter?data=" + java.net.URLEncoder.encode(q, "UTF-8")))).getJSONArray("elements");
+                org.json.JSONArray el = new org.json.JSONObject(Osm.query(q)).getJSONArray("elements");
                 StringBuilder b = new StringBuilder();
                 for (int i = 0; i < el.length(); i++) {
                     org.json.JSONObject o = el.getJSONObject(i), tg = o.optJSONObject("tags");

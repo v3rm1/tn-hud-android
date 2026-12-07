@@ -84,9 +84,7 @@ final class Backup {
                 JSONObject tr = new JSONObject();
                 java.io.File[] fs = new java.io.File(c.getFilesDir(), "tracks").listFiles();
                 if (fs != null) for (java.io.File f : fs) {
-                    byte[] b = new byte[(int) f.length()];
-                    java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f)); in.readFully(b); in.close();
-                    tr.put(f.getName(), new String(b, "UTF-8"));
+                    tr.put(f.getName(), Disk.text(f));
                 }
                 root.put("tracks", tr);
             }

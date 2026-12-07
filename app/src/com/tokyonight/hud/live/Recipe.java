@@ -261,7 +261,7 @@ final class Recipe {
     }
 
     static Recipe load(Context c, String id) {
-        try { return of(new JSONObject(new String(Quadrate.read(new File(dir(c), id + ".json")), "UTF-8"))); } catch (Throwable e) { return null; }
+        try { return of(new JSONObject(new String(Disk.bytes(new File(dir(c), id + ".json")), "UTF-8"))); } catch (Throwable e) { return null; }
     }
 
     /** saved recipes, the latest first */

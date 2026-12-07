@@ -34,15 +34,9 @@ final class Quadrate {
         if (m != null) return m;
         m = new HashMap<String, double[]>();
         File f = file(c);
-        if (f.exists()) try { m = parse(new String(read(f), "UTF-8")); } catch (Throwable ignored) { }
+        if (f.exists()) try { m = parse(Disk.text(f)); } catch (Throwable ignored) { }
         map = m;
         return m;
-    }
-
-    static byte[] read(File f) throws java.io.IOException {
-        byte[] b = new byte[(int) f.length()];
-        java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f)); in.readFully(b); in.close();
-        return b;
     }
 
     /** lines "Q7\t12\tlat\tlon" (an address) or "Q7\t\tlat\tlon" (a block) */
@@ -119,18 +113,14 @@ final class Quadrate {
             String bb = "(49.474,8.452,49.498,8.484)";
             String q = "[out:json][timeout:90];(nwr[\"addr:place\"~\"^[A-IK-U] ?[1-7]$\"][\"addr:housenumber\"]" + bb + ";nwr[\"addr:street\"~\"^[A-IK-U] ?[1-7]$\"][\"addr:housenumber\"]" + bb
                     + ";way[\"place\"=\"city_block\"][\"name\"~\"^[A-IK-U] ?[1-7]$\"]" + bb + ";);out center;";
-            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://overpass-api.de/api/interpreter").openConnection();
-            h.setRequestProperty("User-Agent", "tn-hud-android/1.0"); h.setConnectTimeout(15000); h.setReadTimeout(100000); h.setDoOutput(true);
-            h.getOutputStream().write(("data=" + java.net.URLEncoder.encode(q, "UTF-8")).getBytes("UTF-8"));
-            org.json.JSONArray el = new org.json.JSONObject(Sky.read(h)).getJSONArray("elements");
+            org.json.JSONArray el = new org.json.JSONObject(Osm.query(q)).getJSONArray("elements");
             StringBuilder b = new StringBuilder();
             HashMap<String, double[]> sum = new HashMap<String, double[]>();     // block -> {lat sum, lon sum, n}, when it has no outline
             java.util.HashSet<String> outlined = new java.util.HashSet<String>();
             for (int i = 0; i < el.length(); i++) {
                 org.json.JSONObject e = el.getJSONObject(i), tg = e.optJSONObject("tags");
                 if (tg == null) continue;
-                org.json.JSONObject ce = e.optJSONObject("center");
-                double a = ce != null ? ce.optDouble("lat") : e.optDouble("lat"), o = ce != null ? ce.optDouble("lon") : e.optDouble("lon");
+                double a = Osm.lat(e), o = Osm.lon(e);
                 if (Double.isNaN(a) || Double.isNaN(o)) continue;
                 if ("city_block".equals(tg.optString("place"))) {
                     String k = tg.optString("name").replace(" ", "");

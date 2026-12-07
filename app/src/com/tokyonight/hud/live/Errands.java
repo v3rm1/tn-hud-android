@@ -121,13 +121,12 @@ final class Errands {
         StringBuilder q = new StringBuilder("[out:json][timeout:40];(");
         for (int k : kinds) q.append(KINDS[k][1]).append(String.format(Locale.US, "(around:2000,%.3f,%.3f);", la, lo));
         q.append(");out center tags;");
-        org.json.JSONArray el = new org.json.JSONObject(Bins.get("https://overpass-api.de/api/interpreter?data=" + Bins.enc(q.toString()))).getJSONArray("elements");
+        org.json.JSONArray el = new org.json.JSONObject(Osm.query(q.toString())).getJSONArray("elements");
         ArrayList<Stop> all = new ArrayList<Stop>();
         for (int i = 0; i < el.length(); i++) {
             org.json.JSONObject e = el.getJSONObject(i), tg = e.optJSONObject("tags");
             if (tg == null) continue;
-            org.json.JSONObject ce = e.optJSONObject("center");
-            double a = ce != null ? ce.optDouble("lat") : e.optDouble("lat"), o = ce != null ? ce.optDouble("lon") : e.optDouble("lon");
+            double a = Osm.lat(e), o = Osm.lon(e);
             if (Double.isNaN(a)) continue;
             for (int k : kinds) if (matches(k, tg)) {
                 Stop s = new Stop(); s.kind = k; s.lat = a; s.lon = o; s.oh = tg.optString("opening_hours", "");

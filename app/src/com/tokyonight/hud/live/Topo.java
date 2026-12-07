@@ -17,7 +17,9 @@ import java.util.Locale;
  *              no key; height = R * 256 + G + B / 256 - 32768 m), fetched once per tile and kept in files/terrain
  *   contours   marching squares over the heights; about 25 lines over the relief, never closer than ~5 px on the
  *              steep slopes; every fifth one heavier and labelled
- *   light      a soft hillshade lit from the Sun where it is now; at night the lines glow faintly in the accent
+ *   colour     the ground, its lines, dots and ridgelines coloured by height on the palette's ramp (Palette, pref
+ *              mapPal): valleys deep, summits pale
+ *   light      a soft hillshade lit from the Sun where it is now, in the height's colour; dimmer at night
  *   your line  the contour at the ground's height where you are, brighter; "YOU · 230 M" beside your dot
  *   snow line  contours above the forecast's freezing level turn white when it is within the map's heights
  *   climbed    the contours between the lowest and highest points of today's paths glow brighter
@@ -85,7 +87,7 @@ final class Topo {
 
     // ================================================================ render
     static final class Map0 {
-        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, look;
+        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, look, pal;
         float[] E; int gw, gh, ridgeW;                            // the heights, for the ridgelines
         float[] dots = new float[0];                              // points on the lines, for rain ripples
     }
@@ -106,7 +108,7 @@ final class Topo {
             mn = Math.min(mn, e); mx = Math.max(mx, e);
         }
         if (miss > gw * gh / 4) return null;                        // the terrain isn't there (offline)
-        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.look = look(c);
+        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.look = look(c); m.pal = Palette.mapPal(c);
         m.E = E; m.gw = gw; m.gh = gh; m.mn = mn; m.mx = mx;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
@@ -122,18 +124,22 @@ final class Topo {
         float[] lit = new float[gw * gh];                           // how lit each cell is, 0..1 (relief and halftone)
         int style = look(c);
         float[] grad = new float[gw * gh];
-        int base = (night ? accent : 0xFFC0CAF5) & 0x00FFFFFF;
+        int pal = m.pal;
+        float rel = Math.max(1, mx - mn);
         for (int j = 1; j < gh - 1; j++) for (int i = 1; i < gw - 1; i++) {
             double dzdx = (E[j * gw + i + 1] - E[j * gw + i - 1]) / (2 * cell), dzdy = (E[(j + 1) * gw + i] - E[(j - 1) * gw + i]) / (2 * cell);
             grad[j * gw + i] = (float) Math.hypot(dzdx, dzdy);
             double nx = -dzdx, ny = dzdy, nl = Math.sqrt(nx * nx + ny * ny + 1);
             double s0 = (nx * lx + ny * ly + lz) / nl;
-            int a = (int) Math.max(0, Math.min(night ? 26 : 46, (s0 - lz) * (night ? 30 : 90)));
-            shade[j * gw + i] = (a << 24) | base;
+            float th = (E[j * gw + i] - mn) / rel;                    // the height on the palette's ramp
+            int hc = Palette.ramp(pal, th, accent);
+            // the ground tinted by its height, faintly, and the slopes facing the Sun lit in the same colour
+            int a = (night ? 10 : 16) + (int) Math.max(0, Math.min(night ? 22 : 42, (s0 - lz) * (night ? 30 : 90)));
+            shade[j * gw + i] = Palette.alpha(hc, a);
             lit[j * gw + i] = (float) Math.max(0, Math.min(1, s0));
-            if (style == LOOK_RELIEF) {                                  // the relief alone: the slopes lit by the Sun, in the accent
-                float v = (float) Math.pow(lit[j * gw + i], 1.6) * 0.62f;
-                shade[j * gw + i] = 0xFF000000 | (Math.round(((accent >> 16) & 0xFF) * v) << 16) | (Math.round(((accent >> 8) & 0xFF) * v) << 8) | Math.round((accent & 0xFF) * v);
+            if (style == LOOK_RELIEF) {                                  // the relief alone: the slopes lit by the Sun, coloured by height
+                float v = (float) Math.pow(lit[j * gw + i], 1.6) * (night ? 0.45f : 0.68f);
+                shade[j * gw + i] = Palette.mix(0xFF000000, hc, v);
             }
             float lowness = 1 - (E[j * gw + i] - mn) / Math.max(1, mx - mn);   // fog: the valleys first
             fog[j * gw + i] = ((int) (Math.max(0, lowness - 0.45f) / 0.55f * 150) << 24) | 0x1A1F2E;
@@ -143,12 +149,14 @@ final class Topo {
             cv.drawBitmap(sh, null, new android.graphics.RectF(-step, -step, (gw - 1) * step, (gh - 1) * step), new Paint(Paint.FILTER_BITMAP_FLAG));
             sh.recycle();
         } else {                                                      // halftone: a dot every 9 dp, as big as the slope is lit
-            Paint dp0 = new Paint(Paint.ANTI_ALIAS_FLAG); dp0.setColor((accent & 0x00FFFFFF) | 0xC0000000);
+            Paint dp0 = new Paint(Paint.ANTI_ALIAS_FLAG);
             float sp = 9 * dpx, rmax = 3.8f * dpx;
             for (float y = sp / 2; y < h; y += sp) for (float x = sp / 2; x < w; x += sp) {
                 int i = Math.min(gw - 1, Math.round(x / step)), j = Math.min(gh - 1, Math.round(y / step));
                 float v = lit[j * gw + i];
-                if (v > 0.08f) cv.drawCircle(x, y, rmax * v * v, dp0);
+                if (v <= 0.08f) continue;
+                dp0.setColor(Palette.alpha(Palette.ramp(pal, (E[j * gw + i] - mn) / rel, accent), 0xC0));   // each dot the colour of its height
+                cv.drawCircle(x, y, rmax * v * v, dp0);
             }
         }
         m.fog = Bitmap.createBitmap(fog, gw, gh, Bitmap.Config.ARGB_8888);
@@ -177,8 +185,8 @@ final class Topo {
             boolean index = !mine && Math.round(lvl / iv) % 5 == 0;
             boolean snow = !Float.isNaN(freeze) && lvl >= freeze;
             boolean climbed = climb != null && lvl >= climb[0] && lvl <= climb[1];
-            int col = mine ? YOU_COL : snow ? 0xFFE8ECF8 : LINE_COL;
-            int al = mine ? 0xB0 : (index ? (night ? 0x60 : 0x50) : (night ? 0x34 : 0x2A)) + (climbed ? 0x40 : 0) + (snow ? 0x18 : 0);
+            int col = mine ? YOU_COL : snow ? 0xFFE8ECF8 : Palette.mix(Palette.ramp(pal, 0.25f + 0.75f * (lvl - mn) / rel, accent), 0xFFFFFFFF, 0.15f);   // low lines deep, high lines pale
+            int al = mine ? 0xB0 : (index ? (night ? 0x70 : 0x64) : (night ? 0x40 : 0x38)) + (climbed ? 0x40 : 0) + (snow ? 0x18 : 0);
             ln.setStrokeWidth((mine ? 1.6f : index ? 1.1f : climbed ? 0.9f : 0.6f) * dpx * 2);   // hairlines: the lock screen's text sits over them
             ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
             glow.setStrokeWidth(ln.getStrokeWidth() * 4); glow.setColor((col & 0x00FFFFFF) | (Math.min(255, al / 3) << 24));
@@ -224,7 +232,7 @@ final class Topo {
     }
 
     static final int LOOK_LINES = 0, LOOK_RELIEF = 1, LOOK_DOTS = 2;
-    static final int LINE_COL = 0xFF7DCFFF, YOU_COL = 0xFFBB9AF7;     // the lines look: cyan contours, you in violet
+    static final int YOU_COL = 0xFFBB9AF7;                         // your height's line and you, in violet
     /** the map's look (pref mapLook): contour lines, relief shading or halftone dots */
     static int look(Context c) { return Prefs.of(c).getInt("mapLook", LOOK_LINES); }
 
@@ -353,7 +361,7 @@ final class Topo {
         Map0 m = lock;
         boolean moved = Double.isNaN(cLat) || Transit.metres(cLat, cLon, la, lo) > 3000;
         int paths = Tracker.tracks(c).size() + (Tracker.rec != null ? 1000 : 0);
-        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths || m.look != look(c)) && !busy) {
+        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths || m.look != look(c) || m.pal != Palette.mapPal(c)) && !busy) {
             busy = true;
             if (moved) { cLat = la; cLon = lo; }
             final double ca = cLat, co = cLon; final int pc = paths;
@@ -415,7 +423,8 @@ final class Topo {
             Canvas rc = new Canvas(b);
             int rows = 34;
             float top = H * 0.66f, bot = H * 0.985f, amp = 54 * dp, relief = Math.max(1, m.mx - m.mn);   // below the tiles and the notification card
-            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG); fill.setColor(0xFF000000);
+            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+            int pal = Palette.mapPal(c);
             Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setStrokeJoin(Paint.Join.ROUND);
             for (int r = 0; r < rows; r++) {                       // back (north) to front (south)
                 float f = r / (float) (rows - 1);
@@ -429,9 +438,10 @@ final class Topo {
                     if (i == 0) { p.moveTo(x, y); area.moveTo(x, H); area.lineTo(x, y); } else { p.lineTo(x, y); area.lineTo(x, y); }
                 }
                 area.lineTo(W, H); area.close();
-                rc.drawPath(area, fill);                              // hide the rows behind
+                fill.setColor(Palette.mix(0xFF000000, Palette.ramp(pal, f, accent), 0.07f));   // hide the rows behind: near ground a touch lighter, a haze of depth
+                rc.drawPath(area, fill);
                 ln.setStrokeWidth((0.6f + 0.6f * f) * dp);
-                ln.setColor((accent & 0x00FFFFFF) | ((int) (0x30 + 0x70 * f) << 24));
+                ln.setColor(Palette.alpha(Palette.ramp(pal, 0.3f + 0.7f * f, accent), (int) (0x38 + 0x88 * f)));   // far rows deep and faint, near rows bright
                 rc.drawPath(p, ln);
             }
             m.ridges = b; m.ridgeW = W;
@@ -666,7 +676,7 @@ final class Topo {
 
     /** the map for an area (the paths screen), rendered once per area on a worker thread; null until ready */
     static Map0 area(final Context c, final double lat0, final double lat1, final double lon0, final double lon1, final int w, final int h, final int accent, final Runnable ready) {
-        final String key = String.format(Locale.US, "%.4f,%.4f,%.4f,%.4f,%d", lat0, lat1, lon0, lon1, w);
+        final String key = String.format(Locale.US, "%.4f,%.4f,%.4f,%.4f,%d,%d,%d", lat0, lat1, lon0, lon1, w, look(c), Palette.mapPal(c));
         Map0 m = paths;
         if (m != null && key.equals(m.key)) return m;
         if (!pathsBusy) {

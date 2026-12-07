@@ -199,16 +199,12 @@ final class Terrain {
         File f = new File(d, k + ".json");
         String js;
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 60 * 86400000L) {
-            byte[] b = new byte[(int) f.length()]; java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f)); in.readFully(b); in.close();
-            js = new String(b, "UTF-8");
+            js = Disk.text(f);
         } else {
             double la = Math.round(lat * 10) / 10.0, lo = Math.round(lon * 10) / 10.0, dl = 0.32, dn = 0.32 / Math.cos(Math.toRadians(la));
             String q = String.format(Locale.US, "[out:json][timeout:25];node[\"natural\"~\"^(peak|volcano|hill)$\"][\"name\"](%.3f,%.3f,%.3f,%.3f);out 400;", la - dl, lo - dn, la + dl, lo + dn);
-            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://overpass-api.de/api/interpreter").openConnection();
-            h.setRequestProperty("User-Agent", "tn-hud-android/1.0"); h.setConnectTimeout(10000); h.setReadTimeout(40000); h.setDoOutput(true);
-            h.getOutputStream().write(("data=" + java.net.URLEncoder.encode(q, "UTF-8")).getBytes("UTF-8"));
-            js = Sky.read(h);
-            java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(js.getBytes("UTF-8")); o.close();
+            js = Osm.query(q);
+            Disk.write(f, js);
         }
         ArrayList<Peak> L = new ArrayList<Peak>();
         org.json.JSONArray el = new org.json.JSONObject(js).getJSONArray("elements");

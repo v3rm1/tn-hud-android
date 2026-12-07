@@ -86,14 +86,10 @@ final class Explore {
                 if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 90 * 86400000L) {
                     String q = String.format(Locale.US, "[out:json][timeout:90];way[\"highway\"~\"^(primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|track|cycleway|steps)$\"](%.3f,%.3f,%.3f,%.3f);node(w);out skel qt;",
                             la - 0.05, lo - 0.09, la + 0.05, lo + 0.09);
-                    java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://overpass-api.de/api/interpreter").openConnection();
-                    h.setRequestProperty("User-Agent", "tn-hud-android/1.0"); h.setRequestProperty("Accept-Encoding", "gzip");
-                    h.setConnectTimeout(10000); h.setReadTimeout(120000); h.setDoOutput(true);
-                    h.getOutputStream().write(("data=" + java.net.URLEncoder.encode(q, "UTF-8")).getBytes("UTF-8"));
-                    org.json.JSONArray el = new org.json.JSONObject(Sky.read(h)).getJSONArray("elements");
+                    org.json.JSONArray el = new org.json.JSONObject(Osm.query(q)).getJSONArray("elements");
                     StringBuilder b = new StringBuilder();
                     for (int i = 0; i < el.length(); i++) { org.json.JSONObject o = el.getJSONObject(i); long ck = cell(o.getDouble("lat"), o.getDouble("lon")); if (S.add(ck)) b.append(ck).append('\n'); }
-                    java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(b.toString().getBytes("UTF-8")); o.close();
+                    Disk.write(f, b.toString());
                 } else {
                     java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f)); String ln;
                     while ((ln = r.readLine()) != null) try { S.add(Long.parseLong(ln.trim())); } catch (NumberFormatException ignored) { }

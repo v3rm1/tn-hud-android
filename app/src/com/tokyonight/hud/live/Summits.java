@@ -50,9 +50,7 @@ final class Summits {
         File f = file(c);
         if (!f.exists()) return L;
         try {
-            byte[] b = new byte[(int) f.length()];
-            java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f)); in.readFully(b); in.close();
-            for (String ln : new String(b, "UTF-8").split("\n")) {
+            for (String ln : Disk.text(f).split("\n")) {
                 String[] x = ln.split("\t");
                 if (x.length < 8) continue;
                 Visit v = new Visit(); v.t = Long.parseLong(x[0]); v.name = x[1]; v.ele = Integer.parseInt(x[2]);

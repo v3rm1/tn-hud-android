@@ -48,7 +48,7 @@ public final class Gpx extends ContentProvider {
                 b.append("  </trkseg></trk>\n");
             }
             b.append("</gpx>\n");
-            java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(b.toString().getBytes("UTF-8")); o.close();
+            Disk.write(f, b.toString());
             Uri u = Uri.parse("content://" + AUTH + "/" + Uri.encode(f.getName()));
             Intent i = new Intent(Intent.ACTION_SEND).setType("application/gpx+xml").putExtra(Intent.EXTRA_STREAM, u)
                     .putExtra(Intent.EXTRA_SUBJECT, name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

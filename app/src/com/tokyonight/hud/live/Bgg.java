@@ -141,7 +141,7 @@ final class Bgg {
         File f = file(c);
         if (!f.exists()) return out;
         try {
-            for (String ln : new String(Quadrate.read(f), "UTF-8").split("\n")) {
+            for (String ln : Disk.text(f).split("\n")) {
                 String[] x = ln.split("\t", -1);
                 if (x.length < 12) continue;
                 Game g = new Game();

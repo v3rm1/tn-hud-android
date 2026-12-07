@@ -68,7 +68,7 @@ final class Plays {
         ArrayList<String[]> out = new ArrayList<String[]>();
         File f = file(c);
         if (!f.exists()) return out;
-        try { for (String ln : new String(Quadrate.read(f), "UTF-8").split("\n")) { String[] x = ln.split("\t", -1); if (x.length >= 7) out.add(x); } } catch (Throwable ignored) { }
+        try { for (String ln : Disk.text(f).split("\n")) { String[] x = ln.split("\t", -1); if (x.length >= 7) out.add(x); } } catch (Throwable ignored) { }
         return out;
     }
 

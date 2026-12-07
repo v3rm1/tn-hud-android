@@ -87,8 +87,8 @@ final class Quests {
             if (t == null || t.optString("name").isEmpty()) continue;
             String k = kind(t);
             if (k == null) continue;
-            double la = o.has("lat") ? o.optDouble("lat") : o.optJSONObject("center") != null ? o.optJSONObject("center").optDouble("lat") : Double.NaN;
-            double lo = o.has("lon") ? o.optDouble("lon") : o.optJSONObject("center") != null ? o.optJSONObject("center").optDouble("lon") : Double.NaN;
+            double la = Osm.lat(o);
+            double lo = Osm.lon(o);
             if (Double.isNaN(la) || Double.isNaN(lo)) continue;
             String id = o.optString("type") + o.optLong("id");
             if (seen.contains("," + id + ",")) continue;
@@ -118,7 +118,7 @@ final class Quests {
     /** an Overpass query's elements; the same query within 10 minutes is answered from the last time */
     static synchronized org.json.JSONArray overpass(String q) throws Exception {
         if (q.equals(lastQ) && System.currentTimeMillis() - lastAt < 10 * 60000L) return lastEl;
-        org.json.JSONArray el = new org.json.JSONObject(Bins.get("https://overpass-api.de/api/interpreter?data=" + Bins.enc(q))).optJSONArray("elements");
+        org.json.JSONArray el = new org.json.JSONObject(Osm.query(q)).optJSONArray("elements");
         lastQ = q; lastEl = el; lastAt = System.currentTimeMillis();
         return el;
     }
@@ -150,8 +150,8 @@ final class Quests {
         for (int i = 0; i < el.length(); i++) {
             org.json.JSONObject o = el.getJSONObject(i), t = o.optJSONObject("tags");
             if (t == null || t.optString("name").isEmpty()) continue;
-            double la = o.has("lat") ? o.optDouble("lat") : o.optJSONObject("center") != null ? o.optJSONObject("center").optDouble("lat") : Double.NaN;
-            double lo = o.has("lon") ? o.optDouble("lon") : o.optJSONObject("center") != null ? o.optJSONObject("center").optDouble("lon") : Double.NaN;
+            double la = Osm.lat(o);
+            double lo = Osm.lon(o);
             if (Double.isNaN(la) || Double.isNaN(lo)) continue;
             float[] d = new float[1];
             Location.distanceBetween(f.getLatitude(), f.getLongitude(), la, lo, d);

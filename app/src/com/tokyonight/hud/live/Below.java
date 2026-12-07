@@ -120,16 +120,12 @@ final class Below {
                 q.append("nwr[\"natural\"=\"water\"][\"name\"][\"wikidata\"]").append(bb).append(';');
             }
             q.append(");out center 3000;");
-            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://overpass-api.de/api/interpreter").openConnection();
-            h.setRequestProperty("User-Agent", "tn-hud-android/1.0"); h.setConnectTimeout(15000); h.setReadTimeout(150000); h.setDoOutput(true);
-            h.getOutputStream().write(("data=" + java.net.URLEncoder.encode(q.toString(), "UTF-8")).getBytes("UTF-8"));
-            org.json.JSONArray el = new org.json.JSONObject(Sky.read(h)).getJSONArray("elements");
+            org.json.JSONArray el = new org.json.JSONObject(Osm.query(q.toString())).getJSONArray("elements");
             StringBuilder b = new StringBuilder();
             for (int i = 0; i < el.length(); i++) {
                 org.json.JSONObject e = el.getJSONObject(i), tg = e.optJSONObject("tags");
                 if (tg == null) continue;
-                org.json.JSONObject ce = e.optJSONObject("center");
-                double a = ce != null ? ce.optDouble("lat") : e.optDouble("lat"), o = ce != null ? ce.optDouble("lon") : e.optDouble("lon");
+                double a = Osm.lat(e), o = Osm.lon(e);
                 if (Double.isNaN(a) || Double.isNaN(o)) continue;
                 String name = tg.optString("name:en", tg.optString("name", "")).replace('\t', ' ').replace('\n', ' ');
                 if (name.isEmpty()) continue;
@@ -157,9 +153,7 @@ final class Below {
         if (F == null) return L;
         for (File f : F) {
             try {
-                byte[] b = new byte[(int) f.length()];
-                java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f)); in.readFully(b); in.close();
-                for (String ln : new String(b, "UTF-8").split("\n")) {
+                for (String ln : Disk.text(f).split("\n")) {
                     String[] x = ln.split("\t");
                     if (x.length < 6) continue;
                     Sight s = new Sight(); s.kind = x[0]; s.name = x[1]; s.lat = Double.parseDouble(x[2]); s.lon = Double.parseDouble(x[3]);

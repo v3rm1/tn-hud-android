@@ -108,7 +108,7 @@ final class PathFace {
         File file = new File(c.getFilesDir(), String.format(Locale.US, "graph_%.2f_%.2f.txt", rla, rlo));
         if (!file.exists() || System.currentTimeMillis() - file.lastModified() > 90 * 86400000L) {
             String q0 = String.format(Locale.US, "[out:json][timeout:60];(way[\"highway\"~\"^(primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|cycleway|service|steps)$\"](around:1100,%.2f,%.2f);>;);out skel qt;", rla, rlo);
-            org.json.JSONArray el = new org.json.JSONObject(Bins.get("https://overpass-api.de/api/interpreter?data=" + Bins.enc(q0))).getJSONArray("elements");
+            org.json.JSONArray el = new org.json.JSONObject(Osm.query(q0)).getJSONArray("elements");
             StringBuilder b = new StringBuilder();
             for (int i = 0; i < el.length(); i++) {
                 org.json.JSONObject e = el.getJSONObject(i);
@@ -122,7 +122,7 @@ final class PathFace {
             }
             java.io.FileOutputStream o = new java.io.FileOutputStream(file); o.write(b.toString().getBytes("UTF-8")); o.close();
         }
-        build(new String(Quadrate.read(file), "UTF-8"), la, lo);
+        build(Disk.text(file), la, lo);
     }
 
     void build(String s, double la, double lo) {

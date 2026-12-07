@@ -154,7 +154,7 @@ final class Shopping {
         try {
             String q = String.format(Locale.US, "[out:json][timeout:15];nwr(around:80,%.5f,%.5f)[shop~\"^(supermarket|convenience|greengrocer|grocery|bakery|chemist)$\"];out tags 1;",
                     f.getLatitude(), f.getLongitude());
-            String body = Bins.get("https://overpass-api.de/api/interpreter?data=" + Bins.enc(q));
+            String body = Osm.query(q);
             org.json.JSONArray el = new org.json.JSONObject(body).optJSONArray("elements");
             String name = "";
             if (el != null && el.length() > 0) {

@@ -418,6 +418,19 @@ public class HouseTest {
             if (an != null && an[kinds] < brute - 1e-6) exactOk = false;
         }
         ok(exactOk, "errands: the DP matches brute force over orders and branches; annealing never beats it");
+        // v320: palettes
+        ok(Palette.ramp(Palette.NIGHT, 0, 0) == 0xFF1F2335 && Palette.ramp(Palette.NIGHT, 1, 0) == 0xFFC0CAF5 && Palette.ramp(Palette.NIGHT, 2, 0) == 0xFFC0CAF5, "ramp: ends and clamp");
+        ok(Palette.ramp(Palette.DUSK, 0.125f, 0) == Palette.mix(0xFF24203A, 0xFF9D7CD8, 0.5f), "ramp: halfway between two stops");
+        ok(Palette.ramp(Palette.ACCENT, 0.5f, 0xFF7DCFFF) == 0xFF7DCFFF, "ramp: the accent in the middle of its own ramp");
+        float[] hv = new float[3]; Palette.hsv(0xFF00FF00, hv);
+        ok(Math.abs(hv[0] - 120) < 0.01f && hv[1] == 1 && hv[2] == 1, "hsv: green");
+        ok(Palette.nearest(0xFF1DB954) == 0xFF9ECE6A, "tile palette: Spotify green to green");
+        ok(Palette.nearest(0xFFE53935) == 0xFFF7768E, "tile palette: red to red");
+        ok(Palette.nearest(0xFF1A73E8) == 0xFF7AA2F7, "tile palette: Google blue to blue");
+        ok(Palette.nearest(0xFF0B1E4A) == Palette.DEEP, "tile palette: a near-black navy to the deep blue");
+        ok(Palette.nearest(0xFFF0F0F0) == Palette.PALE && Palette.nearest(0xFF303030) == Palette.SLATE, "tile palette: greys to pale and slate");
+        ok(Palette.alpha(0xFF123456, 0x80) == 0x80123456, "alpha");
+        ok(Osm.timeout("[out:json][timeout:60];node;out;") == 60 && Osm.timeout("node;out;") == 25, "overpass: read timeout from the query");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

@@ -84,7 +84,7 @@ final class Rooms {
         File f = file(c);
         if (!f.exists()) return out;
         try {
-            for (String ln : new String(Quadrate.read(f), "UTF-8").split("\n")) {
+            for (String ln : Disk.text(f).split("\n")) {
                 String[] x = ln.split("\t");
                 if (x.length < 3) continue;
                 Sample s = new Sample(); s.room = x[0]; s.at = Long.parseLong(x[1]);

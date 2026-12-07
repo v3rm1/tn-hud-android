@@ -63,12 +63,12 @@ final class Venue {
         try {
             String q = String.format(Locale.US, "[out:json][timeout:15];nwr(around:70,%.5f,%.5f)[amenity~\"^(cinema|theatre|place_of_worship|library|concert_hall|arts_centre)$\"];out center tags 1;",
                     f.getLatitude(), f.getLongitude());
-            org.json.JSONArray el = new org.json.JSONObject(Bins.get("https://overpass-api.de/api/interpreter?data=" + Bins.enc(q))).optJSONArray("elements");
+            org.json.JSONArray el = new org.json.JSONObject(Osm.query(q)).optJSONArray("elements");
             String out = "";
             if (el != null && el.length() > 0) {
                 org.json.JSONObject o = el.getJSONObject(0), t = o.optJSONObject("tags");
-                double la = o.has("lat") ? o.optDouble("lat") : o.optJSONObject("center") != null ? o.optJSONObject("center").optDouble("lat") : f.getLatitude();
-                double lo = o.has("lon") ? o.optDouble("lon") : o.optJSONObject("center") != null ? o.optJSONObject("center").optDouble("lon") : f.getLongitude();
+                double la = Double.isNaN(Osm.lat(o)) ? f.getLatitude() : Osm.lat(o);
+                double lo = Double.isNaN(Osm.lon(o)) ? f.getLongitude() : Osm.lon(o);
                 String kind = t == null ? "venue" : t.optString("amenity").replace("place_of_worship", "place of worship").replace("arts_centre", "arts centre").replace('_', ' ');
                 String name = t == null ? kind : t.optString("name", kind);
                 out = Bonds.clean(name) + "\t" + kind + "\t" + la + "\t" + lo;
