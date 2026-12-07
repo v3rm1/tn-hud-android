@@ -94,8 +94,7 @@ public class AskAct extends Activity {
 
     void resetMsgs() {
         while (msgs.length() > 0) msgs.remove(0);
-        try { msgs.put(new org.json.JSONObject().put("role", "system").put("content",
-                "You are a concise assistant running offline on the user's phone. Answer briefly and plainly; say when you are unsure.")); } catch (Throwable ignored) { }
+        try { msgs.put(new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(this))); } catch (Throwable ignored) { }
     }
 
     // ---------------------------------------------------------------- the session: kept on the phone, back after a restart
@@ -131,6 +130,8 @@ public class AskAct extends Activity {
                 turns.add(t);
             }
             for (int i = 0; i < M.length(); i++) msgs.put(M.get(i));
+            if (msgs.length() > 0 && "system".equals(msgs.getJSONObject(0).optString("role")))   // the persona and the clock as they are now
+                msgs.put(0, new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(this)));
             return msgs.length() > 0;
         } catch (Throwable t) { return false; }
     }
@@ -355,6 +356,8 @@ public class AskAct extends Activity {
     void stream(final Turn t, String sys, String user, boolean history) throws Exception {
         org.json.JSONArray m;
         if (history) {
+            if (msgs.length() > 0 && "system".equals(msgs.getJSONObject(0).optString("role")))
+                msgs.put(0, new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(this)));   // the clock as it is now
             msgs.put(new org.json.JSONObject().put("role", "user").put("content", user));
             m = msgs;
             if (sys != null && msgs.length() > 0) {                     // extra context goes into the one system message, for this question only

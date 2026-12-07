@@ -475,3 +475,9 @@ Camera: STARS TONIGHT shows the dark, moonless, clear hours, when the Milky Way'
 
 312
 Tiles on every pivot (now, world, focus and the rest) at 70 %, and 55 % in quiet hours at home.
+
+313
+Maps: YOU · height now sits beside your dot (it used to mark a contour near the middle); a travel day no longer freezes the home map on the whole route: it frames walks, runs and rides only, and follows you once you leave their area.
+now: while a flight tile shows, the airline, calendar and mail tiles repeating that flight give way to it.
+Ask is GHOST: a dry, quick netrunner construct riding along in your phone, plain when it is serious (Settings › Learning & model › Ask's persona).
+Flight mode by itself: on at take-off, off after landing, from the cabin pressure (Settings › Days & errands).

@@ -130,6 +130,19 @@ public class HouseTest {
         System.out.println("  astro June " + java.util.Arrays.toString(ws));
         ok(ws[6] == 0, "astro: no full darkness at midsummer in Mannheim");
         ok(Math.abs(Fuji.npf(16, 2.8) - 11.83) < 0.05, "NPF 16 mm f/2.8 " + Fuji.npf(16, 2.8));
+        // flight mode by itself: a 90-minute flight, Mannheim (100 m) to Oslo (200 m)
+        AutoFlight.State fs = new AutoFlight.State();
+        int up = -1, down = -1; long T = 0;
+        float[] prof = new float[130];
+        for (int i = 0; i < 130; i++) prof[i] = i < 10 ? 100 : i < 25 ? 100 + (i - 10) * 130 : i < 85 ? 2050 : i < 105 ? 2050 - (i - 85) * 93 : 200;
+        for (int i = 0; i < 130; i++) { int e = fs.feed(T + i * 60000L, prof[i], i == 11 ? 250 : 0, false, false); if (e > 0 && up < 0) up = i; if (e < 0 && down < 0) down = i; }
+        ok(up >= 14 && up <= 16 && down >= 104 && down <= 110, "flight: take-off at " + up + ", landing at " + down);
+        AutoFlight.State cable = new AutoFlight.State();
+        int cup = 0; for (int i = 0; i < 40; i++) cup += Math.max(0, cable.feed(i * 60000L, i < 10 ? 700 : Math.min(2900, 700 + (i - 10) * 220), 25, false, false));
+        ok(cup == 0, "flight: a cable car up the Zugspitze isn't one");
+        AutoFlight.State hold = new AutoFlight.State();
+        int hu = 0, hd = 0; for (int i = 0; i < 80; i++) { int e = hold.feed(i * 60000L, i < 5 ? 100 : i < 20 ? 100 + (i - 5) * 130 : 2050, 0, true, false); if (e > 0) hu++; if (e < 0) hd++; }
+        ok(hu == 1 && hd == 0, "flight: cruising isn't landing");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

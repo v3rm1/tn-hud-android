@@ -354,6 +354,23 @@ final class Moments {
         return null;
     }
 
+    /** the packages whose notifications are about this flight (the airline's or travel app's, and a calendar or mail
+     *  notification with its flight number or a flight word and its time), so their tiles can give way to the flight tile */
+    static java.util.HashSet<String> flightPkgs(Flight fl) {
+        java.util.HashSet<String> out = new java.util.HashSet<String>();
+        if (fl == null) return out;
+        String no = fl.no == null ? null : fl.no.replace(" ", "");
+        for (int i = 0; i < Link.nKey.length; i++) {
+            String pkg = str(Link.nPkg, i);
+            if (pkg.isEmpty()) continue;
+            if (i == fl.note || pkgIn(pkg, AIR_PKGS)) { out.add(pkg); continue; }
+            String s = str(Link.nTitle, i) + " \n" + str(Link.nText, i);
+            if (no != null && s.replace(" ", "").contains(no)) { out.add(pkg); continue; }
+            if (FLIGHT_KW.matcher(s).find() && (FLIGHT_NO.matcher(s).find() || TIME.matcher(s).find())) out.add(pkg);
+        }
+        return out;
+    }
+
     /** hh:mm as the next such time (today, or tomorrow when it was more than 3 h ago) */
     static long today(int h, int m) {
         Calendar k = Calendar.getInstance();

@@ -63,7 +63,7 @@ final class Tracker {
         int day = Moments.dayKey(Calendar.getInstance());
         if (day != gainDay) { log(c, gainDay, gainToday); gainDay = day; gainToday = 0; }
         boolean moving = Situ.cadence() >= 20 || Habits.mode() != Habits.M_STILL || rec != null;
-        if (Float.isNaN(ref) || !moving) { ref = alt; return; }      // still: the reference follows the weather
+        if (Float.isNaN(ref) || !moving || AutoFlight.st.up) { ref = alt; return; }   // still, or a plane's cabin: the reference follows
         if (alt - ref >= 3) { gainToday += alt - ref; if (rec != null) recGain += alt - ref; ref = alt; }
         else if (alt < ref - 3) ref = alt;
         if (System.currentTimeMillis() - savedAt > 5 * 60000L) { savedAt = System.currentTimeMillis(); log(c, day, gainToday); }

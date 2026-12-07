@@ -18,7 +18,7 @@ import java.util.Locale;
  *   contours   marching squares over the heights; about 25 lines over the relief, never closer than ~5 px on the
  *              steep slopes; every fifth one heavier and labelled
  *   light      a soft hillshade lit from the Sun where it is now; at night the lines glow faintly in the accent
- *   your line  the contour at the ground's height where you are, brighter, with "YOU · 230 M"
+ *   your line  the contour at the ground's height where you are, brighter; "YOU · 230 M" beside your dot
  *   snow line  contours above the forecast's freezing level turn white when it is within the map's heights
  *   climbed    the contours between the lowest and highest points of today's paths glow brighter
  *   on top     the week's paths, home and work, and you (a slow pulse); while a path records, its trail live
@@ -160,7 +160,7 @@ final class Topo {
             ln.setStrokeWidth((mine ? 1.6f : index ? 1.1f : climbed ? 0.9f : 0.6f) * dpx * 2);   // hairlines: the lock screen's text sits over them
             ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
             Path p = new Path();
-            int labels = 0; float lastLx = -999, lastLy = -999; boolean youLabel = false;
+            int labels = 0; float lastLx = -999, lastLy = -999;
             for (int j = 0; j < gh - 1; j++) for (int i = 0; i < gw - 1; i++) {
                 float a = E[j * gw + i], bb = E[j * gw + i + 1], cc = E[(j + 1) * gw + i + 1], dd = E[(j + 1) * gw + i];
                 int k = (a > lvl ? 8 : 0) | (bb > lvl ? 4 : 0) | (cc > lvl ? 2 : 0) | (dd > lvl ? 1 : 0);
@@ -188,11 +188,6 @@ final class Topo {
                         cv.drawText(t, labX, ly0 - 2, lab);
                         labels++; lastLx = x; lastLy = y;
                     }
-                }
-                if (mine && !youLabel && flat && Math.abs(x - w / 2f) < w / 5f && Math.abs(y - h / 2f) < h / 6f) {
-                    String t = "YOU · " + Math.round(lvl) + " M";
-                    float labX = place(taken, lab, t, x + 4, ly0 - 4, w, h);
-                    if (!Float.isNaN(labX)) { lab.setColor(accent); cv.drawText(t, labX, ly0 - 4, lab); youLabel = true; }
                 }
             }
             cv.drawPath(p, ln);
@@ -256,7 +251,7 @@ final class Topo {
         if (now - hikeTAt < 60000L) return hikeT;
         java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);
         float km = 0, up = 0, ms = 0;
-        for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= k.getTimeInMillis()) { km += t.km; up += t.gain; ms += t.end - t.start; }
+        for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= k.getTimeInMillis() && onFoot(t)) { km += t.km; up += t.gain; ms += t.end - t.start; }
         hikeT = km >= 3 || up >= 100 ? new float[]{km, up, ms} : null; hikeTAt = now;
         return hikeT;
     }
@@ -282,17 +277,26 @@ final class Topo {
         return String.format(Locale.US, "YESTERDAY \u00B7 %.1f KM \u00B7 \u2191 %d M", km, Math.round(up)) + (nb > 0 ? " \u00B7 " + nb + " NEW BLOCKS" : "");
     }
 
+    /** a path walked, run or cycled (under 30 km/h on average); a train or a car misread as cycling is not */
+    static boolean onFoot(Tracker.Track t) { return t.km / Math.max(0.01f, (t.end - t.start) / 3600000f) < 30; }
+
     static double[] hike(Context c) {
         long[] fw = featured(c);
         if (fw == null) return null;
         long t0 = fw[0];
         float km = 0, up = 0; double a0 = 90, a1 = -90, o0 = 180, o1 = -180;
         for (Tracker.Track t : Tracker.tracks(c)) {
-            if (t.start < t0 || t.start >= fw[1]) continue;
+            if (t.start < t0 || t.start >= fw[1] || !onFoot(t)) continue;
             km += t.km; up += t.gain;
             for (double[] q : t.pts) { a0 = Math.min(a0, q[1]); a1 = Math.max(a1, q[1]); o0 = Math.min(o0, q[2]); o1 = Math.max(o1, q[2]); }
         }
-        return km >= 1 && a1 > a0 ? new double[]{a0, a1, o0, o1} : null;
+        if (km < 1 || a1 <= a0 || Transit.metres(a0, o0, a1, o1) > 40000) return null;   // a journey, not a hike
+        android.location.Location f = Places.fix;                     // gone from the hike's area: the map follows you
+        if (f != null) {
+            double k = Math.cos(Math.toRadians(f.getLatitude())), mLat = 3000 / 111320.0, mLon = mLat / Math.max(0.2, k);
+            if (f.getLatitude() < a0 - mLat || f.getLatitude() > a1 + mLat || f.getLongitude() < o0 - mLon || f.getLongitude() > o1 + mLon) return null;
+        }
+        return new double[]{a0, a1, o0, o1};
     }
 
     /** the map around you, re-rendered when needed (worker thread); null until there is one */
@@ -515,6 +519,22 @@ final class Topo {
         p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawCircle(x, y, 3.5f * dp, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 200 * alpha) << 24));
         cv.drawCircle(x, y, (4 + ph * 22) * dp, p);
+        float g = groundAt(m, x / W * m.w, y / H * m.h);              // "YOU · 98 M" beside the dot, the ground's height under it
+        if (Float.isNaN(g)) return;
+        String t = "YOU \u00b7 " + Math.round(g) + " M";
+        p.setStyle(Paint.Style.FILL); p.setTypeface(MetroShade.mono(c)); p.setTextSize(10 * dp);
+        p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24));
+        boolean left = x + 12 * dp + p.measureText(t) > W;
+        p.setTextAlign(left ? Paint.Align.RIGHT : Paint.Align.LEFT);
+        cv.drawText(t, left ? x - 12 * dp : x + 12 * dp, y + 4 * dp, p);
+        p.setTextAlign(Paint.Align.LEFT);
+    }
+
+    /** the height on the map's grid at a point of the rendered image (NaN outside it) */
+    static float groundAt(Map0 m, float bx, float by) {
+        if (m.E == null || bx < 0 || by < 0 || bx > m.w || by > m.h) return Float.NaN;
+        int i = Math.min(m.gw - 1, Math.round(bx / 3)), j = Math.min(m.gh - 1, Math.round(by / 3));
+        return m.E[j * m.gw + i];
     }
 
     static void line(Path path, java.util.List<double[]> pts, Map0 m, int W, int H) {

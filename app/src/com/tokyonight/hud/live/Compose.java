@@ -548,6 +548,15 @@ final class Compose {
                 HudLauncher.App a = t.kind == MetroStart.K_APP ? find(all, t.key) : null;
                 if (a != null && Link.mPkg.equals(a.cn.getPackageName())) it.remove();   // the playing app's own tile: the player is enough
             }
+        boolean flying = false;                                   // a flight tile: the apps whose notifications say the same give way
+        for (MetroStart.Tile t : L) if (t.kind == MetroStart.K_FLIGHT) flying = true;
+        java.util.HashSet<String> air = flying ? Moments.flightPkgs(Moments.flight()) : null;
+        if (air != null && !air.isEmpty())
+            for (java.util.Iterator<MetroStart.Tile> it = L.iterator(); it.hasNext(); ) {
+                MetroStart.Tile t = it.next();
+                HudLauncher.App a = t.kind == MetroStart.K_APP && !pins.contains("a:" + t.key) ? find(all, t.key) : null;
+                if (a != null && air.contains(a.cn.getPackageName())) it.remove();
+            }
         L0 = L;
         stamp(L);                                                 // each tile knows how sure it is
         Cost.add(c, "now page", android.os.SystemClock.currentThreadTimeMillis() - cpu0);

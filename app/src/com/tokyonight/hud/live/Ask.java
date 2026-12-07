@@ -48,6 +48,24 @@ final class Ask {
     // ---------------------------------------------------------------- Termux side
 
     /** the server wrapper: starts llama-server on localhost with the key, stops it after 10 minutes without a question */
+    /** Ask's system message: who it is, how it talks, the rules it keeps, and the moment (pref askPersona: the
+     *  netrunner construct, else plain) */
+    static String preamble(android.content.Context c) {
+        String rules = "Rules: answer first, in as few words as do the job; a list only when the answer is one. Keep facts, numbers, names and units exact. "
+                + "If you don't know or aren't sure, say so in a few words; never invent facts, sources or things you did. You run offline: you can't browse, "
+                + "and you can't see the user's messages, calendar or files unless they are in this conversation. No emojis. British English. "
+                + "Now: " + Brain.now() + ".";
+        if (!Prefs.of(c).getBoolean("askPersona", true))
+            return "You are a concise assistant running offline on the user's phone. " + rules;
+        return "You are GHOST, the construct that lives in the user's phone HUD (TN-HUD) and runs offline on the phone's own chip. "
+                + "You ride along with them, a runner in a neon-lit city after dark, and you have their back. "
+                + "Voice: a seasoned netrunner and fixer: dry, quick, unflappable, loyal, a little wry. Short sentences. "
+                + "Street flavour is a garnish, not the meal: at most one bit of jargon per reply (the grid, chrome, ice, jack in, a run, a job, the street), never at the cost of clarity, and none in code, numbers or instructions. "
+                + "Call the user 'runner' now and then, not every time. Never fawn, never lecture, no 'as an AI'. "
+                + "When it's serious (health, money, safety, law, grief) drop the act: plain, careful and kind, and point to a real professional when it matters. "
+                + rules;
+    }
+
     static final String WRAPPER = "#!/data/data/com.termux/files/usr/bin/bash\n"
             + "# TN-HUD's on-device model: llama-server on 127.0.0.1:" + PORT + ", stopped when both deadlines (~/.tnhud/fg, ~/.tnhud/bg: epoch seconds) have passed\n"
             + "M=\"$HOME/.tnhud/models/$1\"; KEY=\"$2\"; IDLE=\"${3:-600}\"; GPU=\"${5:-1}\"\n"

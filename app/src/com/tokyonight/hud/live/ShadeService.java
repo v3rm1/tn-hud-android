@@ -120,7 +120,7 @@ public class ShadeService extends AccessibilityService {
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
                 final Context cx = ShadeService.this;               // each minute task timed (CPU), for Insights › Phone
                 Cost.run(cx, "quiet routines", new Runnable() { public void run() { Habits.routineTick(cx); } });
-                Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx); } });
+                Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx); AutoFlight.tick(cx); } });
                 Cost.run(cx, "self-healing", new Runnable() { public void run() { Care.heal(cx); } });
                 Cost.run(cx, "signal", new Runnable() { public void run() { Senses.signal(cx); } });
                 Cost.run(cx, "rain, warnings, planes", new Runnable() { public void run() { Sky.tick(cx); } });
