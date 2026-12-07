@@ -41,7 +41,13 @@ final class Search {
             {"Buzz me home", "walk home with the phone in your pocket: two short buzzes left, one long right"},
             {"Buzz me to work", "walk to work with the phone in your pocket: two short buzzes left, one long right"},
             {"Summits", "the peaks your walks reached, and the near misses"},
-            {"Sun & moon lines", "where the Sun and Moon rise and set, and when they line up behind a peak or place"}};
+            {"Sun & moon lines", "where the Sun and Moon rise and set, and when they line up behind a peak or place"},
+            {"Kitchen", "recipes from links, cooking steps with timers, the dinner countdown, in season, markets"},
+            {"Ferments", "sourdough, kimchi, cold-proof dough, kombucha: checks for your kitchen's temperature, and a log"},
+            {"Music library", "covers, artist spellings, feat., duplicates and gaps in your music files"},
+            {"Rewind", "what you play: hours, top artists, albums and tracks, and albums to rediscover"},
+            {"Game night", "the board games of yours that fit the people and the time (BoardGameGeek)"},
+            {"Backlog roulette", "a game from your Steam library for tonight's free time"}};
 
     /** rows for raw (apps not included); later runs when a slow source (the exchange rate) arrives */
     static final Pattern SETTING_WISH = Pattern.compile("(?i)\\b(make|turn|stop|hide|show|change|smaller|bigger|larger|less|more|disable|enable|switch|setting|settings|don'?t|no more|without)\\b");
@@ -448,7 +454,7 @@ final class Search {
                 case Rofi.Row.ACTION: act(l, r.arg); return true;
                 case Rofi.Row.PAGE: {
                     int k = Integer.parseInt(r.arg);
-                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : k == 8 ? WeekendAct.class : k == 9 ? WeekAheadAct.class : k == 10 ? PostcardAct.class : k == 11 ? FujiAct.class : k == 12 ? MeterAct.class : k == 13 ? FujiAct.class : k == 16 ? SummitAct.class : k == 17 ? AlignAct.class : SetWallpaper.class;
+                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : k == 8 ? WeekendAct.class : k == 9 ? WeekAheadAct.class : k == 10 ? PostcardAct.class : k == 11 ? FujiAct.class : k == 12 ? MeterAct.class : k == 13 ? FujiAct.class : k == 16 ? SummitAct.class : k == 17 ? AlignAct.class : k == 18 ? KitchenAct.class : k == 19 ? FermentAct.class : k == 20 ? MusicAct.class : k == 21 ? RewindAct.class : k == 22 ? GameNightAct.class : k == 23 ? RouletteAct.class : SetWallpaper.class;
                     Intent go = new Intent(l, a);
                     if (k == 14 || k == 15) go = new Intent(l, BuzzAct.class).putExtra("to", k == 14 ? "home" : "work");
                     l.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

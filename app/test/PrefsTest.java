@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 public class PrefsTest {
     static final String[] KNOWN = {
             // JSON fields, not settings
-            "arrivalTimePlanned", "errmsg", "exitCode", "pageid", "stderr", "stdout", "timestamp", "v", "id",
+            "arrivalTimePlanned", "errmsg", "exitCode", "pageid", "stderr", "stdout", "timestamp", "v", "id", "steamid", "access_token", "appid",
             // prefixes and names built at run time
             "gm_", "scOn", "scOn_", "plLeave_home_w",
             // settings without a switch any more, read only for their default

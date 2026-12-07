@@ -15,6 +15,7 @@ public class UpdateRx extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) return;
         final Context ac = c.getApplicationContext();
+        try { Kitchen.rearm(ac); } catch (Throwable ignored) { }        // an update clears the alarms
         try {
             Intent wake = new Intent().setClassName(ac.getPackageName(), ac.getPackageName() + ".WakeAct");
             PendingIntent op = PendingIntent.getActivity(ac, 7101, wake, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);

@@ -63,6 +63,7 @@ final class SettingsTree {
             {"Phone & calls", "dialler, call screen, caller context, speed dial", "Phone & calls"},
             {"Places & weather", "home, work, named places, commute, city and live location", "Places", "Weather & location"},
             {"Days & errands", "trips, weekends, the week ahead, mornings; shopping, bills, spending", "Days & plans", "Everyday"},
+            {"Kitchen, music & games", "recipes and timers, ferments, in season; your music library and what you play; board and Steam games", "Kitchen, music & games"},
             {"Devices", "Bluetooth devices, headphones, camera and photos, watch, the phone's sensors", "Devices", "Headphones", "Camera & photos", "Watch", "Sensors"},
             {"Learning & model", "what it learnt, the on-device model, paths and the world around", "Learning", "On-device model", "Paths & the world around"},
             {"Screen saver", "a nightstand at night, a desk deck by day, while charging", "TN-HUD screen saver"},

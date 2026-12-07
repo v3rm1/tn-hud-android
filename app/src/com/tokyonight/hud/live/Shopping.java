@@ -130,6 +130,7 @@ final class Shopping {
 
     /** Places.track, on each fix away from home and work (worker thread) */
     static void near(Context c, Location f) {
+        try { InSeason.nudge(c, f); } catch (Throwable ignored) { }
         if (f == null || f.getAccuracy() > 100 || list(c).isEmpty()) { stayCell = null; return; }
         String cell = Places.cell(f);
         long now = System.currentTimeMillis();

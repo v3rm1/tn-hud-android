@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="317" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="318" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -43,6 +43,7 @@
   <!-- Metro Photos tile: the newest pictures in the gallery (asked for when the tile is tapped) -->
   <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+  <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>                <!-- the library doctor and rediscovery: your music files -->
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
   <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
   <!-- "$ command" in the launcher pop-up runs it in Termux -->
@@ -184,6 +185,15 @@
     <activity android:name=".AlignAct" android:exported="true" android:label="Sun &amp; moon lines" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
       <intent-filter android:label="Sun &amp; moon line-ups"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
     </activity>
+    <activity android:name=".KitchenAct" android:exported="true" android:label="Kitchen deck" android:launchMode="singleTop" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
+      <intent-filter android:label="Kitchen deck"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+    </activity>
+    <activity android:name=".FermentAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".MusicAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".RewindAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".GameNightAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".RouletteAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <receiver android:name=".Kitchen$Rx" android:exported="false"/>
     <activity android:name=".BuzzAct" android:exported="true" android:label="Buzz me there" android:excludeFromRecents="true" android:taskAffinity=""
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
       <intent-filter android:label="Buzz me there"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>

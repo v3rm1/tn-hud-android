@@ -228,6 +228,13 @@ public class SetWallpaper extends Activity {
         LinearLayout wrist = card("Watch", "Your wrist watch: time by touch here; its accuracy log under search \u201cwatch accuracy\u201d.");
         LinearLayout days = card("Days & plans", "Trips, weekends, the week ahead and the mornings.");
         LinearLayout errands = card("Everyday", "Read from notifications and messages by the on-device model (Ask on): shopping, bills, spending, returns and gifts.");
+        LinearLayout hobby = card("Kitchen, music & games", "Pages in search: kitchen, ferments, music library, rewind, game night, backlog roulette.");
+        hobby.addView(switchItem("Rewind", "Every track that plays for half its length (or 4 minutes) is logged on the phone, never sent: stats under search \u201crewind\u201d, and on Fridays from 18:00 an album you loved and haven't played in 6 months.", "rwOn", true, null));
+        hobby.addView(switchItem("In season and markets", "What grows in Germany this month, and the markets and Asian grocers within 5 km of home (OpenStreetMap, asked once with home rounded to about 5 km); near an open one with something on the shopping list, a nudge.", "isOn", true, null));
+        hobby.addView(button("Kitchen deck", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, KitchenAct.class)); } }));
+        hobby.addView(button("Library doctor", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, MusicAct.class)); } }));
+        hobby.addView(button("Game night", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, GameNightAct.class)); } }));
+        hobby.addView(button("Backlog roulette", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, RouletteAct.class)); } }));
         // ---- One UI takeovers through Shizuku (shell rights, no root)
         LinearLayout tk = card("One UI takeovers", "With Shizuku running, TN-HUD switches parts of One UI off so its own take over: the status bar's icons and clock, the pull-down shade and quick settings (TN-HUD's panel opens from the whole status bar instead), notification pop-ups and the recents screen. They are set again after every restart once Shizuku is up, and \u201cGive everything back\u201d (or turning a switch off) returns them at once. With Shizuku the app switcher really closes apps, and data, airplane mode and NFC switch directly.");
         final TextView tkState = text("", 14, onSurfaceVar, false);

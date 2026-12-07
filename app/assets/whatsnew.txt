@@ -498,3 +498,13 @@ Buzz guidance: search “buzz me home” or share a place from a maps app, and w
 Summit log: the peaks your recorded walks reach, with a note after the walk, and the near misses (search “summits”).
 Sun and moon lines: where the Sun and Moon rise and set from where you are on any day, and the next days they rise or set right behind a peak in view or a place you share from a maps app.
 Mannheim's Quadrate: “Q7 12” in a message gets chips for the map and buzz guidance; in search too, and an event at one gets its time to leave.
+
+318
+Kitchen deck: share a recipe page and cook from it: servings that scale, missing things to the shopping list, one step at a time with tap-to-start timers that ring like an alarm.
+Dinner countdown: pick dishes and a time to serve; every step buzzes when it's due, scaled to the guests in your calendar.
+In season this month, and the markets and Asian grocers near home, open or not.
+Ferments: sourdough, kimchi, cold-proof dough, kombucha and more, with checks timed for your kitchen's temperature and a log of what worked.
+Library doctor (search "music library"): missing covers found and written in, artist spellings merged, "feat." moved into titles, duplicates and gaps.
+Rewind: what you play, any day: hours, top artists, albums and tracks; and albums you loved and haven't heard in months.
+Game night: your BoardGameGeek games that fit the people and the time; invite someone for a free evening.
+Backlog roulette: a game from your Steam library sized to tonight's free time.

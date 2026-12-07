@@ -196,6 +196,120 @@ public class HouseTest {
         Object[] qa = Quadrate.find(qm, "Meet at Q7 12 at 7?"), qb = Quadrate.find(qm, "im Büro N2, 4"), qc = Quadrate.find(qm, "A5 10 km stau"), qe = Quadrate.find(qm, "Q7 99");
         ok(qa != null && "Q7 12".equals(qa[0]) && qb != null && "N2 4".equals(qb[0]) && qc == null && qe == null, "quadrate: " + (qa == null ? null : qa[0]) + ", " + (qb == null ? null : qb[0]));
         ok(Quadrate.find(qm, "Q712") == null && Quadrate.find(qm, "Q7 12b") != null && Quadrate.BLOCK.matcher("q7").find(), "quadrate: forms");
+        // v318: kitchen
+        // (Recipe.fromHtml reads JSON with Android's org.json, a stub off the phone: not run here)
+        ok(Recipe.LD.matcher("<script type=\"application/ld+json\">{}</script>").find(), "recipe: the JSON-LD block is found");
+        ok(Recipe.isoMin("PT1H30M") == 90 && Recipe.isoMin("P0DT0H45M") == 45 && Recipe.isoMin("PT90M") == 90 && Recipe.isoMin("soon") == 0, "recipe: ISO durations");
+        java.util.ArrayList<Object[]> rtm = Recipe.timers("Simmer for 20-25 minutes, then rest 5 min. Preheat to 200 C.");
+        ok(rtm.size() == 2 && (Double) rtm.get(0)[0] == 25 && (Double) rtm.get(1)[0] == 5, "recipe: timers in a step, a range's upper end");
+        ok((Double) Recipe.timers("1 Stunde gehen lassen").get(0)[0] == 60 && (Double) Recipe.timers("Bake for an hour").get(0)[0] == 60
+                && (Double) Recipe.timers("Bei 180 Grad 30 Min. backen").get(0)[0] == 30 && Recipe.timers("wait a minute, stir").isEmpty(), "recipe: German, an hour, not a minute");
+        ok(Recipe.scale("1 1/2 cups flour", 2).equals("3 cups flour") && Recipe.scale("250 g Mehl", 0.5).equals("125 g Mehl") && Recipe.scale("½ TL Salz", 2).equals("1 TL Salz")
+                && Recipe.scale("2-3 cloves garlic", 2).equals("4–6 cloves garlic") && Recipe.scale("Salt to taste", 2).equals("Salt to taste") && Recipe.scale("1 egg", 1.5).equals("1½ egg"),
+                "recipe: scaling (" + Recipe.scale("1 egg", 1.5) + ")");
+        ok(Recipe.item("2 large cloves garlic, minced").equals("garlic") && Recipe.item("250 g Mehl (Type 550)").equals("Mehl") && Recipe.item("1 EL Olivenöl").equals("Olivenöl")
+                && Recipe.item("3 eggs").equals("eggs") && Recipe.item("1 can (400 g) chopped tomatoes").equals("chopped tomatoes"), "recipe: shopping names (" + Recipe.item("1 can (400 g) chopped tomatoes") + ")");
+        Recipe r3 = new Recipe(); r3.name = "Soup"; r3.totalMin = 60; r3.steps.add("Chop the onions."); r3.steps.add("Simmer 30 minutes."); r3.steps.add("Season.");
+        int[] sm = Recipe.stepMinutes(r3);
+        ok(sm[0] == 15 && sm[1] == 30 && sm[2] == 15, "recipe: untimed steps share the rest of the total");
+        java.util.ArrayList<Recipe> dl = new java.util.ArrayList<Recipe>(); dl.add(r3);
+        java.util.ArrayList<Object[]> pl = Dinner.plan(dl, 10_000_000L);
+        ok(pl.size() == 3 && (Long) pl.get(0)[0] == 10_000_000L - 60 * 60000L && (Long) pl.get(2)[0] == 10_000_000L - 15 * 60000L, "dinner: worked back from serving");
+        ok(Math.abs(Ferment.hours(6, 24, 16) - 12) < 1e-9 && Ferment.hours(8, 0, 30) == 8 && Ferment.timeline(0, 0, 24).size() == 2, "ferment: twice as long 8 degrees cooler");
+        java.util.Calendar decK = java.util.Calendar.getInstance(); decK.set(2026, 11, 7);
+        ok(InSeason.line(decK).contains("kale") && InSeason.isNew("asparagus", 3) && !InSeason.isNew("kale", 11), "in season: December, new in April");
+        // v318: tags
+        try {
+            byte[] jpg = {(byte) 0xFF, (byte) 0xD8, 1, 2, 3};
+            java.util.HashMap<String, String> ta = new java.util.HashMap<String, String>(); ta.put("artist", "Ärzte");
+            java.io.ByteArrayOutputStream o1 = new java.io.ByteArrayOutputStream();
+            ok(Tags.rewrite(new java.io.ByteArrayInputStream("AUDIOAUDIOAUDIO".getBytes("UTF-8")), o1, "x.mp3", ta, jpg), "tags: mp3 without a tag");
+            java.util.Map<String, String> rd = Tags.read(o1.toByteArray(), "x.mp3");
+            ok("Ärzte".equals(rd.get("artist")) && "1".equals(rd.get("cover")) && new String(o1.toByteArray(), "UTF-8").endsWith("AUDIOAUDIOAUDIO"), "tags: id3 written, audio kept " + rd);
+            java.util.HashMap<String, String> tb = new java.util.HashMap<String, String>(); tb.put("artist", "Y");
+            java.io.ByteArrayOutputStream fr = new java.io.ByteArrayOutputStream();
+            for (String[] fx : new String[][]{{"TIT2", "Old"}, {"TPE1", "X"}}) {
+                byte[] body = new byte[1 + fx[1].length()]; body[0] = 3; System.arraycopy(fx[1].getBytes("UTF-8"), 0, body, 1, fx[1].length());
+                fr.write(fx[0].getBytes("ISO-8859-1")); byte[] sz = new byte[4]; Tags.putSyncsafe(sz, 0, body.length); fr.write(sz); fr.write(0); fr.write(0); fr.write(body);
+            }
+            byte[] v4 = new byte[10 + fr.size() + 20];
+            v4[0] = 'I'; v4[1] = 'D'; v4[2] = '3'; v4[3] = 4; Tags.putSyncsafe(v4, 6, fr.size() + 20);
+            System.arraycopy(fr.toByteArray(), 0, v4, 10, fr.size());
+            java.io.ByteArrayOutputStream in4 = new java.io.ByteArrayOutputStream(); in4.write(v4); in4.write("MPEG".getBytes("UTF-8"));
+            java.io.ByteArrayOutputStream o2 = new java.io.ByteArrayOutputStream();
+            Tags.rewrite(new java.io.ByteArrayInputStream(in4.toByteArray()), o2, "y.mp3", tb, null);
+            java.util.Map<String, String> r2 = Tags.read(o2.toByteArray(), "y.mp3");
+            ok("Y".equals(r2.get("artist")) && "Old".equals(r2.get("title")) && o2.toByteArray()[3] == 4 && new String(o2.toByteArray(), "UTF-8").endsWith("MPEG"), "tags: id3v2.4 kept, one frame changed " + r2);
+            java.io.ByteArrayOutputStream vc = new java.io.ByteArrayOutputStream();
+            Tags.le32(vc, 1); vc.write('v'); Tags.le32(vc, 3);
+            for (String s0 : new String[]{"ARTIST=Old", "TITLE=T", "ALBUMARTIST=AA"}) { Tags.le32(vc, s0.length()); vc.write(s0.getBytes("UTF-8")); }
+            java.io.ByteArrayOutputStream fl = new java.io.ByteArrayOutputStream();
+            fl.write("fLaC".getBytes("ISO-8859-1")); fl.write(Tags.block(0, new byte[34]));
+            byte[] vb = Tags.block(4, vc.toByteArray()); vb[0] |= (byte) 0x80; fl.write(vb); fl.write("FRAMES".getBytes("UTF-8"));
+            java.io.ByteArrayOutputStream o3 = new java.io.ByteArrayOutputStream();
+            java.util.HashMap<String, String> tc = new java.util.HashMap<String, String>(); tc.put("artist", "New");
+            Tags.rewrite(new java.io.ByteArrayInputStream(fl.toByteArray()), o3, "z.flac", tc, jpg);
+            byte[] f3 = o3.toByteArray();
+            java.util.Map<String, String> r3m = Tags.read(f3, "z.flac");
+            ok("New".equals(r3m.get("artist")) && "T".equals(r3m.get("title")) && "AA".equals(r3m.get("albumartist")) && "1".equals(r3m.get("cover"))
+                    && (f3[4] & 0x7f) == 0 && new String(f3, "ISO-8859-1").endsWith("FRAMES"), "tags: flac comment and picture " + r3m);
+            ok(!Tags.rewrite(new java.io.ByteArrayInputStream(new byte[20]), new java.io.ByteArrayOutputStream(), "a.m4a", ta, null), "tags: m4a left alone");
+        } catch (Exception e) { ok(false, "tags: " + e); }
+        // v318: music library
+        ok(MusicLib.key("The Beatles").equals(MusicLib.key("Beatles")) && MusicLib.key("AC/DC").equals(MusicLib.key("Ac/Dc")) && MusicLib.key("Simon & Garfunkel").equals(MusicLib.key("Simon and Garfunkel"))
+                && MusicLib.key("Beyoncé").equals(MusicLib.key("Beyonce")), "music: one artist's spellings");
+        String[] ft = MusicLib.feat("Calvin Harris feat. Rihanna"), ft2 = MusicLib.feat("Daft Punk (ft. Pharrell)");
+        ok(ft != null && ft[0].equals("Calvin Harris") && ft[1].equals("Rihanna") && ft2 != null && ft2[0].equals("Daft Punk") && ft2[1].equals("Pharrell")
+                && MusicLib.feat("Nick Cave with the Bad Seeds") == null && MusicLib.feat("Taylor Swift") == null && MusicLib.feat("Within Temptation") == null, "music: feat. in the artist");
+        java.util.ArrayList<MusicLib.Track> lib = new java.util.ArrayList<MusicLib.Track>();
+        String[][] tr = {{"The Beatles", "Help", "Help!", "1", "1", "200000", "5"}, {"Beatles", "Yesterday", "Help!", "1", "2", "150000", "5"}, {"The Beatles", "Ticket", "Help!", "1", "4", "180000", "5"},
+                {"The Beatles", "Act", "Help!", "1", "5", "170000", "5"}, {"The Beatles", "Help", "Help!", "1", "1", "201000", "4"}, {"Queen", "Help", "Help!", "1", "2001", "260000", "5"},
+                {"Queen", "Song", "Other", "2", "2003", "100000", "5"}, {"Queen", "Song 2", "Other", "2", "2001", "100000", "5"}, {"Queen", "Song 3", "Other", "2", "2004", "100000", "5"}};
+        long tid = 1;
+        for (String[] x : tr) { MusicLib.Track t = new MusicLib.Track(); t.id = tid++; t.artist = x[0]; t.title = x[1]; t.album = x[2]; t.albumId = Long.parseLong(x[3]); t.track = Integer.parseInt(x[4]); t.dur = Long.parseLong(x[5]); t.size = Long.parseLong(x[6]); lib.add(t); }
+        java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, Integer>> va = MusicLib.variants(lib);
+        ok(va.size() == 1 && "The Beatles".equals(MusicLib.commonest(va.values().iterator().next())), "music: spelling groups");
+        java.util.ArrayList<java.util.ArrayList<MusicLib.Track>> du = MusicLib.duplicates(lib);
+        ok(du.size() == 1 && du.get(0).size() == 2 && du.get(0).get(0).size == 5, "music: duplicates, the bigger file kept");
+        java.util.LinkedHashMap<String, java.util.ArrayList<String>> gp = MusicLib.gaps(lib);
+        ok(gp.size() == 2 && gp.get("Help! · The Beatles").contains("3") && gp.get("Other · Queen").contains("2-2"), "music: gaps " + gp);
+        // v318: rewind
+        ok(Plays.counts(200000, 100000, "A") && !Plays.counts(200000, 90000, "A") && Plays.counts(600000, 240000, "A") && !Plays.counts(20000, 20000, "A") && !Plays.counts(200000, 200000, " "),
+                "rewind: what counts as a play");
+        long day = 86400000L, now0 = 400 * day;
+        java.util.ArrayList<String[]> PL = new java.util.ArrayList<String[]>();
+        PL.add(new String[]{String.valueOf(now0 - 50 * day), "p", "Old Band", "x", "Old LP", "200000", "200000"});
+        for (int i = 0; i < 3; i++) PL.add(new String[]{String.valueOf(now0 - (5 + i) * day), "p", "New Band", "t" + i, "New LP", "200000", "180000"});
+        PL.add(new String[]{String.valueOf(now0 - 2 * day), "p", "Old Band", "x", "Old LP", "200000", "200000"});
+        Plays.Stats st = Plays.stats(PL, now0 - 30 * day, now0);
+        ok(st.plays == 4 && "New Band".equals(st.artists.get(0)[0]) && st.newArtists.contains("New Band") && !st.newArtists.contains("Old Band"), "rewind: stats and new names");
+        java.util.ArrayList<MusicLib.Track> lib2 = new java.util.ArrayList<MusicLib.Track>();
+        for (int al = 1; al <= 2; al++) for (int i = 1; i <= 4; i++) { MusicLib.Track t = new MusicLib.Track(); t.id = al * 10 + i; t.albumId = al; t.track = i; t.artist = al == 1 ? "New Band" : "Lost Band"; t.album = al == 1 ? "New LP" : "Lost LP"; t.title = "t" + i; lib2.add(t); }
+        java.util.ArrayList<Object[]> rd2 = Plays.rediscover(PL, lib2, now0);
+        ok(rd2.size() == 1 && "Lost LP".equals(rd2.get(0)[0]) && (Long) rd2.get(0)[2] == 21L, "rewind: albums not heard since the log began");
+        // v318: games
+        String coll = "<items><item objecttype=\"thing\" objectid=\"13\" subtype=\"boardgame\"><name sortindex=\"1\">Catan</name><yearpublished>1995</yearpublished>"
+                + "<stats minplayers=\"3\" maxplayers=\"4\" minplaytime=\"60\" maxplaytime=\"120\" playingtime=\"120\"><rating value=\"7\"></rating></stats><numplays>4</numplays></item>"
+                + "<item objecttype=\"thing\" objectid=\"822\" subtype=\"boardgame\"><name sortindex=\"1\">Carcassonne</name><stats minplayers=\"2\" maxplayers=\"5\" minplaytime=\"30\" maxplaytime=\"45\" playingtime=\"45\"><rating value=\"N/A\"></rating></stats><numplays>0</numplays></item></items>";
+        java.util.ArrayList<Bgg.Game> bg = Bgg.collection(coll);
+        java.util.HashMap<String, Bgg.Game> bby = new java.util.HashMap<String, Bgg.Game>(); for (Bgg.Game g : bg) bby.put(g.id, g);
+        Bgg.things("<items><item type=\"boardgame\" id=\"13\"><poll-summary name=\"suggested_numplayers\"><result name=\"bestwith\" value=\"Best with 4 players\"/><result name=\"recommmendedwith\" value=\"Recommended with 3&ndash;4 players\"/></poll-summary>"
+                + "<statistics><ratings><averageweight value=\"2.3\"/></ratings></statistics></item><item type=\"boardgame\" id=\"822\"><poll-summary name=\"suggested_numplayers\"><result name=\"bestwith\" value=\"Best with 2 players\"/>"
+                + "<result name=\"recommmendedwith\" value=\"Recommended with 2–5 players\"/></poll-summary></item></items>", bby);
+        ok(bg.size() == 2 && bg.get(0).minP == 3 && bg.get(0).maxT == 120 && bg.get(0).best.equals("4") && bg.get(0).rec.equals("3-4") && Math.abs(bg.get(0).weight - 2.3) < 1e-9
+                && bg.get(1).rating == 0 && bg.get(1).rec.equals("2-5"), "bgg: collection and polls");
+        ok(Bgg.counts("Best with 5+ players").equals("5-99") && Bgg.counts("Recommended with 2, 4 players").equals("2,4") && Bgg.in("2,4", 4) && !Bgg.in("2,4", 3), "bgg: player counts");
+        java.util.ArrayList<Bgg.Game> f4 = Bgg.fit(bg, 4, 120), f2 = Bgg.fit(bg, 2, 60);
+        ok(f4.size() == 2 && f4.get(0).name.equals("Catan") && f2.size() == 1 && f2.get(0).name.equals("Carcassonne") && Bgg.fit(bg, 4, 20).isEmpty(), "bgg: what fits");
+        java.util.Calendar ev = java.util.Calendar.getInstance(); ev.set(2026, 11, 7, 20, 0, 0); ev.set(java.util.Calendar.MILLISECOND, 0);
+        long n20 = ev.getTimeInMillis();
+        java.util.ArrayList<long[]> busy = new java.util.ArrayList<long[]>(); busy.add(new long[]{n20 + 3600000L, n20 + 5400000L});
+        ok(Steam.freeMinutes(n20, n20 + 3 * 3600000L, busy) == 150 && Steam.freeMinutes(n20 - 5 * 3600000L, n20 + 3 * 3600000L, new java.util.ArrayList<long[]>()) == 300, "steam: free tonight");
+        java.util.ArrayList<Steam.Game> sg = new java.util.ArrayList<Steam.Game>();
+        String[][] sgs = {{"Epic", "500", "100", "600"}, {"Short", "0", "0", "300"}, {"Done", "900", "100", "600"}};
+        for (String[] x : sgs) { Steam.Game g = new Steam.Game(); g.name = x[0]; g.playMin = Integer.parseInt(x[1]); g.last = Long.parseLong(x[2]); g.ttbMin = Integer.parseInt(x[3]); sg.add(g); }
+        java.util.ArrayList<Steam.Game> rk = Steam.ranked(sg, 150, 200 * 86400L);
+        ok(rk.get(0).name.equals("Epic") && rk.get(2).name.equals("Done") && Steam.why(rk.get(0), 150, 200 * 86400L).startsWith("FINISH IT TONIGHT"), "steam: finish it tonight first");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }
