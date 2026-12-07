@@ -25,7 +25,7 @@ import java.util.Locale;
  * Dialling and in a call: MUTE, SPEAKER, KEYPAD, HOLD and ADD chips, a DTMF keypad, and a red END plate (a tap).
  * The proximity sensor turns the screen off at the ear.
  */
-public class CallAct extends Activity {
+public class CallAct extends Activity implements App.FullBleed {
     Face face;
     android.os.PowerManager.WakeLock prox;
 

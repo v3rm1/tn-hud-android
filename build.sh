@@ -10,13 +10,14 @@
 # Environment (defaults in brackets):
 #   ANDROID_HOME   Android SDK root            [$ANDROID_SDK_ROOT or ~/Library/Android/sdk or ~/Android/Sdk]
 #   BUILD_TOOLS    build-tools version         [newest installed]
-#   ANDROID_JAR    compile platform jar        [$ANDROID_HOME/platforms/android-23/android.jar]
+#   ANDROID_JAR    compile platform jar        [$ANDROID_HOME/platforms/android-37.2/android.jar]
 #   KEYSTORE       signing keystore            [keystore/tn-hud.jks]
 #   KS_PASS        keystore password           [prompted by apksigner if unset]
 #   KEY_ALIAS      key alias                   [tnhud]
 #
-# The app is compiled against API 23 on purpose: anything newer is reached by reflection or through the
-# compile-only stubs in app/stubs, so the build never depends on a recent platform jar.
+# Compiled against the newest stable platform (Android 17, API 37.2) with build-tools 37; minSdk 26, targetSdk 37.
+# Older code still reaches some newer APIs by reflection, from when the build used API 23; new code calls them directly
+# behind a Build.VERSION.SDK_INT check.
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=$PWD
@@ -37,9 +38,9 @@ tool() {   # prefer build-tools, fall back to PATH (Debian packages: aapt, zipal
 }
 AAPT=$(tool aapt); ZIPALIGN=$(tool zipalign); APKSIGNER=$(tool apksigner); D8=$(tool d8); DX=$(tool dx)
 [ -z "$DX" ] && DX=$(command -v dalvik-exchange || true)
-AJ=${ANDROID_JAR:-$SDK/platforms/android-23/android.jar}
+AJ=${ANDROID_JAR:-$SDK/platforms/android-37.2/android.jar}
 for t in AAPT ZIPALIGN APKSIGNER; do [ -n "${!t}" ] || { echo "missing $t (install Android SDK build-tools)"; exit 1; }; done
-[ -f "$AJ" ] || { echo "missing $AJ (sdkmanager \"platforms;android-23\" or set ANDROID_JAR)"; exit 1; }
+[ -f "$AJ" ] || { echo "missing $AJ (sdkmanager \"platforms;android-37.2\" or set ANDROID_JAR)"; exit 1; }
 
 KEYSTORE=${KEYSTORE:-$ROOT/keystore/tn-hud.jks}
 KEY_ALIAS=${KEY_ALIAS:-tnhud}
@@ -57,10 +58,8 @@ sign() {   # $1 unsigned, $2 out
 }
 
 build_app() {
-  rm -rf build/classes build/stubs build/dex && mkdir -p build/classes build/stubs build/dex
-  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d build/stubs $(find app/stubs -name '*.java')
-  rm -f build/stubs/android/net/ConnectivityManager.class    # keep only its nested NetworkCallback (see the stub)
-  javac -nowarn -source 8 -target 8 -bootclasspath "build/stubs:$AJ" -classpath build/stubs -d build/classes $(find app/src -name '*.java')
+  rm -rf build/classes build/dex && mkdir -p build/classes build/dex
+  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d build/classes $(find app/src -name '*.java')
   if [ -n "$D8" ]; then
     "$D8" --min-api 26 --lib "$AJ" --output build/dex $(find build/classes -name '*.class')
   elif [ -n "$DX" ]; then

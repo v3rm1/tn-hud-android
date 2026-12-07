@@ -353,7 +353,7 @@ Sideloaded apps that ask for notification access, accessibility or device admin 
 No Gradle. You need a JDK (8+, tested with 17/21) and the Android SDK command-line pieces:
 
 ```sh
-sdkmanager "platforms;android-23" "build-tools;34.0.0"
+sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 export ANDROID_HOME=~/Library/Android/sdk     # macOS default; ~/Android/Sdk on Linux
 ./build.sh          # -> dist/TN-HUD-Live.apk
 ./build.sh icons    # -> dist/TN-HUD-Icons.apk
@@ -361,7 +361,7 @@ export ANDROID_HOME=~/Library/Android/sdk     # macOS default; ~/Android/Sdk on 
 ./build.sh all
 ```
 
-The pipeline is `javac → d8 (or dx) → aapt → zipalign → apksigner`. The code compiles against the API 23 jar on purpose; newer APIs are called by reflection or via the compile-only stubs in `app/stubs` (never packaged).
+The pipeline is `javac → d8 (or dx) → aapt → zipalign → apksigner`. The code compiles against the newest stable platform, Android 17 (API 37.2), and targets API 37 (minSdk 26). Older code still reaches newer APIs by reflection, from when the build used API 23; new code calls them directly behind a `Build.VERSION.SDK_INT` check.
 
 ### GitHub Actions
 
@@ -478,7 +478,6 @@ app/
     Glyph.java, Gestures.java  glyph recogniser, gesture / action mapping
     Backup.java, Shortcuts.java
   res/, assets/          resources, fonts (JetBrains Mono, four weights), packed star catalogue
-  stubs/                 compile-only API stubs (not packaged)
   shim/                  AWT shim + preview mains
   test/                  pure-Java checks
 link/                    TN-HUD Link: notification-listener companion (badges, media, notification panel)

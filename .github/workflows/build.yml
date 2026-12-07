@@ -68,7 +68,7 @@ jobs:
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "platforms;android-23" "build-tools;34.0.0" > /dev/null
+          "$SDKM" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
 
       - name: Checks (SGP4, astronomy, NOAA parsing)
         run: ./test.sh
@@ -89,7 +89,7 @@ jobs:
 
       - name: Build
         env:
-          BUILD_TOOLS: "34.0.0"
+          BUILD_TOOLS: "37.0.0"
           KS_PASS: ${{ secrets.KS_PASS || 'throwaway' }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'tnhud' }}
         run: |

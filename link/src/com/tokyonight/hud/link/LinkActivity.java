@@ -58,6 +58,16 @@ public class LinkActivity extends Activity {
         n.setTextColor(0xFF565F89); n.setTextSize(13); n.setPadding(0, (int) (16 * dp), 0, 0); n.setGravity(Gravity.START);
         col.addView(n);
         setContentView(col);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {                  // edge to edge (targetSdk 37): keep clear of the bars
+            getWindow().getDecorView().setBackgroundColor(0xFF000000);
+            findViewById(android.R.id.content).setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
+                public android.view.WindowInsets onApplyWindowInsets(android.view.View v, android.view.WindowInsets in) {
+                    android.graphics.Insets s = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                    v.setPadding(s.left, s.top, s.right, s.bottom);
+                    return android.view.WindowInsets.CONSUMED;
+                }
+            });
+        }
     }
 
     /** Metro button: a 2 dp white outline, lowercase text, filled with the accent while pressed */

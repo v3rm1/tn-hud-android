@@ -47,7 +47,7 @@ import org.json.JSONObject;
  * large top app bar, filled cards, list items with M3 switches, filled / tonal / outlined buttons,
  * filter chips, outlined text field, ripples, 48 dp targets, edge-to-edge, light + dark, optional dynamic colour.
  */
-public class SetWallpaper extends Activity {
+public class SetWallpaper extends Activity implements App.FullBleed {
     // ---- M3 colour roles
     int primary, onPrimary, primaryC, onPrimaryC, secC, onSecC, error, surface, onSurface, onSurfaceVar,
             surfLow, surf, surfHigh, surfHighest, outline, outlineVar;

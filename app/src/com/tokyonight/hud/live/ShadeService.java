@@ -213,7 +213,9 @@ public class ShadeService extends AccessibilityService {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
         coverBars(lp);
-        try { wm.addView(s, lp); switcher = s; s.requestFocus(); MetroFx.both(s, MetroFx.SHEET); } catch (Throwable ignored) { }
+        try { wm.addView(s, lp); switcher = s; s.requestFocus(); MetroFx.both(s, MetroFx.SHEET); } catch (Throwable ignored) { return; }
+        final Switcher sw = s;
+        App.backOn(s, new Runnable() { public void run() { if (switcher == sw) { try { wm.removeView(sw); } catch (Throwable ignored) { } switcher = null; } } });
     }
 
     // ---- shards over every app, in place of the system pop-up: on while system pop-ups are off
@@ -817,6 +819,7 @@ public class ShadeService extends AccessibilityService {
             } catch (Throwable ignored) { }
         }
         try { wm.addView(win, lp); } catch (Throwable t) { win = null; shade = null; return; }
+        App.backOn(win, new Runnable() { public void run() { close(); } });
         if (Link.installed(this)) Link.send(this, "refresh", null, 0);
         shade.fill();
         box.slideIn();
