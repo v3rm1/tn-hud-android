@@ -562,11 +562,6 @@ import java.util.Locale;
                 break;
             }
             case MetroStart.K_UP: stat(c, t, fg, d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", "UPTIME", d.unlocks > 0 ? d.unlocks + " unlocks" : ""); break;
-            case MetroStart.K_THERM: {
-                String[] nm = {"none", "light", "moderate", "severe", "critical", "emergency", "shutdown"};
-                stat(c, t, fg, d.thermal < 0 ? "--" : nm[Math.min(6, d.thermal)], "THERMAL", d.saver ? "saver on" : "");
-                break;
-            }
             case MetroStart.K_STEPS: stat(c, t, fg, d.steps < 0 ? "--" : String.format(Locale.US, "%,d", d.steps).replace(',', ' '), "STEPS", "today"); break;
             case MetroStart.K_OS: {                                       // "ANDROID 17 \u00B7 ONE UI 9.0" -> 17 / one ui 9.0
                 String os = d.os == null ? "" : d.os.toLowerCase(Locale.ROOT);

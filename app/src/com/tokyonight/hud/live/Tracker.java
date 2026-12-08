@@ -167,14 +167,19 @@ final class Tracker {
         StringBuilder b = new StringBuilder("# gain " + Math.round(recGain) + "\n");
         if (gait != null) b.append(String.format(Locale.US, "# gait %.1f %.2f\n", gait[0], gait[1]));
         for (double[] q : r) b.append((long) q[0]).append(' ').append(String.format(Locale.US, "%.6f %.6f %.1f", q[1], q[2], q[3])).append('\n');
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(d, (long) r.get(0)[0] + ".trk")); o.write(b.toString().getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+        final File saved = new File(d, (long) r.get(0)[0] + ".trk");
+        try { Disk.write(saved, b.toString()); } catch (Throwable ignored) { }
+        if (sp(c).getBoolean("pcOn", true)) {                     // smoothed and put on the streets (PathClean)
+            final Context app = c.getApplicationContext();
+            new Thread(new Runnable() { public void run() { if (PathClean.clean(app, saved) == PathClean.DONE) cache = null; } }, "tnhud-pathclean").start();
+        }
         File[] old = d.listFiles();
         if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 90 * 86400000L) f.delete();
         cache = null;
     }
 
     // ================================================================ reading paths back
-    static final class Track { long start, end; ArrayList<double[]> pts = new ArrayList<double[]>(); float km, gain, spm, cv; String kind; }
+    static final class Track { long start, end; ArrayList<double[]> pts = new ArrayList<double[]>(); float km, gain, spm, cv; String kind; boolean clean; }
     static volatile ArrayList<Track> cache; static volatile long cacheAt;
 
     static float length(ArrayList<double[]> r) {
@@ -187,6 +192,7 @@ final class Tracker {
     static ArrayList<Track> tracks(Context c) {
         if (cache != null && System.currentTimeMillis() - cacheAt < 60000L) return cache;
         ArrayList<Track> out = new ArrayList<Track>();
+        boolean cleanOn = sp(c).getBoolean("pcOn", true);
         File[] fs = new File(c.getFilesDir(), "tracks").listFiles();
         if (fs != null) for (File f : fs) {
             Track t = new Track();
@@ -200,6 +206,12 @@ final class Tracker {
                 }
                 r.close();
             } catch (Throwable ignored) { continue; }
+            File cf = new File(new File(c.getFilesDir(), "tracks_clean"), f.getName());   // the clean path in its place (PathClean)
+            if (cleanOn && cf.exists()) try {
+                ArrayList<double[]> cp = new ArrayList<double[]>();
+                for (String l : Disk.text(cf).split("\n")) { String[] x = l.split(" "); if (x.length >= 4 && !l.startsWith("#")) cp.add(new double[]{Long.parseLong(x[0]), Double.parseDouble(x[1]), Double.parseDouble(x[2]), Double.parseDouble(x[3])}); }
+                if (cp.size() >= 2) { t.pts = cp; t.clean = true; }
+            } catch (Throwable ignored) { }
             if (t.pts.size() < 2) continue;
             t.start = (long) t.pts.get(0)[0]; t.end = (long) t.pts.get(t.pts.size() - 1)[0];
             t.km = length(t.pts);

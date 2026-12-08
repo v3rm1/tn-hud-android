@@ -432,7 +432,7 @@ final class Cyber {
             android.util.DisplayMetrics m = new android.util.DisplayMetrics(); dsp.getRealMetrics(m);
             slot(l, col, dp, "display", m.widthPixels + " \u00d7 " + m.heightPixels + " \u00b7 " + Math.round(dsp.getRefreshRate()) + " Hz \u00b7 " + m.densityDpi + " dpi", 1, "OK");
         } catch (Throwable ignored) { }
-        col.addView(text(l, "live readouts (power, memory, storage, thermal, uptime) are in the sys sheet", 11, DIM, l.mono));
+        col.addView(text(l, "live readouts (power, memory, storage, uptime) are in the sys sheet", 11, DIM, l.mono));
     }
 
     static void slot(HudLauncher l, LinearLayout col, float dp, String name, String info, float cond, String tag) {

@@ -543,3 +543,7 @@ Insights › Phone: what each feature downloaded today.
 Fixed: settings rows no longer share one background between pressed and normal.
 Fixed: the unlock-then-act screen no longer leaks when Android closes it.
 UI sounds play as interface sounds, so Android 17 doesn't hold them back.
+
+324
+Clean paths: walks and rides smoothed (Kalman) and put on the streets they went along (hidden Markov model); true distances.
+The thermal row and tile are gone from sys: Android gave them nothing to show.

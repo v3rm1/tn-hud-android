@@ -437,6 +437,30 @@ public class HouseTest {
         ok(Cache.oldest(cm, 2).equals(java.util.Arrays.asList("d", "b")), "cache: the oldest go first (no time counts as oldest)");
         Cost.net(1234); Cost.net(66);
         ok(Long.valueOf(1300).equals(Cost.pending.get("\u0001HouseTest")), "downloads: counted for the class that asked");
+        // v323: clean paths
+        java.util.Random kpr = new java.util.Random(7);
+        int kpn = 80; double[][] kraw = new double[kpn][];
+        double rawErr = 0, smErr = 0;
+        for (int i = 0; i < kpn; i++) { double tx = i * 4 * 1.4; kraw[i] = new double[]{i * 4000L, tx + kpr.nextGaussian() * 8, kpr.nextGaussian() * 8}; }
+        kraw[40][2] += 200;                                         // a GPS jump
+        double[][] smo = PathClean.smooth(kraw, 1.0);
+        for (int i = 5; i < kpn - 5; i++) { double tx = i * 4 * 1.4; if (i != 40) rawErr += Math.hypot(kraw[i][1] - tx, kraw[i][2]); smErr += Math.hypot(smo[i][0] - tx, smo[i][1]); }
+        ok(smErr < rawErr * 0.5, "clean paths: the Kalman smoother halves the GPS error (" + Math.round(smErr) + " vs " + Math.round(rawErr) + ")");
+        ok(Math.abs(smo[40][1]) < 15, "clean paths: a 200 m jump is ignored (" + Math.round(smo[40][1]) + " m)");
+        double[] inv3 = PathClean.inv(new double[]{2, 0, 1, 0, 1, 0, 1, 0, 1}, 3), id3 = PathClean.mul(new double[]{2, 0, 1, 0, 1, 0, 1, 0, 1}, inv3, 3, 3, 3);
+        ok(Math.abs(id3[0] - 1) < 1e-9 && Math.abs(id3[2]) < 1e-9 && Math.abs(id3[8] - 1) < 1e-9, "clean paths: matrix inverse");
+        PathClean.Graph pg = new PathClean.Graph();                 // two parallel streets 40 m apart, joined at both ends
+        pg.way(new double[][]{{0, 0}, {100, 0}, {200, 0}, {300, 0}, {400, 0}});
+        pg.way(new double[][]{{0, 40}, {200, 40}, {400, 40}});
+        pg.way(new double[][]{{0, 0}, {0, 40}}); pg.way(new double[][]{{400, 0}, {400, 40}});
+        int mn2 = 100; double[][] wsm = new double[mn2][]; double[] wt = new double[mn2];
+        for (int i = 0; i < mn2; i++) { wsm[i] = new double[]{50 + i * 3.0, 12 + kpr.nextGaussian() * 6}; wt[i] = i * 3000; }   // along the lower street (away from the ends), drifting toward the upper
+        java.util.ArrayList<double[]> mp = PathClean.match(pg, wsm, wt);
+        boolean onLower = true; for (double[] q : mp) if (Math.abs(q[2]) > 0.5) onLower = false;
+        ok(onLower, "clean paths: matched to the street it went along, not the parallel one");
+        ok(Math.abs(PathClean.length(mp) - (wsm[mn2 - 1][0] - 50)) < 20, "clean paths: the matched length is the street's (" + Math.round(PathClean.length(mp)) + " m)");
+        java.util.ArrayList<double[]> mp2 = PathClean.match(pg, new double[][]{{50, 2}, {150, 3}, {600, 300}, {700, 300}}, new double[]{0, 60000, 120000, 180000});
+        ok(mp2.size() >= 3 && Math.abs(mp2.get(mp2.size() - 1)[1] - 700) < 1, "clean paths: off the streets the smoothed points stay");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

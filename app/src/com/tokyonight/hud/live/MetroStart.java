@@ -49,7 +49,7 @@ final class MetroStart {
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
-    static final int K_BATT = 30, K_POWER = 31, K_TEMP = 32, K_RAM = 33, K_DISK = 34, K_NET = 35, K_BT = 36, K_UP = 37, K_THERM = 38, K_STEPS = 39, K_OS = 40;
+    static final int K_BATT = 30, K_POWER = 31, K_TEMP = 32, K_RAM = 33, K_DISK = 34, K_NET = 35, K_BT = 36, K_UP = 37, K_THERM = 38 /* retired: dropped from saved layouts */, K_STEPS = 39, K_OS = 40;
     static final String[] PIVOTS = {"sys", "start", "sky"};
     static final int P_SYS = 0, P_START = 1, P_SKY = 2;
 
@@ -63,7 +63,7 @@ final class MetroStart {
             case K_ISS: return "ISS pass"; case K_CSS: return "Tiangong pass"; case K_TRAIN: return "Starlink train"; case K_WX: return "Weather";
             case K_BATT: return "Battery"; case K_POWER: return "Power"; case K_TEMP: return "Battery temperature"; case K_RAM: return "Memory";
             case K_DISK: return "Storage"; case K_NET: return "Network"; case K_BT: return "Bluetooth"; case K_UP: return "Uptime";
-            case K_THERM: return "Thermal"; case K_STEPS: return "Steps"; case K_OS: return "Android";
+            case K_STEPS: return "Steps"; case K_OS: return "Android";
             case K_PHOTOS: return "Photos";
             case K_TIMER: return "Timer"; case K_RINGER: return "Ringer"; case K_CONTACT: return "Speed dial";
             case K_COUNT: return "Counter"; case K_CHECK: return "Checklist"; case K_NETW: return "Network";
@@ -81,7 +81,7 @@ final class MetroStart {
     }
 
     static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_FTIMER, K_RINGER, K_CONTACT, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
-            K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_THERM, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS, K_SKYLINE, K_EXPLORE, K_STORY, K_GIG, K_RECIPE, K_ASSIGN, K_METER, K_DRIFT, K_SEASON, K_WINDOW, K_WALKED, K_BRIEF, K_SHUT, K_REPORT};
+            K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS, K_SKYLINE, K_EXPLORE, K_STORY, K_GIG, K_RECIPE, K_ASSIGN, K_METER, K_DRIFT, K_SEASON, K_WINDOW, K_WALKED, K_BRIEF, K_SHUT, K_REPORT};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
     static final class Tile {
@@ -515,7 +515,7 @@ final class MetroStart {
             add(L, K_CSS, S_SMALL); add(L, K_METEOR, S_SMALL);
         }
         else if (n.contains("power") || n.contains("batt") || n.contains("device")) {
-            add(L, K_BATT, S_MEDIUM); add(L, K_POWER, S_SMALL); add(L, K_TEMP, S_SMALL); add(L, K_THERM, S_SMALL); add(L, K_RAM, S_SMALL); add(L, K_DISK, S_WIDE);
+            add(L, K_BATT, S_MEDIUM); add(L, K_POWER, S_SMALL); add(L, K_TEMP, S_SMALL); add(L, K_RAM, S_SMALL); add(L, K_DISK, S_WIDE);
         }
         else if (n.contains("fit") || n.contains("health") || n.contains("walk")) { add(L, K_STEPS, S_WIDE); add(L, K_WX, S_WIDE); add(L, K_DARK, S_MEDIUM); add(L, K_MOON, S_MEDIUM); }
         else if (n.contains("focus") || n.contains("work")) { if (n.contains("focus")) L.add(new Tile(K_FTIMER, S_WIDE, "25")); add(L, K_CLOCK, S_WIDE); add(L, K_GIGS, S_WIDE); add(L, K_CAL, S_WIDE); add(L, K_HACK, S_MEDIUM); }
@@ -686,7 +686,7 @@ final class MetroStart {
         if (parse(sp.getString("msSys", null), sysTiles)) { sysShortcuts(); return; }
         add(sysTiles, K_BATT, S_MEDIUM); add(sysTiles, K_POWER, S_SMALL); add(sysTiles, K_TEMP, S_SMALL); add(sysTiles, K_RAM, S_SMALL);
         add(sysTiles, K_DISK, S_SMALL); add(sysTiles, K_NET, S_WIDE); add(sysTiles, K_BT, S_MEDIUM); add(sysTiles, K_UP, S_SMALL);
-        add(sysTiles, K_THERM, S_SMALL); add(sysTiles, K_STEPS, S_SMALL); add(sysTiles, K_OS, S_SMALL);
+        add(sysTiles, K_STEPS, S_SMALL); add(sysTiles, K_OS, S_SMALL);
         sysShortcuts();
     }
 
@@ -702,7 +702,7 @@ final class MetroStart {
     /** "kind,size,key;..." into L; false if there is nothing stored */
     boolean parse(String s, ArrayList<Tile> L) {
         if (s == null || s.length() == 0) return false;
-        for (String e : s.split(";")) { Tile t = decode(e); if (t != null) L.add(t); }
+        for (String e : s.split(";")) { Tile t = decode(e); if (t != null && t.kind != K_THERM) L.add(t); }   // the thermal tile is gone: Android gave it nothing to show
         return !L.isEmpty();
     }
 
@@ -2075,7 +2075,7 @@ final class MetroStart {
             case K_NET: startIntent(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")); break;
             case K_BT: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
             case K_DISK: startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
-            case K_RAM: case K_THERM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
+            case K_RAM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
             case K_ADD: menus.addMenu(); break;
             case K_THREAT: openSys(); break;                       // the details are in the sys sheet
             case K_MAP: {
@@ -2780,9 +2780,6 @@ final class MetroStart {
                 String bt = d.btN > 0 ? d.btN + (d.btN == 1 ? " device" : " devices") : (d.btState != null && d.btState.toLowerCase(Locale.ROOT).contains("off") ? "off" : "none");
                 String btSub = d.btN > 0 && d.btName[0] != null ? d.btName[0].toLowerCase(Locale.getDefault()) + (d.btLvl[0] >= 0 ? " " + d.btLvl[0] + "%" : "") : "";
                 row(c, y, K_BT, "BLUETOOTH", bt, btSub, d.btN > 0 && d.btLvl[0] >= 0 ? d.btLvl[0] / 100f : -1, 0xFF7AA2F7, null); y += 66 * dp;
-                String[] th = {"none", "light", "moderate", "severe", "critical", "emergency", "shutdown"};
-                row(c, y, K_THERM, "THERMAL", d.thermal < 0 ? "--" : th[Math.min(6, d.thermal)], d.saver ? "saver on" : "",
-                        d.thermal < 0 ? -1 : d.thermal / 6f, d.thermal >= 3 ? Metro.RED : Metro.ORANGE, null); y += 66 * dp;
                 row(c, y, K_UP, "UPTIME", d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", d.unlocks + " unlocks \u00B7 " + (d.steps < 0 ? "--" : d.steps) + " steps", -1, 0, null); y += 66 * dp;
                 String os = d.os == null ? "--" : d.os.toLowerCase(Locale.ROOT).replace("android ", "android ");
                 row(c, y, K_OS, "SYSTEM", os, d.patch != null ? "patch " + d.patch : "", -1, 0, null); y += 66 * dp;
@@ -3177,7 +3174,7 @@ final class MetroStart {
                 case K_CSS: return 0xFF7AA2F7; case K_TRAIN: return 0; case K_WX: return 0xFF7AA2F7;
                 case K_BATT: return 0xFF9ECE6A; case K_POWER: return 0xFF7DCFFF; case K_TEMP: return 0xFFFF9E64; case K_RAM: return 0xFF7AA2F7;
                 case K_DISK: return 0xFFBB9AF7; case K_NET: return 0xFF7DCFFF; case K_BT: return 0xFF7AA2F7; case K_UP: return 0;
-                case K_THERM: return 0; case K_STEPS: return 0xFF9ECE6A; case K_OS: return 0;
+                case K_STEPS: return 0xFF9ECE6A; case K_OS: return 0;
                 default: {
                     HudLauncher.App a = app(t.key);
                     if (a == null) return 0;
