@@ -214,17 +214,34 @@ final class MetroStart {
     void ownFaces() {
         skyFilter(false);                                         // sunset or sunrise: world's night or day tiles
         if (!isOwn(page) && !isSky(page)) return;                  // horizon's stacks follow the moment too
-        HudRenderer.Data d = HudBus.data;
-        String[] cx = Morph.ctx(l, d);
-        int situ = grid == null ? 0 : grid.situNow;
-        boolean changed = false;
-        for (Tile t : cur()) {
-            if (t.stack == null || t.stack.isEmpty() || SystemClock.uptimeMillis() - t.faceAt < 60000) continue;
-            int best = 0; float bs = faceScore(t, d, situ, cx);
-            for (int f = 0; f < t.stack.size(); f++) { float v = faceScore(t.stack.get(f), d, situ, cx); if (v > bs + 0.1f) { bs = v; best = f + 1; } }
-            if (best != t.face) { t.faceFrom = t.face; t.face = best; t.faceDir = 1; t.faceAt = SystemClock.uptimeMillis() - 61000; changed = true; }
-        }
-        if (changed && grid != null) grid.invalidate();
+        final HudRenderer.Data d = HudBus.data;
+        final int situ = grid == null ? 0 : grid.situNow;
+        final ArrayList<Tile> stacks = new ArrayList<Tile>();
+        for (Tile t : cur()) if (t.stack != null && !t.stack.isEmpty() && SystemClock.uptimeMillis() - t.faceAt >= 60000) stacks.add(t);
+        if (stacks.isEmpty()) return;
+        // the rules behind each face are the same ones now is built from, and as slow: scored on the compose thread
+        // (they held the main thread when world came on screen), the winners applied back here
+        composer().post(new Runnable() { public void run() {
+            final int[] best = new int[stacks.size()];
+            try {
+                String[] cx = Morph.ctx(l, d);
+                for (int i = 0; i < stacks.size(); i++) {
+                    Tile t = stacks.get(i);
+                    int b = 0; float bs = faceScore(t, d, situ, cx);
+                    for (int f = 0; f < t.stack.size(); f++) { float v = faceScore(t.stack.get(f), d, situ, cx); if (v > bs + 0.1f) { bs = v; b = f + 1; } }
+                    best[i] = b;
+                }
+            } catch (Throwable e) { return; }
+            if (grid != null) grid.post(new Runnable() { public void run() {
+                boolean changed = false;
+                for (int i = 0; i < stacks.size(); i++) {
+                    Tile t = stacks.get(i);
+                    if (SystemClock.uptimeMillis() - t.faceAt < 60000 || best[i] == t.face || t.stack == null || best[i] > t.stack.size()) continue;   // flipped by hand meanwhile
+                    t.faceFrom = t.face; t.face = best[i]; t.faceDir = 1; t.faceAt = SystemClock.uptimeMillis() - 61000; changed = true;
+                }
+                if (changed && grid != null) grid.invalidate();
+            } });
+        } });
     }
 
     float faceScore(Tile t, HudRenderer.Data d, int situ, String[] cx) {

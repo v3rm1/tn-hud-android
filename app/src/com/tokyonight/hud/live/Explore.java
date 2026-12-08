@@ -102,12 +102,18 @@ final class Explore {
     }
 
     /** {explored street cells, street cells} around you, or null while loading */
+    static int[] shareV; static Object shareFor; static int shareSeen = -1;
+
+    /** {street cells explored, street cells} around you; counted again only when the streets or what you've seen change
+     *  (it went through every street cell on every frame of the explorer tile) */
     static int[] share(Context c) {
         android.location.Location f = Places.fix;
         if (f == null) return null;
         HashSet<Long> St = streets(c, f.getLatitude(), f.getLongitude()), S = seen(c);
         if (St == null) return null;
+        if (St == shareFor && S.size() == shareSeen && shareV != null) return shareV;
         int n = 0; for (Long k : St) if (S.contains(k)) n++;
-        return new int[]{n, St.size()};
+        shareV = new int[]{n, St.size()}; shareFor = St; shareSeen = S.size();
+        return shareV;
     }
 }

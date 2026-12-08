@@ -39,6 +39,17 @@ final class Gigs {
         return out;
     }
 
+    static volatile ArrayList<Gig> shownW; static volatile long shownAt;
+
+    /** week() for drawing and the rules: worked out at most once a minute (it reads every path of five weeks; the
+     *  world tile asked for it on every frame) */
+    static ArrayList<Gig> shown(Context c) {
+        ArrayList<Gig> w = shownW;
+        if (w != null && System.currentTimeMillis() - shownAt < 60000L) return w;
+        w = week(c); shownW = w; shownAt = System.currentTimeMillis();
+        return w;
+    }
+
     static ArrayList<Gig> week(Context c) {
         ArrayList<Gig> pool = new ArrayList<Gig>();
         // climbing and walking: a fifth over the usual week

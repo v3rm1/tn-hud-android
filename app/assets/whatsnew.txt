@@ -551,3 +551,6 @@ The thermal row and tile are gone from sys: Android gave them nothing to show.
 325
 Faster and smaller under the hood: Android APIs called directly instead of looked up by name, unused code removed.
 Notification taps from the pull-down keep opening apps on Android 16 and 17.
+
+326
+World pivot: smoother; its tiles no longer redo slow work on every frame, and stacks pick their face in the background.

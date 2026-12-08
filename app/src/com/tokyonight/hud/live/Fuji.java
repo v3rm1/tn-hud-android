@@ -54,7 +54,17 @@ final class Fuji {
                 : light.equals(FOG) ? 12 : light.equals(RAIN) ? 11 : light.equals(BLUE) ? 8 : 5;
     }
 
+    static volatile String lightV; static volatile long lightAt;
+
+    /** the light now, worked out at most once a minute (three world tiles asked on every frame) */
     static String lightNow(Context c) {
+        String v = lightV;
+        if (v != null && System.currentTimeMillis() - lightAt < 60000L) return v;
+        v = lightCalc(c); lightV = v; lightAt = System.currentTimeMillis();
+        return v;
+    }
+
+    static String lightCalc(Context c) {
         HudRenderer.Data d = HudBus.data;
         Location f = Places.fix;
         double alt = 30;

@@ -273,7 +273,7 @@ final class Compose {
             case MetroStart.K_METER: return offset == 0 && Fuji.on(c) ? r(0.1f, "light meter") : r(0f, "");
             case MetroStart.K_GIG: {
                 if (offset != 0) return r(0f, "");
-                for (Gigs.Gig x : Gigs.week(c)) if (!x.done && x.have / Math.max(1e-6f, x.need) >= 0.75f) return r(0.35f, "a gig nearly done");
+                for (Gigs.Gig x : Gigs.shown(c)) if (!x.done && x.have / Math.max(1e-6f, x.need) >= 0.75f) return r(0.35f, "a gig nearly done");
                 return weekend && morning ? r(0.25f, "this week's gigs") : r(0f, "");
             }
             case MetroStart.K_PEAKS: return offset == 0 && out && !car && hr >= 8 && hr < 18 && Terrain.visibleCount() > 0 ? r(0.3f, "out with a view: name the peaks") : r(0f, "");

@@ -14,6 +14,8 @@ import java.util.Locale;
  * that file stays about the start screen itself. Each tile's rule is in Compose, its tap in MetroStart.tap.
  */
 final class NowFaces {
+    static android.graphics.Bitmap exploreBmp; static String exploreKey;   // the explorer tile's cells (K_EXPLORE)
+
     /** draws t when it is one of these kinds; false for any other kind */
     static boolean draw(MetroStart s, MetroStart.Grid g, Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg) {
         final float dp = s.dp, sd = s.sd;
@@ -171,15 +173,25 @@ final class NowFaces {
                         long c0 = Explore.cell(fx.getLatitude(), fx.getLongitude());
                         float cs = 4.5f * dp; int nx = (int) ((r.width() - 20 * dp) / cs), ny = (int) ((r.height() - 40 * dp) / cs);
                         float ox = r.centerX() - nx * cs / 2, oy = r.top + 10 * dp;
-                        Paint cp = new Paint();
-                        for (int yy = 0; yy < ny; yy++) for (int xx = 0; xx < nx; xx++) {
-                            long k = (Explore.cy(c0) + ny / 2 - yy) * Explore.M + (Explore.cx(c0) - nx / 2 + xx + 200000L);
-                            boolean been = se.contains(k), street = st != null && st.contains(k);
-                            if (!been && !street) continue;
-                            cp.setColor(been ? (street ? Metro.ACCENT : (Metro.ACCENT & 0x00FFFFFF) | 0x80000000) : 0x22FFFFFF);
-                            c.drawRect(ox + xx * cs + 0.5f, oy + yy * cs + 0.5f, ox + (xx + 1) * cs - 0.5f, oy + (yy + 1) * cs - 0.5f, cp);
+                        // the cells as an image, drawn again only when you move a cell, see a new one, the streets come in or
+                        // the accent changes: looking up thousands of cells on every frame made world stutter
+                        String key = c0 + "," + nx + "," + ny + "," + cs + "," + se.size() + "," + System.identityHashCode(st) + "," + Metro.ACCENT;
+                        if (exploreBmp == null || !key.equals(exploreKey)) {
+                            android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(Math.max(1, Math.round(nx * cs)), Math.max(1, Math.round(ny * cs)), android.graphics.Bitmap.Config.ARGB_8888);
+                            Canvas bc = new Canvas(bm);
+                            Paint cp = new Paint();
+                            for (int yy = 0; yy < ny; yy++) for (int xx = 0; xx < nx; xx++) {
+                                long k = (Explore.cy(c0) + ny / 2 - yy) * Explore.M + (Explore.cx(c0) - nx / 2 + xx + 200000L);
+                                boolean been = se.contains(k), street = st != null && st.contains(k);
+                                if (!been && !street) continue;
+                                cp.setColor(been ? (street ? Metro.ACCENT : (Metro.ACCENT & 0x00FFFFFF) | 0x80000000) : 0x22FFFFFF);
+                                bc.drawRect(xx * cs + 0.5f, yy * cs + 0.5f, (xx + 1) * cs - 0.5f, (yy + 1) * cs - 0.5f, cp);
+                            }
+                            cp.setColor(Metro.GREEN); bc.drawCircle((nx / 2 + 0.5f) * cs, (ny / 2 + 0.5f) * cs, 2.6f * dp, cp);
+                            if (exploreBmp != null) exploreBmp.recycle();
+                            exploreBmp = bm; exploreKey = key;
                         }
-                        cp.setColor(Metro.GREEN); c.drawCircle(ox + (nx / 2 + 0.5f) * cs, oy + (ny / 2 + 0.5f) * cs, 2.6f * dp, cp);
+                        c.drawBitmap(exploreBmp, ox, oy, null);
                     }
                     int[] sh = Explore.share(g.getContext());
                     String ln = (sh == null ? "READING THE STREETS" : Math.round(sh[0] * 100f / Math.max(1, sh[1])) + " % OF THE STREETS AROUND") + " \u00b7 +" + Explore.newToday(g.getContext()) + " TODAY";
@@ -221,7 +233,7 @@ final class NowFaces {
                     return true;
                 }
                 case MetroStart.K_GIG: {                           // this week's three challenges
-                    java.util.ArrayList<Gigs.Gig> G = Gigs.week(g.getContext());
+                    java.util.ArrayList<Gigs.Gig> G = Gigs.shown(g.getContext());
                     int done = 0; for (Gigs.Gig x : G) if (x.done) done++;
                     java.util.ArrayList<String> L = new java.util.ArrayList<String>();
                     for (Gigs.Gig x : G) L.add((x.done ? "\u2713 " : Math.round(Math.min(1, x.have / Math.max(1e-6f, x.need)) * 100) + "% ") + x.text.toUpperCase(Locale.getDefault()));
