@@ -465,6 +465,15 @@ public class HouseTest {
                 "weather card: its temperature found");
         ok(!TileFaces.hasDeg("17\u00b0 later", 7) && !TileFaces.hasDeg("2.7\u00b0", 7) && !TileFaces.hasDeg("7 days", 7) && !TileFaces.hasDeg("", 7),
                 "weather card: not part of another figure, and only with a degree sign");
+        ok(Shopping.said("milk", "can you get milk and eggs?", "") && Shopping.said("eggs", "can you get milk and eggs?", "")
+                && Shopping.said("coffee", "Wir haben keinen Kaffee mehr, kannst du welchen kaufen?", "We have no coffee left, can you buy some?")
+                && Shopping.said("oat milk", "we're out of oat milk", ""), "shopping: things a message asks for go on the list");
+        ok(!Shopping.said("milk", "see you at the station at 7", "") && !Shopping.said("bread", "can you get the kids at 4?", "")
+                && !Shopping.said("kids", "can you get the kids at 4?", "") && !Shopping.said("dinner", "dinner was great, thanks!", "")
+                && !Shopping.said("train tickets", "can you get tickets?", ""), "shopping: nothing the message doesn't ask for or name, and no people");
+        ok(Shopping.norm("2 tomatoes.").equals("tomatoes") && Shopping.norm("some milk").equals("milk") && Shopping.norm("noch Kaffee").equals("Kaffee")
+                && Shopping.key("Tomatoes").equals(Shopping.key("tomato")) && Shopping.key("Eggs").equals(Shopping.key("egg")),
+                "shopping: amounts and articles dropped, plurals matched");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

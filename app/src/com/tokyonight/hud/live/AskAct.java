@@ -687,6 +687,31 @@ public class AskAct extends Activity {
                 t.a = got.length() == 0 ? "Already on the shopping list" : "Shopping list: " + got;
                 return true;
             }
+            case "unshop": {                                               // off the list; bought things go to the pantry, as a tap on the list does
+                if (text.isEmpty()) return false;
+                java.util.ArrayList<String[]> L = Shopping.list(c);
+                if (text.matches("(?i)\\s*(?:all|everything|the (?:whole )?(?:shopping )?list|it)\\s*")) {
+                    Shopping.save(c, new java.util.ArrayList<String[]>());
+                    t.a = L.isEmpty() ? "The shopping list is already empty" : "Shopping list cleared: " + L.size() + (L.size() == 1 ? " thing" : " things") + " off";
+                    return true;
+                }
+                boolean bought = r.optBoolean("bought", false);
+                StringBuilder gone = new StringBuilder(), miss = new StringBuilder();
+                for (String it : text.split(",| and | und | og ")) {
+                    it = it.trim();
+                    if (it.isEmpty()) continue;
+                    java.util.ArrayList<String> hit = Shopping.find(c, it);
+                    if (hit.isEmpty()) { if (miss.length() > 0) miss.append(", "); miss.append(it); continue; }
+                    for (String h : hit) {
+                        if (bought) Pantry.ticked(c, h, ""); else Shopping.remove(c, h);
+                        if (gone.length() > 0) gone.append(", "); gone.append(h);
+                    }
+                }
+                t.a = (gone.length() == 0 ? "" : "Off the shopping list: " + gone + (bought ? " (into the pantry)" : ""))
+                        + (miss.length() == 0 ? "" : (gone.length() == 0 ? "" : ". ") + "Not on the list: " + miss
+                        + (L.isEmpty() ? "" : ". On it: " + Shopping.joined(Shopping.list(c), 12)));
+                return true;
+            }
             case "note": {
                 if (text.isEmpty()) return false;
                 t.a = "Note: " + text; t.label = "KEEP IT";

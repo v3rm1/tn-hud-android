@@ -21,7 +21,7 @@ final class Brain {
 
     static final String[] INTENTS = {"answer", "data", "todo", "event", "alarm", "timer", "remind", "shell",
             "scene", "focus", "winddown", "escape", "plan", "toggle", "media", "server",
-            "open", "call", "text", "navigate", "music", "task", "shop", "note", "read", "reply", "level", "claude"};
+            "open", "call", "text", "navigate", "music", "task", "shop", "unshop", "note", "read", "reply", "level", "claude"};
 
     static org.json.JSONObject schema() throws org.json.JSONException {
         org.json.JSONObject p = new org.json.JSONObject();
@@ -31,6 +31,7 @@ final class Brain {
         p.put("name", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("bed").put("door").put("desk")));
         p.put("setting", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(TOGGLES))));
         p.put("on", new org.json.JSONObject().put("type", "boolean"));
+        p.put("bought", new org.json.JSONObject().put("type", "boolean"));
         p.put("media", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("play").put("pause").put("toggle").put("next").put("prev")));
         p.put("check", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(Uni.CHECKS))));
         for (String s : new String[]{"minutes", "hour", "minute", "level"}) p.put(s, new org.json.JSONObject().put("type", "integer"));
@@ -103,6 +104,11 @@ final class Brain {
         if (m.find()) return new Object[]{"intent", "navigate", "location", l.matches(".*\\bhome$") && m.group(1).isEmpty() ? "home" : m.group(1)};
         m = java.util.regex.Pattern.compile("^(?:add )?(.{2,80}?) to (?:the |my )?shopping(?: list)?$|^(?:buy|we need) (.{2,60})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "shop", "text", m.group(1) != null ? m.group(1) : m.group(2)};
+        if (l.matches("^(?:clear|empty|wipe|delete|reset) (?:the |my )?(?:whole )?shopping(?: list)?$")) return new Object[]{"intent", "unshop", "text", "all"};
+        m = java.util.regex.Pattern.compile("^(?:remove|delete|take|cross|strike|scratch)(?: off| out)? (.{2,80}?) (?:from|off) (?:the |my )?shopping(?: list)?$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "unshop", "text", m.group(1)};
+        m = java.util.regex.Pattern.compile("^(?:i )?(?:have )?bought (.{2,60}?)(?: already)?$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "unshop", "text", m.group(1), "bought", true};
         m = java.util.regex.Pattern.compile("^(?:set )?(?:the )?(volume|brightness)(?: to)? (\\d{1,3}) ?%?$").matcher(l);
         if (m.find()) return new Object[]{"intent", "level", "control", m.group(1), "level", Math.min(100, Integer.parseInt(m.group(2)))};
         if (l.matches("^(?:read|what are|any) (?:me )?(?:my )?(?:new )?messages\\??$")) return new Object[]{"intent", "read"};
@@ -133,7 +139,8 @@ final class Brain {
                 + " data (a question about their own phone, day or surroundings: weather, rain, sun, sleep, steps, screen time, walks, battery, storage, network, Bluetooth, music, alarms, routines, calendar, what is on, the next bus or departure, aurora, satellites),"
                 + " open (open an app or a TN-HUD page; app = its name), call (phone someone; person), text (write someone a message; person, text = the message),"
                 + " navigate (directions; location, e.g. home, work or an address), music (play music in Samsung Music; text = a song, artist, album or mood like calm),"
-                + " task (a to-do for Google Tasks; text), shop (things to buy for the shopping list; text = the items, comma separated), note (a note to keep; text),"
+                + " task (a to-do for Google Tasks; text), shop (things to buy for the shopping list; text = the items, comma separated),"
+                + " unshop (take things off the shopping list: bought, no longer needed, or clear it; text = the items, comma separated, or all; bought = true if they got or bought them), note (a note to keep; text),"
                 + " read (read out their latest messages; person if only from one), reply (answer the latest message from someone; person, text),"
                 + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"
                 + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."

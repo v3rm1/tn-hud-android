@@ -181,8 +181,8 @@ final class Mind {
         if (shop && buy != null) {
             final StringBuilder got = new StringBuilder();
             for (int i = 0; i < buy.length() && i < 10; i++) {
-                String it = buy.optString(i, "").trim();
-                if (Shopping.add(c, it, who)) { if (got.length() > 0) got.append(", "); got.append(it); }
+                String it = Shopping.norm(buy.optString(i, ""));
+                if (Shopping.said(it, text, en) && Shopping.add(c, it, who)) { if (got.length() > 0) got.append(", "); got.append(it); }
             }
             if (got.length() > 0) {
                 final Context ac = c.getApplicationContext();

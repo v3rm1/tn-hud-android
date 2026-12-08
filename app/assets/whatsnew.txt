@@ -560,3 +560,6 @@ All pivots: smoother scrolling and swiping; tile text is measured once instead o
 
 328
 Home works again: 327 closed TN-HUD as soon as the clock tile drew.
+
+329
+Shopping list: things from messages go on it only when the message asks for them to be bought (or says they ran out) and names them; people and places are kept off. Ask can take things off ("remove milk from the shopping list", "I bought eggs", "clear the shopping list"); bought things go to the pantry.

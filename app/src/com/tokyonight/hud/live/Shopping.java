@@ -39,13 +39,81 @@ final class Shopping {
 
     /** false when it is already on the list */
     static synchronized boolean add(Context c, String item, String who) {
-        item = Bonds.clean(item).replaceAll("\\s+", " ");
+        item = norm(item);
         if (item.isEmpty() || item.length() > 50) return false;
         ArrayList<String[]> L = list(c);
-        for (String[] f : L) if (f[0].equalsIgnoreCase(item)) return false;
+        String k = key(item);
+        for (String[] f : L) if (key(f[0]).equals(k)) return false;
         L.add(new String[]{item, who == null ? "" : Bonds.clean(who), String.valueOf(Days.day(System.currentTimeMillis()))});
         save(c, L);
         return true;
+    }
+
+    /** an item as the list keeps it: no leading amount or article ("2 milk", "some eggs", "noch Kaffee"), no end punctuation */
+    static String norm(String s) {
+        s = Bonds.clean(s).replaceAll("\\s+", " ");
+        s = s.replaceFirst("(?i)^(?:(?:a|an|the|some|more|any|another|a few|a couple of|ein|eine|einen|etwas|noch|neue[ns]?|litt|noen|mer|\\d+(?:[.,]\\d+)?\\s*x?)\\s+)+", "");
+        return s.replaceAll("[\\s.!?,;:]+$", "").trim();
+    }
+
+    /** words that are not things to buy: who or where to pick up ("pick up the kids", "get me from the station") */
+    static final java.util.HashSet<String> NOT_GOODS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "you", "me", "him", "her", "them", "us", "kids", "kid", "children", "child", "baby", "someone", "something", "anything",
+            "everything", "things", "stuff", "home", "work", "school", "kindergarten", "station", "airport", "parcel", "package", "car", "keys",
+            "kinder", "paket", "bahnhof", "pakke", "barna"));
+    static final java.util.regex.Pattern WORD = java.util.regex.Pattern.compile("\\p{L}{3,}");
+    static final java.util.regex.Pattern ASK_TO_BUY = java.util.regex.Pattern.compile("(?iu)\\b(?:buy|get|grab|pick(?:ing)? up|bring|need|run(?:ning)? out|ran out|out of|used up"
+            + "|kauf|hol|besorg|mitbring|bring|brauch|alle\\b|leer\\b|aufgebraucht|kjøp|hent|ta med|trenger|tom for|slutt på)");
+
+    /** A thing the model read in a message goes on the list only when the message asks for something to be bought or says
+     *  something ran out, and names the thing: each word of it (3+ letters) is in the message or its English, by its first
+     *  four letters (milk/milch, eggs/egg), and none is a person or place. The small model otherwise fills the list from
+     *  messages that ask for nothing ("see you at the station" became things to get). */
+    static boolean said(String item, String text, String english) {
+        String all = ((text == null ? "" : text) + " " + (english == null ? "" : english)).toLowerCase(Locale.ROOT);
+        if (!ASK_TO_BUY.matcher(all).find()) return false;
+        java.util.HashSet<String> stems = new java.util.HashSet<String>();
+        java.util.regex.Matcher m = WORD.matcher(all);
+        while (m.find()) stems.add(stem(m.group()));
+        String it = norm(item).toLowerCase(Locale.ROOT);
+        if (it.split(" ").length > 4) return false;                           // a sentence, not a thing
+        int n = 0;
+        m = WORD.matcher(it);
+        while (m.find()) {
+            String w = m.group();
+            if (NOT_GOODS.contains(w)) return false;
+            if (w.equals("and") || w.equals("for") || w.equals("the") || w.equals("some") || w.equals("und")) continue;
+            if (!stems.contains(stem(w))) return false;
+            n++;
+        }
+        return n > 0;
+    }
+
+    static String stem(String w) { return w.length() > 4 ? w.substring(0, 4) : w; }
+
+    /** a word's form for matching what was said against the list: lower case, a plural ending dropped */
+    static String key(String s) {
+        StringBuilder b = new StringBuilder();
+        for (String w : norm(s).toLowerCase(Locale.ROOT).split(" ")) {
+            if (w.length() > 4 && w.endsWith("es")) w = w.substring(0, w.length() - 2);
+            else if (w.length() > 3 && w.endsWith("s")) w = w.substring(0, w.length() - 1);
+            if (b.length() > 0) b.append(' ');
+            b.append(w);
+        }
+        return b.toString();
+    }
+
+    /** the items on the list a spoken name means: the same words (ignoring case and plurals), else those containing them */
+    static ArrayList<String> find(Context c, String name) {
+        String k = key(name);
+        ArrayList<String> same = new ArrayList<String>(), part = new ArrayList<String>();
+        if (k.isEmpty()) return same;
+        for (String[] f : list(c)) {
+            String i = key(f[0]);
+            if (i.equals(k)) same.add(f[0]);
+            else if ((" " + i + " ").contains(" " + k + " ") || (" " + k + " ").contains(" " + i + " ")) part.add(f[0]);
+        }
+        return same.isEmpty() ? part : same;
     }
 
     static synchronized void remove(Context c, String item) {
