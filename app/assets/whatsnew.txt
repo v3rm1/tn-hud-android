@@ -557,3 +557,6 @@ World pivot: smoother; its tiles no longer redo slow work on every frame, and st
 
 327
 All pivots: smoother scrolling and swiping; tile text is measured once instead of on every frame, dates are not re-formatted each frame, and the Bluetooth check no longer holds up the screen.
+
+328
+Home works again: 327 closed TN-HUD as soon as the clock tile drew.

@@ -3224,10 +3224,10 @@ final class MetroStart {
         boolean nc() { look(); return ncF; }
 
         // the look's switches, asked many times per tile per frame: read from the settings at most every 250 ms
-        boolean ncF, glitchF, cyberF; long lookAt = Long.MIN_VALUE;
+        boolean ncF, glitchF, cyberF; long lookAt;
         void look() {
             long up = SystemClock.uptimeMillis();
-            if (up - lookAt < 250) return;
+            if (lookAt != 0 && up - lookAt < 250) return;
             lookAt = up;
             ncF = sp.getInt("msTileStyle", 1) == 1; glitchF = sp.getBoolean("msGlitch", true); cyberF = sp.getBoolean("msCyber", true);
         }
