@@ -42,6 +42,22 @@ abstract class PageView extends View {
         return q.measureText(s == null ? "" : s);
     }
 
+    /** s cut with an ellipsis to fit maxW in the paint q is set up with */
+    String ell(String s, float maxW) {
+        if (s == null) return "";
+        if (q.measureText(s) <= maxW) return s;
+        int lo = 0, hi = s.length();                                      // the longest prefix that fits with the ellipsis
+        while (lo < hi) { int mid = (lo + hi + 1) / 2; if (q.measureText(s, 0, mid) + q.measureText("\u2026") <= maxW) lo = mid; else hi = mid - 1; }
+        return s.substring(0, lo).trim() + "\u2026";
+    }
+
+    /** a list row: the right label at the right edge (w - x), the left text from x cut short so the two never overlap */
+    void row(Canvas c, String left, float x, float y, float sz, int col, boolean mono, String right, float rsz, int rcol, float w) {
+        float rw = right == null || right.isEmpty() ? 0 : text(c, right, w - x, y, rsz, rcol, Paint.Align.RIGHT, true) + 12 * dp;
+        q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp);
+        text(c, ell(left, w - 2 * x - rw), x, y, sz, col, Paint.Align.LEFT, mono);
+    }
+
     /** wrapped text from y (the first baseline); returns the y below the last line */
     float wrap(Canvas c, String s, float x, float y, float maxW, float sz, int col, boolean mono) {
         q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp);
@@ -58,7 +74,7 @@ abstract class PageView extends View {
         return y;
     }
 
-    float header(Canvas c, String s) { text(c, "TN-HUD // " + s, 16 * dp, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true); return 40 * dp; }
+    float header(Canvas c, String s) { text(c, "TN-HUD // " + s, 16 * dp, 26 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true); return 26 * dp; }
 
     /** an outlined mono button with its left edge at x and its top at y; returns its right edge */
     float button(Canvas c, String label, float x, float y, int col, Runnable r) {

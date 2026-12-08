@@ -768,6 +768,7 @@ final class MetroStart {
         if (pg == P_SYS) { springBack(); openSys(); return; }        // sys is a side sheet over start, not a page
         if (sysOpen) closeSys();
         if (pg == page) { springBack(); return; }
+        if (offset != 0) learnt(l, "hintN_swipe");                       // a pivot reached by dragging, not by tapping its name
         final int dir = pg > page ? 1 : -1;
         final float w = view.getWidth() > 0 ? view.getWidth() : l.getResources().getDisplayMetrics().widthPixels;
         final android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
@@ -823,9 +824,22 @@ final class MetroStart {
         grid.animate().translationX(0).setDuration(220).setInterpolator(dec).start();
     }
 
+    /** the footer's gesture hint goes once both gestures it teaches have been used 8 times each (its row then goes to the tiles) */
+    static void learnt(Context c, String key) {                    // key: hintN_swipe or hintN_panel
+        android.content.SharedPreferences p = Prefs.of(c);
+        int n = p.getInt(key, 0);
+        if (n < 8) p.edit().putInt(key, n + 1).apply();
+    }
+
+    static boolean hintLearnt(Context c) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        return p.getInt("hintN_swipe", 0) >= 8 && p.getInt("hintN_panel", 0) >= 8;
+    }
+
     void hintText() {
         if (hint == null) return;
         tileLook();
+        hint.setVisibility(hintLearnt(l) ? View.GONE : View.VISIBLE);
         if (page == P_SYS) hint.setText("\u2190 start   \u21e3 panel");
         else hint.setText((page < lastPage() ? "\u2190 " : "") + "\u2192 " + (page == P_START ? "sys" : "") + "   \u21e3 panel");   // only the pivot you're on is named
         paintTabs();
@@ -971,9 +985,9 @@ final class MetroStart {
         scroll = new StartScroll(l);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout col = new LinearLayout(l);
+        final LinearLayout col = new LinearLayout(l);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(px(16), 0, px(16), px(128));                  // room for the footer: hint, search bar, apps arrow
+        col.setPadding(px(16), 0, px(16), px(128));                  // room for the footer (hint, app bar), set to its height once laid out
 
         head = new LinearLayout(l);
         head.setGravity(Gravity.BOTTOM);
@@ -1015,11 +1029,11 @@ final class MetroStart {
         LinearLayout foot = new LinearLayout(l);
         foot.setOrientation(LinearLayout.VERTICAL);
         foot.setGravity(Gravity.BOTTOM);
-        foot.setPadding(px(16), px(26), px(16), px(10));
+        foot.setPadding(px(16), px(18), px(16), px(6));
         foot.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
             int b = in.getSystemWindowInsetBottom();                 // the navigation bar, or the gesture handle's strip
             if (Build.VERSION.SDK_INT >= 29) b = Math.max(b, in.getMandatorySystemGestureInsets().bottom);   // the strip where a swipe up always means home
-            v.setPadding(px(16), px(26), px(16), px(10) + b);
+            v.setPadding(px(16), px(18), px(16), px(6) + b);
             return in;
         } });
         // a short fade, then solid black under the hint and the app bar (no tiles showing through behind the buttons)
@@ -1031,8 +1045,14 @@ final class MetroStart {
         // the bottom edge: three short pill marks with names under them; tap the left one for shortcut A, the middle for the
         // app list, the right one for shortcut B (hold a side to change it)
         tray = new Edge();
-        foot.addView(tray, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(52)));
+        foot.addView(tray, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(46)));
         view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        foot.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {   // the last tiles scroll clear of the footer, and no further
+            public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) {
+                int pb = v.getHeight() + px(4);
+                if (col.getPaddingBottom() != pb) col.setPadding(px(16), 0, px(16), pb);
+            }
+        });
         netwatch = new Cyber.Netwatch(l);
         view.addView(netwatch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         cred = new Cyber.Cred(l);
@@ -3022,7 +3042,7 @@ final class MetroStart {
 
         /** lays the tiles out row by row, each at the first free spot that fits it (4 columns) */
         void layout(float width) {
-            boolean compact = sp.getBoolean("msCompact", false);   // compact: tighter gaps, rows 80 % as tall as wide
+            boolean compact = sp.getBoolean("msCompact", true);   // compact: tighter gaps, rows 80 % as tall as wide
             gap = (compact ? 5 : 8) * dp;
             cell = (width - 3 * gap) / 4;
             rowH = compact ? cell * 0.8f : cell;

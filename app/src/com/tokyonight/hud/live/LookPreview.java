@@ -47,7 +47,7 @@ final class LookPreview extends View {
 
     void start(Canvas c, float l, float t, float rr, float b) {
         int mode = sp.getInt("msTileMode", 0);
-        boolean cut = sp.getInt("msTileStyle", 1) == 1, compact = sp.getBoolean("msCompact", false);
+        boolean cut = sp.getInt("msTileStyle", 1) == 1, compact = sp.getBoolean("msCompact", true);
         float pad = 8 * dp, gap = (compact ? 3 : 5) * dp, w = rr - l - 2 * pad, cell = (w - 3 * gap) / 4, row = cell * (compact ? 0.8f : 1f);
         label(c, "START", l + pad, t + 14 * dp);
         float y = t + 22 * dp;

@@ -231,9 +231,9 @@ public class KitchenAct extends Activity {
                         final String[] p = (String[]) N.get(i)[0];
                         int open = (Integer) N.get(i)[2];
                         y += 26 * dp;
-                        text(c, p[0], m, y, 16, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                        String st = open == 1 ? "OPEN " + Moods.until(p[4], k).toUpperCase(Locale.ROOT) : open == -1 ? "CLOSED" : "";
-                        text(c, Buzz.dist((Double) N.get(i)[1]) + (st.isEmpty() ? "" : " · " + st), w - m, y, 10, open == 1 ? Metro.ACCENT : 0x77FFFFFF, Paint.Align.RIGHT, true);
+                        String u = Moods.until(p[4], k);                   // "until 20:00", or "open 24/7" already saying open
+                        String st = open == 1 ? (u.startsWith("open") ? u : "open " + u).trim().toUpperCase(Locale.ROOT) : open == -1 ? "CLOSED" : "";
+                        row(c, p[0], m, y, 16, 0xFFFFFFFF, false, Buzz.dist((Double) N.get(i)[1]) + (st.isEmpty() ? "" : " · " + st), 10, open == 1 ? Metro.ACCENT : 0x77FFFFFF, w);
                         tap(0, y - 20 * dp, w, y + 8 * dp, new Runnable() { public void run() {
                             try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:" + p[2] + "," + p[3] + "?q=" + p[2] + "," + p[3] + "(" + android.net.Uri.encode(p[0]) + ")"))); }
                             catch (Throwable t) { Metro.toast(x, "No maps app"); }
@@ -248,9 +248,8 @@ public class KitchenAct extends Activity {
             java.util.List<String> din = Dinner.ids(x);
             for (final Recipe r : R) {
                 y += 34 * dp;
-                text(c, r.name, m, y, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);
                 int t = r.totalMin > 0 ? r.totalMin : r.prepMin + r.cookMin;
-                text(c, (t > 0 ? Recipe.dur(t) : "") + (din.contains(r.id) ? " · DINNER" : ""), w - m, y, 10, din.contains(r.id) ? Metro.ACCENT : 0x77FFFFFF, Paint.Align.RIGHT, true);
+                row(c, r.name, m, y, 18, 0xFFFFFFFF, false, (t > 0 ? Recipe.dur(t) : "") + (din.contains(r.id) ? " · DINNER" : ""), 10, din.contains(r.id) ? Metro.ACCENT : 0x77FFFFFF, w);
                 tap(0, y - 24 * dp, w, y + 10 * dp, new Runnable() { public void run() { open(r); } });
             }
             return y;
@@ -275,8 +274,7 @@ public class KitchenAct extends Activity {
             y += 12 * dp;
             for (final String[] f : L) {
                 y += 40 * dp;
-                text(c, f[0], m, y, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                if (!f[1].isEmpty()) text(c, "FOR " + f[1].toUpperCase(Locale.getDefault()), w - m, y, 10, 0x99FFFFFF, Paint.Align.RIGHT, true);
+                row(c, f[0], m, y, 18, 0xFFFFFFFF, false, f[1].isEmpty() ? "" : "FOR " + f[1].split(" ")[0].toUpperCase(Locale.getDefault()), 10, 0x99FFFFFF, w);
                 rule(c, y + 14 * dp, w);
                 tap(0, y - 26 * dp, w, y + 14 * dp, new Runnable() { public void run() { Pantry.ticked(x, f[0], ""); } });
             }
@@ -295,9 +293,8 @@ public class KitchenAct extends Activity {
             for (final String[] f : P) {
                 int dl = Pantry.daysLeft(Long.parseLong(f[2]), now);
                 y += 30 * dp;
-                text(c, f[0], m, y, 16, dl <= 1 ? 0xFFFFFFFF : 0xCCFFFFFF, Paint.Align.LEFT, false);
                 String lab = dl < 0 ? "PAST" : dl == 0 ? "TODAY" : dl == 1 ? "TOMORROW" : dl >= 300 ? "" : dl + " DAYS";
-                text(c, lab + (f[3].isEmpty() ? "" : (lab.isEmpty() ? "" : " · ") + "FROM " + f[3].split(" ")[0].toUpperCase(Locale.getDefault())), w - m, y, 10, dl <= 1 ? 0xFFFF9E64 : 0x77FFFFFF, Paint.Align.RIGHT, true);
+                row(c, f[0], m, y, 16, dl <= 1 ? 0xFFFFFFFF : 0xCCFFFFFF, false, lab + (f[3].isEmpty() ? "" : (lab.isEmpty() ? "" : " · ") + "FROM " + f[3].split(" ")[0].toUpperCase(Locale.getDefault())), 10, dl <= 1 ? 0xFFFF9E64 : 0x77FFFFFF, w);
                 tap(0, y - 22 * dp, w, y + 8 * dp, new Runnable() { public void run() { Pantry.remove(x, f[0]); Metro.toast(x, "Used up: " + f[0]); } });
             }
             if (!P.isEmpty()) { y += 20 * dp; text(c, "TAP WHEN IT'S USED UP", m, y, 9, 0x66FFFFFF, Paint.Align.LEFT, true); }

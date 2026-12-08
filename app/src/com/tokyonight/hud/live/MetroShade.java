@@ -665,6 +665,16 @@ final class MetroShade {
         return t.length() < 2 ? null : t;
     }
 
+    /** true when the model's gig line only repeats the notification ("termux: termux", "android: wireless debugging
+     *  connected" over a card titled so): without its "app:" lead, its words are all in the title and text */
+    static boolean echoes(String gl, int i) {
+        String body = ((i < Link.nTitle.length ? Link.nTitle[i] : "") + " " + (i < Link.nText.length ? Link.nText[i] : "") + " "
+                + (i < Link.nPkg.length ? Link.nPkg[i] : "")).toLowerCase(Locale.ROOT);
+        String g = gl.replaceFirst("^[^:]{1,24}:\\s*", "").replace("\u2026", "").toLowerCase(Locale.ROOT);
+        for (String w : g.split("[^\\p{L}\\p{N}]+")) if (w.length() > 2 && !body.contains(w)) return false;
+        return true;
+    }
+
     /** one notification: semibold title, light text; tap opens, a sideways swipe dismisses */
     View item(final int i) {
         LinearLayout item = new LinearLayout(c);
@@ -672,13 +682,9 @@ final class MetroShade {
         item.setPadding(0, px(2), 0, px(4));
         final boolean fixer = sp.getBoolean("msFixer", true);
         if (fixer) {                                               // fixer feed: every notification is a gig
-            String who = i < Link.nPkg.length ? Link.nPkg[i] : "";
-            try { who = c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(who, 0)).toString(); } catch (Throwable ignored) { }
-            TextView gig = ctv("CARD \u00b7 " + who.toUpperCase(java.util.Locale.ROOT), 10, Metro.ACCENT, mono);
-            gig.setSingleLine(true); gig.setEllipsize(TextUtils.TruncateAt.END);
-            item.addView(gig);
-            String gl = Mind.gig(c, i);                            // the on-device model's gig line for it, when there is one
-            if (gl != null) {
+            // (the app and time are on the row above the card; a "CARD · app" line here only repeated them)
+            String gl = Mind.gig(c, i);                            // the on-device model's gig line for it, when it says more than the card
+            if (gl != null && !echoes(gl, i)) {
                 TextView g2 = ctv("// " + gl, 11, Metro.ACCENT, mono);
                 g2.setSingleLine(true); g2.setEllipsize(TextUtils.TruncateAt.END); g2.setAlpha(0.8f);
                 item.addView(g2);

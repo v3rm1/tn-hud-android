@@ -63,8 +63,7 @@ public class FermentAct extends Activity {
                 int kind = Integer.parseInt(f[1]);
                 long st = Long.parseLong(f[2]);
                 y += 26 * dp;
-                text(c, (String) Ferment.KINDS[kind][0], m, y, 20, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                text(c, Ferment.ago(now - st), w - m, y, 11, 0x99FFFFFF, Paint.Align.RIGHT, true);
+                row(c, (String) Ferment.KINDS[kind][0], m, y, 20, 0xFFFFFFFF, false, Ferment.ago(now - st), 11, 0x99FFFFFF, w);
                 y += 8 * dp;
                 double t = Double.parseDouble(f[3]);
                 for (Object[] p : Ferment.timeline(kind, st, t)) {

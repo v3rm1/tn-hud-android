@@ -182,6 +182,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     }
 
     void openPanel() {
+        MetroStart.learnt(this, "hintN_panel");
         if (shade == null) {
             shade = new Shade(this, new Shade.Host() { public void closeShade() { closePanel(); } }, mono, false);
             shadeBox = new PanelBox(this, shade.view, new Runnable() { public void run() { closePanel(); } }, false);
@@ -1694,7 +1695,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 LinearLayout cell = new LinearLayout(this);
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
-                cell.setPadding(px(2), px(8), px(2), px(labels ? 6 : 8));
+                int vp = sp.getBoolean("msCompact", true) ? 4 : 8;     // compact: icon rows 8 dp closer
+                cell.setPadding(px(2), px(vp), px(2), px(labels ? 6 : vp));
                 FrameLayout box = new FrameLayout(this);
                 ImageView iv = new ImageView(this);
                 iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -1810,7 +1812,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (r == null) {
             r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setMinimumHeight(px(60));
+            r.setMinimumHeight(px(sp.getBoolean("msCompact", true) ? 48 : 60));
             TextView sq = ctv("", 26, Metro.ACCENT, MetroShade.condM);
             sq.setGravity(Gravity.CENTER);
             sq.setIncludeFontPadding(false);
@@ -1838,7 +1840,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (r == null) {
             r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            boolean compact = sp.getBoolean("msCompact", false);
+            boolean compact = sp.getBoolean("msCompact", true);
             r.setMinimumHeight(px(compact ? 44 : 56));
             TextView tile = monoBold("", compact ? 13 : 15, 0xFF000000);
             tile.setGravity(Gravity.CENTER);
@@ -1956,7 +1958,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             int tc = art != null ? Palette.tile(this, art.colour) : Metro.TILE_BG;
             if (Metro.outline(this)) { int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */ tile.setTextColor(oc); tile.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); }
             else { tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG); tile.setBackground(new Metro.Cut(tc, px(10), 0)); }
-            int ts = sp.getBoolean("msCompact", false) ? 44 : 54;
+            int ts = sp.getBoolean("msCompact", true) ? 44 : 54;
             cell.addView(tile, new LinearLayout.LayoutParams(px(ts), px(ts)));
             TextView nm = tv(a.label, 10, FG);
             nm.setSingleLine(true); nm.setEllipsize(TextUtils.TruncateAt.END);

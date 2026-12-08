@@ -108,8 +108,7 @@ public class RewindAct extends Activity {
                 text(c, "RISING", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
                 for (Object[] r : s.rising) {
                     y += 24 * dp;
-                    text(c, (String) r[0], m, y, 15, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                    text(c, "#" + r[1] + ((Integer) r[2] == 0 ? " · NEW" : " · WAS #" + r[2]), w - m, y, 10, 0x99FFFFFF, Paint.Align.RIGHT, true);
+                    row(c, (String) r[0], m, y, 15, 0xFFFFFFFF, false, "#" + r[1] + ((Integer) r[2] == 0 ? " · NEW" : " · WAS #" + r[2]), 10, 0x99FFFFFF, w);
                 }
             }
             if (redis != null && !redis.isEmpty()) {
