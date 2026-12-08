@@ -147,7 +147,7 @@ final class NowFaces {
                     if (fx == null) { g.faces.stat(c, t, fg, "--", "SEASON"); return true; }
                     long[] dl = Season.daylight(fx.getLatitude(), fx.getLongitude());
                     String fl = Season.fogLine();
-                    java.text.SimpleDateFormat dw = new java.text.SimpleDateFormat("EEE", Locale.getDefault());
+                    java.text.SimpleDateFormat dw = Fmt.of("EEE");
                     String fr = (Season.frostAt > 0 ? "FROST " + dw.format(new java.util.Date(Season.frostAt)).toUpperCase(Locale.getDefault()) + String.format(Locale.US, " %.0f\u00b0", Season.frostT) : "NO FROST IN 16 DAYS")
                             + (Season.snowAt > 0 ? " \u00b7 SNOW " + dw.format(new java.util.Date(Season.snowAt)).toUpperCase(Locale.getDefault()) : "");
                     g.faces.stat(c, t, fl != null ? 0xFFC0CAF5 : fg, Season.change(dl[1]), "DAYLIGHT \u00b7 " + dl[0] / 3600000 + " H " + dl[0] / 60000 % 60 + " MIN \u00b7 " + dl[2] + " DAYS TO THE SOLSTICE",
@@ -330,7 +330,7 @@ final class NowFaces {
                     Outside.Mark ps = Outside.passed(g.getContext(), km), nx = Outside.next(g.getContext(), km);
                     long sn = Outside.since(g.getContext());
                     String big = km >= 100 ? String.format(Locale.US, "%,.0f KM", km) : String.format(Locale.US, "%.1f KM", km);
-                    String lab = "ON FOOT" + (sn > 0 ? " SINCE " + new java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(new java.util.Date(sn)).toUpperCase(Locale.getDefault()) : "");
+                    String lab = "ON FOOT" + (sn > 0 ? " SINCE " + Fmt.date("d MMM yyyy", sn).toUpperCase(Locale.getDefault()) : "");
                     g.faces.stat(c, t, Outside.justPassed(g.getContext()) ? Metro.GREEN : fg, big, lab, t.size == MetroStart.S_SMALL ? new String[0] : new String[]{
                             ps == null ? "NO MILESTONE YET" : "PASSED " + ps.name.toUpperCase(Locale.getDefault()) + (km >= 2 * ps.km ? String.format(Locale.US, " \u00d7%d", (int) (km / ps.km)) : ""),
                             nx == null ? "BEYOND THE MOON" : "NEXT " + nx.name.toUpperCase(Locale.getDefault()) + " \u00b7 " + Outside.pct(km, nx)});

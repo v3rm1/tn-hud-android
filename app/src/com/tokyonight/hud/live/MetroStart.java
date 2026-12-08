@@ -3221,7 +3221,16 @@ final class MetroStart {
 
         /** tile outline; the wide clock has its top-right corner cut, the wide aurora its bottom-left */
         /** pref msTileStyle: 0 Metro (square), 1 Night City (chamfered corner and a notch, data tag, edge strip) */
-        boolean nc() { return sp.getInt("msTileStyle", 1) == 1; }
+        boolean nc() { look(); return ncF; }
+
+        // the look's switches, asked many times per tile per frame: read from the settings at most every 250 ms
+        boolean ncF, glitchF, cyberF; long lookAt = Long.MIN_VALUE;
+        void look() {
+            long up = SystemClock.uptimeMillis();
+            if (up - lookAt < 250) return;
+            lookAt = up;
+            ncF = sp.getInt("msTileStyle", 1) == 1; glitchF = sp.getBoolean("msGlitch", true); cyberF = sp.getBoolean("msCyber", true);
+        }
 
         /** where the bottom-left notch ends, from the tile's left edge */
         float notchEnd(Tile t, RectF r) { return Math.min(r.width() * 0.3f, 28 * dp) + 6 * dp; }
@@ -3230,7 +3239,8 @@ final class MetroStart {
             String cls = t.kind == K_APP ? "APP" : t.kind == K_MAP ? "NAV" : t.kind >= K_BATT && t.kind < K_HACK ? "SYS" : t.kind >= K_WIND && t.kind < K_BATT ? "SKY"
                     : t.kind >= K_HACK ? "NET" : "CORE";
             int h = Math.abs((t.kind * 31 + (t.key == null ? 0 : t.key.hashCode())) % 0xFFFF);
-            return cls + " " + String.format(Locale.US, "%04X", h);
+            String hx = Integer.toHexString(h).toUpperCase(Locale.ROOT);
+            return cls + " " + "0000".substring(Math.min(4, hx.length())) + hx;   // %04X without a Formatter per frame
         }
 
         /** the data tag's left edge (it ends 14 dp from the tile's right edge) */
@@ -3329,7 +3339,7 @@ final class MetroStart {
         // ---- glitch FX (pref msGlitch): torn slices and a cyan / magenta split on the turnstile, a blink on release
         float gAmt;
         Tile releasedT; long releasedAt;
-        boolean glitchFx() { return sp.getBoolean("msGlitch", true); }
+        boolean glitchFx() { look(); return glitchF; }
 
 
         // ---- heat glitch (pref msHeat): as the battery passes 39 C tiles tear now and then, more often and harder as it climbs
@@ -3427,7 +3437,7 @@ final class MetroStart {
 
         // ---- cyberpunk layer (pref msCyber, on by default): a soft halo on big type and the active pivot, the sys sheet's neon edge
 
-        boolean cyber() { return sp.getBoolean("msCyber", true); }
+        boolean cyber() { look(); return cyberF; }
 
         // ---- pivot slide: progress 0..1 of the strip [leaving | arriving] moving from where the finger let go
         ArrayList<Tile> leaving;
@@ -3935,15 +3945,45 @@ final class MetroStart {
             p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
         }
 
+        // text measured once per string, face, size and width: tiles redraw every frame while they move, and measuring
+        // (fit's search for a size or a cut, wrap's words) was the largest part of drawing them
+        final java.util.HashMap<String, Object> textMemo = new java.util.HashMap<String, Object>();
+
+        String memoKey(char kind, String s, Typeface tf, float size, float w, int n) {
+            return new StringBuilder(s.length() + 40).append(kind).append(System.identityHashCode(tf)).append('|').append(Float.floatToIntBits(size * sd))
+                    .append('|').append(Float.floatToIntBits(w)).append('|').append(n).append('|').append(s).toString();
+        }
+
+        Object memo(String key) { return textMemo.get(key); }
+
+        void memo(String key, Object v) { if (textMemo.size() > 2000) textMemo.clear(); textMemo.put(key, v); }
+
         String fit(String s, float size, Typeface tf, float maxW) {
             p.setTypeface(tf); p.setTextSize(size * sd);
-            if (p.measureText(s) <= maxW) return s;
-            for (int k = s.length() - 1; k > 0; k--) { String t = s.substring(0, k) + "\u2026"; if (p.measureText(t) <= maxW) return t; }
-            return "\u2026";
+            String key = memoKey('c', s, tf, size, maxW, 0);
+            String r = (String) memo(key);
+            if (r != null) return r;
+            if (p.measureText(s) <= maxW) r = s;
+            else {                                                  // the longest start that fits with an ellipsis: widths grow with length
+                int lo = 0, hi = s.length() - 1;
+                while (lo < hi) { int m = (lo + hi + 1) >>> 1; if (p.measureText(s.substring(0, m) + "\u2026") <= maxW) lo = m; else hi = m - 1; }
+                r = lo > 0 ? s.substring(0, lo) + "\u2026" : "\u2026";
+            }
+            memo(key, r);
+            return r;
         }
 
         /** greedy word wrap into at most maxLines lines; the last one is ellipsised */
+        @SuppressWarnings("unchecked")
         ArrayList<String> wrap(String s, float size, Typeface tf, float maxW, int maxLines) {
+            String key = memoKey('w', s, tf, size, maxW, maxLines);
+            ArrayList<String> got = (ArrayList<String>) memo(key);
+            if (got == null) { got = wrap0(s, size, tf, maxW, maxLines); memo(key, got); }
+            p.setTypeface(tf); p.setTextSize(size * sd);
+            return new ArrayList<String>(got);                      // callers may change their copy
+        }
+
+        ArrayList<String> wrap0(String s, float size, Typeface tf, float maxW, int maxLines) {
             ArrayList<String> out = new ArrayList<String>();
             p.setTypeface(tf); p.setTextSize(size * sd);
             String[] words = s.split("\\s+");
@@ -3982,8 +4022,8 @@ final class MetroStart {
             RectF r = t.r;
             float x = r.left + 14 * dp, y = r.top + 12 * dp;
             Calendar k = Calendar.getInstance();
-            boolean h24 = android.text.format.DateFormat.is24HourFormat(l);
-            String time = new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(k.getTime());
+            boolean h24 = Fmt.h24(l);
+            String time = Fmt.date(h24 ? "HH:mm" : "h:mm", now);
             boolean wide = t.size == S_WIDE;
             float ts = (wide ? 76 : 44) * Metro.clockK(sp);
             p.setTypeface(MetroShade.condL); p.setTextSize(ts * sd);
@@ -4010,7 +4050,7 @@ final class MetroStart {
                 }
                 postInvalidateOnAnimation();
             } else text(c, time, x, base, ts, MetroShade.light, fg, Paint.Align.LEFT);
-            String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault())
+            String date = Fmt.date("EEEE d MMMM", now).toLowerCase(Locale.getDefault())
                     + " \u00b7 w" + k.get(Calendar.WEEK_OF_YEAR);
             text(c, fit(date, 11, l.mono, (wide ? r.width() * 0.62f : r.width() - 28 * dp)), x, base + 20 * sd, 11, l.mono, Layers.on(l) ? Layers.load(l, dim(fg, 0.85f)) : dim(fg, 0.85f), Paint.Align.LEFT);   // the date: today's calendar
             // the room a smaller clock leaves (Settings › Clock size): what's next in the calendar, one line an event
@@ -4020,8 +4060,8 @@ final class MetroStart {
                 if (d.calT[e] == null || d.calE[e] <= wall) continue;
                 Calendar ek = Calendar.getInstance(); ek.setTimeInMillis(d.calB[e]);
                 boolean today = ek.get(Calendar.DAY_OF_YEAR) == k.get(Calendar.DAY_OF_YEAR) && ek.get(Calendar.YEAR) == k.get(Calendar.YEAR);
-                String when = d.calB[e] <= wall ? "now" : d.calAll[e] ? (today ? "today" : new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(ek.getTime()).toLowerCase(Locale.getDefault()))
-                        : (today ? "" : new java.text.SimpleDateFormat("EEE ", Locale.getDefault()).format(ek.getTime()).toLowerCase(Locale.getDefault())) + new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(ek.getTime());
+                String when = d.calB[e] <= wall ? "now" : d.calAll[e] ? (today ? "today" : Fmt.date("EEE", ek.getTime()).toLowerCase(Locale.getDefault()))
+                        : (today ? "" : Fmt.date("EEE ", ek.getTime()).toLowerCase(Locale.getDefault())) + Fmt.date(h24 ? "HH:mm" : "h:mm", ek.getTime());
                 text(c, fit(when + "  " + d.calT[e].toLowerCase(Locale.getDefault()), 11, l.mono, cw), x, ay, 11, l.mono, e == 0 ? fg : dim(fg, 0.7f), Paint.Align.LEFT);
                 ay += 16 * sd;
             }
@@ -4087,7 +4127,7 @@ final class MetroStart {
         }
 
         String hm(long ms) {
-            return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(l) ? "HH:mm" : "h:mm", Locale.getDefault()).format(new java.util.Date(ms));
+            return Fmt.hm(l, ms);
         }
 
         // ---- calendar: next event, flipping to the one after
@@ -4133,7 +4173,7 @@ final class MetroStart {
             return x.get(Calendar.YEAR) == y.get(Calendar.YEAR) && x.get(Calendar.DAY_OF_YEAR) == y.get(Calendar.DAY_OF_YEAR);
         }
 
-        String dayName(long ms) { return new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(ms)).toLowerCase(Locale.getDefault()); }
+        String dayName(long ms) { return Fmt.date("EEE", ms).toLowerCase(Locale.getDefault()); }
 
     }
 

@@ -187,8 +187,29 @@ import java.util.Locale;
         int imp = i < Link.nImp.length ? Link.nImp[i] : 3;
         if (!app.toLowerCase(Locale.ROOT).contains("weather") && imp > 2) return false;
         String title = i < Link.nTitle.length ? Link.nTitle[i] : "", body = i < Link.nText.length ? Link.nText[i] : "";
-        if ("Now".equals(weatherWhen(app, title, body))) return true;   // a weather app's card for now (its figure can be a degree off the clock tile's)
-        return java.util.regex.Pattern.compile("(?<![\\d.])" + Math.round(d.wxTemp) + "\\s?°").matcher(title + " " + body).find();
+        int deg = Math.round(d.wxTemp);
+        String key = deg + "\u0001" + app + "\u0001" + title + "\u0001" + body;   // asked per card per frame by the feed: the answer kept
+        Boolean got = WX_NOW.get(key);
+        if (got != null) return got;
+        boolean now = "Now".equals(weatherWhen(app, title, body))          // a weather app's card for now (its figure can be a degree off the clock tile's)
+                || hasDeg(title + " " + body, deg);
+        if (WX_NOW.size() > 200) WX_NOW.clear();
+        WX_NOW.put(key, now);
+        return now;
+    }
+
+    static final java.util.HashMap<String, Boolean> WX_NOW = new java.util.HashMap<String, Boolean>();
+
+    /** s holds the number n as a whole figure (not part of a longer one or a decimal) followed by a degree sign */
+    static boolean hasDeg(String s, int n) {
+        String num = Integer.toString(n);
+        for (int at = s.indexOf(num); at >= 0; at = s.indexOf(num, at + 1)) {
+            if (at > 0) { char b = s.charAt(at - 1); if (Character.isDigit(b) || b == '.') continue; }
+            int e = at + num.length();
+            if (e < s.length() && Character.isWhitespace(s.charAt(e))) e++;
+            if (e < s.length() && s.charAt(e) == '\u00b0') return true;
+        }
+        return false;
     }
 
     /** a Termux command's last output, mono; refreshed on tap and every 15 minutes while on screen */
@@ -369,9 +390,15 @@ import java.util.Locale;
         int keep = Math.max(0, Math.min(want.size(), t.size == MetroStart.S_SMALL ? 1 : room));
         for (int i = keep - 1; i >= 0; i--) {
             y -= step * g.ms().sd;
+            String key = g.memoKey('h', want.get(i), g.ms().l.mono, sz, w, 0);   // the size a line shrinks to, kept
+            Float got = (Float) g.memo(key);
             float s1 = sz;
-            Paint mp = new Paint(); mp.setTypeface(g.ms().l.mono);
-            while (s1 > 9) { mp.setTextSize(s1 * g.ms().sd); if (mp.measureText(want.get(i)) <= w) break; s1 -= 0.5f; }
+            if (got != null) s1 = got;
+            else {
+                g.p.setTypeface(g.ms().l.mono);
+                while (s1 > 9) { g.p.setTextSize(s1 * g.ms().sd); if (g.p.measureText(want.get(i)) <= w) break; s1 -= 0.5f; }
+                g.memo(key, s1);
+            }
             g.text(c, g.fit(want.get(i), s1, g.ms().l.mono, w), x, y, s1, g.ms().l.mono, fg, Paint.Align.LEFT);
         }
     }
@@ -442,7 +469,7 @@ import java.util.Locale;
             case MetroStart.K_MOON: {
                 String[] nm = {"NEW MOON", "FIRST QUARTER", "FULL MOON", "LAST QUARTER"};
                 if (d.phK < 0 || d.phT <= 0) { stat(c, t, fg, "--", "MOON"); break; }
-                stat(c, t, fg, dur(d.phT - d.wallMs), nm[d.phK], new java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(new java.util.Date(d.phT)).toLowerCase(Locale.getDefault()));
+                stat(c, t, fg, dur(d.phT - d.wallMs), nm[d.phK], Fmt.date("EEE d MMM", d.phT).toLowerCase(Locale.getDefault()));
                 break;
             }
             case MetroStart.K_METEOR: {
@@ -561,8 +588,14 @@ import java.util.Locale;
     /** largest size (sp, from max down to min) at which s fits maxW on one line */
     float fitSize(String s, Typeface tf, float max, float min, float maxW) {
         g.p.setTypeface(tf);
-        for (float z = max; z > min; z -= 1) { g.p.setTextSize(z * g.ms().sd); if (g.p.measureText(s) <= maxW) return z; }
-        return min;
+        String key = g.memoKey('s', s, tf, max, maxW, Math.round(min * 100));
+        Float got = (Float) g.memo(key);
+        if (got != null) { g.p.setTextSize(got * g.ms().sd); return got; }
+        float z = max;
+        for (; z > min; z -= 1) { g.p.setTextSize(z * g.ms().sd); if (g.p.measureText(s) <= maxW) break; }
+        if (z <= min) { z = min; g.p.setTextSize(z * g.ms().sd); }
+        g.memo(key, z);
+        return z;
     }
 
     // ---- minimap: heading-up radar of the places around you (OpenStreetMap), a view cone when the compass is live

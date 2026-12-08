@@ -461,6 +461,10 @@ public class HouseTest {
         ok(Math.abs(PathClean.length(mp) - (wsm[mn2 - 1][0] - 50)) < 20, "clean paths: the matched length is the street's (" + Math.round(PathClean.length(mp)) + " m)");
         java.util.ArrayList<double[]> mp2 = PathClean.match(pg, new double[][]{{50, 2}, {150, 3}, {600, 300}, {700, 300}}, new double[]{0, 60000, 120000, 180000});
         ok(mp2.size() >= 3 && Math.abs(mp2.get(mp2.size() - 1)[1] - 700) < 1, "clean paths: off the streets the smoothed points stay");
+        ok(TileFaces.hasDeg("Now 7\u00b0 cloudy", 7) && TileFaces.hasDeg("Oslo 7 \u00b0", 7) && TileFaces.hasDeg("feels -3\u00b0", -3),
+                "weather card: its temperature found");
+        ok(!TileFaces.hasDeg("17\u00b0 later", 7) && !TileFaces.hasDeg("2.7\u00b0", 7) && !TileFaces.hasDeg("7 days", 7) && !TileFaces.hasDeg("", 7),
+                "weather card: not part of another figure, and only with a degree sign");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

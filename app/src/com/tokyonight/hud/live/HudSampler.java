@@ -1209,33 +1209,57 @@ final class HudSampler {
         finally { if (cur != null) cur.close(); }
     }
 
+    // Bluetooth: each bonded device's connection and battery are binder calls into the Bluetooth service (they held
+    // the main thread on every refresh), so the scan runs on a background thread and its result is copied in on the main one
+    static Handler bt;
+    boolean btBusy;
+
     void btScan() {
-        d.btN = 0;
-        java.util.Arrays.fill(d.btLvl2, -1);
+        if (btBusy) return;
+        btBusy = true;
+        if (bt == null) {
+            android.os.HandlerThread t = new android.os.HandlerThread("tnhud-bt", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            t.start();
+            bt = new Handler(t.getLooper());
+        }
+        bt.post(new Runnable() { public void run() {
+            final String[] name = new String[4];
+            final int[] lvl = new int[4], lvl2 = {-1, -1, -1, -1};
+            final int[] n = {0};
+            final String state = btRead(name, lvl, lvl2, n);
+            h.post(new Runnable() { public void run() {
+                btBusy = false;
+                System.arraycopy(name, 0, d.btName, 0, 4); System.arraycopy(lvl, 0, d.btLvl, 0, 4); System.arraycopy(lvl2, 0, d.btLvl2, 0, 4);
+                d.btN = n[0]; d.btState = state;
+            } });
+        } });
+    }
+
+    /** the connected devices (up to four, earbud pairs as one) into the arrays; returns the state line, or null */
+    String btRead(String[] name, int[] lvl, int[] lvl2, int[] n) {
         try {
-            if (Build.VERSION.SDK_INT >= 31 && ctx.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED) {
-                d.btState = "GRANT NEARBY DEVICES IN APP"; return;
-            }
+            if (Build.VERSION.SDK_INT >= 31 && ctx.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED)
+                return "GRANT NEARBY DEVICES IN APP";
             BluetoothAdapter ba = BluetoothAdapter.getDefaultAdapter();
-            if (ba == null) { d.btState = "NO BLUETOOTH"; return; }
-            if (!ba.isEnabled()) { d.btState = "BLUETOOTH OFF"; return; }
+            if (ba == null) return "NO BLUETOOTH";
+            if (!ba.isEnabled()) return "BLUETOOTH OFF";
             Method gl = null, ic = null;
             try { gl = BluetoothDevice.class.getMethod("getBatteryLevel"); } catch (Throwable ignored) { }
             try { ic = BluetoothDevice.class.getMethod("isConnected"); } catch (Throwable ignored) { }
             for (BluetoothDevice dev : ba.getBondedDevices()) {
-                if (d.btN >= 4) break;
-                boolean conn = false; int lvl = -1;
+                if (n[0] >= 4) break;
+                boolean conn = false; int lv = -1;
                 if (ic != null) try { conn = (Boolean) ic.invoke(dev); } catch (Throwable ignored) { }
-                if (gl != null) try { lvl = (Integer) gl.invoke(dev); } catch (Throwable ignored) { }
-                if (!conn && lvl < 0) continue;
+                if (gl != null) try { lv = (Integer) gl.invoke(dev); } catch (Throwable ignored) { }
+                if (!conn && lv < 0) continue;
                 String nm = dev.getName();
                 int same = -1;
-                for (int j = 0; j < d.btN; j++) if (nm != null && nm.equals(d.btName[j])) same = j;
-                if (same >= 0) { if (d.btLvl2[same] < 0) d.btLvl2[same] = lvl; continue; }   // L/R earbuds
-                d.btName[d.btN] = nm; d.btLvl[d.btN] = lvl; d.btN++;
+                for (int j = 0; j < n[0]; j++) if (nm != null && nm.equals(name[j])) same = j;
+                if (same >= 0) { if (lvl2[same] < 0) lvl2[same] = lv; continue; }   // L/R earbuds
+                name[n[0]] = nm; lvl[n[0]] = lv; n[0]++;
             }
-            d.btState = d.btN == 0 ? "NO DEVICES CONNECTED" : null;
-        } catch (Throwable e) { d.btN = 0; d.btState = "BT UNAVAILABLE"; }
+            return n[0] == 0 ? "NO DEVICES CONNECTED" : null;
+        } catch (Throwable e) { n[0] = 0; return "BT UNAVAILABLE"; }
     }
 
     boolean battery(Intent i) {
