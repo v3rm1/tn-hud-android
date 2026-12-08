@@ -346,33 +346,6 @@ final class Habits {
     // ================================================================ language: Android's text classifier
     static final Map<Integer, String> lang = new java.util.concurrent.ConcurrentHashMap<Integer, String>();
 
-    /** the language of text ("de", "en", "nb"...) from Android's text classifier (API 29), looked up on a worker thread;
-     *  null until known */
-    static String language(final Context c, final String text) {
-        if (text == null || text.length() < 4 || android.os.Build.VERSION.SDK_INT < 29) return null;
-        final int h = text.hashCode();
-        String l = lang.get(h);
-        if (l != null) return l.isEmpty() ? null : l;
-        lang.put(h, "");
-        new Thread(new Runnable() { public void run() {
-            try {
-                Class<?> tcm = Class.forName("android.view.textclassifier.TextClassificationManager");
-                Object m = c.getSystemService(tcm);
-                Object tc = tcm.getMethod("getTextClassifier").invoke(m);
-                Class<?> rb = Class.forName("android.view.textclassifier.TextLanguage$Request$Builder");
-                Object req = rb.getMethod("build").invoke(rb.getConstructor(CharSequence.class).newInstance(text));
-                Object res = tc.getClass().getMethod("detectLanguage", Class.forName("android.view.textclassifier.TextLanguage$Request")).invoke(tc, req);
-                int n = (Integer) res.getClass().getMethod("getLocaleHypothesisCount").invoke(res);
-                if (n > 0) {
-                    Object loc = res.getClass().getMethod("getLocale", int.class).invoke(res, 0);
-                    String code = (String) loc.getClass().getMethod("getLanguage").invoke(loc);
-                    float conf = (Float) res.getClass().getMethod("getConfidenceScore", Class.forName("android.icu.util.ULocale")).invoke(res, loc);
-                    if (code != null && conf >= 0.5f) lang.put(h, code);
-                }
-            } catch (Throwable ignored) { }
-        } }).start();
-        return null;
-    }
 
     // ================================================================ Adaptive Battery's app buckets (through Shizuku)
     static volatile HashMap<String, Integer> buckets = new HashMap<String, Integer>(); static volatile long bucketsAt;

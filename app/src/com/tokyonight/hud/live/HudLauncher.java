@@ -1,7 +1,6 @@
 package com.tokyonight.hud.live;
 
 import android.app.Activity;
-import android.app.PendingIntent;
 import android.app.WallpaperManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -177,7 +176,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             android.view.Window w = getWindow();
             if (on) w.addFlags(0x4 /* FLAG_BLUR_BEHIND */); else w.clearFlags(0x4);
             WindowManager.LayoutParams a = w.getAttributes();
-            WindowManager.LayoutParams.class.getMethod("setBlurBehindRadius", int.class).invoke(a, on ? px(32) : 0);
+            if (Build.VERSION.SDK_INT >= 31) a.setBlurBehindRadius(on ? px(32) : 0);
             w.setAttributes(a);
         } catch (Throwable ignored) { }
     }
@@ -1173,24 +1172,22 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         }
     }
 
-    /** every app's shortcuts for the pop-up search: {label, ShortcutInfo, app label}; reflection as below */
+    static final int SC_FLAGS = LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC | LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED | LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST;
+
+    /** every app's shortcuts for the pop-up search: {label, ShortcutInfo, app label} (default launcher only) */
     List<Object[]> allShortcuts() {
         List<Object[]> out = new ArrayList<Object[]>();
         try {
-            if (!(Boolean) LauncherApps.class.getMethod("hasShortcutHostPermission").invoke(la)) return out;
-            Class<?> q = Class.forName("android.content.pm.LauncherApps$ShortcutQuery");
-            Object query = q.newInstance();
-            q.getMethod("setQueryFlags", int.class).invoke(query, 1 | 2 | 8);          // dynamic | pinned | manifest
-            List<?> L = (List<?>) LauncherApps.class.getMethod("getShortcuts", q, UserHandle.class).invoke(la, query, android.os.Process.myUserHandle());
+            if (!la.hasShortcutHostPermission()) return out;
+            LauncherApps.ShortcutQuery query = new LauncherApps.ShortcutQuery().setQueryFlags(SC_FLAGS);
+            List<android.content.pm.ShortcutInfo> L = la.getShortcuts(query, android.os.Process.myUserHandle());
             if (L == null) return out;
-            Class<?> si = Class.forName("android.content.pm.ShortcutInfo");
             java.util.HashMap<String, String> names = new java.util.HashMap<String, String>();
             for (App a : apps) if (!a.work) names.put(a.cn.getPackageName(), a.label);
-            for (Object s : L) {
-                if (!(Boolean) si.getMethod("isEnabled").invoke(s)) continue;
-                CharSequence lb = (CharSequence) si.getMethod("getShortLabel").invoke(s);
-                String pkg = (String) si.getMethod("getPackage").invoke(s);
-                String an = names.get(pkg);
+            for (android.content.pm.ShortcutInfo s : L) {
+                if (!s.isEnabled()) continue;
+                CharSequence lb = s.getShortLabel();
+                String an = names.get(s.getPackage());
                 if (lb == null || an == null) continue;
                 out.add(new Object[]{lb.toString(), s, an});
             }
@@ -1198,22 +1195,17 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         return out;
     }
 
-    /** app shortcuts (API 25+, default launcher only), reached by reflection: {label, ShortcutInfo} */
+    /** an app's own shortcuts, up to five: {label, ShortcutInfo} (default launcher only) */
     List<Object[]> shortcuts(App a) {
         List<Object[]> out = new ArrayList<Object[]>();
         try {
-            if (!(Boolean) LauncherApps.class.getMethod("hasShortcutHostPermission").invoke(la)) return out;
-            Class<?> q = Class.forName("android.content.pm.LauncherApps$ShortcutQuery");
-            Object query = q.newInstance();
-            q.getMethod("setPackage", String.class).invoke(query, a.cn.getPackageName());
-            q.getMethod("setActivity", ComponentName.class).invoke(query, a.cn);
-            q.getMethod("setQueryFlags", int.class).invoke(query, 1 | 2 | 8);          // dynamic | pinned | manifest
-            List<?> L = (List<?>) LauncherApps.class.getMethod("getShortcuts", q, UserHandle.class).invoke(la, query, a.user);
+            if (!la.hasShortcutHostPermission()) return out;
+            LauncherApps.ShortcutQuery query = new LauncherApps.ShortcutQuery().setPackage(a.cn.getPackageName()).setActivity(a.cn).setQueryFlags(SC_FLAGS);
+            List<android.content.pm.ShortcutInfo> L = la.getShortcuts(query, a.user);
             if (L == null) return out;
-            Class<?> si = Class.forName("android.content.pm.ShortcutInfo");
-            for (Object s : L) {
-                if (!(Boolean) si.getMethod("isEnabled").invoke(s)) continue;
-                CharSequence lb = (CharSequence) si.getMethod("getShortLabel").invoke(s);
+            for (android.content.pm.ShortcutInfo s : L) {
+                if (!s.isEnabled()) continue;
+                CharSequence lb = s.getShortLabel();
                 out.add(new Object[]{lb == null ? "?" : lb.toString(), s});
                 if (out.size() >= 5) break;
             }
@@ -1223,8 +1215,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     void startShortcut(Object info) {
         try {
-            Class<?> si = Class.forName("android.content.pm.ShortcutInfo");
-            LauncherApps.class.getMethod("startShortcut", si, Rect.class, Bundle.class).invoke(la, info, new Rect(), null);
+            la.startShortcut((android.content.pm.ShortcutInfo) info, new Rect(), null);
             h.postDelayed(new Runnable() { public void run() { drawer.setVisibility(View.GONE); hideKeyboard(); command("tnhud.drawer", 0, 0, 0); } }, 250);
         } catch (Throwable ignored) { }
     }
@@ -1373,8 +1364,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     static boolean drawFullBleed(Drawable d, Canvas c, RectF r, Paint p) {
         if (Build.VERSION.SDK_INT < 26 || d == null || !"android.graphics.drawable.AdaptiveIconDrawable".equals(d.getClass().getName())) return false;
         try {
-            Drawable bg = (Drawable) d.getClass().getMethod("getBackground").invoke(d);
-            Drawable fg = (Drawable) d.getClass().getMethod("getForeground").invoke(d);
+            Drawable bg = ((android.graphics.drawable.AdaptiveIconDrawable) d).getBackground();
+            Drawable fg = ((android.graphics.drawable.AdaptiveIconDrawable) d).getForeground();
             float pad = r.width() * 0.25f;                        // 108 dp layers around the 72 dp safe-zone viewport
             int l = Math.round(r.left - pad), t = Math.round(r.top - pad), rr = Math.round(r.right + pad), bb = Math.round(r.bottom + pad);
             int n = c.saveLayer(r, p, Canvas.ALL_SAVE_FLAG);

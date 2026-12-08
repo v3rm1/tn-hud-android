@@ -199,16 +199,13 @@ public class ShadeService extends AccessibilityService {
     // ---- app switcher (Switcher): over any app; from a sideways swipe on the pull-down strip or a launcher gesture
     Switcher switcher;
 
-    /** an alarm, a timer or a ringtone is sounding (any app: the audio system's active players, by reflection as the
-     *  jar is API 23), or a call is ringing */
+    /** an alarm, a timer or a ringtone is sounding (any app: the audio system's active players), or a call is ringing */
     static boolean ringing(Context c) {
         try {
             android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-            java.util.List<?> L = (java.util.List<?>) am.getClass().getMethod("getActivePlaybackConfigurations").invoke(am);   // API 26
-            for (Object o : L) {
-                Object at = o.getClass().getMethod("getAudioAttributes").invoke(o);
-                int u = (Integer) at.getClass().getMethod("getUsage").invoke(at);
-                if (u == 4 || u == 6) return true;                  // USAGE_ALARM, USAGE_NOTIFICATION_RINGTONE
+            for (android.media.AudioPlaybackConfiguration o : am.getActivePlaybackConfigurations()) {
+                int u = o.getAudioAttributes().getUsage();
+                if (u == android.media.AudioAttributes.USAGE_ALARM || u == android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE) return true;
             }
         } catch (Throwable ignored) { }
         try {
@@ -799,14 +796,11 @@ public class ShadeService extends AccessibilityService {
         if (side >= 2) addSideStrip(side);
     }
 
-    /** lay the window out over the status bar and the camera cutout (API 28 / 30 fields, reached by reflection) */
+    /** lay the window out over the status bar and the camera cutout */
     static void coverBars(WindowManager.LayoutParams lp) {
-        try { WindowManager.LayoutParams.class.getMethod("setFitInsetsTypes", int.class).invoke(lp, 0); } catch (Throwable ignored) { }
-        try { WindowManager.LayoutParams.class.getMethod("setFitInsetsIgnoringVisibility", boolean.class).invoke(lp, true); } catch (Throwable ignored) { }
-        try {
-            int mode = android.os.Build.VERSION.SDK_INT >= 30 ? 3 : 1;   // LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS / SHORT_EDGES
-            WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(lp, mode);
-        } catch (Throwable ignored) { }
+        if (android.os.Build.VERSION.SDK_INT >= 30) { lp.setFitInsetsTypes(0); lp.setFitInsetsIgnoringVisibility(true); }
+        if (android.os.Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = android.os.Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
     }
 
     boolean isOpen() { return win != null; }
@@ -830,7 +824,7 @@ public class ShadeService extends AccessibilityService {
         if (Glass.blurAvailable(this)) {
             try {
                 lp.flags |= 0x4;                                      // FLAG_BLUR_BEHIND: frost the app underneath
-                WindowManager.LayoutParams.class.getMethod("setBlurBehindRadius", int.class).invoke(lp, Math.round(32 * dp));
+                if (android.os.Build.VERSION.SDK_INT >= 31) lp.setBlurBehindRadius(Math.round(32 * dp));
             } catch (Throwable ignored) { }
         }
         try { wm.addView(win, lp); } catch (Throwable t) { win = null; shade = null; return; }

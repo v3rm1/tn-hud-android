@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.location.Location;
-import android.location.LocationManager;
 
 /** A place's circle crossed (Fences): one fix, then the usual arrival and departure handling. */
 public class FenceRx extends BroadcastReceiver {

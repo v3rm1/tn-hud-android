@@ -32,11 +32,11 @@ final class Signal {
     static Object[] now(Context c) {
         try {
             android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
-            Object ss = android.telephony.TelephonyManager.class.getMethod("getSignalStrength").invoke(tm);
+            if (android.os.Build.VERSION.SDK_INT < 29) return null;
+            android.telephony.SignalStrength ss = tm.getSignalStrength();
             if (ss == null) return null;
-            java.util.List<?> L = (java.util.List<?>) ss.getClass().getMethod("getCellSignalStrengths").invoke(ss);
-            for (Object o : L) {
-                int dbm = (Integer) o.getClass().getMethod("getDbm").invoke(o);
+            for (android.telephony.CellSignalStrength o : ss.getCellSignalStrengths()) {
+                int dbm = o.getDbm();
                 if (dbm >= 0 || dbm < -150) continue;
                 String n = o.getClass().getSimpleName();
                 String kind = n.contains("Nr") ? "5G" : n.contains("Lte") ? "4G" : n.contains("Wcdma") || n.contains("Tdscdma") ? "3G" : "2G";

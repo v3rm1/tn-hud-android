@@ -29,7 +29,7 @@ import android.widget.TextView;
  * upper-case buttons on cut-corner plates, the primary one filled with the accent.
  *
  * On Android 12+ with cross-window blur enabled what is behind is blurred a little; the panel itself stays near-opaque
- * so text is readable. The blur APIs are reached by reflection because the app compiles against an older platform jar.
+ * so text is readable. The blur needs Android 12 (API 31).
  */
 final class Glass {
     interface Pick { void on(int which); }
@@ -61,8 +61,7 @@ final class Glass {
     static boolean blurAvailable(Context c) {
         if (Build.VERSION.SDK_INT < 31) return false;
         try {
-            Object wm = c.getSystemService(Context.WINDOW_SERVICE);
-            return (Boolean) WindowManager.class.getMethod("isCrossWindowBlurEnabled").invoke(wm);
+            return ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).isCrossWindowBlurEnabled();
         } catch (Throwable e) { return false; }
     }
 
@@ -244,7 +243,7 @@ final class Glass {
                 try {
                     win.addFlags(0x4 /* FLAG_BLUR_BEHIND */);
                     WindowManager.LayoutParams a = win.getAttributes();
-                    WindowManager.LayoutParams.class.getMethod("setBlurBehindRadius", int.class).invoke(a, px(8));
+                    a.setBlurBehindRadius(px(8));
                     win.setAttributes(a);
                 } catch (Throwable ignored) { }
             }

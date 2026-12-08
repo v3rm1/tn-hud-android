@@ -3,15 +3,20 @@ package com.tokyonight.hud.live;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
+import android.health.connect.HealthConnectManager;
+import android.health.connect.ReadRecordsRequestUsingFilters;
+import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.datatypes.ElevationGainedRecord;
+import android.health.connect.datatypes.Record;
+import android.health.connect.datatypes.SleepSessionRecord;
+import android.health.connect.datatypes.StepsRecord;
+
 import java.util.Calendar;
 import java.util.List;
 
 /**
- * Sleep and steps from Health Connect (Android 14+, the platform's android.health.connect API, reached by reflection
- * since TN-HUD compiles against an older jar). Samsung Health writes both there when its Health Connect sync is on.
+ * Sleep and steps from Health Connect (Android 14+, the platform's android.health.connect API; nothing here runs on
+ * older Android, see available()). Samsung Health writes both there when its Health Connect sync is on.
  *
  *   sleep   the last 21 nights' sessions: mean bedtime and wake-up per weeknight / weekend (prefs lnHcBed*, lnHcWake*);
  *           Learn's quiet hours and the bedtime tile prefer them to the screen-off guess
@@ -23,15 +28,13 @@ final class Health {
     static final String SLEEP = "android.permission.health.READ_SLEEP", STEPS = "android.permission.health.READ_STEPS", ELEV = "android.permission.health.READ_ELEVATION_GAINED";
 
     /** metres gained per day (the largest source), for the paths' climbing */
-    static void elevation(Context c, List<?> L) {
+    static void elevation(Context c, List<ElevationGainedRecord> L) {
         java.util.HashMap<String, Double> per = new java.util.HashMap<String, Double>();
-        for (Object r : L) {
+        for (ElevationGainedRecord r : L) {
             try {
-                long s = ms(r.getClass().getMethod("getStartTime").invoke(r));
-                Object len = r.getClass().getMethod("getElevation").invoke(r);
-                double m = (Double) len.getClass().getMethod("getInMeters").invoke(len);
-                String src = "";
-                try { Object md = r.getClass().getMethod("getMetadata").invoke(r); Object o = md.getClass().getMethod("getDataOrigin").invoke(md); src = (String) o.getClass().getMethod("getPackageName").invoke(o); } catch (Throwable ignored) { }
+                long s = r.getStartTime().toEpochMilli();
+                double m = r.getElevation().getInMeters();
+                String src = source(r);
                 Calendar k = Calendar.getInstance(); k.setTimeInMillis(s);
                 String key = Moments.dayKey(k) + "|" + src;
                 Double v = per.get(key); per.put(key, (v == null ? 0 : v) + m);
@@ -56,54 +59,42 @@ final class Health {
         if (!granted(c) || System.currentTimeMillis() - readAt < 6 * 3600000L) return;
         readAt = System.currentTimeMillis();
         final Context app = c.getApplicationContext();
-        read(app, "android.health.connect.datatypes.SleepSessionRecord", 21, new Got() { public void on(List<?> L) { sleep(app, L); } });
-        read(app, "android.health.connect.datatypes.StepsRecord", 7, new Got() { public void on(List<?> L) { steps(app, L); } });
-        if (c.checkSelfPermission(ELEV) == 0) read(app, "android.health.connect.datatypes.ElevationGainedRecord", 14, new Got() { public void on(List<?> L) { elevation(app, L); } });
+        read(app, SleepSessionRecord.class, 21, new Got<SleepSessionRecord>() { public void on(List<SleepSessionRecord> L) { sleep(app, L); } });
+        read(app, StepsRecord.class, 7, new Got<StepsRecord>() { public void on(List<StepsRecord> L) { steps(app, L); } });
+        if (c.checkSelfPermission(ELEV) == 0) read(app, ElevationGainedRecord.class, 14, new Got<ElevationGainedRecord>() { public void on(List<ElevationGainedRecord> L) { elevation(app, L); } });
     }
 
-    interface Got { void on(List<?> records); }
+    interface Got<T> { void on(List<T> records); }
 
-    static long ms(Object instant) throws Exception { return (Long) instant.getClass().getMethod("toEpochMilli").invoke(instant); }
+    /** the app that wrote a record ("" when unknown) */
+    static String source(Record r) {
+        try { return r.getMetadata().getDataOrigin().getPackageName(); } catch (Throwable e) { return ""; }
+    }
+
+    static final java.util.concurrent.Executor EX = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     /** records of a type over the last `days` days, handed to got on a worker thread */
-    static void read(Context c, String type, int days, final Got got) {
+    static <T extends Record> void read(Context c, Class<T> type, int days, final Got<T> got) {
         try {
-            Class<?> hcm = Class.forName("android.health.connect.HealthConnectManager");
-            Object m = c.getSystemService(hcm);
+            HealthConnectManager m = c.getSystemService(HealthConnectManager.class);
             if (m == null) return;
-            Class<?> instant = Class.forName("java.time.Instant");
-            Method of = instant.getMethod("ofEpochMilli", long.class);
             long now = System.currentTimeMillis();
-            Class<?> fb = Class.forName("android.health.connect.TimeInstantRangeFilter$Builder");
-            Object f = fb.getConstructor().newInstance();
-            fb.getMethod("setStartTime", instant).invoke(f, of.invoke(null, now - days * 86400000L));
-            fb.getMethod("setEndTime", instant).invoke(f, of.invoke(null, now));
-            Object filter = fb.getMethod("build").invoke(f);
-            Class<?> rb = Class.forName("android.health.connect.ReadRecordsRequestUsingFilters$Builder");
-            Object b = rb.getConstructor(Class.class).newInstance(Class.forName(type));
-            rb.getMethod("setTimeRangeFilter", Class.forName("android.health.connect.TimeRangeFilter")).invoke(b, filter);
-            try { rb.getMethod("setPageSize", int.class).invoke(b, 1000); } catch (Throwable ignored) { }
-            Object req = rb.getMethod("build").invoke(b);
-            Class<?> oc = Class.forName("android.os.OutcomeReceiver");
-            Object cb = Proxy.newProxyInstance(oc.getClassLoader(), new Class<?>[]{oc}, new InvocationHandler() {
-                public Object invoke(Object p, Method mt, Object[] a) {
-                    try { if ("onResult".equals(mt.getName()) && a != null && a.length == 1) got.on((List<?>) a[0].getClass().getMethod("getRecords").invoke(a[0])); }
-                    catch (Throwable ignored) { }
-                    return null;
-                }
+            TimeInstantRangeFilter filter = new TimeInstantRangeFilter.Builder()
+                    .setStartTime(java.time.Instant.ofEpochMilli(now - days * 86400000L)).setEndTime(java.time.Instant.ofEpochMilli(now)).build();
+            ReadRecordsRequestUsingFilters<T> req = new ReadRecordsRequestUsingFilters.Builder<T>(type).setTimeRangeFilter(filter).setPageSize(1000).build();
+            m.readRecords(req, EX, new android.os.OutcomeReceiver<android.health.connect.ReadRecordsResponse<T>, android.health.connect.HealthConnectException>() {
+                public void onResult(android.health.connect.ReadRecordsResponse<T> r) { try { got.on(r.getRecords()); } catch (Throwable ignored) { } }
+                public void onError(android.health.connect.HealthConnectException e) { }
             });
-            java.util.concurrent.Executor ex = java.util.concurrent.Executors.newSingleThreadExecutor();
-            for (Method mt : hcm.getMethods())
-                if (mt.getName().equals("readRecords") && mt.getParameterTypes().length == 3) { mt.invoke(m, req, ex, cb); break; }
         } catch (Throwable ignored) { }
     }
 
     /** sessions of three hours or more: their mean start and end, per weeknight / weekend (as Learn counts them) */
-    static void sleep(Context c, List<?> L) {
+    static void sleep(Context c, List<SleepSessionRecord> L) {
         float[] bed = new float[2], wake = new float[2]; int[] n = new int[2];
-        for (Object r : L) {
+        for (SleepSessionRecord r : L) {
             try {
-                long s = ms(r.getClass().getMethod("getStartTime").invoke(r)), e = ms(r.getClass().getMethod("getEndTime").invoke(r));
+                long s = r.getStartTime().toEpochMilli(), e = r.getEndTime().toEpochMilli();
                 if (e - s < 3 * 3600000L || e - s > 16 * 3600000L) continue;
                 Calendar k = Calendar.getInstance(); k.setTimeInMillis(s);
                 int b = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE);
@@ -124,14 +115,13 @@ final class Health {
     }
 
     /** each day's steps (all sources Health Connect merges) into the step log */
-    static void steps(Context c, List<?> L) {
+    static void steps(Context c, List<StepsRecord> L) {
         java.util.HashMap<String, Long> per = new java.util.HashMap<String, Long>();   // "day|source" -> steps
-        for (Object r : L) {
+        for (StepsRecord r : L) {
             try {
-                long s = ms(r.getClass().getMethod("getStartTime").invoke(r));
-                long cnt = (Long) r.getClass().getMethod("getCount").invoke(r);
-                String src = "";
-                try { Object md = r.getClass().getMethod("getMetadata").invoke(r); Object o = md.getClass().getMethod("getDataOrigin").invoke(md); src = (String) o.getClass().getMethod("getPackageName").invoke(o); } catch (Throwable ignored) { }
+                long s = r.getStartTime().toEpochMilli();
+                long cnt = r.getCount();
+                String src = source(r);
                 Calendar k = Calendar.getInstance(); k.setTimeInMillis(s);
                 String key = Moments.dayKey(k) + "|" + src;
                 Long v = per.get(key);

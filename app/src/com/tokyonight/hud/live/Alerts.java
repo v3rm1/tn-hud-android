@@ -19,7 +19,6 @@ import java.util.Locale;
 /**
  * Sky alerts as notifications: aurora GO, geomagnetic storms (G2+), visible ISS / Tiangong passes and Starlink trains.
  * A periodic job (AlertJob, every 15 min, network required) refreshes NOAA data and schedules pass alarms (AlertRx).
- * Notification APIs newer than the compile jar (channels, Builder(ctx, id)) are reached by reflection.
  */
 public final class Alerts {
     static final String CH = "sky", PREFS = "hud";
@@ -44,7 +43,7 @@ public final class Alerts {
                     .setPeriodic(15 * 60000L)
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setPersisted(true);
-            try { JobInfo.Builder.class.getMethod("setRequiresBatteryNotLow", boolean.class).invoke(b, true); } catch (Throwable ignored) { }   // API 26
+            b.setRequiresBatteryNotLow(true);
             js.schedule(b.build());
         } catch (Throwable ignored) { }
     }
@@ -60,10 +59,9 @@ public final class Alerts {
     static void channel(Context c) {
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            Class<?> ncl = Class.forName("android.app.NotificationChannel");
-            Object ch = ncl.getConstructor(String.class, CharSequence.class, int.class).newInstance(CH, "Sky alerts", 3 /* IMPORTANCE_DEFAULT */);
-            ncl.getMethod("setDescription", String.class).invoke(ch, "Aurora, geomagnetic storms and visible satellite passes");
-            NotificationManager.class.getMethod("createNotificationChannel", ncl).invoke(nm, ch);
+            android.app.NotificationChannel ch = new android.app.NotificationChannel(CH, "Sky alerts", 3 /* IMPORTANCE_DEFAULT */);
+            ch.setDescription("Aurora, geomagnetic storms and visible satellite passes");
+            nm.createNotificationChannel(ch);
         } catch (Throwable ignored) { }
     }
 
@@ -76,7 +74,7 @@ public final class Alerts {
             if (c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0 && android.os.Build.VERSION.SDK_INT >= 33) return;
             channel(c);
             Notification.Builder b;
-            try { b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, CH); }
+            try { b = new android.app.Notification.Builder(c, CH); }
             catch (Throwable t) { b = new Notification.Builder(c); }
             Intent open = open0 != null ? open0.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) : new Intent(c, SetWallpaper.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | 0x04000000 /* FLAG_IMMUTABLE */);
@@ -98,11 +96,10 @@ public final class Alerts {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             Notification.Builder b;
             try {
-                Class<?> ncl = Class.forName("android.app.NotificationChannel");
-                Object ch = ncl.getConstructor(String.class, CharSequence.class, int.class).newInstance(LIVE, "Live guidance", 2 /* IMPORTANCE_LOW */);
-                ncl.getMethod("setDescription", String.class).invoke(ch, "Buzz guidance and what is below the plane, updated as you go");
-                NotificationManager.class.getMethod("createNotificationChannel", ncl).invoke(nm, ch);
-                b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, LIVE);
+                android.app.NotificationChannel ch = new android.app.NotificationChannel(LIVE, "Live guidance", 2 /* IMPORTANCE_LOW */);
+                ch.setDescription("Buzz guidance and what is below the plane, updated as you go");
+                nm.createNotificationChannel(ch);
+                b = new android.app.Notification.Builder(c, LIVE);
             } catch (Throwable t) { b = new Notification.Builder(c); }
             b.setSmallIcon(c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName())).setContentTitle(title).setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text)).setColor(0xFF7AA2F7).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false);

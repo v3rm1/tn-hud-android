@@ -119,12 +119,11 @@ public class InCall extends InCallService {
         Call c = primary();
         if (c == null) { nm.cancel(NOTE); return; }
         try {
-            Class<?> ncl = Class.forName("android.app.NotificationChannel");
-            Object ch = ncl.getConstructor(String.class, CharSequence.class, int.class).newInstance(CH, "Calls", 2 /* IMPORTANCE_LOW */);
-            NotificationManager.class.getMethod("createNotificationChannel", ncl).invoke(nm, ch);
+            android.app.NotificationChannel ch = new android.app.NotificationChannel(CH, "Calls", 2 /* IMPORTANCE_LOW */);
+            nm.createNotificationChannel(ch);
         } catch (Throwable ignored) { }
         Notification.Builder b;
-        try { b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(this, CH); } catch (Throwable t) { b = new Notification.Builder(this); }
+        try { b = new android.app.Notification.Builder(this, CH); } catch (Throwable t) { b = new Notification.Builder(this); }
         PendingIntent pi = PendingIntent.getActivity(this, NOTE, new Intent(this, CallAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         int st = c.getState();
         String what = st == Call.STATE_RINGING ? "Incoming call" : st == Call.STATE_DIALING || st == Call.STATE_CONNECTING ? "Dialling" : st == Call.STATE_HOLDING ? "On hold" : "In call";

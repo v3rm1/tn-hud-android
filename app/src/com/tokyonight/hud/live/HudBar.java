@@ -64,7 +64,7 @@ final class HudBar extends View {
             call = tm.getCallState() != android.telephony.TelephonyManager.CALL_STATE_IDLE;
             roam = !wifi && nc != null && tm.isNetworkRoaming();          // abroad on mobile data
             metered = wifi && cm.isActiveNetworkMetered();                 // a hotspot or a Wi-Fi marked metered
-            try { saver = (Integer) cm.getClass().getMethod("getRestrictBackgroundStatus").invoke(cm) == 3; } catch (Throwable t) { saver = false; }   // Android's data saver (API 24, ENABLED = 3)
+            saver = cm.getRestrictBackgroundStatus() == android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED;   // Android's data saver
         } catch (Throwable ignored) { }
         try { ringer = ((android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).getRingerMode(); } catch (Throwable ignored) { }
         try { dnd = ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL; }
@@ -74,7 +74,7 @@ final class HudBar extends View {
 
     static String netName(android.telephony.TelephonyManager tm) {
         int t;
-        try { t = (Integer) tm.getClass().getMethod("getDataNetworkType").invoke(tm); } catch (Throwable e) { return "CELL"; }   // API 24
+        try { t = tm.getDataNetworkType(); } catch (Throwable e) { return "CELL"; }   // needs READ_PHONE_STATE
         switch (t) {
             case 20: return "5G";                                  // NETWORK_TYPE_NR
             case android.telephony.TelephonyManager.NETWORK_TYPE_LTE: return "LTE";

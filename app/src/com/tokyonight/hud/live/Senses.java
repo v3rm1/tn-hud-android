@@ -213,8 +213,9 @@ final class Senses {
                 if (ci instanceof android.telephony.CellInfoLte) { android.telephony.CellIdentityLte x = ((android.telephony.CellInfoLte) ci).getCellIdentity(); if (x.getCi() > 0 && x.getCi() != Integer.MAX_VALUE) id = "L" + x.getTac() + "-" + x.getCi(); }
                 else if (ci instanceof android.telephony.CellInfoWcdma) { android.telephony.CellIdentityWcdma x = ((android.telephony.CellInfoWcdma) ci).getCellIdentity(); if (x.getCid() > 0 && x.getCid() != Integer.MAX_VALUE) id = "W" + x.getLac() + "-" + x.getCid(); }
                 else if (ci instanceof android.telephony.CellInfoGsm) { android.telephony.CellIdentityGsm x = ((android.telephony.CellInfoGsm) ci).getCellIdentity(); if (x.getCid() > 0 && x.getCid() != Integer.MAX_VALUE) id = "G" + x.getLac() + "-" + x.getCid(); }
-                else {                                              // 5G NR (API 29): by reflection
-                    try { Object x = ci.getClass().getMethod("getCellIdentity").invoke(ci); long nci = (Long) x.getClass().getMethod("getNci").invoke(x); if (nci > 0 && nci != Long.MAX_VALUE) id = "N" + nci; } catch (Throwable ignored) { }
+                else if (android.os.Build.VERSION.SDK_INT >= 29 && ci instanceof android.telephony.CellInfoNr) {   // 5G NR
+                    long nci = ((android.telephony.CellIdentityNr) ((android.telephony.CellInfoNr) ci).getCellIdentity()).getNci();
+                    if (nci > 0 && nci != Long.MAX_VALUE) id = "N" + nci;
                 }
                 if (id != null) out.add(id);
             }
@@ -265,8 +266,8 @@ final class Senses {
         boolean in = true;
         try {
             android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
-            Object ss = tm.getClass().getMethod("getServiceState").invoke(tm);   // API 26
-            in = ss == null || (Integer) ss.getClass().getMethod("getState").invoke(ss) == 0;
+            android.telephony.ServiceState ss = tm.getServiceState();
+            in = ss == null || ss.getState() == android.telephony.ServiceState.STATE_IN_SERVICE;
         } catch (Throwable t) { return; }
         android.location.Location f = Places.fix;
         if (lastInService && !in && f != null && Habits.mode() != Habits.M_STILL && System.currentTimeMillis() - f.getTime() < 3 * 60000L) {

@@ -754,7 +754,7 @@ final class MetroShade {
                 b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                     MetroFx.both(v, MetroFx.TICK);
                     boolean act = false;
-                    try { act = (Boolean) api.getClass().getMethod("isActivity").invoke(api); } catch (Throwable ignored) { }
+                    if (android.os.Build.VERSION.SDK_INT >= 31) act = api.isActivity();
                     try { Shade.sendPending(c, api); } catch (Throwable t) { Metro.toast(c, "That button no longer works"); }
                     if (read && rkey != null) v.postDelayed(new Runnable() { public void run() { Link.send(c, "dismiss", rkey, 0); refillSoon(); } }, 700);   // read: gone, as One UI does (some apps only update theirs)
                     if (act) host.closeShade(); else refillSoon();   // a screen of its own: the panel steps aside

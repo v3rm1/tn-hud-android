@@ -1,39 +1,7 @@
 package com.tokyonight.hud.live;
 
-import android.app.ActivityManager;
-import android.location.Address;
-import android.location.Geocoder;
-import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
-import android.content.ComponentName;
-import android.media.MediaMetadata;
-import android.media.audiofx.Visualizer;
-import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
-import android.media.session.PlaybackState;
-import java.util.List;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
-import android.telephony.TelephonyManager;
-import android.text.format.DateFormat;
-import java.lang.reflect.Method;
-import java.net.URL;
-import org.json.JSONObject;
-import android.app.AlarmManager;
-import android.app.NotificationManager;
 import android.media.AudioManager;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
-import android.net.TrafficStats;
-import android.os.PowerManager;
 import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -41,19 +9,15 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.StatFs;
 import android.os.SystemClock;
 import android.service.wallpaper.WallpaperService;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import java.util.Calendar;
-import java.util.Locale;
 
 /**
  * State machine:
@@ -132,9 +96,7 @@ public class HudWallpaper extends WallpaperService {
                 android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
                 if (v == null || !v.hasVibrator()) return;
                 if (Build.VERSION.SDK_INT >= 29) {
-                    Class<?> ve = Class.forName("android.os.VibrationEffect");
-                    Object eff = ve.getMethod("createPredefined", int.class).invoke(null, click ? 0 : 2);
-                    android.os.Vibrator.class.getMethod("vibrate", ve).invoke(v, eff);
+                    v.vibrate(android.os.VibrationEffect.createPredefined(click ? android.os.VibrationEffect.EFFECT_CLICK : android.os.VibrationEffect.EFFECT_TICK));
                 } else v.vibrate(12);
             } catch (Throwable ignored) { }
         }

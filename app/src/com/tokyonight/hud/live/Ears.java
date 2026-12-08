@@ -3,7 +3,6 @@ package com.tokyonight.hud.live;
 import android.content.Context;
 
 import java.util.HashSet;
-import java.util.Locale;
 
 /**
  * Messages in your ears (pref earOn). With headphones on (Bluetooth, wired or USB) and the screen off, a new message in

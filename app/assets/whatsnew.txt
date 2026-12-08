@@ -547,3 +547,7 @@ UI sounds play as interface sounds, so Android 17 doesn't hold them back.
 324
 Clean paths: walks and rides smoothed (Kalman) and put on the streets they went along (hidden Markov model); true distances.
 The thermal row and tile are gone from sys: Android gave them nothing to show.
+
+325
+Faster and smaller under the hood: Android APIs called directly instead of looked up by name, unused code removed.
+Notification taps from the pull-down keep opening apps on Android 16 and 17.

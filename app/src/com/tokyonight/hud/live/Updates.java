@@ -132,7 +132,7 @@ final class Updates {
         }
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             boolean can = true;
-            try { can = (Boolean) PackageManager.class.getMethod("canRequestPackageInstalls").invoke(c.getPackageManager()); } catch (Throwable ignored) { }
+            can = c.getPackageManager().canRequestPackageInstalls();
             if (!can) {
                 pr.on("Allow TN-HUD to install apps, then tap Install again.");
                 try {

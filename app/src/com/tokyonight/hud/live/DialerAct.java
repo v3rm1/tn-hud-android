@@ -51,8 +51,8 @@ public class DialerAct extends Activity {
     /** RoleManager's request (API 29) for the phone role */
     static Intent roleIntent(Context c) {
         try {
-            Object rm = c.getSystemService("role");
-            return (Intent) rm.getClass().getMethod("createRequestRoleIntent", String.class).invoke(rm, "android.app.role.DIALER");
+            if (android.os.Build.VERSION.SDK_INT < 29) throw new UnsupportedOperationException();
+            return c.getSystemService(android.app.role.RoleManager.class).createRequestRoleIntent(android.app.role.RoleManager.ROLE_DIALER);
         } catch (Throwable t) { return new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER).putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, c.getPackageName()); }
     }
 
@@ -173,7 +173,7 @@ public class DialerAct extends Activity {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             android.content.ClipDescription d = cm.getPrimaryClipDescription();
             if (d == null || !(d.hasMimeType("text/*"))) return false;
-            long at = (Long) android.content.ClipDescription.class.getMethod("getTimestamp").invoke(d);   // API 26
+            long at = d.getTimestamp();
             return at > 0 && android.os.SystemClock.elapsedRealtime() - at < 600000L;   // the timestamp is elapsed time since boot
         } catch (Throwable t) { return false; }
     }

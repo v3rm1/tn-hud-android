@@ -204,8 +204,7 @@ final class Metro {
         edge.setColor(ACCENT);
         android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg, edge});
         ld.setLayerInset(1, 0, 0, 0, 0);
-        try { ld.getClass().getMethod("setLayerHeight", int.class, int.class).invoke(ld, 1, Math.max(1, Math.round(2 * dp))); ld.getClass().getMethod("setLayerGravity", int.class, int.class).invoke(ld, 1, android.view.Gravity.BOTTOM); }
-        catch (Throwable e) { ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg}); }
+        ld.setLayerHeight(1, Math.max(1, Math.round(2 * dp))); ld.setLayerGravity(1, android.view.Gravity.BOTTOM);
         t.setBackground(ld);
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP);
@@ -485,7 +484,7 @@ final class Metro {
         try {
             android.os.PersistableBundle x = new android.os.PersistableBundle();
             x.putBoolean("android.content.extra.IS_SENSITIVE", true);
-            cd.getDescription().getClass().getMethod("setExtras", android.os.PersistableBundle.class).invoke(cd.getDescription(), x);   // API 24
+            cd.getDescription().setExtras(x);
         } catch (Throwable ignored) { }
         ((android.content.ClipboardManager) c.getSystemService(android.content.Context.CLIPBOARD_SERVICE)).setPrimaryClip(cd);
     }

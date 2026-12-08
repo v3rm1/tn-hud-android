@@ -168,16 +168,12 @@ final class MusicLib {
     }
 
     static boolean hasCover(Context c, Track t) {
-        try {
-            java.lang.reflect.Method m = android.content.ContentResolver.class.getMethod("loadThumbnail", android.net.Uri.class, Class.forName("android.util.Size"), android.os.CancellationSignal.class);
-            Object size = Class.forName("android.util.Size").getConstructor(int.class, int.class).newInstance(64, 64);
-            Object bm = m.invoke(c.getContentResolver(), t.uri(), size, null);
-            return bm != null;
-        } catch (java.lang.reflect.InvocationTargetException e) { return false; }   // no picture: IOException
-        catch (Throwable e) {
-            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
-            try { r.setDataSource(c, t.uri()); return r.getEmbeddedPicture() != null; } catch (Throwable x) { return true; } finally { try { r.release(); } catch (Throwable ignored) { } }
-        }
+        if (android.os.Build.VERSION.SDK_INT >= 29) try {
+            return c.getContentResolver().loadThumbnail(t.uri(), new android.util.Size(64, 64), null) != null;
+        } catch (java.io.IOException e) { return false; }            // no picture
+        catch (Throwable ignored) { }
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try { r.setDataSource(c, t.uri()); return r.getEmbeddedPicture() != null; } catch (Throwable x) { return true; } finally { try { r.release(); } catch (Throwable ignored) { } }
     }
 
     static long lastMb;
@@ -240,8 +236,8 @@ final class MusicLib {
         try {
             ArrayList<android.net.Uri> u = new ArrayList<android.net.Uri>();
             for (Track t : T) u.add(t.uri());
-            return (android.app.PendingIntent) android.provider.MediaStore.class.getMethod(delete ? "createDeleteRequest" : "createWriteRequest", android.content.ContentResolver.class, java.util.Collection.class)
-                    .invoke(null, c.getContentResolver(), u);
+            if (android.os.Build.VERSION.SDK_INT < 30) return null;
+            return delete ? android.provider.MediaStore.createDeleteRequest(c.getContentResolver(), u) : android.provider.MediaStore.createWriteRequest(c.getContentResolver(), u);
         } catch (Throwable e) { return null; }
     }
 }

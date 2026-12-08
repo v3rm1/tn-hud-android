@@ -168,7 +168,7 @@ final class Care {
                 if (ch != null) h = ch;
                 else {
                     android.graphics.Bitmap b = null;
-                    try { b = (android.graphics.Bitmap) c.getContentResolver().getClass().getMethod("loadThumbnail", android.net.Uri.class, android.util.Size.class, android.os.CancellationSignal.class).invoke(c.getContentResolver(), u, new android.util.Size(64, 64), null); } catch (Throwable ignored) { }
+                    try { b = c.getContentResolver().loadThumbnail(u, new android.util.Size(64, 64), null); } catch (Throwable ignored) { }
                     if (b == null) continue;
                     h = dhash(b); b.recycle();
                 }

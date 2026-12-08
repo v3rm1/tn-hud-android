@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.regex.Matcher;

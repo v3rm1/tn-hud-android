@@ -227,7 +227,7 @@ final class Devices {
                 @Override public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities nc) {
                     String s = null;
                     try {
-                        Object ti = android.net.NetworkCapabilities.class.getMethod("getTransportInfo").invoke(nc);   // API 29
+                        Object ti = android.os.Build.VERSION.SDK_INT >= 29 ? nc.getTransportInfo() : null;
                         if (ti instanceof android.net.wifi.WifiInfo) s = ((android.net.wifi.WifiInfo) ti).getSSID();
                     } catch (Throwable ignored) { }
                     if (s != null) s = s.replace("\"", "");

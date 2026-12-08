@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.TimeZone;
 
 /**
  * The chronicle of a day (ChronicleAct): the paths you walked, ran and rode, the calendar's events, who you talked
@@ -158,8 +157,8 @@ final class Chronicle {
     static android.graphics.Bitmap thumb(Context c, long id, int px) {
         Uri u = android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
         try {                                                          // API 29: loadThumbnail
-            return (android.graphics.Bitmap) android.content.ContentResolver.class.getMethod("loadThumbnail", Uri.class, android.util.Size.class, android.os.CancellationSignal.class)
-                    .invoke(c.getContentResolver(), u, new android.util.Size(px, px), null);
+            if (android.os.Build.VERSION.SDK_INT < 29) throw new UnsupportedOperationException();
+            return c.getContentResolver().loadThumbnail(u, new android.util.Size(px, px), null);
         } catch (Throwable t) {
             try { return android.provider.MediaStore.Images.Thumbnails.getThumbnail(c.getContentResolver(), id, android.provider.MediaStore.Images.Thumbnails.MINI_KIND, null); }
             catch (Throwable e) { return null; }

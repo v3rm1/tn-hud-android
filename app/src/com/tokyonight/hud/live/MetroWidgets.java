@@ -16,7 +16,6 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 
 /**
@@ -171,7 +170,7 @@ final class MetroWidgets {
                 for (String name : new String[]{"accent1", "accent2", "accent3"}) put(map, "system_" + name + "_" + sh, accent);
                 for (String name : new String[]{"neutral1", "neutral2"}) put(map, "system_" + name + "_" + sh, neutral);
             }
-            AppWidgetHostView.class.getMethod("setColorResources", SparseIntArray.class).invoke(w, map);
+            if (android.os.Build.VERSION.SDK_INT >= 31) w.setColorResources(map);
         } catch (Throwable ignored) { }
     }
 

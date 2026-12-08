@@ -31,9 +31,8 @@ final class Voice {
     static SpeechRecognizer recognizer(Context c) {
         if (android.os.Build.VERSION.SDK_INT < 31) return null;
         try {
-            boolean ok = (Boolean) SpeechRecognizer.class.getMethod("isOnDeviceRecognitionAvailable", Context.class).invoke(null, c);
-            if (!ok) return null;
-            return (SpeechRecognizer) SpeechRecognizer.class.getMethod("createOnDeviceSpeechRecognizer", Context.class).invoke(null, c);
+            if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(c)) return null;
+            return SpeechRecognizer.createOnDeviceSpeechRecognizer(c);
         } catch (Throwable t) { return null; }
     }
 
@@ -64,7 +63,7 @@ final class Voice {
             public void onError(int e) {
                 r.destroy();
                 if (e == 12 || e == 13) {                                // the language isn't on the phone: ask Android to fetch it
-                    try { SpeechRecognizer.class.getMethod("triggerModelDownload", Intent.class).invoke(recognizer(c), intent(c)); } catch (Throwable ignored) { }
+                    try { if (android.os.Build.VERSION.SDK_INT >= 33) recognizer(c).triggerModelDownload(intent(c)); } catch (Throwable ignored) { }
                     h.failed("The speech model for " + lang(c) + " isn't on the phone yet; Android was asked to download it. Try again in a few minutes.");
                 } else if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) h.failed("Nothing heard.");
                 else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) h.failed("TN-HUD needs the microphone permission.");

@@ -33,8 +33,8 @@ final class Toggles {
     static boolean location(Context c) {
         try {
             if (Build.VERSION.SDK_INT >= 28) {
-                Object lm = c.getSystemService(Context.LOCATION_SERVICE);
-                return (Boolean) lm.getClass().getMethod("isLocationEnabled").invoke(lm);
+                android.location.LocationManager lm = (android.location.LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+                return lm.isLocationEnabled();
             }
             return Settings.Secure.getInt(c.getContentResolver(), Settings.Secure.LOCATION_MODE, 0) != 0;
         } catch (Throwable t) { return false; }

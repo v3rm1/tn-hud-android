@@ -109,7 +109,7 @@ final class AppGroups {
         if (pk.startsWith("com.samsung.") || pk.startsWith("com.sec.") || pk.startsWith("com.sem.") || pk.startsWith("com.osp.")) return SAMSUNG;
         try {
             ApplicationInfo ai = a.info != null ? a.info.getApplicationInfo() : c.getPackageManager().getApplicationInfo(pk, 0);
-            int cat = ApplicationInfo.class.getField("category").getInt(ai);   // API 26, absent from the API 23 jar
+            int cat = ai.category;
             switch (cat) {                                               // CATEGORY_GAME 0, AUDIO 1, VIDEO 2, IMAGE 3, SOCIAL 4, NEWS 5, MAPS 6, PRODUCTIVITY 7
                 case 0: return GAMES;
                 case 1: case 2: return MEDIA;

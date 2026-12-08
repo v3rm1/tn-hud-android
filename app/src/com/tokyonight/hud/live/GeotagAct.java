@@ -40,9 +40,8 @@ public class GeotagAct extends Activity {
 
     void ask(ArrayList<Uri> L) {
         try {
-            PendingIntent pi = (PendingIntent) android.provider.MediaStore.class
-                    .getMethod("createWriteRequest", android.content.ContentResolver.class, java.util.Collection.class)
-                    .invoke(null, getContentResolver(), L);
+            if (android.os.Build.VERSION.SDK_INT < 30) { run(); return; }   // before Android 11: writable as it is
+            PendingIntent pi = android.provider.MediaStore.createWriteRequest(getContentResolver(), L);
             startIntentSenderForResult(pi.getIntentSender(), REQ, null, 0, 0, 0);
         } catch (Throwable t) { run(); }                             // before Android 11: writable as it is
     }

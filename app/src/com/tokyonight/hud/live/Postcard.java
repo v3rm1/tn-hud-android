@@ -154,7 +154,7 @@ final class Postcard {
             int rot = 0;
             try {
                 in = c.getContentResolver().openInputStream(u);
-                android.media.ExifInterface x = (android.media.ExifInterface) android.media.ExifInterface.class.getConstructor(java.io.InputStream.class).newInstance(in);   // API 24
+                android.media.ExifInterface x = new android.media.ExifInterface(in);
                 if (in != null) in.close();
                 int or = x.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1);
                 rot = or == 6 ? 90 : or == 3 ? 180 : or == 8 ? 270 : 0;

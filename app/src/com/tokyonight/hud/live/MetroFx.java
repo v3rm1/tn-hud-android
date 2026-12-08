@@ -85,11 +85,7 @@ final class MetroFx {
         try {
             android.os.Vibrator v = (android.os.Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
             if (v == null || !v.hasVibrator()) return;
-            try {                                                   // API 26: shaped amplitudes
-                Class<?> ve = Class.forName("android.os.VibrationEffect");
-                Object eff = ve.getMethod("createWaveform", long[].class, int[].class, int.class).invoke(null, t, a, -1);
-                android.os.Vibrator.class.getMethod("vibrate", ve).invoke(v, eff);
-            } catch (Throwable e) { v.vibrate(t, -1); }
+            v.vibrate(android.os.VibrationEffect.createWaveform(t, a, -1));   // shaped amplitudes
         } catch (Throwable ignored) { }
     }
 

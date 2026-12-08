@@ -32,7 +32,7 @@ public class CallAct extends Activity implements App.FullBleed {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        try { Activity.class.getMethod("setShowWhenLocked", boolean.class).invoke(this, true); Activity.class.getMethod("setTurnScreenOn", boolean.class).invoke(this, true); } catch (Throwable ignored) { }
+        if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         face = new Face(this);
         setContentView(face);
@@ -86,7 +86,8 @@ public class CallAct extends Activity implements App.FullBleed {
         /** the network's caller-ID check (STIR/SHAKEN, Android 11+): " · VERIFIED", " · SPOOF RISK" or nothing */
         String verified(Call c) {
             try {
-                int v = (Integer) c.getDetails().getClass().getMethod("getCallerNumberVerificationStatus").invoke(c.getDetails());
+                if (android.os.Build.VERSION.SDK_INT < 30) return "";
+                int v = c.getDetails().getCallerNumberVerificationStatus();
                 return v == 1 ? "   \u00b7 VERIFIED" : v == 2 ? "   \u00b7 SPOOF RISK" : "";
             } catch (Throwable t) { return ""; }
         }

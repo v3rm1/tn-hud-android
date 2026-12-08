@@ -147,7 +147,7 @@ final class Moments {
     static boolean reminder(android.app.AlarmManager.AlarmClockInfo a) {
         android.app.PendingIntent pi = a.getShowIntent();
         if (pi == null) return false;
-        try { return !(Boolean) pi.getClass().getMethod("isActivity").invoke(pi); } catch (Throwable t) { return false; }
+        return android.os.Build.VERSION.SDK_INT >= 31 && !pi.isActivity();
     }
 
     static final Pattern TRIGGER = Pattern.compile("triggerTime=(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d)");
@@ -388,7 +388,7 @@ final class Moments {
     static long toFull(Context c) {
         try {
             android.os.BatteryManager bm = (android.os.BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
-            return (Long) bm.getClass().getMethod("computeChargeTimeRemaining").invoke(bm);
+            return android.os.Build.VERSION.SDK_INT >= 28 ? bm.computeChargeTimeRemaining() : -1;
         } catch (Throwable t) { return -1; }
     }
 

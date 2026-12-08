@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * Slow frames, by screen, for Settings › Backup & about › Diagnostics. Every TN-HUD activity's window reports each
- * frame it actually draws (Android 7's frame metrics, reached by reflection: compiled against android-23), so an idle
+ * frame it actually draws (Android 7's frame metrics), so an idle
  * screen costs nothing. A frame over 50 ms (three missed vsyncs and more) counts as slow. Kept in memory for the
  * process's life; the screen is the activity, refined by Named (start's pivot, the app list).
  */
@@ -52,22 +52,13 @@ final class Jank {
                 ht.start();
                 handler = new android.os.Handler(ht.getLooper());
             }
-            final Class<?> li = Class.forName("android.view.Window$OnFrameMetricsAvailableListener");
-            final Class<?> fm = Class.forName("android.view.FrameMetrics");
-            final java.lang.reflect.Method total = fm.getMethod("getMetric", int.class);
             final java.lang.ref.WeakReference<Activity> ref = new java.lang.ref.WeakReference<Activity>(a);
-            Object l = java.lang.reflect.Proxy.newProxyInstance(li.getClassLoader(), new Class<?>[]{li}, new java.lang.reflect.InvocationHandler() {
-                public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) {
-                    if (!"onFrameMetricsAvailable".equals(m.getName())) return "equals".equals(m.getName()) ? proxy == args[0] : "hashCode".equals(m.getName()) ? System.identityHashCode(proxy) : null;
-                    try {
-                        long ns = (Long) total.invoke(args[1], 8);         // FrameMetrics.TOTAL_DURATION
-                        Activity act = ref.get();
-                        if (act != null) frame(name(act), ns / 1000000L);
-                    } catch (Throwable ignored) { }
-                    return null;
+            a.getWindow().addOnFrameMetricsAvailableListener(new android.view.Window.OnFrameMetricsAvailableListener() {   // every frame: no reflection
+                public void onFrameMetricsAvailable(android.view.Window w, android.view.FrameMetrics fm, int dropped) {
+                    Activity act = ref.get();
+                    if (act != null) frame(name(act), fm.getMetric(android.view.FrameMetrics.TOTAL_DURATION) / 1000000L);
                 }
-            });
-            android.view.Window.class.getMethod("addOnFrameMetricsAvailableListener", li, android.os.Handler.class).invoke(a.getWindow(), l, handler);
+            }, handler);
         } catch (Throwable ignored) { }
     }
 

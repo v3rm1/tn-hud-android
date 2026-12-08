@@ -38,9 +38,7 @@ final class Termux {
         i.putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home");
         i.putExtra("com.termux.RUN_COMMAND_BACKGROUND", true);
         i.putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pi);
-        try { Context.class.getMethod("startForegroundService", Intent.class).invoke(c, i); }   // API 26+, absent from the API 23 jar
-        catch (java.lang.reflect.InvocationTargetException e) { throw new RuntimeException(e.getCause()); }
-        catch (ReflectiveOperationException e) { c.startService(i); }
+        c.startForegroundService(i);
     }
 
     /** an interactive command (cmatrix, htop, an editor): a new Termux session in front, no output back */
@@ -51,9 +49,7 @@ final class Termux {
         i.putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home");
         i.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
         i.putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0");   // open the new session and bring Termux to the front
-        try { Context.class.getMethod("startForegroundService", Intent.class).invoke(c, i); }
-        catch (java.lang.reflect.InvocationTargetException e) { throw new RuntimeException(e.getCause()); }
-        catch (ReflectiveOperationException e) { c.startService(i); }
+        c.startForegroundService(i);
     }
 
     /** called by TermuxRx */

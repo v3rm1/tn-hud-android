@@ -593,11 +593,7 @@ final class Shade {
      *  same allowance is given first (cmd deviceidle tempwhitelist), then the intent is sent off the main thread. */
     static boolean needsAllowance(PendingIntent pi) {
         if (android.os.Build.VERSION.SDK_INT < 31) return false;
-        try {
-            for (String m : new String[]{"isBroadcast", "isService", "isForegroundService"})
-                if ((Boolean) PendingIntent.class.getMethod(m).invoke(pi)) return true;
-        } catch (Throwable ignored) { }
-        return false;
+        return pi.isBroadcast() || pi.isService() || pi.isForegroundService();
     }
 
     static void sendPending(final Context c, final PendingIntent pi) throws Exception {
@@ -615,7 +611,10 @@ final class Shade {
         if (android.os.Build.VERSION.SDK_INT >= 34) {
             try {
                 android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-                o.getClass().getMethod("setPendingIntentBackgroundActivityStartMode", int.class).invoke(o, 1);   // MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                // TN-HUD's start privilege lent to the tap. From targeting Android 16, ALLOWED only counts while a TN-HUD
+                // activity is visible, and the pull-down is an overlay, not an activity: ALLOW_ALWAYS keeps taps working
+                o.setPendingIntentBackgroundActivityStartMode(android.os.Build.VERSION.SDK_INT >= 36
+                        ? android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS : android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
                 opt = o.toBundle();
             } catch (Throwable ignored) { }
         }

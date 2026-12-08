@@ -21,7 +21,6 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Locale;
 
 /**
  * Rofi-style launcher pop-up: a frosted-glass prompt over the HUD with up to eight live results.

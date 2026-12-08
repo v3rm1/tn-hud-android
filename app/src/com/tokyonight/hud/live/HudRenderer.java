@@ -3,8 +3,6 @@ package com.tokyonight.hud.live;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
-import android.graphics.LinearGradient;
-import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -222,24 +220,6 @@ public final class HudRenderer {
         g.setMaskFilter(new BlurMaskFilter(Math.max(1f, 12 * s), BlurMaskFilter.Blur.NORMAL));
     }
 
-    private void buildSkyline() {
-        Random r = new Random(49);
-        ArrayList<float[]> b = new ArrayList<float[]>();
-        float x = -20;
-        while (x < W + 40) { float w = 70 + r.nextInt(130); b.add(new float[]{x, w, 120 + r.nextInt(300)}); x += w; }
-        int n = b.size();
-        bx = new float[n]; bw = new float[n]; bh = new float[n]; ant = new boolean[n];
-        ArrayList<float[]> win = new ArrayList<float[]>();
-        int[] pal = {CYAN, BLUE, MAGENTA, YELLOW};
-        for (int i = 0; i < n; i++) {
-            bx[i] = b.get(i)[0]; bw[i] = b.get(i)[1]; bh[i] = b.get(i)[2]; ant[i] = r.nextFloat() < 0.3f;
-            for (float wy = 24; wy < bh[i] - 16; wy += 34)
-                for (float wx = bx[i] + 16; wx < bx[i] + bw[i] - 16; wx += 28)
-                    if (r.nextFloat() < 0.045f) win.add(new float[]{wx, wy - bh[i], pal[r.nextInt(4)]});
-        }
-        winX = new float[win.size()]; winY = new float[win.size()]; winC = new int[win.size()];
-        for (int i = 0; i < win.size(); i++) { winX[i] = win.get(i)[0]; winY[i] = win.get(i)[1]; winC[i] = (int) win.get(i)[2]; }
-    }
 
     // ---------------------------------------------------------------- entry
     public void draw(Canvas c, int mode, long clock, float u, Data d) {
@@ -918,22 +898,6 @@ public final class HudRenderer {
         moonIcon(c, cx + (float) Math.sin(t) * (r + 34), cy - (float) Math.cos(t) * (r + 34), 11, k, wax);
     }
 
-    private void calRow(Canvas c, Data d, float xa, float xb, float y) {
-        if (d.calN == 0) { tile(c, "CALENDAR", d.calState != null ? d.calState : "NO EVENTS NEXT 48H", d.calState != null && d.calState.startsWith("GRANT") ? YELLOW : COMMENT, xa, y); return; }
-        for (int i = 0; i < d.calN && i < 2; i++) {
-            long b = d.calB[i], e = d.calE[i];
-            String lab; int col = FG;
-            if (d.calAll[i]) lab = i == 0 ? "TODAY \u00B7 ALL DAY" : "THEN \u00B7 ALL DAY";
-            else if (b <= d.wallMs) { lab = "NOW \u00B7 ENDS " + hm(d, e); col = CYAN; }
-            else {
-                long m = (b - d.wallMs) / 60000;
-                String when = m < 60 ? "IN " + m + "M" : m < 24 * 60 && sameDay(d.wallMs, b) ? hm(d, b) : "TOMORROW " + hm(d, b);
-                lab = (i == 0 ? "NEXT \u00B7 " : "THEN \u00B7 ") + when;
-                if (m <= 15) col = CYAN;
-            }
-            tile(c, lab, d.calT[i] == null || d.calT[i].isEmpty() ? "(NO TITLE)" : d.calT[i].toUpperCase(Locale.US), col, i == 0 ? xa : xb, y);
-        }
-    }
 
     private static boolean sameDay(long a, long b) {
         Calendar x = Calendar.getInstance(), y = Calendar.getInstance(); x.setTimeInMillis(a); y.setTimeInMillis(b);
@@ -959,17 +923,6 @@ public final class HudRenderer {
         return fit(nm, 30, 560 - tw(" " + lv, 30)) + " " + lv;
     }
 
-    private void spectrumRing(Canvas c, float cx, float cy, float r0, float L, Data d) {
-        int B = d.spec.length;
-        for (int k = 0; k < 2 * B; k++) {
-            int b = k < B ? k : 2 * B - 1 - k;
-            float v = d.spec[b];
-            double a = -Math.PI / 2 + (k + 0.5) * Math.PI * 2 / (2 * B);
-            float ca = (float) Math.cos(a), sa = (float) Math.sin(a), len = 4 + v * L;
-            stroke(alpha(bandCol(b / (float) (B - 1)), 0.9f), 8);
-            ln(c, cx + ca * r0, cy + sa * r0, cx + ca * (r0 + len), cy + sa * (r0 + len));
-        }
-    }
 
     private void unlockScene(Canvas c, long clock, float u, Data d) {
         float cx = 720, cy = LOCK_CY, R = LOCK_R;
@@ -2134,52 +2087,6 @@ public final class HudRenderer {
         }
     }
 
-    // ---------------------------------------------------------------- telemetry
-    private void telemetry(Canvas c, Data d, float dec, long seed) {
-        float x0 = M + 40, gap = 40, pw = (W - 2 * M - 80 - gap) / 2, phh = 200, x1 = x0 + pw + gap;
-        float y0 = 1330;
-        header(c, "// LIVE TELEMETRY", x0, y0 - 40, 2 * pw + gap);
-        int N = Data.N;
-
-        String pv = Float.isNaN(d.pwrW) ? "--" : String.format(Locale.US, "%s%.2f W", d.pwrIn ? "IN " : "", d.pwrW);
-        int pc = d.pwrIn ? CYAN : YELLOW;
-        panel(c, x0, y0, pw, phh, "POWER", decode(pv, dec, seed), pc);
-        spark(c, x0, y0, pw, phh, d.hPwr, d.hLen, d.hHead, N, Math.max(2f, maxOf(d.hPwr, d.hLen, d.hHead, N) * 1.2f), 0f, pc, dec);
-
-        panel(c, x1, y0, pw, phh, "NET", decode("↓" + rate(d.rxBps) + " ↑" + rate(d.txBps), dec, seed + 1), CYAN);
-        float nmax = Math.max(64 * 1024f, Math.max(maxOf(d.hRx, d.hLen, d.hHead, N), maxOf(d.hTx, d.hLen, d.hHead, N)) * 1.2f);
-        spark(c, x1, y0, pw, phh, d.hTx, d.hLen, d.hHead, N, nmax, 0f, MAGENTA, dec);
-        spark(c, x1, y0, pw, phh, d.hRx, d.hLen, d.hHead, N, nmax, 0f, CYAN, dec);
-
-        float y1 = y0 + phh + 50;
-        int rc = d.ramPct > 85 ? RED : BLUE;
-        panel(c, x0, y1, pw, phh, "RAM", decode(String.format(Locale.US, "%.0f%% USED", d.ramPct), dec, seed + 2), rc);
-        spark(c, x0, y1, pw, phh, d.hRam, d.hLen, d.hHead, N, 100f, 0f, rc, dec);
-
-        String tv = (Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.1f°C", d.tempC))
-                + (Float.isNaN(d.headroom) ? "" : String.format(Locale.US, " · HR %.0f%%", Math.max(0, 1 - d.headroom) * 100));
-        int tc = d.thermal >= 2 || (!Float.isNaN(d.tempC) && d.tempC >= 42) ? RED : d.thermal == 1 || (!Float.isNaN(d.tempC) && d.tempC >= 38) ? YELLOW : GREEN;
-        panel(c, x1, y1, pw, phh, "THERM", decode(tv, dec, seed + 3), tc);
-        spark(c, x1, y1, pw, phh, d.hTmp, d.hLen, d.hHead, N, 50f, 20f, tc, dec);
-
-        float y2 = y1 + phh + 50;
-        int MN = Data.MN;
-        if (d.motionOn) {
-            float la = Math.abs((float) Math.sqrt(sq(d.ax, d.mHead) + sq(d.ay, d.mHead) + sq(d.az, d.mHead)) - 9.81f) / 9.81f;
-            panel(c, x0, y2, pw, phh, "ACCEL XYZ", d.mLen == 0 ? "--" : String.format(Locale.US, "%.2f G", la), FG);
-            spark(c, x0, y2, pw, phh, d.az, d.mLen, d.mHead, MN, 12f, -12f, BLUE, dec);
-            spark(c, x0, y2, pw, phh, d.ay, d.mLen, d.mHead, MN, 12f, -12f, GREEN, dec);
-            spark(c, x0, y2, pw, phh, d.ax, d.mLen, d.mHead, MN, 12f, -12f, RED, dec);
-            float om = (float) Math.sqrt(sq(d.gx, d.mHead) + sq(d.gy, d.mHead) + sq(d.gz, d.mHead));
-            panel(c, x1, y2, pw, phh, "GYRO XYZ", d.mLen == 0 ? "--" : String.format(Locale.US, "%.2f RAD/S", om), FG);
-            spark(c, x1, y2, pw, phh, d.gz, d.mLen, d.mHead, MN, 4f, -4f, BLUE, dec);
-            spark(c, x1, y2, pw, phh, d.gy, d.mLen, d.mHead, MN, 4f, -4f, GREEN, dec);
-            spark(c, x1, y2, pw, phh, d.gx, d.mLen, d.mHead, MN, 4f, -4f, RED, dec);
-        } else {
-            panel(c, x0, y2, pw, phh, "ACCEL XYZ", "OFF", COMMENT);
-            panel(c, x1, y2, pw, phh, "GYRO XYZ", "OFF", COMMENT);
-        }
-    }
 
     private static float sq(float[] a, int head) { float v = a[(head - 1 + a.length) % a.length]; return v * v; }
 
@@ -2296,122 +2203,6 @@ public final class HudRenderer {
     static final int[] CCOL = {COMMENT, BLUE, COMMENT, RED, MAGENTA, YELLOW, CYAN, ORANGE};
     private long ldAt; private long ldCross;
 
-    public void drawAod(Canvas c, Data d) {
-        c.drawColor(BLACK);
-        c.save();
-        long minute = d.wallMs / 60000;                      // burn-in: jump to a new offset every minute, ±28 units
-        Random rr = new Random(minute * 7919);
-        c.translate((rr.nextFloat() * 56 - 28) * s, (rr.nextFloat() * 56 - 28 + Math.max(0, (H - 2670) / 2)) * s);   // content ~230..2440, centred
-        float A = 0.8f;
-        // clock
-        Calendar n = Calendar.getInstance(); n.setTimeInMillis(d.wallMs);
-        String hm = d.h24 ? String.format(Locale.US, "%02d:%02d", n.get(Calendar.HOUR_OF_DAY), n.get(Calendar.MINUTE))
-                : String.format(Locale.US, "%d:%02d", (n.get(Calendar.HOUR_OF_DAY) + 11) % 12 + 1, n.get(Calendar.MINUTE));
-        p.setTypeface(clockTf != null ? clockTf : Typeface.MONOSPACE);
-        float cw = tw(hm, 210);
-        text(c, hm, 720 - cw / 2, 330, alpha(BLUE, A), 210);
-        p.setTypeface(Typeface.MONOSPACE);
-        Calendar wk = Calendar.getInstance(); wk.setFirstDayOfWeek(Calendar.MONDAY); wk.setMinimalDaysInFirstWeek(4); wk.setTimeInMillis(d.wallMs);
-        textC(c, String.format(Locale.US, "%ta %<td %<tb · WK %d", n, wk.get(Calendar.WEEK_OF_YEAR)).toUpperCase(Locale.US)
-                + (d.charging ? String.format(Locale.US, " · CHG %d%%", d.battery) : ""), 720, 400, alpha(COMMENT, 1f), 30);
-        text(c, "// GNSS RECEIVER", M + 40, 500, alpha(BLUE, A), 26);
-        textR(c, "SYS//DREAM", W - M - 40, 500, alpha(COMMENT, 1f), 22);
-        stroke(alpha(LINE, 1f), 2); ln(c, M + 40, 516, W - M - 40, 516);
-
-        // sky plot
-        float cx = 720, cy = 940, rp = 360;
-        stroke(LINE, 2);
-        c.drawCircle(cx * s, cy * s, rp * s, p); c.drawCircle(cx * s, cy * s, rp * 2 / 3 * s, p); c.drawCircle(cx * s, cy * s, rp / 3 * s, p);
-        ln(c, cx - rp, cy, cx + rp, cy); ln(c, cx, cy - rp, cx, cy + rp);
-        textC(c, "N", cx, cy - rp - 14, COMMENT, 24); textC(c, "S", cx, cy + rp + 34, COMMENT, 24);
-        text(c, "E", cx + rp + 12, cy + 8, COMMENT, 24); textR(c, "W", cx - rp - 12, cy + 8, COMMENT, 24);
-        text(c, "30°", cx + 6, cy - rp * 2 / 3 - 6, COMMENT, 16); text(c, "60°", cx + 6, cy - rp / 3 - 6, COMMENT, 16);
-        int[] inView = new int[8], used = new int[8]; float[] cnSum = new float[8]; int l5 = 0, nUsed = 0;
-        for (int i = 0; i < d.gN; i++) {
-            int k = d.gCons[i] < 0 || d.gCons[i] > 7 ? 0 : d.gCons[i];
-            inView[k]++; cnSum[k] += d.gCn0[i];
-            if (d.gUsed[i]) { used[k]++; nUsed++; }
-            if (d.gL5[i]) l5++;
-            if (d.gEl[i] <= 0 && d.gAz[i] == 0) continue;
-            float[] q = sp(cx, cy, rp, Math.max(0, d.gEl[i]), d.gAz[i]);
-            float r = 6 + Math.max(0, Math.min(1, (d.gCn0[i] - 15) / 30f)) * 12;
-            int col = alpha(CCOL[k], A);
-            if (d.gUsed[i]) { fill(col); c.drawCircle(q[0] * s, q[1] * s, r * s, p); }
-            else { stroke(col, 2); c.drawCircle(q[0] * s, q[1] * s, r * s, p); }
-            if (d.gL5[i]) { stroke(alpha(col, 0.6f), 2); c.drawCircle(q[0] * s, q[1] * s, (r + 7) * s, p); }
-            text(c, CTAG[k] + d.gSvid[i], q[0] + r + 4, q[1] + 6, alpha(COMMENT, 1f), 16);
-        }
-        if (d.gN == 0) textC(c, d.gState != null ? d.gState : "SEARCHING FOR SATELLITES", cx, cy + 10, alpha(YELLOW, A), 26);
-
-        // constellation table
-        float y = 1390;
-        text(c, "SYSTEM", M + 80, y, COMMENT, 22); textR(c, "VIEW", 800, y, COMMENT, 22); textR(c, "USED", 980, y, COMMENT, 22); textR(c, "C/N0", 1200, y, COMMENT, 22);
-        y += 46;
-        int[] order = {1, 6, 3, 5, 4, 7, 2};
-        for (int k : order) {
-            if (inView[k] == 0) continue;
-            fill(alpha(CCOL[k], A)); rect(c, M + 80, y - 18, M + 96, y - 2);
-            text(c, CNAME[k], M + 112, y, alpha(FG, A), 26);
-            textR(c, String.valueOf(inView[k]), 800, y, alpha(FG, A), 26);
-            textR(c, String.valueOf(used[k]), 980, y, alpha(used[k] > 0 ? GREEN : COMMENT, A), 26);
-            textR(c, String.format(Locale.US, "%.0f", cnSum[k] / inView[k]), 1200, y, alpha(FG, A), 26);
-            y += 42;
-        }
-        y = Math.max(y, 1700) + 10;
-
-        // C/N0 bars, strongest first
-        Integer[] idx = new Integer[d.gN];
-        for (int i = 0; i < d.gN; i++) idx[i] = i;
-        final Data fd = d;
-        java.util.Arrays.sort(idx, new java.util.Comparator<Integer>() { public int compare(Integer a, Integer b) { return Float.compare(fd.gCn0[b], fd.gCn0[a]); } });
-        int nb = Math.min(48, d.gN);
-        float bx0 = M + 80, bx1 = W - M - 80, bw = (bx1 - bx0) / 48f, by = y + 190;
-        text(c, "C/N0 DB-HZ", bx0, y, COMMENT, 20);
-        for (int lv : new int[]{20, 30, 40, 50}) { stroke(alpha(LINE, 1f), 1); float yy = by - lv / 55f * 170; ln(c, bx0, yy, bx1, yy); text(c, String.valueOf(lv), bx1 + 6, yy + 6, COMMENT, 14); }
-        for (int j = 0; j < nb; j++) {
-            int i = idx[j], k = d.gCons[i] < 0 || d.gCons[i] > 7 ? 0 : d.gCons[i];
-            float h = Math.max(2, Math.min(55, d.gCn0[i])) / 55f * 170;
-            if (d.gUsed[i]) fill(alpha(CCOL[k], A)); else stroke(alpha(CCOL[k], A), 2);
-            rect(c, bx0 + j * bw + 2, by - h, bx0 + (j + 1) * bw - 3, by);
-        }
-        y = by + 60;
-
-        // fix
-        String fx;
-        if (d.gFixAt > 0 && d.wallMs - d.gFixAt < 15000) {
-            fx = String.format(Locale.US, "FIX 3D · ±%.0f M · %.2f, %.2f%s · %d/%d SATS", d.gAcc, d.gLat, d.gLon,
-                    Double.isNaN(d.gAlt) ? "" : String.format(Locale.US, " · %.0f M", d.gAlt), nUsed, d.gN);
-        } else fx = "NO FIX · " + d.gN + " IN VIEW" + (d.gStart > 0 ? " · " + mmss(d.wallMs - d.gStart) : "");
-        textC(c, fx, 720, y, alpha(d.gFixAt > 0 && d.wallMs - d.gFixAt < 15000 ? GREEN : YELLOW, A), 26);
-        textC(c, (d.gTtff >= 0 ? String.format(Locale.US, "TTFF %.1f S · ", d.gTtff / 1000.0) : "") + "DUAL-BAND SIGNALS " + l5, 720, y + 40, COMMENT, 22);
-
-        // Voyagers
-        y += 130;
-        text(c, "// DEEP SPACE · VOYAGER", M + 40, y, alpha(MAGENTA, A), 26);
-        stroke(alpha(LINE, 1f), 2); ln(c, M + 40, y + 16, W - M - 40, y + 16);
-        y += 70;
-        double LD = Astro.C_KMS * 86400;
-        for (int v = 0; v < 2; v++) {
-            double km = Astro.voyagerKm(v, d.wallMs);
-            long lt = (long) (km / Astro.C_KMS);
-            text(c, v == 0 ? "VOYAGER 1" : "VOYAGER 2", M + 80, y, alpha(FG, A), 30);
-            textR(c, String.format(Locale.US, "%,.0f KM", km).replace(',', ' '), W - M - 80, y, alpha(CYAN, A), 30);
-            String sub = String.format(Locale.US, "%.3f AU · LIGHT %02d:%02d:%02d", km / Astro.AU_KM, lt / 3600, (lt / 60) % 60, lt % 60);
-            if (v == 0) {
-                if (km < LD) {
-                    if (d.wallMs - ldAt > 60000L || ldCross == 0) { ldAt = d.wallMs; ldCross = crossLd(d.wallMs, LD); }
-                    if (ldCross > 0) sub += " · 1 LIGHT-DAY IN " + dhm(ldCross - d.wallMs);
-                } else sub += " · BEYOND 1 LIGHT-DAY";
-            }
-            text(c, sub, M + 80, y + 40, COMMENT, 22);
-            y += 110;
-        }
-        // space weather snapshot (cached by the wallpaper)
-        if (!Double.isNaN(d.kp) && d.swUpd > 0 && d.wallMs - d.swUpd < 6 * 3600000L)
-            textC(c, String.format(Locale.US, "KP %.1f · BZ %+.1f NT · %s · G%d", d.kp, d.bz, SpaceWx.flareClass(d.xrFlux), Math.max(0, d.scG)), 720, y + 20,
-                    d.scG >= 1 ? alpha(YELLOW, A) : COMMENT, 24);
-        c.restore();
-    }
 
     private static long crossLd(long now, double LD) {
         long a = now, b = now + 400L * 86400000L;
@@ -2461,7 +2252,6 @@ public final class HudRenderer {
     // ---- user text size: scales body text (< 40 units); display numerals (clock, temperature, Kp) keep their size
     private float ts = 1f;
     private float tsHome = 1f, tsLock = 1f;
-    public void setTextScale(float k) { ts = tsHome = tsLock = clampTs(k); }
     /** separate sizes; draw() picks home for the dashboard, lock for the lock screen and the unlock sequence */
     public void setTextScales(float home, float lock) { tsHome = clampTs(home); tsLock = clampTs(lock); }
     static float clampTs(float k) { return Math.max(0.85f, Math.min(1.25f, k)); }

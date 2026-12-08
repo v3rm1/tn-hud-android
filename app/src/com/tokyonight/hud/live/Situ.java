@@ -165,7 +165,7 @@ final class Situ {
     }
 
     static void flushSteps(android.content.Context c) {
-        try { android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(android.content.Context.SENSOR_SERVICE); sm.getClass().getMethod("flush", android.hardware.SensorEventListener.class).invoke(sm, steps); } catch (Throwable ignored) { }
+        try { android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(android.content.Context.SENSOR_SERVICE); if (steps != null) sm.flush(steps); } catch (Throwable ignored) { }
     }
 
     /** steps per minute over the last 30 s (0 without data) */

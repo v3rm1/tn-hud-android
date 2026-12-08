@@ -38,7 +38,6 @@ final class Words {
         return w.length() >= 2 ? w : null;
     }
 
-    static boolean asks(String r) { return word(r) != null; }
 
     /** rows for "define x"; later runs when the lookup arrives */
     static void rows(String r, final Runnable later, ArrayList<Rofi.Row> out) {

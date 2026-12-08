@@ -697,7 +697,6 @@ final class MetroStart {
         // (the sys sheet draws its own readouts: insights and paths are links at its top, see Sys.onDraw)
     }
 
-    static boolean hasIn(ArrayList<Tile> L, int k) { for (Tile t : L) if (t.kind == k) return true; return false; }
 
     /** "kind,size,key;..." into L; false if there is nothing stored */
     boolean parse(String s, ArrayList<Tile> L) {
@@ -1002,10 +1001,7 @@ final class MetroStart {
         foot.setPadding(px(16), px(26), px(16), px(10));
         foot.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
             int b = in.getSystemWindowInsetBottom();                 // the navigation bar, or the gesture handle's strip
-            try {                                                    // API 29+: the strip where a swipe up always means home
-                Object g = in.getClass().getMethod("getMandatorySystemGestureInsets").invoke(in);
-                b = Math.max(b, g.getClass().getField("bottom").getInt(g));
-            } catch (Throwable ignored) { }
+            if (Build.VERSION.SDK_INT >= 29) b = Math.max(b, in.getMandatorySystemGestureInsets().bottom);   // the strip where a swipe up always means home
             v.setPadding(px(16), px(26), px(16), px(10) + b);
             return in;
         } });
@@ -2932,11 +2928,7 @@ final class MetroStart {
         /** a thumbnail at about size px (ContentResolver.loadThumbnail on API 29+, else a sampled decode) */
         android.graphics.Bitmap thumb(android.net.Uri u, int size) {
             try {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    Object sz = Class.forName("android.util.Size").getConstructor(int.class, int.class).newInstance(size, size);
-                    return (android.graphics.Bitmap) android.content.ContentResolver.class.getMethod("loadThumbnail", android.net.Uri.class, Class.forName("android.util.Size"), android.os.CancellationSignal.class)
-                            .invoke(l.getContentResolver(), u, sz, null);
-                }
+                if (Build.VERSION.SDK_INT >= 29) return l.getContentResolver().loadThumbnail(u, new android.util.Size(size, size), null);
                 android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
                 o.inJustDecodeBounds = true;
                 java.io.InputStream in = l.getContentResolver().openInputStream(u);

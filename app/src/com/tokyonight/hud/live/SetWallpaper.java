@@ -7,7 +7,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -17,7 +16,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
@@ -2026,7 +2024,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 try {
                     java.util.List<String> l = new java.util.ArrayList<String>();
                     for (String p : perms) if (has(p)) l.add(p);
-                    Context.class.getMethod("revokeSelfPermissionsOnKill", java.util.Collection.class).invoke(SetWallpaper.this, l);
+                    revokeSelfPermissionsOnKill(l);
                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() {
                         finishAffinity();
                         android.os.Process.killProcess(android.os.Process.myPid());

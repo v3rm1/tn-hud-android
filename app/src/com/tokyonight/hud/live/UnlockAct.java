@@ -33,13 +33,10 @@ public class UnlockAct extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        try { Activity.class.getMethod("setShowWhenLocked", boolean.class).invoke(this, true); } catch (Throwable ignored) { }   // API 27
+        if (android.os.Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
         registerReceiver(present, new IntentFilter(Intent.ACTION_USER_PRESENT));
         KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-        try {
-            Class<?> cb = Class.forName("android.app.KeyguardManager$KeyguardDismissCallback");
-            KeyguardManager.class.getMethod("requestDismissKeyguard", Activity.class, cb).invoke(km, this, null);   // API 26
-        } catch (Throwable ignored) { }
+        if (km != null) km.requestDismissKeyguard(this, null);
         h.postDelayed(new Runnable() { public void run() { done(false); } }, 60000);
     }
 

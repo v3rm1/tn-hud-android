@@ -22,7 +22,7 @@ public class AlarmAct extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        try { Activity.class.getMethod("setShowWhenLocked", boolean.class).invoke(this, true); Activity.class.getMethod("setTurnScreenOn", boolean.class).invoke(this, true); } catch (Throwable ignored) { }
+        if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                 | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);   // the older flags too (the manifest is linked against API 23)
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);

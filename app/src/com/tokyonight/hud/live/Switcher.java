@@ -627,7 +627,7 @@ final class Switcher extends View {
             int W = getWidth(), H = getHeight();
             android.graphics.Rect b = new android.graphics.Rect(W / 10, H / 6, W - W / 10, H / 6 + Math.round(H * 0.45f));
             try { android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5); } catch (Throwable ignored) { }
-            android.app.ActivityOptions.class.getMethod("setLaunchBounds", android.graphics.Rect.class).invoke(o, b);
+            o.setLaunchBounds(b);
             app.startActivity(li, o.toBundle());
         } catch (Throwable t) { try { app.startActivity(li); } catch (Throwable ignored) { } }
         host.close(this);

@@ -148,7 +148,7 @@ public class AskAct extends Activity {
     void handle(Intent i) {
         if (i == null) return;
         if (Intent.ACTION_ASSIST.equals(i.getAction()) || "android.intent.action.VOICE_COMMAND".equals(i.getAction())) {   // the assistant key, side key or earbuds: listen at once
-            try { Activity.class.getMethod("setShowWhenLocked", boolean.class).invoke(this, true); Activity.class.getMethod("setTurnScreenOn", boolean.class).invoke(this, true); } catch (Throwable ignored) { }   // over the lock screen; anything that acts unlocks first
+            if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }   // over the lock screen; anything that acts unlocks first
             listen(); return;
         }
         if (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_PROCESS_TEXT.equals(i.getAction())) {   // Share › Ask, or select text › Ask: you chose to hand it over

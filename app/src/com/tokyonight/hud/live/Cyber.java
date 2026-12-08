@@ -12,7 +12,6 @@ import android.graphics.Shader;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -160,8 +159,7 @@ final class Cyber {
             boolean m = false;
             try {                                                   // API 24: any app recording right now
                 android.media.AudioManager am = (android.media.AudioManager) l.getSystemService(Context.AUDIO_SERVICE);
-                Object list = am.getClass().getMethod("getActiveRecordingConfigurations").invoke(am);
-                m = list instanceof java.util.List && !((java.util.List) list).isEmpty();
+                m = !am.getActiveRecordingConfigurations().isEmpty();
             } catch (Throwable ignored) { }
             if (m != mic) { mic = m; invalidate(); }
             if (busy()) invalidate();

@@ -121,7 +121,7 @@ final class Mind {
         if (d != null && d.battery < 30 && !d.charging) return false;
         try {
             android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
-            int ts = (Integer) android.os.PowerManager.class.getMethod("getCurrentThermalStatus").invoke(pm);   // API 29
+            int ts = android.os.Build.VERSION.SDK_INT >= 29 ? pm.getCurrentThermalStatus() : 0;
             if (ts >= 2 /* THERMAL_STATUS_MODERATE */) return false;
         } catch (Throwable ignored) { }
         try {

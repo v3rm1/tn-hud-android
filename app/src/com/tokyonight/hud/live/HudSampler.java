@@ -6,12 +6,8 @@ import android.location.Geocoder;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
-import android.content.ComponentName;
-import android.media.MediaMetadata;
 import android.media.audiofx.Visualizer;
-import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
-import android.media.session.PlaybackState;
 import java.util.List;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -34,13 +30,10 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.TrafficStats;
 import android.os.PowerManager;
-import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -49,9 +42,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.StatFs;
 import android.os.SystemClock;
-import android.service.wallpaper.WallpaperService;
-import android.view.Surface;
-import android.view.SurfaceHolder;
 import java.util.Calendar;
 import java.util.Locale;
 
@@ -358,8 +348,7 @@ final class HudSampler {
                 f.addAction(p + ".playbackstatechanged"); f.addAction(p + ".playstatechanged");
             }
             try {   // app broadcasts on Android 14 need RECEIVER_EXPORTED (0x2); method is API 26+
-                Context.class.getMethod("registerReceiver", BroadcastReceiver.class, IntentFilter.class, int.class)
-                        .invoke(ctx, mediaRx, f, 2);
+                ctx.registerReceiver(mediaRx, f, Context.RECEIVER_EXPORTED);
                 mediaRxOn = true;
             } catch (Throwable e) {
                 try { ctx.registerReceiver(mediaRx, f); mediaRxOn = true; } catch (Throwable ignored) { }
@@ -1285,7 +1274,7 @@ final class HudSampler {
         try {
             PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
             d.saver = pm.isPowerSaveMode();
-            d.thermal = Build.VERSION.SDK_INT >= 29 ? (Integer) PowerManager.class.getMethod("getCurrentThermalStatus").invoke(pm) : -1;
+            d.thermal = Build.VERSION.SDK_INT >= 29 ? pm.getCurrentThermalStatus() : -1;
         } catch (Throwable ignored) { d.thermal = -1; }
         try {
             ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -1297,7 +1286,7 @@ final class HudSampler {
                 d.linkMbps = nc.getLinkDownstreamBandwidthKbps() / 1000;
                 d.wifiRssi = Integer.MIN_VALUE;
                 if (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && Build.VERSION.SDK_INT >= 29) {
-                    try { int r = (Integer) NetworkCapabilities.class.getMethod("getSignalStrength").invoke(nc);
+                    try { int r = nc.getSignalStrength();
                           if (r != Integer.MIN_VALUE && r < 0) d.wifiRssi = r; } catch (Throwable ignored) { }
                 }
                 d.net = nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "WIFI"
@@ -1322,8 +1311,8 @@ final class HudSampler {
                 d.carrier = tm.getNetworkOperatorName();
                 d.cellLvl = -1;
                 if (Build.VERSION.SDK_INT >= 28) {
-                    Object ss = TelephonyManager.class.getMethod("getSignalStrength").invoke(tm);
-                    if (ss != null) d.cellLvl = (Integer) ss.getClass().getMethod("getLevel").invoke(ss);
+                    android.telephony.SignalStrength ss = tm.getSignalStrength();
+                    if (ss != null) d.cellLvl = ss.getLevel();
                 }
             } else { d.carrier = null; d.cellLvl = -1; }
         } catch (Throwable ignored) { }
@@ -1403,7 +1392,7 @@ final class HudSampler {
         if (Build.VERSION.SDK_INT >= 30) {
             try {
                 PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
-                float hr = (Float) PowerManager.class.getMethod("getThermalHeadroom", int.class).invoke(pm, 0);
+                float hr = pm.getThermalHeadroom(0);
                 if (!Float.isNaN(hr)) d.headroom = hr;      // NaN when polled too often -> keep last
             } catch (Throwable ignored) { }
         }
@@ -1416,7 +1405,7 @@ final class HudSampler {
         if (d.charging && Build.VERSION.SDK_INT >= 28) {
             try {
                 BatteryManager bm2 = (BatteryManager) ctx.getSystemService(Context.BATTERY_SERVICE);
-                long t = (Long) BatteryManager.class.getMethod("computeChargeTimeRemaining").invoke(bm2);
+                long t = bm2.computeChargeTimeRemaining();
                 d.fullInMs = t > 0 ? t : -1;
             } catch (Throwable ignored) { }
         }

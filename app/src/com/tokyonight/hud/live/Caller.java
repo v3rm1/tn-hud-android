@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.provider.CallLog;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 

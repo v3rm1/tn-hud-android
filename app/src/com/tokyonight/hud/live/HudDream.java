@@ -83,7 +83,7 @@ public class HudDream extends DreamService implements SensorEventListener {
             if (pct >= 0) a = pct + "%";
             BatteryManager bm = (BatteryManager) getSystemService(Context.BATTERY_SERVICE);
             try {
-                long t = (Long) BatteryManager.class.getMethod("computeChargeTimeRemaining").invoke(bm);   // API 28
+                long t = android.os.Build.VERSION.SDK_INT >= 28 ? bm.computeChargeTimeRemaining() : -1;
                 if (t > 0) { long mm = t / 60000; b = mm >= 60 ? (mm / 60) + "h " + (mm % 60) + "m" : mm + " min"; }
                 else if (pct >= 100) b = "full";
             } catch (Throwable ignored) { }

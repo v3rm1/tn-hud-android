@@ -152,7 +152,7 @@ final class Geotag {
 
     static android.media.ExifInterface exif(Context c, Uri u) throws Exception {
         java.io.InputStream in = c.getContentResolver().openInputStream(u);
-        try { return (android.media.ExifInterface) android.media.ExifInterface.class.getConstructor(java.io.InputStream.class).newInstance(in); }
+        try { return new android.media.ExifInterface(in); }
         finally { if (in != null) in.close(); }
     }
 
@@ -222,8 +222,7 @@ final class Geotag {
         android.os.ParcelFileDescriptor fd = c.getContentResolver().openFileDescriptor(u, "rw");
         if (fd == null) return false;
         try {
-            android.media.ExifInterface x = (android.media.ExifInterface) android.media.ExifInterface.class
-                    .getConstructor(java.io.FileDescriptor.class).newInstance(fd.getFileDescriptor());
+            android.media.ExifInterface x = new android.media.ExifInterface(fd.getFileDescriptor());
             if (x.getLatLong(new float[2])) return false;
             x.setAttribute(android.media.ExifInterface.TAG_GPS_LATITUDE, dms(lat));
             x.setAttribute(android.media.ExifInterface.TAG_GPS_LATITUDE_REF, lat >= 0 ? "N" : "S");

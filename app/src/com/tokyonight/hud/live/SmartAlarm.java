@@ -181,7 +181,7 @@ final class SmartAlarm {
             if (android.os.Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) return;
             Alerts.channel(c);
             Notification.Builder b;
-            try { b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, Alerts.CH); } catch (Throwable t) { b = new Notification.Builder(c); }
+            try { b = new android.app.Notification.Builder(c, Alerts.CH); } catch (Throwable t) { b = new Notification.Builder(c); }
             PendingIntent undo = PendingIntent.getBroadcast(c, REQ + 1, new Intent(c, Rx.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             b.setSmallIcon(c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName())).setContentTitle(title).setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text)).setColor(0xFF7AA2F7).setAutoCancel(true).setShowWhen(true)

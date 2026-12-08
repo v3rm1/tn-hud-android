@@ -109,22 +109,21 @@ final class Kitchen {
     static void channel(Context c) {
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            Class<?> ncl = Class.forName("android.app.NotificationChannel");
-            Object ch = ncl.getConstructor(String.class, CharSequence.class, int.class).newInstance(CH, "Kitchen timers", 4 /* IMPORTANCE_HIGH */);
-            ncl.getMethod("setDescription", String.class).invoke(ch, "Cooking timers ringing, the dinner countdown's steps");
+            android.app.NotificationChannel ch = new android.app.NotificationChannel(CH, "Kitchen timers", 4 /* IMPORTANCE_HIGH */);
+            ch.setDescription("Cooking timers ringing, the dinner countdown's steps");
             android.net.Uri u = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM);
-            ncl.getMethod("setSound", android.net.Uri.class, android.media.AudioAttributes.class).invoke(ch, u,
+            ch.setSound(u,
                     new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            ncl.getMethod("enableVibration", boolean.class).invoke(ch, true);
-            ncl.getMethod("setBypassDnd", boolean.class).invoke(ch, true);
-            NotificationManager.class.getMethod("createNotificationChannel", ncl).invoke(nm, ch);
+            ch.enableVibration(true);
+            ch.setBypassDnd(true);
+            nm.createNotificationChannel(ch);
         } catch (Throwable ignored) { }
     }
 
     @SuppressWarnings("deprecation")
     static Notification.Builder builder(Context c, String channel) {
         Notification.Builder b;
-        try { b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, channel); }
+        try { b = new android.app.Notification.Builder(c, channel); }
         catch (Throwable t) { b = new Notification.Builder(c); }
         return b.setSmallIcon(c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName())).setColor(0xFF7AA2F7);
     }
@@ -144,7 +143,7 @@ final class Kitchen {
                         .setOngoing(true).setOnlyAlertOnce(true).setWhen(Long.parseLong(f[1])).setShowWhen(true).setUsesChronometer(true)
                         .setContentIntent(PendingIntent.getActivity(c, RUN_ID + k, new Intent(c, KitchenAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
                         .addAction(0, "CANCEL", stopPi(c, Integer.parseInt(f[0])));
-                try { Notification.Builder.class.getMethod("setChronometerCountDown", boolean.class).invoke(b, true); } catch (Throwable ignored) { }
+                if (android.os.Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true);
                 nm.notify(RUN_ID + k, b.build());
             }
         } catch (Throwable ignored) { }
