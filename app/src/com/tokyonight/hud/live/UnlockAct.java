@@ -43,6 +43,12 @@ public class UnlockAct extends Activity {
         h.postDelayed(new Runnable() { public void run() { done(false); } }, 60000);
     }
 
+    /** closed without done (the system took it, or its task went): the receiver and the timeout go with it */
+    @Override protected void onDestroy() {
+        if (!finished) { finished = true; pending = null; try { unregisterReceiver(present); } catch (Throwable ignored) { } h.removeCallbacksAndMessages(null); }
+        super.onDestroy();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);

@@ -47,8 +47,11 @@ final class MetroFx {
         if (am == null || am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
         try {
             final short[] s = samples(snd);
-            final AudioTrack t = new AudioTrack(AudioManager.STREAM_SYSTEM, RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                    s.length * 2, AudioTrack.MODE_STATIC);
+            final AudioTrack t = new AudioTrack.Builder()                 // a UI sound by its use, not the deprecated system stream
+                    .setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                    .setBufferSizeInBytes(s.length * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
             t.write(s, 0, s.length);
             t.setNotificationMarkerPosition(s.length);
             t.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {

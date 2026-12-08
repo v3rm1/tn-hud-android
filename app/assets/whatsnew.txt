@@ -538,3 +538,8 @@ Built for Android 17 (API 37): screens keep clear of the status and navigation b
 Battery: the minute tasks no longer run on the drawing thread; the map stops redrawing while home is hidden; no gyroscope on the lock screen.
 Memory: a smaller icon cache that shrinks in the background; a lighter lock-screen map.
 Insights › Phone: what each feature downloaded today.
+
+323
+Fixed: settings rows no longer share one background between pressed and normal.
+Fixed: the unlock-then-act screen no longer leaks when Android closes it.
+UI sounds play as interface sounds, so Android 17 doesn't hold them back.
