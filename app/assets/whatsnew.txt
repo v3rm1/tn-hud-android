@@ -569,3 +569,6 @@ More on screen: compact tiles and app list by default (Settings, Look, Compact t
 
 331
 Tall tiles with one big figure (warnings, camera, money and similar) make it bigger, up to the room their lines leave, instead of a small figure over an empty middle.
+
+332
+Home: smoother again; the tiles are no longer drawn twice (once offscreen, then faded onto the screen) on every frame they move.

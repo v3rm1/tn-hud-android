@@ -3040,6 +3040,13 @@ final class MetroStart {
 
         Grid(Context c) { super(c); }
 
+        /** The grid is always drawn at the tiles' alpha (tileLook: 0.7, 0.55 in quiet hours). With overlapping rendering
+         *  Android draws the whole grid into an offscreen layer and blends that, on every frame anything moves: in a
+         *  profile on 330 that layer took 56 % of the render thread (tile text and paths redrawn into it, glyphs and
+         *  masks uploaded each time). Applying the alpha to each draw instead looks the same except where a tile's text
+         *  overlaps its own fill, which then shows the map behind a little more. */
+        @Override public boolean hasOverlappingRendering() { return false; }
+
         /** lays the tiles out row by row, each at the first free spot that fits it (4 columns) */
         void layout(float width) {
             boolean compact = sp.getBoolean("msCompact", true);   // compact: tighter gaps, rows 80 % as tall as wide
