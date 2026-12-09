@@ -225,7 +225,7 @@ final class Topo {
         return m;
     }
 
-    /** the pixel grid look: one pixel per 6 dp cell, in a bitmap of cells (about 0.3 MB where the others are 4.5 MB), scaled up
+    /** the pixel grid look: one pixel per 6 dp cell, in a bitmap of cells (about 0.3 MB where the others are 4.5 MB), with the roads of the area (Roads), scaled up
      *  without smoothing so the cells stay square. Height in four steps by the map's own quartiles (flat ground shows as much as
      *  a ridge), the lowest left black; trails are cells too. */
     static void gridLook(Context c, Map0 m, int step, int accent) {
@@ -238,7 +238,11 @@ final class Topo {
         }
         float[] sorted = hs.clone(); java.util.Arrays.sort(sorted);
         float q1 = sorted[(int) (sorted.length * 0.30f)], q2 = sorted[(int) (sorted.length * 0.60f)], q3 = sorted[(int) (sorted.length * 0.85f)];
-        int[] col = {0, Palette.alpha(Palette.ramp(m.pal, 0.35f, accent), 0x50), Palette.alpha(Palette.ramp(m.pal, 0.6f, accent), 0x98), Palette.alpha(Palette.ramp(m.pal, 0.9f, accent), 0xE0)};
+        double cellM = (m.lon1 - m.lon0) * 111320 * Math.cos(Math.toRadians((m.lat0 + m.lat1) / 2)) / cols;   // a cell's width in metres
+        java.util.ArrayList<Roads.Way> roads = new java.util.ArrayList<Roads.Way>();
+        try { roads = Roads.ways(c, Math.floor(m.lat0 * 50) / 50, Math.ceil(m.lat1 * 50) / 50, Math.floor(m.lon0 * 50) / 50, Math.ceil(m.lon1 * 50) / 50, Roads.tier(cellM)); } catch (Throwable ignored) { }
+        boolean streets = !roads.isEmpty();                          // with roads the ground steps back, so the streets read
+        int[] col = {0, Palette.alpha(Palette.ramp(m.pal, 0.35f, accent), streets ? 0x30 : 0x50), Palette.alpha(Palette.ramp(m.pal, 0.6f, accent), streets ? 0x58 : 0x98), Palette.alpha(Palette.ramp(m.pal, 0.9f, accent), streets ? 0x90 : 0xE0)};
         int[] px = new int[cols * rows];
         java.util.ArrayList<Float> dots = new java.util.ArrayList<Float>();
         for (int k = 0; k < px.length; k++) {
@@ -247,22 +251,29 @@ final class Topo {
             px[k] = col[lv];
             if (lv > 0 && k % 37 == 0 && dots.size() < 800) { dots.add((k % cols + 0.5f) * m.w / cols); dots.add((k / cols + 0.5f) * m.h / rows); }
         }
+        for (int cls = 1; cls >= 0; cls--)                              // roads: the side streets, then the main roads over them
+            for (Roads.Way w : roads) if (w.cls == cls) cells(px, cols, rows, m, w.lat, w.lon, Palette.alpha(cls == 0 ? 0xFFC0CAF5 : 0xFFA9B1D6, cls == 0 ? 0xF0 : 0xA0));
         try {                                                          // trails: a pale cell on each cell they cross
             java.util.ArrayList<Trails.Trail> tr = Trails.trails(c, Math.floor(m.lat0 * 50) / 50, Math.ceil(m.lat1 * 50) / 50, Math.floor(m.lon0 * 50) / 50, Math.ceil(m.lon1 * 50) / 50);
             int tc = Palette.alpha(m.pal == Palette.MONO ? 0xFFA9B1D6 : 0xFFE0AF68, 0xC0);
-            for (Trails.Trail t : tr) for (int i = 1; i < t.lat.length; i++) {
-                float x0 = (float) ((t.lon[i - 1] - m.lon0) / (m.lon1 - m.lon0) * cols), y0 = (float) ((m.lat1 - t.lat[i - 1]) / (m.lat1 - m.lat0) * rows);
-                float x1 = (float) ((t.lon[i] - m.lon0) / (m.lon1 - m.lon0) * cols), y1 = (float) ((m.lat1 - t.lat[i]) / (m.lat1 - m.lat0) * rows);
-                int n = (int) Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
-                for (int s = 0; s <= n; s++) {
-                    int cx = (int) (x0 + (x1 - x0) * s / n), cy = (int) (y0 + (y1 - y0) * s / n);
-                    if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) px[cy * cols + cx] = tc;
-                }
-            }
+            for (Trails.Trail t : tr) cells(px, cols, rows, m, t.lat, t.lon, tc);
         } catch (Throwable ignored) { }
         m.bmp = Bitmap.createBitmap(px, cols, rows, Bitmap.Config.ARGB_8888);
         m.dots = new float[dots.size()];
         for (int i = 0; i < dots.size(); i++) m.dots[i] = dots.get(i);
+    }
+
+    /** a line of points as cells of one colour in the grid's pixels */
+    static void cells(int[] px, int cols, int rows, Map0 m, float[] lat, float[] lon, int colour) {
+        for (int i = 1; i < lat.length; i++) {
+            float x0 = (float) ((lon[i - 1] - m.lon0) / (m.lon1 - m.lon0) * cols), y0 = (float) ((m.lat1 - lat[i - 1]) / (m.lat1 - m.lat0) * rows);
+            float x1 = (float) ((lon[i] - m.lon0) / (m.lon1 - m.lon0) * cols), y1 = (float) ((m.lat1 - lat[i]) / (m.lat1 - m.lat0) * rows);
+            int n = (int) Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
+            for (int s = 0; s <= n; s++) {
+                int cx = (int) (x0 + (x1 - x0) * s / n), cy = (int) (y0 + (y1 - y0) * s / n);
+                if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) px[cy * cols + cx] = colour;
+            }
+        }
     }
 
     /** the paint that scales a map's bitmap to the screen: smooth, except the pixel grid's cells, which stay square */
