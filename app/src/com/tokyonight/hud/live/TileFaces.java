@@ -375,6 +375,13 @@ import java.util.Locale;
         RectF r = t.r;
         float x = r.left + (t.size == MetroStart.S_SMALL ? 8 : 12) * g.ms().dp, w = r.width() - (t.size == MetroStart.S_SMALL ? 16 : 24) * g.ms().dp;
         float bs = t.size == MetroStart.S_SMALL ? 30 : 54;
+        if (t.size != MetroStart.S_SMALL) {                         // a tall tile: the big text grows into the room the lines leave (up to 96)
+            int n = 0;
+            for (String s0 : lines) if (s0 != null && s0.length() > 0) n++;
+            float sd = g.ms().sd, dp = g.ms().dp;
+            float free = r.height() - 20 * dp - (Math.min(n, 3) * 14 + 16) * sd;
+            bs = Math.max(bs, Math.min(96, free / (0.84f * sd) * 0.9f));
+        }
         float z = fitSize(big, MetroShade.light, bs, 16, w);
         g.text(c, big, x, r.top + (t.size == MetroStart.S_SMALL ? 8 : 10) * g.ms().dp + z * 0.84f * g.ms().sd, z, MetroShade.light, fg, Paint.Align.LEFT);
         float y = r.bottom - (t.size == MetroStart.S_SMALL ? 8 : 10) * g.ms().dp;

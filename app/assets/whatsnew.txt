@@ -566,3 +566,6 @@ Shopping list: things from messages go on it only when the message asks for them
 
 330
 More on screen: compact tiles and app list by default (Settings, Look, Compact turns it off), a slimmer bar at the bottom of home, and the swipe hint above it goes once you have swiped between pivots and pulled the panel down 8 times each. Kitchen and other pages start higher. Lists no longer run names into the labels beside them (groceries, pantry, markets, recipes, ferments, rewind), and a shop open all day reads "OPEN 24/7", not "OPEN OPEN 24/7". Notification cards drop the line repeating the app name, and the model's line when it only repeats the card.
+
+331
+Tall tiles with one big figure (warnings, camera, money and similar) make it bigger, up to the room their lines leave, instead of a small figure over an empty middle.
