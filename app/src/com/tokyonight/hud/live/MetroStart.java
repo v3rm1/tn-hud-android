@@ -2446,6 +2446,7 @@ final class MetroStart {
             float py = y * 0.45f;
             Topo.homeDim = y / (float) Math.max(1, getHeight());   // the map fades as the tiles scroll over it
             if (view != null) view.invalidate();
+            if (grid != null) grid.scrolled();                    // tiles coming into view are drawn
             if (head != null) head.setTranslationY(py);
             sub.setTranslationY(py * 0.8f);
         }
@@ -3547,6 +3548,7 @@ final class MetroStart {
             int sn = startSitu(d, now);                           // a situation on now: the tile on top of start comes and goes
             if (sn != situNow) { situNow = sn; post(new Runnable() { public void run() { morph(); layout(getWidth()); requestLayout(); invalidate(); } }); }
             if (situNow != 0) nextWake = Math.min(nextWake, 1000);
+            band();
             if (leaving != null) {                                 // mid-slide: the page being left, beside the new one
                 int k = c.save();
                 c.translate(oldX(), 0);
@@ -3610,11 +3612,39 @@ final class MetroStart {
             return q;
         }
 
+        /** Only the tiles in view are drawn, with a row's margin above and below: the grid is as tall as all its tiles
+         *  inside the scroll view, and every redraw (new data, the minute, a decode, a flip) drew the ones scrolled out of
+         *  sight too. bandTop / bandBot: the part of the grid the last draw covered; scrolling past it redraws (scrolled),
+         *  otherwise scrolling moves what is drawn as before. A tile two screens out of the band lets its layer go. */
+        final android.graphics.Rect vis = new android.graphics.Rect();
+        float bandTop = Float.NaN, bandBot = Float.NaN;
+
+        void band() {
+            float m = rowH + gap;
+            if (capture != null || !getLocalVisibleRect(vis)) { bandTop = -Float.MAX_VALUE; bandBot = Float.MAX_VALUE; return; }
+            bandTop = vis.top - m; bandBot = vis.bottom + m;
+        }
+
+        boolean inBand(Tile t) { return t == dragging || capture != null || Float.isNaN(bandTop) || (t.r.bottom >= bandTop && t.r.top <= bandBot); }
+
+        /** the scroll view moved: redraw when the view reaches past what the last draw covered */
+        void scrolled() {
+            if (Float.isNaN(bandTop) || !getLocalVisibleRect(vis)) { invalidate(); return; }
+            if (vis.top < bandTop + gap || vis.bottom > bandBot - gap) invalidate();
+        }
+
         void drawAll(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
             if (false) { int ks = c.save(); if (motion(c, situT, up)) drawTile(c, situT, 0, d, now); c.restoreToCount(ks); }
+            float far = Float.isInfinite(bandBot) ? Float.MAX_VALUE : 2 * (bandBot - bandTop);
             for (int i = 0; i < L.size(); i++) {
                 Tile t = L.get(i);
                 if (t == dragging) continue;                       // drawn last, under the finger
+                if (!inBand(t)) {                                  // out of sight: not drawn; far out, its kept layer goes
+                    if (t.node != null && (t.r.top > bandBot + far || t.r.bottom < bandTop - far) && Build.VERSION.SDK_INT >= 29) {
+                        ((android.graphics.RenderNode) t.node).discardDisplayList(); t.node = null;
+                    }
+                    continue;
+                }
                 int k = c.save();
                 RectF tgt = null;                                  // auto-arrange: slide and resize from the old spot
                 float mv = (up - morphAt) / 480f;

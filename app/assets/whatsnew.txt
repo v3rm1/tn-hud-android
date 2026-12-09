@@ -590,3 +590,6 @@ Pull-down: quick actions are a control matrix, four across, each cell showing it
 
 338
 Home: tiles are kept drawn and only redrawn when what they show changes, so swiping and scrolling move finished tiles (Android 10 and later). Wide tiles with more lines than rows show them in two columns instead of leaving the extra lines out.
+
+339
+Home: only the tiles you can see (and a row either side) are drawn; scrolling draws the next ones as they come into view, and tiles far out of view free their memory.
