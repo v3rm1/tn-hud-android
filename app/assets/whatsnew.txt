@@ -572,3 +572,6 @@ Tall tiles with one big figure (warnings, camera, money and similar) make it big
 
 332
 Home: smoother again; the tiles are no longer drawn twice (once offscreen, then faded onto the screen) on every frame they move.
+
+333
+Home: smoother still; tile outlines are kept instead of being redrawn on the processor every frame.

@@ -88,6 +88,7 @@ final class MetroStart {
         int kind, size; String key;
         float conf = 1;                                           // how sure now is about this tile (Features.confidence)
         final RectF r = new RectF();
+        Path shp; final RectF shpR = new RectF(); boolean shpNc;  // the outline kept for r (Grid.shape)
         boolean back; long flipAt;                                // the detail face (tap the cut corner), and when it last turned
         Tile orig; boolean guest; RectF from;                     // auto-arrange: the saved tile behind a copy, a visitor from elsewhere, where it slides from
         ArrayList<Tile> stack;                                    // more tiles stacked under this one (swipe sideways to cycle)
@@ -3276,7 +3277,22 @@ final class MetroStart {
             return t.r.right - 14 * dp - p.measureText(tagText(t)) - 10 * dp;
         }
 
+        /** A tile's outline. The tile's own rect gets a Path kept on the tile and rebuilt only when the rect or the look
+         *  changes: Night City's notched outline is concave, so the GPU can't fill it directly and Skia draws it on the CPU
+         *  into a mask and uploads that; a path rebuilt every frame is new to Skia every frame, so that happened for every
+         *  tile on every frame (on 332, 12 % of the render thread uploading and 17 % of the app's samples rasterising). A
+         *  kept path keeps its id, and Skia reuses the mask. */
         Path shape(Tile t, RectF r) {
+            if (r != t.r || t == add) return shape0(t, r);
+            boolean n = nc();
+            if (t.shp != null && t.shpNc == n && t.shpR.equals(r)) return t.shp;
+            Path b = shape0(t, r);
+            t.shp = new Path(b);                                   // a new object: a changed path never shares a cached mask
+            t.shpR.set(r); t.shpNc = n;
+            return t.shp;
+        }
+
+        Path shape0(Tile t, RectF r) {
             path.reset();
             float c = 22 * dp;
             if (nc() && t != add) {                                // Night City: top-right corner cut, a small notch bottom-left
