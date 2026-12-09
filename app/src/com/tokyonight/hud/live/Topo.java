@@ -23,10 +23,9 @@ import java.util.Locale;
  *   your line  the contour at the ground's height where you are, brighter; "YOU · 230 M" beside your dot
  *   snow line  contours above the forecast's freezing level turn white when it is within the map's heights
  *   climbed    the contours between the lowest and highest points of today's paths glow brighter
- *   on top     the week's paths, home and work, and you (a slow pulse); while a path records, its trail live
+ *   on top     the week's paths, home and work (an orange triangle), and you (a violet dot); while a path records, its trail live
  *
- * Moving, every frame (cheap): the map shifts a little as you tilt the phone; cloud shadows (as many as the cloud cover
- * says) drift with the wind's direction and speed. Every line is LINE_DP (2 dp) wide and the one colour; lines differ by opacity, never by width.
+ * Moving, every frame (cheap): the map shifts a little as you tilt the phone; no clouds, no pulse. Every line is LINE_DP (0.8 dp) wide and the one colour; lines differ by opacity, never by width.
  *
  * The map is rendered on a worker thread at half the screen's size, again when you move 3 km, every 20 minutes (the
  * Sun), or when today's paths change; a flat place (under 15 m of relief) or no terrain yet leaves the day's signature.
@@ -204,7 +203,7 @@ final class Topo {
     static int mapCol(int accent) { return Palette.mix(0xFF737AA2, accent | 0xFF000000, 0.3f); }
 
     /** every line on the map (contours, roads, trails, ridgelines, paths, rings) is this wide, in dp */
-    static final float LINE_DP = 2f;
+    static final float LINE_DP = 0.8f;
 
     static final int YOU_COL = 0xFFBB9AF7;                         // your height's line and you, in violet
 
@@ -478,48 +477,10 @@ final class Topo {
         if ((code == 45 || code == 48) && m.fog != null) { p.setAlpha(Math.round(220 * alpha)); cv.drawBitmap(m.fog, null, dst, p); }
         overlay(c, cv, m, W, H, accent, alpha);
         cv.restoreToCount(sv);
-        sky(c, cv, m, W, H, alpha);
     }
 
-    /** what moves above the ground: cloud shadows with the wind (darker, so the black ground stays black). Drawn up to
-     *  4 times a second, so nothing is built per frame: each cloud's gradient is made once (centred on 0, moved by a
-     *  matrix) */
-    static final Paint skyP = new Paint(Paint.ANTI_ALIAS_FLAG);
-    static final android.graphics.Matrix skyM = new android.graphics.Matrix();
-    static android.graphics.RadialGradient[] cloudSh = new android.graphics.RadialGradient[0]; static int cloudKey = -1;
 
-    static synchronized void sky(Context c, Canvas cv, Map0 m, int W, int H, float alpha) {   // home and the lock screen may draw on different threads
-        float dp = c.getResources().getDisplayMetrics().density;
-        HudRenderer.Data d = HudBus.data;
-        long t = android.os.SystemClock.uptimeMillis();
-        // cloud shadows, drifting with the wind (they don't tilt: they are above the ground)
-        float cloud = d == null || Double.isNaN(d.cloud) ? 0 : (float) d.cloud / 100f;
-        if (cloud > 0.15f) {
-            double dir = d == null || Float.isNaN(d.wxWindDir) ? 250 : d.wxWindDir;   // where the wind comes from
-            float spd = d == null || Float.isNaN(d.wxWind) ? 3 : d.wxWind;
-            double toward = Math.toRadians(dir + 180);
-            float vx = (float) Math.sin(toward) * spd * 0.6f * dp, vy = (float) -Math.cos(toward) * spd * 0.6f * dp;   // px per second
-            int n = Math.round(cloud * 9), al = Math.round(90 * alpha * cloud);
-            int key = n * 1000 + al;
-            if (key != cloudKey) {
-                android.graphics.RadialGradient[] g = new android.graphics.RadialGradient[n];
-                for (int i = 0; i < n; i++) g[i] = new android.graphics.RadialGradient(0, 0, (120 + (i * 37) % 120) * dp, al << 24, 0, android.graphics.Shader.TileMode.CLAMP);
-                cloudSh = g; cloudKey = key;
-            }
-            for (int i = 0; i < n && i < cloudSh.length; i++) {
-                float r0 = (120 + (i * 37) % 120) * dp;
-                float x = ((i * 271.7f + vx * t / 1000f) % (W + 2 * r0) + W + 2 * r0) % (W + 2 * r0) - r0;
-                float y = ((i * 613.3f + vy * t / 1000f) % (H + 2 * r0) + H + 2 * r0) % (H + 2 * r0) - r0;
-                skyM.setTranslate(x, y); cloudSh[i].setLocalMatrix(skyM);
-                skyP.setShader(cloudSh[i]);
-                cv.drawCircle(x, y, r0, skyP);
-            }
-            skyP.setShader(null);
-        }
-        // (no band of light at sunrise and sunset: it lit the black ground)
-    }
-
-    /** paths of the week, the one recording (live), home and work, and you (a slow pulse) */
+    /** paths of the week, the one recording (live), home and work, and you */
     static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha) { overlay(c, cv, m, W, H, accent, alpha, true, true); }
 
     static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha, boolean still, boolean live) {
@@ -538,16 +499,15 @@ final class Topo {
             double[] pl = Places.place(c, w);
             if (pl == null) continue;
             float x = px(m, pl[1], W), y = py(m, pl[0], H);
-            p.setColor((Metro.TEXT & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawRect(x - 3 * dp, y - 3 * dp, x + 3 * dp, y + 3 * dp, p);
+            p.setColor((0xFFFF9E64 & 0x00FFFFFF) | (Math.round(255 * alpha) << 24));   // home and work: an orange triangle, not the path's colour
+            Path tri = new Path(); tri.moveTo(x, y - 4.5f * dp); tri.lineTo(x + 4 * dp, y + 3 * dp); tri.lineTo(x - 4 * dp, y + 3 * dp); tri.close();
+            cv.drawPath(tri, p);
         }
         android.location.Location f = live ? Places.fix : null;
         if (f == null) return;
-        float ph = (android.os.SystemClock.uptimeMillis() % 3000) / 3000f;
         float x = px(m, f.getLongitude(), W), y = py(m, f.getLatitude(), H);
         accent = YOU_COL;                                             // you apart from the map: violet over its one grey
         p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawCircle(x, y, 3.5f * dp, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(LINE_DP * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 200 * alpha) << 24));
-        cv.drawCircle(x, y, (4 + ph * 22) * dp, p);
         float g = groundAt(m, x / W * m.w, y / H * m.h);              // "YOU · 98 M" beside the dot, the ground's height under it
         if (Float.isNaN(g)) return;
         String t = "YOU \u00b7 " + Math.round(g) + " M";
@@ -644,19 +604,15 @@ final class Topo {
             cv.drawBitmap(still, 0, 0, p);
             overlay(c, cv, m, W, H, Metro.ACCENT, a, false, true);   // the walk going on now, and you
             cv.restoreToCount(sv);
-            sky(c, cv, m, W, H, a);
         }
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(android.graphics.ColorFilter f) { }
         @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
     }
 
-    /** what on the map moves now: 2 weather or a walk (4 frames a second), 1 only the pulse (1 a second), 0 nothing */
+    /** what on the map moves now: 1 a walk recording or your dot (once a second), 0 nothing */
     static int moving() {
-        HudRenderer.Data d = HudBus.data;
-        if (Tracker.rec != null) return 2;
-        if (d != null && !Double.isNaN(d.cloud) && d.cloud > 15) return 2;
-        return Places.fix != null ? 1 : 0;                           // the pulse alone: once a second is enough
+        return Tracker.rec != null || Places.fix != null ? 1 : 0;    // a walk recording or a fix: once a second is enough
     }
 
     // ================================================================ behind the paths
