@@ -19,15 +19,14 @@ import java.util.Locale;
  *              steep slopes; every fifth one heavier and labelled
  *   colour     the ground, its lines, dots and ridgelines coloured by height on the palette's ramp (Palette, pref
  *              mapPal): valleys deep, summits pale
- *   light      a soft hillshade lit from the Sun where it is now, in the height's colour; dimmer at night
+ *   ground     pure black (AMOLED) in the lines look; the relief look shades the slopes lit by the Sun
  *   your line  the contour at the ground's height where you are, brighter; "YOU · 230 M" beside your dot
  *   snow line  contours above the forecast's freezing level turn white when it is within the map's heights
  *   climbed    the contours between the lowest and highest points of today's paths glow brighter
  *   on top     the week's paths, home and work, and you (a slow pulse); while a path records, its trail live
  *
  * Moving, every frame (cheap): the map shifts a little as you tilt the phone; cloud shadows (as many as the cloud cover
- * says) drift with the wind's direction and speed; fog fills the valleys first;
- * around sunrise and sunset a band of light sweeps across in the Sun's direction.
+ * says) drift with the wind's direction and speed. Every line is LINE_DP wide; lines differ by colour, never by width.
  *
  * The map is rendered on a worker thread at half the screen's size, again when you move 3 km, every 20 minutes (the
  * Sun), or when today's paths change; a flat place (under 15 m of relief) or no terrain yet leaves the day's signature.
@@ -120,7 +119,7 @@ final class Topo {
         double az = Math.toRadians(sunAz), alt = Math.toRadians(Math.max(8, sunAlt));
         double lx = Math.sin(az) * Math.cos(alt), ly = -Math.cos(az) * Math.cos(alt), lz = Math.sin(alt);
         double cell = mpp * step;
-        int[] shade = new int[gw * gh], fog = new int[gw * gh];
+        int[] shade = new int[gw * gh];
         float[] lit = new float[gw * gh];                           // how lit each cell is, 0..1 (relief and halftone)
         int style = look(c);
         float[] grad = new float[gw * gh];
@@ -141,14 +140,12 @@ final class Topo {
                 float v = (float) Math.pow(lit[j * gw + i], 1.6) * (night ? 0.45f : 0.68f);
                 shade[j * gw + i] = Palette.mix(0xFF000000, hc, v);
             }
-            float lowness = 1 - (E[j * gw + i] - mn) / Math.max(1, mx - mn);   // fog: the valleys first
-            fog[j * gw + i] = ((int) (Math.max(0, lowness - 0.45f) / 0.55f * 150) << 24) | 0x1A1F2E;
         }
-        if (style != LOOK_DOTS) {
+        if (style == LOOK_RELIEF) {                                  // the lines look keeps its ground pure black (AMOLED); the relief look is its shading
             Bitmap sh = Bitmap.createBitmap(shade, gw, gh, Bitmap.Config.ARGB_8888);
             cv.drawBitmap(sh, null, new android.graphics.RectF(-step, -step, (gw - 1) * step, (gh - 1) * step), new Paint(Paint.FILTER_BITMAP_FLAG));
             sh.recycle();
-        } else {                                                      // halftone: a dot every 9 dp, as big as the slope is lit
+        } else if (style == LOOK_DOTS) {                              // halftone: a dot every 9 dp, as big as the slope is lit
             Paint dp0 = new Paint(Paint.ANTI_ALIAS_FLAG);
             float sp = 9 * dpx, rmax = 3.8f * dpx;
             for (float y = sp / 2; y < h; y += sp) for (float x = sp / 2; x < w; x += sp) {
@@ -159,9 +156,9 @@ final class Topo {
                 cv.drawCircle(x, y, rmax * v * v, dp0);
             }
         }
-        m.fog = Bitmap.createBitmap(fog, gw, gh, Bitmap.Config.ARGB_8888);
+        m.fog = null;                                                 // no fog fill: the ground stays black
         // ---- contours (the lines look only): over the heights smoothed (two 3 x 3 box passes, so flat ground and
-        // noise don't break into bubbles), cyan with a faint glow; your height's line violet
+        // noise don't break into bubbles), cyan; your height's line violet
         if (style != LOOK_LINES) { trails(c, cv, lat0, lat1, lon0, lon1, w, h, dpx, night, new java.util.ArrayList<android.graphics.RectF>()); m.bmp = b; return m; }
         float[] Es = smooth(smooth(E, gw, gh), gw, gh);
         float relief = mx - mn;
@@ -172,8 +169,6 @@ final class Topo {
         for (float n : nice) if (relief / n <= 28 && n >= minIv) { iv = n; break; }
         Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setStrokeCap(Paint.Cap.ROUND);
         Paint lab = new Paint(Paint.ANTI_ALIAS_FLAG); lab.setTextSize(9 * dpx * 2); lab.setTypeface(MetroShade.mono(c));
-        Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG); glow.setStyle(Paint.Style.STROKE); glow.setStrokeCap(Paint.Cap.ROUND);
-        glow.setMaskFilter(new android.graphics.BlurMaskFilter(3 * dpx, android.graphics.BlurMaskFilter.Blur.NORMAL));
         java.util.ArrayList<Float> dots = new java.util.ArrayList<Float>();
         java.util.ArrayList<Float> levels = new java.util.ArrayList<Float>();
         for (float lvl = (float) Math.ceil(mn / iv) * iv; lvl <= mx; lvl += iv) levels.add(lvl);
@@ -187,9 +182,8 @@ final class Topo {
             boolean climbed = climb != null && lvl >= climb[0] && lvl <= climb[1];
             int col = mine ? YOU_COL : snow ? 0xFFE8ECF8 : Palette.mix(Palette.ramp(pal, 0.25f + 0.75f * (lvl - mn) / rel, accent), 0xFFFFFFFF, 0.15f);   // low lines deep, high lines pale
             int al = mine ? 0xB0 : (index ? (night ? 0x70 : 0x64) : (night ? 0x40 : 0x38)) + (climbed ? 0x40 : 0) + (snow ? 0x18 : 0);
-            ln.setStrokeWidth((mine ? 1.6f : index ? 1.1f : climbed ? 0.9f : 0.6f) * dpx * 2);   // hairlines: the lock screen's text sits over them
+            ln.setStrokeWidth(LINE_DP * dpx * 2);                     // one width for every line; index, yours and climbed differ by colour
             ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
-            glow.setStrokeWidth(ln.getStrokeWidth() * 4); glow.setColor((col & 0x00FFFFFF) | (Math.min(255, al / 3) << 24));
             Path p = new Path();
             int labels = 0; float lastLx = -999, lastLy = -999;
             for (int j = 0; j < gh - 1; j++) for (int i = 0; i < gw - 1; i++) {
@@ -221,7 +215,6 @@ final class Topo {
                     }
                 }
             }
-            if (index || mine) cv.drawPath(p, glow);
             cv.drawPath(p, ln);
         }
         trails(c, cv, lat0, lat1, lon0, lon1, w, h, dpx, night, taken);
@@ -232,6 +225,9 @@ final class Topo {
     }
 
     static final int LOOK_LINES = 0, LOOK_RELIEF = 1, LOOK_DOTS = 2;
+    /** every line on the map (contours, your height's line, trails, ridgelines, paths, rings) is this wide, in dp */
+    static final float LINE_DP = 1f;
+
     static final int YOU_COL = 0xFFBB9AF7;                         // your height's line and you, in violet
     /** the map's look (pref mapLook): contour lines, relief shading or halftone dots */
     static int look(Context c) { return Prefs.of(c).getInt("mapLook", LOOK_LINES); }
@@ -251,7 +247,7 @@ final class Topo {
     static void trails(Context c, Canvas cv, double lat0, double lat1, double lon0, double lon1, int w, int h, float dpx, boolean night, java.util.ArrayList<android.graphics.RectF> taken) {
         try {
             java.util.ArrayList<Trails.Trail> tr = Trails.trails(c, Math.floor(lat0 * 50) / 50, Math.ceil(lat1 * 50) / 50, Math.floor(lon0 * 50) / 50, Math.ceil(lon1 * 50) / 50);
-            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setStyle(Paint.Style.STROKE); tp.setStrokeWidth(0.9f * dpx * 2);
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setStyle(Paint.Style.STROKE); tp.setStrokeWidth(LINE_DP * dpx * 2);
             tp.setColor((0xFFE0AF68 & 0x00FFFFFF) | ((night ? 0x48 : 0x3C) << 24));
             tp.setPathEffect(new android.graphics.DashPathEffect(new float[]{4 * dpx * 2, 3 * dpx * 2}, 0));
             Paint tl = new Paint(Paint.ANTI_ALIAS_FLAG); tl.setTextSize(8 * dpx * 2); tl.setTypeface(MetroShade.mono(c)); tl.setColor((0xFFE0AF68 & 0x00FFFFFF) | 0x80000000);
@@ -442,9 +438,9 @@ final class Topo {
                     if (i == 0) { p.moveTo(x, y); area.moveTo(x, H); area.lineTo(x, y); } else { p.lineTo(x, y); area.lineTo(x, y); }
                 }
                 area.lineTo(W, H); area.close();
-                fill.setColor(Palette.mix(0xFF000000, Palette.ramp(pal, f, accent), 0.07f));   // hide the rows behind: near ground a touch lighter, a haze of depth
+                fill.setColor(0xFF000000);                            // hide the rows behind, in black
                 rc.drawPath(area, fill);
-                ln.setStrokeWidth((0.6f + 0.6f * f) * dp);
+                ln.setStrokeWidth(LINE_DP * dp);
                 ln.setColor(Palette.alpha(Palette.ramp(pal, 0.3f + 0.7f * f, accent), (int) (0x38 + 0x88 * f)));   // far rows deep and faint, near rows bright
                 rc.drawPath(p, ln);
             }
@@ -462,7 +458,7 @@ final class Topo {
         java.util.ArrayList<double[]> rec = Tracker.rec; if (rec != null) { routes.add(new java.util.ArrayList<double[]>(rec)); bright.add(2); }
         for (int ri = 0; ri < routes.size(); ri++) {
             java.util.List<double[]> pts = routes.get(ri); int br = bright.get(ri);
-            rp.setStrokeWidth((br > 0 ? 2.2f : 1.4f) * dp);
+            rp.setStrokeWidth(LINE_DP * dp);
             rp.setColor(br == 2 ? 0xE09ECE6A : br == 1 ? (accent & 0x00FFFFFF) | 0xE0000000 : (accent & 0x00FFFFFF) | 0x60000000);
             Path p = new Path(); boolean pen = false;
             for (double[] q : pts) {
@@ -483,7 +479,7 @@ final class Topo {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(accent);
         cv.drawCircle(x, y, 3 * dp, p);
         float ph = (android.os.SystemClock.uptimeMillis() % 3000) / 3000f;
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 160) << 24));
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(LINE_DP * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 160) << 24));
         cv.drawCircle(x, y, (4 + ph * 16) * dp, p);
     }
 
@@ -509,14 +505,12 @@ final class Topo {
         sky(c, cv, m, W, H, alpha);
     }
 
-    /** what moves above the ground: cloud shadows with the wind, and the band of light at sunrise and sunset. Drawn up to
+    /** what moves above the ground: cloud shadows with the wind (darker, so the black ground stays black). Drawn up to
      *  4 times a second, so nothing is built per frame: each cloud's gradient is made once (centred on 0, moved by a
-     *  matrix), the band's once per alpha and Sun bearing, and the Sun's position once a minute */
-    static final Paint skyP = new Paint(Paint.ANTI_ALIAS_FLAG), bandP = new Paint();
+     *  matrix) */
+    static final Paint skyP = new Paint(Paint.ANTI_ALIAS_FLAG);
     static final android.graphics.Matrix skyM = new android.graphics.Matrix();
     static android.graphics.RadialGradient[] cloudSh = new android.graphics.RadialGradient[0]; static int cloudKey = -1;
-    static android.graphics.LinearGradient bandSh; static String bandKey = "";
-    static double[] sunNow; static long sunAt; static double sunLat, sunLon;
 
     static synchronized void sky(Context c, Canvas cv, Map0 m, int W, int H, float alpha) {   // home and the lock screen may draw on different threads
         float dp = c.getResources().getDisplayMetrics().density;
@@ -546,30 +540,7 @@ final class Topo {
             }
             skyP.setShader(null);
         }
-        // sunrise and sunset: a band of light sweeping across in the Sun's direction
-        try {
-            long now = System.currentTimeMillis();
-            double la = (m.lat0 + m.lat1) / 2, lo = (m.lon0 + m.lon1) / 2;
-            if (sunNow == null || now - sunAt > 60000L || la != sunLat || lo != sunLon) { sunNow = Astro.pos(Astro.SUN, now, la, lo); sunAt = now; sunLat = la; sunLon = lo; }
-            double[] sp = sunNow;
-            if (sp[0] > -3 && sp[0] < 7) {
-                double a = Math.toRadians(sp[1]);
-                float ux = (float) Math.sin(a), uy = (float) -Math.cos(a);
-                float ph = (t % 9000) / 9000f;
-                float span = (float) Math.hypot(W, H);
-                float cx = W / 2f + ux * (ph - 0.5f) * span, cy = H / 2f + uy * (ph - 0.5f) * span;   // moves away from the Sun
-                int al = Math.round(46 * alpha);
-                String key = Math.round(sp[1]) + "," + al + "," + dp;
-                if (!key.equals(bandKey)) {
-                    bandSh = new android.graphics.LinearGradient(-ux * 120 * dp, -uy * 120 * dp, ux * 120 * dp, uy * 120 * dp,
-                            new int[]{0, (al << 24) | (0xFFFF9E64 & 0x00FFFFFF), 0}, null, android.graphics.Shader.TileMode.CLAMP);
-                    bandKey = key;
-                }
-                skyM.setTranslate(cx, cy); bandSh.setLocalMatrix(skyM);
-                bandP.setShader(bandSh);
-                cv.drawRect(0, 0, W, H, bandP);
-            }
-        } catch (Throwable ignored) { }
+        // (no band of light at sunrise and sunset: it lit the black ground)
     }
 
     /** paths of the week, the one recording (live), home and work, and you (a slow pulse) */
@@ -578,12 +549,12 @@ final class Topo {
     static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha, boolean still, boolean live) {
         float dp = c.getResources().getDisplayMetrics().density;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
-        p.setStrokeWidth(2 * dp); p.setColor((accent & 0x00FFFFFF) | (Math.round(0xB0 * alpha) << 24));
+        p.setStrokeWidth(LINE_DP * dp); p.setColor((accent & 0x00FFFFFF) | (Math.round(0xB0 * alpha) << 24));
         Path path = new Path();
         if (still) for (Tracker.Track t : Tracker.week(c, 0)) { line(path, t.pts, m, W, H); cv.drawPath(path, p); }
         java.util.ArrayList<double[]> rec = live ? Tracker.rec : null;
         if (rec != null && rec.size() > 1) {                        // the walk going on now, drawing itself
-            p.setStrokeWidth(3 * dp); p.setColor((0xFF9ECE6A & 0x00FFFFFF) | (Math.round(0xE0 * alpha) << 24));
+            p.setColor((0xFF9ECE6A & 0x00FFFFFF) | (Math.round(0xE0 * alpha) << 24));
             line(path, new java.util.ArrayList<double[]>(rec), m, W, H); cv.drawPath(path, p);
         }
         p.setStyle(Paint.Style.FILL);
@@ -599,7 +570,7 @@ final class Topo {
         float x = px(m, f.getLongitude(), W), y = py(m, f.getLatitude(), H);
         accent = look(c) == LOOK_LINES ? YOU_COL : 0xFFC0CAF5;       // you apart from the map: violet over the cyan lines, pale over the accent's light
         p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawCircle(x, y, 3.5f * dp, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 200 * alpha) << 24));
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(LINE_DP * dp); p.setColor((accent & 0x00FFFFFF) | ((int) ((1 - ph) * 200 * alpha) << 24));
         cv.drawCircle(x, y, (4 + ph * 22) * dp, p);
         float g = groundAt(m, x / W * m.w, y / H * m.h);              // "YOU · 98 M" beside the dot, the ground's height under it
         if (Float.isNaN(g)) return;

@@ -581,3 +581,6 @@ Home: smoother pivot changes and neon text (the decoding letters and the glow ar
 
 335
 Home: no more stutter at dusk and dawn or when the song changes; the map behind the tiles is no longer redrawn every time the accent colour shifts a little.
+
+336
+Map (home, lock screen, paths): every line is the same width, and the ground is pure black; no tinted ground, valley fog or band of light at sunrise and sunset. Lines still differ by colour: your height violet, heavier contours and climbed ones brighter.
