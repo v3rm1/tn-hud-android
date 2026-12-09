@@ -19,7 +19,8 @@ import java.util.Locale;
  *              steep slopes; every fifth one heavier and labelled
  *   colour     one: a grey taken from the Tokyo Night slate and 30 % of the accent (mapCol), for contours, roads, trails
  *              and the lock screen's ridgelines; the ground is pure black (AMOLED)
- *   roads      the streets of the area (Roads, from OpenStreetMap), main roads stronger than side streets
+ *   style      (pref mapStyle) contour; street (the area's roads, Roads, and the named trails); transit (Rails: rail, tram, subway
+ *              and stops); blueprint (a lat/lon graticule and scale bar). Street, transit and blueprint need no elevation tiles.
  *   your line  the contour at the ground's height where you are, brighter; "YOU · 230 M" beside your dot
  *   snow line  contours above the forecast's freezing level turn white when it is within the map's heights
  *   climbed    the contours between the lowest and highest points of today's paths glow brighter
@@ -85,7 +86,8 @@ final class Topo {
 
     // ================================================================ render
     static final class Map0 {
-        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths;
+        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, style; boolean noTerrain;   // noTerrain: offline, the heights are zero (street, transit and blueprint still draw)
+        boolean shown() { return style != CONTOUR || relief >= 15; }
         float[] E; int gw, gh, ridgeW;                            // the heights, for the ridgelines
         float[] dots = new float[0];                              // points on the lines, for rain ripples
     }
@@ -105,12 +107,21 @@ final class Topo {
             E[j * gw + i] = e;
             mn = Math.min(mn, e); mx = Math.max(mx, e);
         }
-        if (miss > gw * gh / 4) return null;                        // the terrain isn't there (offline)
-        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you;
+        int style = style(c);
+        boolean noTerrain = miss > gw * gh / 4;                     // the terrain isn't there (offline): only the contour style needs it
+        if (noTerrain && style == CONTOUR) return null;
+        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.style = style; m.noTerrain = noTerrain;
         m.E = E; m.gw = gw; m.gh = gh; m.mn = mn; m.mx = mx;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
-        float dpx = c.getResources().getDisplayMetrics().density / 2;   // the bitmap is half the screen
+        float dpx = c.getResources().getDisplayMetrics().density / 2;   // the bitmap is half the screen: a dp is dpx pixels of it
+        if (style != CONTOUR) {
+            if (style == STREET) streets(c, cv, m, mpp, dpx, accent);
+            else if (style == TRANSIT) transit(c, cv, m, dpx, accent);
+            else blueprint(c, cv, m, mpp, dpx, accent);
+            m.bmp = b;
+            return m;
+        }
         double cell = mpp * step;
         float[] grad = new float[gw * gh];
         for (int j = 1; j < gh - 1; j++) for (int i = 1; i < gw - 1; i++) {
@@ -142,7 +153,7 @@ final class Topo {
             boolean climbed = climb != null && lvl >= climb[0] && lvl <= climb[1];
             int col = mapCol(accent);                                 // every line the one colour; yours, the indexed, climbed and snow ones differ by opacity
             int al = mine ? 0xB0 : (index ? 0x90 : 0x50) + (climbed ? 0x30 : 0) + (snow ? 0x18 : 0);
-            ln.setStrokeWidth(LINE_DP * dpx * 2);                     // one width for every line
+            ln.setStrokeWidth(LINE_DP * dpx);                         // one width for every line (the bitmap is half the screen: dpx pixels a dp)
             ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
             Path p = new Path();
             int labels = 0; float lastLx = -999, lastLy = -999;
@@ -177,30 +188,93 @@ final class Topo {
             }
             cv.drawPath(p, ln);
         }
-        try {                                                          // roads: side streets under the main roads, as many classes as the scale carries
-            java.util.ArrayList<Roads.Way> rd = Roads.ways(c, Math.floor(lat0 * 50) / 50, Math.ceil(lat1 * 50) / 50, Math.floor(lon0 * 50) / 50, Math.ceil(lon1 * 50) / 50, Roads.tier(mpp * 6 * dpx));
-            Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setStyle(Paint.Style.STROKE); rp.setStrokeCap(Paint.Cap.ROUND); rp.setStrokeJoin(Paint.Join.ROUND);
-            rp.setStrokeWidth(LINE_DP * dpx * 2);
-            Path minor = new Path(), major = new Path();
-            for (Roads.Way wy : rd) {
-                Path q = wy.cls == 0 ? major : minor;
-                for (int i = 0; i < wy.lat.length; i++) {
-                    float x = (float) ((wy.lon[i] - lon0) / (lon1 - lon0) * w), y = (float) ((lat1 - wy.lat[i]) / (lat1 - lat0) * h);
-                    if (i == 0) q.moveTo(x, y); else q.lineTo(x, y);
-                }
-            }
-            rp.setColor(Palette.alpha(mapCol(accent), 0x48)); cv.drawPath(minor, rp);
-            rp.setColor(Palette.alpha(mapCol(accent), 0x88)); cv.drawPath(major, rp);
-        } catch (Throwable ignored) { }
-        trails(c, cv, lat0, lat1, lon0, lon1, w, h, dpx, accent, taken);
         m.dots = new float[dots.size()];
         for (int i = 0; i < dots.size(); i++) m.dots[i] = dots.get(i);
         m.bmp = b;
         return m;
     }
 
+    /** Street: the area's roads (side streets under the main roads) and the named trails, from OpenStreetMap */
+    static void streets(Context c, Canvas cv, Map0 m, double mpp, float dpx, int accent) {
+        try {
+            java.util.ArrayList<Roads.Way> rd = Roads.ways(c, Math.floor(m.lat0 * 50) / 50, Math.ceil(m.lat1 * 50) / 50, Math.floor(m.lon0 * 50) / 50, Math.ceil(m.lon1 * 50) / 50, Roads.tier(mpp * 6 * dpx));
+            Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setStyle(Paint.Style.STROKE); rp.setStrokeCap(Paint.Cap.ROUND); rp.setStrokeJoin(Paint.Join.ROUND);
+            rp.setStrokeWidth(LINE_DP * dpx);
+            Path minor = new Path(), major = new Path();
+            for (Roads.Way wy : rd) {
+                Path q = wy.cls == 0 ? major : minor;
+                for (int i = 0; i < wy.lat.length; i++) {
+                    float x = (float) ((wy.lon[i] - m.lon0) / (m.lon1 - m.lon0) * m.w), y = (float) ((m.lat1 - wy.lat[i]) / (m.lat1 - m.lat0) * m.h);
+                    if (i == 0) q.moveTo(x, y); else q.lineTo(x, y);
+                }
+            }
+            rp.setColor(Palette.alpha(mapCol(accent), 0x60)); cv.drawPath(minor, rp);
+            rp.setColor(Palette.alpha(mapCol(accent), 0xA0)); cv.drawPath(major, rp);
+        } catch (Throwable ignored) { }
+        trails(c, cv, m.lat0, m.lat1, m.lon0, m.lon1, m.w, m.h, dpx, accent, new java.util.ArrayList<android.graphics.RectF>());
+    }
+
+    /** Transit: rail (strong), tram, light rail and subway lines (lighter) and their stops as small rings */
+    static void transit(Context c, Canvas cv, Map0 m, float dpx, int accent) {
+        try {
+            Rails.Net n = Rails.net(c, Math.floor(m.lat0 * 50) / 50, Math.ceil(m.lat1 * 50) / 50, Math.floor(m.lon0 * 50) / 50, Math.ceil(m.lon1 * 50) / 50);
+            Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setStyle(Paint.Style.STROKE); rp.setStrokeCap(Paint.Cap.ROUND); rp.setStrokeJoin(Paint.Join.ROUND);
+            rp.setStrokeWidth(LINE_DP * dpx);
+            Path rail = new Path(), light = new Path();
+            for (Rails.Way wy : n.ways) {
+                Path q = wy.cls == 0 ? rail : light;
+                for (int i = 0; i < wy.lat.length; i++) {
+                    float x = (float) ((wy.lon[i] - m.lon0) / (m.lon1 - m.lon0) * m.w), y = (float) ((m.lat1 - wy.lat[i]) / (m.lat1 - m.lat0) * m.h);
+                    if (i == 0) q.moveTo(x, y); else q.lineTo(x, y);
+                }
+            }
+            rp.setColor(Palette.alpha(mapCol(accent), 0x70)); cv.drawPath(light, rp);
+            rp.setColor(Palette.alpha(mapCol(accent), 0xB0)); cv.drawPath(rail, rp);
+            rp.setColor(Palette.alpha(mapCol(accent), 0xC0));
+            for (Rails.Stop st : n.stops) {
+                float x = (float) ((st.lon - m.lon0) / (m.lon1 - m.lon0) * m.w), y = (float) ((m.lat1 - st.lat) / (m.lat1 - m.lat0) * m.h);
+                cv.drawCircle(x, y, 2.5f * dpx, rp);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /** Blueprint: a latitude and longitude graticule with its coordinates (every fifth line stronger) and a scale bar */
+    static void blueprint(Context c, Canvas cv, Map0 m, double mpp, float dpx, int accent) {
+        double midLat = (m.lat0 + m.lat1) / 2;
+        double target = mpp * 100 * dpx;                              // a line about every 100 dp, in metres
+        double[] nice = {0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1};
+        double step = nice[nice.length - 1];
+        for (double n : nice) if (n * 111320 >= target) { step = n; break; }
+        int dec = step >= 0.1 ? 1 : step >= 0.01 ? 2 : step >= 0.001 ? 3 : 4;
+        Paint lp = new Paint(Paint.ANTI_ALIAS_FLAG); lp.setStyle(Paint.Style.STROKE); lp.setStrokeWidth(LINE_DP * dpx);
+        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setTextSize(8 * dpx); tp.setTypeface(MetroShade.mono(c));
+        int col = mapCol(accent);
+        for (double lat = Math.ceil(m.lat0 / step) * step; lat <= m.lat1; lat += step) {
+            float y = (float) ((m.lat1 - lat) / (m.lat1 - m.lat0) * m.h);
+            boolean idx = Math.round(lat / step) % 5 == 0;
+            lp.setColor(Palette.alpha(col, idx ? 0x70 : 0x30)); cv.drawLine(0, y, m.w, y, lp);
+            tp.setColor(Palette.alpha(col, 0xA0)); cv.drawText(String.format(Locale.US, "%." + dec + "f\u00b0N", lat), 4 * dpx, y - 2 * dpx, tp);
+        }
+        for (double lon = Math.ceil(m.lon0 / step) * step; lon <= m.lon1; lon += step) {
+            float x = (float) ((lon - m.lon0) / (m.lon1 - m.lon0) * m.w);
+            boolean idx = Math.round(lon / step) % 5 == 0;
+            lp.setColor(Palette.alpha(col, idx ? 0x70 : 0x30)); cv.drawLine(x, 0, x, m.h, lp);
+            tp.setColor(Palette.alpha(col, 0xA0)); cv.drawText(String.format(Locale.US, "%." + dec + "f\u00b0E", lon), x + 3 * dpx, 40 * dpx, tp);
+        }
+        double[] bars = {50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000};   // the scale bar: the longest of these under a quarter of the width
+        double bm = bars[0];
+        for (double b : bars) if (b / mpp <= m.w / 4.0) bm = b;
+        float bx = 12 * dpx, by = m.h - 70 * dpx, bl = (float) (bm / mpp);
+        lp.setColor(Palette.alpha(col, 0xC0)); cv.drawLine(bx, by, bx + bl, by, lp); cv.drawLine(bx, by - 3 * dpx, bx, by + 3 * dpx, lp); cv.drawLine(bx + bl, by - 3 * dpx, bx + bl, by + 3 * dpx, lp);
+        tp.setColor(Palette.alpha(col, 0xC0)); cv.drawText(bm >= 1000 ? (int) (bm / 1000) + " KM" : (int) bm + " M", bx, by - 6 * dpx, tp);
+    }
+
     /** the map's one colour: the Tokyo Night slate grey with 30 % of the accent */
     static int mapCol(int accent) { return Palette.mix(0xFF737AA2, accent | 0xFF000000, 0.3f); }
+
+    /** the map's style (pref mapStyle): contour lines, street (roads and trails), transit (rail, tram and stops) or a blueprint graticule */
+    static final int CONTOUR = 0, STREET = 1, TRANSIT = 2, BLUEPRINT = 3;
+    static int style(Context c) { return Prefs.of(c).getInt("mapStyle", CONTOUR); }
 
     /** every line on the map (contours, roads, trails, ridgelines, paths, rings) is this wide, in dp */
     static final float LINE_DP = 0.8f;
@@ -223,7 +297,7 @@ final class Topo {
         try {
             java.util.ArrayList<Trails.Trail> tr = Trails.trails(c, Math.floor(lat0 * 50) / 50, Math.ceil(lat1 * 50) / 50, Math.floor(lon0 * 50) / 50, Math.ceil(lon1 * 50) / 50);
             int trc = mapCol(accent);
-            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setStyle(Paint.Style.STROKE); tp.setStrokeWidth(LINE_DP * dpx * 2);
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setStyle(Paint.Style.STROKE); tp.setStrokeWidth(LINE_DP * dpx);
             tp.setColor((trc & 0x00FFFFFF) | (0x60 << 24));
             tp.setPathEffect(new android.graphics.DashPathEffect(new float[]{4 * dpx * 2, 3 * dpx * 2}, 0));
             Paint tl = new Paint(Paint.ANTI_ALIAS_FLAG); tl.setTextSize(8 * dpx * 2); tl.setTypeface(MetroShade.mono(c)); tl.setColor((trc & 0x00FFFFFF) | 0x80000000);
@@ -333,7 +407,7 @@ final class Topo {
         Map0 m = lock;
         boolean moved = Double.isNaN(cLat) || Transit.metres(cLat, cLon, la, lo) > 3000;
         int paths = Tracker.tracks(c).size() + (Tracker.rec != null ? 1000 : 0);
-        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths) && !busy) {
+        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths || m.style != style(c)) && !busy) {
             busy = true;
             if (moved) { cLat = la; cLon = lo; }
             final double ca = cLat, co = cLon; final int pc = paths;
@@ -364,8 +438,9 @@ final class Topo {
     /** the lock screen: true when the map was drawn (else the day's signature shows) */
     static boolean drawLock(Context c, Canvas cv, int W, int H, int accent) {
         Map0 m = ensure(c, W, H, accent);
-        if (m == null || m.relief < 15) return false;
-        if (Prefs.of(c).getInt("lkTopoStyle", 1) == 1) { ridges(c, cv, m, W, H, accent); return true; }
+        if (m == null) return false;
+        if (Prefs.of(c).getInt("lkTopoStyle", 1) == 1) { if (m.relief < 15 || m.noTerrain) return false; ridges(c, cv, m, W, H, accent); return true; }
+        if (!m.shown()) return false;
         draw(c, cv, m, W, H, accent, 1f, true);
         // the top half stays clear for the clock, the status line and the tiles: the map fades in below them
         Paint fade = new Paint();
@@ -521,7 +596,7 @@ final class Topo {
 
     /** the height on the map's grid at a point of the rendered image (NaN outside it) */
     static float groundAt(Map0 m, float bx, float by) {
-        if (m.E == null || bx < 0 || by < 0 || bx > m.w || by > m.h) return Float.NaN;
+        if (m.E == null || m.noTerrain || bx < 0 || by < 0 || bx > m.w || by > m.h) return Float.NaN;
         int i = Math.min(m.gw - 1, Math.round(bx / 3)), j = Math.min(m.gh - 1, Math.round(by / 3));
         return m.E[j * m.gw + i];
     }
@@ -572,7 +647,7 @@ final class Topo {
             if (!Prefs.of(c).getBoolean("msTopoHome", true)) return;
             int W = r.width(), H = r.height();
             Map0 m = ensure(c, W, H, Metro.ACCENT);
-            if (m == null || m.relief < 15 || W <= 0 || H <= 0) return;
+            if (m == null || !m.shown() || W <= 0 || H <= 0) return;
             float a = 0.42f;                                          // tiles stay readable; the scroll's fade is the view's alpha (MetroStart.mapFade)
             a += (1f - a) * reveal;                                   // held: the map at full strength
             // the accent drifts at dusk and dawn (the corpo / street blend) and follows the album playing: the still image
@@ -620,7 +695,7 @@ final class Topo {
 
     /** the map for an area (the paths screen), rendered once per area on a worker thread; null until ready */
     static Map0 area(final Context c, final double lat0, final double lat1, final double lon0, final double lon1, final int w, final int h, final int accent, final Runnable ready) {
-        final String key = String.format(Locale.US, "%.4f,%.4f,%.4f,%.4f,%d", lat0, lat1, lon0, lon1, w);
+        final String key = String.format(Locale.US, "%.4f,%.4f,%.4f,%.4f,%d,%d", lat0, lat1, lon0, lon1, w, style(c));
         Map0 m = paths;
         if (m != null && key.equals(m.key)) return m;
         if (!pathsBusy) {
