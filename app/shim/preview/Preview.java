@@ -77,20 +77,20 @@ public class Preview {
     still(r, d, out + "/still_granted.png", w, h, HudRenderer.UNLOCKING, 9000, 900);
     still(r, d, out + "/still_wipe.png", w, h, HudRenderer.UNLOCKING, 9000, 1200);
     still(r, d, out + "/still_home.png", w, h, HudRenderer.STATIC, 0, 0);
-    d.nightDim = false; still(r, d, out + "/hdr_day.png", w, h, HudRenderer.STATIC, 0, 0); d.nightDim = true;
+    still(r, d, out + "/hdr_day.png", w, h, HudRenderer.STATIC, 0, 0);
     {   // sample tasks + media for tab previews
       d.mActive = true; d.mPlaying = true; d.mTitle = "Midnight Transit"; d.mArtist = "Neon Harbor"; d.mApp = "SAMSUNG MUSIC";
     }
-    d.nightDim = false; d.splitPages = true; d.virtualPages = true; d.page = 0; still(r, d, out + "/tab1_v18.png", w, h, HudRenderer.STATIC, 0, 0);
+    d.splitPages = true; d.virtualPages = true; d.page = 0; still(r, d, out + "/tab1_v18.png", w, h, HudRenderer.STATIC, 0, 0);
     d.page = 2; d.calView = 0; still(r, d, out + "/tab3_v18.png", w, h, HudRenderer.STATIC, 0, 0);
-    d.nightDim = false; d.splitPages = false; d.mods[0][6] = true; d.mods[0][4] = false; still(r, d, out + "/single_search.png", w, h, HudRenderer.STATIC, 0, 0); d.mods[0][6] = false; d.mods[0][4] = true;
-    d.nightDim = false; d.splitPages = true; d.virtualPages = true; d.page = 2;
+    d.splitPages = false; d.mods[0][6] = true; d.mods[0][4] = false; still(r, d, out + "/single_search.png", w, h, HudRenderer.STATIC, 0, 0); d.mods[0][6] = false; d.mods[0][4] = true;
+    d.splitPages = true; d.virtualPages = true; d.page = 2;
     d.calView = 0; still(r, d, out + "/cal_day.png", w, h, HudRenderer.STATIC, 0, 0);
     d.calView = 1; still(r, d, out + "/cal_week.png", w, h, HudRenderer.STATIC, 0, 0);
     d.calView = 2; still(r, d, out + "/cal_month.png", w, h, HudRenderer.STATIC, 0, 0);
     d.calView = 0; d.splitPages = false; d.mods[0][5] = true; still(r, d, out + "/single_all.png", w, h, HudRenderer.STATIC, 0, 0);
     d.mods[0][2] = false; d.mods[0][4] = false; still(r, d, out + "/single_custom.png", w, h, HudRenderer.STATIC, 0, 0);
-    d.mods[0][2] = true; d.mods[0][4] = true; d.mods[0][5] = false; d.nightDim = true;
+    d.mods[0][2] = true; d.mods[0][4] = true; d.mods[0][5] = false;
     d.pages = 3; d.virtualPages = true; d.page = 0; still(r, d, out + "/pg_sys.png", w, h, HudRenderer.STATIC, 0, 0);
     d.page = 1; still(r, d, out + "/pg_sky.png", w, h, HudRenderer.STATIC, 0, 0);
     d.page = 2; still(r, d, out + "/pg_min.png", w, h, HudRenderer.STATIC, 0, 0);
@@ -102,15 +102,15 @@ public class Preview {
       if (ps != null) { d.wallMs = (ps.visStart + ps.visEnd) / 2; still(r, d, out + "/lock_pass.png", w, h, HudRenderer.LOCKED, 3000, 0); }
       d.wallMs = keep; int g0 = d.scG; double xf = d.xrFlux; d.scG = 3; d.xrFlux = 3.1e-5; d.kp = 7.33; d.aur = 2; d.aurWhy = "LOOK NORTH";
       still(r, d, out + "/lock_storm.png", w, h, HudRenderer.LOCKED, 3000, 0); d.scG = g0; d.xrFlux = xf; }
-    { boolean sp0 = d.splitPages; d.splitPages = false; d.nightDim = false; d.noDock = true; d.net = "WIFI";
+    { boolean sp0 = d.splitPages; d.splitPages = false; d.noDock = true; d.net = "WIFI";
       still(r, d, out + "/nodock_home.png", w, h, HudRenderer.STATIC, 0, 0); d.noDock = false; d.splitPages = sp0; }
-    { boolean sp0 = d.splitPages; d.splitPages = false; d.nightDim = false; d.noDock = true; d.net = "WIFI";
+    { boolean sp0 = d.splitPages; d.splitPages = false; d.noDock = true; d.net = "WIFI";
       d.skySel = 3; d.skySelUntil = d.wallMs + 60000; d.wxHourlyUntil = d.wallMs + 60000;
       still(r, d, out + "/v31_home.png", w, h, HudRenderer.STATIC, 0, 0);
       d.skySel = -1; d.wxHourlyUntil = 0; d.noDock = false; d.splitPages = sp0; }
     still(r, d, out + "/v31_lock.png", w, h, HudRenderer.LOCKED, 3000, 0);
     r.setTextScale(1.25f); still(r, d, out + "/ts125_lock.png", w, h, HudRenderer.LOCKED, 3000, 0);
-    d.nightDim = false; d.splitPages = false; still(r, d, out + "/ts125_home.png", w, h, HudRenderer.STATIC, 0, 0); r.setTextScale(1f); d.splitPages = true;
+    d.splitPages = false; still(r, d, out + "/ts125_home.png", w, h, HudRenderer.STATIC, 0, 0); r.setTextScale(1f); d.splitPages = true;
     d.alertLeft = 2000; still(r, d, out + "/still_lock_alert.png", w, h, HudRenderer.LOCKED, 3060, 0); d.alertLeft = 0;
     d.charging = true; d.battery = 14; d.alarm = null; d.plug = "USB"; d.pwrIn = true; d.pwrW = 9.4f; d.btN = 0; d.btState = "GRANT NEARBY DEVICES IN APP"; d.wxTemp = Float.NaN; d.wxErr = true; d.motionOn = false; d.h24 = false; d.mPlaying = false; d.mAccess = false; d.mTitle = null; d.mArtist = null; d.mApp = null; d.specOk = false; d.specState = "GRANT AUDIO ACCESS IN APP"; d.mDur = 0; d.thermal = 2; d.tempC = 41.8f; d.net = "OFFLINE"; d.vpn = false; d.dnd = true; d.ringer = "SILENT"; d.saver = true; d.ramAvail = 900_000_000L;
     still(r, d, out + "/still_home_alt.png", w, h, HudRenderer.STATIC, 0, 0);

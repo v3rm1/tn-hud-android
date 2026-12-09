@@ -23,7 +23,7 @@ public class PrefsTest {
             // settings without a switch any more, read only for their default
             "avCharge", "avHead", "avMorning", "avNight", "dlCalls", "hudTaps", "lkAmbFrom", "lkAmbTo", "lkNightFrom", "lkNightTo",
             "lkSituCar", "lnGlyphs", "lnIconFrame", "lnScrollMin", "lnSwipeDown", "lnTrail", "lockSpec", "motion", "msHeat", "msRain",
-            "msSysEdge", "msSysSize", "nightDim", "nightDimPct", "noDock", "splitPages", "sysTaps", "textScaleDream", "wxTap"};
+            "msSysEdge", "msSysSize", "noDock", "splitPages", "sysTaps", "textScaleDream", "wxTap"};
     // pairs that differ only in case on purpose (w: weekdays, W: weekends)
     static final String[] CASE_OK = {"lnwakew", "lnbedw", "lnsleepnw"};
 

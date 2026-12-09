@@ -967,8 +967,6 @@ final class HudSampler {
         d.motionOn = sp.getBoolean("motion", true);
         d.lkSpec = sp.getBoolean("lockSpec", true);
         lockMotion = sp.getBoolean("lockMotion", true);
-        d.nightDim = sp.getBoolean("nightDim", true);
-        d.nightDimAmt = Math.max(30, Math.min(70, sp.getInt("nightDimPct", 40))) / 100f;
         d.noDock = (host != null && host.launcherMode()) || sp.getBoolean("noDock", false);
         d.widgetLabel = sp.getInt("wgId", -1) >= 0 ? sp.getString("wgLabel", "WIDGET") : null;
         loadShortcuts(sp);

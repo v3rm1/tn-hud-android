@@ -1276,7 +1276,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             d.lkKp = sp.getBoolean("lkKp", true); d.lkWind = sp.getBoolean("lkWind", true);
             d.lkTime = sp.getBoolean("lkTime", true); d.lkCharge = sp.getBoolean("lkCharge", true);
             d.calView = sp.getInt("calView", 0); d.skyMode = sp.getInt("skyMode", 0);
-            d.nightDim = false; d.virtualPages = true; d.noDock = sp.getBoolean("noDock", false);
+            d.virtualPages = true; d.noDock = sp.getBoolean("noDock", false);
             String[][] sc = Shortcuts.load(sp);
             d.scOn = sp.getBoolean("scOn", true); d.scN = sc.length;
             for (int i = 0; i < HudRenderer.Data.SCMAX; i++) { d.scLabel[i] = i < sc.length ? sc[i][1] : null; d.scOk[i] = i < sc.length; } d.h24 = android.text.format.DateFormat.is24HourFormat(getContext());

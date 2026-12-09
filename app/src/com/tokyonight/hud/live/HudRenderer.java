@@ -147,10 +147,9 @@ public final class HudRenderer {
         public final boolean[] calAll = new boolean[2];
         public int calN;
         public String calState;
-        // pages, taps, night dimming
+        // pages, taps
         public int page, pages = 1, skyMode, motionWin = 15;
-        public boolean splitPages = true, nightDim = true, clockUtc, dialMoon;
-        public float nightDimAmt = 0.4f;
+        public boolean splitPages = true, clockUtc, dialMoon;
         public boolean noDock;
         public long tapHintUntil; public float tapHintY0;
         // shortcut row: up to 4 text blocks pinned near the bottom of the home screen
@@ -235,15 +234,6 @@ public final class HudRenderer {
         if (mode == STATIC && d.tapAnim < 1f) a = Math.max(a, 0.3f * (1 - d.tapAnim));
         if (a > 0 && !(metro(d) && mode != STATIC)) glitch(c, mode, clock, u, d, a);   // Metro: no glitch, the curtain just slides
         c.restore();
-        float dim = nightDim(d);
-        if (dim > 0) c.drawColor(Math.round(dim * 255) << 24);       // translucent black over everything; black stays black
-    }
-
-    /** 0 in daylight, ramps to 0.4 between sunset and the end of civil twilight (-6 deg) */
-    private float nightDim(Data d) {
-        if (!d.nightDim || Double.isNaN(d.obsLat)) return 0f;
-        double sa = Astro.pos(Astro.SUN, d.wallMs, d.obsLat, d.obsLon)[0];
-        return sa >= 0 ? 0f : sa <= -6 ? d.nightDimAmt : (float) (-sa / 6 * d.nightDimAmt);
     }
 
     // ---- tap targets (design units), refreshed on every dashboard draw
