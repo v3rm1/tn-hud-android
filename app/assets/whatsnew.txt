@@ -611,3 +611,6 @@ Tiles read better: text and figures at full strength (only the tiles' background
 
 345
 A new "ops" pivot: Security, Network, Vitals, Unanswered, Devices and Today together (remove it like any pivot). Every pivot has a line under its name: world shows the place, temperature, Kp and rain; ops shows security, data today and chats waiting. Tiles with nothing to report (no warnings, no rain, nobody waiting, nothing sensing, no unusual use) shrink to a small square until they do. The spending tile shows the week day by day as bars.
+
+346
+Short words such as "wifi" or "off" are set at title size like other names; "frozen" shows under now only.

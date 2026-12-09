@@ -217,7 +217,7 @@ final class MetroStart {
         if (page == P_START && Compose.learning) b.append(" \u00b7 learning here");
         String bat = Ops.battery(l, HudBus.data);                 // battery empty ~02:40 / full 22:15
         if (bat != null) b.append(" \u00b7 ").append(bat);
-        if (frozen()) b.append(" \u00b7 frozen");
+        if (frozen() && page == P_START) b.append(" \u00b7 frozen");   // freezing is about now only
         if (w == 0 && chats == 0 && rn == null) b.append(" \u00b7 all clear");
         return b.toString();
     }

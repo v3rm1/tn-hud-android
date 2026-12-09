@@ -404,7 +404,9 @@ import java.util.Locale;
         float x = r.left + (t.size == MetroStart.S_SMALL ? 8 : 12) * g.ms().dp, w = r.width() - (t.size == MetroStart.S_SMALL ? 16 : 24) * g.ms().dp;
         // the type scale: a figure (a measure: digits or a short mark), readouts at 11, the label at 10. A name or a phrase
         // in the figure's place ("NO ALARM", an app's name) is set at title size instead, so figures stay the big things
-        boolean figure = big == null || big.length() <= 4 || big.matches(".*\\d.*");
+        // a figure: anything with a digit, a mark without letters ("--", "\u2302"), or two letters at most ("OK"); a word
+        // like "wifi" or "off" is a name, set at title size
+        boolean figure = big == null || big.matches(".*\\d.*") || !big.matches(".*\\p{L}.*") || big.trim().length() <= 2;
         float bs = t.size == MetroStart.S_SMALL ? 30 : 54;
         if (t.size != MetroStart.S_SMALL && figure) {               // a tall tile: the figure grows into the room the lines leave (up to 96)
             int n = 0;
