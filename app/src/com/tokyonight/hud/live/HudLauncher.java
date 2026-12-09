@@ -1527,8 +1527,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (b == null) loadIcon(a, iv);
     }
 
-    /** icon colour: outline line art (3) while the Metro tiles are drawn as outlines, else the icon as it is (0) */
-    int iconTint() { return Metro.outline(this) ? 3 : 0; }
+    /** icon colour: outline line art (3) while the Metro tiles are drawn as outlines or by state (a quiet tile is an outline too),
+     *  else the icon as it is (0). 344 moved the tile colours from Outline to State once, which turned the line art off. */
+    int iconTint() { int m = sp.getInt("msTileMode", 0); return m == 1 || m == 3 ? 3 : 0; }
 
     /**
      * Outline version of an icon, to sit with the outline tiles: only its edges (in brightness and in alpha), drawn as thin
