@@ -197,6 +197,27 @@ final class MetroStart {
 
     void refreshSub() { if (grid != null) refresh(); }
 
+    /** the line under the pivot's name, as a status readout: where you are, the weather warnings in force, the
+     *  conversations waiting, rain on its way, and whether now is still learning this place; "all clear" when none
+     *  (it used to read the phone's model and the tile count) */
+    String statusLine() {
+        StringBuilder b = new StringBuilder();
+        String at = null;
+        try { at = Places.fix == null ? null : Places.at(l, Places.fix); } catch (Throwable ignored) { }
+        b.append(at != null ? "@" + at : Places.fix != null ? "@out" : "@--");
+        int w = Sky.warns == null ? 0 : Sky.warns.size();
+        if (w > 0) b.append(" \u00b7 ").append(w).append(w == 1 ? " warning" : " warnings");
+        int chats = 0;
+        for (int i = 0; i < Link.nConv.length; i++) if (Link.nConv[i]) chats++;
+        if (chats > 0) b.append(" \u00b7 ").append(chats).append(chats == 1 ? " chat waiting" : " chats waiting");
+        long[] rn = Sky.rain; long now = System.currentTimeMillis();
+        if (rn != null) b.append(" \u00b7 ").append(rn[0] <= now + 60000L ? "raining" : "rain in " + Math.max(1, (rn[0] - now) / 60000) + " min");
+        if (page == P_START && Compose.learning) b.append(" \u00b7 learning here");
+        if (frozen()) b.append(" \u00b7 frozen");
+        if (w == 0 && chats == 0 && rn == null) b.append(" \u00b7 all clear");
+        return b.toString();
+    }
+
     long undoUntil;
 
     /** the layout changed under your eyes: "put it back" in the subtitle for ten seconds (the old layout holds a minute) */
@@ -1383,7 +1404,7 @@ final class MetroStart {
         String sky = d == null ? "waiting for the HUD" : (d.wxCity != null ? d.wxCity.replace(" \u00B7 LIVE", "").toLowerCase(Locale.getDefault()) : "no location")
                 + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
         sub.setText(isOwn(page) ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : isSky(page) ? sky : page == P_SYS ? model + " \u00B7 live"
-                : model + " \u00b7 " + n + " tile" + (n == 1 ? "" : "s") + (frozen() ? " \u00b7 frozen" : "") + (page == P_START && Compose.learning ? " \u00b7 learning here" : ""));
+                : statusLine());
         fillTray();
         morph();
         grid.requestLayout();

@@ -126,6 +126,17 @@ import java.util.Locale;
         }
     }
 
+    /** What the feed tile shows: conversations always, otherwise only notifications you can clear from apps. Status the
+     *  phone keeps up (charging, "1 more notification", wireless debugging, a VPN connected, Termux's session count) is
+     *  from System UI or Android itself, or can't be cleared; it filled the tile's rows with no news. The pull-down
+     *  still lists everything. */
+    static boolean feedWorthy(int i) {
+        if (i < Link.nConv.length && Link.nConv[i]) return true;
+        String pkg = i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
+        if (pkg.equals("android") || pkg.equals("com.android.systemui") || pkg.startsWith("com.samsung.android.app.smartcapture")) return false;
+        return i < Link.nClear.length && Link.nClear[i];
+    }
+
     /** the notification feed: one gig card per notification, newest first; feedRows maps taps to them */
     final ArrayList<float[]> feedRows = new ArrayList<float[]>();
     void feedTile(Canvas c, MetroStart.Tile t, int fg) {
@@ -133,7 +144,7 @@ import java.util.Locale;
         float x = r.left + 12 * g.ms().dp, w = r.width() - 24 * g.ms().dp, y = r.top + 12 * g.ms().dp, rowH = 50 * g.ms().dp;
         feedRows.clear();
         java.util.ArrayList<Integer> show = new java.util.ArrayList<Integer>();
-        for (int i = 0; i < Link.nKey.length; i++) if (!weatherNow(i)) show.add(i);
+        for (int i = 0; i < Link.nKey.length; i++) if (!weatherNow(i) && feedWorthy(i)) show.add(i);
         int n = show.size();
         if (n == 0) { stat(c, t, fg, "0", "FEED", Link.live() ? "nothing new" : "needs TN-HUD Link"); return; }
         g.bold(c, "FEED \u00b7 " + n + (n == 1 ? " CARD" : " CARDS"), x, y + 10 * g.ms().dp, 10, Metro.ACCENT, Paint.Align.LEFT);

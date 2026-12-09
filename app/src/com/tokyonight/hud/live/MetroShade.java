@@ -27,7 +27,7 @@ import java.util.Map;
 
 /**
  * The notification panel in the launcher's Metro look (pref lnLook = 1), built by Shade in place of its own view,
- * so the launcher and ShadeService show the same thing: big clock + uptime, four quick-action squares
+ * so the launcher and ShadeService show the same thing: big clock + uptime, a matrix of quick-action cells
  * (Wi-Fi, BT, DND, red mode), a flat brightness bar and notifications grouped by app.
  */
 final class MetroShade {
@@ -45,8 +45,8 @@ final class MetroShade {
     final SharedPreferences sp;
     final Typeface mono;
     final float dp;
-    final LinearLayout view, quick, notes;
-    android.widget.HorizontalScrollView quickScroll;
+    final LinearLayout view, notes;
+    final QuickGrid quick;
     final TextView clock, date, bat1, bat2, barVal;
     final Metro.Bar bar;
     final HashSet<String> expanded = new HashSet<String>();
@@ -114,13 +114,11 @@ final class MetroShade {
         qh.addView(all);
         view.addView(qh, lp(8));
 
-        // quick actions: a row of squares that scrolls sideways (four and a bit in view, so the next one peeks in)
-        quick = new LinearLayout(c);
-        quickScroll = new android.widget.HorizontalScrollView(c);
-        quickScroll.setHorizontalScrollBarEnabled(false);
-        quickScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        quickScroll.addView(quick);
-        view.addView(quickScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // quick actions: a control matrix, four columns, each cell a readout of its state; two rows until opened
+        quick = new QuickGrid(c, 4, px(48), px(6));
+        LinearLayout.LayoutParams qgl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qgl.topMargin = px(4);
+        view.addView(quick, qgl);
 
         // ---- brightness
         LinearLayout br = new LinearLayout(c);
@@ -296,51 +294,88 @@ final class MetroShade {
         } };
     }
 
-    /** the panel sits at half size on the left or right (PanelBox): smaller icons in the squares */
-    boolean quickNarrow() { return sp.getInt("msSysSize", 1) == 0 && sp.getInt("shSide", 0) >= 2; }   // the panel takes the sys sheet's size
 
-    /** quick action square: active = filled with a cut corner, idle = dark with a hairline */
-    void square(int kind, String label, boolean on, View.OnClickListener l) { square(kind, null, label, on, l); }
-
-    /** side of a quick square: the panel's width shows four and a bit */
-    int sqSize() {
-        int w = view.getWidth() > 0 ? view.getWidth() - view.getPaddingLeft() - view.getPaddingRight() : c.getResources().getDisplayMetrics().widthPixels - px(32);
-        return Math.min(px(82), Math.max(px(56), Math.round((w - px(8) * 4) / 4.4f)));
+    /** A control matrix: cells in four columns, laid out in order, the hidden ones (View.GONE) skipped. Replaced a
+     *  sideways-scrolling row of squares where four and a bit showed and the rest had to be found. */
+    static final class QuickGrid extends ViewGroup {
+        final int cols, cellH, gap;
+        QuickGrid(Context c, int cols, int cellH, int gap) { super(c); this.cols = cols; this.cellH = cellH; this.gap = gap; }
+        int shown() { int n = 0; for (int i = 0; i < getChildCount(); i++) if (getChildAt(i).getVisibility() != GONE) n++; return n; }
+        @Override protected void onMeasure(int ws, int hs) {
+            int w = MeasureSpec.getSize(ws), cw = (w - (cols - 1) * gap) / cols;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (v.getVisibility() != GONE) v.measure(MeasureSpec.makeMeasureSpec(cw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(cellH, MeasureSpec.EXACTLY));
+            }
+            int rows = (shown() + cols - 1) / cols;
+            setMeasuredDimension(w, rows == 0 ? 0 : rows * cellH + (rows - 1) * gap);
+        }
+        @Override protected void onLayout(boolean ch, int l, int t, int r, int b) {
+            int cw = (r - l - (cols - 1) * gap) / cols, k = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (v.getVisibility() == GONE) continue;
+                int x = (k % cols) * (cw + gap), y = (k / cols) * (cellH + gap);
+                v.layout(x, y, x + cw, y + cellH);
+                k++;
+            }
+        }
     }
 
-    /** kind < 0: a text glyph instead of an icon */
+    /** the next cell's state readout (else ON / OFF from on); square() uses it once */
+    String st;
+
+    void square(int kind, String label, boolean on, View.OnClickListener l) { square(kind, null, label, on, l); }
+
+    /** One cell of the matrix: the glyph and its state readout on top (SSID, ringer mode, ON / OFF), the name in mono caps
+     *  below. On: filled in the accent with a cut corner (outline look: the accent edge); off: dark with a hairline.
+     *  kind < 0: a text glyph instead of an icon. */
     void square(int kind, String glyph, String label, boolean on, View.OnClickListener l) {
+        String state = st != null ? st : on ? "ON" : "OFF";
+        st = null;
         boolean ol = Metro.outline(c);
-        // outline look, like the outline tiles: text-coloured glyph, a thin edge; on = the edge and the label in the accent
         int idleFg = kind == Metro.I_RED ? RED : FG, fg = on ? (ol ? Metro.TEXT : 0xFF000000) : idleFg, labelFg = on && ol ? Metro.ACCENT : fg;
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(LinearLayout.VERTICAL);
-        boolean narrow = quickNarrow();
-        q.setPadding(px(narrow ? 6 : 8), px(narrow ? 6 : 8), px(narrow ? 6 : 8), px(narrow ? 6 : 8));
-        if (on && ol) q.setBackground(new Metro.Cut(Metro.ACCENT, px(10), Math.max(1, px(1))));   // outline look
-        else if (on) q.setBackground(new Metro.Cut(Metro.ACCENT, px(10), 0));
+        q.setPadding(px(8), px(6), px(8), px(6));
+        if (on && ol) q.setBackground(new Metro.Cut(Metro.ACCENT, px(8), Math.max(1, px(1))));
+        else if (on) q.setBackground(new Metro.Cut(Metro.ACCENT, px(8), 0));
         else { GradientDrawable g = new GradientDrawable(); g.setColor(Metro.TILE_BG); g.setStroke(Math.max(1, px(1)), kind == Metro.I_RED ? RED : LINE); q.setBackground(g); }
-        int is = px(narrow ? 18 : 24);
+        LinearLayout top = new LinearLayout(c);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        int is = px(16);
         if (kind >= 0) {
             ImageView iv = new ImageView(c);
             iv.setImageDrawable(new Metro.Ico(kind, fg, is));
-            q.addView(iv, new LinearLayout.LayoutParams(is, is));
+            top.addView(iv, new LinearLayout.LayoutParams(is, is));
         } else {
             TextView g = new TextView(c);
-            g.setText(glyph); g.setTextColor(fg); g.setTypeface(semi); g.setTextSize(TypedValue.COMPLEX_UNIT_SP, narrow ? 16 : 20); g.setIncludeFontPadding(false);
-            q.addView(g);
+            g.setText(glyph); g.setTextColor(fg); g.setTypeface(semi); g.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15); g.setIncludeFontPadding(false);
+            top.addView(g, new LinearLayout.LayoutParams(is + px(2), ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        TextView sv = ctv(state.toUpperCase(Locale.getDefault()), 8, on ? fg : DIM, mono);
+        sv.setSingleLine(true); sv.setEllipsize(TextUtils.TruncateAt.END); sv.setGravity(Gravity.END); sv.setIncludeFontPadding(false);
+        top.addView(sv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        q.addView(top);
         q.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
         TextView t = bold(label, 10, labelFg);
-        t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false);
         q.addView(t);
-        q.setContentDescription(label + (on ? ", on" : ", off"));
+        q.setContentDescription(label + ", " + state);
         q.setOnClickListener(l);
-        int sz = sqSize();
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(sz, sz);
-        p.rightMargin = px(narrow ? 6 : 8);
-        p.topMargin = px(4);
-        quick.addView(q, p);
+        quick.addView(q);
+    }
+
+    /** more than two rows: the eighth cell opens the rest (+N MORE), and closes them again (pref qsOpen) */
+    void foldQuick() {
+        int n = quick.getChildCount(), keep = quick.cols * 2 - 1;
+        if (n <= keep + 1) return;
+        final boolean open = sp.getBoolean("qsOpen", false);
+        if (!open) for (int i = keep; i < n; i++) quick.getChildAt(i).setVisibility(View.GONE);
+        st = open ? "FOLD" : (n - keep) + " MORE";
+        square(-1, open ? "\u2212" : "+", open ? "LESS" : "MORE", false, new View.OnClickListener() { public void onClick(View v) {
+            sp.edit().putBoolean("qsOpen", !open).apply(); fill();
+        } });
     }
 
     // ---- replies in the panel: suggestions for this message as chips, then TYPE for a box with the keyboard
@@ -471,6 +506,7 @@ final class MetroShade {
         quick.removeAllViews();
         // Wi-Fi and Bluetooth switch directly with Shizuku (svc as shell); without it, or on a long press, Android's own page
         final boolean wifi = wifiEnabled(), bt = btOn(), sh = Priv.ready();
+        st = !wifi ? "OFF" : Devices.wifiNow != null ? Devices.wifiNow.replace("\"", "") : "NO NET";
         square(Metro.I_WIFI, "WI-FI", wifi, sh ? shell("svc wifi " + (wifi ? "disable" : "enable")) : panelIntent("android.settings.panel.action.WIFI"));
         hold("android.settings.WIFI_SETTINGS");
         square(Metro.I_BT, "BT", bt, sh ? shell("svc bluetooth " + (bt ? "disable" : "enable")) : panelIntent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
@@ -483,7 +519,8 @@ final class MetroShade {
         // ringer: sound -> vibrate -> silent (silent needs Do Not Disturb access, as Android asks)
         final android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         final int rm = am == null ? 2 : am.getRingerMode();
-        square(-1, rm == 2 ? "\u266a" : rm == 1 ? "\u224b" : "\u00d8", rm == 2 ? "SOUND" : rm == 1 ? "VIBRATE" : "SILENT", rm != 2, new View.OnClickListener() { public void onClick(View v) {
+        st = rm == 2 ? "SOUND" : rm == 1 ? "VIBRATE" : "SILENT";
+        square(-1, rm == 2 ? "\u266a" : rm == 1 ? "\u224b" : "\u00d8", "RINGER", rm != 2, new View.OnClickListener() { public void onClick(View v) {
             int next = rm == 2 ? 1 : rm == 1 ? 0 : 2;
             try { am.setRingerMode(next); }
             catch (SecurityException e) {
@@ -521,7 +558,8 @@ final class MetroShade {
         final String dnsHost = android.provider.Settings.Global.getString(c.getContentResolver(), "private_dns_specifier");
         final boolean dns = "hostname".equals(android.provider.Settings.Global.getString(c.getContentResolver(), "private_dns_mode"));
         if (dnsHost != null && !dnsHost.isEmpty()) {
-            square(-1, "\u29bf", "PRIVATE DNS", dns, new View.OnClickListener() { public void onClick(View v) {
+            st = dns ? dnsHost.replaceFirst("^dns\\.", "").replaceFirst("\\..*$", "") : "OFF";
+            square(-1, "\u29bf", "DNS", dns, new View.OnClickListener() { public void onClick(View v) {
                 String to = dns ? "off" : "hostname";
                 if (Toggles.canSecure(c)) { android.provider.Settings.Global.putString(c.getContentResolver(), "private_dns_mode", to); refillSoon(); }
                 else if (Priv.ready()) shell("settings put global private_dns_mode " + to).onClick(v);
@@ -530,6 +568,7 @@ final class MetroShade {
         }
         final boolean plane = android.provider.Settings.Global.getInt(c.getContentResolver(), "airplane_mode_on", 0) == 1;
         square(-1, "\u2708", "AIRPLANE", plane, Priv.ready() ? shell("cmd connectivity airplane-mode " + (plane ? "disable" : "enable")) : panelIntent(android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS));
+        st = "OPEN";
         square(-1, "\u25ce", "HOTSPOT", false, new View.OnClickListener() { public void onClick(View v) {
             try { c.startActivity(new Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); }
             catch (Throwable t) { panelIntent(android.provider.Settings.ACTION_WIRELESS_SETTINGS).onClick(v); }
@@ -544,9 +583,10 @@ final class MetroShade {
             else sp.edit().putInt("redMode", sp.getInt("redModeLast", 3)).apply();               // back on (first time: always)
             fill();
         } });
-        square(-1, "\u25a3", "SWITCHER", false, global(-1));
-        square(-1, "\u25a2", "SCREENSHOT", false, global(9));      // GLOBAL_ACTION_TAKE_SCREENSHOT (the panel closes first)
-        square(-1, "\u25a0", "LOCK", false, global(8));            // GLOBAL_ACTION_LOCK_SCREEN
+        st = "RUN"; square(-1, "\u25a3", "SWITCHER", false, global(-1));
+        st = "RUN"; square(-1, "\u25a2", "SCREENSHOT", false, global(9));      // GLOBAL_ACTION_TAKE_SCREENSHOT (the panel closes first)
+        st = "RUN"; square(-1, "\u25a0", "LOCK", false, global(8));            // GLOBAL_ACTION_LOCK_SCREEN
+        foldQuick();
 
         notes.removeAllViews();
         if (!Link.installed(c) || !Link.live()) {
@@ -665,6 +705,26 @@ final class MetroShade {
         return t.length() < 2 ? null : t;
     }
 
+    /** the swipe's meaning over a card being dragged: mono caps, right-aligned, on a black chip at the card's middle */
+    static final class SwipeHint extends android.graphics.drawable.Drawable {
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        String text; int col;
+        SwipeHint(Typeface tf, float size) { p.setTypeface(tf); p.setTextSize(size); p.setTextAlign(android.graphics.Paint.Align.RIGHT); }
+        void set(String t, int c) { if (t == null ? text == null : t.equals(text) && c == col) return; text = t; col = c; invalidateSelf(); }
+        @Override public void draw(android.graphics.Canvas c) {
+            if (text == null) return;
+            android.graphics.Rect b = getBounds();
+            float w = p.measureText(text), pad = p.getTextSize() * 0.6f, y = b.exactCenterY() + p.getTextSize() * 0.35f, x = b.right - pad;
+            p.setColor(0xE0000000);
+            c.drawRect(x - w - pad, y - p.getTextSize() - pad * 0.5f, b.right, y + pad * 0.8f, p);
+            p.setColor(col);
+            c.drawText(text, x, y, p);
+        }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     /** true when the model's gig line only repeats the notification ("termux: termux", "android: wireless debugging
      *  connected" over a card titled so): without its "app:" lead, its words are all in the title and text */
     static boolean echoes(String gl, int i) {
@@ -774,8 +834,10 @@ final class MetroShade {
             hs.addView(acts);
             item.addView(hs);
         }
-        final TextView hint = fixer ? ctv("\u2192 take the job" + (i < Link.nClear.length && Link.nClear[i] ? "   \u2190 decline" : ""), 9, DIM, mono) : null;
-        if (hint != null) { hint.setPadding(0, px(3), 0, 0); item.addView(hint); }
+        // the fixer's "take the job / decline" shows only while the card is dragged, drawn over it, so a card is no
+        // taller for it (a line under every card said the same thing)
+        final SwipeHint hint = fixer ? new SwipeHint(mono, px(10)) : null;
+        if (hint != null) item.setForeground(hint);
         item.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
             try {
@@ -846,8 +908,7 @@ final class MetroShade {
                             if (fixer) {                            // green for taking the gig, red for turning it down
                                 int a = Math.min(0x40, Math.round(Math.abs(dx) / v.getWidth() * 0x80));
                                 v.setBackgroundColor((a << 24) | (dx > 0 ? 0x9ECE6A : 0xF7768E));
-                                hint.setText(dx > 0 ? "\u2192 TAKE THE JOB" : "\u2190 DECLINE");
-                                hint.setTextColor(dx > 0 ? 0xFF9ECE6A : 0xFFF7768E);
+                                hint.set(dx > 0 ? "\u2192 TAKE THE JOB" : clearable ? "\u2190 DECLINE" : null, dx > 0 ? 0xFF9ECE6A : 0xFFF7768E);
                             }
                             return true;
                         }
@@ -867,7 +928,7 @@ final class MetroShade {
                             Habits.learnWords(c, Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i), false);
                         } else {
                             v.animate().translationX(0).alpha(1).setDuration(140).start();
-                            if (fixer) { v.setBackgroundColor(0); hint.setText("\u2192 take the job" + (clearable ? "   \u2190 decline" : "")); hint.setTextColor(DIM); }
+                            if (fixer) { v.setBackgroundColor(0); hint.set(null, 0); }
                         }
                         drag = false;
                         return true;

@@ -584,3 +584,6 @@ Home: no more stutter at dusk and dawn or when the song changes; the map behind 
 
 336
 Map (home, lock screen, paths): every line is the same width, and the ground is pure black; no tinted ground, valley fog or band of light at sunrise and sunset. Lines still differ by colour: your height violet, heavier contours and climbed ones brighter.
+
+337
+Pull-down: quick actions are a control matrix, four across, each cell showing its state (your Wi-Fi network, the ringer mode, your private DNS, on or off); two rows until you tap MORE, nothing scrolls sideways. Notification cards say "take the job" or "decline" only while you swipe them. The feed tile on home leaves out phone status (charging, wireless debugging, VPN, running sessions) and shows messages and notifications you can clear. The line under "now" is a status readout: where you are, warnings, chats waiting, rain on its way, or all clear.
