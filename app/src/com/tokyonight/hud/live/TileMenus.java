@@ -196,7 +196,7 @@ final class TileMenus {
             if (k == ms.K_DEPART || k == ms.K_DEVS) { ms.cur().add(new MetroStart.Tile(k, k == ms.K_DEPART ? ms.S_WIDE : ms.S_MEDIUM, null)); ms.saveCur(); ms.refresh(); return; }
             if (k == ms.K_FTIMER) { ms.cur().add(0, new MetroStart.Tile(ms.K_FTIMER, ms.S_WIDE, "25")); ms.saveCur(); ms.refresh(); return; }
             if (k == ms.K_TIMER || k == ms.K_RINGER || k == ms.K_NETW) { ms.cur().add(new MetroStart.Tile(k, k == ms.K_NETW ? ms.S_MEDIUM : ms.S_SMALL, k == ms.K_TIMER ? "5" : null)); ms.saveCur(); ms.refresh(); return; }
-            ms.cur().add(new MetroStart.Tile(k, k == ms.K_MAP ? ms.S_MEDIUM : k == ms.K_SHELL || k == ms.K_FEED || k == ms.K_GIGS || k == ms.K_THREAT || k == ms.K_PLACE ? (k == ms.K_THREAT || k == ms.K_PLACE ? ms.S_MEDIUM : ms.S_WIDE) : k == ms.K_SYS || k >= ms.K_WIND ? (k == ms.K_WX || k == ms.K_NET ? ms.S_WIDE : ms.S_SMALL) : k == ms.K_CAL || k == ms.K_MUSIC ? ms.S_MEDIUM : ms.S_WIDE, null));
+            ms.cur().add(new MetroStart.Tile(k, k == ms.K_SEC || k == ms.K_VITALS || k == ms.K_DAYLINE ? ms.S_WIDE : k == ms.K_MAP ? ms.S_MEDIUM : k == ms.K_SHELL || k == ms.K_FEED || k == ms.K_GIGS || k == ms.K_THREAT || k == ms.K_PLACE ? (k == ms.K_THREAT || k == ms.K_PLACE ? ms.S_MEDIUM : ms.S_WIDE) : k == ms.K_SYS || k >= ms.K_WIND ? (k == ms.K_WX || k == ms.K_NET ? ms.S_WIDE : ms.S_SMALL) : k == ms.K_CAL || k == ms.K_MUSIC ? ms.S_MEDIUM : ms.S_WIDE, null));
             ms.saveCur(); ms.refresh();
         } }).show();
     }

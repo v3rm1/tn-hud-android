@@ -599,3 +599,6 @@ Home: smoother scrolling (the map behind the tiles fades without being redrawn),
 
 341
 Tiles: app tiles with nothing waiting show how long you have used the app today and when you last did; only figures grow big on tall tiles (names like "IMS Service" stay at their normal size); the unusual-use tile shows the time as its figure ("41m", "2h05") with the app in its label.
+
+342
+New tiles: Security (open issues such as wireless debugging on, private DNS off, an open Wi-Fi without VPN, an old security patch, apps sensing in the background; OK when there are none), Vitals (memory, storage, battery temperature and heat as bars, uptime) and Today (the day as one line: night shaded, sunrise and sunset, your events, rain coming, a cursor at now, and what comes next). Network shows the link speed, whether the VPN is on and the data used today on Wi-Fi and mobile; Unanswered lists everyone waiting and for how long. Weather, space-weather and notification tiles show how old their data is in the corner. The line under "now" adds how long you have been where you are, the distance walked today and when the battery runs out or is full.

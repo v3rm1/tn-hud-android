@@ -107,9 +107,16 @@ final class NowFaces {
                 }
                 case MetroStart.K_UNANS: {                                    // a starred contact waiting for an answer
                     Moments.Unans u = Moments.unanswered(g.getContext());
-                    if (u == null) { g.faces.stat(c, t, fg, "--", "UNANSWERED"); return true; }
+                    java.util.ArrayList<String[]> wt = Ops.waiting();       // everyone waiting, oldest first: "ANNA 2H · MUM 25M"
+                    StringBuilder wl = new StringBuilder();
+                    for (String[] w : wt) { if (wl.length() > 0) wl.append(" \u00b7 "); wl.append(w[0]).append(' ').append(w[1]); }
+                    if (u == null) {
+                        if (wt.isEmpty()) { g.faces.stat(c, t, fg, "--", "UNANSWERED"); return true; }
+                        g.faces.stat(c, t, fg, String.valueOf(wt.size()), wt.size() == 1 ? "CHAT WAITING" : "CHATS WAITING", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{wl.toString()});
+                        return true;
+                    }
                     long h = (System.currentTimeMillis() - u.when) / 3600000L;
-                    g.faces.stat(c, t, fg, u.name, u.how, t.size == MetroStart.S_SMALL ? new String[0] : new String[]{u.text, h + " H AGO"});
+                    g.faces.stat(c, t, fg, u.name, u.how, t.size == MetroStart.S_SMALL ? new String[0] : wt.size() > 1 ? new String[]{u.text, h + " H AGO", wl.toString()} : new String[]{u.text, h + " H AGO"});
                     return true;
                 }
                 case MetroStart.K_GOLDEN: {                                   // golden hour, and sunset

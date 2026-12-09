@@ -579,6 +579,90 @@ import java.util.Locale;
     String bytes(double b) { return b >= 1e9 ? String.format(Locale.US, "%.1f G", b / 1073741824.0) : b >= 1e6 ? String.format(Locale.US, "%.0f M", b / 1048576.0) : String.format(Locale.US, "%.0f K", b / 1024.0); }
     String rate(float bps) { return bps >= 1e6f ? String.format(Locale.US, "%.1f MB/s", bps / 1e6f) : String.format(Locale.US, "%.0f kB/s", bps / 1e3f); }
 
+    // ================================================================== the command centre's own tiles (Ops)
+    /** security posture: the open issues as the figure (OK with none), worst first, then what is in force */
+    void secTile(Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg) {
+        Ops.Sec s = Ops.security(g.getContext(), d);
+        int n = s.issues.size();
+        ArrayList<String> L = new ArrayList<String>(s.issues);
+        if (n == 0) L.addAll(s.fine); else if (!s.fine.isEmpty()) L.add(android.text.TextUtils.join(" \u00b7 ", s.fine));
+        stat(c, t, n > 0 ? Metro.RED : fg, n == 0 ? "OK" : String.valueOf(n), n == 0 ? "SECURITY \u00b7 SECURE" : "SECURITY \u00b7 OPEN " + (n == 1 ? "ISSUE" : "ISSUES"),
+                t.size == MetroStart.S_SMALL ? new String[0] : L.toArray(new String[0]));
+    }
+
+    /** device vitals: memory, storage, battery temperature and the thermal state as bars, uptime as text */
+    void vitalsTile(Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg) {
+        if (d == null) { stat(c, t, fg, "--", "VITALS"); return; }
+        RectF r = t.r;
+        float dp = g.ms().dp, sd = g.ms().sd, x = r.left + 12 * dp, w = r.width() - 24 * dp;
+        float diskPct = d.total > 0 ? (float) (100 * (d.total - d.free) / d.total) : -1;
+        String[] lab = {"MEM", "DISK", "TEMP", "HEAT"};
+        float[] v = {d.ramTotal > 0 ? d.ramPct / 100f : -1, diskPct / 100f, Float.isNaN(d.tempC) ? -1 : Math.max(0, Math.min(1, (d.tempC - 20) / 30f)), d.thermal < 0 ? -1 : d.thermal / 6f};
+        String[] val = {d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", diskPct < 0 ? "--" : String.format(Locale.US, "%.0f%%", diskPct),
+                Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00b0", d.tempC), d.thermal < 0 ? "--" : new String[]{"NONE", "LIGHT", "MOD", "SEVERE", "CRIT", "EMERG", "OFF"}[Math.min(6, d.thermal)]};
+        float top = r.top + 10 * dp, bot = r.bottom - 24 * dp, step = (bot - top) / lab.length;
+        float bx0 = x + 40 * dp, bx1 = x + w - 52 * dp;
+        for (int i = 0; i < lab.length; i++) {
+            float y = top + step * (i + 0.5f);
+            g.bold(c, lab[i], x, y + 3.5f * sd, 9, g.dim(fg, 0.7f), Paint.Align.LEFT);
+            g.p.setStyle(Paint.Style.FILL);
+            g.p.setColor(g.dim(fg, 0.18f)); c.drawRect(bx0, y - 2 * dp, bx1, y + 2 * dp, g.p);
+            if (v[i] >= 0) {
+                g.p.setColor(v[i] >= 0.85f ? Metro.RED : v[i] >= 0.65f ? 0xFFFF9E64 : fg);
+                c.drawRect(bx0, y - 2 * dp, bx0 + (bx1 - bx0) * Math.min(1, v[i]), y + 2 * dp, g.p);
+            }
+            g.bold(c, val[i], x + w, y + 3.5f * sd, 9, fg, Paint.Align.RIGHT);
+        }
+        g.bold(c, "VITALS \u00b7 UP " + (d.uptimeMs > 0 ? dur(d.uptimeMs).toUpperCase(Locale.ROOT) : "--"), x, r.bottom - 10 * dp, 10, fg, Paint.Align.LEFT);
+    }
+
+    /** today on one line: midnight to midnight, the night shaded, sunrise and sunset ticked, the next events as bars,
+     *  the rain on its way in blue, a cursor at now; the next thing to come above it */
+    void daylineTile(Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg, long now) {
+        RectF r = t.r;
+        float dp = g.ms().dp, sd = g.ms().sd, x0 = r.left + 12 * dp, x1 = r.right - 12 * dp;
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+        final long day = k.getTimeInMillis();
+        float ay = r.centerY() + 6 * dp, bh = 10 * dp;
+        g.p.setStyle(Paint.Style.FILL);
+        long[] sn = Ops.sun(d);
+        g.p.setColor(g.dim(fg, 0.14f)); c.drawRect(x0, ay - bh / 2, x1, ay + bh / 2, g.p);   // the day
+        if (sn != null && sn[0] > 0 && sn[1] > 0) {                // the night either side, darker
+            g.p.setColor(0x99000000);
+            c.drawRect(x0, ay - bh / 2, dx(sn[0], day, x0, x1), ay + bh / 2, g.p);
+            c.drawRect(dx(sn[1], day, x0, x1), ay - bh / 2, x1, ay + bh / 2, g.p);
+            g.p.setColor(0xFFE0AF68); c.drawRect(dx(sn[0], day, x0, x1) - dp / 2, ay - bh, dx(sn[0], day, x0, x1) + dp / 2, ay + bh, g.p);
+            g.p.setColor(0xFFFF9E64); c.drawRect(dx(sn[1], day, x0, x1) - dp / 2, ay - bh, dx(sn[1], day, x0, x1) + dp / 2, ay + bh, g.p);
+        }
+        long[] rn = Sky.rain;                                     // rain coming: its window in blue
+        if (rn != null && rn[0] > 0) { g.p.setColor(0xCC7AA2F7); c.drawRect(dx(rn[0], day, x0, x1), ay + bh / 2 + 2 * dp, dx(rn[1] > rn[0] ? rn[1] : rn[0] + 3600000L, day, x0, x1), ay + bh / 2 + 5 * dp, g.p); }
+        String next = null; long nextAt = Long.MAX_VALUE;
+        if (d != null) for (int e = 0; e < d.calN && e < 2; e++) {   // the events, as bars in the accent
+            if (d.calB[e] <= 0) continue;
+            long b = d.calB[e], en = d.calE[e] > b ? d.calE[e] : b + 3600000L;
+            if (b >= day + 86400000L) continue;
+            g.p.setColor(Metro.ACCENT); c.drawRect(dx(b, day, x0, x1), ay - bh / 2 - 5 * dp, Math.max(dx(b, day, x0, x1) + 2 * dp, dx(en, day, x0, x1)), ay - bh / 2 - 2 * dp, g.p);
+            if (b > now && b < nextAt && d.calT[e] != null) { nextAt = b; next = g.hm(b) + " " + d.calT[e]; }
+        }
+        if (sn != null && sn[1] > now && sn[1] < nextAt) { nextAt = sn[1]; next = g.hm(sn[1]) + " sunset"; }
+        if (rn != null && rn[0] > now && rn[0] < nextAt) { nextAt = rn[0]; next = g.hm(rn[0]) + " rain"; }
+        for (int h = 0; h <= 24; h += 6) {                        // the hours
+            float hx = x0 + (x1 - x0) * h / 24f;
+            g.p.setColor(g.dim(fg, 0.4f)); c.drawRect(hx - dp / 2, ay + bh / 2, hx + dp / 2, ay + bh / 2 + 3 * dp, g.p);
+            g.bold(c, String.format(Locale.US, "%02d", h % 24), Math.max(x0, Math.min(x1, hx)), ay + bh / 2 + 14 * sd, 8, g.dim(fg, 0.6f), h == 0 ? Paint.Align.LEFT : h == 24 ? Paint.Align.RIGHT : Paint.Align.CENTER);
+        }
+        float nx = dx(now, day, x0, x1);                          // now
+        g.p.setColor(fg); c.drawRect(nx - dp, ay - bh, nx + dp, ay + bh, g.p);
+        float w = x1 - x0;
+        g.text(c, g.fit(next == null ? "nothing more today" : next.toLowerCase(Locale.getDefault()), 14, MetroShade.light, w), x0, r.top + 10 * dp + 14 * sd, 14, MetroShade.light, fg, Paint.Align.LEFT);
+        if (next != null && nextAt > now) g.bold(c, "IN " + dur(nextAt - now).toUpperCase(Locale.ROOT), x0, r.top + 10 * dp + 30 * sd, 9, g.dim(fg, 0.7f), Paint.Align.LEFT);
+        g.bold(c, "TODAY", x0, r.bottom - 10 * dp, 10, fg, Paint.Align.LEFT);
+        g.nextWake = Math.min(g.nextWake, 60000 - now % 60000);  // the cursor moves with the minute
+    }
+
+    static float dx(long t, long day, float x0, float x1) { return x0 + (x1 - x0) * Math.max(0, Math.min(1, (t - day) / 86400000f)); }
+
     void sysTile(Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg) {
         if (d == null) { stat(c, t, fg, "--", "WAITING FOR THE HUD"); return; }
         switch (t.kind) {
@@ -597,9 +681,12 @@ import java.util.Locale;
             case MetroStart.K_DISK: stat(c, t, fg, bytes(d.free), "STORAGE FREE", "of " + bytes(d.total)); break;
             case MetroStart.K_NET: {
                 String big = d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT);
-                String l1 = (d.carrier != null ? d.carrier : "") + (d.wifiRssi != Integer.MIN_VALUE ? (d.carrier != null ? " \u00B7 " : "") + d.wifiRssi + " dBm" : "") + (d.vpn ? " \u00B7 vpn" : "");
+                String l1 = (d.carrier != null ? d.carrier : "") + (d.wifiRssi != Integer.MIN_VALUE ? (d.carrier != null ? " \u00B7 " : "") + d.wifiRssi + " dBm" : "")
+                        + (d.linkMbps > 0 ? " \u00B7 " + d.linkMbps + " Mbps" : "") + (d.vpn ? " \u00B7 vpn" : " \u00B7 no vpn");
                 String l2 = "\u2193 " + rate(d.rxBps) + "  \u2191 " + rate(d.txBps);
-                stat(c, t, fg, big, "NETWORK", l1, l2);
+                long[] nt = Ops.netToday(g.getContext());              // data used since midnight, by Wi-Fi and mobile
+                String l3 = nt == null ? "" : "today wi-fi " + Ops.bytes(nt[0]).toLowerCase(Locale.ROOT) + " \u00B7 mobile " + Ops.bytes(nt[1]).toLowerCase(Locale.ROOT);
+                stat(c, t, fg, big, "NETWORK", l1, l2, l3);
                 spark(c, t.r, d.hRx, d.hLen, d.hHead, fg);
                 break;
             }
