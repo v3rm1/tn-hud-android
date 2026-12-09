@@ -855,11 +855,11 @@ final class MetroStart {
         grid.setTranslationX(d);
     }
 
-    /** every pivot's tiles: 70 %, 55 % in quiet hours at home */
-    static float tileAlpha() { return Compose.quiet ? 0.55f : 0.7f; }
-    /** The grid's own alpha: text and figures at full strength (0.8 in quiet hours); only the tiles' fills and edges take
+    /** every pivot's tiles: 70 %, in quiet hours too */
+    static float tileAlpha() { return 0.7f; }
+    /** The grid's own alpha: text and figures at full strength; only the tiles' fills and edges take
      *  tileAlpha (fillK), so the map shows through the tiles but not through their words (all of a tile was 70 %). */
-    static float gridAlpha() { return Compose.quiet ? 0.8f : 1f; }
+    static float gridAlpha() { return 1f; }
     static float fillK() { return tileAlpha() / gridAlpha(); }
     static int mulA(int col, float k) { return (Math.round(((col >>> 24) & 0xFF) * k) << 24) | (col & 0xFFFFFF); }
     void tileLook() { if (grid != null) grid.setAlpha(gridAlpha()); }
