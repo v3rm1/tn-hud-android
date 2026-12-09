@@ -391,7 +391,8 @@ import java.util.Locale;
             for (String s0 : lines) if (s0 != null && s0.length() > 0) n++;
             float sd = g.ms().sd, dp = g.ms().dp;
             float free = r.height() - 20 * dp - (Math.min(n, 3) * 14 + 16) * sd;
-            bs = Math.max(bs, Math.min(96, free / (0.84f * sd) * 0.9f));
+            boolean figure = big != null && (big.length() <= 4 || big.matches(".*\\d.*"));   // a number or a short mark, not a name
+            bs = Math.max(bs, Math.min(figure ? 96 : 54, free / (0.84f * sd) * 0.9f));
         }
         float z = fitSize(big, MetroShade.light, bs, 16, w);
         g.text(c, big, x, r.top + (t.size == MetroStart.S_SMALL ? 8 : 10) * g.ms().dp + z * 0.84f * g.ms().sd, z, MetroShade.light, fg, Paint.Align.LEFT);
@@ -738,6 +739,10 @@ import java.util.Locale;
             }
             if (badge > 0) g.text(c, badge > 99 ? "99+" : String.valueOf(badge), x, r.top + 8 * g.ms().dp + 25 * g.ms().sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
             else if (playing) g.text(c, "\u25B8", x, r.top + 8 * g.ms().dp + 25 * g.ms().sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
+            else if (!a.work) {                                // nothing waiting: today's use, as a readout
+                String u = AppUse.todayLine(AppUse.of(g.getContext(), pkg));
+                if (u != null) g.bold(c, g.fit(u.replace(" TODAY", ""), 9, g.ms().l.mono, w), x, r.top + 8 * g.ms().dp + 9 * g.ms().sd, 9, g.dim(fg, 0.7f), Paint.Align.LEFT);
+            }
             float z = fitSize(name, MetroShade.light, 17, 11, w);
             ArrayList<String> L = z > 11 ? null : g.wrap(name, 11, MetroShade.light, w, 2);
             if (L == null) g.text(c, name, x, r.bottom - 8 * g.ms().dp, z, MetroShade.light, fg, Paint.Align.LEFT);
@@ -754,6 +759,13 @@ import java.util.Locale;
         // face: unread count top left, the name along the bottom
         int n = badge > 0 ? badge : count;
         if (n > 0) g.text(c, String.valueOf(Math.min(n, 999)), x, r.top + 10 * g.ms().dp + 52 * g.ms().sd, 64, MetroShade.light, fg, Paint.Align.LEFT);
+        else if (!playing && !a.work) {                        // nothing waiting: a readout of today's use and the last time
+            long[] u = AppUse.of(g.getContext(), pkg);
+            String tl = AppUse.todayLine(u);
+            float ry = r.top + 10 * g.ms().dp + 10 * g.ms().sd;
+            if (tl != null) { g.bold(c, g.fit(tl, 10, g.ms().l.mono, w), x, ry, 10, g.dim(fg, 0.8f), Paint.Align.LEFT); ry += 14 * g.ms().sd; }
+            if (u != null && u[1] > 0 && now - u[1] < 86400000L) g.bold(c, g.fit("LAST " + g.hm(u[1]), 10, g.ms().l.mono, w), x, ry, 10, g.dim(fg, 0.6f), Paint.Align.LEFT);
+        }
         if (playing && Link.mTitle != null) g.text(c, g.fit("\u25B8 " + Link.mTitle, 11, g.ms().l.mono, w), x, r.bottom - 38 * g.ms().dp, 11, g.ms().l.mono, fg, Paint.Align.LEFT);
         float z = fitSize(name, MetroShade.light, 24, 14, w);
         g.text(c, g.fit(name, z, MetroShade.light, w), x, r.bottom - 10 * g.ms().dp, z, MetroShade.light, fg, Paint.Align.LEFT);

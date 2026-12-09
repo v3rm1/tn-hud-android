@@ -532,7 +532,9 @@ final class NowFaces {
                     Learn.Unusual u = Learn.unusual(g.getContext());
                     if (u == null) { g.faces.stat(c, t, fg, "--", "UNUSUAL USE"); return true; }
                     long mn = u.today / 60000;
-                    g.faces.stat(c, t, fg, u.label, "UNUSUAL TODAY", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{String.format(Locale.US, "%.1f\u00d7 YOUR USUAL DAY", u.ratio), (mn / 60 > 0 ? (mn / 60) + " H " : "") + (mn % 60) + " MIN SO FAR"});
+                    // the figure is the time; the app names the label (its name as the big text grew to fill the tile)
+                    g.faces.stat(c, t, fg, (mn / 60 > 0 ? (mn / 60) + "h" + (mn % 60 < 10 ? "0" : "") : "") + (mn % 60) + (mn / 60 > 0 ? "" : "m"),
+                            u.label.toUpperCase(Locale.getDefault()) + " \u00b7 UNUSUAL TODAY", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{String.format(Locale.US, "%.1f\u00d7 YOUR USUAL DAY", u.ratio)});
                     return true;
                 }
                 case MetroStart.K_WEEK: {                                     // the week so far

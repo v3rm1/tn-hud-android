@@ -596,3 +596,6 @@ Home: only the tiles you can see (and a row either side) are drawn; scrolling dr
 
 340
 Home: smoother scrolling (the map behind the tiles fades without being redrawn), smoother pivot changes and calendar flips (animating tiles no longer rebuild their kept image every frame; the calendar turns its two faces as finished images), and the 5-second system check no longer runs on the screen's thread.
+
+341
+Tiles: app tiles with nothing waiting show how long you have used the app today and when you last did; only figures grow big on tall tiles (names like "IMS Service" stay at their normal size); the unusual-use tile shows the time as its figure ("41m", "2h05") with the app in its label.
