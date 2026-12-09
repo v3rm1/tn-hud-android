@@ -114,10 +114,25 @@ final class HudSampler {
     /** the sampler's own beat while nobody draws at a higher rate: every second with the sys sheet open, else every 5 s */
     final Runnable pulse = new Runnable() { public void run() {
         if (!visible) return;
-        refresh(); sample();
-        changed();
+        // the system's state (memory, network, ringer, DND, carrier: a dozen binder calls) is read on the sampler's own
+        // thread, then sampled and shown on the main one; read here it held the main thread for a moment every 5 s,
+        // landing on frames of a swipe (2.8 % of the main thread on 339)
+        work().post(new Runnable() { public void run() {
+            refresh();
+            h.post(new Runnable() { public void run() { if (!visible) return; sample(); changed(); } });
+        } });
         h.postDelayed(this, HudBus.fastSample || users.contains("wallpaper") ? 1000 : 5000);
     } };
+
+    static android.os.Handler work;
+    static synchronized android.os.Handler work() {
+        if (work == null) {
+            android.os.HandlerThread t = new android.os.HandlerThread("tnhud-sample", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            t.start();
+            work = new android.os.Handler(t.getLooper());
+        }
+        return work;
+    }
 
     void start() {
         if (!preview) Alerts.ensureJob(ctx);
@@ -1287,7 +1302,7 @@ final class HudSampler {
         return changed;
     }
 
-    void refresh() {
+    synchronized void refresh() {                                   // the pulse's worker and the main thread's events both call it
         d.wallMs = System.currentTimeMillis();
         d.uptimeMs = SystemClock.elapsedRealtime();
         try {

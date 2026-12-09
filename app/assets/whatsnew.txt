@@ -593,3 +593,6 @@ Home: tiles are kept drawn and only redrawn when what they show changes, so swip
 
 339
 Home: only the tiles you can see (and a row either side) are drawn; scrolling draws the next ones as they come into view, and tiles far out of view free their memory.
+
+340
+Home: smoother scrolling (the map behind the tiles fades without being redrawn), smoother pivot changes and calendar flips (animating tiles no longer rebuild their kept image every frame; the calendar turns its two faces as finished images), and the 5-second system check no longer runs on the screen's thread.

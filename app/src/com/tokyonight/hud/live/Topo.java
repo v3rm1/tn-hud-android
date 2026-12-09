@@ -637,7 +637,7 @@ final class Topo {
             int W = r.width(), H = r.height();
             Map0 m = ensure(c, W, H, Metro.ACCENT);
             if (m == null || m.relief < 15 || W <= 0 || H <= 0) return;
-            float a = 0.42f * (1 - 0.7f * Math.max(0, Math.min(1, homeDim)));   // tiles stay readable
+            float a = 0.42f;                                          // tiles stay readable; the scroll's fade is the view's alpha (MetroStart.mapFade)
             a += (1f - a) * reveal;                                   // held: the map at full strength
             // the accent drifts at dusk and dawn (the corpo / street blend) and follows the album playing: the still image
             // (a full-screen bitmap, redrawn on the CPU and uploaded whole) follows it in steps of 16 per channel, not on

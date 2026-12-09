@@ -91,6 +91,7 @@ final class MetroStart {
         Path shp; final RectF shpR = new RectF(); boolean shpNc;  // the outline kept for r (Grid.shape)
         Path dash; final RectF dashR = new RectF(); float dashConf; boolean dashNc;   // the dashed edge of a guess (Grid.drawTile)
         Object node; int recSig; long recAt, wakeAt; boolean recAnim;   // the tile kept drawn (a RenderNode, API 29+; Grid.drawCached)
+        Object[] calNodes; int[] calSigs;                         // the calendar's two faces kept drawn (Grid.calNode)
         boolean back; long flipAt;                                // the detail face (tap the cut corner), and when it last turned
         Tile orig; boolean guest; RectF from;                     // auto-arrange: the saved tile behind a copy, a visitor from elsewhere, where it slides from
         ArrayList<Tile> stack;                                    // more tiles stacked under this one (swipe sideways to cycle)
@@ -952,6 +953,19 @@ final class MetroStart {
     static volatile MetroStart self;
     Topo.Home topoBg;                                              // the terrain, faint, behind the tiles
 
+    /** The map's own view, under the tiles. It used to be the background of the whole start view, which every scroll
+     *  step redrew so the map could fade as the tiles pass over it (Topo.Home.draw was 9.7 % of the main thread on
+     *  339). Now the fade is this view's alpha (mapFade), and the map is redrawn only when it changes (topoTick, the
+     *  reveal). No overlapping rendering: the alpha applies to each draw instead of an offscreen copy of the screen. */
+    static final class MapLayer extends View {
+        MapLayer(Context c) { super(c); }
+        @Override public boolean hasOverlappingRendering() { return false; }
+    }
+    MapLayer mapView;
+
+    /** the map's strength for how far start is scrolled (Topo.homeDim) and how far it is revealed */
+    void mapFade() { if (mapView != null) mapView.setAlpha(1 - 0.7f * Math.max(0, Math.min(1, Topo.homeDim)) * (1 - Topo.reveal)); }
+
     boolean revealing, mapLatched; android.animation.ValueAnimator revealAnim;
 
     /** the gesture action "Show the map": the tiles fade away until the next touch */
@@ -972,8 +986,9 @@ final class MetroStart {
         revealAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(android.animation.ValueAnimator a) {
             float v = (Float) a.getAnimatedValue();
             Topo.reveal = v;
-            for (int i = 0; i < view.getChildCount(); i++) view.getChildAt(i).setAlpha(1 - v);
-            view.invalidate();
+            for (int i = 0; i < view.getChildCount(); i++) if (view.getChildAt(i) != mapView) view.getChildAt(i).setAlpha(1 - v);
+            mapFade();
+            if (mapView != null) mapView.invalidate();
         } });
         revealAnim.start();
     }
@@ -986,7 +1001,7 @@ final class MetroStart {
                                                                    // second all day
         boolean on = view.isShown() && sp.getBoolean("msTopoHome", true);
         int mv = on ? Topo.moving() : 0;                         // 2: weather or a walk moving, 1: only the pulse
-        if (mv > 0) view.invalidate();
+        if (mv > 0 && mapView != null) mapView.invalidate();
         view.postDelayed(this, mv == 2 ? 250 : 1000);
     } };                              // the start screen, for the now page's rules (to-dos)
 
@@ -999,7 +1014,10 @@ final class MetroStart {
         MetroShade.fonts(l);
 
         view = new FrameLayout(l);
-        view.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));
+        view.setBackgroundColor(0xFF000000);
+        mapView = new MapLayer(l);                                // the map behind everything, in its own view (see MapLayer)
+        mapView.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));
+        view.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.post(topoTick);                                      // the map's moving parts
         view.getViewTreeObserver().addOnWindowVisibilityChangeListener(new android.view.ViewTreeObserver.OnWindowVisibilityChangeListener() {
             public void onWindowVisibilityChanged(int v) { if (v == View.VISIBLE) { view.removeCallbacks(topoTick); view.post(topoTick); } }
@@ -1313,7 +1331,7 @@ final class MetroStart {
     void applyTheme() {
         int a = tabAcc();
         if (a < 0 || a >= Metro.ACCENTS.length) Metro.loadAccent(sp); else { Metro.ACCENT = Metro.ACCENTS[a]; Metro.GLOW = Metro.GLOWS[a]; }
-        view.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));                     // always pure black (a tab's accent colours its glow and highlights only)
+        if (mapView != null) mapView.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));   // always pure black (a tab's accent colours its glow and highlights only)
         focus();
     }
 
@@ -2445,7 +2463,7 @@ final class MetroStart {
             super.onScrollChanged(x, y, ox, oy);
             float py = y * 0.45f;
             Topo.homeDim = y / (float) Math.max(1, getHeight());   // the map fades as the tiles scroll over it
-            if (view != null) view.invalidate();
+            mapFade();                                            // the map fades by its view's alpha, not redrawn
             if (grid != null) grid.scrolled();                    // tiles coming into view are drawn
             if (head != null) head.setTranslationY(py);
             sub.setTranslationY(py * 0.8f);
@@ -3408,6 +3426,19 @@ final class MetroStart {
                 drawFace(c, t, i, d, now, up); return;
             }
             android.graphics.RenderNode n = (android.graphics.RenderNode) t.node;
+            if (t.recAnim) {                                       // animating (a decode, a flip): drawn straight onto the grid
+                // each frame; rebuilding its layer every frame cost the render thread the layer and then the blend (on
+                // 339, renderLayersImpl was 43 % of it). The frame it stops animating, it is kept again.
+                long nw = nextWake; boolean ar = animReq;
+                nextWake = Long.MAX_VALUE; animReq = false;
+                drawFace(c, t, i, d, now, up);
+                long want = nextWake;
+                t.recAnim = want <= 16 || animReq;
+                t.recSig = 0;                                      // record afresh once it settles
+                t.wakeAt = want == Long.MAX_VALUE ? Long.MAX_VALUE : up + want;
+                nextWake = Math.min(nw, want); animReq = ar || animReq;
+                return;
+            }
             int sg = sig(t, d, now);
             boolean stale = n == null || t.recSig != sg || t.recAnim || up >= t.wakeAt || up - t.recAt > 2000;
             if (stale) {
@@ -4388,6 +4419,39 @@ final class MetroStart {
             }
             int k = c.save();
             c.scale(1, Math.max(0.02f, scale), r.centerX(), r.centerY());
+            if (n >= 2 && Build.VERSION.SDK_INT >= 29 && c instanceof android.graphics.RecordingCanvas && capture == null)
+                ((android.graphics.RecordingCanvas) c).drawRenderNode(calNode(t, d, fg, face, now));   // the flip turns a kept face
+            else calFace(c, t, d, fg, n, face, now);
+            c.restoreToCount(k);
+        }
+
+        /** The calendar's two faces kept drawn, each recorded again only when its event, the minute or the colour
+         *  changes; the flip between them (0.9 s every 9 s) scales the kept face instead of laying out and drawing its
+         *  text on every frame (the calendar was 10.8 % of the main thread on 339). */
+        android.graphics.RenderNode calNode(Tile t, HudRenderer.Data d, int fg, int face, long now) {
+            if (t.calNodes == null) { t.calNodes = new Object[2]; t.calSigs = new int[2]; }
+            android.graphics.RenderNode fn = (android.graphics.RenderNode) t.calNodes[face];
+            int h = String.valueOf(d.calT[face]).hashCode();
+            h = h * 31 + (int) (d.calB[face] / 60000) + (d.calAll[face] ? 7 : 0);
+            h = h * 31 + (int) (now / 60000);
+            h = h * 31 + fg;
+            h = h * 31 + Float.floatToIntBits(t.r.left) + 3 * Float.floatToIntBits(t.r.top) + 5 * Float.floatToIntBits(t.r.width()) + 7 * Float.floatToIntBits(t.r.height());
+            if (fn != null && t.calSigs[face] == h) return fn;
+            if (fn == null) { fn = new android.graphics.RenderNode("calendar"); fn.setUseCompositingLayer(true, null); t.calNodes[face] = fn; }
+            float m = 4 * dp;
+            int L = (int) Math.floor(t.r.left - m), T = (int) Math.floor(t.r.top - m), R = (int) Math.ceil(t.r.right + m), B = (int) Math.ceil(t.r.bottom + m);
+            fn.setPosition(L, T, R, B);
+            long nw = nextWake; nextWake = Long.MAX_VALUE;
+            android.graphics.RecordingCanvas rc = fn.beginRecording(R - L, B - T);
+            try { rc.translate(-L, -T); calFace(rc, t, d, fg, d.calN, face, now); }
+            finally { fn.endRecording(); }
+            t.calSigs[face] = nextWake <= 16 ? 0 : h;              // a face still decoding is recorded again next frame
+            nextWake = Math.min(nw, nextWake);
+            return fn;
+        }
+
+        void calFace(Canvas c, Tile t, HudRenderer.Data d, int fg, int n, int face, long now) {
+            RectF r = t.r;
             float x = r.left + 12 * dp, w = r.width() - 24 * dp;
             if (n == 0) {
                 ArrayList<String> L = wrap(d != null && d.calState != null ? d.calState.toLowerCase(Locale.getDefault()) : "no events in the next two days", 15, MetroShade.semi, w, 3);
@@ -4410,7 +4474,6 @@ final class MetroStart {
             }
             bold(c, face == 1 ? "CALENDAR \u00b7 NEXT" : "CALENDAR", x, r.bottom - 10 * dp, 10, fg, Paint.Align.LEFT);
             if (face == 0) bold(c, String.valueOf(Calendar.getInstance().get(Calendar.DAY_OF_MONTH)), r.right - 12 * dp, r.bottom - 10 * dp, 10, fg, Paint.Align.RIGHT);
-            c.restoreToCount(k);
         }
 
         boolean sameDay(long a, long b) {
