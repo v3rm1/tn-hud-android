@@ -7,10 +7,10 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * Roads for the pixel grid map: the streets of an area from OpenStreetMap (the Overpass API), fetched once per area and
+ * Roads for the terrain map: the streets of an area from OpenStreetMap (the Overpass API), fetched once per area and
  * kept 30 days in files/roads as one line per way ("class;lat,lon,lat,lon,..."), far smaller than Overpass's JSON.
  *
- *   tier 0   motorway to tertiary (cells of 60 m or more: a whole region)
+ *   tier 0   motorway to tertiary (6 dp of the map under 60 m: a whole region)
  *   tier 1   plus unclassified, residential and living streets (25 m or more: a city)
  *   tier 2   plus service roads and pedestrian streets (finer: a neighbourhood)
  *
