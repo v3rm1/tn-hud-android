@@ -614,3 +614,6 @@ A new "ops" pivot: Security, Network, Vitals, Unanswered, Devices and Today toge
 
 346
 Short words such as "wifi" or "off" are set at title size like other names; "frozen" shows under now only.
+
+347
+The calendar tile writes time to go like the rest ("in 19h33").

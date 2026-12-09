@@ -4533,7 +4533,7 @@ final class MetroStart {
                 else {
                     when = (sameDay(b, now) ? "today " : sameDay(b, now + 86400000L) ? "tomorrow " : dayName(b) + " ") + hm(b);
                     long m = (b - now) / 60000;
-                    rel = b <= now ? "now" : m < 60 ? "in " + m + " min" : m < 24 * 60 ? "in " + (m / 60) + " h " + (m % 60) + " min" : "";
+                    rel = b <= now ? "now" : m < 24 * 60 ? "in " + Ops.min(m) : "";   // one form (Ops.min)
                 }
                 float my = r.centerY() + 6 * sd;
                 text(c, fit(when, 11, l.mono, w), x, my, 11, l.mono, fg, Paint.Align.LEFT);
