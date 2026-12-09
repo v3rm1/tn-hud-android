@@ -602,3 +602,6 @@ Tiles: app tiles with nothing waiting show how long you have used the app today 
 
 342
 New tiles: Security (open issues such as wireless debugging on, private DNS off, an open Wi-Fi without VPN, an old security patch, apps sensing in the background; OK when there are none), Vitals (memory, storage, battery temperature and heat as bars, uptime) and Today (the day as one line: night shaded, sunrise and sunset, your events, rain coming, a cursor at now, and what comes next). Network shows the link speed, whether the VPN is on and the data used today on Wi-Fi and mobile; Unanswered lists everyone waiting and for how long. Weather, space-weather and notification tiles show how old their data is in the corner. The line under "now" adds how long you have been where you are, the distance walked today and when the battery runs out or is full.
+
+343
+Today is a standing tile on "now". The sys pull-out has a Security row (secure and what is in force, or the open issues; tap for the phone's security page) and the data used today beside the network speed. The status line counts only distance on foot and says "tomorrow" when the battery lasts past midnight; TN-HUD's own app tiles no longer show home's screen time; the Vitals tile shows the battery where the phone reports no thermal state.

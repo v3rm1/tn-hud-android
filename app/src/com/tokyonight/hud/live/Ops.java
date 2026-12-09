@@ -134,7 +134,7 @@ final class Ops {
     }
 
     // ---------------------------------------------------------------- where, the battery, and how old
-    /** "@home 4h12 · 3.2 km today": where you are, how long since you got there, how far you went today */
+    /** "@home 4h12 · 3.2 km on foot": where you are, how long since you got there, how far you walked or ran today */
     static String place(Context c) {
         StringBuilder b = new StringBuilder();
         String at = null;
@@ -146,8 +146,8 @@ final class Ops {
             java.util.Calendar k = java.util.Calendar.getInstance();
             k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);
             float km = 0;
-            for (Tracker.Track t : Tracker.week(c, 0)) if (t.start >= k.getTimeInMillis()) km += t.km;
-            if (km >= 0.1f) b.append(String.format(Locale.US, " · %.1f km today", km));
+            for (Tracker.Track t : Tracker.week(c, 0)) if (t.start >= k.getTimeInMillis() && !"RIDE".equals(t.kind)) km += t.km;   // on foot: a ride is a bike, bus or train
+            if (km >= 0.1f) b.append(String.format(Locale.US, " · %.1f km on foot", km));
         } catch (Throwable ignored) { }
         return b.toString();
     }
@@ -158,7 +158,7 @@ final class Ops {
         try {
             if (d.charging) return d.fullInMs > 0 ? "full " + Days.hm(System.currentTimeMillis() + d.fullInMs) : null;
             long u = Learn.batteryUntil(c, d);
-            return u > 0 ? "empty ~" + Days.hm(u) : null;
+            return u > 0 ? "empty ~" + (Day.sameDay(u, 0) ? "" : "tomorrow ") + Days.hm(u) : null;
         } catch (Throwable t) { return null; }
     }
 

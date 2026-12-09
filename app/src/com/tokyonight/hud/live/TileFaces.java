@@ -596,10 +596,12 @@ import java.util.Locale;
         RectF r = t.r;
         float dp = g.ms().dp, sd = g.ms().sd, x = r.left + 12 * dp, w = r.width() - 24 * dp;
         float diskPct = d.total > 0 ? (float) (100 * (d.total - d.free) / d.total) : -1;
-        String[] lab = {"MEM", "DISK", "TEMP", "HEAT"};
-        float[] v = {d.ramTotal > 0 ? d.ramPct / 100f : -1, diskPct / 100f, Float.isNaN(d.tempC) ? -1 : Math.max(0, Math.min(1, (d.tempC - 20) / 30f)), d.thermal < 0 ? -1 : d.thermal / 6f};
+        // the fourth bar: the thermal state where Android reports one, else the battery (this phone reports none)
+        boolean heat = d.thermal >= 0;
+        String[] lab = {"MEM", "DISK", "TEMP", heat ? "HEAT" : "BATT"};
+        float[] v = {d.ramTotal > 0 ? d.ramPct / 100f : -1, diskPct / 100f, Float.isNaN(d.tempC) ? -1 : Math.max(0, Math.min(1, (d.tempC - 20) / 30f)), heat ? d.thermal / 6f : d.battery < 0 ? -1 : d.battery / 100f};
         String[] val = {d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", diskPct < 0 ? "--" : String.format(Locale.US, "%.0f%%", diskPct),
-                Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00b0", d.tempC), d.thermal < 0 ? "--" : new String[]{"NONE", "LIGHT", "MOD", "SEVERE", "CRIT", "EMERG", "OFF"}[Math.min(6, d.thermal)]};
+                Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00b0", d.tempC), heat ? new String[]{"NONE", "LIGHT", "MOD", "SEVERE", "CRIT", "EMERG", "OFF"}[Math.min(6, d.thermal)] : d.battery < 0 ? "--" : d.battery + "%"};
         float top = r.top + 10 * dp, bot = r.bottom - 24 * dp, step = (bot - top) / lab.length;
         float bx0 = x + 40 * dp, bx1 = x + w - 52 * dp;
         for (int i = 0; i < lab.length; i++) {
@@ -608,7 +610,8 @@ import java.util.Locale;
             g.p.setStyle(Paint.Style.FILL);
             g.p.setColor(g.dim(fg, 0.18f)); c.drawRect(bx0, y - 2 * dp, bx1, y + 2 * dp, g.p);
             if (v[i] >= 0) {
-                g.p.setColor(v[i] >= 0.85f ? Metro.RED : v[i] >= 0.65f ? 0xFFFF9E64 : fg);
+                boolean batt = i == 3 && !heat;                    // the battery warns when low, the rest when full
+                g.p.setColor(batt ? (v[i] <= 0.15f ? Metro.RED : v[i] <= 0.3f ? 0xFFFF9E64 : fg) : v[i] >= 0.85f ? Metro.RED : v[i] >= 0.65f ? 0xFFFF9E64 : fg);
                 c.drawRect(bx0, y - 2 * dp, bx0 + (bx1 - bx0) * Math.min(1, v[i]), y + 2 * dp, g.p);
             }
             g.bold(c, val[i], x + w, y + 3.5f * sd, 9, fg, Paint.Align.RIGHT);
@@ -826,7 +829,7 @@ import java.util.Locale;
             }
             if (badge > 0) g.text(c, badge > 99 ? "99+" : String.valueOf(badge), x, r.top + 8 * g.ms().dp + 25 * g.ms().sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
             else if (playing) g.text(c, "\u25B8", x, r.top + 8 * g.ms().dp + 25 * g.ms().sd, 30, MetroShade.light, fg, Paint.Align.LEFT);
-            else if (!a.work) {                                // nothing waiting: today's use, as a readout
+            else if (!a.work && !pkg.equals(g.getContext().getPackageName())) {   // nothing waiting: today's use (not TN-HUD's own pages: that is home's time)
                 String u = AppUse.todayLine(AppUse.of(g.getContext(), pkg));
                 if (u != null) g.bold(c, g.fit(u.replace(" TODAY", ""), 9, g.ms().l.mono, w), x, r.top + 8 * g.ms().dp + 9 * g.ms().sd, 9, g.dim(fg, 0.7f), Paint.Align.LEFT);
             }
@@ -846,7 +849,7 @@ import java.util.Locale;
         // face: unread count top left, the name along the bottom
         int n = badge > 0 ? badge : count;
         if (n > 0) g.text(c, String.valueOf(Math.min(n, 999)), x, r.top + 10 * g.ms().dp + 52 * g.ms().sd, 64, MetroShade.light, fg, Paint.Align.LEFT);
-        else if (!playing && !a.work) {                        // nothing waiting: a readout of today's use and the last time
+        else if (!playing && !a.work && !pkg.equals(g.getContext().getPackageName())) {   // nothing waiting: today's use and the last time (not TN-HUD's own pages)
             long[] u = AppUse.of(g.getContext(), pkg);
             String tl = AppUse.todayLine(u);
             float ry = r.top + 10 * g.ms().dp + 10 * g.ms().sd;

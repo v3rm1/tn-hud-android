@@ -2852,7 +2852,8 @@ final class MetroStart {
                 String net = d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT) + (d.carrier != null ? " \u00B7 " + d.carrier.toLowerCase(Locale.getDefault()) : "") + (d.vpn ? " \u00B7 vpn" : "");
                 rowY.add(new float[]{y, y + 66 * dp, K_NET});
                 txt(c, "NETWORK", 20 * dp, y + 16 * dp, 10, l.mono, Metro.DIM, Paint.Align.LEFT, true, false);
-                txt(c, "\u2193 " + rate(d.rxBps) + "  \u2191 " + rate(d.txBps), getWidth() - 20 * dp, y + 16 * dp, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
+                long[] nt = Ops.netToday(l);                         // and the data used today
+                txt(c, "\u2193 " + rate(d.rxBps) + "  \u2191 " + rate(d.txBps) + (nt == null ? "" : " \u00b7 today " + Ops.bytes(nt[0] + nt[1]).toLowerCase(Locale.ROOT)), getWidth() - 20 * dp, y + 16 * dp, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
                 txt(c, dec(net), 20 * dp, y + 16 * dp + sp(26), fit(net, 20, (getWidth() - 40 * dp) * 0.52f - 10 * dp), MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
                 spark(c, 20 * dp + (getWidth() - 40 * dp) * 0.52f, y + 26 * dp, (getWidth() - 40 * dp) * 0.48f, 22 * dp, d.hRx, d.hLen, d.hHead, Metro.ACCENT);
                 p.setColor(0xFF15161E); c.drawRect(20 * dp, y + 66 * dp - 1, getWidth() - 20 * dp, y + 66 * dp, p);
@@ -2863,6 +2864,12 @@ final class MetroStart {
                 row(c, y, K_UP, "UPTIME", d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", d.unlocks + " unlocks \u00B7 " + (d.steps < 0 ? "--" : d.steps) + " steps", -1, 0, null); y += 66 * dp;
                 String os = d.os == null ? "--" : d.os.toLowerCase(Locale.ROOT).replace("android ", "android ");
                 row(c, y, K_OS, "SYSTEM", os, d.patch != null ? "patch " + d.patch : "", -1, 0, null); y += 66 * dp;
+                // security posture (Ops): the open issues, or secure and what is in force; tap: the phone's security page
+                Ops.Sec sec = Ops.security(l, d);
+                int ni = sec.issues.size();
+                row(c, y, K_SEC, "SECURITY", ni == 0 ? "secure" : ni + (ni == 1 ? " open issue" : " open issues"),
+                        (ni == 0 ? android.text.TextUtils.join(" \u00b7 ", sec.fine) : sec.issues.get(0) + (ni > 1 ? " +" + (ni - 1) : "")).toLowerCase(Locale.ROOT),
+                        -1, 0, null); y += 66 * dp;
             }
             // ---- deeper views: hardware health and the 24 h replay (the readouts above are the live state)
             y += 14 * dp;
