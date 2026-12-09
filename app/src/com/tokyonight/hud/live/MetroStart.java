@@ -3263,7 +3263,8 @@ final class MetroStart {
             int mode = tileMode();
             if (mode == 3) {                                       // state: neutral, the accent when it wants a look, red on an alert
                 int st = state(t);
-                return new int[]{Metro.EMPTY_BG, Metro.TEXT, st == 2 ? Metro.RED : st == 1 ? Metro.ACCENT : Metro.LINE};
+                // the edge stays a clear outline when nothing is up: DIM, not the hairline LINE (which vanished over the map)
+                return new int[]{Metro.EMPTY_BG, Metro.TEXT, st == 2 ? Metro.RED : st == 1 ? Metro.ACCENT : Metro.DIM};
             }
             if (mode == 1) return dark ? new int[]{Metro.EMPTY_BG, Metro.TEXT, Metro.LINE} : new int[]{Metro.EMPTY_BG, MetroIcons.lum(base) > 0.3f ? base : Metro.TEXT, base};
             if (mode == 2) {

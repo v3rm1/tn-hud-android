@@ -617,3 +617,6 @@ Short words such as "wifi" or "off" are set at title size like other names; "fro
 
 347
 The calendar tile writes time to go like the rest ("in 19h33").
+
+348
+State colours keep a clear outline on every tile (the quiet edge was too faint to see over the map).
