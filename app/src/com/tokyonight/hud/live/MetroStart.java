@@ -3997,6 +3997,7 @@ final class MetroStart {
         final Paint haloBlit = new Paint(Paint.FILTER_BITMAP_FLAG);
 
         void haloText(Canvas c, String s, float x, float y, int col, Paint.Align a) {
+            col &= 0xFFF0F0F0;                                     // colours that drift (dusk, album art) reuse the image in steps
             float pad = 6 * dp, w = p.measureText(s);
             p.getFontMetrics(haloFm);
             String k = new StringBuilder(s.length() + 32).append(System.identityHashCode(p.getTypeface())).append('|')
@@ -4007,7 +4008,7 @@ final class MetroStart {
                 if (bw <= 0 || bh <= 0 || bw * bh > 1 << 21) { c.drawText(s, x, y, p); return; }
                 b = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888);
                 Paint hp = new Paint(p);
-                hp.setTextAlign(Paint.Align.LEFT);
+                hp.setTextAlign(Paint.Align.LEFT); hp.setColor(col);
                 hp.setShadowLayer(2.5f * dp, 0, 0, (col & 0xFFFFFF) | 0x44000000);
                 new Canvas(b).drawText(s, pad, pad - haloFm.top, hp);
                 halos.put(k, b);

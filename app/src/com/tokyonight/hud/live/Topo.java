@@ -640,7 +640,17 @@ final class Topo {
         // points each frame made every frame of a page slide cost the GPU 40 to 90 ms.
         android.graphics.Bitmap still; Map0 stillFor; String stillKey;
 
+        String keyMemo; long keyAt; int keyW, keyH, keyAcc;
+
+        /** what the still image depends on, worked out at most once a second (it reads the week's paths) */
         String key(Map0 m, int W, int H, int accent) {
+            long up = android.os.SystemClock.uptimeMillis();
+            if (keyMemo != null && up - keyAt < 1000 && W == keyW && H == keyH && accent == keyAcc) return keyMemo;
+            keyMemo = key0(m, W, H, accent); keyAt = up; keyW = W; keyH = H; keyAcc = accent;
+            return keyMemo;
+        }
+
+        String key0(Map0 m, int W, int H, int accent) {
             java.util.ArrayList<Tracker.Track> wk = Tracker.week(c, 0);
             long last = wk.isEmpty() ? 0 : wk.get(0).end;
             HudRenderer.Data d = HudBus.data;
@@ -658,7 +668,11 @@ final class Topo {
             if (m == null || m.relief < 15 || W <= 0 || H <= 0) return;
             float a = 0.42f * (1 - 0.7f * Math.max(0, Math.min(1, homeDim)));   // tiles stay readable
             a += (1f - a) * reveal;                                   // held: the map at full strength
-            String k = key(m, W, H, Metro.ACCENT);
+            // the accent drifts at dusk and dawn (the corpo / street blend) and follows the album playing: the still image
+            // (a full-screen bitmap, redrawn on the CPU and uploaded whole) follows it in steps of 16 per channel, not on
+            // every change (at dusk that was a rebuild on most pivot changes; 99th-percentile frames went from 30 to 90 ms)
+            int acc = Metro.ACCENT & 0xFFF0F0F0;
+            String k = key(m, W, H, acc);
             if (still == null || stillFor != m || !k.equals(stillKey)) {
                 try {
                     if (still == null || still.getWidth() != W || still.getHeight() != H) still = android.graphics.Bitmap.createBitmap(W, H, android.graphics.Bitmap.Config.RGB_565);
@@ -669,7 +683,7 @@ final class Topo {
                     sc.drawBitmap(m.bmp, null, dst, bp);
                     HudRenderer.Data d = HudBus.data;
                     if (d != null && (d.wxCode == 45 || d.wxCode == 48) && m.fog != null) { bp.setAlpha(220); sc.drawBitmap(m.fog, null, dst, bp); }
-                    overlay(c, sc, m, W, H, Metro.ACCENT, 1f, true, false);
+                    overlay(c, sc, m, W, H, acc, 1f, true, false);
                     stillFor = m; stillKey = k;
                 } catch (Throwable t) { still = null; Topo.draw(c, cv, m, W, H, Metro.ACCENT, a, true); return; }
             }
