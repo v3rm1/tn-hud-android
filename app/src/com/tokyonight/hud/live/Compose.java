@@ -535,7 +535,7 @@ final class Compose {
             java.util.Collections.sort(fr, new java.util.Comparator<HudLauncher.App>() { public int compare(HudLauncher.App x, HudLauncher.App y) { return Float.compare(y.now(t0), x.now(t0)); } });
             for (HudLauncher.App a : fr) { if (apps.size() >= appN) break; if (!apps.contains(a.key)) { apps.add(a.key); why.put("a:" + a.key, "one of your most used apps"); } }
         }
-        for (int i = 0; i < Math.min(appN, apps.size()); i++) {
+        for (int i = 0; i < (MetroStart.appTiles(c) ? Math.min(appN, apps.size()) : 0); i++) {
             float u = Morph.usage(cx, "a:" + apps.get(i));
             L.add(new MetroStart.Tile(MetroStart.K_APP, walking || grow.contains(apps.get(i)) || (i == 0 && u >= 0.6f) ? MetroStart.S_MEDIUM : MetroStart.S_SMALL, apps.get(i)));
         }

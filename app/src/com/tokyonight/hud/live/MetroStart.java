@@ -105,8 +105,9 @@ final class MetroStart {
         Tile top() { Tile o = owner(); int f = o.face % faces(); if (f == 0) return this; Tile t = o.stack.get(f - 1); t.r.set(r); return t; }
         Tile(int kind, int size, String key) { this.kind = kind; this.size = size; this.key = key; }
         boolean collapsed;                                         // nothing to report: a small square for now (Grid.layout, Ops.empty)
+        int rowsFor;                                               // the notification feed: as many rows as its cards need (Grid.layout), 0 for its size
         int w() { return collapsed || size == S_SMALL ? 1 : size == S_MEDIUM ? 2 : 4; }
-        int h() { return collapsed || size == S_SMALL ? 1 : size == S_LARGE ? 4 : 2; }
+        int h() { return collapsed || size == S_SMALL ? 1 : rowsFor > 0 ? rowsFor : size == S_LARGE ? 4 : 2; }
     }
 
     final HudLauncher l;
@@ -580,8 +581,12 @@ final class MetroStart {
         else add(L, K_CLOCK, S_MEDIUM);
     }
 
+    /** app tiles on the pivots (pref msAppTiles, default off): the notification feed carries the messaging apps instead */
+    static boolean appTiles(Context c) { return Prefs.of(c).getInt("msAppTiles", 0) == 1; }
+
     /** installed apps from the list, as small tiles (at most 8) */
     void appTiles(ArrayList<Tile> L, String... pkgs) {
+        if (!appTiles(l)) return;
         int n = 0;
         for (String p : pkgs) {
             if (n >= 8) break;
@@ -1249,7 +1254,7 @@ final class MetroStart {
     /** a stored tile still makes sense (an uninstalled app's doesn't) */
     boolean keep(Tile t) {
         int k = t.kind;
-        if (k == K_APP && (t.key == null || app(t.key) == null)) return false;
+        if (k == K_APP && (!appTiles(l) || t.key == null || app(t.key) == null)) return false;
         return (k >= K_CLOCK && k < K_ADD) || k >= K_WIND || k == K_PHOTOS;
     }
 
@@ -1279,6 +1284,7 @@ final class MetroStart {
         if (cam != null && !used.contains(cam.key)) tiles.add(new Tile(K_APP, S_SMALL, cam.key));
         if (map != null && !used.contains(map.key)) tiles.add(new Tile(K_APP, S_SMALL, map.key));
         tiles.add(new Tile(K_SYS, S_SMALL, null));
+        if (!appTiles(l)) for (java.util.Iterator<Tile> it = tiles.iterator(); it.hasNext(); ) if (it.next().kind == K_APP) it.remove();
         loaded = true;
         save();
     }
@@ -1336,6 +1342,7 @@ final class MetroStart {
 
     void pin(String key) {
         if (frozen()) { Metro.toast(l, "Start is frozen: unfreeze it to pin"); return; }
+        if (!appTiles(l)) { Metro.toast(l, "App tiles are off (Settings \u203a Look \u203a App tiles)"); return; }
         for (Tile t : tiles) if (t.kind == K_APP && key.equals(t.key)) return;
         tiles.add(new Tile(K_APP, S_SMALL, key));
         save(); refresh();
@@ -3132,6 +3139,7 @@ final class MetroStart {
             rowsN = 0;
             for (Tile t : all) {                                  // a tile with nothing to report shrinks (not on now, not while arranging)
                 t.collapsed = page != P_START && dragging == null && t.kind != K_ADD && Ops.empty(l, t.kind);
+                t.rowsFor = t.kind == K_FEED ? feedRows(TileFaces.feedCards(), rowH, gap) : 0;   // the feed grows with its cards
                 int w = t.w(), h = t.h();
                 boolean placed = false;
                 for (int r = 0; !placed; r++) {
@@ -3148,6 +3156,15 @@ final class MetroStart {
                     }
                 }
             }
+        }
+
+        /** rows of the grid that n feed cards need (the face's header and 50 dp a card), at least two, at most eight; 0 for none */
+        int feedRows(int n, float rowH, float gap) {
+            if (n == 0) return 0;
+            float need = (12 + 18 + 50 * n + 6) * dp;
+            int r = 2;
+            while (r < 8 && r * rowH + (r - 1) * gap < need) r++;
+            return r;
         }
 
         @Override protected void onMeasure(int ws, int hs) {

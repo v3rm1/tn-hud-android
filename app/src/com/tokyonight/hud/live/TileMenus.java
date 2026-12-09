@@ -182,7 +182,7 @@ final class TileMenus {
     void addMenu() {
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Integer> kinds = new ArrayList<Integer>();
-        items.add("App\u2026"); kinds.add(ms.K_APP);
+        if (MetroStart.appTiles(ms.l)) { items.add("App\u2026"); kinds.add(ms.K_APP); }
         items.add("Android widget\u2026"); kinds.add(ms.K_WIDGET);
         for (int k = ms.K_CLOCK; k < ms.K_ADD; k++) if (k != ms.K_APP && !ms.has(k)) { items.add(ms.KIND_NAME[k]); kinds.add(k); }
         for (int k : ms.WIDGETS) if (ms.multi(k) || !ms.has(k)) { items.add(ms.kindName(k)); kinds.add(k); }    // controls, the sky and sys tiles, as widgets

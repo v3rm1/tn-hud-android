@@ -455,6 +455,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         } }));
 
         LinearLayout cm = card("Start", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a tile-style panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
+        look.addView(chipItem("App tiles", "Off: pivots hold no app tiles, and the notification feed shows the messaging apps' notifications instead. On: apps can be pinned and learnt as tiles again.", "msAppTiles", 0, new int[]{0, 1}, new String[]{"Off", "On"}));
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));

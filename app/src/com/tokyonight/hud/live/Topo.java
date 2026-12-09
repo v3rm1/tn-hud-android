@@ -180,8 +180,8 @@ final class Topo {
             boolean index = !mine && Math.round(lvl / iv) % 5 == 0;
             boolean snow = !Float.isNaN(freeze) && lvl >= freeze;
             boolean climbed = climb != null && lvl >= climb[0] && lvl <= climb[1];
-            int col = mine ? YOU_COL : snow ? 0xFFE8ECF8 : Palette.mix(Palette.ramp(pal, 0.25f + 0.75f * (lvl - mn) / rel, accent), 0xFFFFFFFF, 0.15f);   // low lines deep, high lines pale
-            int al = mine ? 0xB0 : (index ? (night ? 0x70 : 0x64) : (night ? 0x40 : 0x38)) + (climbed ? 0x40 : 0) + (snow ? 0x18 : 0);
+            int col = mine ? YOU_COL : snow ? 0xFFE8ECF8 : Palette.mix(Palette.ramp(pal, 0.45f + 0.55f * (lvl - mn) / rel, accent), 0xFFFFFFFF, 0.15f);   // low lines deep, high lines pale
+            int al = mine ? 0xB0 : (index ? (night ? 0xB0 : 0xA0) : (night ? 0x78 : 0x68)) + (climbed ? 0x40 : 0) + (snow ? 0x18 : 0);
             ln.setStrokeWidth(LINE_DP * dpx * 2);                     // one width for every line; index, yours and climbed differ by colour
             ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
             Path p = new Path();

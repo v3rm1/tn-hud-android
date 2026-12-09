@@ -137,14 +137,34 @@ import java.util.Locale;
         return i < Link.nClear.length && Link.nClear[i];
     }
 
+    /** the messaging apps: chats, mail, calls and the inbox of a social app. Anything with an inline reply or a conversation
+     *  flag counts too, so an app not named here still shows once it posts a message. */
+    static final java.util.HashSet<String> COMMS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "com.whatsapp", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.facebook.orca", "com.discord", "com.microsoft.teams",
+            "com.microsoft.office.outlook", "com.google.android.gm", "com.google.android.apps.messaging", "com.samsung.android.messaging",
+            "com.samsung.android.dialer", "com.samsung.android.incallui", "com.android.server.telecom", "com.instagram.android", "com.instagram.barcelona",
+            "com.linkedin.android", "com.slack", "com.samsung.android.email.provider", "com.google.android.dialer"));
+
+    static boolean comms(int i) {
+        String pkg = i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
+        return COMMS.contains(pkg) || i < Link.nConv.length && Link.nConv[i] || i < Link.nReply.length && Link.nReply[i];
+    }
+
+    /** the notifications the feed shows: the messaging apps' that are worth a card */
+    static java.util.ArrayList<Integer> feedShow() {
+        java.util.ArrayList<Integer> show = new java.util.ArrayList<Integer>();
+        for (int i = 0; i < Link.nKey.length; i++) if (!weatherNow(i) && feedWorthy(i) && comms(i)) show.add(i);
+        return show;
+    }
+    static int feedCards() { return feedShow().size(); }
+
     /** the notification feed: one gig card per notification, newest first; feedRows maps taps to them */
     final ArrayList<float[]> feedRows = new ArrayList<float[]>();
     void feedTile(Canvas c, MetroStart.Tile t, int fg) {
         RectF r = t.r;
         float x = r.left + 12 * g.ms().dp, w = r.width() - 24 * g.ms().dp, y = r.top + 12 * g.ms().dp, rowH = 50 * g.ms().dp;
         feedRows.clear();
-        java.util.ArrayList<Integer> show = new java.util.ArrayList<Integer>();
-        for (int i = 0; i < Link.nKey.length; i++) if (!weatherNow(i) && feedWorthy(i)) show.add(i);
+        java.util.ArrayList<Integer> show = feedShow();
         int n = show.size();
         if (n == 0) { stat(c, t, fg, "0", "FEED", Link.live() ? "nothing new" : "needs TN-HUD Link"); return; }
         g.bold(c, "FEED \u00b7 " + n + (n == 1 ? " CARD" : " CARDS"), x, y + 10 * g.ms().dp, 10, Metro.ACCENT, Paint.Align.LEFT);
