@@ -843,7 +843,12 @@ final class MetroStart {
 
     /** every pivot's tiles: 70 %, 55 % in quiet hours at home */
     static float tileAlpha() { return Compose.quiet ? 0.55f : 0.7f; }
-    void tileLook() { if (grid != null) grid.setAlpha(tileAlpha()); }
+    /** The grid's own alpha: text and figures at full strength (0.8 in quiet hours); only the tiles' fills and edges take
+     *  tileAlpha (fillK), so the map shows through the tiles but not through their words (all of a tile was 70 %). */
+    static float gridAlpha() { return Compose.quiet ? 0.8f : 1f; }
+    static float fillK() { return tileAlpha() / gridAlpha(); }
+    static int mulA(int col, float k) { return (Math.round(((col >>> 24) & 0xFF) * k) << 24) | (col & 0xFFFFFF); }
+    void tileLook() { if (grid != null) grid.setAlpha(gridAlpha()); }
 
     void springBack() {
         android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2f);
@@ -1013,6 +1018,8 @@ final class MetroStart {
         dp = l.dp;
         sd = l.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(l);
+        if (!sp.getBoolean("msStateSet", false))                   // 344: colour means state; once, then the setting is yours
+            sp.edit().putBoolean("msStateSet", true).putInt("msTileMode", 3).apply();
 
         view = new FrameLayout(l);
         view.setBackgroundColor(0xFF000000);
@@ -2043,7 +2050,7 @@ final class MetroStart {
                 R.add(new String[]{"RUNS", String.valueOf(a.launches)});
                 R.add(new String[]{"LAST", a.last > 0 ? ago(now - a.last) : "--"});
                 long[] u = grid.faces.usageOf(a.cn.getPackageName());
-                if (u != null && u.length > 0) R.add(new String[]{"TODAY", u[0] / 60000 + " MIN"});
+                if (u != null && u.length > 0) R.add(new String[]{"TODAY", Ops.MIN(u[0] / 60000)});
                 R.add(new String[]{"RARITY", l.rarity(a) + ""});
             }
         } else if (t.kind == K_CLOCK) {
@@ -2802,7 +2809,7 @@ final class MetroStart {
 
         String gb(double b) { return b >= 1e9 ? String.format(Locale.US, "%.1f G", b / 1073741824.0) : String.format(Locale.US, "%.0f M", b / 1048576.0); }
         String rate(float bps) { return bps >= 1e6f ? String.format(Locale.US, "%.1f MB/s", bps / 1e6f) : String.format(Locale.US, "%.0f kB/s", bps / 1e3f); }
-        String dur(long ms) { long m = Math.max(0, ms) / 60000; return m >= 1440 ? (m / 1440) + "d " + (m / 60) % 24 + "h" : (m / 60) + "h " + (m % 60) + "m"; }
+        String dur(long ms) { return Ops.dur(ms); }                // one form everywhere (Ops.min)
 
         /** the largest size up to sz (sp) at which s fits in width w: values never run into the meters */
         float fit(String s, float sz, float w) {
@@ -3242,12 +3249,40 @@ final class MetroStart {
         int[] scheme(Tile t, int base) {
             boolean dark = base == 0 || base == Metro.TILE_BG;
             int mode = tileMode();
+            if (mode == 3) {                                       // state: neutral, the accent when it wants a look, red on an alert
+                int st = state(t);
+                return new int[]{Metro.EMPTY_BG, Metro.TEXT, st == 2 ? Metro.RED : st == 1 ? Metro.ACCENT : Metro.LINE};
+            }
             if (mode == 1) return dark ? new int[]{Metro.EMPTY_BG, Metro.TEXT, Metro.LINE} : new int[]{Metro.EMPTY_BG, MetroIcons.lum(base) > 0.3f ? base : Metro.TEXT, base};
             if (mode == 2) {
                 boolean hero = t.kind == K_CLOCK || t.kind == K_AURORA || (t.kind == K_APP && t.size != S_SMALL);
                 return hero ? new int[]{Metro.ACCENT, 0xFF000000, Metro.ACCENT} : new int[]{Metro.TILE_BG, Metro.TEXT, Metro.LINE};
             }
             return dark ? new int[]{Metro.TILE_BG, Metro.TEXT, Metro.LINE} : new int[]{base, t.kind == K_APP ? MetroIcons.on(base) : 0xFF000000, base};
+        }
+
+        /** A tile's state for the State colours: 2 an alert (a security issue, an app sensing in the background, a severe
+         *  weather warning, the battery at 15 % or less), 1 wants a look (unread, someone waiting, a warning, rain coming,
+         *  an event within 30 minutes, the battery at 30 % or less), 0 nothing to act on. */
+        int state(Tile t) {
+            HudRenderer.Data d = HudBus.data;
+            long now = System.currentTimeMillis();
+            try {
+                switch (t.kind) {
+                    case K_SEC: return Ops.security(l, d).issues.isEmpty() ? 0 : 2;
+                    case K_SNOOP: return Privacy.snooping(l).isEmpty() ? 0 : 2;
+                    case K_WARN: { java.util.ArrayList<Object[]> W = Sky.warns; return W == null || W.isEmpty() ? 0 : (Integer) W.get(0)[2] >= 3 ? 2 : 1; }
+                    case K_BATT: return d == null || d.charging ? 0 : d.battery <= 15 ? 2 : d.battery <= 30 ? 1 : 0;
+                    case K_UNANS: case K_CHAT: return Ops.waiting().isEmpty() ? 0 : 1;
+                    case K_RAIN: case K_DRY: return Sky.rain != null && Sky.rain[0] - now < 3600000L ? 1 : 0;
+                    case K_CAL: return d != null && d.calN > 0 && d.calB[0] > now && d.calB[0] - now < 30 * 60000L ? 1 : 0;
+                    case K_APP: {
+                        HudLauncher.App a = app(t.key);
+                        return a != null && !a.work && Link.badge(a.cn.getPackageName()) > 0 ? 1 : 0;
+                    }
+                    default: return 0;
+                }
+            } catch (Throwable e) { return 0; }
         }
 
         int baseColour(Tile t) {
@@ -3764,8 +3799,8 @@ final class MetroStart {
             Path sh = shape(t, r);
             curTile = t;
             // no glow around the tiles: it cost a blurred image of every tile on every frame, and made start lag
-            p.setStyle(Paint.Style.FILL); p.setColor(bg); c.drawPath(sh, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(bd); c.drawPath(sh, p);
+            p.setStyle(Paint.Style.FILL); p.setColor(mulA(bg, fillK())); c.drawPath(sh, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(mulA(bd, Math.min(1, fillK() + 0.2f))); c.drawPath(sh, p);
             p.setStyle(Paint.Style.FILL);
             int fk = -1;                                          // turning: the tile folds about its middle
             long fa = SystemClock.uptimeMillis() - t.flipAt;
@@ -4032,7 +4067,7 @@ final class MetroStart {
                     long m = mi >= 0 ? (d.calB[mi] - System.currentTimeMillis()) / 60000 : 0;
                     text(c, "JOIN", r.left + 12 * dp, r.top + 50 * dp, 40, MetroShade.light, Metro.ACCENT, Paint.Align.LEFT);
                     text(c, fit(title, 16, MetroShade.light, r.width() - 24 * dp), r.left + 12 * dp, r.top + 74 * dp, 16, MetroShade.light, fg, Paint.Align.LEFT);
-                    text(c, (m > 0 ? "IN " + m + " MIN" : "NOW") + " \u00b7 " + host.toUpperCase(Locale.ROOT), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
+                    text(c, (m > 0 ? "IN " + Ops.MIN(m) : "NOW") + " \u00b7 " + host.toUpperCase(Locale.ROOT), r.left + 12 * dp, r.bottom - 10 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
                     return;
                 }
                 case K_CHAT: {                                     // a live conversation: who, and the latest lines

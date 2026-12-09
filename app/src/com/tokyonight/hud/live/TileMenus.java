@@ -247,8 +247,8 @@ final class TileMenus {
                 ms.savePivots(); ms.fillHeader(); ms.glowPivots(); ms.hintText();
             } }); }
         }
-        String[] modes = {"Tile colours: solid", "Tile colours: outline", "Tile colours: mono"};
-        for (int m = 0; m < 3; m++) {
+        String[] modes = {"Tile colours: solid", "Tile colours: outline", "Tile colours: mono", "Tile colours: state"};
+        for (int m = 0; m < 4; m++) {
             final int mm = m;
             items.add((ms.sp.getInt("msTileMode", 0) == m ? "\u2713 " : "") + modes[m]);
             acts.add(new Runnable() { public void run() { ms.sp.edit().putInt("msTileMode", mm).apply(); ms.grid.invalidate(); } });

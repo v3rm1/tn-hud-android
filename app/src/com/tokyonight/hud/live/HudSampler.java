@@ -774,7 +774,7 @@ final class HudSampler {
                 if (pT[i] > now + 2 * 3600000L) break;
                 if (pV[i] >= 0.1f) {
                     long m = (pT[i] - now) / 60000;
-                    r = m <= 0 ? (snow ? "SNOW NOW" : "RAIN NOW") : (snow ? "SNOW IN " : "RAIN IN ") + m + " MIN";
+                    r = m <= 0 ? (snow ? "SNOW NOW" : "RAIN NOW") : (snow ? "SNOW IN " : "RAIN IN ") + Ops.MIN(m);
                     break;
                 }
             }

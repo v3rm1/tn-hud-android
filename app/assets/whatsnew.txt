@@ -605,3 +605,6 @@ New tiles: Security (open issues such as wireless debugging on, private DNS off,
 
 343
 Today is a standing tile on "now". The sys pull-out has a Security row (secure and what is in force, or the open issues; tap for the phone's security page) and the data used today beside the network speed. The status line counts only distance on foot and says "tomorrow" when the battery lasts past midnight; TN-HUD's own app tiles no longer show home's screen time; the Vitals tile shows the battery where the phone reports no thermal state.
+
+344
+Tiles read better: text and figures at full strength (only the tiles' backgrounds let the map show through); a new State colour mode, now the default, where tiles are neutral, take the accent when they want a look and turn red on an alert (Settings, Look, Tile colours, or hold a pivot, to go back); one way of writing time everywhere on the tiles (41M, 2H05, 3D04H); units at half size beside their figures (a small € before 216, a small % after 83); names and phrases in the figure's place set at title size so the big text is always a measure.

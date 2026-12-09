@@ -382,20 +382,40 @@ import java.util.Locale;
         return relicWhen == 0 || e > 1400 ? 0 : (float) (1 - e / 1400.0) * (((e / 70) % 3 == 0) ? 0.4f : 1f);
     }
 
+    static final java.util.regex.Pattern UNIT = java.util.regex.Pattern.compile("^(\\D{1,2}?)?([-\u2212+]?\\d[\\d.,:/]*)(\\D{1,4})?$");
+
+    /** a figure with its unit at half size on the same baseline ("216" with a small "€", "41" with "m", "83" with "%"); a
+     *  figure without a unit, or text, is drawn whole */
+    void figure(Canvas c, String s, float x, float y, float z, int fg) {
+        java.util.regex.Matcher m = s == null ? null : UNIT.matcher(s);
+        if (m == null || !m.matches() || (m.group(1) == null && m.group(3) == null) || z < 24) { g.text(c, s, x, y, z, MetroShade.light, fg, Paint.Align.LEFT); return; }
+        String pre = m.group(1) == null ? "" : m.group(1).trim(), num = m.group(2), suf = m.group(3) == null ? "" : m.group(3).trim();
+        float u = z * 0.5f, sd = g.ms().sd;
+        Typeface big = z >= 28 ? MetroShade.condL : MetroShade.light, small = u >= 28 ? MetroShade.condL : MetroShade.light;
+        float cx = x;
+        if (!pre.isEmpty()) { g.text(c, pre, cx, y, u, MetroShade.light, fg, Paint.Align.LEFT); g.p.setTypeface(small); g.p.setTextSize(u * sd); cx += g.p.measureText(pre) + 2 * g.ms().dp; }
+        g.text(c, num, cx, y, z, MetroShade.light, fg, Paint.Align.LEFT);
+        g.p.setTypeface(big); g.p.setTextSize(z * sd); cx += g.p.measureText(num) + 2 * g.ms().dp;
+        if (!suf.isEmpty()) g.text(c, suf, cx, y, u, MetroShade.light, fg, Paint.Align.LEFT);
+    }
+
     void stat(Canvas c, MetroStart.Tile t, int fg, String big, String label, String... lines) {
         RectF r = t.r;
         float x = r.left + (t.size == MetroStart.S_SMALL ? 8 : 12) * g.ms().dp, w = r.width() - (t.size == MetroStart.S_SMALL ? 16 : 24) * g.ms().dp;
+        // the type scale: a figure (a measure: digits or a short mark), readouts at 11, the label at 10. A name or a phrase
+        // in the figure's place ("NO ALARM", an app's name) is set at title size instead, so figures stay the big things
+        boolean figure = big == null || big.length() <= 4 || big.matches(".*\\d.*");
         float bs = t.size == MetroStart.S_SMALL ? 30 : 54;
-        if (t.size != MetroStart.S_SMALL) {                         // a tall tile: the big text grows into the room the lines leave (up to 96)
+        if (t.size != MetroStart.S_SMALL && figure) {               // a tall tile: the figure grows into the room the lines leave (up to 96)
             int n = 0;
             for (String s0 : lines) if (s0 != null && s0.length() > 0) n++;
             float sd = g.ms().sd, dp = g.ms().dp;
             float free = r.height() - 20 * dp - (Math.min(n, 3) * 14 + 16) * sd;
-            boolean figure = big != null && (big.length() <= 4 || big.matches(".*\\d.*"));   // a number or a short mark, not a name
-            bs = Math.max(bs, Math.min(figure ? 96 : 54, free / (0.84f * sd) * 0.9f));
+            bs = Math.max(bs, Math.min(96, free / (0.84f * sd) * 0.9f));
         }
-        float z = fitSize(big, MetroShade.light, bs, 16, w);
-        g.text(c, big, x, r.top + (t.size == MetroStart.S_SMALL ? 8 : 10) * g.ms().dp + z * 0.84f * g.ms().sd, z, MetroShade.light, fg, Paint.Align.LEFT);
+        if (!figure) bs = t.size == MetroStart.S_SMALL ? 18 : 26;
+        float z = fitSize(big, MetroShade.light, bs, 12, w);
+        figure(c, big, x, r.top + (t.size == MetroStart.S_SMALL ? 8 : 10) * g.ms().dp + z * 0.84f * g.ms().sd, z, fg);
         float y = r.bottom - (t.size == MetroStart.S_SMALL ? 8 : 10) * g.ms().dp;
         g.bold(c, g.fit(label, 10, g.ms().l.mono, w), x, y, 10, fg, Paint.Align.LEFT);
         // fit the lines: as many as the room under the big text holds, the first ones first (they matter most);
@@ -444,10 +464,7 @@ import java.util.Locale;
 
     String hmOr(long ms) { return ms > 0 ? g.hm(ms) : "--"; }
 
-    String dur(long ms) {
-        long m = Math.max(0, ms) / 60000;
-        return m >= 1440 ? (m / 1440) + "d " + (m / 60) % 24 + "h" : m >= 60 ? (m / 60) + "h " + (m % 60) + "m" : m + " min";
-    }
+    String dur(long ms) { return Ops.dur(ms); }                   // one form everywhere (Ops.min)
 
     /** the darkness window (astronomical, else nautical) tonight: {big, label, line} */
     String[] dark(HudRenderer.Data d) {

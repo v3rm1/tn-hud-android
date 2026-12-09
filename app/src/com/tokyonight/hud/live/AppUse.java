@@ -42,10 +42,9 @@ final class AppUse {
         return out;
     }
 
-    /** "41 MIN TODAY", "2 H 5 TODAY"; null when not used today */
+    /** "41M TODAY", "2H05 TODAY"; null when not used today */
     static String todayLine(long[] u) {
         if (u == null || u[0] < 60000) return null;
-        long mn = u[0] / 60000;
-        return (mn >= 60 ? (mn / 60) + " H " + (mn % 60 == 0 ? "" : (mn % 60) + " ") : mn + " MIN ") + "TODAY";
+        return Ops.MIN(u[0] / 60000) + " TODAY";
     }
 }

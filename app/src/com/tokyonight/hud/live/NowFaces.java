@@ -27,7 +27,7 @@ final class NowFaces {
                 case MetroStart.K_BED: {                                      // the next alarm, and the sleep you'd get going now
                     long al = Moments.nextAlarm(g.getContext()), m = (al - System.currentTimeMillis()) / 60000;
                     if (al <= 0) { g.faces.stat(c, t, fg, "--", "BEDTIME", "no alarm set"); return true; }
-                    g.faces.stat(c, t, fg, g.hm(al), "ALARM", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{(m / 60) + " H " + (m % 60) + " MIN SLEEP", "IF YOU GO NOW"});
+                    g.faces.stat(c, t, fg, g.hm(al), "ALARM", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{Ops.MIN(m) + " SLEEP", "IF YOU GO NOW"});
                     return true;
                 }
                 case MetroStart.K_CODE: {                                     // a sign-in code: big, tap copies
@@ -75,9 +75,9 @@ final class NowFaces {
                     long m = (lv.by - System.currentTimeMillis()) / 60000;
                     String km = lv.km < 10 ? String.format(Locale.US, "%.1f KM", lv.km) : Math.round(lv.km) + " KM";
                     String how = lv.trip != null && lv.trip.summary != null ? lv.trip.summary + (lv.trip.platform != null ? " \u00b7 GL " + lv.trip.platform : "") + " \u00b7 ARR " + g.hm(lv.trip.arrive)
-                            : km + " \u00b7 " + lv.mode.toUpperCase(Locale.ROOT) + " ~" + lv.min + " MIN";
+                            : km + " \u00b7 " + lv.mode.toUpperCase(Locale.ROOT) + " ~" + Ops.MIN(lv.min);
                     g.faces.stat(c, t, fg, g.hm(lv.by), "LEAVE BY \u00b7 TAP TO GO", t.size == MetroStart.S_SMALL ? new String[0]
-                            : new String[]{m <= 0 ? "LEAVE NOW" : "IN " + m + " MIN", how, (lv.title == null ? "" : lv.title.toUpperCase(Locale.getDefault())) + " " + g.hm(lv.start)});
+                            : new String[]{m <= 0 ? "LEAVE NOW" : "IN " + Ops.MIN(m), how, (lv.title == null ? "" : lv.title.toUpperCase(Locale.getDefault())) + " " + g.hm(lv.start)});
                     return true;
                 }
                 case MetroStart.K_FLIGHT: {                                   // boarding or departure, gate, flight number, delay
@@ -116,7 +116,7 @@ final class NowFaces {
                         return true;
                     }
                     long h = (System.currentTimeMillis() - u.when) / 3600000L;
-                    g.faces.stat(c, t, fg, u.name, u.how, t.size == MetroStart.S_SMALL ? new String[0] : wt.size() > 1 ? new String[]{u.text, h + " H AGO", wl.toString()} : new String[]{u.text, h + " H AGO"});
+                    g.faces.stat(c, t, fg, u.name, u.how, t.size == MetroStart.S_SMALL ? new String[0] : wt.size() > 1 ? new String[]{u.text, Ops.MIN(h * 60) + " AGO", wl.toString()} : new String[]{u.text, Ops.MIN(h * 60) + " AGO"});
                     return true;
                 }
                 case MetroStart.K_GOLDEN: {                                   // golden hour, and sunset
@@ -157,7 +157,7 @@ final class NowFaces {
                     java.text.SimpleDateFormat dw = Fmt.of("EEE");
                     String fr = (Season.frostAt > 0 ? "FROST " + dw.format(new java.util.Date(Season.frostAt)).toUpperCase(Locale.getDefault()) + String.format(Locale.US, " %.0f\u00b0", Season.frostT) : "NO FROST IN 16 DAYS")
                             + (Season.snowAt > 0 ? " \u00b7 SNOW " + dw.format(new java.util.Date(Season.snowAt)).toUpperCase(Locale.getDefault()) : "");
-                    g.faces.stat(c, t, fl != null ? 0xFFC0CAF5 : fg, Season.change(dl[1]), "DAYLIGHT \u00b7 " + dl[0] / 3600000 + " H " + dl[0] / 60000 % 60 + " MIN \u00b7 " + dl[2] + " DAYS TO THE SOLSTICE",
+                    g.faces.stat(c, t, fl != null ? 0xFFC0CAF5 : fg, Season.change(dl[1]), "DAYLIGHT \u00b7 " + Ops.MIN(dl[0] / 60000) + " \u00b7 " + dl[2] + " DAYS TO THE SOLSTICE",
                             t.size == MetroStart.S_SMALL ? new String[0] : new String[]{fr, fl != null ? fl : ""});
                     return true;
                 }
@@ -471,7 +471,7 @@ final class NowFaces {
                     Flow.Slot sl = Flow.slot(g.getContext(), s.todo());
                     if (sl == null) { g.faces.stat(c, t, fg, "--", "FREE SLOT"); return true; }
                     long mn = (sl.to - sl.from) / 60000;
-                    g.faces.stat(c, t, fg, g.hm(sl.from), "FREE \u00b7 " + (mn >= 120 ? mn / 60 + " H" : mn + " MIN") + " \u00b7 " + sl.todo.size() + " TO DO",
+                    g.faces.stat(c, t, fg, g.hm(sl.from), "FREE \u00b7 " + Ops.MIN(mn) + " \u00b7 " + sl.todo.size() + " TO DO",
                             t.size == MetroStart.S_SMALL ? new String[0] : new String[]{sl.todo.get(0), sl.todo.size() > 1 ? sl.todo.get(1) : ""});
                     return true;
                 }
@@ -497,7 +497,7 @@ final class NowFaces {
                 case MetroStart.K_NAV: {                                      // on the way: the navigation's arrival
                     long[] nv = Moments.navEta();
                     if (nv == null) { g.faces.stat(c, t, fg, "--", "ARRIVAL"); return true; }
-                    g.faces.stat(c, t, fg, g.hm(nv[0]), "ARRIVE", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{nv[1] + " MIN" + (nv[2] > 0 ? String.format(Locale.US, " \u00b7 %.1f KM", nv[2] / 1000f) : ""), Situ.nav() >= 0 ? Moments.str(Link.nTitle, Situ.nav()) : ""});
+                    g.faces.stat(c, t, fg, g.hm(nv[0]), "ARRIVE", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{Ops.MIN(nv[1]) + (nv[2] > 0 ? String.format(Locale.US, " \u00b7 %.1f KM", nv[2] / 1000f) : ""), Situ.nav() >= 0 ? Moments.str(Link.nTitle, Situ.nav()) : ""});
                     return true;
                 }
                 case MetroStart.K_PATHS: {                                    // the latest path, drawn, and the week's climbing
@@ -552,7 +552,7 @@ final class NowFaces {
                     if (wk.screen >= 0) {
                         long mn = wk.screen / 60000;
                         String ch = wk.screenPrev > 0 ? String.format(Locale.US, " (%+d %%)", Math.round((wk.screen - wk.screenPrev) * 100f / wk.screenPrev)) : "";
-                        L.add("SCREEN " + (mn / 60) + " H " + (mn % 60) + " MIN" + ch);
+                        L.add("SCREEN " + Ops.MIN(mn) + ch);
                     }
                     if (wk.busiest != null) L.add("BUSIEST " + wk.busiest + " \u00b7 " + wk.busiestN + " EVENTS");
                     float acc = Learn.accuracy(g.getContext());
@@ -576,7 +576,7 @@ final class NowFaces {
                     if (d == null || d.dryAt == 0) { g.faces.stat(c, t, fg, "--", "DRY SPELL", "not raining"); return true; }
                     if (d.dryAt < 0) { g.faces.stat(c, t, fg, "6 H+", "RAIN", "no dry spell soon"); return true; }
                     long m = Math.max(0, (d.dryAt - System.currentTimeMillis()) / 60000);
-                    g.faces.stat(c, t, fg, g.hm(d.dryAt), "DRY FROM", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"IN " + m + " MIN", "FOR " + (d.dryMin >= 180 ? "3 H+" : d.dryMin + " MIN")});
+                    g.faces.stat(c, t, fg, g.hm(d.dryAt), "DRY FROM", t.size == MetroStart.S_SMALL ? new String[0] : new String[]{"IN " + Ops.MIN(m), "FOR " + (d.dryMin >= 180 ? "3H+" : Ops.MIN(d.dryMin))});
                     return true;
                 }
                 case MetroStart.K_TRAVEL: {                                   // another time zone than home's: the time here and at home

@@ -181,8 +181,13 @@ final class Ops {
         return s < 120 ? "LIVE" : s < 3600 ? (s / 60) + "M" : s < 86400 ? (s / 3600) + "H" : (s / 86400) + "D";
     }
 
-    static String dur(long ms) {
-        long m = ms / 60000;
+    /** every duration on the tiles in one form: "41m", "2h05", "3d04h" (in caps: "41M", "2H05"; Ops.DUR) */
+    static String dur(long ms) { return min(Math.max(0, ms) / 60000); }
+
+    static String min(long m) {
+        if (m >= 1440) return (m / 1440) + "d" + ((m / 60) % 24 < 10 ? "0" : "") + (m / 60) % 24 + "h";
         return m >= 60 ? (m / 60) + "h" + (m % 60 < 10 ? "0" : "") + (m % 60) : m + "m";
     }
+
+    static String MIN(long m) { return min(m).toUpperCase(Locale.ROOT); }
 }

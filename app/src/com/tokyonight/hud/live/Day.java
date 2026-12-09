@@ -103,7 +103,7 @@ final class Day {
         String ev = firstEvent(d, 1);
         String bat = d == null || d.battery < 0 ? "" : d.battery + " %" + (d.charging ? " CHARGING" : d.battery < 50 ? " · CHARGE IT" : "");
         return new String[]{alarm ? hm(al) : "NO ALARM", "TAP: WIND DOWN" + (bat.isEmpty() ? "" : " · " + bat),
-                alarm ? left / 60 + " H " + left % 60 + " MIN SLEEP IF YOU GO NOW" : "NO ALARM SET",
+                alarm ? Ops.MIN(left) + " SLEEP IF YOU GO NOW" : "NO ALARM SET",
                 ev == null ? "NOTHING EARLY TOMORROW" : "FIRST " + ev, todos == 0 ? "NO TO-DOS OPEN" : todos + " TO-DO" + (todos == 1 ? "" : "S") + " STILL OPEN"};
     }
 
