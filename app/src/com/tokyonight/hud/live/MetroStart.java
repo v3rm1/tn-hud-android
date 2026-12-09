@@ -2826,6 +2826,32 @@ final class MetroStart {
         }
 
         String gb(double b) { return b >= 1e9 ? String.format(Locale.US, "%.1f G", b / 1073741824.0) : String.format(Locale.US, "%.0f M", b / 1048576.0); }
+        /** Memory row of the sys sheet, tapped: ends the cached and background processes of the installed apps (Shizuku: Android's own
+         *  `am kill-all`; else killBackgroundProcesses per app). What an app keeps in the foreground, a running service or the
+         *  music playing stays. The toast says how much came free a moment later. */
+        void clearMemory() {
+            final android.app.ActivityManager am = (android.app.ActivityManager) l.getSystemService(Context.ACTIVITY_SERVICE);
+            final android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            final long before = mi.availMem;
+            final java.util.ArrayList<String> pk = new java.util.ArrayList<String>();
+            for (HudLauncher.App a : l.apps) {
+                String p = a.cn.getPackageName();
+                if (!p.startsWith("com.tokyonight.hud") && !p.equals(Link.mPkg) && !pk.contains(p)) pk.add(p);
+            }
+            MetroFx.both(this, MetroFx.TICK);
+            new Thread(new Runnable() { public void run() {
+                if (Priv.ready()) Priv.run("am kill-all");
+                else for (String p : pk) { try { am.killBackgroundProcesses(p); } catch (Throwable ignored) { } }
+                try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
+                am.getMemoryInfo(mi);
+                final long got = mi.availMem - before, now = mi.availMem;
+                l.runOnUiThread(new Runnable() { public void run() {
+                    Metro.toast(l, got > 50L * 1048576 ? "memory cleared: " + gb(got) + " freed, " + gb(now) + " free" : "memory: " + gb(now) + " free, nothing more to clear");
+                    invalidate();
+                } });
+            } }).start();
+        }
         String rate(float bps) { return bps >= 1e6f ? String.format(Locale.US, "%.1f MB/s", bps / 1e6f) : String.format(Locale.US, "%.0f kB/s", bps / 1e3f); }
         String dur(long ms) { return Ops.dur(ms); }                // one form everywhere (Ops.min)
 
@@ -2870,7 +2896,7 @@ final class MetroStart {
                         + (Float.isNaN(d.tempC) ? "" : String.format(Locale.US, " \u00B7 %.0f\u00B0", d.tempC)), d.battery / 100f, bc, null); y += 66 * dp;
                 row(c, y, K_POWER, "POWER", Float.isNaN(d.pwrW) ? "--" : String.format(Locale.US, "%.1f W", d.pwrW), d.pwrIn ? "in" : "out",
                         Float.isNaN(d.pwrW) ? 0 : d.pwrW / 12f, Metro.ACCENT, null); y += 66 * dp;
-                row(c, y, K_RAM, "MEMORY", d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", d.ramAvail >= 0 ? gb(d.ramAvail) + " free" : "",
+                row(c, y, K_RAM, "MEMORY", d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", d.ramAvail >= 0 ? gb(d.ramAvail) + " free \u00b7 tap: clear" : "",
                         d.ramPct / 100f, d.ramPct > 85 ? Metro.RED : 0xFF7AA2F7, null); y += 66 * dp;
                 row(c, y, K_DISK, "STORAGE", gb(d.free) + " free", "of " + gb(d.total), d.total > 0 ? 1f - d.free / (float) d.total : 0, Metro.PURPLE, null); y += 66 * dp;
                 // network: sparkline of download speed
@@ -2971,7 +2997,8 @@ final class MetroStart {
                             else if (k <= -100) {                   // a top app: open it
                                 int i = -100 - k;
                                 if (i < topApps.size()) openPkg((String) topApps.get(i)[3]);
-                            } else tap(new Tile(k, S_SMALL, null));
+                            } else if (k == K_RAM) clearMemory();
+                            else tap(new Tile(k, S_SMALL, null));
                             break;
                         }
                     return true;
