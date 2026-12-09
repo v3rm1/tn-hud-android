@@ -89,6 +89,7 @@ final class MetroStart {
         float conf = 1;                                           // how sure now is about this tile (Features.confidence)
         final RectF r = new RectF();
         Path shp; final RectF shpR = new RectF(); boolean shpNc;  // the outline kept for r (Grid.shape)
+        Path dash; final RectF dashR = new RectF(); float dashConf; boolean dashNc;   // the dashed edge of a guess (Grid.drawTile)
         boolean back; long flipAt;                                // the detail face (tap the cut corner), and when it last turned
         Tile orig; boolean guest; RectF from;                     // auto-arrange: the saved tile behind a copy, a visitor from elsewhere, where it slides from
         ArrayList<Tile> stack;                                    // more tiles stacked under this one (swipe sideways to cycle)
@@ -3497,9 +3498,12 @@ final class MetroStart {
         Tile curTile; long decFrom;
         StringBuilder capture;                                    // set while pivotContext reads the tiles' words
 
-        String dec(String s, float x, float y, float size) {
+        long decKey;                                              // the string decQ last answered for: its glyphs' seed
+
+        /** how far a tile's string has decoded (0..1) while it scrambles in, else -1; drawn by scrambled() */
+        float decQ(String s, float x, float y, float size) {
             if (capture != null && s != null && !s.trim().isEmpty()) capture.append(s.trim()).append(" \u00b7 ");   // pivotContext: the words a tile draws
-            if (curTile == null || s == null || s.isEmpty() || s.length() > 48 || !glitchFx()) return s;
+            if (curTile == null || s == null || s.isEmpty() || s.length() > 48 || !glitchFx()) return -1;
             long key = ((long) System.identityHashCode(curTile) << 32) ^ (Math.round(x) * 73856093L) ^ (Math.round(y) * 19349663L) ^ Math.round(size * 10);
             long up = SystemClock.uptimeMillis();
             Object[] e = decMap.get(key);
@@ -3514,17 +3518,10 @@ final class MetroStart {
             }
             float dur = Math.min(560, 180 + s.length() * 24);
             float q = (up - at) / dur;
-            if (q >= 1 || q < 0 || at == 0) return s;
+            if (q >= 1 || q < 0 || at == 0) return -1;
             nextWake = 0;
-            int shown = (int) (q * s.length());
-            StringBuilder b = new StringBuilder(s.length());
-            long f = up / 45;
-            for (int i = 0; i < s.length(); i++) {
-                char ch = s.charAt(i);
-                if (i < shown || ch == ' ' || ch == '\u00b7') b.append(ch);
-                else b.append(GLYPHS.charAt((int) (((f * 31 + i * 17 + key) & 0x7FFFFFFF) % GLYPHS.length())));
-            }
-            return b.toString();
+            decKey = key;
+            return q;
         }
 
         void drawAll(Canvas c, ArrayList<Tile> L, HudRenderer.Data d, long now, long up) {
@@ -3584,12 +3581,21 @@ final class MetroStart {
         void drawTile(Canvas c, Tile t, int idx, HudRenderer.Data d, long now) {
             drawTile0(c, t, idx, d, now);
             if (t.conf >= 0.9f || page != P_START || !sp.getBoolean("nwFade", true)) return;
-            float on = (3 + 7 * Math.max(0, Math.min(1, t.conf))) * dp;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(Palette.alpha(Metro.ACCENT, 0xCC));
-            p.setPathEffect(new DashPathEffect(new float[]{on, 4 * dp}, 0));
-            tmp.set(t.r); tmp.inset(dp, dp);
-            c.drawPath(shape(t, tmp), p);
-            p.setPathEffect(null); p.setStyle(Paint.Style.FILL);
+            // the dashes as a filled outline, made once per rect, confidence and look: a dash effect applied while drawing
+            // made a new path every frame, which Skia rasterised on the CPU and uploaded each time
+            boolean n = nc();
+            if (t.dash == null || t.dashConf != t.conf || t.dashNc != n || !t.dashR.equals(t.r)) {
+                float on = (3 + 7 * Math.max(0, Math.min(1, t.conf))) * dp;
+                Paint dp2 = new Paint(Paint.ANTI_ALIAS_FLAG);
+                dp2.setStyle(Paint.Style.STROKE); dp2.setStrokeWidth(1.5f * dp);
+                dp2.setPathEffect(new DashPathEffect(new float[]{on, 4 * dp}, 0));
+                tmp.set(t.r); tmp.inset(dp, dp);
+                Path out = new Path();
+                dp2.getFillPath(shape(t, tmp), out);
+                t.dash = out; t.dashConf = t.conf; t.dashNc = n; t.dashR.set(t.r);
+            }
+            p.setStyle(Paint.Style.FILL); p.setColor(Palette.alpha(Metro.ACCENT, 0xCC));
+            c.drawPath(t.dash, p);
         }
 
         void drawTile0(Canvas c, Tile t, int idx, HudRenderer.Data d, long now) {
@@ -3974,17 +3980,76 @@ final class MetroStart {
             boolean big = size >= 28;
             if (big && tf == MetroShade.light) tf = MetroShade.condL;   // big numbers and type: the condensed face
             p.setTypeface(tf); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(false);
-            s = dec(s, x, y, size);
-            if (big && cyber() && MetroIcons.lum(col) > 0.5f) p.setShadowLayer(2.5f * dp, 0, 0, (col & 0xFFFFFF) | 0x44000000);   // neon type: a tight halo, the edges stay crisp
-            c.drawText(s, x, y, p);
-            p.clearShadowLayer();
+            float q = decQ(s, x, y, size);
+            if (q >= 0) scrambled(c, s, q, x, y, a);                 // decoding: no halo while the glyphs churn
+            else if (big && cyber() && MetroIcons.lum(col) > 0.5f) haloText(c, s, x, y, col, a);   // neon type: a tight halo, the edges stay crisp
+            else c.drawText(s, x, y, p);
             p.setTextAlign(Paint.Align.LEFT);
+        }
+
+        /** Big neon type with its halo, drawn once into a bitmap and reused. A shadow layer on text makes Skia draw the
+         *  glyphs as paths, blur them on the CPU and upload the mask on every frame (on 333, most of the 16 % of the
+         *  render thread spent uploading). Kept per string, face, size and colour, 6 MB at most. */
+        final android.util.LruCache<String, android.graphics.Bitmap> halos = new android.util.LruCache<String, android.graphics.Bitmap>(6 * 1024 * 1024) {
+            @Override protected int sizeOf(String k, android.graphics.Bitmap b) { return b.getByteCount(); }
+        };
+        final Paint.FontMetrics haloFm = new Paint.FontMetrics();
+        final Paint haloBlit = new Paint(Paint.FILTER_BITMAP_FLAG);
+
+        void haloText(Canvas c, String s, float x, float y, int col, Paint.Align a) {
+            float pad = 6 * dp, w = p.measureText(s);
+            p.getFontMetrics(haloFm);
+            String k = new StringBuilder(s.length() + 32).append(System.identityHashCode(p.getTypeface())).append('|')
+                    .append(Float.floatToIntBits(p.getTextSize())).append('|').append(col).append('|').append(s).toString();
+            android.graphics.Bitmap b = halos.get(k);
+            if (b == null) {
+                int bw = (int) Math.ceil(w + 2 * pad), bh = (int) Math.ceil(haloFm.bottom - haloFm.top + 2 * pad);
+                if (bw <= 0 || bh <= 0 || bw * bh > 1 << 21) { c.drawText(s, x, y, p); return; }
+                b = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888);
+                Paint hp = new Paint(p);
+                hp.setTextAlign(Paint.Align.LEFT);
+                hp.setShadowLayer(2.5f * dp, 0, 0, (col & 0xFFFFFF) | 0x44000000);
+                new Canvas(b).drawText(s, pad, pad - haloFm.top, hp);
+                halos.put(k, b);
+            }
+            float left = a == Paint.Align.LEFT ? x : a == Paint.Align.CENTER ? x - w / 2 : x - w;
+            c.drawBitmap(b, left - pad, y + haloFm.top - pad, haloBlit);
+        }
+
+        /** Text decoding in: the resolved part as one string, each glyph still scrambling drawn alone from a fixed set of
+         *  one-letter strings, centred in the advance of the letter it stands for. Built as whole strings, every frame
+         *  of a decode was new text for Android to lay out (14 % of the main thread while swiping pivots); single
+         *  glyphs and the growing prefix are laid out once and then come from the layout cache. */
+        final String[] GLYPH_S = new String[GLYPHS.length()];
+        { for (int i = 0; i < GLYPHS.length(); i++) GLYPH_S[i] = String.valueOf(GLYPHS.charAt(i)).intern(); }
+        float[] advs = new float[64];
+
+        void scrambled(Canvas c, String s, float q, float x, float y, Paint.Align a) {
+            int n = s.length(), shown = (int) (q * n);
+            if (advs.length < n) advs = new float[n];
+            p.getTextWidths(s, advs);
+            float w = 0; for (int i = 0; i < n; i++) w += advs[i];
+            float cx = a == Paint.Align.LEFT ? x : a == Paint.Align.CENTER ? x - w / 2 : x - w;
+            p.setTextAlign(Paint.Align.LEFT);
+            if (shown > 0) c.drawText(s, 0, shown, cx, y, p);
+            for (int i = 0; i < shown; i++) cx += advs[i];
+            long f = SystemClock.uptimeMillis() / 45, key = decKey;
+            p.setTextAlign(Paint.Align.CENTER);
+            for (int i = shown; i < n; i++) {
+                char ch = s.charAt(i);
+                if (ch != ' ' && !Character.isLowSurrogate(ch)) {
+                    String g = ch == '\u00b7' ? "\u00b7" : GLYPH_S[(int) (((f * 31 + i * 17 + key) & 0x7FFFFFFF) % GLYPHS.length())];
+                    c.drawText(g, cx + advs[i] / 2, y, p);
+                }
+                cx += advs[i];
+            }
         }
 
         void bold(Canvas c, String s, float x, float y, float size, int col, Paint.Align a) {
             p.setStyle(Paint.Style.FILL);
             p.setTypeface(l.mono); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(true);
-            c.drawText(dec(s, x, y, size), x, y, p);
+            float q = decQ(s, x, y, size);
+            if (q >= 0) scrambled(c, s, q, x, y, a); else c.drawText(s, x, y, p);
             p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
         }
 
@@ -4125,6 +4190,26 @@ final class MetroStart {
             String l2 = Float.isNaN(d.wxWind) ? (d.wxCity == null ? "" : d.wxCity.toLowerCase(Locale.getDefault())) : String.format(Locale.US, "wind %.0f m/s", d.wxWind);
             text(c, l1, xr, r.bottom - 26 * dp, 11, l.mono, dim(fg, 0.85f), Paint.Align.RIGHT);
             text(c, l2, xr, r.bottom - 10 * dp, 11, l.mono, dim(fg, 0.85f), Paint.Align.RIGHT);
+            rainBars(c, d, r.left + r.width() * 0.66f, r.top + 22 * dp + 36 * sd + 16 * dp, xr, r.bottom - 42 * dp, fg, wall);
+        }
+
+        /** the clock's right column between the temperature and the weather lines: the chance of rain for the next 12
+         *  hours, one bar an hour from this one, on a hairline (no bars: dry) */
+        void rainBars(Canvas c, HudRenderer.Data d, float x0, float y0, float x1, float y1, int fg, long wall) {
+            if (y1 - y0 < 10 * dp || x1 - x0 < 48 * dp || d.hrT == null || d.hrPop == null) return;
+            int i0 = 0;
+            while (i0 < d.hrT.length && d.hrT[i0] + 3600000L <= wall) i0++;
+            int n = Math.min(12, Math.min(d.hrT.length, d.hrPop.length) - i0);
+            if (n <= 0) return;
+            float bw = (x1 - x0) / 12;
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(dim(fg, 0.3f)); c.drawRect(x0, y1 - Math.max(1, dp * 0.75f), x1, y1, p);
+            for (int i = 0; i < n; i++) {
+                float v = Math.max(0, Math.min(100, d.hrPop[i0 + i])) / 100f;
+                if (v <= 0.05f) continue;
+                p.setColor(v >= 0.5f ? Metro.ACCENT : dim(fg, 0.6f));
+                c.drawRect(x0 + i * bw + 1, y1 - v * (y1 - y0), x0 + (i + 1) * bw - 1.5f * dp, y1, p);
+            }
         }
 
         // ---- aurora: Kp, verdict, 6 h sparkline with the needed-Kp line, Bz / clouds / next ISS pass

@@ -575,3 +575,6 @@ Home: smoother again; the tiles are no longer drawn twice (once offscreen, then 
 
 333
 Home: smoother still; tile outlines are kept instead of being redrawn on the processor every frame.
+
+334
+Home: smoother pivot changes and neon text (the decoding letters and the glow are no longer worked out afresh every frame). The wide clock shows the chance of rain for the next 12 hours, one bar an hour, under the temperature.
