@@ -681,6 +681,20 @@ import java.util.Locale;
         g.nextWake = Math.min(g.nextWake, 60000 - now % 60000);  // the cursor moves with the minute
     }
 
+    /** small bars over a hairline, one per value, scaled to the largest; hi (an index) drawn at full strength */
+    void bars(Canvas c, float x0, float y0, float x1, float y1, long[] v, int hi, int fg) {
+        long mx = 1;
+        for (long a : v) mx = Math.max(mx, a);
+        float bw = (x1 - x0) / v.length, dp = g.ms().dp;
+        g.p.setStyle(Paint.Style.FILL);
+        g.p.setColor(g.dim(fg, 0.25f)); c.drawRect(x0, y1 - Math.max(1, dp * 0.75f), x1, y1, g.p);
+        for (int i = 0; i < v.length; i++) {
+            if (v[i] <= 0) continue;
+            g.p.setColor(i == hi ? fg : g.dim(fg, 0.5f));
+            c.drawRect(x0 + i * bw + 1, y1 - Math.max(2 * dp, (y1 - y0) * v[i] / mx), x0 + (i + 1) * bw - 2 * dp, y1, g.p);
+        }
+    }
+
     static float dx(long t, long day, float x0, float x1) { return x0 + (x1 - x0) * Math.max(0, Math.min(1, (t - day) / 86400000f)); }
 
     void sysTile(Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg) {

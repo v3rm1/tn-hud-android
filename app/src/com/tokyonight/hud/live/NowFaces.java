@@ -380,6 +380,12 @@ final class NowFaces {
                         String cu = (String) st[0];
                         g.faces.stat(c, t, fg, Spend.money((Long) st[2], cu), "SPENT THIS WEEK", t.size == MetroStart.S_SMALL ? new String[0]
                                 : new String[]{("TODAY " + Spend.money((Long) st[1], cu)).toUpperCase(Locale.getDefault()), ("MONTH " + Spend.money((Long) st[3], cu)).toUpperCase(Locale.getDefault())});
+                        if (t.size != MetroStart.S_SMALL) {               // the week day by day: seven bars right of centre, today bright
+                            android.graphics.RectF tr = t.r;
+                            float tdp = g.ms().dp;
+                            int today = (int) ((Spend.dayStart(System.currentTimeMillis()) - Spend.weekStart(System.currentTimeMillis())) / 86400000L);
+                            g.faces.bars(c, tr.left + tr.width() * 0.55f, tr.centerY() - 12 * tdp, tr.right - 12 * tdp, tr.centerY() + 12 * tdp, Spend.byDay(g.getContext(), cu), today, fg);
+                        }
                         return true;
                     }
                     Object[] ws = Money.weekSum(g.getContext()); java.util.ArrayList<?> cs = (java.util.ArrayList<?>) ws[1];

@@ -176,6 +176,43 @@ final class Ops {
         }
     }
 
+    /** a tile with nothing to report right now (its empty state): on the pivots you arrange, it takes a small square
+     *  until it has something (Tile.collapsed); now leaves such tiles out by itself */
+    static boolean empty(Context c, int kind) {
+        try {
+            switch (kind) {
+                case MetroStart.K_WARN: return Sky.warns == null || Sky.warns.isEmpty();
+                case MetroStart.K_UNANS: return Moments.unanswered(c) == null && waiting().isEmpty();
+                case MetroStart.K_SNOOP: return Privacy.snooping(c).isEmpty();
+                case MetroStart.K_RAIN: return Sky.rain == null;
+                case MetroStart.K_UNUSUAL: return Learn.unusual(c) == null;
+                default: return false;
+            }
+        } catch (Throwable t) { return false; }
+    }
+
+    /** the line under the ops pivot's name: "secure · 1.2 GB today · 2 chats waiting" */
+    static String opsLine(Context c, HudRenderer.Data d) {
+        Sec s = security(c, d);
+        StringBuilder b = new StringBuilder(s.issues.isEmpty() ? "secure" : s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"));
+        long[] nt = netToday(c);
+        if (nt != null) b.append(" \u00b7 ").append(bytes(nt[0] + nt[1]).toLowerCase(Locale.ROOT)).append(" today");
+        int w = waiting().size();
+        if (w > 0) b.append(" \u00b7 ").append(w).append(w == 1 ? " chat waiting" : " chats waiting");
+        return b.toString();
+    }
+
+    /** the line under the sky pivot's name: "mannheim · 4° light rain · kp 3" */
+    static String skyLine(HudRenderer.Data d) {
+        if (d == null) return "waiting for the HUD";
+        StringBuilder b = new StringBuilder(d.wxCity != null ? d.wxCity.replace(" \u00B7 LIVE", "").toLowerCase(Locale.getDefault()) : "no location");
+        if (!Float.isNaN(d.wxTemp)) b.append(" \u00b7 ").append(Math.round(d.wxTemp)).append('\u00b0');
+        if (!Double.isNaN(d.kp)) b.append(String.format(Locale.US, " \u00b7 kp %.0f", d.kp));
+        long[] rn = Sky.rain; long now = System.currentTimeMillis();
+        if (rn != null) b.append(" \u00b7 ").append(rn[0] <= now + 60000L ? "raining" : "rain " + Days.hm(rn[0]));
+        return b.toString();
+    }
+
     static String age(long at, long now) {
         long s = Math.max(0, now - at) / 1000;
         return s < 120 ? "LIVE" : s < 3600 ? (s / 60) + "M" : s < 86400 ? (s / 3600) + "H" : (s / 86400) + "D";

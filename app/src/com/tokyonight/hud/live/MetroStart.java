@@ -104,8 +104,9 @@ final class MetroStart {
         /** the tile on top of the stack now (drawn in this tile's place) */
         Tile top() { Tile o = owner(); int f = o.face % faces(); if (f == 0) return this; Tile t = o.stack.get(f - 1); t.r.set(r); return t; }
         Tile(int kind, int size, String key) { this.kind = kind; this.size = size; this.key = key; }
-        int w() { return size == S_SMALL ? 1 : size == S_MEDIUM ? 2 : 4; }
-        int h() { return size == S_SMALL ? 1 : size == S_LARGE ? 4 : 2; }
+        boolean collapsed;                                         // nothing to report: a small square for now (Grid.layout, Ops.empty)
+        int w() { return collapsed || size == S_SMALL ? 1 : size == S_MEDIUM ? 2 : 4; }
+        int h() { return collapsed || size == S_SMALL ? 1 : size == S_LARGE ? 4 : 2; }
     }
 
     final HudLauncher l;
@@ -502,6 +503,10 @@ final class MetroStart {
             order = ("," + order + ",").replace(",terrain,", ",").replaceAll("^,|,$", "");
             sp.edit().putString("msPivots", order).remove("msPv_terrain").apply();
         }
+        if (!sp.getBoolean("opsAdded", false)) {                   // 345: the ops pivot, once (remove it like any pivot)
+            if (!(("," + order + ",").contains(",ops,"))) order = order + (order.isEmpty() ? "" : ",") + "ops";
+            sp.edit().putString("msPivots", order).putBoolean("opsAdded", true).apply();
+        }
         for (String n : order.split(",")) {
             n = n.trim().toLowerCase(Locale.getDefault());
             if (n.isEmpty() || pivotNames.contains(n) || pivotNames.size() >= pivots.length) continue;
@@ -533,6 +538,10 @@ final class MetroStart {
 
     /** a new pivot's first tiles, by name (presets above; any other name starts with a clock) */
     void template(String n, ArrayList<Tile> L) {
+        if (n.equals("ops") || n.contains("command")) {           // the command centre: security, the network, the phone, who waits, the day
+            add(L, K_SEC, S_WIDE); add(L, K_NET, S_WIDE); add(L, K_VITALS, S_WIDE); add(L, K_UNANS, S_MEDIUM); add(L, K_DEVS, S_MEDIUM); add(L, K_DAYLINE, S_WIDE);
+            return;
+        }
         if (n.contains("terrain") || n.contains("hike") || n.contains("outdoor")) {   // everything about the land around you
             add(L, K_SKYLINE, S_WIDE); add(L, K_PEAKS, S_MEDIUM); add(L, K_FLOOR, S_MEDIUM); add(L, K_EXPLORE, S_LARGE);
             add(L, K_DRIFT, S_WIDE); add(L, K_SEASON, S_WIDE);
@@ -1430,8 +1439,10 @@ final class MetroStart {
         HudRenderer.Data d = HudBus.data;
         String sky = d == null ? "waiting for the HUD" : (d.wxCity != null ? d.wxCity.replace(" \u00B7 LIVE", "").toLowerCase(Locale.getDefault()) : "no location")
                 + (d.swUpd > 0 ? " \u00B7 noaa " + ago(d.wallMs - d.swUpd) : "");
-        sub.setText(isOwn(page) ? cur().size() + " tile" + (cur().size() == 1 ? "" : "s") + " \u00b7 hold a pivot for its menu" : isSky(page) ? sky : page == P_SYS ? model + " \u00B7 live"
-                : statusLine());
+        // one line under every pivot's name: what it is about, as a readout
+        String pn = pivotName(page);
+        sub.setText(isOwn(page) && pn.equals("ops") ? Ops.opsLine(l, d) : isOwn(page) && cur().isEmpty() ? "no tiles \u00b7 hold the pivot for its menu"
+                : isSky(page) ? Ops.skyLine(d) : page == P_SYS ? model + " \u00B7 live" : statusLine());
         fillTray();
         morph();
         grid.requestLayout();
@@ -3119,7 +3130,8 @@ final class MetroStart {
             // (the situation is the "now" page's hero tile, from Compose)
             if (editable()) all.add(add);
             rowsN = 0;
-            for (Tile t : all) {
+            for (Tile t : all) {                                  // a tile with nothing to report shrinks (not on now, not while arranging)
+                t.collapsed = page != P_START && dragging == null && t.kind != K_ADD && Ops.empty(l, t.kind);
                 int w = t.w(), h = t.h();
                 boolean placed = false;
                 for (int r = 0; !placed; r++) {

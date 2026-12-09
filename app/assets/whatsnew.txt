@@ -608,3 +608,6 @@ Today is a standing tile on "now". The sys pull-out has a Security row (secure a
 
 344
 Tiles read better: text and figures at full strength (only the tiles' backgrounds let the map show through); a new State colour mode, now the default, where tiles are neutral, take the accent when they want a look and turn red on an alert (Settings, Look, Tile colours, or hold a pivot, to go back); one way of writing time everywhere on the tiles (41M, 2H05, 3D04H); units at half size beside their figures (a small € before 216, a small % after 83); names and phrases in the figure's place set at title size so the big text is always a measure.
+
+345
+A new "ops" pivot: Security, Network, Vitals, Unanswered, Devices and Today together (remove it like any pivot). Every pivot has a line under its name: world shows the place, temperature, Kp and rain; ops shows security, data today and chats waiting. Tiles with nothing to report (no warnings, no rain, nobody waiting, nothing sensing, no unusual use) shrink to a small square until they do. The spending tile shows the week day by day as bars.
