@@ -109,6 +109,7 @@ final class Topo {
         if (miss > gw * gh / 4) return null;                        // the terrain isn't there (offline)
         Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.look = look(c); m.pal = Palette.mapPal(c);
         m.E = E; m.gw = gw; m.gh = gh; m.mn = mn; m.mx = mx;
+        if (m.look == LOOK_GRID) { gridLook(c, m, step, accent); return m; }
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         float dpx = c.getResources().getDisplayMetrics().density / 2;   // the bitmap is half the screen
@@ -224,7 +225,50 @@ final class Topo {
         return m;
     }
 
-    static final int LOOK_LINES = 0, LOOK_RELIEF = 1, LOOK_DOTS = 2;
+    /** the pixel grid look: one pixel per 6 dp cell, in a bitmap of cells (about 0.3 MB where the others are 4.5 MB), scaled up
+     *  without smoothing so the cells stay square. Height in four steps by the map's own quartiles (flat ground shows as much as
+     *  a ridge), the lowest left black; trails are cells too. */
+    static void gridLook(Context c, Map0 m, int step, int accent) {
+        float cellHalf = 6 * c.getResources().getDisplayMetrics().density / 2;   // the map's bitmap is half the screen
+        int cols = Math.max(1, Math.round(m.w / cellHalf)), rows = Math.max(1, Math.round(m.h / cellHalf));
+        float[] hs = new float[cols * rows];
+        for (int j = 0; j < rows; j++) for (int i = 0; i < cols; i++) {
+            int gi = Math.min(m.gw - 1, Math.round((i + 0.5f) * m.w / cols / step)), gj = Math.min(m.gh - 1, Math.round((j + 0.5f) * m.h / rows / step));
+            hs[j * cols + i] = m.E[gj * m.gw + gi];
+        }
+        float[] sorted = hs.clone(); java.util.Arrays.sort(sorted);
+        float q1 = sorted[(int) (sorted.length * 0.30f)], q2 = sorted[(int) (sorted.length * 0.60f)], q3 = sorted[(int) (sorted.length * 0.85f)];
+        int[] col = {0, Palette.alpha(Palette.ramp(m.pal, 0.35f, accent), 0x50), Palette.alpha(Palette.ramp(m.pal, 0.6f, accent), 0x98), Palette.alpha(Palette.ramp(m.pal, 0.9f, accent), 0xE0)};
+        int[] px = new int[cols * rows];
+        java.util.ArrayList<Float> dots = new java.util.ArrayList<Float>();
+        for (int k = 0; k < px.length; k++) {
+            float e = hs[k];
+            int lv = e > q3 ? 3 : e > q2 ? 2 : e > q1 ? 1 : 0;
+            px[k] = col[lv];
+            if (lv > 0 && k % 37 == 0 && dots.size() < 800) { dots.add((k % cols + 0.5f) * m.w / cols); dots.add((k / cols + 0.5f) * m.h / rows); }
+        }
+        try {                                                          // trails: a pale cell on each cell they cross
+            java.util.ArrayList<Trails.Trail> tr = Trails.trails(c, Math.floor(m.lat0 * 50) / 50, Math.ceil(m.lat1 * 50) / 50, Math.floor(m.lon0 * 50) / 50, Math.ceil(m.lon1 * 50) / 50);
+            int tc = Palette.alpha(m.pal == Palette.MONO ? 0xFFA9B1D6 : 0xFFE0AF68, 0xC0);
+            for (Trails.Trail t : tr) for (int i = 1; i < t.lat.length; i++) {
+                float x0 = (float) ((t.lon[i - 1] - m.lon0) / (m.lon1 - m.lon0) * cols), y0 = (float) ((m.lat1 - t.lat[i - 1]) / (m.lat1 - m.lat0) * rows);
+                float x1 = (float) ((t.lon[i] - m.lon0) / (m.lon1 - m.lon0) * cols), y1 = (float) ((m.lat1 - t.lat[i]) / (m.lat1 - m.lat0) * rows);
+                int n = (int) Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
+                for (int s = 0; s <= n; s++) {
+                    int cx = (int) (x0 + (x1 - x0) * s / n), cy = (int) (y0 + (y1 - y0) * s / n);
+                    if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) px[cy * cols + cx] = tc;
+                }
+            }
+        } catch (Throwable ignored) { }
+        m.bmp = Bitmap.createBitmap(px, cols, rows, Bitmap.Config.ARGB_8888);
+        m.dots = new float[dots.size()];
+        for (int i = 0; i < dots.size(); i++) m.dots[i] = dots.get(i);
+    }
+
+    /** the paint that scales a map's bitmap to the screen: smooth, except the pixel grid's cells, which stay square */
+    static Paint scalePaint(Map0 m) { return m != null && m.look == LOOK_GRID ? new Paint() : new Paint(Paint.FILTER_BITMAP_FLAG); }
+
+    static final int LOOK_LINES = 0, LOOK_RELIEF = 1, LOOK_DOTS = 2, LOOK_GRID = 3;
     /** every line on the map (contours, your height's line, trails, ridgelines, paths, rings) is this wide, in dp */
     static final float LINE_DP = 1f;
 
@@ -247,10 +291,11 @@ final class Topo {
     static void trails(Context c, Canvas cv, double lat0, double lat1, double lon0, double lon1, int w, int h, float dpx, boolean night, java.util.ArrayList<android.graphics.RectF> taken) {
         try {
             java.util.ArrayList<Trails.Trail> tr = Trails.trails(c, Math.floor(lat0 * 50) / 50, Math.ceil(lat1 * 50) / 50, Math.floor(lon0 * 50) / 50, Math.ceil(lon1 * 50) / 50);
+            int trc = Palette.mapPal(c) == Palette.MONO ? 0xFFA9B1D6 : 0xFFE0AF68;   // Mono: the slate's pale end, not amber
             Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setStyle(Paint.Style.STROKE); tp.setStrokeWidth(LINE_DP * dpx * 2);
-            tp.setColor((0xFFE0AF68 & 0x00FFFFFF) | ((night ? 0x48 : 0x3C) << 24));
+            tp.setColor((trc & 0x00FFFFFF) | ((night ? 0x48 : 0x3C) << 24));
             tp.setPathEffect(new android.graphics.DashPathEffect(new float[]{4 * dpx * 2, 3 * dpx * 2}, 0));
-            Paint tl = new Paint(Paint.ANTI_ALIAS_FLAG); tl.setTextSize(8 * dpx * 2); tl.setTypeface(MetroShade.mono(c)); tl.setColor((0xFFE0AF68 & 0x00FFFFFF) | 0x80000000);
+            Paint tl = new Paint(Paint.ANTI_ALIAS_FLAG); tl.setTextSize(8 * dpx * 2); tl.setTypeface(MetroShade.mono(c)); tl.setColor((trc & 0x00FFFFFF) | 0x80000000);
             java.util.HashSet<String> named = new java.util.HashSet<String>();
             for (Trails.Trail t : tr) {
                 Path p = new Path();
@@ -492,7 +537,7 @@ final class Topo {
         if (tilt && d != null) { ox = d.tiltX * 14 * dp; oy = d.tiltY * 14 * dp; }   // parallax: the ground shifts as you tilt
         int sv = cv.save();
         cv.translate(ox, oy);
-        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        Paint p = scalePaint(m);
         p.setAlpha(Math.round(255 * alpha));
         android.graphics.RectF full = new android.graphics.RectF(-16 * dp, -16 * dp, W + 16 * dp, H + 16 * dp);   // a margin for the parallax
         android.graphics.RectF dst = new android.graphics.RectF(0, 0, W, H);
@@ -649,7 +694,7 @@ final class Topo {
                     if (still == null || still.getWidth() != W || still.getHeight() != H) still = android.graphics.Bitmap.createBitmap(W, H, android.graphics.Bitmap.Config.RGB_565);
                     Canvas sc = new Canvas(still);
                     sc.drawColor(0xFF000000);
-                    Paint bp = new Paint(Paint.FILTER_BITMAP_FLAG);
+                    Paint bp = scalePaint(m);
                     android.graphics.RectF dst = new android.graphics.RectF(0, 0, W, H);
                     sc.drawBitmap(m.bmp, null, dst, bp);
                     HudRenderer.Data d = HudBus.data;

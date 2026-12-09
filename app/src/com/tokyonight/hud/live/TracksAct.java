@@ -140,7 +140,7 @@ public class TracksAct extends Activity {
             else {
                 double[] ex = Tracker.extent(area, box);             // the terrain behind the paths
                 Topo.Map0 tm = Topo.area(cx, ex[0], ex[1], ex[2], ex[3], (int) area.width(), (int) area.height(), acc, new Runnable() { public void run() { postInvalidate(); } });
-                if (tm != null && tm.relief >= 10) { android.graphics.Paint bp = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG); bp.setAlpha(170); c.drawBitmap(tm.bmp, null, area, bp); }
+                if (tm != null && tm.relief >= 10) { android.graphics.Paint bp = Topo.scalePaint(tm); bp.setAlpha(170); c.drawBitmap(tm.bmp, null, area, bp); }
                 int lay = c.saveLayer(area, null, Canvas.ALL_SAVE_FLAG);
                 q.setStrokeCap(Paint.Cap.ROUND); q.setStrokeJoin(Paint.Join.ROUND);
                 q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));   // overlaps add up: the routes you take most glow

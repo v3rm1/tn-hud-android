@@ -6,7 +6,7 @@ import android.content.Context;
  * The colours the maps and tiles share.
  *
  *   map ramps   (pref mapPal) low ground to high, five stops each: Night (storm blue to pale moonlight), Moss (deep
- *               teal through green to sand), Dusk (violet through rose to amber), Accent (the accent, dark to light).
+ *               teal through green to sand), Dusk (violet through rose to amber), Accent (the accent, dark to light), Mono (slate, one hue; the default).
  *               Contours, relief, the halftone dots and the lock screen's ridgelines take their colour from the
  *               height on the ramp, so valleys and summits read apart at a glance.
  *   tiles       (pref msTilePal) Tokyo Night: an app's icon colour moved to the nearest palette colour by hue, greys
@@ -16,16 +16,17 @@ import android.content.Context;
 final class Palette {
     private Palette() { }
 
-    static final int NIGHT = 0, MOSS = 1, DUSK = 2, ACCENT = 3;
-    static final String[] MAP_NAMES = {"Night", "Moss", "Dusk", "Accent"};
+    static final int NIGHT = 0, MOSS = 1, DUSK = 2, ACCENT = 3, MONO = 4;
+    static final String[] MAP_NAMES = {"Night", "Moss", "Dusk", "Accent", "Mono"};
     static final int[][] RAMPS = {
             {0xFF1F2335, 0xFF3D59A1, 0xFF7AA2F7, 0xFF7DCFFF, 0xFFC0CAF5},
             {0xFF1A2B32, 0xFF41A6B5, 0xFF73DACA, 0xFF9ECE6A, 0xFFE0AF68},
             {0xFF24203A, 0xFF9D7CD8, 0xFFF7768E, 0xFFFF9E64, 0xFFE0AF68},
             null,
+            {0xFF3B4261, 0xFF565F89, 0xFF737AA2, 0xFFA9B1D6, 0xFFC0CAF5},   // Mono: Tokyo Night's slate, one hue from dark to pale
     };
 
-    static int mapPal(Context c) { int p = Prefs.of(c).getInt("mapPal", NIGHT); return p < 0 || p >= RAMPS.length ? NIGHT : p; }
+    static int mapPal(Context c) { int p = Prefs.of(c).getInt("mapPal", MONO); return p < 0 || p >= RAMPS.length ? MONO : p; }
 
     /** the ramp's colour at t (0 the lowest ground, 1 the highest), opaque */
     static int ramp(int pal, float t, int accent) {
