@@ -90,6 +90,7 @@ final class MetroStart {
         final RectF r = new RectF();
         Path shp; final RectF shpR = new RectF(); boolean shpNc;  // the outline kept for r (Grid.shape)
         Path dash; final RectF dashR = new RectF(); float dashConf; boolean dashNc;   // the dashed edge of a guess (Grid.drawTile)
+        Object node; int recSig; long recAt, wakeAt; boolean recAnim;   // the tile kept drawn (a RenderNode, API 29+; Grid.drawCached)
         boolean back; long flipAt;                                // the detail face (tap the cut corner), and when it last turned
         Tile orig; boolean guest; RectF from;                     // auto-arrange: the saved tile behind a copy, a visitor from elsewhere, where it slides from
         ArrayList<Tile> stack;                                    // more tiles stacked under this one (swipe sideways to cycle)
@@ -3363,6 +3364,70 @@ final class MetroStart {
         void turnstileOut() { exitAt = Metro.calm ? 0 : SystemClock.uptimeMillis(); invalidate(); }
 
         /** applies the tile's motion transform; false when it is fully swung away (nothing to draw) */
+        /** A tile drawn once into its own RenderNode with a compositing layer, and that layer reused on the frames where
+         *  nothing it shows changed: a pivot sliding, the page scrolling, another tile animating. Every tile's text was
+         *  drawn again on every frame (text the largest part of the render thread, 12 %). Recorded again when what it
+         *  shows may have changed (sig: the data, the minute, a press, the face, the accent, the page, its place and
+         *  size), when it asked to be woken (a countdown's nextWake), while it animates (a decode, a flip: nextWake 0 or
+         *  postInvalidateOnAnimation during its recording), and every 2 s at most otherwise. Recorded at its place on
+         *  the grid with a margin for what hangs outside it (the data tags). Off below Android 10, while dragging, and
+         *  while the words are being read (capture). */
+        boolean animReq;
+        @Override public void postInvalidateOnAnimation() { animReq = true; super.postInvalidateOnAnimation(); }
+
+        int sig(Tile t, HudRenderer.Data d, long now) {
+            Tile o = t.owner();
+            int h = System.identityHashCode(d);
+            h = h * 31 + (d == null ? 0 : (int) (d.wallMs / 1000));
+            h = h * 31 + (int) (now / 60000);
+            h = h * 31 + (int) (Link.at / 1000);
+            h = h * 31 + (pressed == t ? 1 : 0) + (ctl == t ? 2 : 0) + (lowCells ? 4 : 0) + (t.back ? 8 : 0);
+            h = h * 31 + o.face;
+            h = h * 31 + Metro.ACCENT;
+            h = h * 31 + page * 64 + tab;
+            h = h * 31 + Float.floatToIntBits(t.r.left);
+            h = h * 31 + Float.floatToIntBits(t.r.top);
+            h = h * 31 + Float.floatToIntBits(t.r.right);
+            h = h * 31 + Float.floatToIntBits(t.r.bottom);
+            h = h * 31 + Float.floatToIntBits(t.conf);
+            return h;
+        }
+
+        /** the kept tiles let go (home left the screen and Android wants memory back): drawn again on the next frame */
+        void dropCache() {
+            if (Build.VERSION.SDK_INT < 29) return;
+            for (ArrayList<Tile> L : new ArrayList[]{tiles, nowTiles}) for (Tile t : L) {
+                if (t.node != null) ((android.graphics.RenderNode) t.node).discardDisplayList();
+                t.node = null;
+            }
+        }
+
+        void drawCached(Canvas c, Tile t, int i, HudRenderer.Data d, long now, long up) {
+            if (Build.VERSION.SDK_INT < 29 || !(c instanceof android.graphics.RecordingCanvas) || capture != null || dragging != null || scanning) {
+                drawFace(c, t, i, d, now, up); return;
+            }
+            android.graphics.RenderNode n = (android.graphics.RenderNode) t.node;
+            int sg = sig(t, d, now);
+            boolean stale = n == null || t.recSig != sg || t.recAnim || up >= t.wakeAt || up - t.recAt > 2000;
+            if (stale) {
+                if (n == null) { n = new android.graphics.RenderNode("tile"); n.setUseCompositingLayer(true, null); t.node = n; }
+                float m = 14 * dp;
+                int L = (int) Math.floor(t.r.left - m), T = (int) Math.floor(t.r.top - m), R = (int) Math.ceil(t.r.right + m), B = (int) Math.ceil(t.r.bottom + m);
+                n.setPosition(L, T, R, B);
+                long nw = nextWake; boolean ar = animReq;
+                nextWake = Long.MAX_VALUE; animReq = false;
+                android.graphics.RecordingCanvas rc = n.beginRecording(R - L, B - T);
+                try { rc.translate(-L, -T); drawFace(rc, t, i, d, now, up); }
+                finally { n.endRecording(); }
+                long want = nextWake;
+                t.recAnim = want <= 16 || animReq;
+                t.wakeAt = want == Long.MAX_VALUE ? Long.MAX_VALUE : up + want;
+                t.recAt = up; t.recSig = sg;
+                nextWake = Math.min(nw, want); animReq = ar || animReq;
+            } else if (t.wakeAt != Long.MAX_VALUE) nextWake = Math.min(nextWake, Math.max(0, t.wakeAt - up));
+            ((android.graphics.RecordingCanvas) c).drawRenderNode(n);
+        }
+
         boolean motion(Canvas c, Tile t, long up) {
             int col = Math.round(t.r.left / (cell + gap)), row = Math.round(t.r.top / (rowH + gap));
             float deg = 0;
@@ -3560,7 +3625,7 @@ final class MetroStart {
                     nextWake = 0;
                 }
                 try {
-                    if (motion(c, t, up)) drawFace(c, t, i, d, now, up);
+                    if (motion(c, t, up)) { if (tgt == null) drawCached(c, t, i, d, now, up); else drawFace(c, t, i, d, now, up); }
                 } finally { if (tgt != null) t.r.set(tgt); }          // a face that fails must not leave the tile at its mid-move spot
                 if ((page == P_START || isOwn(page)) && t.bornAt > 0 && up - t.bornAt < 4000) {   // trace: a fading accent edge
                     float fa = 1 - (up - t.bornAt) / 4000f;

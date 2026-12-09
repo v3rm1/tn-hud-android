@@ -405,6 +405,26 @@ import java.util.Locale;
         float sz = 11, step = 14;
         int room = (int) ((y - topY) / (step * g.ms().sd)) ;
         if (want.size() > room) { sz = 9.5f; step = 12; room = (int) ((y - topY) / (step * g.ms().sd)); }
+        // a wide or large tile with more lines than rows: two columns, read down the left then the right (nothing dropped
+        // that the room can hold; the big figure keeps its size)
+        if ((t.size == MetroStart.S_WIDE || t.size == MetroStart.S_LARGE) && want.size() > room && room > 0 && w > 240 * g.ms().dp) {
+            int rows = Math.min(room, (want.size() + 1) / 2), n2 = Math.min(want.size(), rows * 2);
+            float cw = (w - 12 * g.ms().dp) / 2, top0 = y - rows * step * g.ms().sd;
+            for (int i = 0; i < n2; i++) {
+                float lx = x + (i < rows ? 0 : cw + 12 * g.ms().dp), ly = top0 + ((i % rows) + 1) * step * g.ms().sd - 0 * g.ms().dp;
+                String key = g.memoKey('h', want.get(i), g.ms().l.mono, sz, cw, 0);
+                Float got = (Float) g.memo(key);
+                float s1 = sz;
+                if (got != null) s1 = got;
+                else {
+                    g.p.setTypeface(g.ms().l.mono);
+                    while (s1 > 9) { g.p.setTextSize(s1 * g.ms().sd); if (g.p.measureText(want.get(i)) <= cw) break; s1 -= 0.5f; }
+                    g.memo(key, s1);
+                }
+                g.text(c, g.fit(want.get(i), s1, g.ms().l.mono, cw), lx, ly - step * g.ms().sd, s1, g.ms().l.mono, fg, Paint.Align.LEFT);
+            }
+            return;
+        }
         int keep = Math.max(0, Math.min(want.size(), t.size == MetroStart.S_SMALL ? 1 : room));
         for (int i = keep - 1; i >= 0; i--) {
             y -= step * g.ms().sd;

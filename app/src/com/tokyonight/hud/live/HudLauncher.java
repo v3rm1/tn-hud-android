@@ -152,6 +152,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (level >= TRIM_MEMORY_UI_HIDDEN) {
             icons.trimToSize(level >= TRIM_MEMORY_BACKGROUND ? 0 : icons.maxSize() / 4);
             if (start != null && start.topoBg != null) start.topoBg.still = null;
+            if (start != null && start.grid != null) start.grid.dropCache();
         }
     }
 

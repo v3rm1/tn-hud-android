@@ -587,3 +587,6 @@ Map (home, lock screen, paths): every line is the same width, and the ground is 
 
 337
 Pull-down: quick actions are a control matrix, four across, each cell showing its state (your Wi-Fi network, the ringer mode, your private DNS, on or off); two rows until you tap MORE, nothing scrolls sideways. Notification cards say "take the job" or "decline" only while you swipe them. The feed tile on home leaves out phone status (charging, wireless debugging, VPN, running sessions) and shows messages and notifications you can clear. The line under "now" is a status readout: where you are, warnings, chats waiting, rain on its way, or all clear.
+
+338
+Home: tiles are kept drawn and only redrawn when what they show changes, so swiping and scrolling move finished tiles (Android 10 and later). Wide tiles with more lines than rows show them in two columns instead of leaving the extra lines out.
