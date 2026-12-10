@@ -10,7 +10,7 @@ import android.os.IBinder;
 import android.os.Looper;
 
 /**
- * "ask \u2026" in search, answered by a language model running on this phone: Gemma 3 1B on the NPU through LiteRT-LM,
+ * "ask \u2026" in search, answered by a language model running on this phone: Gemma 4 E2B on the graphics chip through LiteRT-LM,
  * in its own process (AskService), listening only on 127.0.0.1 with a random key only TN-HUD knows, so nothing leaves
  * the phone and other apps can't use it. Off until switched on (Settings \u203a Learning & model \u203a On-device
  * model); the download is a separate, visible step (AskSetup). TN-HUD binds to the model's process on the first
@@ -23,7 +23,7 @@ final class Ask {
     static final int PORT = 8742;
 
     /** {name, file, where it comes from, licence} */
-    static final String[][] MODELS = {{"Gemma 3 1B", AskSetup.MODEL, "litert-community/Gemma3-1B-IT (Hugging Face)", "Gemma terms of use"}};
+    static final String[][] MODELS = {{"Gemma 4 E2B", AskSetup.MODEL, "litert-community/gemma-4-E2B-it-litert-lm (Hugging Face)", "Apache 2.0"}};
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return sp(c).getBoolean("askOn", false); }
@@ -45,7 +45,7 @@ final class Ask {
 
     /** what stands in the way, or null when the model can run */
     static String blocker(Context c) {
-        if (!AskSetup.npuReady(c) || !AskSetup.modelReady(c))
+        if (!AskSetup.modelReady(c))
             return AskSetup.running ? "Setting up: " + AskSetup.status : "Not set up yet: Settings \u203a Learning & model \u203a On-device model \u203a Download & set up.";
         return null;
     }
@@ -94,13 +94,12 @@ final class Ask {
         startError = null;
         Intent i = new Intent(a, AskService.class)
                 .putExtra(AskService.EX_MODEL, AskSetup.model(a).getPath())
-                .putExtra(AskService.EX_NPU, AskSetup.npuDir(a).getPath())
                 .putExtra(AskService.EX_KEY, key(a));
         conn = new ServiceConnection() {
             public void onServiceConnected(ComponentName n, IBinder b) { }
-            /** the process died without letting go (a crash in the NPU's libraries): not restarted over and over */
+            /** the process died without letting go (a crash in native code): not restarted over and over */
             public void onServiceDisconnected(ComponentName n) {
-                startError = "the model's process stopped (the NPU's libraries crashed); Ask is off until the next question";
+                startError = "the model's process stopped (a crash in the graphics driver or LiteRT); Ask is off until the next question";
                 unbind();
             }
         };
@@ -160,11 +159,11 @@ final class Ask {
         if (conn == null) ensure(c, true);
     }
 
-    /** the model and the NPU runtime, gone from the phone */
+    /** the model, gone from the phone */
     static void forget(Context c) { stop(c); AskSetup.forget(c); }
 
     /** Once: what the llama.cpp setup left in Termux (the server, its ~0.6 GB Qwen file, scripts, the boot script),
-     *  removed when Ask is set up on the NPU; Termux itself stays for the shell, the "$" pop-up and the university server */
+     *  removed when Ask is set up in the app; Termux itself stays for the shell, the "$" pop-up and the university server */
     static void cleanOld(Context c) {
         if (sp(c).getBoolean("askOldGone", false) || !Termux.installed(c) || !Termux.allowed(c)) return;
         try {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="373" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="374" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -87,10 +87,11 @@
       <meta-data android:name="android.service.dream" android:resource="@xml/dream"/>
     </service>
     <service android:name=".AlertJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
-    <!-- Ask's on-device model (LiteRT-LM on the NPU) in a process of its own: bound while Ask is in use, ended after -->
+    <!-- Ask's on-device model (LiteRT-LM on the graphics chip) in a process of its own: bound while Ask is in use, ended after -->
     <service android:name=".AskService" android:process=":ask" android:exported="false"/>
-    <!-- the NPU's FastRPC library (Qualcomm), which an app may load only when it asks for it here -->
-    <uses-native-library android:name="libcdsprpc.so" android:required="false"/>
+    <!-- the graphics chip's OpenCL driver, which an app may load only when it asks for it here (LiteRT's GPU accelerator) -->
+    <uses-native-library android:name="libOpenCL.so" android:required="false"/>
+    <uses-native-library android:name="libvndksupport.so" android:required="false"/>
     <receiver android:name=".AlertRx" android:exported="false"/>
     <receiver android:name=".FenceRx" android:exported="false"/>
     <receiver android:name=".Caller$CallLaterRx" android:exported="false"/>

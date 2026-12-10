@@ -308,26 +308,24 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         world.addView(multiItem("Terrain and play", "The explorer map (streets from OpenStreetMap, once per area), nearby stories while you walk (Wikipedia, your position every 2 minutes while walking) and weekly gigs from your own numbers.", new String[]{"Explorer map", "Nearby stories", "Gigs", "Season and fog sea (Open-Meteo)", "Lock: yesterday's postcard until 11"}, new String[]{"exOn", "stOn", "ggOn", "seOn", "lkPostcard"}, null, null));
         world.addView(button("Open paths", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, TracksAct.class)); } }));
         lr.addView(button("Open insights", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, InsightAct.class)); } }));
-        LinearLayout ai = card("On-device model", "Search \u201cask \u2026\u201d answered by a language model on this phone: Gemma 3 1B on the phone's NPU (LiteRT-LM), in a process of its own that listens only on 127.0.0.1 with a key only TN-HUD has. Nothing you ask leaves the phone. Off until you switch it on; Download & set up fetches the model from Hugging Face and Qualcomm's NPU runtime from Maven Central, once, checked against their SHA-256. It loads on the first question and is let go after the time below; its memory is free again at once.");
+        LinearLayout ai = card("On-device model", "Search \u201cask \u2026\u201d answered by a language model on this phone: Gemma 4 E2B on the phone's graphics chip (LiteRT-LM), in a process of its own that listens only on 127.0.0.1 with a key only TN-HUD has. Nothing you ask leaves the phone. Off until you switch it on; Download & set up fetches the model from Hugging Face once, checked against its SHA-256. It loads on the first question and is let go after the time below; its memory is free again at once.");
         ai.addView(switchItem("Ask on this phone", "Needs Download & set up once (below).", "askOn", false, null));
-        ai.addView(body("Model: Gemma 3 1B, 4-bit, compiled for this phone's NPU (Snapdragon 8 Gen 3; 0.69 GB, Gemma terms of use). Its window is 1,280 tokens, so long conversations keep only their latest turns. Gemma is gated on Hugging Face: accept Google's terms on the model's page (litert-community/Gemma3-1B-IT) once, make a read token under Settings \u203a Access tokens, and paste it here (or push it as hf_token.txt into TN-HUD's app folder over adb). It is kept on the phone and sent only to huggingface.co."));
-        final EditText hfTok = outlinedField(ai, "Hugging Face read token", Prefs.of(this).getString("askHfToken", ""));
-        hfTok.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        ai.addView(body("Model: Gemma 4 E2B (litert-community/gemma-4-E2B-it-litert-lm, 2.59 GB, Apache 2.0), on the graphics chip: no Hugging Face account or token needed. Window: 4,096 tokens; long conversations keep their latest turns. The first load compiles the chip's kernels and takes longer; they are kept, so later loads are quicker."));
         final TextView aiState = body("");
         ai.addView(aiState);
         final Runnable aiRefresh = new Runnable() { public void run() {
             final String why = Ask.blocker(SetWallpaper.this);
             new Thread(new Runnable() { public void run() {
                 final int hs = why == null ? Ask.health() : -2;
-                final long[] u = AskSetup.usage(SetWallpaper.this);
+                final long u = AskSetup.usage(SetWallpaper.this);
                 runOnUiThread(new Runnable() { public void run() {
-                    String st = why != null ? why : hs == 200 ? "Running: " + Ask.model(SetWallpaper.this)[0] + " is loaded on the NPU." : hs == 500 ? "Didn't start: " + Ask.startError : hs > 0 ? "Loading the model onto the NPU\u2026" : "Not running: it loads on the first question.";
-                    aiState.setText(st + String.format(java.util.Locale.UK, "\nOn the phone: model %.2f GB, NPU runtime %.0f MB.", u[0] / 1e9, u[1] / 1e6));
+                    String st = why != null ? why : hs == 200 ? "Running: " + Ask.model(SetWallpaper.this)[0] + " is loaded on the graphics chip." : hs == 500 ? "Didn't start: " + Ask.startError : hs > 0 ? "Loading the model\u2026" : "Not running: it loads on the first question.";
+                    aiState.setText(st + String.format(java.util.Locale.UK, "\nOn the phone: model %.2f GB.", u / 1e9));
                 } });
             } }).start();
         } };
         onResumeHooks.add(aiRefresh);
-        ai.addView(chipItem("Keep loaded", "How long the model stays in memory after the last question (about 1 GB while loaded); background use keeps it 5 minutes. Always keeps it loaded and loads it again if Android stops it.", "askIdle", 0, new int[]{0, 1, 2, 3}, new String[]{"10 min", "30 min", "2 h", "Always"}));
+        ai.addView(chipItem("Keep loaded", "How long the model stays in memory after the last question (about 0.7 to 1 GB while loaded); background use keeps it 5 minutes. Always keeps it loaded and loads it again if Android stops it.", "askIdle", 0, new int[]{0, 1, 2, 3}, new String[]{"10 min", "30 min", "2 h", "Always"}));
         ai.addView(chipItem("Learning", "The language for explain and the vocab cards.", "askLang", 0, new int[]{0, 1, 2, 3}, new String[]{"German", "Norwegian", "French", "Spanish"}));
         ai.addView(chipItem("Voice", "Speech recognition on the phone only (Android 12+); the language's model is downloaded by Android if missing.", "askVoice", 0, new int[]{0, 1, 2, 3}, new String[]{"Phone's", "English", "German", "Norwegian"}));
         ai.addView(assistantItem());
@@ -370,8 +368,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ai.addView(runi);
         LinearLayout rai = row();
         rai.addView(button("Download & set up", 1, new View.OnClickListener() { public void onClick(View v) {
-            String tk = hfTok.getText().toString().trim();
-            if (!tk.isEmpty()) Prefs.of(SetWallpaper.this).edit().putString("askHfToken", tk).apply();   // an empty field keeps the token already kept (from here or from hf_token.txt)
             Ask.cleanOld(SetWallpaper.this);                         // the llama.cpp setup's leftovers in Termux
             AskSetup.run(getApplicationContext(), new AskSetup.Done() { public void on(final String err) {
                 runOnUiThread(new Runnable() { public void run() { aiRefresh.run(); if (err == null) Metro.toast(SetWallpaper.this, "Ask is set up"); } });

@@ -329,7 +329,7 @@ public class AskAct extends Activity {
             long s = (System.currentTimeMillis() - t0) / 1000;
             if (Ask.startError != null) throw new java.io.IOException(Ask.startError);
             if (s > 120) throw new java.io.IOException("the model didn't start; is it set up? Settings › Learning & model › On-device model");
-            state = (hs < 0 ? "STARTING THE MODEL" : "LOADING THE MODEL ON THE NPU") + " · " + s + " S";
+            state = (hs < 0 ? "STARTING THE MODEL" : "LOADING THE MODEL") + " · " + s + " S";
             redraw();
             Thread.sleep(1000);
         }

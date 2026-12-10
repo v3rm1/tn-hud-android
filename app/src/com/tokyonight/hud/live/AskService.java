@@ -13,6 +13,7 @@ import com.google.ai.edge.litertlm.EngineConfig;
 import com.google.ai.edge.litertlm.Message;
 import com.google.ai.edge.litertlm.MessageCallback;
 import com.google.ai.edge.litertlm.ResponseFormat;
+import com.google.ai.edge.litertlm.ThinkingConfig;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -30,8 +31,10 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Ask's model, in a process of its own (":ask", see the manifest): LiteRT-LM running Gemma 3 1B on the phone's NPU
- * (Qualcomm's HTP, through LiteRT's Qualcomm dispatch and the QNN runtime that Ask's setup downloads onto the phone).
+ * Ask's model, in a process of its own (":ask", see the manifest): LiteRT-LM running Gemma 4 E2B on the phone's graphics
+ * chip (LiteRT's OpenCL accelerator; Ask's setup downloads the model onto the phone). An NPU build of the right age for
+ * this chip doesn't exist (Gemma 3 1B's from 2025 loses the prompt on the current runtime), and LiteRT-LM's Android API
+ * can't compile one on the phone.
  * TN-HUD binds to it while Ask is in use; when the last binding goes (the idle time is up) the model is closed and the
  * process ends, so its memory comes back at once and never weighs on the home screen.
  *
@@ -39,11 +42,11 @@ import java.util.concurrent.TimeUnit;
  * Ask's clients didn't change: GET /health (200 loaded, 503 loading, 500 failed, with the reason), GET /props
  * ({model_path}), POST /v1/chat/completions (messages, max_tokens, stream, response_format with a JSON schema). The
  * key goes with every request but /health. One answer at a time; each request is its own conversation, its earlier
- * turns given as the conversation's opening, cut from the oldest to fit the model's 1,280-token window.
+ * turns given as the conversation's opening, cut from the oldest to fit the 4,096-token window.
  */
 public final class AskService extends Service {
-    static final String EX_MODEL = "model", EX_NPU = "npu", EX_KEY = "key";
-    static final int WINDOW = 1280;                               // the NPU build's KV cache (ekv1280)
+    static final String EX_MODEL = "model", EX_KEY = "key";
+    static final int WINDOW = 4096;                               // the window asked for (the model takes up to 32k; memory grows with it)
 
     volatile Engine engine;
     volatile String state = "loading", error;
@@ -55,9 +58,8 @@ public final class AskService extends Service {
         if (server == null) {
             key = i.getStringExtra(EX_KEY);
             modelPath = i.getStringExtra(EX_MODEL);
-            final String npu = i.getStringExtra(EX_NPU);
             serve();
-            new Thread(new Runnable() { public void run() { load(npu); } }, "tnhud-ask-load").start();
+            new Thread(new Runnable() { public void run() { load(); } }, "tnhud-ask-load").start();
         }
         return new android.os.Binder();
     }
@@ -71,25 +73,16 @@ public final class AskService extends Service {
         return false;
     }
 
-    /** Qualcomm's libraries from the folder Ask's setup filled, loaded by full path before the engine needs them (an
-     *  app can't put its own folder on the library path), with the folder on the DSP's search path for the HTP skel */
-    void load(String npu) {
+    /** the model onto the graphics chip; its compiled kernels are kept in the cache folder, so later loads are quicker */
+    void load() {
         try {
             if (modelPath == null || !new java.io.File(modelPath).isFile()) throw new IllegalStateException("the model file isn't on the phone");
-            try { android.system.Os.setenv("ADSP_LIBRARY_PATH", npu + ";/vendor/lib/rfsa/adsp;/vendor/dsp/cdsp;/system/lib/rfsa/adsp;/vendor/dsp", true); } catch (Throwable ignored) { }
-            for (String lib : AskSetup.NPU_LIBS) {
-                if (lib.contains("Skel")) { new java.io.File(npu, lib).setReadOnly(); continue; }                   // the skel runs on the DSP, not in this process
-                java.io.File f = new java.io.File(npu, lib);
-                if (!f.isFile()) throw new IllegalStateException(lib + " is missing: Download & set up again");
-                if (f.canWrite() && !f.setReadOnly()) throw new IllegalStateException(lib + " couldn't be made read-only");   // Android 14+ won't load a writable library
-                System.load(f.getAbsolutePath());
-            }
-            Engine e = new Engine(new EngineConfig(modelPath, new Backend.NPU(npu), null, null, null, null, getCacheDir().getPath()));
+            Engine e = new Engine(new EngineConfig(modelPath, new Backend.GPU(), null, null, WINDOW, null, getCacheDir().getPath()));
             e.initialize();
             synchronized (lock) { engine = e; }
             state = "ready";
         } catch (Throwable t) {
-            error = "the NPU didn't start: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+            error = "the graphics chip didn't start the model: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
             state = "error";
             android.util.Log.w("tnhud", "ask: " + error, t);
         }
@@ -192,7 +185,7 @@ public final class AskService extends Service {
             if (engine == null) { reply(out, 503, "{\"error\":\"closed\"}"); return; }
             Contents sc = system.isEmpty() ? null : Contents.Companion.of(system);
             ConversationConfig cc = new ConversationConfig(sc, opening, Collections.<com.google.ai.edge.litertlm.ToolProvider>emptyList(), null, true, null,
-                    Collections.<String, Object>emptyMap(), null, false, max, null, rf != null);
+                    Collections.<String, Object>emptyMap(), null, false, max, new ThinkingConfig(false, -1), rf != null);   // no thinking aloud: quicker, and none of Ask's answers want it
             Conversation conv = engine.createConversation(cc);
             try {
                 if (!stream) {
