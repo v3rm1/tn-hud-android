@@ -1,0 +1,297 @@
+package com.tokyonight.hud.live;
+
+import android.content.ContentUris;
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.provider.CalendarContract;
+import android.provider.CallLog;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Locale;
+
+/**
+ * What the two home screens show, as data. The timeline (HomeTimeline) is the day in time order: the calendar, the tasks and
+ * bills, the sun and the rain, the conversations waiting, the day's calls; items carry what a tap opens and what clearing them
+ * does. The terminal (HomeTerminal) is a list of rows, each a key, a value, a sparkline and, opened, its detail lines. Both
+ * are built from what the rest of the app already knows (Link, Ops, Sky, Bills, the calendar and call log providers).
+ */
+final class HomeData {
+    private HomeData() { }
+
+    static final int EVENT = 0, TASK = 1, BILL = 2, RAIN = 3, SUN = 4, CHAT = 5, CALL = 6;
+    static final int RED = 0xFFF7768E, ORANGE = 0xFFFF9E64, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, VIOLET = 0xFFBB9AF7;
+
+    /** a moment of the day: its time, what it is, and what a tap and a clear do (either may be null) */
+    static final class Item {
+        long at; int kind; String title = "", sub = ""; int col; boolean done, due;
+        Runnable open, clear;
+    }
+
+    /** a row of the terminal: key, value, right-hand note, a sparkline, and detail lines {text, Runnable or null} */
+    static final class Row {
+        String key, value = "", right = ""; int col = Metro.TEXT; boolean alert; float[] spark;
+        final ArrayList<Object[]> detail = new ArrayList<Object[]>();
+        Runnable open;
+        Row(String key) { this.key = key; }
+    }
+
+    static long dayStart() {
+        Calendar k = Calendar.getInstance();
+        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        return k.getTimeInMillis();
+    }
+
+    // ================================================================ the day
+
+    private static ArrayList<Item> evC = new ArrayList<Item>();
+    private static long evAt;
+
+    /** today's calendar events (the provider asked at most once a minute) */
+    static synchronized ArrayList<Item> events(final Context c) {
+        long now = System.currentTimeMillis();
+        if (now - evAt < 60000L) return evC;
+        ArrayList<Item> L = new ArrayList<Item>();
+        if (c.checkSelfPermission("android.permission.READ_CALENDAR") == 0) {
+            long a = dayStart(), b = a + 86400000L;
+            Cursor q = null;
+            try {
+                android.net.Uri.Builder bu = CalendarContract.Instances.CONTENT_URI.buildUpon();
+                ContentUris.appendId(bu, a); ContentUris.appendId(bu, b);
+                q = c.getContentResolver().query(bu.build(), new String[]{CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE,
+                        CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION},
+                        null, null, CalendarContract.Instances.BEGIN);
+                while (q != null && q.moveToNext() && L.size() < 20) {
+                    final long id = q.getLong(0);
+                    Item it = new Item(); it.kind = EVENT; it.col = ORANGE;
+                    it.title = q.getString(1) == null || q.getString(1).isEmpty() ? "event" : q.getString(1);
+                    it.at = q.getLong(2);
+                    long en = q.getLong(3); boolean all = q.getInt(4) == 1;
+                    String loc = q.getString(5);
+                    if (all) it.at = a + 7 * 3600000L;                  // an all-day event: a marker early in the morning
+                    it.sub = (all ? "all day" : Day.hm(it.at) + "-" + Day.hm(en)) + (loc == null || loc.isEmpty() ? "" : " \u00b7 " + loc.replace('\n', ' '));
+                    it.open = new Runnable() { public void run() {
+                        try { c.startActivity(new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+                    } };
+                    L.add(it);
+                }
+            } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+        }
+        evC = L; evAt = now;
+        return L;
+    }
+
+    /** the to-dos {done, deadline ms, text} (pref msGigs) */
+    static ArrayList<String[]> tasks(Context c) {
+        ArrayList<String[]> G = new ArrayList<String[]>();
+        for (String ln : Prefs.of(c).getString("msGigs", "").split("\\n")) { String[] f = ln.split("\\t", 3); if (f.length == 3) G.add(f); }
+        return G;
+    }
+
+    static void toggleTask(Context c, int index) {
+        ArrayList<String[]> G = tasks(c);
+        if (index < 0 || index >= G.size()) return;
+        G.get(index)[0] = "1".equals(G.get(index)[0]) ? "0" : "1";
+        StringBuilder b = new StringBuilder();
+        for (String[] g : G) { if (b.length() > 0) b.append('\n'); b.append(g[0]).append('\t').append(g[1]).append('\t').append(g[2].replace('\n', ' ').replace('\t', ' ')); }
+        Prefs.of(c).edit().putString("msGigs", b.toString()).apply();
+    }
+
+    /** the whole day, in time order */
+    static ArrayList<Item> day(final Context c, final MetroStart ms, HudRenderer.Data d) {
+        ArrayList<Item> L = new ArrayList<Item>(events(c));
+        long now = System.currentTimeMillis(), a = dayStart();
+        // tasks: at their deadline, or late in the evening when they have none
+        ArrayList<String[]> G = tasks(c);
+        for (int i = 0; i < G.size(); i++) {
+            final int gi = i;
+            String[] g = G.get(i);
+            long dl = 0; try { dl = Long.parseLong(g[1]); } catch (NumberFormatException ignored) { }
+            boolean done = "1".equals(g[0]);
+            if (done && (dl <= 0 || dl < a)) continue;
+            Item it = new Item(); it.kind = TASK; it.title = g[2]; it.done = done;
+            it.at = dl > 0 ? dl : a + 21 * 3600000L;
+            it.sub = done ? "done" : dl > 0 ? "due " + Day.hm(dl) : "anytime";
+            it.due = !done && dl > 0 && dl - now < 3600000L;
+            it.col = it.due ? RED : CYAN;
+            it.open = new Runnable() { public void run() { toggleTask(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } };
+            L.add(it);
+        }
+        int today = Days.day(now);
+        for (String[] b : Bills.list(c)) {
+            try { if (Integer.parseInt(b[0]) != today) continue; } catch (NumberFormatException e) { continue; }
+            Item it = new Item(); it.kind = BILL; it.at = a + 9 * 3600000L; it.title = "pay " + b[1]; it.sub = b[2]; it.col = RED; it.due = true;
+            L.add(it);
+        }
+        long[] sn = Ops.sun(d);
+        if (sn != null && sn[0] >= a && sn[0] < a + 86400000L) { Item it = new Item(); it.kind = SUN; it.at = sn[0]; it.title = "sunrise"; it.col = YELLOW; L.add(it); }
+        if (sn != null && sn[1] >= a && sn[1] < a + 86400000L) { Item it = new Item(); it.kind = SUN; it.at = sn[1]; it.title = "sunset"; it.col = YELLOW; L.add(it); }
+        long[] rn = Sky.rain;
+        if (rn != null && rn[0] > 0 && rn[0] < a + 86400000L) {
+            Item it = new Item(); it.kind = RAIN; it.at = rn[0]; it.title = "rain"; it.col = BLUE;
+            it.sub = Day.hm(rn[0]) + (rn[1] > rn[0] ? "-" + Day.hm(rn[1]) : ""); L.add(it);
+        }
+        for (int i = 0; i < Link.nKey.length; i++) {                      // the conversations waiting, where they arrived
+            if (!TileFaces.feedWorthy(i) || !TileFaces.comms(i)) continue;
+            final String key = Link.nKey[i];
+            Item it = new Item(); it.kind = CHAT; it.col = CYAN;
+            it.at = Math.max(a, i < Link.nWhen.length ? Link.nWhen[i] : now);
+            String who = People.msgSender(i);
+            it.title = who != null ? who : i < Link.nTitle.length ? Link.nTitle[i] : "";
+            it.sub = i < Link.nText.length ? Link.nText[i] : "";
+            final boolean clearable = i < Link.nClear.length && Link.nClear[i];
+            it.open = new Runnable() { public void run() { if (ms == null) return; for (int j = 0; j < Link.nKey.length; j++) if (Link.nKey[j].equals(key)) { ms.openNote(j); break; } } };
+            it.clear = clearable ? new Runnable() { public void run() { Link.send(c, "dismiss", key, 0); } } : null;
+            L.add(it);
+        }
+        if (c.checkSelfPermission("android.permission.READ_CALL_LOG") == 0) {
+            Cursor q = null;
+            try {
+                q = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER},
+                        CallLog.Calls.DATE + ">=?", new String[]{String.valueOf(a)}, CallLog.Calls.DATE + " DESC LIMIT 8");
+                while (q != null && q.moveToNext()) {
+                    int ty = q.getInt(1);
+                    String who = q.getString(2) != null && !q.getString(2).isEmpty() ? q.getString(2) : q.getString(3);
+                    Item it = new Item(); it.kind = CALL; it.at = q.getLong(0);
+                    it.title = (ty == CallLog.Calls.MISSED_TYPE ? "missed call" : ty == CallLog.Calls.OUTGOING_TYPE ? "you called" : "call") + " " + (who == null ? "" : who);
+                    it.col = ty == CallLog.Calls.MISSED_TYPE ? RED : VIOLET;
+                    it.open = new Runnable() { public void run() { try { c.startActivity(new Intent(c, DialerAct.class).putExtra("tab", "recent").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };
+                    L.add(it);
+                }
+            } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+        }
+        Collections.sort(L, new Comparator<Item>() { public int compare(Item x, Item y) { return Long.compare(x.at, y.at); } });
+        return L;
+    }
+
+    // ================================================================ the terminal's rows
+
+    static ArrayList<Row> rows(final Context c, final MetroStart ms, HudRenderer.Data d) {
+        ArrayList<Row> R = new ArrayList<Row>();
+        long now = System.currentTimeMillis();
+
+        Row sec = new Row("sec");
+        try {
+            Ops.Sec s = Ops.security(c, d);
+            if (s.issues.isEmpty()) { sec.value = "secure"; sec.col = Metro.DIM; }
+            else { sec.value = s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"); sec.col = RED; sec.alert = true; for (String x : s.issues) sec.detail.add(new Object[]{x, null}); }
+        } catch (Throwable t) { sec.value = "--"; sec.col = Metro.DIM; }
+        sec.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } };
+        R.add(sec);
+
+        Row chats = new Row("chats");
+        int w = 0;
+        for (int i = 0; i < Link.nKey.length; i++) {
+            if (!TileFaces.feedWorthy(i) || !TileFaces.comms(i)) continue;
+            w++;
+            final String key = Link.nKey[i];
+            final boolean clearable = i < Link.nClear.length && Link.nClear[i];
+            String who = People.msgSender(i);
+            String head = who != null ? who : i < Link.nTitle.length ? Link.nTitle[i] : "";
+            String text = i < Link.nText.length ? Link.nText[i] : "";
+            Object[] line = new Object[]{head + "  " + text, new Runnable() { public void run() { if (ms == null) return; for (int j = 0; j < Link.nKey.length; j++) if (Link.nKey[j].equals(key)) { ms.openNote(j); break; } } },
+                    clearable ? new Runnable() { public void run() { Link.send(c, "dismiss", key, 0); } } : null};
+            chats.detail.add(line);
+        }
+        chats.value = w == 0 ? "nothing waiting" : w + " waiting"; chats.col = w == 0 ? Metro.DIM : CYAN;
+        try { ArrayList<String[]> wt = Ops.waiting(); if (!wt.isEmpty()) chats.right = "oldest " + wt.get(0)[1].toLowerCase(Locale.ROOT); } catch (Throwable ignored) { }
+        R.add(chats);
+
+        Row next = new Row("next");
+        ArrayList<Item> ev = events(c);
+        for (Item it : ev) {
+            next.detail.add(new Object[]{Day.hm(it.at) + "  " + it.title, it.open});
+        }
+        Item nx = null;
+        for (Item it : ev) if (it.at > now) { nx = it; break; }
+        if (nx != null) { next.value = Day.hm(nx.at) + " " + nx.title; next.right = Ops.dur(nx.at - now); next.col = nx.at - now < 1800000L ? ORANGE : Metro.TEXT; }
+        else { next.value = ev.isEmpty() ? "nothing today" : "nothing more today"; next.col = Metro.DIM; }
+        next.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(String.valueOf(System.currentTimeMillis())).build())); } };
+        R.add(next);
+
+        Row rain = new Row("rain");
+        long[] rn = Sky.rain;
+        if (rn != null && rn[0] > 0 && rn[0] > now - 1800000L) { rain.value = Day.hm(rn[0]) + (rn[1] > rn[0] ? "-" + Day.hm(rn[1]) : ""); rain.right = rn[0] > now ? Ops.dur(rn[0] - now) : "now"; rain.col = BLUE; }
+        else { rain.value = "dry"; rain.col = Metro.DIM; }
+        R.add(rain);
+
+        Row due = new Row("due");
+        int open = 0; String first = null;
+        ArrayList<String[]> G = tasks(c);
+        for (int i = 0; i < G.size(); i++) {
+            final int gi = i;
+            String[] g = G.get(i);
+            boolean done = "1".equals(g[0]);
+            if (!done) { open++; if (first == null) first = g[2]; }
+            due.detail.add(new Object[]{(done ? "[x] " : "[ ] ") + g[2], new Runnable() { public void run() { toggleTask(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }});
+        }
+        int today = Days.day(now);
+        for (String[] b : Bills.list(c)) { try { if (Integer.parseInt(b[0]) == today) { open++; if (first == null) first = "pay " + b[1]; due.detail.add(new Object[]{"pay " + b[1] + " " + b[2], null}); } } catch (NumberFormatException ignored) { } }
+        due.value = open == 0 ? "nothing due" : first + (open > 1 ? "  +" + (open - 1) : ""); due.col = open == 0 ? Metro.DIM : RED; due.alert = open > 0;
+        R.add(due);
+
+        if (d != null) {
+            Row cell = new Row("cell");
+            cell.value = d.battery + "%" + (d.charging ? " charging" : Float.isNaN(d.pwrW) ? "" : String.format(Locale.US, " \u00b7 out %.1f W", d.pwrW));
+            cell.col = d.battery <= 15 && !d.charging ? RED : d.battery <= 30 && !d.charging ? ORANGE : GREEN;
+            cell.alert = d.battery <= 15 && !d.charging;
+            cell.right = d.charging && d.fullInMs > 0 ? "full " + Ops.dur(d.fullInMs) : "";
+            cell.spark = d.hPwr != null ? ring(d.hPwr, d.hLen, d.hHead, 20) : null;
+            cell.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } };
+            R.add(cell);
+
+            Row mem = new Row("mem");
+            mem.value = String.format(Locale.US, "%.0f%%", d.ramPct) + (d.ramAvail >= 0 ? " \u00b7 " + String.format(Locale.US, "%.1f G free", d.ramAvail / 1073741824.0) : "");
+            mem.col = d.ramPct > 85 ? RED : Metro.TEXT; mem.alert = d.ramPct > 85;
+            mem.spark = ring(d.hRam, d.hLen, d.hHead, 20);
+            mem.open = new Runnable() { public void run() { if (ms != null) ms.openSys(); } };
+            R.add(mem);
+
+            Row net = new Row("net");
+            net.value = (d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT)) + (d.vpn ? " \u00b7 vpn" : "");
+            net.col = "OFFLINE".equals(d.net) ? RED : Metro.TEXT; net.alert = "OFFLINE".equals(d.net);
+            net.right = "\u2193 " + rate(d.rxBps);
+            net.spark = ring(d.hRx, d.hLen, d.hHead, 20);
+            net.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")); } };
+            R.add(net);
+
+            Row steps = new Row("steps");
+            steps.value = d.steps < 0 ? "--" : String.format(Locale.US, "%,d", d.steps);
+            steps.right = d.steps < 0 ? "" : Math.min(100, d.steps / 100) + "%";
+            steps.col = GREEN;
+            R.add(steps);
+        }
+
+        Row log = new Row("log");
+        ArrayList<String> lg = Incidents.lines(c, 8);
+        log.value = lg.isEmpty() ? "nothing logged" : lg.get(0); log.col = Metro.DIM;
+        for (String ln : lg) log.detail.add(new Object[]{ln, null});
+        R.add(log);
+
+        if (Link.mediaActive()) {
+            Row mu = new Row("music");
+            mu.value = (Link.mState == 3 ? "\u25b6 " : "\u2016 ") + Link.mTitle + (Link.mArtist == null ? "" : " \u00b7 " + Link.mArtist);
+            mu.col = VIOLET;
+            mu.open = new Runnable() { public void run() { if (ms != null && Link.mPkg != null) ms.openPkg(Link.mPkg); } };
+            R.add(mu);
+        }
+        return R;
+    }
+
+    /** the last n samples of a telemetry ring, oldest first */
+    static float[] ring(float[] h, int len, int head, int n) {
+        if (h == null || len <= 0) return null;
+        n = Math.min(n, len);
+        float[] o = new float[n];
+        for (int i = 0; i < n; i++) o[i] = h[((head - n + i) % h.length + h.length) % h.length];
+        return o;
+    }
+
+    static String rate(float bps) {
+        float b = Math.max(0, bps);
+        return b >= 1048576f ? String.format(Locale.US, "%.1f M", b / 1048576f) : b >= 1024f ? String.format(Locale.US, "%.0f K", b / 1024f) : String.format(Locale.US, "%.0f B", b);
+    }
+}

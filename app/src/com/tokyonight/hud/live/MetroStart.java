@@ -122,6 +122,11 @@ final class MetroStart {
     final TextView sub;
     TextView cond, ticker;                                        // the header's condition (right of the readout) and the ticker line under it
     SectorBar sector;                                             // the sectors: pivots numbered, with how many tiles want a look
+    static final int HOME_TIMELINE = 0, HOME_TERMINAL = 1, HOME_CLASSIC = 2;   // pref homeStyle: the day on an axis, the phone as rows, or the pivots as they were
+    HomeView homeView;                                            // the new home's content (null on the classic pivots)
+    View homeBox;                                                 // what start's column holds for it
+    boolean homeNew;                                              // the new home is showing: no pivots, no grid
+    android.content.SharedPreferences.OnSharedPreferenceChangeListener homeL;
     LinearLayout head;
     android.widget.ImageView ghost;
     TextView hint;
@@ -281,7 +286,7 @@ final class MetroStart {
     }
 
     void recompose() {
-        if (grid == null) return;
+        if (grid == null || homeNew) return;
         if (grid.leaving != null) { grid.removeCallbacks(recomposeR); grid.postDelayed(recomposeR, 360); return; }   // mid-slide: after it (it stalled the slide's first frame by up to 70 ms)
         ownFaces();
         long up = SystemClock.uptimeMillis();
@@ -1107,7 +1112,19 @@ final class MetroStart {
         gridBox.setClipChildren(false);
         widgets = new MetroWidgets(this, gridBox);                 // Android widgets over their tiles
         col.addView(gridBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int hs = sp.getInt("homeStyle", HOME_TIMELINE);
+        if (hs != HOME_CLASSIC) try {                              // the timeline or the terminal in place of the pivots' header and grid
+            homeBox = hs == HOME_TERMINAL ? HomeTerminal.make(this) : (homeView = new HomeTimeline(this));
+            col.addView(homeBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            head.setVisibility(View.GONE); sector.setVisibility(View.GONE); ((View) tabStrip.getParent()).setVisibility(View.GONE); gridBox.setVisibility(View.GONE);
+            homeNew = true; page = P_START;
+        } catch (Throwable t) { homeNew = false; homeView = null; if (homeBox != null) col.removeView(homeBox); homeBox = null; }   // anything wrong: the pivots as they were
+        homeL = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() { public void onSharedPreferenceChanged(android.content.SharedPreferences s, String k) {
+            if ("homeStyle".equals(k)) l.runOnUiThread(new Runnable() { public void run() { try { l.recreate(); } catch (Throwable ignored) { } } });   // the new style takes over
+        } };
+        sp.registerOnSharedPreferenceChangeListener(homeL);
         scroll.addView(col);
+        if (homeNew && homeView != null) view.post(new Runnable() { public void run() { homeView.scrollToNow(); } });
         view.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ---- bottom: hint and the round "all apps" arrow, over a fade to black
@@ -1463,6 +1480,7 @@ final class MetroStart {
         autoTab();
         applyTheme();
         if (!loaded || tiles.isEmpty() && tab == 0 && sp.getString("msTiles", null) == null) load();
+        if (homeNew) { homeRefresh(HudBus.data); return; }
         int n = tiles.size();
         String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
         HudRenderer.Data d = HudBus.data;
@@ -2603,7 +2621,7 @@ final class MetroStart {
             }
             else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null && grid.ctl == null && grid.stackT == null) {
                 float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
-                if (!hTrack && Math.abs(dx) > ViewConfiguration.get(getContext()).getScaledTouchSlop() * 1.5f && Math.abs(dx) > 1.6f * Math.abs(dy)) {
+                if (!hTrack && !(homeNew && dx < 0) && Math.abs(dx) > ViewConfiguration.get(getContext()).getScaledTouchSlop() * 1.5f && Math.abs(dx) > 1.6f * Math.abs(dy)) {   // the new home: a leftward swipe is its own (clear a card)
                     hTrack = true;                                  // a sideways drag: the page follows the finger
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
                 }
@@ -2619,7 +2637,7 @@ final class MetroStart {
                     return true;
                 }
                 if (!go) { springBack(); return true; }
-                if (dx < 0) { if (page < lastPage()) setPage(page + 1, grid.getTranslationX()); else springBack(); }   // start -> sky -> yours (the app list has its own button)
+                if (dx < 0) { if (!homeNew && page < lastPage()) setPage(page + 1, grid.getTranslationX()); else springBack(); }   // start -> sky -> yours (the app list has its own button)
                 else if (page > P_START) setPage(page - 1, grid.getTranslationX());                   // sky -> start
                 return true;
             }
@@ -2628,7 +2646,7 @@ final class MetroStart {
                 String g = null;
                 if (atTop && dy > 120 * dp && dy > 1.4f * Math.abs(dx))
                     g = x0 > getResources().getDisplayMetrics().widthPixels * 0.6f ? Gestures.DOWN_RIGHT : Gestures.DOWN_LEFT;
-                boolean left = dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy), right = dx > 110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
+                boolean left = !homeNew && dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy), right = dx > 110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
                 if (grid.dragging != null || grid.ctl != null || grid.stackT != null) return super.dispatchTouchEvent(e);
                 if (atTop && dy > 56 * dp && dy <= 120 * dp && dy > 1.4f * Math.abs(dx)) {   // a short pull at the top: refresh (a long one runs the gesture)
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
@@ -3111,6 +3129,15 @@ final class MetroStart {
     ArrayList<Tile> tilesOf(int p) {
         if (isOwn(p)) { ArrayList<Tile> L = extraTiles.get(pivotName(p)); return L == null ? new ArrayList<Tile>() : L; }
         return p == P_START ? nowTiles : isSky(p) ? skyTiles : sysTiles;
+    }
+
+    /** the new home's refresh: the date under the title, the header's condition and ticker, and the content itself */
+    void homeRefresh(HudRenderer.Data d) {
+        String ds = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date()).toUpperCase(Locale.UK);
+        sub.setText(ds + (d == null || d.wxCity == null ? "" : " \u00b7 " + d.wxCity.replace(" \u00B7 LIVE", "").toUpperCase(Locale.getDefault())));
+        fillTray();
+        hud(d);
+        if (homeView != null) homeView.refresh(false);
     }
 
     /** the condition at the right of the readout, and the sector counts (at most every eight seconds) */

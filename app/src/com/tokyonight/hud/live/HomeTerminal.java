@@ -1,0 +1,231 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Locale;
+
+/**
+ * The terminal home: the phone as one line per thing (HomeData.rows): a key, its value, a sparkline for what has a history,
+ * a note on the right. Tap a row to open it into its detail lines (a tap on a line opens it, a swipe to the left clears
+ * a notification); hold a row to open what it is about. The prompt above the rows filters them as you type; Enter opens
+ * the first match, or, when nothing matches or it reads as a question, asks it (Ask).
+ */
+final class HomeTerminal extends HomeView {
+    final MetroStart ms;
+    final float dp, sd;
+    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Path path = new Path();
+    final RectF r = new RectF();
+    ArrayList<HomeData.Row> all = new ArrayList<HomeData.Row>(), shown = new ArrayList<HomeData.Row>();
+    final HashSet<String> open = new HashSet<String>();
+    String filter = "", sig = "";
+    float[] tops = new float[0], hs = new float[0];
+    final ArrayList<float[]> lines = new ArrayList<float[]>();         // detail lines: {top, bottom, row, line}
+    float x0, y0;
+    boolean longFired;
+    final Runnable longPress = new Runnable() { public void run() {
+        longFired = true;
+        int i = rowAt(y0);
+        if (i >= 0 && shown.get(i).open != null) { performHapticFeedback(0); shown.get(i).open.run(); }
+    } };
+
+    HomeTerminal(MetroStart ms) {
+        super(ms.l);
+        this.ms = ms;
+        dp = ms.dp; sd = ms.sd;
+        tp.setTypeface(MetroShade.mono(ms.l));
+        setClickable(true);
+        refresh(true);
+    }
+
+    /** the prompt and the rows, one column; ms.homeView is the rows */
+    static View make(final MetroStart ms) {
+        final HomeTerminal t = new HomeTerminal(ms);
+        ms.homeView = t;
+        LinearLayout box = new LinearLayout(ms.l);
+        box.setOrientation(LinearLayout.VERTICAL);
+        String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
+        TextView head = ms.l.tv("tn@" + model + ":~$ now --live", 12, Metro.ACCENT);
+        head.setPadding(0, ms.px(2), 0, ms.px(8));
+        box.addView(head);
+        final EditText f = new EditText(ms.l);
+        f.setHint("ask> filter, or ask anything");
+        f.setHintTextColor(Metro.DIM); f.setTextColor(Metro.ACCENT);
+        f.setTypeface(MetroShade.mono(ms.l)); f.setTextSize(13);
+        f.setSingleLine(true);
+        f.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        f.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(0xFF000000); bg.setStroke(Math.max(1, ms.px(1)), Metro.LINE);
+        f.setBackground(bg);
+        f.setPadding(ms.px(12), ms.px(8), ms.px(12), ms.px(8));
+        f.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable e) { t.setFilter(e.toString().trim()); }
+        });
+        f.setOnEditorActionListener(new TextView.OnEditorActionListener() { public boolean onEditorAction(TextView v, int action, android.view.KeyEvent ev) {
+            if (t.submit(f.getText().toString().trim())) f.setText("");
+            return true;
+        } });
+        box.addView(f, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return box;
+    }
+
+    void setFilter(String q) { filter = q.toLowerCase(Locale.getDefault()); applyFilter(); requestLayout(); invalidate(); }
+
+    void applyFilter() {
+        shown = new ArrayList<HomeData.Row>();
+        for (HomeData.Row x : all) if (filter.isEmpty() || x.key.contains(filter) || x.value.toLowerCase(Locale.getDefault()).contains(filter)) shown.add(x);
+    }
+
+    /** Enter: open the first match; a question, or no match, goes to Ask. True when the line was used. */
+    boolean submit(String q) {
+        if (q.isEmpty()) return false;
+        if (!shown.isEmpty() && q.indexOf(' ') < 0) { open.add(shown.get(0).key); requestLayout(); invalidate(); return false; }
+        ms.l.startActivity(AskAct.open(ms.l, "text", q));
+        return true;
+    }
+
+    @Override void refresh(boolean force) {
+        ArrayList<HomeData.Row> L = HomeData.rows(ms.l, ms, HudBus.data);
+        StringBuilder b = new StringBuilder();
+        for (HomeData.Row x : L) {
+            b.append(x.key).append('|').append(x.value).append('|').append(x.right).append('|').append(x.detail.size()).append(';');
+            if (x.spark != null && x.spark.length > 0) b.append(Math.round(x.spark[x.spark.length - 1] * 10));
+        }
+        String s = b.toString();
+        if (!force && s.equals(sig)) return;
+        sig = s; all = L;
+        applyFilter();
+        requestLayout(); invalidate();
+    }
+
+    float rowH(HomeData.Row x) { return (40 + (open.contains(x.key) && !x.detail.isEmpty() ? 12 + 26 * x.detail.size() : 0)) * dp; }
+
+    @Override protected void onMeasure(int ws, int hs0) {
+        tops = new float[shown.size()]; hs = new float[shown.size()];
+        float y = 0;
+        for (int i = 0; i < shown.size(); i++) { tops[i] = y; hs[i] = rowH(shown.get(i)); y += hs[i]; }
+        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(y + 12 * dp));
+    }
+
+    @Override protected void onDraw(Canvas c) {
+        float w = getWidth();
+        lines.clear();
+        for (int i = 0; i < shown.size(); i++) {
+            HomeData.Row x = shown.get(i);
+            float top = tops[i], h = hs[i];
+            boolean exp = open.contains(x.key) && !x.detail.isEmpty();
+            if (exp) {
+                r.set(0, top + 2 * dp, w, top + h - 2 * dp);
+                path.reset(); float k = 9 * dp;
+                path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k); path.lineTo(r.right, r.bottom); path.lineTo(r.left + k, r.bottom); path.lineTo(r.left, r.bottom - k); path.close();
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(x.alert ? HomeData.RED : Metro.ACCENT, 0xFF)); c.drawPath(path, p);
+            } else {
+                p.setStyle(Paint.Style.FILL); p.setColor(0xFF12141F); c.drawRect(0, top + h - dp, w, top + h, p);
+            }
+            float base = top + 25 * dp, px0 = exp ? 12 * dp : 2 * dp;
+            tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.mono(ms.l));
+            tp.setColor(x.alert ? HomeData.RED : x.col == Metro.TEXT ? Metro.DIM : x.col);
+            c.drawText(exp ? "▾" : x.alert ? "!" : "›", px0, base, tp);
+            tp.setColor(x.alert ? HomeData.RED : exp ? Metro.ACCENT : Metro.DIM);
+            c.drawText(x.key, px0 + 16 * dp, base, tp);
+            float reserve = (x.spark != null ? 76 * dp : 0) + (x.right.isEmpty() ? 0 : 56 * dp) + 4 * dp;
+            tp.setColor(x.col);
+            c.drawText(android.text.TextUtils.ellipsize(x.value, new android.text.TextPaint(tp), w - (px0 + 86 * dp) - reserve, android.text.TextUtils.TruncateAt.END).toString(), px0 + 86 * dp, base, tp);
+            float rx = w - 4 * dp - (exp ? 8 * dp : 0);
+            if (!x.right.isEmpty()) {
+                tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
+                c.drawText(x.right, rx, base, tp); rx -= 56 * dp;
+            }
+            if (x.spark != null && x.spark.length > 1) {                       // the history, as bars scaled to its largest
+                float mx = 1e-6f; for (float v : x.spark) mx = Math.max(mx, v);
+                float bw = 3 * dp, gap = 0.8f * dp, sx = rx - (x.spark.length * (bw + gap));
+                p.setStyle(Paint.Style.FILL);
+                for (int k = 0; k < x.spark.length; k++) {
+                    float bh = Math.max(dp, 14 * dp * x.spark[k] / mx);
+                    p.setColor(HomeTimeline.withA(x.col == Metro.TEXT ? Metro.DIM : x.col, k == x.spark.length - 1 ? 0xFF : 0x88));
+                    c.drawRect(sx + k * (bw + gap), base - bh, sx + k * (bw + gap) + bw, base, p);
+                }
+            }
+            if (exp) for (int k = 0; k < x.detail.size(); k++) {
+                float ly = top + 40 * dp + 26 * dp * k;
+                tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(12 * sd); tp.setColor(x.detail.get(k).length > 1 && x.detail.get(k)[1] != null ? Metro.TEXT : Metro.SUB);
+                c.drawText(android.text.TextUtils.ellipsize((String) x.detail.get(k)[0], new android.text.TextPaint(tp), w - 40 * dp, android.text.TextUtils.TruncateAt.END).toString(), 28 * dp, ly + 14 * dp, tp);
+                lines.add(new float[]{ly, ly + 26 * dp, i, k});
+            }
+        }
+    }
+
+    int rowAt(float y) {
+        for (int i = 0; i < shown.size(); i++) if (y >= tops[i] && y < tops[i] + hs[i]) return i;
+        return -1;
+    }
+
+    float[] lineAt(float y) {
+        for (float[] z : lines) if (y >= z[0] && y < z[1]) return z;
+        return null;
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                x0 = e.getX(); y0 = e.getY(); longFired = false;
+                postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(longPress);
+                return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(longPress); return true;
+            case MotionEvent.ACTION_UP: {
+                removeCallbacks(longPress);
+                if (longFired) return true;
+                float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                float[] z = lineAt(y0);
+                if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {                // swiped left on a line: clear it
+                    if (z != null) {
+                        Object[] ln = shown.get((int) z[2]).detail.get((int) z[3]);
+                        if (ln.length > 2 && ln[2] != null) { ((Runnable) ln[2]).run(); performHapticFeedback(1); postDelayed(new Runnable() { public void run() { refresh(true); } }, 500); }
+                    }
+                    return true;
+                }
+                if (Math.hypot(dx, dy) > slop) return true;
+                performHapticFeedback(1);
+                if (z != null) {                                                             // a detail line
+                    Object[] ln = shown.get((int) z[2]).detail.get((int) z[3]);
+                    if (ln[1] != null) ((Runnable) ln[1]).run();
+                    return true;
+                }
+                int i = rowAt(y0);
+                if (i >= 0) {
+                    HomeData.Row x = shown.get(i);
+                    if (x.detail.isEmpty()) { if (x.open != null) x.open.run(); }
+                    else if (!open.remove(x.key)) open.add(x.key);
+                    requestLayout(); invalidate();
+                }
+                return true;
+            }
+            default: return true;
+        }
+    }
+}
