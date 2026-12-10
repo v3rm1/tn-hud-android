@@ -310,7 +310,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         lr.addView(button("Open insights", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, InsightAct.class)); } }));
         LinearLayout ai = card("On-device model", "Search \u201cask \u2026\u201d answered by a language model on this phone: Gemma 3 1B on the phone's NPU (LiteRT-LM), in a process of its own that listens only on 127.0.0.1 with a key only TN-HUD has. Nothing you ask leaves the phone. Off until you switch it on; Download & set up fetches the model from Hugging Face and Qualcomm's NPU runtime from Maven Central, once, checked against their SHA-256. It loads on the first question and is let go after the time below; its memory is free again at once.");
         ai.addView(switchItem("Ask on this phone", "Needs Download & set up once (below).", "askOn", false, null));
-        ai.addView(body("Model: Gemma 3 1B, 4-bit, compiled for this phone's NPU (Snapdragon 8 Gen 3; 0.69 GB, Gemma terms of use). Its window is 1,280 tokens, so long conversations keep only their latest turns. Gemma is gated on Hugging Face: accept Google's terms on the model's page (litert-community/Gemma3-1B-IT) once, make a read token under Settings \u203a Access tokens, and paste it here. It is kept on the phone and sent only to huggingface.co."));
+        ai.addView(body("Model: Gemma 3 1B, 4-bit, compiled for this phone's NPU (Snapdragon 8 Gen 3; 0.69 GB, Gemma terms of use). Its window is 1,280 tokens, so long conversations keep only their latest turns. Gemma is gated on Hugging Face: accept Google's terms on the model's page (litert-community/Gemma3-1B-IT) once, make a read token under Settings \u203a Access tokens, and paste it here (or push it as hf_token.txt into TN-HUD's app folder over adb). It is kept on the phone and sent only to huggingface.co."));
         final EditText hfTok = outlinedField(ai, "Hugging Face read token", Prefs.of(this).getString("askHfToken", ""));
         hfTok.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         final TextView aiState = body("");
@@ -370,7 +370,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ai.addView(runi);
         LinearLayout rai = row();
         rai.addView(button("Download & set up", 1, new View.OnClickListener() { public void onClick(View v) {
-            Prefs.of(SetWallpaper.this).edit().putString("askHfToken", hfTok.getText().toString().trim()).apply();
+            String tk = hfTok.getText().toString().trim();
+            if (!tk.isEmpty()) Prefs.of(SetWallpaper.this).edit().putString("askHfToken", tk).apply();   // an empty field keeps the token already kept (from here or from hf_token.txt)
             Ask.cleanOld(SetWallpaper.this);                         // the llama.cpp setup's leftovers in Termux
             AskSetup.run(getApplicationContext(), new AskSetup.Done() { public void on(final String err) {
                 runOnUiThread(new Runnable() { public void run() { aiRefresh.run(); if (err == null) Metro.toast(SetWallpaper.this, "Ask is set up"); } });

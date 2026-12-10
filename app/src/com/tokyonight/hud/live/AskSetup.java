@@ -15,7 +15,8 @@ import java.util.zip.ZipInputStream;
  * Ask's setup, in the app: what the NPU needs, downloaded onto the phone and checked, into the app's private folder
  * (files/ask). Nothing of it is in the APK.
  *   the model     Gemma 3 1B, int4, compiled for the Snapdragon 8 Gen 3's HTP (litert-community/Gemma3-1B-IT on Hugging
- *                 Face, sm8650 build, 690 MB). Gemma is gated: the Hugging Face read token from Settings goes with the
+ *                 Face, sm8650 build, 690 MB). Gemma is gated: the Hugging Face read token (Settings, or hf_token.txt pushed
+ *                 into the app folder, see token) goes with the
  *                 request (once you have accepted Google's Gemma terms there), and only to huggingface.co. The file is
  *                 checked against the SHA-256 Hugging Face states for it (its X-Linked-ETag) and its size.
  *   the runtime   Qualcomm's QNN runtime (com.qualcomm.qti:qnn-runtime, Maven Central, under Qualcomm's own licence) and
@@ -44,7 +45,22 @@ final class AskSetup {
     static boolean modelReady(Context c) { File f = model(c); return f.isFile() && f.length() == MODEL_BYTES; }
     static boolean npuReady(Context c) { for (String l : NPU_LIBS) if (!new File(npuDir(c), l).isFile()) return false; return true; }
 
-    static String token(Context c) { return Prefs.of(c).getString("askHfToken", "").trim(); }
+    /** the Hugging Face read token: from Settings, or once from hf_token.txt in TN-HUD's app folder
+     *  (Android/data/com.tokyonight.hud.live/files, where adb can push it), which is then kept in Settings and deleted */
+    static String token(Context c) {
+        String t = Prefs.of(c).getString("askHfToken", "").trim();
+        File ext = c.getExternalFilesDir(null);
+        File f = ext == null ? null : new File(ext, "hf_token.txt");
+        if (f != null && f.isFile()) {
+            try {
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f));
+                String ln; try { ln = r.readLine(); } finally { r.close(); }
+                if (ln != null && ln.trim().matches("hf_[A-Za-z0-9]{20,}")) { t = ln.trim(); Prefs.of(c).edit().putString("askHfToken", t).apply(); }
+            } catch (Throwable ignored) { }
+            f.delete();                                           // never left lying in shared storage
+        }
+        return t;
+    }
 
     static volatile String status = "";
     static volatile boolean running;
