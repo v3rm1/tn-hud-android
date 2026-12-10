@@ -39,7 +39,7 @@ final class HomeTimeline extends HomeView {
         refresh(true);
     }
 
-    float cardH(HomeData.Item it) { return (it.kind == HomeData.SUN || it.kind == HomeData.RAIN ? 40 : 56) * dp; }
+    float cardH(HomeData.Item it) { return (HomeData.slim(it.kind) ? 40 : 56) * dp; }
 
     /** positions of every card and the NOW line; the height they need */
     float layout() {
@@ -62,11 +62,12 @@ final class HomeTimeline extends HomeView {
     /** read the day again; the view relays out only when something changed */
     void refresh(boolean force) {
         HudRenderer.Data d = HudBus.data;
-        ArrayList<HomeData.Item> L = HomeData.day(ms.l, ms, d);
+        int view = HomeViews.of(ms.l);
+        ArrayList<HomeData.Item> L = HomeViews.items(ms.l, ms, d, view);
         long now = System.currentTimeMillis();
         StringBuilder b = new StringBuilder();
         for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.sub).append('|').append(it.done).append(';');
-        b.append(now / 60000);
+        b.append(now / 60000).append('#').append(view);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; items = L;
@@ -96,7 +97,7 @@ final class HomeTimeline extends HomeView {
             tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT);
             tp.setColor(withA(past ? Metro.DIM : col, past ? 0x99 : 0xFF));
             c.drawText(Day.hm(it.at), ax - 10 * dp, top + 19 * dp, tp);
-            if (it.kind == HomeData.SUN || it.kind == HomeData.RAIN) {          // a slim line: no card
+            if (HomeData.slim(it.kind)) {                                       // a slim line: no card
                 tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.semi);
                 tp.setColor(withA(col, past ? 0x99 : 0xFF));
                 c.drawText(it.title, cl + 4 * dp, top + 19 * dp, tp);

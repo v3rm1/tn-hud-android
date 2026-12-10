@@ -1661,7 +1661,7 @@ public final class HudRenderer {
         stroke(BORDER, 2); ln(c, Math.min(e + 16, x + w), y - 8, x + w, y - 8);
     }
 
-    private static String wmo(int code) {
+    static String wmo(int code) {
         switch (code) {
             case 0: return "CLEAR";
             case 1: return "MAINLY CLEAR";

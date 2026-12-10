@@ -127,6 +127,17 @@ final class MetroStart {
     View homeBox;                                                 // what start's column holds for it
     boolean homeNew;                                              // the new home is showing: no pivots, no grid
     boolean homeBusy;                                             // a thumb is circling the dial: the page leaves its touches alone
+    int[] homeBadge = new int[4];                                 // per view (NOW, WORLD, FOCUS, OPS): things that want a look
+
+    /** the home shows another view: NOW, WORLD, FOCUS or OPS (pref homeSector) */
+    void setHomeView(int v) {
+        if (v == HomeViews.of(l) || homeView == null) return;
+        sp.edit().putInt("homeSector", v).apply();
+        scroll.scrollTo(0, 0);
+        homeView.refresh(true);
+        if (sector != null) sector.invalidate();
+        view.post(new Runnable() { public void run() { if (homeView != null) homeView.scrollToNow(); } });
+    }
     android.content.SharedPreferences.OnSharedPreferenceChangeListener homeL;
     LinearLayout head;
     android.widget.ImageView ghost;
@@ -3165,7 +3176,18 @@ final class MetroStart {
         }
         if (ticker != null && sp.getBoolean("msTicker", true) && ticker.getVisibility() != View.VISIBLE) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
         long now = SystemClock.uptimeMillis();
-        if (homeNew) { if (sector != null && sector.getVisibility() != View.VISIBLE) sector.setVisibility(View.VISIBLE); return; }   // the bar switches between the homes
+        if (homeNew) {                                            // the bar names the views, each with how many things want a look
+            if (sector != null) {
+                if (sector.getVisibility() != View.VISIBLE) sector.setVisibility(View.VISIBLE);
+                if (now - sectorAt > 8000) {
+                    sectorAt = now;
+                    int[] nb = new int[HomeViews.NAMES.length];
+                    for (int i = 0; i < nb.length; i++) nb[i] = HomeViews.badge(l, d, i);
+                    if (!java.util.Arrays.equals(nb, homeBadge)) { homeBadge = nb; sector.invalidate(); }
+                }
+            }
+            return;
+        }
         if (sector != null && grid != null && now - sectorAt > 8000) {
             sectorAt = now;
             int n = pivotNames.size();
@@ -3236,17 +3258,19 @@ final class MetroStart {
             zones.clear();
             p.setTextSize(10 * sd);
             float x = 0, y = getHeight() * 0.62f;
-            if (homeNew) {                                         // the new homes: the three of them, the one showing bright; a tap switches
-                String[] nm = {"TIMELINE", "TERMINAL", "DIAL"};
-                int[] val = {HOME_TIMELINE, HOME_TERMINAL, HOME_DIAL};
-                int cur = sp.getInt("homeStyle", HOME_TIMELINE);
-                for (int i = 0; i < 3; i++) {
-                    float w = p.measureText(nm[i]);
+            if (homeNew) {                                         // the new homes: their views, numbered, the one showing bright; a tap switches
+                int cur = HomeViews.of(l);
+                for (int i = 0; i < HomeViews.NAMES.length; i++) {
+                    String s = String.format(Locale.US, "%02d ", i + 1) + HomeViews.NAMES[i];
+                    int n = i < homeBadge.length ? homeBadge[i] : 0;
+                    float w = p.measureText(s), cw = n > 0 ? p.measureText(" " + n) : 0;
+                    if (x + w + cw > getWidth()) break;
                     p.setStyle(Paint.Style.FILL);
-                    p.setColor(val[i] == cur ? Metro.ACCENT : Metro.DIM); c.drawText(nm[i], x, y, p);
-                    if (val[i] == cur) { p.setColor(Metro.ACCENT); c.drawRect(x, y + 4 * dp, x + w, y + 5 * dp, p); }
-                    zones.add(new float[]{x, x + w + 10 * dp, val[i]});
-                    x += w + 22 * dp;
+                    p.setColor(i == cur ? Metro.ACCENT : Metro.DIM); c.drawText(s, x, y, p);
+                    if (n > 0) { p.setColor(i == HomeViews.OPS || i == HomeViews.WORLD ? Metro.RED : Metro.ACCENT); c.drawText(" " + n, x + w, y, p); }
+                    if (i == cur) { p.setColor(Metro.ACCENT); c.drawRect(x, y + 4 * dp, x + w, y + 5 * dp, p); }
+                    zones.add(new float[]{x, x + w + cw + 10 * dp, i});
+                    x += w + cw + 18 * dp;
                 }
                 return;
             }
@@ -3269,7 +3293,7 @@ final class MetroStart {
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_UP) for (float[] z : zones) if (e.getX() >= z[0] && e.getX() < z[1]) {
                 performHapticFeedback(1);
-                if (homeNew) { if (sp.getInt("homeStyle", HOME_TIMELINE) != (int) z[2]) sp.edit().putInt("homeStyle", (int) z[2]).apply(); }   // the launcher restarts into it
+                if (homeNew) setHomeView((int) z[2]);                  // the same home, showing that view
                 else setPage((int) z[2]);
             }
             return true;

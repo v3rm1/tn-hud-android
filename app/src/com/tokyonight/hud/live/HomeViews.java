@@ -1,0 +1,359 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.content.Intent;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Locale;
+
+/**
+ * The home's views, which replace the pivots: NOW (the day as a whole), WORLD (the weather, the sky, the way around),
+ * FOCUS (what you have to do) and OPS (the phone, its security and who waits). The same three homes show them in their
+ * own manner: the timeline as the items of that view in time order, the terminal as that view's rows, the dial as that
+ * view's rings, hero, five tiles and decks (Prof). Each view keeps only what is relevant to it.
+ */
+final class HomeViews {
+    private HomeViews() { }
+
+    static final int NOW = 0, WORLD = 1, FOCUS = 2, OPS = 3;
+    static final String[] NAMES = {"NOW", "WORLD", "FOCUS", "OPS"};
+
+    static int of(Context c) { return Math.max(0, Math.min(3, Prefs.of(c).getInt("homeSector", NOW))); }
+
+    // ================================================================ the timeline's items
+
+    static ArrayList<HomeData.Item> items(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
+        ArrayList<HomeData.Item> day = HomeData.day(c, ms, d);
+        if (view == NOW) return day;
+        long now = System.currentTimeMillis(), a = HomeData.dayStart();
+        ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>();
+        if (view == FOCUS) {
+            for (HomeData.Item it : day) if (it.kind == HomeData.EVENT || it.kind == HomeData.TASK || it.kind == HomeData.BILL) L.add(it);
+            if (FocusTimer.running(c)) {
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.FOCUS; it.col = HomeData.VIOLET;
+                it.at = FocusTimer.until(c); it.title = "focus ends"; it.sub = "tap to end it now";
+                it.open = new Runnable() { public void run() { FocusTimer.finish(c, false); Metro.toast(c, "Focus off"); } };
+                L.add(it);
+            }
+        } else if (view == OPS) {
+            for (HomeData.Item it : day) if (it.kind == HomeData.CHAT || it.kind == HomeData.CALL) L.add(it);
+            try {
+                Ops.Sec s = Ops.security(c, d);
+                int k = 0;
+                for (String x : s.issues) {
+                    HomeData.Item it = new HomeData.Item(); it.kind = HomeData.SEC; it.col = HomeData.RED; it.due = true;
+                    it.at = now + 1000L * ++k; it.title = x; it.sub = "security"; it.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } };
+                    L.add(it);
+                }
+            } catch (Throwable ignored) { }
+            for (Object[] o : Incidents.recent(c, 14)) {
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.LOG; it.col = Metro.DIM; it.at = (Long) o[0]; it.title = (String) o[1];
+                L.add(it);
+            }
+        } else if (view == WORLD) {
+            for (HomeData.Item it : day) if (it.kind == HomeData.SUN || it.kind == HomeData.RAIN) L.add(it);
+            if (d != null && !Float.isNaN(d.wxTemp)) {
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.WX; it.col = HomeData.BLUE; it.at = now;
+                it.title = Math.round(d.wxTemp) + "° " + HudRenderer.wmo(d.wxCode).toLowerCase(Locale.ROOT);
+                it.sub = (Float.isNaN(d.wxHi) ? "" : String.format(Locale.US, "high %.0f° low %.0f°", d.wxHi, d.wxLo)) + (Float.isNaN(d.wxWind) ? "" : String.format(Locale.US, " · wind %.0f m/s", d.wxWind));
+                L.add(it);
+            }
+            long[] sn = Ops.sun(d);
+            if (sn != null && sn[1] > a && sn[1] < a + 86400000L) {
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.SUN; it.col = HomeData.YELLOW; it.at = sn[1] - 50 * 60000L; it.title = "golden hour"; L.add(it);
+            }
+            if (d != null && d.hrT != null && d.hrTemp != null) {                       // the hours ahead, every third one
+                int shown = 0;
+                for (int i = 0; i < d.hrT.length && shown < 5; i++) {
+                    if (d.hrT[i] < now || (i % 3) != 0 || d.hrT[i] > a + 86400000L) continue;
+                    HomeData.Item it = new HomeData.Item(); it.kind = HomeData.AURORA; it.col = HomeData.BLUE; it.at = d.hrT[i];
+                    it.title = Math.round(d.hrTemp[i]) + "°"; it.sub = d.hrPop == null || i >= d.hrPop.length ? "" : "rain " + Math.round(d.hrPop[i]) + "%";
+                    L.add(it); shown++;
+                }
+            }
+            if (d != null && !Double.isNaN(d.kp) && d.kp >= 3) {
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.AURORA; it.col = HomeData.VIOLET; it.at = now + 2000;
+                it.title = "aurora · kp " + Math.round(d.kp); it.sub = Double.isNaN(d.kpNeed) ? "" : "needs kp " + Math.round(d.kpNeed) + " here"; L.add(it);
+            }
+            if (d != null) for (int i = 0; i < 2; i++) {
+                Sat.Pass p = d.pass[i];
+                if (p == null || p.visStart < now - 600000L || p.visStart > a + 2 * 86400000L) continue;
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.PASS; it.col = HomeData.CYAN; it.at = p.visStart;
+                it.title = (i == 0 ? "ISS" : "Tiangong") + " pass"; it.sub = "up to " + Math.round(p.maxEl) + "°"; L.add(it);
+            }
+            int n = 0;
+            for (Transit.Dep dep : Transit.deps) {
+                if (dep.at < now - 60000L || n >= 4) continue;
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.TRANSIT; it.col = HomeData.GREEN; it.at = dep.at;
+                it.title = dep.line + " → " + dep.dest; it.sub = (dep.live ? "live" : dep.mode == null ? "" : dep.mode) + (dep.delay > 0 ? " · +" + dep.delay + " min" : ""); L.add(it); n++;
+            }
+            for (Object[] w : Sky.warns) {
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.WX; it.at = now; it.due = true;
+                it.col = w.length > 2 && w[2] instanceof Integer && (Integer) w[2] >= 3 ? HomeData.RED : HomeData.ORANGE; it.title = String.valueOf(w[0]); it.sub = "weather warning"; L.add(it);
+            }
+        }
+        Collections.sort(L, new Comparator<HomeData.Item>() { public int compare(HomeData.Item x, HomeData.Item y) { return Long.compare(x.at, y.at); } });
+        return L;
+    }
+
+    // ================================================================ the terminal's rows
+
+    static ArrayList<HomeData.Row> rows(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
+        ArrayList<HomeData.Row> all = HomeData.rows(c, ms, d);
+        if (view == NOW) return all;
+        ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
+        long now = System.currentTimeMillis();
+        if (view == FOCUS) {
+            for (HomeData.Row x : all) if (x.key.equals("next") || x.key.equals("due") || x.key.equals("chats")) R.add(x);
+            HomeData.Row ft = new HomeData.Row("focus");
+            boolean on = FocusTimer.running(c);
+            ft.value = on ? "until " + Day.hm(FocusTimer.until(c)) : "off"; ft.col = on ? HomeData.VIOLET : Metro.DIM; ft.right = on ? Ops.dur(FocusTimer.until(c) - now) : "";
+            ft.detail.add(new Object[]{on ? "end focus now" : "start 25 minutes of focus", new Runnable() { public void run() { if (FocusTimer.running(c)) FocusTimer.finish(c, false); else FocusTimer.start(c, 25); } }});
+            R.add(ft);
+            return R;
+        }
+        if (view == OPS) {
+            for (HomeData.Row x : all) if (x.key.equals("sec") || x.key.equals("chats") || x.key.equals("cell") || x.key.equals("mem") || x.key.equals("net") || x.key.equals("log")) R.add(x);
+            try {
+                java.util.ArrayList<Privacy.Access> sn = Privacy.snooping(c);
+                HomeData.Row ap = new HomeData.Row("apps");
+                ap.value = sn.isEmpty() ? "none sensing" : sn.size() + " sensing in the background"; ap.col = sn.isEmpty() ? Metro.DIM : HomeData.RED; ap.alert = !sn.isEmpty();
+                for (Privacy.Access a : sn) ap.detail.add(new Object[]{a.pkg + "  " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null});
+                R.add(1, ap);
+            } catch (Throwable ignored) { }
+            if (d != null && d.total > 0) {
+                HomeData.Row st = new HomeData.Row("storage");
+                st.value = String.format(Locale.US, "%.1f G free of %.0f", d.free / 1073741824.0, d.total / 1073741824.0); st.col = d.free < d.total * 0.1 ? HomeData.RED : Metro.TEXT; st.alert = d.free < d.total * 0.1;
+                st.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); } };
+                R.add(st);
+            }
+            return R;
+        }
+        // WORLD
+        if (d != null && !Float.isNaN(d.wxTemp)) {
+            HomeData.Row sky = new HomeData.Row("sky");
+            sky.value = Math.round(d.wxTemp) + "° " + HudRenderer.wmo(d.wxCode).toLowerCase(Locale.ROOT); sky.col = HomeData.BLUE;
+            sky.right = Float.isNaN(d.wxHi) ? "" : String.format(Locale.US, "%.0f/%.0f", d.wxHi, d.wxLo);
+            if (d.hrT != null && d.hrTemp != null) for (int i = 0, k = 0; i < d.hrT.length && k < 8; i++) if (d.hrT[i] >= now) { sky.detail.add(new Object[]{Day.hm(d.hrT[i]) + "  " + Math.round(d.hrTemp[i]) + "°" + (d.hrPop == null || i >= d.hrPop.length ? "" : "  rain " + Math.round(d.hrPop[i]) + "%"), null}); k++; }
+            R.add(sky);
+            if (!Float.isNaN(d.wxWind)) { HomeData.Row wd = new HomeData.Row("wind"); wd.value = String.format(Locale.US, "%.0f m/s", d.wxWind) + (Float.isNaN(d.wxWindDir) ? "" : " from " + Math.round(d.wxWindDir) + "°"); wd.right = d.wxRh < 0 ? "" : d.wxRh + "% rh"; R.add(wd); }
+            if (!Double.isNaN(d.cloud)) { HomeData.Row cl = new HomeData.Row("cloud"); cl.value = Math.round(d.cloud) + "%"; cl.col = Metro.TEXT; R.add(cl); }
+        }
+        for (HomeData.Row x : all) if (x.key.equals("rain")) R.add(x);
+        long[] sn = Ops.sun(d);
+        if (sn != null) { HomeData.Row su = new HomeData.Row("sun"); su.value = "rise " + Day.hm(sn[0]) + "  set " + Day.hm(sn[1]); su.col = HomeData.YELLOW; R.add(su); }
+        if (d != null && !Double.isNaN(d.kp)) { HomeData.Row ar = new HomeData.Row("aurora"); ar.value = "kp " + Math.round(d.kp) + (Double.isNaN(d.kpNeed) ? "" : " of " + Math.round(d.kpNeed) + " needed"); ar.col = d.kp >= d.kpNeed ? HomeData.VIOLET : Metro.DIM; R.add(ar); }
+        if (d != null) {
+            Sat.Pass p = d.pass[0] != null && d.pass[0].visStart > now ? d.pass[0] : d.pass[1];
+            if (p != null && p.visStart > now) { HomeData.Row ps = new HomeData.Row("pass"); ps.value = (p == d.pass[0] ? "ISS " : "Tiangong ") + Day.hm(p.visStart); ps.right = Ops.dur(p.visStart - now); ps.col = HomeData.CYAN; R.add(ps); }
+        }
+        HomeData.Row tr = new HomeData.Row("transit");
+        int n = 0;
+        for (Transit.Dep dep : Transit.deps) { if (dep.at < now - 60000L) continue; if (n == 0) { tr.value = dep.line + " → " + dep.dest; tr.right = Ops.dur(dep.at - now); tr.col = HomeData.GREEN; } tr.detail.add(new Object[]{Day.hm(dep.at) + "  " + dep.line + " → " + dep.dest + (dep.delay > 0 ? "  +" + dep.delay : ""), null}); if (++n >= 6) break; }
+        if (n == 0) { tr.value = "no departures near you"; tr.col = Metro.DIM; }
+        R.add(tr);
+        if (!Sky.warns.isEmpty()) { HomeData.Row w = new HomeData.Row("warn"); w.value = Sky.warns.size() + (Sky.warns.size() == 1 ? " warning" : " warnings"); w.col = HomeData.RED; w.alert = true; for (Object[] x : Sky.warns) w.detail.add(new Object[]{String.valueOf(x[0]), null}); R.add(w); }
+        return R;
+    }
+
+    // ================================================================ the dial's profile
+
+    /** what the dial shows for a view: three rings, the hero, five tiles and their decks */
+    static final class Prof {
+        final float[] ring = new float[3];
+        final int[] ringCol = new int[3];
+        boolean scrub;                                            // the inner ring scrubs the day (NOW and FOCUS)
+        String label = "", big = "--", sub = "";
+        Runnable open;
+        final String[] keys = new String[5], vals = new String[5], heads = new String[5];
+        final int[] cols = new int[5], edges = new int[5];
+        final ArrayList<ArrayList<Object[]>> decks = new ArrayList<ArrayList<Object[]>>();
+        Prof() { for (int i = 0; i < 5; i++) decks.add(new ArrayList<Object[]>()); }
+        void add(int i, String text, Runnable open, Runnable clear) { decks.get(i).add(new Object[]{text, open, clear}); }
+    }
+
+    static HomeData.Row row(ArrayList<HomeData.Row> R, String key) { for (HomeData.Row x : R) if (x.key.equals(key)) return x; return null; }
+
+    static Prof prof(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
+        Prof p = new Prof();
+        long now = System.currentTimeMillis();
+        if (view == WORLD) return world(p, d, now);
+        if (view == OPS) return ops(p, c, ms, d);
+        ArrayList<HomeData.Row> R = HomeData.rows(c, ms, d);
+        ArrayList<HomeData.Item> E = HomeData.events(c);
+        HomeData.Row sec = row(R, "sec"), chats = row(R, "chats"), due = row(R, "due"), next = row(R, "next");
+        p.scrub = true;
+        p.ring[0] = d == null ? 0 : Math.max(0, Math.min(1, d.battery / 100f)); p.ringCol[0] = HomeData.CYAN;
+        p.ring[1] = d == null || d.steps < 0 ? 0 : Math.max(0, Math.min(1, d.steps / 10000f)); p.ringCol[1] = HomeData.GREEN;
+        p.ring[2] = HomeDial.dayMinutes(now) / 1440f; p.ringCol[2] = 0xFF565F89;
+        HomeData.Item hero = null;
+        for (HomeData.Item e : E) if (e.at >= now) { hero = e; break; }
+        p.label = hero == null ? "NOTHING NEXT" : hero.title.toUpperCase(Locale.getDefault()); p.big = hero == null ? "--:--" : Day.hm(hero.at); p.sub = hero == null ? "" : "IN " + Ops.dur(hero.at - now).toUpperCase(Locale.ROOT);
+        p.open = hero == null ? null : hero.open;
+        int[] ed = {HomeData.RED, HomeData.CYAN, HomeData.BLUE, HomeData.ORANGE, HomeData.VIOLET};
+        for (int i = 0; i < 5; i++) p.edges[i] = ed[i];
+        p.keys[0] = "SEC"; p.keys[1] = "CHATS"; p.keys[2] = "WORLD"; p.keys[3] = "DUE"; p.keys[4] = "SYS";
+        if (sec != null) { for (Object[] ln : sec.detail) p.add(0, (String) ln[0], sec.open, null); if (sec.detail.isEmpty()) p.add(0, "nothing open: the phone is as set", null, null); }
+        p.heads[0] = "SECURITY · " + (sec != null && sec.alert ? sec.value.toUpperCase(Locale.ROOT) : "SECURE");
+        p.vals[0] = sec != null && sec.alert ? sec.detail.size() + " open" : "secure"; p.cols[0] = sec != null && sec.alert ? HomeData.RED : Metro.DIM;
+        int nc = 0;
+        if (chats != null) for (Object[] ln : chats.detail) { nc++; p.add(1, (String) ln[0], (Runnable) ln[1], ln.length > 2 ? (Runnable) ln[2] : null); }
+        if (nc == 0) p.add(1, "nothing waiting", null, null);
+        p.heads[1] = "CHATS · " + nc + " WAITING"; p.vals[1] = String.valueOf(nc); p.cols[1] = nc > 0 ? HomeData.CYAN : Metro.DIM;
+        String temp = d == null || Float.isNaN(d.wxTemp) ? "--" : Math.round(d.wxTemp) + "°";
+        String city = d == null || d.wxCity == null ? "" : d.wxCity.replace(" · LIVE", "");
+        p.add(2, temp + (city.isEmpty() ? "" : "  " + city.toLowerCase(Locale.getDefault())), null, null);
+        long[] rn = Sky.rain;
+        boolean rainy = rn != null && rn[0] > 0 && rn[0] > now - 1800000L;
+        p.add(2, rainy ? "rain " + Day.hm(rn[0]) + (rn[1] > rn[0] ? "-" + Day.hm(rn[1]) : "") + (rn[0] > now ? "  in " + Ops.dur(rn[0] - now) : "  now") : "no rain coming", null, null);
+        long[] sn = Ops.sun(d);
+        if (sn != null) { if (sn[0] > now) p.add(2, "sunrise " + Day.hm(sn[0]), null, null); if (sn[1] > now) p.add(2, "sunset " + Day.hm(sn[1]), null, null); }
+        if (Sky.warns != null && !Sky.warns.isEmpty()) p.add(2, "weather warning in force", null, null);
+        p.heads[2] = "WORLD · " + temp; p.vals[2] = temp + (rainy ? " rain" : ""); p.cols[2] = rainy ? HomeData.BLUE : Metro.TEXT;
+        if (next != null) for (Object[] ln : next.detail) p.add(3, (String) ln[0], (Runnable) ln[1], null);
+        if (due != null) for (Object[] ln : due.detail) p.add(3, (String) ln[0], (Runnable) ln[1], null);
+        if (p.decks.get(3).isEmpty()) p.add(3, "nothing today", null, null);
+        p.heads[3] = "DUE · " + (due == null || due.col == Metro.DIM ? "NOTHING" : due.value.toUpperCase(Locale.getDefault()));
+        p.vals[3] = due != null && due.alert ? "due" : String.valueOf(E.size()); p.cols[3] = due != null && due.alert ? HomeData.RED : Metro.TEXT;
+        for (String k : new String[]{"cell", "mem", "net", "steps", "log", "music"}) {
+            HomeData.Row x = row(R, k);
+            if (x != null) p.add(4, x.key + "  " + x.value + (x.right.isEmpty() ? "" : "  " + x.right), x.open, null);
+        }
+        p.heads[4] = "SYS · CELL " + (d == null ? "--" : d.battery + "%"); p.vals[4] = d == null ? "--" : d.battery + "%"; p.cols[4] = d != null && d.battery <= 15 && !d.charging ? HomeData.RED : Metro.TEXT;
+        if (view == FOCUS) return focus(p, c, ms, d, now, E, R);
+        return p;
+    }
+
+    /** WORLD: the temperature in today's range, the cloud, the sun's day; the weather as the hero; rain, wind, sun, aurora, transit */
+    static Prof world(Prof p, HudRenderer.Data d, long now) {
+        p.scrub = false;
+        float t = d == null ? Float.NaN : d.wxTemp, hi = d == null ? Float.NaN : d.wxHi, lo = d == null ? Float.NaN : d.wxLo;
+        p.ring[0] = Float.isNaN(t) || Float.isNaN(hi) || hi <= lo ? 0.5f : Math.max(0, Math.min(1, (t - lo) / (hi - lo))); p.ringCol[0] = HomeData.CYAN;
+        p.ring[1] = d == null || Double.isNaN(d.cloud) ? 0 : (float) Math.max(0, Math.min(1, d.cloud / 100.0)); p.ringCol[1] = HomeData.BLUE;
+        long[] sn = Ops.sun(d);
+        p.ring[2] = sn == null || now < sn[0] || now > sn[1] ? 0 : (float) (now - sn[0]) / Math.max(1, sn[1] - sn[0]); p.ringCol[2] = HomeData.YELLOW;
+        p.label = d == null ? "" : HudRenderer.wmo(d.wxCode); p.big = Float.isNaN(t) ? "--" : Math.round(t) + "°";
+        p.sub = Float.isNaN(hi) ? "" : String.format(Locale.US, "H %.0f° L %.0f°", hi, lo);
+        p.keys[0] = "RAIN"; p.keys[1] = "WIND"; p.keys[2] = "SUN"; p.keys[3] = "AURORA"; p.keys[4] = "TRANSIT";
+        p.edges[0] = HomeData.BLUE; p.edges[1] = HomeData.CYAN; p.edges[2] = HomeData.YELLOW; p.edges[3] = HomeData.VIOLET; p.edges[4] = HomeData.GREEN;
+        long[] rn = Sky.rain;
+        boolean rainy = rn != null && rn[0] > 0 && rn[0] > now - 1800000L;
+        p.vals[0] = rainy ? Day.hm(rn[0]) : "dry"; p.cols[0] = rainy ? HomeData.BLUE : Metro.DIM; p.heads[0] = "RAIN · " + (rainy ? "FROM " + Day.hm(rn[0]) : "NONE COMING");
+        if (d != null && d.hrT != null && d.hrTemp != null) for (int i = 0, k = 0; i < d.hrT.length && k < 6; i++) if (d.hrT[i] >= now - 1800000L) { p.add(0, Day.hm(d.hrT[i]) + "  " + Math.round(d.hrTemp[i]) + "°" + (d.hrPop == null || i >= d.hrPop.length ? "" : "  rain " + Math.round(d.hrPop[i]) + "%"), null, null); k++; }
+        if (p.decks.get(0).isEmpty()) p.add(0, "no hourly forecast yet", null, null);
+        p.vals[1] = d == null || Float.isNaN(d.wxWind) ? "--" : String.format(Locale.US, "%.0f m/s", d.wxWind); p.cols[1] = Metro.TEXT; p.heads[1] = "WIND";
+        if (d != null) {
+            if (!Float.isNaN(d.wxWind)) p.add(1, String.format(Locale.US, "wind %.0f m/s", d.wxWind) + (Float.isNaN(d.wxWindDir) ? "" : " from " + Math.round(d.wxWindDir) + "°"), null, null);
+            if (d.wxRh >= 0) p.add(1, "humidity " + d.wxRh + "%", null, null);
+            if (!Double.isNaN(d.cloud)) p.add(1, "cloud " + Math.round(d.cloud) + "%", null, null);
+            if (!Float.isNaN(d.freezeM)) p.add(1, "freezing level " + Math.round(d.freezeM) + " m", null, null);
+        }
+        if (p.decks.get(1).isEmpty()) p.add(1, "no wind data yet", null, null);
+        p.vals[2] = sn == null ? "--" : now < sn[0] ? Day.hm(sn[0]) : now < sn[1] ? Day.hm(sn[1]) : "set"; p.cols[2] = HomeData.YELLOW; p.heads[2] = "SUN";
+        if (sn != null) { p.add(2, "sunrise " + Day.hm(sn[0]), null, null); p.add(2, "sunset " + Day.hm(sn[1]), null, null); p.add(2, "golden hour " + Day.hm(sn[1] - 50 * 60000L), null, null); p.add(2, "daylight " + Ops.dur(sn[1] - sn[0]), null, null); }
+        else p.add(2, "no position yet", null, null);
+        p.vals[3] = d == null || Double.isNaN(d.kp) ? "--" : "kp " + Math.round(d.kp); p.cols[3] = d != null && !Double.isNaN(d.kp) && d.kp >= d.kpNeed ? HomeData.VIOLET : Metro.DIM; p.heads[3] = "AURORA AND THE SKY";
+        if (d != null) {
+            if (!Double.isNaN(d.kp)) p.add(3, "kp " + Math.round(d.kp) + (Double.isNaN(d.kpNeed) ? "" : " of " + Math.round(d.kpNeed) + " needed here") + (Double.isNaN(d.bz) ? "" : String.format(Locale.US, "  bz %.0f", d.bz)), null, null);
+            for (int i = 0; i < 2; i++) { Sat.Pass ps = d.pass[i]; if (ps != null && ps.visStart > now) p.add(3, (i == 0 ? "ISS " : "Tiangong ") + Day.hm(ps.visStart) + "  up to " + Math.round(ps.maxEl) + "°", null, null); }
+        }
+        if (p.decks.get(3).isEmpty()) p.add(3, "nothing in the sky tonight", null, null);
+        int n = 0;
+        for (Transit.Dep dep : Transit.deps) { if (dep.at < now - 60000L) continue; if (n == 0) p.vals[4] = Day.hm(dep.at); p.add(4, Day.hm(dep.at) + "  " + dep.line + " → " + dep.dest + (dep.delay > 0 ? "  +" + dep.delay : ""), null, null); if (++n >= 6) break; }
+        if (n == 0) { p.vals[4] = "--"; p.add(4, "no departures near you", null, null); }
+        p.cols[4] = n == 0 ? Metro.DIM : HomeData.GREEN; p.heads[4] = "TRANSIT · NEAREST STOP";
+        return p;
+    }
+
+    /** FOCUS: the day's tasks and events as rings, the next event as the hero; events, tasks, bills, the focus timer and chats */
+    static Prof focus(Prof p, final Context c, final MetroStart ms, HudRenderer.Data d, long now, ArrayList<HomeData.Item> E, ArrayList<HomeData.Row> R) {
+        for (int i = 0; i < 5; i++) p.decks.get(i).clear();
+        ArrayList<String[]> G = HomeData.tasks(c);
+        int done = 0; for (String[] g : G) if ("1".equals(g[0])) done++;
+        int ev = 0; for (HomeData.Item e : E) if (e.at + 3600000L < now) ev++;
+        p.ring[0] = G.isEmpty() ? 0 : done / (float) G.size(); p.ringCol[0] = HomeData.CYAN;
+        p.ring[1] = E.isEmpty() ? 0 : ev / (float) E.size(); p.ringCol[1] = HomeData.GREEN;
+        p.keys[0] = "EVENTS"; p.keys[1] = "TASKS"; p.keys[2] = "BILLS"; p.keys[3] = "FOCUS"; p.keys[4] = "CHATS";
+        p.edges[0] = HomeData.ORANGE; p.edges[1] = HomeData.CYAN; p.edges[2] = HomeData.RED; p.edges[3] = HomeData.VIOLET; p.edges[4] = HomeData.GREEN;
+        for (HomeData.Item e : E) p.add(0, Day.hm(e.at) + "  " + e.title, e.open, null);
+        if (E.isEmpty()) p.add(0, "no events today", null, null);
+        p.vals[0] = String.valueOf(E.size()); p.cols[0] = Metro.TEXT; p.heads[0] = "EVENTS · " + E.size() + " TODAY";
+        int open = 0;
+        for (int i = 0; i < G.size(); i++) {
+            final int gi = i; String[] g = G.get(i);
+            boolean dn = "1".equals(g[0]); if (!dn) open++;
+            p.add(1, (dn ? "[x] " : "[ ] ") + g[2], new Runnable() { public void run() { HomeData.toggleTask(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }, null);
+        }
+        if (G.isEmpty()) p.add(1, "no tasks: add one in a pinned task tile", null, null);
+        p.vals[1] = String.valueOf(open); p.cols[1] = open > 0 ? HomeData.CYAN : Metro.DIM; p.heads[1] = "TASKS · " + open + " OPEN";
+        int today = Days.day(now), nb = 0;
+        for (String[] b : Bills.list(c)) { try { if (Integer.parseInt(b[0]) == today) { nb++; p.add(2, "pay " + b[1] + " " + b[2], null, null); } } catch (NumberFormatException ignored) { } }
+        if (nb == 0) p.add(2, "no bills today", null, null);
+        p.vals[2] = String.valueOf(nb); p.cols[2] = nb > 0 ? HomeData.RED : Metro.DIM; p.heads[2] = "BILLS · " + nb + " DUE TODAY";
+        boolean on = FocusTimer.running(c);
+        p.add(3, on ? "focus until " + Day.hm(FocusTimer.until(c)) + "  (tap to end)" : "start 25 minutes of focus", new Runnable() { public void run() { if (FocusTimer.running(c)) FocusTimer.finish(c, false); else FocusTimer.start(c, 25); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }, null);
+        p.vals[3] = on ? Ops.dur(FocusTimer.until(c) - now) : "off"; p.cols[3] = on ? HomeData.VIOLET : Metro.DIM; p.heads[3] = "FOCUS";
+        HomeData.Row chats = row(R, "chats");
+        int nc = 0;
+        if (chats != null) for (Object[] ln : chats.detail) { nc++; p.add(4, (String) ln[0], (Runnable) ln[1], ln.length > 2 ? (Runnable) ln[2] : null); }
+        if (nc == 0) p.add(4, "nothing waiting", null, null);
+        p.vals[4] = String.valueOf(nc); p.cols[4] = nc > 0 ? HomeData.GREEN : Metro.DIM; p.heads[4] = "CHATS · " + nc + " WAITING";
+        return p;
+    }
+
+    /** OPS: the cell, the memory and the storage as rings, the condition as the hero; security, network, memory, cell, log */
+    static Prof ops(Prof p, final Context c, final MetroStart ms, HudRenderer.Data d) {
+        p.scrub = false;
+        p.ring[0] = d == null ? 0 : Math.max(0, Math.min(1, d.battery / 100f)); p.ringCol[0] = HomeData.CYAN;
+        p.ring[1] = d == null ? 0 : Math.max(0, Math.min(1, d.ramPct / 100f)); p.ringCol[1] = d != null && d.ramPct > 85 ? HomeData.RED : HomeData.BLUE;
+        p.ring[2] = d == null || d.total <= 0 ? 0 : Math.max(0, Math.min(1, 1f - d.free / (float) d.total)); p.ringCol[2] = HomeData.VIOLET;
+        Condition.State s = Condition.of(c, d);
+        p.label = "CONDITION"; p.big = String.valueOf(s.level); p.sub = Condition.WORD[s.level];
+        p.open = new Runnable() { public void run() { if (ms != null) ms.showCondition(); } };
+        p.keys[0] = "SEC"; p.keys[1] = "NET"; p.keys[2] = "MEM"; p.keys[3] = "CELL"; p.keys[4] = "LOG";
+        p.edges[0] = HomeData.RED; p.edges[1] = HomeData.CYAN; p.edges[2] = HomeData.BLUE; p.edges[3] = HomeData.GREEN; p.edges[4] = Metro.DIM;
+        int issues = 0;
+        try { Ops.Sec sec = Ops.security(c, d); issues = sec.issues.size(); for (String x : sec.issues) p.add(0, x, new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } }, null); for (String x : sec.fine) p.add(0, "ok: " + x, null, null); } catch (Throwable ignored) { }
+        int sn = 0;
+        try { for (Privacy.Access a : Privacy.snooping(c)) { sn++; p.add(0, a.pkg + " " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null, null); } } catch (Throwable ignored) { }
+        p.vals[0] = issues + sn == 0 ? "secure" : (issues + sn) + " open"; p.cols[0] = issues + sn == 0 ? Metro.DIM : HomeData.RED; p.heads[0] = "SECURITY · " + (issues + sn == 0 ? "SECURE" : (issues + sn) + " OPEN");
+        if (d != null) {
+            p.vals[1] = d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT); p.cols[1] = "OFFLINE".equals(d.net) ? HomeData.RED : Metro.TEXT;
+            p.add(1, (d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT)) + (d.vpn ? "  vpn on" : "  vpn off"), null, null);
+            p.add(1, "down " + HomeData.rate(d.rxBps) + "  up " + HomeData.rate(d.txBps), null, null);
+            p.vals[2] = String.format(Locale.US, "%.0f%%", d.ramPct); p.cols[2] = d.ramPct > 85 ? HomeData.RED : Metro.TEXT;
+            p.add(2, String.format(Locale.US, "memory %.0f%%", d.ramPct) + (d.ramAvail >= 0 ? String.format(Locale.US, "  %.1f G free", d.ramAvail / 1073741824.0) : ""), new Runnable() { public void run() { if (ms != null) ms.openSys(); } }, null);
+            if (d.total > 0) p.add(2, String.format(Locale.US, "storage %.1f G free of %.0f", d.free / 1073741824.0, d.total / 1073741824.0), null, null);
+            p.vals[3] = d.battery + "%"; p.cols[3] = d.battery <= 15 && !d.charging ? HomeData.RED : Metro.TEXT;
+            p.add(3, "cell " + d.battery + "%" + (d.charging ? " charging" : ""), null, null);
+            if (!Float.isNaN(d.pwrW)) p.add(3, String.format(Locale.US, "power %.1f W %s", d.pwrW, d.pwrIn ? "in" : "out"), null, null);
+            if (!Float.isNaN(d.tempC)) p.add(3, String.format(Locale.US, "temperature %.0f°", d.tempC), null, null);
+            if (d.charging && d.fullInMs > 0) p.add(3, "full in " + Ops.dur(d.fullInMs), null, null);
+        } else { p.vals[1] = "--"; p.vals[2] = "--"; p.vals[3] = "--"; }
+        p.heads[1] = "NETWORK"; p.heads[2] = "MEMORY AND STORAGE"; p.heads[3] = "CELL AND HEAT";
+        for (String ln : Incidents.lines(c, 8)) p.add(4, ln, null, null);
+        p.vals[4] = String.valueOf(Incidents.today(c)); p.cols[4] = Metro.DIM; p.heads[4] = "LOG · TODAY";
+        for (int i = 0; i < 5; i++) if (p.decks.get(i).isEmpty()) p.add(i, "nothing to show", null, null);
+        return p;
+    }
+
+    // ================================================================ the bar
+
+    /** how many things in a view want a look, for its number on the bar */
+    static int badge(Context c, HudRenderer.Data d, int view) {
+        long now = System.currentTimeMillis();
+        try {
+            if (view == NOW) return Ops.waiting().size();
+            if (view == WORLD) { long[] rn = Sky.rain; return Sky.warns.size() + (rn != null && rn[0] > 0 && rn[0] - now < 3600000L && rn[1] > now ? 1 : 0); }
+            if (view == FOCUS) {
+                int n = 0, today = Days.day(now);
+                for (String[] g : HomeData.tasks(c)) { if ("1".equals(g[0])) continue; long dl = 0; try { dl = Long.parseLong(g[1]); } catch (NumberFormatException ignored) { } if (dl > 0 && dl - now < 3600000L) n++; }
+                for (String[] b : Bills.list(c)) { try { if (Integer.parseInt(b[0]) == today) n++; } catch (NumberFormatException ignored) { } }
+                return n;
+            }
+            return Ops.security(c, d).issues.size() + Privacy.snooping(c).size();
+        } catch (Throwable t) { return 0; }
+    }
+}

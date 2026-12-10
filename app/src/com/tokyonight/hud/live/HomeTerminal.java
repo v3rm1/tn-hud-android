@@ -37,7 +37,8 @@ final class HomeTerminal extends HomeView {
     final RectF r = new RectF();
     ArrayList<HomeData.Row> all = new ArrayList<HomeData.Row>(), shown = new ArrayList<HomeData.Row>();
     final HashSet<String> open = new HashSet<String>();
-    String filter = "", sig = "";
+    String filter = "", sig = "", prompt = "";
+    TextView headTv;
     float[] tops = new float[0], hs = new float[0];
     final ArrayList<float[]> lines = new ArrayList<float[]>();         // detail lines: {top, bottom, row, line}
     float x0, y0;
@@ -64,7 +65,9 @@ final class HomeTerminal extends HomeView {
         LinearLayout box = new LinearLayout(ms.l);
         box.setOrientation(LinearLayout.VERTICAL);
         String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
-        TextView head = ms.l.tv("tn@" + model + ":~$ now --live", 12, Metro.ACCENT);
+        t.prompt = "tn@" + model + ":~$ ";
+        TextView head = ms.l.tv(t.prompt + HomeViews.NAMES[HomeViews.of(ms.l)].toLowerCase(Locale.ROOT) + " --live", 12, Metro.ACCENT);
+        t.headTv = head;
         head.setPadding(0, ms.px(2), 0, ms.px(8));
         box.addView(head);
         final EditText f = new EditText(ms.l);
@@ -107,7 +110,9 @@ final class HomeTerminal extends HomeView {
     }
 
     @Override void refresh(boolean force) {
-        ArrayList<HomeData.Row> L = HomeData.rows(ms.l, ms, HudBus.data);
+        int view = HomeViews.of(ms.l);
+        if (headTv != null) headTv.setText(prompt + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " --live");
+        ArrayList<HomeData.Row> L = HomeViews.rows(ms.l, ms, HudBus.data, view);
         StringBuilder b = new StringBuilder();
         for (HomeData.Row x : L) {
             b.append(x.key).append('|').append(x.value).append('|').append(x.right).append('|').append(x.detail.size()).append(';');

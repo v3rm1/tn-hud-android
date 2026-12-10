@@ -68,6 +68,27 @@ final class Incidents {
         return out;
     }
 
+    /** the newest of the day's own incidents first, as {time ms, "KIND  text"} */
+    static ArrayList<Object[]> recent(Context c, int max) {
+        ArrayList<Object[]> out = new ArrayList<Object[]>();
+        try {
+            File f = new File(c.getFilesDir(), "incidents");
+            if (!f.exists()) return out;
+            String[] L = Disk.text(f).split("\n");
+            long a = HomeData.dayStart();
+            for (int i = L.length - 1; i >= 0 && out.size() < max; i--) {
+                String[] v = L[i].split("\t", 3);
+                if (v.length < 2) continue;
+                try {
+                    long at = Long.parseLong(v[0]);
+                    if (at < a) break;
+                    out.add(new Object[]{at, v[1] + (v.length > 2 && !v[2].isEmpty() ? "  " + v[2] : "")});
+                } catch (NumberFormatException ignored) { }
+            }
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
     /** how many incidents today (own events and calls) */
     static int today(Context c) {
         int n = 0, today = Days.day(System.currentTimeMillis());
