@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
  *   packing      the open tasks fitted into today's free gaps: earliest deadline first, each into the first gap that
  *                is long enough and ends before its deadline (a task's length from "30m", "1h", "1.5 h" in its text,
  *                else 30 minutes; gaps keep 10 minutes either side of an event, between now and 22:00). They show as
- *                ghost cards where they fit; a tap blocks the slot in the calendar.
+ *                ghost cards where they fit, in place of their own card; a tap blocks the slot in the calendar, a swipe
+ *                ticks the task off.
  */
 final class DayPlan {
     private DayPlan() { }
@@ -101,6 +102,7 @@ final class DayPlan {
             long dx = x.deadline > 0 ? x.deadline : Long.MAX_VALUE, dy = y.deadline > 0 ? y.deadline : Long.MAX_VALUE;
             return dx != dy ? Long.compare(dx, dy) : Long.compare(length(x.title), length(y.title));
         } });
+        ArrayList<HomeData.Item> placed = new ArrayList<HomeData.Item>();
         for (HomeData.Item task : todo) {
             long len = length(task.title), by = task.deadline > 0 ? task.deadline : dayEnd;
             for (long[] g : gaps) {
@@ -108,13 +110,15 @@ final class DayPlan {
                 final long from = g[0], to = g[0] + len;
                 final String what = task.title;
                 HomeData.Item it = new HomeData.Item(); it.kind = HomeData.PLAN; it.at = from; it.end = to; it.col = HomeData.CYAN;
-                it.title = what; it.sub = "fits " + Day.hm(from) + "-" + Day.hm(to) + " \u00b7 tap to block it";
+                it.title = what; it.sub = "fits " + Day.hm(from) + "-" + Day.hm(to) + (task.deadline > 0 ? " \u00b7 due " + Day.hm(task.deadline) : "") + " \u00b7 tap to block it";
                 it.open = new Runnable() { public void run() { block(c, what, from, to); } };
-                L.add(it);
+                it.clear = task.open;                             // a swipe ticks it off, as on its own card
+                L.add(it); placed.add(task);
                 g[0] = roundUp(to + 5 * 60000L);
                 break;
             }
         }
+        L.removeAll(placed);                                      // a task fitted into a gap shows there only, not at its deadline as well
     }
 
     /** to the next quarter hour */

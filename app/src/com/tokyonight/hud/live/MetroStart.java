@@ -105,6 +105,8 @@ final class MetroStart {
         scroll.scrollTo(0, 0);
         homeView.refresh(true);
         if (sector != null) sector.invalidate();
+        if (cond != null) hud(HudBus.data);                       // the header follows the view: the condition, and the ticker's items
+        if (ticker != null && !tickerOff) { view.removeCallbacks(tickerRun); view.post(tickerRun); }
         view.post(new Runnable() { public void run() { if (homeView != null) homeView.scrollToNow(); } });
     }
     android.content.SharedPreferences.OnSharedPreferenceChangeListener homeL;
@@ -1391,6 +1393,7 @@ final class MetroStart {
     // ---- the header's condition, the ticker and the view bar (Condition, Incidents)
     long sectorAt;
     int tickN, tickWhat;
+    boolean tickerOff;
     final ArrayList<Object[]> tickItems = new ArrayList<Object[]>();
 
     /** the home's refresh: the date under the title, the header's condition and ticker, and the content itself */
@@ -1408,8 +1411,10 @@ final class MetroStart {
             Condition.State s = Condition.of(l, d);
             String ct = "COND " + s.level + " \u00b7 " + Condition.WORD[s.level];
             if (!ct.contentEquals(cond.getText())) { cond.setText(ct); cond.setTextColor(Condition.colour(s.level)); }    // a setText relays out the row: only when it changed
+            int cv = HomeViews.of(l) == HomeViews.OPS && sp.getInt("homeStyle", HOME_TIMELINE) == HOME_DIAL ? View.INVISIBLE : View.VISIBLE;   // the OPS dial's hero is the condition
+            if (cond.getVisibility() != cv) cond.setVisibility(cv);
         }
-        if (ticker != null && sp.getBoolean("msTicker", true) && ticker.getVisibility() != View.VISIBLE) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
+        if (ticker != null && tickerOff && sp.getBoolean("msTicker", true)) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
         long now = SystemClock.uptimeMillis();
         if (sector != null && now - sectorAt > 8000) {
             sectorAt = now;
@@ -1448,28 +1453,43 @@ final class MetroStart {
     /** the ticker line: one thing at a time every five seconds, only while start is on screen */
     final Runnable tickerRun = new Runnable() { public void run() {
         if (view == null || ticker == null || view.getWindowVisibility() != View.VISIBLE) return;      // not on screen: stops until the window shows again
-        if (!sp.getBoolean("msTicker", true)) { ticker.setVisibility(View.GONE); return; }
-        ticker.setVisibility(View.VISIBLE);
+        if (!sp.getBoolean("msTicker", true)) { ticker.setVisibility(View.GONE); tickerOff = true; return; }
+        tickerOff = false;
         tickerStep();
+        ticker.setVisibility(tickItems.isEmpty() ? View.GONE : View.VISIBLE);   // nothing the view doesn't show already: no line
         view.postDelayed(this, 5000);
     } };
 
+    /** whether the home's view on show already says ticker item k (0 next event, 1 rain, 2 chats, 3 the cell, 5 the sky):
+     *  the ticker carries only what is outside the view */
+    boolean inView(int k) {
+        int v = HomeViews.of(l), hs = sp.getInt("homeStyle", HOME_TIMELINE);
+        boolean tl = hs != HOME_TERMINAL && hs != HOME_DIAL;
+        switch (k) {
+            case 0: return v == HomeViews.NOW || v == HomeViews.FOCUS;
+            case 1: return v == HomeViews.NOW || v == HomeViews.WORLD;
+            case 2: return v == HomeViews.NOW || v == HomeViews.OPS || (v == HomeViews.FOCUS && !tl);
+            case 3: return v == HomeViews.OPS || (v == HomeViews.NOW && !tl);
+            case 5: return v == HomeViews.WORLD || (v == HomeViews.NOW && hs == HOME_DIAL);
+            default: return false;
+        }
+    }
+
+    /** the ticker's next item; the condition is the header's own (COND), so it isn't here */
     void tickerStep() {
         HudRenderer.Data d = HudBus.data;
         long now = System.currentTimeMillis();
         tickItems.clear();
-        if (d != null && d.calN > 0 && d.calB[0] > now) tickItems.add(new Object[]{"NEXT " + Day.hm(d.calB[0]) + " " + (d.calT[0] == null ? "" : d.calT[0]) + " \u00b7 IN " + Ops.dur(d.calB[0] - now).toUpperCase(Locale.ROOT), 0});
-        if (Sky.rain != null && Sky.rain[0] > now) tickItems.add(new Object[]{"RAIN IN " + Ops.dur(Sky.rain[0] - now).toUpperCase(Locale.ROOT), 1});
+        if (!inView(0) && d != null && d.calN > 0 && d.calB[0] > now) tickItems.add(new Object[]{"NEXT " + Day.hm(d.calB[0]) + " " + (d.calT[0] == null ? "" : d.calT[0]) + " \u00b7 IN " + Ops.dur(d.calB[0] - now).toUpperCase(Locale.ROOT), 0});
+        if (!inView(1) && Sky.rain != null && Sky.rain[0] > now) tickItems.add(new Object[]{"RAIN IN " + Ops.dur(Sky.rain[0] - now).toUpperCase(Locale.ROOT), 1});
         int w = Ops.waiting().size();
-        if (w > 0) tickItems.add(new Object[]{w + (w == 1 ? " CHAT WAITING" : " CHATS WAITING"), 2});
-        if (d != null) {
+        if (!inView(2) && w > 0) tickItems.add(new Object[]{w + (w == 1 ? " CHAT WAITING" : " CHATS WAITING"), 2});
+        if (!inView(3) && d != null) {
             if (d.charging) tickItems.add(new Object[]{"CHARGING " + d.battery + "%" + (d.fullInMs > 0 ? " \u00b7 FULL IN " + Ops.dur(d.fullInMs).toUpperCase(Locale.ROOT) : ""), 3});
             else if (d.battery <= 40) tickItems.add(new Object[]{"CELL " + d.battery + "%", 3});
         }
-        Condition.State s = Condition.of(l, d);
-        if (s.level < 5 && !s.why.isEmpty()) tickItems.add(new Object[]{"CONDITION " + s.level + " " + Condition.WORD[s.level] + " \u00b7 " + s.why.get(0), 4});
-        if (d != null && d.wxCity != null && !Float.isNaN(d.wxTemp)) tickItems.add(new Object[]{"SKY " + Math.round(d.wxTemp) + "\u00b0 " + d.wxCity.replace(" \u00b7 LIVE", "").toUpperCase(Locale.getDefault()), 5});
-        if (tickItems.isEmpty()) tickItems.add(new Object[]{"ALL QUIET", 6});
+        if (!inView(5) && d != null && d.wxCity != null && !Float.isNaN(d.wxTemp)) tickItems.add(new Object[]{"SKY " + Math.round(d.wxTemp) + "\u00b0 " + d.wxCity.replace(" \u00b7 LIVE", "").toUpperCase(Locale.getDefault()), 5});
+        if (tickItems.isEmpty()) return;
         tickN = (tickN + 1) % tickItems.size();
         Object[] it = tickItems.get(tickN);
         tickWhat = (Integer) it[1];

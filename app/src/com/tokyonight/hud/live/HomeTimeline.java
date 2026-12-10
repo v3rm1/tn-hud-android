@@ -142,9 +142,7 @@ final class HomeTimeline extends HomeView {
         tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setTypeface(MetroShade.semi); tp.setColor(Metro.ACCENT);
         c.drawText(Day.hm(now), ax - 10 * dp, nowY + 4 * dp, tp);
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd);
-        HudRenderer.Data d = HudBus.data;
-        String st = "NOW" + (d != null && !Float.isNaN(d.wxTemp) ? " · " + Math.round(d.wxTemp) + "°" : "") + (d != null ? " · CELL " + d.battery + "%" : "");
-        c.drawText(st, cl + 4 * dp, nowY - 6 * dp, tp);
+        c.drawText("NOW", cl + 4 * dp, nowY - 6 * dp, tp);         // the temperature and the cell are the ticker's (or the view's)
     }
 
     static int withA(int col, int a) { return (col & 0x00FFFFFF) | (a << 24); }

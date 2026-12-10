@@ -1110,19 +1110,31 @@ final class MetroLock implements HudRenderer.LockPainter {
             String nx = d.calN > 0 && d.calB[0] > now ? d.calT[0] + " at " + hm(d, d.calB[0]) : Link.mediaActive() && Link.mTitle != null ? Link.mTitle : "eyes on the road";
             st = new Object[]{"DRIVING", nx, BLUE};
         }
-        ArrayList<String> L = wrap((String) st[1], 30, light, wd, 2);
+        int layout = layout();
+        boolean homeLay = layout != L_TILES;
+        // the timeline, terminal and dial already show the next event and the weather: with them the status line keeps only
+        // what they don't (a situation, an alert); the next event, the weather, "picked up" and "locked" go
+        String stl = (String) st[0];
+        boolean filler = stl.startsWith("CALENDAR") || stl.startsWith("WEATHER") || stl.startsWith("MOTION") || stl.startsWith("LOCKED");
+        boolean statusOn = !homeLay || !filler || sm == Situ.MEETING || sm == Situ.MOVING || sm == Situ.LISTENING || sm == Situ.AMBIENT || sm == Situ.DRIVING;
+        int lv = homeLay && ctx != null ? lockViewNow() : -1;
+        // beside the clock: the next event and the weather, unless something under it already says them
+        boolean sideNext = !(homeLay ? lv == HomeViews.NOW || lv == HomeViews.FOCUS : stl.startsWith("CALENDAR") || sm == Situ.MEETING);
+        boolean sideWx = !(homeLay ? lv == HomeViews.WORLD : stl.startsWith("WEATHER"));
+        ArrayList<String> L = statusOn ? wrap((String) st[1], 30, light, wd, 2) : new ArrayList<String>();
         float labBase = base + 76;                                // the status label, then its one or two lines
-        float tilesTop = labBase + L.size() * 34 + 16;
+        float tilesTop = statusOn ? labBase + L.size() * 34 + 16 : base + 64;
         float clockY = base - 40;
         int lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop - 60, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- detailed status, above the tiles
-        text(c, fit((String) st[0], 11, mono, wd), x, labBase, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
-        airChip(c, d, x + wd, labBase);
-        statusR = new RectF(u(x), u(labBase - 30), u(x + wd), u(tilesTop - 4));
-        for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, labBase + 34 + i * 34, 30, light, TEXT, Paint.Align.LEFT, false);
+        if (statusOn) {
+            text(c, fit((String) st[0], 11, mono, wd), x, labBase, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
+            airChip(c, d, x + wd, labBase);
+            statusR = new RectF(u(x), u(labBase - 30), u(x + wd), u(tilesTop - 4));
+            for (int i = 0; i < L.size(); i++) text(c, L.get(i), x, labBase + 34 + i * 34, 30, light, TEXT, Paint.Align.LEFT, false);
+        } else statusR = new RectF(u(x), u(tilesTop - 10), u(x + wd), u(tilesTop + 20));   // the view's name: hold it for the owner card
 
         c.restoreToCount(lay);
-        int layout = layout();
         float deckTop;                                            // where the lower deck starts (its rows at deckTop + 14 and below)
         homeR = new RectF[0]; homeOpen = new Runnable[0]; homeKind = new int[0];
         homeLayout = layout != L_TILES;
@@ -1146,6 +1158,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         boolean evUp = ((String) st[0]).startsWith("CALENDAR") || sm == Situ.MEETING || (sm == Situ.DRIVING && d.calN > 0 && d.calB[0] > now);
         int[] kinds = new int[4];
         for (int i = 0; i < 4; i++) kinds[i] = autoKind(i, d, now);   // no fixed slots: all four follow the moment (only the notification tile stays)
+        for (int i = 0; i < 4; i++) if (kinds[i] == T_WX) sideWx = false;   // a weather tile: not beside the clock as well
         int[] spare = {T_STEPS, T_MOON, T_DARK, T_AURORA, T_CLOUD, T_WIND, T_BATT, T_ISS};
         for (int i = 0; i < 4; i++) {
             boolean dup = false;
@@ -1311,11 +1324,12 @@ final class MetroLock implements HudRenderer.LockPainter {
             if (rw > 110) {
                 String nx = null;
                 long wall = System.currentTimeMillis();
-                for (int e = 0; e < d.calN && e < 2 && nx == null; e++) if (d.calT[e] != null && d.calE[e] > wall)
+                for (int e = 0; e < d.calN && e < 2 && nx == null && sideNext; e++) if (d.calT[e] != null && d.calE[e] > wall)
                     nx = (d.calB[e] <= wall ? "now" : d.calAll[e] ? "today" : hm(d, d.calB[e])) + "  " + d.calT[e].toLowerCase(Locale.getDefault());
                 String wear = prefs != null && prefs.getBoolean("lkWear", true) && Wear.morning() ? Wear.line(d) : null;   // mornings: what to wear in place of the sky
-                String wx = Float.isNaN(d.wxTemp) ? null : String.format(Locale.US, "%.0f\u00b0", d.wxTemp).replace('-', '\u2212') + "  "
+                String wx = Float.isNaN(d.wxTemp) || !sideWx ? null : String.format(Locale.US, "%.0f\u00b0", d.wxTemp).replace('-', '\u2212') + "  "
                         + (wear != null ? wear : MetroStart.wmo(d.wxCode) + (d.lkRain != null && !d.lkRain.isEmpty() ? " \u00b7 " + d.lkRain.toLowerCase(Locale.getDefault()) : ""));
+                if (wx == null && wear != null && !Float.isNaN(d.wxTemp)) wx = wear;   // the weather is shown elsewhere: what to wear still isn't
                 String bins = Bins.tonight(ctx);                          // evenings: which bins go out
                 if (bins != null) { if (nx == null) nx = bins; else wx = bins; }
                 float ly = base - 104 * ck * 0.72f + 14;
@@ -1333,7 +1347,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         float yo = 0;                                             // the status line pushes the track and the cells down
         daemonR = null; deckR = null; barR = null;
         float lowTop = base + 40;
-        if (prefs == null || prefs.getBoolean("lkDaemon", true)) {   // tap it: daemons, weather, air and space weather
+        if (!homeLay && (prefs == null || prefs.getBoolean("lkDaemon", true))) {   // tap it: daemons, weather, air and space weather
             String dl = daemonText(d);
             text(c, fit(dl, 10, mono, wd - 14), x, base + 54, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
             text(c, (daemonMode % 3 + 1) + "/3", x + wd, base + 54, 9, mono, DIM, Paint.Align.RIGHT, false);
@@ -1542,10 +1556,11 @@ final class MetroLock implements HudRenderer.LockPainter {
         for (int i = from; i <= all.size(); i++) {
             if (!nowDrawn && (i == first || i == all.size())) {       // the NOW line between what is behind and what is ahead
                 nowDrawn = true;
+                y += 6;
+                text(c, "NOW " + hm(d, now), x, y + 10, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
                 p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT);
-                c.drawRect(u(x), u(y + 3), u(x + wd), u(y + 4.5f), p);
-                text(c, "NOW " + hm(d, now), x, y - 2, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
-                y += 18;
+                c.drawRect(u(x + 78), u(y + 6), u(x + wd), u(y + 7.5f), p);
+                y += 22;
             }
             if (i == all.size()) break;
             HomeData.Item it = all.get(i);
@@ -1614,8 +1629,12 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, fit("tn@" + model + ":~$ " + HomeViews.NAMES[lockViewNow()].toLowerCase(Locale.ROOT) + " --live", 11, mono, wd - 60), x, y, 11, mono, Metro.ACCENT, Paint.Align.LEFT, false);
         viewDots(c, x + wd, y);
         y += 22;
+        boolean cells = d.charging || (d.battery >= 0 && d.battery <= 15);
         for (HomeData.Row r : all) {
             if (y + 22 > limit) break;
+            // the weather is beside the clock, the charge in the cells under this, and the log's newest line is your own unlock
+            // and the playing track is in the deck under it
+            if (r.key.equals("rain") || r.key.equals("log") || r.key.equals("music") || (cells && r.key.equals("cell"))) continue;
             String dl = delta(was.get(r.key), r.value);
             text(c, fit(r.key.toUpperCase(Locale.ROOT), 10, mono, kw - 6), x, y, 10, mono, r.alert ? RED : DIM, Paint.Align.LEFT, true);
             String right = (dl != null ? dl + (r.right.isEmpty() ? "" : "  ") : "") + r.right;
