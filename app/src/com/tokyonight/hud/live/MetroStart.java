@@ -122,10 +122,11 @@ final class MetroStart {
     final TextView sub;
     TextView cond, ticker;                                        // the header's condition (right of the readout) and the ticker line under it
     SectorBar sector;                                             // the sectors: pivots numbered, with how many tiles want a look
-    static final int HOME_TIMELINE = 0, HOME_TERMINAL = 1, HOME_CLASSIC = 2;   // pref homeStyle: the day on an axis, the phone as rows, or the pivots as they were
+    static final int HOME_TIMELINE = 0, HOME_TERMINAL = 1, HOME_CLASSIC = 2, HOME_DIAL = 3;   // pref homeStyle: the day on an axis, the phone as rows, or the pivots as they were
     HomeView homeView;                                            // the new home's content (null on the classic pivots)
     View homeBox;                                                 // what start's column holds for it
     boolean homeNew;                                              // the new home is showing: no pivots, no grid
+    boolean homeBusy;                                             // a thumb is circling the dial: the page leaves its touches alone
     android.content.SharedPreferences.OnSharedPreferenceChangeListener homeL;
     LinearLayout head;
     android.widget.ImageView ghost;
@@ -1114,7 +1115,7 @@ final class MetroStart {
         col.addView(gridBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         int hs = sp.getInt("homeStyle", HOME_TIMELINE);
         if (hs != HOME_CLASSIC) try {                              // the timeline or the terminal in place of the pivots' header and grid
-            homeBox = hs == HOME_TERMINAL ? HomeTerminal.make(this) : (homeView = new HomeTimeline(this));
+            homeBox = hs == HOME_TERMINAL ? HomeTerminal.make(this) : hs == HOME_DIAL ? (homeView = new HomeDial(this)) : (homeView = new HomeTimeline(this));
             col.addView(homeBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             head.setVisibility(View.GONE); sector.setVisibility(View.GONE); ((View) tabStrip.getParent()).setVisibility(View.GONE); gridBox.setVisibility(View.GONE);
             homeNew = true; page = P_START;
@@ -2619,7 +2620,7 @@ final class MetroStart {
             if (act == MotionEvent.ACTION_DOWN) {
                 x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); atTop = getScrollY() == 0; hTrack = false;
             }
-            else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null && grid.ctl == null && grid.stackT == null) {
+            else if (act == MotionEvent.ACTION_MOVE && grid.dragging == null && grid.ctl == null && grid.stackT == null && !homeBusy) {
                 float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                 if (!hTrack && !(homeNew && dx < 0) && Math.abs(dx) > ViewConfiguration.get(getContext()).getScaledTouchSlop() * 1.5f && Math.abs(dx) > 1.6f * Math.abs(dy)) {   // the new home: a leftward swipe is its own (clear a card)
                     hTrack = true;                                  // a sideways drag: the page follows the finger
@@ -2647,7 +2648,7 @@ final class MetroStart {
                 if (atTop && dy > 120 * dp && dy > 1.4f * Math.abs(dx))
                     g = x0 > getResources().getDisplayMetrics().widthPixels * 0.6f ? Gestures.DOWN_RIGHT : Gestures.DOWN_LEFT;
                 boolean left = !homeNew && dx < -110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy), right = dx > 110 * dp && Math.abs(dx) > 1.6f * Math.abs(dy);
-                if (grid.dragging != null || grid.ctl != null || grid.stackT != null) return super.dispatchTouchEvent(e);
+                if (grid.dragging != null || grid.ctl != null || grid.stackT != null || homeBusy) return super.dispatchTouchEvent(e);
                 if (atTop && dy > 56 * dp && dy <= 120 * dp && dy > 1.4f * Math.abs(dx)) {   // a short pull at the top: refresh (a long one runs the gesture)
                     MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
                     refreshPivot();

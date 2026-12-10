@@ -516,3 +516,5 @@ Not part of the app: `scripts/` helpers run on a computer (the music cover fix u
 ## License
 
 MIT, see [`LICENSE`](LICENSE). Bundled fonts and star data keep their own licenses, see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+- Home styles (Settings › Look › Home): Timeline (the day on a vertical axis), Terminal (one line per thing, with a filtering prompt), Dial and Classic (the pivots as they were, until they are removed). Dial: rings for the cell, steps and the day with its events, the next event in the centre, five sector tiles (security, chats, world, due, sys) round it, and the picked sector's deck below. One thumb does everything: drag round the outer rings and a pointer follows your finger's angle, each tile lighting with a haptic tick as it passes and the deck previewing the one pointed at; lift and it stays, drag into the centre first to cancel. Drag round the inner day ring and the same thumb scrubs time in quarter hours; lifting returns to now. A tap picks a tile, opens the hero (the centre) or a deck line; a swipe to the left clears a notification.
