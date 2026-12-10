@@ -13,6 +13,7 @@ import com.google.ai.edge.litertlm.EngineConfig;
 import com.google.ai.edge.litertlm.Message;
 import com.google.ai.edge.litertlm.MessageCallback;
 import com.google.ai.edge.litertlm.ResponseFormat;
+import com.google.ai.edge.litertlm.SamplerConfig;
 import com.google.ai.edge.litertlm.ThinkingConfig;
 
 import java.io.BufferedInputStream;
@@ -43,6 +44,10 @@ import java.util.concurrent.TimeUnit;
  * ({model_path}), POST /v1/chat/completions (messages, max_tokens, stream, response_format with a JSON schema). The
  * key goes with every request but /health. One answer at a time; each request is its own conversation, its earlier
  * turns given as the conversation's opening, cut from the oldest to fit the 4,096-token window.
+ * The temperature asked for is used (Gemma's sampling: top-k 64, top-p 0.95). Two conversations are kept so the model
+ * doesn't read the same text twice: the last chat, after its answer (a follow-up that carries the same turns goes on
+ * from it), and a fresh one-shot with its system text (cloned for each request with that text). Each answer carries
+ * its timings (time to the first word, tokens per second, tokens read and reused, the process's memory).
  */
 public final class AskService extends Service {
     static final String EX_MODEL = "model", EX_KEY = "key";
@@ -53,6 +58,41 @@ public final class AskService extends Service {
     String key, modelPath;
     ServerSocket server;
     final Object lock = new Object();
+
+    // what is kept between requests (under lock); each flag is set once when this LiteRT-LM build turns the feature down
+    Conversation lastConv, baseConv;
+    String lastKey, baseKey;
+    static boolean noSampler, noClone, oneOnly;
+
+    void dropKept() {
+        try { if (lastConv != null) lastConv.close(); } catch (Throwable ignored) { }
+        try { if (baseConv != null) baseConv.close(); } catch (Throwable ignored) { }
+        lastConv = null; baseConv = null; lastKey = null; baseKey = null;
+    }
+
+    static String turnsKey(List<String[]> t) {
+        StringBuilder b = new StringBuilder();
+        for (String[] x : t) b.append('\u0001').append(x[0]).append('\u0002').append(x[1].trim());
+        return b.toString();
+    }
+
+    /** a new conversation; without the sampler, or with nothing else alive, when this build refuses either */
+    Conversation open(Contents sc, List<Message> opening, double temp, int max, boolean json) {
+        RuntimeException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            SamplerConfig smp = noSampler ? null : new SamplerConfig(64, 0.95, temp, (int) (System.nanoTime() & 0x7FFFFFFF));
+            try {
+                return engine.createConversation(new ConversationConfig(sc, opening, Collections.<com.google.ai.edge.litertlm.ToolProvider>emptyList(), smp, true, null,
+                        Collections.<String, Object>emptyMap(), null, false, max, new ThinkingConfig(false, -1), json));   // no thinking aloud: quicker, and none of Ask's answers want it
+            } catch (RuntimeException t) {
+                last = t;
+                if (lastConv != null || baseConv != null) { oneOnly = true; dropKept(); android.util.Log.w("tnhud", "ask: one conversation at a time", t); }
+                else if (!noSampler) { noSampler = true; android.util.Log.w("tnhud", "ask: the sampler was refused", t); }
+                else throw t;
+            }
+        }
+        throw last;
+    }
 
     @Override public IBinder onBind(Intent i) {
         if (server == null) {
@@ -67,7 +107,7 @@ public final class AskService extends Service {
     /** the last binding gone: the model closed and the process ended, so all its memory is free again */
     @Override public boolean onUnbind(Intent i) {
         try { if (server != null) server.close(); } catch (Throwable ignored) { }
-        synchronized (lock) { try { if (engine != null) engine.close(); } catch (Throwable ignored) { } engine = null; }
+        synchronized (lock) { dropKept(); try { if (engine != null) engine.close(); } catch (Throwable ignored) { } engine = null; }
         stopSelf();
         android.os.Process.killProcess(android.os.Process.myPid());
         return false;
@@ -123,7 +163,7 @@ public final class AskService extends Service {
             String path = rq.length > 1 ? rq[1] : "/";
             if (path.equals("/health")) {
                 int code = "ready".equals(state) ? 200 : "error".equals(state) ? 500 : 503;
-                reply(out, code, new org.json.JSONObject().put("status", state).put("error", error == null ? "" : error).toString());
+                reply(out, code, new org.json.JSONObject().put("status", state).put("error", error == null ? "" : error).put("pss_mb", pssMb()).toString());
                 return;
             }
             if (key == null || !("Bearer " + key).equals(auth)) { reply(out, 401, "{\"error\":\"key\"}"); return; }
@@ -181,12 +221,42 @@ public final class AskService extends Service {
             opening.add(0, t[0].equals("assistant") ? Message.Companion.model(t[1]) : Message.Companion.user(t[1]));
         }
         ResponseFormat rf = schema == null ? null : ResponseFormat.json(schema.toString());
+        double temp = Math.max(0, Math.min(1.5, body.optDouble("temperature", 0.7)));
+        String prefix = (rf != null ? "J" : "T") + Math.round(temp * 10) + "\u0000" + system;
+        boolean whole = opening.size() == turns.size();             // nothing cut: a kept chat can go on from here
         synchronized (lock) {
             if (engine == null) { reply(out, 503, "{\"error\":\"closed\"}"); return; }
+            long t0 = System.currentTimeMillis();
             Contents sc = system.isEmpty() ? null : Contents.Companion.of(system);
-            ConversationConfig cc = new ConversationConfig(sc, opening, Collections.<com.google.ai.edge.litertlm.ToolProvider>emptyList(), null, true, null,
-                    Collections.<String, Object>emptyMap(), null, false, max, new ThinkingConfig(false, -1), rf != null);   // no thinking aloud: quicker, and none of Ask's answers want it
-            Conversation conv = engine.createConversation(cc);
+            Conversation conv = null;
+            int reused = 0;
+            // 1. a follow-up: the kept chat already holds these turns
+            if (whole && lastConv != null && (prefix + turnsKey(turns)).equals(lastKey)) {
+                try { reused = lastConv.getTokenCount(); } catch (Throwable ignored) { }
+                if (reused + tokens(question) + max + 24 < WINDOW) { conv = lastConv; lastConv = null; lastKey = null; }
+                else reused = 0;
+            }
+            // 2. a one-shot: a clone of the kept fresh conversation with this system text
+            if (conv == null && opening.isEmpty() && !noClone && !oneOnly) {
+                String bk = prefix;
+                if (baseConv == null || !bk.equals(baseKey)) {
+                    try { if (baseConv != null) baseConv.close(); } catch (Throwable ignored) { }
+                    baseConv = null; baseKey = null;
+                    baseConv = open(sc, opening, temp, max, rf != null); baseKey = bk;
+                }
+                if (baseConv != null) {
+                    try { conv = baseConv.clone(); try { reused = baseConv.getTokenCount(); } catch (Throwable ignored) { } }
+                    catch (Throwable t) { noClone = true; conv = baseConv; baseConv = null; baseKey = null; android.util.Log.w("tnhud", "ask: no clone", t); }
+                }
+            }
+            if (conv == null) {
+                if (oneOnly) dropKept();
+                conv = open(sc, opening, temp, max, rf != null);
+            }
+            boolean keep = false;
+            final long[] first = {0};
+            final int[] pieces = {0};
+            String text;
             try {
                 if (!stream) {
                     Message a;
@@ -195,34 +265,73 @@ public final class AskService extends Service {
                         if (rf == null) throw t;                     // the schema couldn't be held to on this backend: the prompt asks for the shape anyway
                         a = conv.sendMessage(Message.Companion.user(question), Collections.<String, Object>emptyMap(), null, null, null, max, null, null);
                     }
-                    String text = a.toString();
+                    text = a.toString();
                     org.json.JSONObject r = new org.json.JSONObject().put("choices", new org.json.JSONArray().put(new org.json.JSONObject()
-                            .put("message", new org.json.JSONObject().put("role", "assistant").put("content", text))));
+                            .put("message", new org.json.JSONObject().put("role", "assistant").put("content", text))))
+                            .put("timings", timings(conv, t0, 0, tokens(text), reused));
                     reply(out, 200, r.toString());
-                    return;
+                } else {
+                    out.write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".getBytes("UTF-8"));
+                    out.flush();
+                    final CountDownLatch done = new CountDownLatch(1);
+                    final Throwable[] err = new Throwable[1];
+                    final StringBuilder all = new StringBuilder();
+                    conv.sendMessageAsync(Message.Companion.user(question), new MessageCallback() {
+                        public void onMessage(Message m) {
+                            String piece = m.toString();
+                            if (piece.isEmpty()) return;
+                            if (first[0] == 0) first[0] = System.currentTimeMillis();
+                            pieces[0]++; all.append(piece);
+                            try { chunk(out, "data: " + new org.json.JSONObject().put("choices", new org.json.JSONArray().put(new org.json.JSONObject()
+                                    .put("delta", new org.json.JSONObject().put("content", piece)))) + "\n\n"); }
+                            catch (Throwable t) { err[0] = t; }
+                        }
+                        public void onDone() { done.countDown(); }
+                        public void onError(Throwable t) { err[0] = t; done.countDown(); }
+                    }, Collections.<String, Object>emptyMap(), null, null, null, max);
+                    boolean finished = done.await(120, TimeUnit.SECONDS);
+                    if (!finished) conv.cancelProcess();
+                    text = all.toString();
+                    chunk(out, "data: " + new org.json.JSONObject().put("timings", timings(conv, t0, first[0], pieces[0], reused)) + "\n\n");
+                    chunk(out, "data: [DONE]\n\n");
+                    out.write("0\r\n\r\n".getBytes("UTF-8")); out.flush();
+                    if (err[0] != null) android.util.Log.w("tnhud", "ask: stream", err[0]);
+                    keep = finished && err[0] == null;
                 }
-                out.write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".getBytes("UTF-8"));
-                out.flush();
-                final CountDownLatch done = new CountDownLatch(1);
-                final Throwable[] err = new Throwable[1];
-                conv.sendMessageAsync(Message.Companion.user(question), new MessageCallback() {
-                    public void onMessage(Message m) {
-                        String piece = m.toString();
-                        if (piece.isEmpty()) return;
-                        try { chunk(out, "data: " + new org.json.JSONObject().put("choices", new org.json.JSONArray().put(new org.json.JSONObject()
-                                .put("delta", new org.json.JSONObject().put("content", piece)))) + "\n\n"); }
-                        catch (Throwable t) { err[0] = t; }
-                    }
-                    public void onDone() { done.countDown(); }
-                    public void onError(Throwable t) { err[0] = t; done.countDown(); }
-                }, Collections.<String, Object>emptyMap(), null, null, null, max);
-                if (!done.await(120, TimeUnit.SECONDS)) conv.cancelProcess();
-                chunk(out, "data: [DONE]\n\n");
-                out.write("0\r\n\r\n".getBytes("UTF-8")); out.flush();
-                if (err[0] != null) android.util.Log.w("tnhud", "ask: stream", err[0]);
-            } finally { try { conv.close(); } catch (Throwable ignored) { } }
+                // a chat is kept for its follow-up, under the key the follow-up will carry (the answer as Ask keeps it)
+                if (rf == null && whole && (stream ? keep : true) && !text.isEmpty()) {
+                    keep = true;
+                    try { if (lastConv != null) lastConv.close(); } catch (Throwable ignored) { }
+                    List<String[]> next = new ArrayList<String[]>(turns);
+                    String prev = null;
+                    for (String[] x : turns) if (x[0].equals("assistant")) prev = x[1];
+                    next.add(new String[]{"user", question}); next.add(new String[]{"assistant", Ask.clean(text, prev)});
+                    lastConv = conv; lastKey = prefix + turnsKey(next);
+                    if (oneOnly) { try { if (baseConv != null) baseConv.close(); } catch (Throwable ignored) { } baseConv = null; baseKey = null; }
+                } else keep = false;
+            } finally { if (!keep) try { conv.close(); } catch (Throwable ignored) { } }
         }
     }
+
+    /** the answer's timings: time to the first word, decode speed, tokens read now and reused, the process's memory */
+    static org.json.JSONObject timings(Conversation conv, long t0, long first, int outTokens, int reused) throws org.json.JSONException {
+        long end = System.currentTimeMillis();
+        org.json.JSONObject j = new org.json.JSONObject().put("total_ms", end - t0).put("reused_tokens", reused).put("pss_mb", pssMb());
+        double ttft = first > 0 ? (first - t0) / 1000.0 : -1, tps = first > 0 && end > first ? outTokens / ((end - first) / 1000.0) : -1;
+        int prefill = -1;
+        try {
+            com.google.ai.edge.litertlm.BenchmarkInfo bi = conv.getBenchmarkInfo();
+            if (bi != null) {
+                if (bi.getTimeToFirstTokenInSecond() > 0) ttft = bi.getTimeToFirstTokenInSecond();
+                if (bi.getLastDecodeTokensPerSecond() > 0) tps = bi.getLastDecodeTokensPerSecond();
+                prefill = bi.getLastPrefillTokenCount();
+            }
+        } catch (Throwable ignored) { }                               // benchmarking off in this build: the measured times stand
+        if (ttft < 0) ttft = (end - t0) / 1000.0;
+        return j.put("ttft_s", Math.round(ttft * 100) / 100.0).put("tok_s", Math.round(Math.max(0, tps) * 10) / 10.0).put("prefill_tokens", prefill);
+    }
+
+    static int pssMb() { try { return (int) (android.os.Debug.getPss() / 1024); } catch (Throwable t) { return -1; } }
 
     static void chunk(OutputStream out, String s) throws java.io.IOException {
         byte[] b = s.getBytes("UTF-8");

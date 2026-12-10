@@ -215,7 +215,7 @@ final class Quests {
                     .put("properties", new org.json.JSONObject().put("brief", new org.json.JSONObject().put("type", "string")))
                     .put("required", new org.json.JSONArray().put("brief"));
             org.json.JSONArray m = new org.json.JSONArray()
-                    .put(new org.json.JSONObject().put("role", "system").put("content", "Write one short, playful side-quest brief (at most 14 words) in a cyberpunk fixer's voice, "
+                    .put(new org.json.JSONObject().put("role", "system").put("content", Ask.voice(c) + "Write one short, playful side-quest brief (at most 14 words) in a cyberpunk fixer's voice, "
                             + "sending the user to this real place. No invented facts about it. Output JSON only: brief."))
                     .put(new org.json.JSONObject().put("role", "user").put("content", q.name + " (" + q.kind + ")"));
             String b = new org.json.JSONObject(Ask.complete(c, m, schema, 60)).optString("brief", "").trim();

@@ -25,7 +25,7 @@ import java.util.Locale;
  */
 public class AskAct extends Activity {
     static final class Turn {
-        String q, a = "", label, sys; boolean spoken, done, ran, chat; Runnable act;
+        String q, a = "", label, sys, speed; boolean spoken, done, ran, chat; Runnable act;
         ArrayList<Object[]> items;                                // a brain dump's parts: {kind, line, Runnable, Boolean on}
         ArrayList<String[]> cards; boolean[] shown;
     }
@@ -356,8 +356,8 @@ public class AskAct extends Activity {
         org.json.JSONArray m;
         if (history) {
             if (msgs.length() > 0 && "system".equals(msgs.getJSONObject(0).optString("role")))
-                msgs.put(0, new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(this)));   // the clock as it is now
-            msgs.put(new org.json.JSONObject().put("role", "user").put("content", user));
+                msgs.put(0, new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(this)));   // the persona as set now
+            msgs.put(new org.json.JSONObject().put("role", "user").put("content", Ask.moment(this) + user));   // the moment goes with the question
             m = msgs;
             if (sys != null && msgs.length() > 0) {                     // extra context goes into the one system message, for this question only
                 m = new org.json.JSONArray(msgs.toString());
@@ -367,8 +367,13 @@ public class AskAct extends Activity {
         }
         else m = new org.json.JSONArray().put(new org.json.JSONObject().put("role", "system").put("content", sys)).put(new org.json.JSONObject().put("role", "user").put("content", user));
         final StringBuilder a = new StringBuilder();
+        String prev = null;
+        for (int i = 0; i < msgs.length(); i++) if ("assistant".equals(msgs.getJSONObject(i).optString("role"))) prev = msgs.getJSONObject(i).optString("content");
+        long asked = System.currentTimeMillis();
         Ask.chat(this, m, new Ask.Stream() { public void on(String piece) { a.append(piece); t.a = a.toString(); redraw(); } });
-        if (history) msgs.put(new org.json.JSONObject().put("role", "assistant").put("content", a.toString()));
+        t.a = Ask.clean(a.toString(), history ? prev : null);           // no closing catchphrase, no quip twice
+        if (Ask.timingsAt >= asked) t.speed = Ask.speed();
+        if (history) msgs.put(new org.json.JSONObject().put("role", "assistant").put("content", t.a));
     }
 
     // ---------------------------------------------------------------- sparring: a role-play in the language you learn
@@ -856,6 +861,7 @@ public class AskAct extends Activity {
                 for (String s : wrap((t.spoken ? "● " : "") + t.q, iw, 8)) { text(c, s, m, y, 18, Metro.TEXT, Paint.Align.LEFT, 2); y += 24 * dp; }
                 y += 6 * dp;
                 y = para(c, t.a, m, y, iw, Metro.SUB, 15);
+                if (t.speed != null && t.done) { text(c, t.speed.toUpperCase(Locale.ROOT), m, y + 2 * dp, 9, Metro.DIM, Paint.Align.LEFT, 0); y += 16 * dp; }
                 if (t.cards != null) for (int i = 0; i < t.cards.size(); i++) {      // flash cards: the word, a tap shows the rest
                     final int k = i; String[] cd = t.cards.get(i);
                     float y0 = y;

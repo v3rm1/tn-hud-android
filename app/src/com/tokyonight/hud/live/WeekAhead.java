@@ -163,7 +163,7 @@ final class WeekAhead {
             org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
                     .put("line", new org.json.JSONObject().put("type", "string"))).put("required", new org.json.JSONArray().put("line"));
             org.json.JSONArray m = new org.json.JSONArray()
-                    .put(new org.json.JSONObject().put("role", "system").put("content", "Sum up the user's coming week in one short, friendly sentence (at most 16 words): the heavy day, anything to plan for. Use only these facts. Output JSON only: line."))
+                    .put(new org.json.JSONObject().put("role", "system").put("content", Ask.voice(c) + "Sum up the user's coming week in one short sentence (at most 16 words): the heavy day, anything to plan for. Use only these facts. Output JSON only: line."))
                     .put(new org.json.JSONObject().put("role", "user").put("content", b.toString()));
             String s = new org.json.JSONObject(Ask.complete(c, m, schema, 60)).optString("line", "").trim();
             return s.isEmpty() || s.length() > 140 ? plain : s;

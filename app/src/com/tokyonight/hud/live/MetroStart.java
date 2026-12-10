@@ -43,6 +43,7 @@ final class MetroStart {
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;   // found in notifications, the alarm, the forecast (Moments)
     static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122, K_SKYLINE = 123, K_EXPLORE = 124, K_STORY = 125, K_GIG = 126, K_DRIFT = 127, K_SEASON = 128, K_WINDOW = 129, K_WALKED = 130, K_BRIEF = 132, K_SHUT = 133, K_REPORT = 134, K_RECON = 135, K_YEAR = 136, K_SOCIAL = 137, K_FTIMER = 138, K_HOLIDAY = 139, K_VOCAB = 140, K_RECIPE = 141, K_ASSIGN = 142, K_METER = 143;
     static final int K_LOG = 148;                                 // the sys sheet's incident log row
+    static final int K_ASKSYS = 149;                              // the sys sheet's Ask row: the model loaded or asleep, the last answer's cost
     static final int K_SEC = 144, K_VITALS = 145, K_DAYLINE = 146;   // the command centre's (Ops): security posture, device vitals, today's timeline
     // the sky (the HUD's sky data) and the phone (its telemetry, the sys sheet's rows)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
@@ -1301,6 +1302,10 @@ final class MetroStart {
                         -1, 0, null); y += 66 * dp;
                 logRefresh();
                 row(c, y, K_LOG, "LOG", logLast.isEmpty() ? "--" : logLast, logN + " today", -1, 0, null); y += 66 * dp;
+                if (Ask.on(l)) {                                     // Ask's cost: loaded or not, and what the last answer took
+                    String sp = Ask.speed();
+                    row(c, y, K_ASKSYS, "ASK", Ask.conn != null ? "loaded" : "asleep", sp == null ? "no answer yet" : sp.toLowerCase(Locale.ROOT), -1, 0, null); y += 66 * dp;
+                }
             }
             // ---- deeper views: hardware health and the 24 h replay (the readouts above are the live state)
             y += 14 * dp;
@@ -1379,6 +1384,7 @@ final class MetroStart {
                                 if (i < topApps.size()) openPkg((String) topApps.get(i)[3]);
                             } else if (k == K_RAM) clearMemory();
                             else if (k == K_LOG) showLog();
+                            else if (k == K_ASKSYS) l.startActivity(AskAct.open(l, "text", null));
                             else if (k == K_DISK || k == K_NET || k == K_BATT || k == K_POWER || k == K_UP || k == K_BT) sysMenu(k);
                             else tap(k, null);
                             break;

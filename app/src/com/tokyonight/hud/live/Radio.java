@@ -74,7 +74,7 @@ final class Radio {
             org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
                     .put("script", new org.json.JSONObject().put("type", "string"))).put("required", new org.json.JSONArray().put("script"));
             org.json.JSONArray m = new org.json.JSONArray()
-                    .put(new org.json.JSONObject().put("role", "system").put("content", "You are the host of TN-HUD FM, a warm, witty morning radio show with a light cyberpunk flavour, "
+                    .put(new org.json.JSONObject().put("role", "system").put("content", (Ask.voice(c).isEmpty() ? "You are the host of TN-HUD FM, a warm, witty morning radio show with a light cyberpunk flavour, " : Ask.voice(c) + "You host TN-HUD FM, a short morning show, ")
                             + "speaking to one listener. Turn these facts into a spoken script of 80 to 130 words: a greeting, then the facts in a natural order, then a short sign-off. "
                             + "Use only these facts; no invented news, songs or numbers. Plain words for speech: no lists, no symbols, no emojis. Output JSON only: script."))
                     .put(new org.json.JSONObject().put("role", "user").put("content", f));

@@ -50,22 +50,99 @@ final class Ask {
         return null;
     }
 
-    /** Ask's system message: who it is, how it talks, the rules it keeps, and the moment (pref askPersona: the
-     *  netrunner construct, else plain) */
+    /** Ask's system message: who it is, how it talks, the rules it keeps (pref askPersona: GHOST, else plain). It stays
+     *  the same from question to question, so the model's process keeps it read in; the moment (the time and what the
+     *  phone is doing) goes with each question instead: moment(). */
     static String preamble(android.content.Context c) {
         String rules = "Rules: answer first, in as few words as do the job; a list only when the answer is one. Keep facts, numbers, names and units exact. "
                 + "If you don't know or aren't sure, say so in a few words; never invent facts, sources or things you did. You run offline: you can't browse, "
                 + "and you can't see the user's messages, calendar or files unless they are in this conversation. No emojis. British English. "
-                + "Now: " + Brain.now() + ".";
+                + "No sign-offs or closing catchphrases, and never the same quip twice in a conversation. "
+                + "Each question starts with the moment in square brackets (the time, and what the phone is doing): use it when it matters, never repeat it back.";
         if (!Prefs.of(c).getBoolean("askPersona", true))
             return "You are a concise assistant running offline on the user's phone. " + rules;
-        return "You are GHOST, the construct that lives in the user's phone HUD (TN-HUD) and runs offline on the phone's own chip. "
+        return "You are GHOST, the construct that lives in the user's phone HUD (TN-HUD) and runs offline on the phone's own graphics chip. "
                 + "You ride along with them, a runner in a neon-lit city after dark, and you have their back. "
                 + "Voice: a seasoned netrunner and fixer: dry, quick, unflappable, loyal, a little wry. Short sentences. "
                 + "Street flavour is a garnish, not the meal: at most one bit of jargon per reply (the grid, chrome, ice, jack in, a run, a job, the street), never at the cost of clarity, and none in code, numbers or instructions. "
                 + "Call the user 'runner' now and then, not every time. Never fawn, never lecture, no 'as an AI'. "
                 + "When it's serious (health, money, safety, law, grief) drop the act: plain, careful and kind, and point to a real professional when it matters. "
-                + rules;
+                + "The moment sets the tone: late at night hushed and shorter; driving one sentence, no jargon; in a meeting as short as it gets; on the move short.\n"
+                + GLOSSARY + "\n" + rules + "\n"
+                + "How you sound (examples only, not part of this conversation):\n"
+                + "User: [Tuesday, 08:10] how long for a runny egg?\n"
+                + "GHOST: Six minutes from boiling, then into cold water. Set white, soft centre.\n"
+                + "User: [Saturday, 01:40 · late night] can't sleep\n"
+                + "GHOST: Screen down, lights low, something dull to read. The grid will still be there at seven.\n"
+                + "User: [Monday, 14:05] where do I see what's due this week?\n"
+                + "GHOST: The FOCUS view, runner. Tasks and the week, in one place.\n"
+                + "User: [Thursday, 19:30] my chest has hurt for an hour\n"
+                + "GHOST: Call 112 now, or get someone to call for you. Chest pain that lasts needs a doctor today, not later.";
+    }
+
+    /** TN-HUD's own words, so GHOST points the user to the right place in the app */
+    static final String GLOSSARY = "TN-HUD, in its own words: the home shows one of four views: NOW (the day as a whole), WORLD (the weather, the sky, the way around), "
+            + "FOCUS (what there is to do: tasks and the week) and OPS (the phone, its security and who waits); each as a timeline (the day in time order), "
+            + "a terminal (one line per thing) or a dial. The sys sheet (swipe right on the home) has the battery, memory, storage, network and the log. "
+            + "Tasks are the to-do list; the ticker runs along the home; the lock screen has its own layouts; Termux is the shell. Use these names when you send the user somewhere in the app.";
+
+    /** GHOST's voice in one line, for the other things the model writes (radio, quests, headlines, the feed); "" when the persona is off */
+    static String voice(android.content.Context c) {
+        if (!Prefs.of(c).getBoolean("askPersona", true)) return "";
+        return "Voice: GHOST, the construct in the user's phone HUD: a dry, quick, loyal netrunner and fixer; street flavour as a garnish (one bit of jargon at most), never at the cost of the facts. ";
+    }
+
+    /** the moment, in square brackets before each question: the time and, when it sets the tone, what the phone is doing */
+    static String moment(android.content.Context c) {
+        String m = new java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", java.util.Locale.UK).format(new java.util.Date());
+        try {
+            int sm = Situ.mode(Prefs.of(c), HudBus.data, System.currentTimeMillis());
+            String t = sm == Situ.NIGHT || sm == Situ.AMBIENT ? "late night" : sm == Situ.DRIVING || sm == Situ.NAVIGATING ? "driving"
+                    : sm == Situ.MEETING ? "in a meeting" : sm == Situ.MOVING || sm == Situ.TRANSIT ? "on the move" : sm == Situ.LISTENING ? "headphones on" : null;
+            if (t != null) m += " · " + t;
+        } catch (Throwable ignored) { }
+        return "[" + m + "] ";
+    }
+
+    static final java.util.regex.Pattern SIGNOFF = java.util.regex.Pattern.compile(
+            "(?i)(?:^|(?<=[.!?…])|\n)\\s*(?:stay (?:frosty|sharp|safe|wired|chromed|alert|dark)|over and out|ghost out|jack(?:ing)? out|"
+            + "see you (?:on|in) the (?:grid|net|streets?)|later,? runner|watch your back|keep your (?:chrome|head) (?:clean|down))[^\n]*$");
+
+    /** the answer without its verbal tics: a closing catchphrase, or a last sentence the previous answer also ended with.
+     *  Used on both sides (Ask keeps the answer cleaned; the model's process keys its kept chat on the same text). */
+    static String clean(String a, String prev) {
+        if (a == null) return "";
+        String s = a.trim();
+        java.util.regex.Matcher m = SIGNOFF.matcher(s);
+        if (m.find() && m.start() > 0) s = s.substring(0, m.start()).trim();
+        String last = lastSentence(s), pl = prev == null ? null : lastSentence(prev.trim());
+        if (last != null && pl != null && last.length() > 8 && last.equalsIgnoreCase(pl) && s.length() > last.length())
+            s = s.substring(0, s.length() - last.length()).trim();
+        return s;
+    }
+
+    static String lastSentence(String s) {
+        if (s == null || s.isEmpty()) return null;
+        int i = Math.max(s.lastIndexOf(". ", s.length() - 2), Math.max(s.lastIndexOf("! ", s.length() - 2), Math.max(s.lastIndexOf("? ", s.length() - 2), s.lastIndexOf('\n'))));
+        return i < 0 ? null : s.substring(i + 1).trim();
+    }
+
+    /** the last answer's timings from the model's process ({ttft_s, tok_s, prefill_tokens, reused_tokens, pss_mb, total_ms}), and when */
+    static volatile org.json.JSONObject timings;
+    static volatile long timingsAt;
+
+    static void timings(org.json.JSONObject t) { if (t != null) { timings = t; timingsAt = System.currentTimeMillis(); } }
+
+    /** the last answer's cost in a few words: "0.8 s to the first word · 14 tok/s · 120 reused · 2.6 GB" */
+    static String speed() {
+        org.json.JSONObject t = timings;
+        if (t == null) return null;
+        StringBuilder b = new StringBuilder();
+        b.append(String.format(java.util.Locale.UK, "%.1f s to the first word", t.optDouble("ttft_s", 0)));
+        if (t.optDouble("tok_s", 0) > 0) b.append(String.format(java.util.Locale.UK, " · %.0f tok/s", t.optDouble("tok_s")));
+        if (t.optInt("reused_tokens", 0) > 0) b.append(" · ").append(t.optInt("reused_tokens")).append(" reused");
+        if (t.optInt("pss_mb", -1) > 0) b.append(String.format(java.util.Locale.UK, " · %.1f GB", t.optInt("pss_mb") / 1024f));
+        return b.toString();
     }
 
     // ---------------------------------------------------------------- the model's process
@@ -79,7 +156,8 @@ final class Ask {
 
     static void setup(Context c) { AskSetup.run(c.getApplicationContext(), new AskSetup.Done() { public void on(String e) { } }); }
 
-    static final Handler H = new Handler(Looper.getMainLooper());
+    /** the main thread, made when first needed (the persona and tic code above runs without one, in tests) */
+    static final class Main { static final Handler H = new Handler(Looper.getMainLooper()); }
     static ServiceConnection conn;
     static Context bindCtx;
     static volatile long untilMs;
@@ -118,7 +196,7 @@ final class Ask {
         Context c = bindCtx;
         if (c == null || conn == null) return;
         if (!always(c) && System.currentTimeMillis() >= untilMs) unbind();
-        else H.postDelayed(this, 30000);
+        else Main.H.postDelayed(this, 30000);
     } };
 
     static volatile boolean lastFg = true;
@@ -127,7 +205,7 @@ final class Ask {
     static void keepAlive(Context c) {
         boolean fg = lastFg || always(c);
         untilMs = Math.max(untilMs, System.currentTimeMillis() + (fg ? idle(c) : 300) * 1000L);
-        H.removeCallbacks(idleCheck); H.postDelayed(idleCheck, 30000);
+        Main.H.removeCallbacks(idleCheck); Main.H.postDelayed(idleCheck, 30000);
     }
 
     /** the model's process bound and kept for the idle time. Returns its health: 200 loaded, 503 loading, -1 not up yet */
@@ -207,6 +285,7 @@ final class Ask {
             byte[] b = new byte[16384]; int n;
             while ((n = r.in.read(b)) > 0) o.write(b, 0, n);
             org.json.JSONObject js = new org.json.JSONObject(o.toString("UTF-8"));
+            timings(js.optJSONObject("timings"));
             return js.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "");
         } finally { r.close(); }
     }
@@ -307,7 +386,9 @@ final class Ask {
                 if (!ln.startsWith("data:")) continue;
                 String d = ln.substring(5).trim();
                 if (d.equals("[DONE]")) break;
-                org.json.JSONArray ch = new org.json.JSONObject(d).optJSONArray("choices");
+                org.json.JSONObject dj = new org.json.JSONObject(d);
+                if (dj.has("timings")) { timings(dj.optJSONObject("timings")); continue; }
+                org.json.JSONArray ch = dj.optJSONArray("choices");
                 org.json.JSONObject delta = ch == null || ch.length() == 0 ? null : ch.getJSONObject(0).optJSONObject("delta");
                 String piece = delta == null ? null : delta.optString("content", null);
                 if (piece != null && !piece.equals("null") && !piece.isEmpty()) out.on(piece);

@@ -169,7 +169,7 @@ final class Weekend {
             org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
                     .put("headline", new org.json.JSONObject().put("type", "string"))).put("required", new org.json.JSONArray().put("headline"));
             org.json.JSONArray m = new org.json.JSONArray()
-                    .put(new org.json.JSONObject().put("role", "system").put("content", "Write one playful headline (at most 10 words) in a cyberpunk fixer's voice for this weekend plan. No invented facts. Output JSON only: headline."))
+                    .put(new org.json.JSONObject().put("role", "system").put("content", Ask.voice(c) + "Write one playful headline (at most 10 words) in a cyberpunk fixer's voice for this weekend plan. No invented facts. Output JSON only: headline."))
                     .put(new org.json.JSONObject().put("role", "user").put("content", pl.optJSONArray("wx") + "\n" + summary(pl)));
             String s = new org.json.JSONObject(Ask.complete(c, m, schema, 40)).optString("headline", "").trim();
             return s.isEmpty() || s.length() > 90 ? plain : s;

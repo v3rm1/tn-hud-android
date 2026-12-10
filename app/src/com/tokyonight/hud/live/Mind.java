@@ -268,7 +268,7 @@ final class Mind {
         if (!ready(c)) return;
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < lines.size(); i++) b.append(i + 1).append(". ").append(lines.get(i)).append('\n');
-        String sys = "You are the fixer in a cyberpunk phone interface. Rewrite each phone notification as one gig line of at most 60 characters, "
+        String sys = Ask.voice(c) + "You are the fixer in a cyberpunk phone interface. Rewrite each phone notification as one gig line of at most 60 characters, "
                 + "terse netrunner slang (run, drop, courier, payout, intel, ping, contact, deadline), lower case. Keep its facts (who, what, times, amounts) exactly; "
                 + "invent nothing. Output JSON only: lines, one per notification in order.";
         org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
