@@ -369,6 +369,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     @Override protected void onPause() {
         resumed = false;
+        try { HomeSeen.mark(this); } catch (Throwable ignored) { }   // what the home shows now is what you have seen
         if (start != null) start.sensors(false);
         command("tnhud.launcher", 0, 0, 0);
         super.onPause();

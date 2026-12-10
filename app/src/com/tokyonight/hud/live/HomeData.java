@@ -85,9 +85,16 @@ final class HomeData {
     static synchronized ArrayList<Item> events(final Context c) {
         long now = System.currentTimeMillis();
         if (now - evAt < 60000L) return evC;
+        ArrayList<Item> L = eventsOn(c, dayStart());
+        evC = L; evAt = now;
+        return L;
+    }
+
+    /** the calendar events of the day starting at a (local midnight) */
+    static ArrayList<Item> eventsOn(final Context c, long a) {
         ArrayList<Item> L = new ArrayList<Item>();
         if (c.checkSelfPermission("android.permission.READ_CALENDAR") == 0) {
-            long a = dayStart(), b = a + 86400000L;
+            long b = a + 86400000L;
             Cursor q = null;
             try {
                 android.net.Uri.Builder bu = CalendarContract.Instances.CONTENT_URI.buildUpon();
@@ -112,7 +119,23 @@ final class HomeData {
                 }
             } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         }
-        evC = L; evAt = now;
+        return L;
+    }
+
+    /** another day, off days from today (-1 yesterday, 1 tomorrow): its events and the open tasks due that day, in time order */
+    static ArrayList<Item> dayOff(final Context c, int off) {
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(dayStart()); k.add(Calendar.DAY_OF_YEAR, off);
+        long a = k.getTimeInMillis(); k.add(Calendar.DAY_OF_YEAR, 1); long b = k.getTimeInMillis();
+        ArrayList<Item> L = eventsOn(c, a);
+        ArrayList<String[]> G = Tasks.all(c);
+        for (int i = 0; i < G.size(); i++) {
+            String[] g = G.get(i);
+            long dl = 0; try { dl = Long.parseLong(g[1]); } catch (NumberFormatException ignored) { }
+            if (dl < a || dl >= b || "1".equals(g[0])) continue;         // {done, deadline, text}
+            Item it = new Item(); it.kind = TASK; it.col = CYAN; it.at = dl; it.deadline = dl; it.title = g[2]; it.sub = "due " + Day.hm(dl);
+            L.add(it);
+        }
+        java.util.Collections.sort(L, new java.util.Comparator<Item>() { public int compare(Item x, Item y) { return Long.compare(x.at, y.at); } });
         return L;
     }
 

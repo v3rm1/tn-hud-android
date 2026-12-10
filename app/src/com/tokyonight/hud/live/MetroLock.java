@@ -1659,7 +1659,18 @@ final class MetroLock implements HudRenderer.LockPainter {
             }
         }
         if (all.isEmpty()) { text(c, building ? "reading\u2026" : "nothing to report", x + kw, y, 12, mono, DIM, Paint.Align.LEFT, false); y += 22; }
-        p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(u(x), u(y - 11), u(x + 7), u(y + 1), p);   // the cursor (still: the lock redraws once a second)
+        // the prompt: a tap unlocks and Ask listens (Ask on), the cursor after it (still: the lock redraws once a second)
+        boolean ask = Ask.on(ctx);
+        float cx0 = x;
+        if (ask) {
+            text(c, "ask>", x, y, 12, mono, Metro.ACCENT, Paint.Align.LEFT, false);
+            p.setTypeface(mono); p.setTextSize(u(12)); cx0 = x + p.measureText("ask> ") / k;
+            text(c, "tap to speak", cx0 + 12, y, 10, mono, DIM, Paint.Align.LEFT, false);
+            final android.content.Context cc = ctx;
+            rs.add(new RectF(u(x), u(y - 18), u(x + wd), u(y + 8))); kinds.add(H_OPEN); keys.add("");
+            op.add(new Runnable() { public void run() { cc.startActivity(AskAct.open(cc, "listen", null)); } });
+        }
+        p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(u(cx0), u(y - 11), u(cx0 + 7), u(y + 1), p);
         setHome(rs, op, kinds, keys);
         return y + 4;
     }

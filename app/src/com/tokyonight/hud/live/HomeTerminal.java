@@ -27,7 +27,10 @@ import java.util.Locale;
  * The terminal home: the phone as one line per thing (HomeData.rows): a key, its value, a sparkline for what has a history,
  * a note on the right. Tap a row to open it into its detail lines (a tap on a line opens it, a swipe to the left clears
  * a notification); hold a row to open what it is about. The prompt above the rows filters them as you type; Enter opens
- * the first match, or, when nothing matches or it reads as a question, asks it (Ask).
+ * the first match, or, when nothing matches or it reads as a question, asks it: the answer streams in here as terminal
+ * output under the prompt (a question, a question about your own figures, "what can you do", opening a TN-HUD page or
+ * action); anything that needs a DO IT goes to Ask. Tap the output to close it, hold it to carry on in Ask.
+ * Values that moved since you last looked carry the change in the accent colour (HomeSeen).
  */
 final class HomeTerminal extends HomeView {
     final MetroStart ms;
@@ -38,7 +41,8 @@ final class HomeTerminal extends HomeView {
     ArrayList<HomeData.Row> all = new ArrayList<HomeData.Row>(), shown = new ArrayList<HomeData.Row>();
     final HashSet<String> open = new HashSet<String>();
     String filter = "", sig = "", prompt = "";
-    TextView headTv;
+    TextView headTv, outTv;
+    volatile int asking;                                          // the question in flight (a newer one ends an older one's output)
     float[] tops = new float[0], hs = new float[0];
     final ArrayList<float[]> lines = new ArrayList<float[]>();         // detail lines: {top, bottom, row, line}
     float x0, y0;
@@ -90,6 +94,23 @@ final class HomeTerminal extends HomeView {
             return true;
         } });
         box.addView(f, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final TextView out = new TextView(ms.l);                           // Ask's answer, as terminal output
+        out.setTypeface(MetroShade.mono(ms.l)); out.setTextSize(12); out.setTextColor(Metro.TEXT);
+        out.setPadding(ms.px(12), ms.px(10), ms.px(12), ms.px(10));
+        out.setLineSpacing(0, 1.15f);
+        GradientDrawable ob = new GradientDrawable(); ob.setColor(0xFF07080C); ob.setStroke(Math.max(1, ms.px(1)), (Metro.ACCENT & 0xFFFFFF) | 0x55000000);
+        out.setBackground(ob);
+        out.setVisibility(View.GONE);
+        out.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { t.asking++; out.setVisibility(View.GONE); } });
+        out.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+            Object q = out.getTag(); t.asking++; out.setVisibility(View.GONE);
+            ms.l.startActivity(AskAct.open(ms.l, "text", q == null ? null : (String) q));
+            return true;
+        } });
+        t.outTv = out;
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        olp.topMargin = ms.px(6);
+        box.addView(out, olp);
         box.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return box;
     }
@@ -105,8 +126,69 @@ final class HomeTerminal extends HomeView {
     boolean submit(String q) {
         if (q.isEmpty()) return false;
         if (!shown.isEmpty() && q.indexOf(' ') < 0) { open.add(shown.get(0).key); requestLayout(); invalidate(); return false; }
-        ms.l.startActivity(AskAct.open(ms.l, "text", q));
+        if (outTv == null || !Ask.on(ms.l) || AskAct.steps(q) != null) { ms.l.startActivity(AskAct.open(ms.l, "text", q)); return true; }
+        ask(q);
         return true;
+    }
+
+    /** the answer streamed into the output block; what needs a DO IT goes to Ask */
+    void ask(final String q) {
+        final int me = ++asking;
+        final android.content.Context c = ms.l;
+        final StringBuilder o = new StringBuilder(prompt + "ask " + q + "\n");
+        outTv.setTag(q);
+        show(me, o.toString() + "\u2026");
+        new Thread(new Runnable() { public void run() {
+            try {
+                String why = Ask.blocker(c);
+                if (why != null) { o.append(why); return; }
+                Ask.ensure(c);
+                long t0 = System.currentTimeMillis();
+                int hs;
+                while ((hs = Ask.health()) != 200) {
+                    if (me != asking) return;
+                    if (Ask.startError != null) { o.append("error: ").append(Ask.startError); return; }
+                    if (System.currentTimeMillis() - t0 > 120000) { o.append("error: the model didn't start"); return; }
+                    show(me, o + (hs < 0 ? "starting the model" : "loading the model") + " \u00b7 " + (System.currentTimeMillis() - t0) / 1000 + " s");
+                    Thread.sleep(1000);
+                }
+                show(me, o + "thinking\u2026");
+                org.json.JSONObject r = Brain.route(c, q);
+                String in = r == null ? "answer" : r.optString("intent", "answer");
+                if (in.equals("help")) { o.append(Actions.summary()); return; }
+                if (in.equals("open")) {
+                    Actions.A a = Actions.match(r.optString("app", q));
+                    if (a != null) { String did = Actions.run(c, a.id); o.append(did == null ? "error: it wouldn't run" : "\u2192 " + did); return; }
+                }
+                if (!in.equals("answer") && !in.equals("data")) {        // an action: confirmed in Ask
+                    o.append("\u2192 handed to Ask (it may want a DO IT)");
+                    ms.l.startActivity(AskAct.open(c, "text", q));
+                    return;
+                }
+                org.json.JSONArray m = new org.json.JSONArray();
+                if (in.equals("data")) m.put(new org.json.JSONObject().put("role", "system").put("content", Brain.factsPrompt(c, q)))
+                        .put(new org.json.JSONObject().put("role", "user").put("content", q));
+                else m.put(new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(c) + "\n\n" + Brain.SELF))
+                        .put(new org.json.JSONObject().put("role", "user").put("content", Ask.moment(c) + q));
+                final StringBuilder a = new StringBuilder();
+                final String head = o.toString() + (in.equals("data") ? "# from your phone's own figures\n" : "");
+                long asked = System.currentTimeMillis();
+                Ask.chat(c, m, new Ask.Stream() { public void on(String piece) { a.append(piece); show(me, head + a); } });
+                o.setLength(0); o.append(head).append(Ask.clean(a.toString(), null));
+                if (Ask.timingsAt >= asked && Ask.speed() != null) o.append("\n# ").append(Ask.speed());
+            } catch (Throwable e) {
+                o.append("error: ").append(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            } finally {
+                if (me == asking) show(me, o + "\n\n# tap: close \u00b7 hold: carry on in Ask");
+            }
+        } }, "tnhud-term-ask").start();
+    }
+
+    void show(final int me, final String text) {
+        ms.l.runOnUiThread(new Runnable() { public void run() {
+            if (me != asking || outTv == null) return;
+            outTv.setText(text); outTv.setVisibility(View.VISIBLE);
+        } });
     }
 
     @Override void refresh(boolean force) {
@@ -137,6 +219,7 @@ final class HomeTerminal extends HomeView {
     @Override protected void onDraw(Canvas c) {
         float w = getWidth();
         lines.clear();
+        java.util.HashMap<String, String> was = HomeSeen.rows(ms.l, HomeViews.of(ms.l));   // since you last looked
         for (int i = 0; i < shown.size(); i++) {
             HomeData.Row x = shown.get(i);
             float top = tops[i], h = hs[i];
@@ -159,9 +242,14 @@ final class HomeTerminal extends HomeView {
             tp.setColor(x.col);
             c.drawText(android.text.TextUtils.ellipsize(x.value, new android.text.TextPaint(tp), w - (px0 + 86 * dp) - reserve, android.text.TextUtils.TruncateAt.END).toString(), px0 + 86 * dp, base, tp);
             float rx = w - 4 * dp - (exp ? 8 * dp : 0);
+            String dl = was.isEmpty() ? null : MetroLock.delta(was.get(HomeSeen.flat(x.key)), HomeSeen.flat(x.value));
             if (!x.right.isEmpty()) {
                 tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
                 c.drawText(x.right, rx, base, tp); rx -= 56 * dp;
+            }
+            if (dl != null) {                                                    // moved since you last looked
+                tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
+                c.drawText(dl, rx, base, tp); rx -= tp.measureText(dl) + 8 * dp;
             }
             if (x.spark != null && x.spark.length > 1) {                       // the history, as bars scaled to its largest
                 float mx = 1e-6f; for (float v : x.spark) mx = Math.max(mx, v);

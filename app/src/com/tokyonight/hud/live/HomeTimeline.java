@@ -32,6 +32,78 @@ final class HomeTimeline extends HomeView {
     float nowY, total;
     String sig = "";
     float x0, y0;
+    boolean onNow;                                                // the thumb went down on the NOW line: a sideways swipe steps the day
+    int dayOff;                                                   // the day shown: 0 today, 1 tomorrow, -1 yesterday (up to a week either way)
+    java.util.HashSet<String> seenKeys;                           // what the timeline showed when you last looked (HomeSeen)
+    int view;
+    // the FOCUS view's week strip: 7 days by 24 hours, busy (an event), focus (an event called focus, or the focus timer), free
+    byte[][] week;                                                // [day][hour]: 0 free, 1 busy, 2 focus, 3 past
+    String[][] weekWhat;                                          // what fills a busy hour
+    float stripH() { return week == null ? 0 : (22 + 7 * 12 + 10) * dp; }
+
+    /** the week from the sampler's month grid (HudSampler.calRange: the 6 weeks around this month) */
+    void readWeek(HudRenderer.Data d) {
+        if (view != HomeViews.FOCUS || dayOff != 0 || d == null) { week = null; return; }
+        long a = HomeData.dayStart(), now = System.currentTimeMillis();
+        byte[][] w = new byte[7][24]; String[][] what = new String[7][24];
+        for (int day = 0; day < 7; day++) for (int h = 0; h < 24; h++) if (a + day * 86400000L + (h + 1) * 3600000L <= now) w[day][h] = 3;
+        int n = Math.min(d.evN, d.evT.length);
+        for (int i = 0; i < n; i++) {
+            if (d.evAll[i]) continue;
+            boolean focus = d.evT[i] != null && d.evT[i].toLowerCase(Locale.ROOT).contains("focus");
+            for (long t = Math.max(d.evB[i], a); t < d.evE[i] && t < a + 7 * 86400000L; t += 3600000L) {
+                int day = (int) ((t - a) / 86400000L), h = (int) ((t - a) % 86400000L / 3600000L);
+                if (day < 0 || day > 6) continue;
+                if (w[day][h] != 3) w[day][h] = (byte) (focus ? 2 : Math.max(w[day][h], (byte) 1));
+                what[day][h] = d.evT[i];
+            }
+        }
+        if (FocusTimer.running(ms.l)) for (long t = now; t < FocusTimer.until(ms.l); t += 3600000L) {
+            int day = (int) ((t - a) / 86400000L), h = (int) ((t - a) % 86400000L / 3600000L);
+            if (day >= 0 && day < 7) { w[day][h] = 2; what[day][h] = "focus"; }
+        }
+        week = w; weekWhat = what;
+    }
+
+    void drawWeek(Canvas c, float w) {
+        if (week == null) return;
+        float lx = 34 * dp, cw = (w - lx - 4 * dp) / 24f, ch = 12 * dp, y0 = 18 * dp;
+        tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(Metro.DIM);
+        c.drawText("WEEK \u00b7 TAP A FREE HOUR TO BLOCK IT", 2 * dp, 10 * dp, tp);
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEE", Locale.UK);
+        p.setStyle(Paint.Style.FILL);
+        for (int day = 0; day < 7; day++) {
+            float y = y0 + day * ch;
+            tp.setColor(day == 0 ? Metro.ACCENT : Metro.DIM);
+            c.drawText(f.format(new java.util.Date(HomeData.dayStart() + day * 86400000L + 43200000L)).toUpperCase(Locale.ROOT), 2 * dp, y + 9 * dp, tp);
+            for (int h = 0; h < 24; h++) {
+                byte v = week[day][h];
+                p.setColor(v == 1 ? withA(HomeData.ORANGE, 0xCC) : v == 2 ? withA(HomeData.VIOLET, 0xEE) : v == 3 ? 0xFF0D0E14 : (h >= 8 && h < 20 ? 0xFF1F2335 : 0xFF161824));
+                c.drawRect(lx + h * cw + 0.5f * dp, y + 0.5f * dp, lx + (h + 1) * cw - 0.5f * dp, y + ch - 1.5f * dp, p);
+            }
+        }
+        tp.setColor(Metro.DIM);
+        for (int h = 0; h <= 24; h += 6) { tp.setTextAlign(h == 24 ? Paint.Align.RIGHT : Paint.Align.LEFT); c.drawText(String.valueOf(h), lx + h * cw, y0 + 7 * ch + 9 * dp, tp); }
+        tp.setTextAlign(Paint.Align.LEFT);
+    }
+
+    /** a tap on the strip: a free hour is blocked in the calendar (Google Calendar's new event, filled in); a busy one says what */
+    boolean tapWeek(float x, float y) {
+        if (week == null || y > stripH()) return false;
+        float lx = 34 * dp, cw = (getWidth() - lx - 4 * dp) / 24f, ch = 12 * dp, y0 = 18 * dp;
+        int day = (int) ((y - y0) / ch), h = (int) ((x - lx) / cw);
+        if (day < 0 || day > 6 || h < 0 || h > 23 || x < lx) return true;
+        byte v = week[day][h];
+        long t = HomeData.dayStart() + day * 86400000L + h * 3600000L;
+        if (v == 3) return true;
+        performHapticFeedback(1);
+        if (v == 0) DayPlan.block(ms.l, "Focus", Math.max(t, DayPlan.roundUp(System.currentTimeMillis())), t + 3600000L);
+        else Metro.toast(ms.l, Day.hm(t) + " \u00b7 " + (weekWhat[day][h] == null ? "busy" : weekWhat[day][h]));
+        return true;
+    }
+
+    /** now, moved by the days shown: the NOW line and the fisheye sit at this time of that day */
+    long ref() { return System.currentTimeMillis() + dayOff * 86400000L; }
 
     HomeTimeline(MetroStart ms) {
         super(ms.l);
@@ -49,8 +121,8 @@ final class HomeTimeline extends HomeView {
     float layout() {
         int n = items.size();
         tops = new float[n]; hs = new float[n];
-        long now = System.currentTimeMillis();
-        float y = 10 * dp;
+        long now = ref();
+        float y = 10 * dp + stripH();
         boolean placed = false;
         for (int i = 0; i < n; i++) {
             HomeData.Item it = items.get(i);
@@ -77,12 +149,14 @@ final class HomeTimeline extends HomeView {
     /** read the day again; the view relays out only when something changed */
     void refresh(boolean force) {
         HudRenderer.Data d = HudBus.data;
-        int view = HomeViews.of(ms.l);
-        ArrayList<HomeData.Item> L = HomeViews.items(ms.l, ms, d, view);
+        view = HomeViews.of(ms.l);
+        readWeek(d);
+        ArrayList<HomeData.Item> L = dayOff == 0 ? HomeViews.items(ms.l, ms, d, view) : HomeData.dayOff(ms.l, dayOff);
         long now = System.currentTimeMillis();
+        seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
         StringBuilder b = new StringBuilder();
         for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.sub).append('|').append(it.done).append(';');
-        b.append(now / 60000).append('#').append(view);
+        b.append(now / 60000).append('#').append(view).append('#').append(dayOff);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; items = L;
@@ -98,8 +172,9 @@ final class HomeTimeline extends HomeView {
 
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), ax = axisX(), cl = ax + 18 * dp, cr = w - 2 * dp;
-        long now = System.currentTimeMillis();
-        p.setStyle(Paint.Style.FILL); p.setColor(Metro.RULE); c.drawRect(ax, 0, ax + dp, getHeight(), p);
+        long now = ref();
+        drawWeek(c, w);
+        p.setStyle(Paint.Style.FILL); p.setColor(Metro.RULE); c.drawRect(ax, stripH(), ax + dp, getHeight(), p);
         for (int i = 0; i < items.size(); i++) {
             HomeData.Item it = items.get(i);
             boolean past = it.at < now - 15 * 60000L;
@@ -112,6 +187,9 @@ final class HomeTimeline extends HomeView {
             tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT);
             tp.setColor(withA(past ? Metro.DIM : col, past ? 0x99 : 0xFF));
             c.drawText(Day.hm(it.at), ax - 10 * dp, top + 19 * dp, tp);
+            if (seenKeys != null && !past && !seenKeys.isEmpty() && !seenKeys.contains(HomeSeen.flat(HomeSeen.key(it)))) {   // new since you last looked
+                p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawCircle(w - 8 * dp, top + 9 * dp, 3 * dp, p);
+            }
             if (HomeData.slim(it.kind)) {                                       // a slim line: no card
                 tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.semi);
                 tp.setColor(withA(col, past ? 0x99 : 0xFF));
@@ -142,7 +220,24 @@ final class HomeTimeline extends HomeView {
         tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setTypeface(MetroShade.semi); tp.setColor(Metro.ACCENT);
         c.drawText(Day.hm(now), ax - 10 * dp, nowY + 4 * dp, tp);
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd);
-        c.drawText("NOW", cl + 4 * dp, nowY - 6 * dp, tp);         // the temperature and the cell are the ticker's (or the view's)
+        c.drawText(dayLabel(), cl + 4 * dp, nowY - 6 * dp, tp);     // the temperature and the cell are the ticker's (or the view's)
+        tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);
+        c.drawText(dayOff == 0 ? "\u2039 swipe \u203a" : "tap: today", w - 4 * dp, nowY - 6 * dp, tp);
+    }
+
+    /** NOW, or the day shown when it isn't today */
+    String dayLabel() {
+        if (dayOff == 0) return "NOW";
+        String d = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date(ref())).toUpperCase(Locale.ROOT);
+        return (dayOff == 1 ? "TOMORROW \u00b7 " : dayOff == -1 ? "YESTERDAY \u00b7 " : "") + d;
+    }
+
+    void stepDay(int by) {
+        int n = Math.max(-7, Math.min(7, dayOff + by));
+        if (n == dayOff) return;
+        dayOff = n; performHapticFeedback(1);
+        refresh(true);
+        post(new Runnable() { public void run() { scrollToNow(); } });
     }
 
     static int withA(int col, int a) { return (col & 0x00FFFFFF) | (a << 24); }
@@ -163,16 +258,27 @@ final class HomeTimeline extends HomeView {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); return true;
+            case MotionEvent.ACTION_DOWN:
+                x0 = e.getX(); y0 = e.getY();
+                onNow = Math.abs(y0 - nowY) < 22 * dp;
+                if (onNow) { ms.homeBusy = true; if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true); }   // the page leaves this swipe alone
+                return true;
+            case MotionEvent.ACTION_CANCEL: onNow = false; ms.homeBusy = false; return true;
             case MotionEvent.ACTION_UP: {
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                if (!onNow && Math.hypot(dx, dy) <= slop && tapWeek(x0, y0)) return true;   // the FOCUS view's week strip
+                if (onNow) {                                                              // the NOW line: a swipe steps the day, a tap comes back to now
+                    onNow = false; ms.homeBusy = false;
+                    if (Math.abs(dx) > 50 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { stepDay(dx < 0 ? 1 : -1); return true; }
+                    if (Math.hypot(dx, dy) <= slop) { if (dayOff != 0) { dayOff = 0; refresh(true); } scrollToNow(); }
+                    return true;
+                }
                 int i = hit(y0);
                 if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {                 // swiped to the left: clear it
                     if (i >= 0 && items.get(i).clear != null) { items.get(i).clear.run(); performHapticFeedback(1); postDelayed(new Runnable() { public void run() { refresh(true); } }, 500); }
                     return true;
                 }
                 if (Math.hypot(dx, dy) > slop) return true;
-                if (Math.abs(y0 - nowY) < 22 * dp) { scrollToNow(); return true; }
                 if (i >= 0 && items.get(i).open != null) { performHapticFeedback(1); items.get(i).open.run(); }
                 return true;
             }
@@ -180,7 +286,7 @@ final class HomeTimeline extends HomeView {
         }
     }
 
-    @Override boolean emptyAt(float x, float y) { return y >= 0 && hit(y) < 0 && Math.abs(y - nowY) > 22 * dp; }
+    @Override boolean emptyAt(float x, float y) { return y >= stripH() && hit(y) < 0 && Math.abs(y - nowY) > 22 * dp; }
 
     /** the start page scrolls so that NOW sits a third of the way down */
     @Override void scrollToNow() {

@@ -33,6 +33,17 @@ final class HomeDial extends HomeView {
     int shownView = -1;
     float ptr, x0, y0;
     long scrubAt = -1;                                           // the time scrubbed to (ms of the day), or -1 for now
+    int scrubDay, lastQ = -1;                                    // past midnight on the ring: tomorrow (1), yesterday (-1), up to a week
+    ArrayList<HomeData.Item> offEvents;                          // that day's events while scrubbing another day
+
+    ArrayList<HomeData.Item> ringEvents() { return scrubDay != 0 && offEvents != null ? offEvents : events; }
+
+    String dayWord() {
+        if (scrubDay == 0) return "SCRUB";
+        if (scrubDay == 1) return "TOMORROW";
+        if (scrubDay == -1) return "YESTERDAY";
+        return new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date(HomeData.dayStart() + scrubDay * 86400000L)).toUpperCase(Locale.ROOT);
+    }
     int lastTick = -1;
     boolean moved, cancelled;
     String sig = "";
@@ -129,7 +140,7 @@ final class HomeDial extends HomeView {
         ring(c, 84 * dp, Metro.RULE, f.ringCol[1], 360 * f.ring[1], 8 * dp);
         ring(c, 68 * dp, Metro.RULE, f.ringCol[2], 360 * f.ring[2], 8 * dp);
         if (f.scrub) {
-            for (HomeData.Item e : events) {                                      // the events on the day ring
+            for (HomeData.Item e : scrubAt >= 0 ? ringEvents() : events) {    // the events on the day ring (the scrubbed day's)
                 float a = dayMinutes(e.at) / 1440f * 360f;
                 r.set(cx - 68 * dp, cy - 68 * dp, cx + 68 * dp, cy + 68 * dp);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(8 * dp); p.setColor(HomeData.ORANGE); c.drawArc(r, a - 90, 4f, false, p);
@@ -149,8 +160,9 @@ final class HomeDial extends HomeView {
         String label = f.label, big = f.big, sub = f.sub;
         if (f.scrub && scrubAt >= 0) {
             HomeData.Item hero = null;
-            for (HomeData.Item e : events) if (e.at >= HomeData.dayStart() + scrubAt) { hero = e; break; }
-            label = "SCRUB"; big = Day.hm(HomeData.dayStart() + scrubAt);
+            long base = HomeData.dayStart() + scrubDay * 86400000L;
+            for (HomeData.Item e : ringEvents()) if (e.at >= base + scrubAt) { hero = e; break; }
+            label = dayWord(); big = Day.hm(base + scrubAt);
             sub = hero == null ? "NOTHING AFTER" : Day.hm(hero.at) + " " + hero.title.toUpperCase(Locale.getDefault());
         }
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(scrubAt >= 0 && f.scrub ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
@@ -270,6 +282,16 @@ final class HomeDial extends HomeView {
                     float a = angleOf(x, y);
                     long m = Math.round(a / 360f * 1440f / 15f) * 15L;       // quarter hours
                     scrubAt = (m % 1440) * 60000L;
+                    int q = (int) ((m / 15) % 96);                                  // past midnight: the next day, or back: the day before
+                    if (lastQ >= 0 && ((lastQ >= 88 && q <= 7) || (lastQ <= 7 && q >= 88))) {
+                        int nd = Math.max(-7, Math.min(7, scrubDay + (lastQ >= 88 ? 1 : -1)));
+                        if (nd != scrubDay) {
+                            scrubDay = nd; offEvents = null;
+                            if (nd != 0) { offEvents = new ArrayList<HomeData.Item>(); for (HomeData.Item it : HomeData.dayOff(ms.l, nd)) if (it.kind == HomeData.EVENT) offEvents.add(it); }
+                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        }
+                    }
+                    lastQ = q;
                     int tick = (int) (m / 15);
                     if (tick != lastTick) { lastTick = tick; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
                     invalidate();
@@ -277,7 +299,7 @@ final class HomeDial extends HomeView {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL: {
-                mode = 0; point = -1; scrubAt = -1; busy(false); invalidate();
+                mode = 0; point = -1; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; busy(false); invalidate();
                 return true;
             }
             case MotionEvent.ACTION_UP: {
@@ -291,7 +313,7 @@ final class HomeDial extends HomeView {
                     else if (!moved) pick(sectorAt(ptr));                          // a tap on the ring: the tile nearest it
                     invalidate();
                 } else if (m == 2) {
-                    busy(false); scrubAt = -1; invalidate();                         // lifting returns to now
+                    busy(false); scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; invalidate();   // lifting returns to now
                 } else if (m == 3 && !moved) {
                     pick(tileAt(x0, y0));
                 } else if (m == 4 && !moved) {
