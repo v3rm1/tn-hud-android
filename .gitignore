@@ -31,3 +31,6 @@ tones/tidal/.boot.scd
 
 # graphify output (permanent)
 graphify-out/
+
+# local design files (concept renders)
+design/
