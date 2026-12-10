@@ -978,8 +978,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     void toast(String s) { Metro.toast(this, s); }
 
-    static final String P_CONTACTS = "android.permission.READ_CONTACTS";
-    static final int RC_CONTACTS = 43, RC_TERMUX = 44;
+    static final int RC_TERMUX = 44;
     Rofi rofi;                                                   // open launcher pop-up, refreshed after a permission grant
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
@@ -1193,7 +1192,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         glass().list(a.label, crumb, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
     }
 
-    int navBarH() { int id = getResources().getIdentifier("navigation_bar_height", "dimen", "android"); return id > 0 ? getResources().getDimensionPixelSize(id) : px(24); }
 
     void rename(final App a) {
         Glass g = glass();
@@ -1211,11 +1209,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         d.show();
     }
 
-    /** alarms and timers go to the clock app (Samsung Clock), set without opening it */
-    void clockApp(Intent i, String done) {
-        try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); toast(done); }
-        catch (Exception e) { toast("No clock app takes alarms"); }
-    }
 
     // ------------------------------------------------------------------ drawer styles and icons
     static final int ST_TEXT = 0, ST_GRID_BARE = 3;                   // text rows, or icons only (msDrawerIcons)

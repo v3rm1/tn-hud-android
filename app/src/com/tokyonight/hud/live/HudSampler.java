@@ -6,8 +6,6 @@ import android.location.Geocoder;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
-import android.media.audiofx.Visualizer;
-import android.media.session.MediaSessionManager;
 import java.util.List;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -157,7 +155,7 @@ final class HudSampler {
     void stop() {
         h.removeCallbacks(pulse);
         Link.listen(linkL, false);
-        setSensors(false); setViz(false); setPassive(false); setMediaRx(false); setLab(false);
+        setSensors(false); setPassive(false); setMediaRx(false); setLab(false);
         if (stepOn && sm != null) { try { sm.unregisterListener(stepL); } catch (Throwable ignored) { } stepOn = false; }
         if (registered) { try { ctx.unregisterReceiver(rx); } catch (Exception ignored) { } registered = false; }
     }
@@ -319,11 +317,8 @@ final class HudSampler {
     }
 
     // ---- now playing
-    MediaSessionManager msm;
-    long mPosBase, mPosAt, vizFailAt;
+    long mPosBase, mPosAt;
     float mSpeed = 1f;
-    Visualizer viz;
-    byte[] fft;
 
     // Track info from players' public "now playing" broadcasts (no notification access needed).
     String bTitle, bArtist, bApp;
@@ -821,51 +816,6 @@ final class HudSampler {
         return (i >= 0 ? pkg.substring(i + 1) : pkg).toUpperCase(Locale.US);
     }
 
-    void setViz(boolean want) {
-        if (want && viz == null) {
-            if (ctx.checkSelfPermission("android.permission.RECORD_AUDIO") != PackageManager.PERMISSION_GRANTED) {
-                d.specOk = false; d.specState = "GRANT AUDIO ACCESS IN APP"; return;
-            }
-            long now = SystemClock.elapsedRealtime();
-            if (vizFailAt != 0 && now - vizFailAt < 30000) return;          // back off after a failure
-            try {
-                Visualizer v = new Visualizer(0);                             // global output mix
-                int[] rg = Visualizer.getCaptureSizeRange();
-                int cs = Math.min(Math.max(512, rg[0]), rg[1]);
-                v.setCaptureSize(cs);
-                v.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED);
-                v.setEnabled(true);
-                viz = v; fft = new byte[cs]; d.specState = null;
-            } catch (Throwable e) {
-                viz = null; vizFailAt = now; d.specOk = false; d.specState = "SPECTRUM BLOCKED BY SYSTEM";
-            }
-        } else if (!want && viz != null) {
-            try { viz.setEnabled(false); viz.release(); } catch (Throwable ignored) { }
-            viz = null; d.specOk = false;
-            java.util.Arrays.fill(d.spec, 0f);
-        }
-    }
-
-    void pollViz() {
-        if (viz == null) return;
-        try { if (viz.getFft(fft) != Visualizer.SUCCESS) return; } catch (Throwable e) { return; }
-        int n = fft.length / 2, B = d.spec.length;
-        for (int b = 0; b < B; b++) {
-            int k0 = (int) Math.max(1, Math.pow(n - 1, b / (double) B));
-            int k1 = (int) Math.max(k0 + 1, Math.pow(n - 1, (b + 1) / (double) B));
-            float m = 0;
-            for (int k = k0; k < k1 && k < n; k++) {
-                float re = fft[2 * k], im = fft[2 * k + 1];
-                float mg = (float) Math.sqrt(re * re + im * im);
-                if (mg > m) m = mg;
-            }
-            float v = (float) (Math.log1p(m * (1 + b * 0.12f)) / Math.log1p(128));
-            v = v < 0 ? 0 : v > 1 ? 1 : v;
-            d.spec[b] = Math.max(v, d.spec[b] * 0.82f);                    // fast attack, slow decay
-        }
-        d.specOk = true;
-    }
-
     // ---- location for weather: passive-first, cached, rare low-power one-shot
     // a fix up to 2 h old is good enough for weather and the sky; an active network fix at most every 3 h
     static final long FIX_MAX_AGE = 120 * 60000L, ACTIVE_MIN_GAP = 180 * 60000L, MOVE_REFRESH_GAP = 10 * 60000L;
@@ -1156,8 +1106,7 @@ final class HudSampler {
 
     /** next two calendar events within 48 h (visible calendars, not declined); timed events preferred */
     void calScan() {
-        d.calN = 0;
-        if (ctx.checkSelfPermission("android.permission.READ_CALENDAR") != PackageManager.PERMISSION_GRANTED) { d.calState = "GRANT IN APP"; return; }
+        if (ctx.checkSelfPermission("android.permission.READ_CALENDAR") != PackageManager.PERMISSION_GRANTED) { d.calN = 0; d.calState = "GRANT IN APP"; return; }
         d.calState = null;
         long now = System.currentTimeMillis();
         android.database.Cursor cur = null;
@@ -1180,13 +1129,16 @@ final class HudSampler {
                 if (ad) allDay.add(o); else timed.add(o);
             }
             timed.addAll(allDay);
-            for (int i = 0; i < timed.size() && d.calN < 2; i++) {
+            // the slots are read on other threads (lock, home): the query runs first and the count is set once, never 0 meanwhile
+            int n = Math.min(2, timed.size());
+            if (n < d.calN) d.calN = n;
+            for (int i = 0; i < n; i++) {
                 Object[] o = timed.get(i);
-                d.calLink[d.calN] = meetLink((String) o[4], (String) o[5]);   // a Teams / Zoom / Meet / Webex link, for "join"
-                d.calT[d.calN] = (String) o[0]; d.calLoc[d.calN] = o[4] == null ? "" : ((String) o[4]).trim(); d.calB[d.calN] = (Long) o[1]; d.calE[d.calN] = (Long) o[2]; d.calAll[d.calN] = (Boolean) o[3];
-                d.calN++;
+                d.calLink[i] = meetLink((String) o[4], (String) o[5]);   // a Teams / Zoom / Meet / Webex link, for "join"
+                d.calT[i] = (String) o[0]; d.calLoc[i] = o[4] == null ? "" : ((String) o[4]).trim(); d.calB[i] = (Long) o[1]; d.calE[i] = (Long) o[2]; d.calAll[i] = (Boolean) o[3];
             }
-        } catch (Throwable e) { d.calState = "CALENDAR UNAVAILABLE"; }
+            d.calN = n;
+        } catch (Throwable e) { d.calN = 0; d.calState = "CALENDAR UNAVAILABLE"; }
         finally { if (cur != null) cur.close(); }
         calRange();
     }

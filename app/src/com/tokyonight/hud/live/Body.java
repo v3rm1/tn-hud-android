@@ -106,7 +106,6 @@ final class Body {
     static int floorsToday(Context c) { return sp(c).getInt("bdFloorsUp", 0); }
 
     // ================================================================ days and shifts
-    static final String[] METRIC = {"bedtime", "sleep", "steps", "screen time", "daylight"};
 
     /** at the first tick of a new day: yesterday's numbers into the history, today's counters reset */
     static void rollDay(Context c, SharedPreferences p) {

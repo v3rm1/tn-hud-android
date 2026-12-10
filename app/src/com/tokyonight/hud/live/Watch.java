@@ -24,7 +24,6 @@ final class Watch {
     private Watch() { }
 
     static final String[] POS = {"worn", "dial up", "dial down", "crown down", "crown up", "crown left", "crown right"};
-    static final String[] POS_SHORT = {"WORN", "DU", "DD", "CD", "CU", "CL", "CR"};
     static final long DAY = 86400000L;
     static final double LIMIT = 30;                                   // seconds off before the tile says to set it
 

@@ -91,9 +91,6 @@ public final class HudRenderer {
         public boolean mActive, mPlaying, mAccess = true;
         public String mTitle, mArtist, mApp;
         public long mPos, mDur;
-        public final float[] spec = new float[32];
-        public boolean specOk;
-        public String specState;
         // lock screen
         public long alarmAt, alertLeft, lastUnlock, fullInMs = -1;
         public boolean lkSpec = true;
@@ -121,16 +118,6 @@ public final class HudRenderer {
         public final boolean[] lkOn = LK_ON_DEF.clone();
         public boolean lkKp = true, lkWind = true, lkTime = true, lkCharge = true, lkClock = true, lkNight = true;
         public long[] cloudT; public float[] cloudV;          // hourly max(low, mid) cloud cover, %
-        // v20 screen saver: GNSS receiver state (deduplicated per constellation + svid)
-        public static final int GMAX = 160;
-        public int gN;
-        public final int[] gSvid = new int[GMAX], gCons = new int[GMAX];
-        public final float[] gCn0 = new float[GMAX], gEl = new float[GMAX], gAz = new float[GMAX];
-        public final boolean[] gUsed = new boolean[GMAX], gL5 = new boolean[GMAX];
-        public String gState;
-        public float gAcc = Float.NaN;
-        public double gLat = Double.NaN, gLon = Double.NaN, gAlt = Double.NaN;
-        public long gFixAt, gTtff = -1, gStart;
         public int steps = -1, unlocks;
         public final int[] btLvl2 = {-1, -1, -1, -1};
         // sky / sensor lab
@@ -203,9 +190,6 @@ public final class HudRenderer {
     private float s = 1f, H = 3120f;
     private int pw, ph;
     private float[] bx, bw, bh;
-    private boolean[] ant;
-    private float[] winX, winY;
-    private int[] winC;
 
     public HudRenderer() {
         p.setTypeface(Typeface.MONOSPACE);
@@ -238,7 +222,6 @@ public final class HudRenderer {
 
     // ---- tap targets (design units), refreshed on every dashboard draw
     private boolean hSky, hDial, hMotion;
-    private float hSkyX, hSkyY, hSkyR, hDialX, hDialY, hDialR, hMotY0, hMotY1;
     public static final int HIT_NONE = 0, HIT_SKY = 1, HIT_DIAL = 2, HIT_CLOCK = 3, HIT_MOTION = 4, HIT_CAL = 5, HIT_TAB0 = 10;
     private final float[] tabX0 = new float[3], tabX1 = new float[3];
     private int tabN;
@@ -1698,27 +1681,21 @@ public final class HudRenderer {
         if (H - M - 250 < y0 + ph) return;                       // not enough room on short screens
         fieldset(c, x0, y0, xr, y0 + ph, "/dev/audio", d.mApp, MAGENTA);
 
-        // circular spectrum: 32 bands mirrored -> 64 spokes
+        // a ring of 64 spokes
         float cx = x0 + 230, cy = y0 + ph / 2, r0 = 86, L = 100;
         p.setStyle(Paint.Style.STROKE); p.setColor(LINE); p.setStrokeWidth(3 * s);
         p.setPathEffect(new DashPathEffect(new float[]{40 * s, 14 * s}, mod(d.wallMs / 60f, 54f) * s));
         c.drawCircle(cx * s, cy * s, (r0 + L + 18) * s, p);
         p.setPathEffect(null);
         stroke(LINE, 2); c.drawCircle(cx * s, cy * s, (r0 - 12) * s, p);
-        int B = d.spec.length;
-        float level = 0;
-        for (int k = 0; k < 2 * B; k++) {
-            int b = k < B ? k : 2 * B - 1 - k;
-            float v = d.specOk && d.mPlaying ? d.spec[b] * dec : 0f;
-            level += v;
-            double a = -Math.PI / 2 + (k + 0.5) * Math.PI * 2 / (2 * B);
-            float ca = (float) Math.cos(a), sa = (float) Math.sin(a), len = 6 + v * L;
-            stroke(d.specOk ? bandCol(b / (float) (B - 1)) : LINE, 7);
-            ln(c, cx + ca * r0, cy + sa * r0, cx + ca * (r0 + len), cy + sa * (r0 + len));
+        stroke(LINE, 7);
+        for (int k = 0; k < 64; k++) {
+            double a = -Math.PI / 2 + (k + 0.5) * Math.PI * 2 / 64;
+            float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
+            ln(c, cx + ca * r0, cy + sa * r0, cx + ca * (r0 + 6), cy + sa * (r0 + 6));
         }
-        level /= 2 * B;
-        // centre: play / pause glyph, pulses with level
-        fill(alpha(CYAN, 0.12f + 0.5f * level)); c.drawCircle(cx * s, cy * s, (r0 - 22) * s, p);
+        // centre: play / pause glyph
+        fill(alpha(CYAN, 0.12f)); c.drawCircle(cx * s, cy * s, (r0 - 22) * s, p);
         fill(FG);
         if (d.mPlaying) poly(c, true, cx - 18, cy - 26, cx + 26, cy, cx - 18, cy + 26);
         else { rect(c, cx - 22, cy - 26, cx - 8, cy + 26); rect(c, cx + 8, cy - 26, cx + 22, cy + 26); }
@@ -1729,7 +1706,7 @@ public final class HudRenderer {
         text(c, decode(fit(title.toUpperCase(Locale.US), 40, tmax), dec, seed), tx, y0 + 140, FG, 40);
         if (d.mArtist != null) text(c, decode(fit(d.mArtist.toUpperCase(Locale.US), 28, tmax), dec, seed + 1), tx, y0 + 188, COMMENT, 28);
         float sx = text(c, d.mPlaying ? "PLAYING" : "PAUSED", tx, y0 + 240, d.mPlaying ? CYAN : YELLOW, 24);
-        String hint = !d.mAccess ? "NO TITLE BROADCAST FROM PLAYER" : (!d.specOk && d.specState != null ? d.specState : null);
+        String hint = !d.mAccess ? "NO TITLE BROADCAST FROM PLAYER" : null;
         if (hint != null) text(c, " · " + fit(hint, 20, tmax - (sx - tx) - 40), sx, y0 + 240, YELLOW, 20);
 
         // progress
@@ -1743,15 +1720,6 @@ public final class HudRenderer {
             textR(c, mmss(d.mDur), tx + tmax, py + 44, COMMENT, 24);
         }
 
-    }
-
-    private static int bandCol(float t) {          // blue -> cyan -> magenta
-        int a, b; float u;
-        if (t < 0.5f) { a = BLUE; b = CYAN; u = t * 2; } else { a = CYAN; b = MAGENTA; u = (t - 0.5f) * 2; }
-        int r = (int) (((a >> 16) & 255) * (1 - u) + ((b >> 16) & 255) * u);
-        int g = (int) (((a >> 8) & 255) * (1 - u) + ((b >> 8) & 255) * u);
-        int bl = (int) ((a & 255) * (1 - u) + (b & 255) * u);
-        return 0xFF000000 | (r << 16) | (g << 8) | bl;
     }
 
     private static String mmss(long ms) {
@@ -2086,11 +2054,6 @@ public final class HudRenderer {
         return String.format(Locale.US, "%.0fB", bps);
     }
 
-    private static float maxOf(float[] a, int len, int head, int cap) {
-        float m = 0;
-        for (int i = 0; i < len; i++) { float v = a[(head - 1 - i + cap) % cap]; if (v > m) m = v; }
-        return m;
-    }
 
     private void panel(Canvas c, float x, float y, float w, float h, String title, String value, int col) {
         fieldset(c, x, y, x + w, y + h, title.toLowerCase(Locale.US), null, ACCENT);
@@ -2187,19 +2150,8 @@ public final class HudRenderer {
     }
 
 
-    // ================================================================ v20 screen saver (DreamService), 1 Hz
-    static final String[] CNAME = {"UNK", "GPS", "SBAS", "GLONASS", "QZSS", "BEIDOU", "GALILEO", "NAVIC"};
-    static final String[] CTAG = {"U", "G", "S", "R", "J", "C", "E", "I"};
-    static final int[] CCOL = {COMMENT, BLUE, COMMENT, RED, MAGENTA, YELLOW, CYAN, ORANGE};
-    private long ldAt; private long ldCross;
 
 
-    private static long crossLd(long now, double LD) {
-        long a = now, b = now + 400L * 86400000L;
-        if (Astro.voyagerKm(0, b) < LD) return 0;
-        for (int i = 0; i < 40 && b - a > 1000; i++) { long m = (a + b) / 2; if (Astro.voyagerKm(0, m) < LD) a = m; else b = m; }
-        return b;
-    }
 
     // ---------------------------------------------------------------- helpers
     private void bar(Canvas c, float x0, float y, float frac, int col) { bar(c, x0, y, frac, col, 40); }

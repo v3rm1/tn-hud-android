@@ -29,7 +29,6 @@ public class MusicAct extends Activity {
     LinkedHashMap<String, ArrayList<String>> gaps;
     String status;
     Runnable pending;                       // the job that runs once write access is granted
-    ArrayList<MusicLib.Track> pendingDelete;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);

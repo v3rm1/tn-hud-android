@@ -57,13 +57,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     final ArrayList<Runnable> onResumeHooks = new ArrayList<Runnable>();
 
     static final String[] MOD_NAME = {"Clock", "Weather", "Device", "Sky", "Sensors", "Calendar", "Search", "To-do", "Notes", "Media", "Widget"};
-    static final String[] MOD_SUB = {"Time, date, next alarm", "Conditions, high/low, wind, humidity",
-            "Battery, RAM, storage, diagnostics, linked devices, network", "Sky map, stars, Moon, planets, day length",
-            "24 h cycle dial, magnetometer, barometer, light, motion graphs", "Day agenda, week and month; tap events to open them",
-            "Search bar under the header; opens Google search, mic for voice",
-            "(retired)", "Shortcuts: new Samsung note, new Keep note, open the apps",
-            "Now playing (when the player broadcasts it) with previous / play-pause / next",
-            "A real app widget (e.g. Samsung Music) hosted by the TN-HUD launcher; choose it with a long-press on home"};
     static final boolean[][] DEF_MODS = {
             {true, true, true, true, true, false, false, false, false, false, false}, {true, true, true, false, false, false, true, false, false, true, false},
             {true, true, false, true, true, false, false, false, false, false, false}, {true, true, false, false, false, true, false, false, true, false, false}};
@@ -1469,34 +1462,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         if (k == 0 && tree0.search != null) { tree0.search.setText(""); tree0.search.clearFocus(); }
     }
 
-    /** M3 navigation bar destination: 64x32 dp active indicator with a 24 dp icon, 12 sp label */
-    View navItem(String label, int icon, View.OnClickListener l) {
-        LinearLayout it = new LinearLayout(this);
-        it.setOrientation(LinearLayout.VERTICAL);
-        it.setGravity(Gravity.CENTER);
-        it.setPadding(0, px(10), 0, px(10));
-        FrameLayout ind = new FrameLayout(this);
-        NavIcon ic = new NavIcon(this, icon);
-        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(px(24), px(24), Gravity.CENTER);
-        ind.addView(ic, ilp);
-        ind.setForeground(ripple(new ColorDrawable(Color.TRANSPARENT), 16, onSurface));
-        it.addView(ind, new LinearLayout.LayoutParams(px(40), px(40)));
-        TextView t = text(label.toLowerCase(Locale.getDefault()), 12, onSurfaceVar, false);
-        t.setGravity(Gravity.CENTER);
-        t.setSingleLine(true);
-        float avail = getResources().getDisplayMetrics().widthPixels / 6f - px(4);   // six destinations: shrink long labels to fit
-        float w = t.getPaint().measureText(label);
-        if (w > avail) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * avail / w);
-        t.setPadding(0, px(4), 0, 0);
-        // labels under the icons: six pages are easier to find by name
-        it.setContentDescription(label);
-        it.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        it.setOnClickListener(l);
-        it.setContentDescription(label);
-        it.setFocusable(true);
-        navItems.add(new View[]{ind, ic, t, it});
-        return it;
-    }
 
     /** hand-drawn 24 dp icons (outlined when inactive, filled when active, as M3 does): home, lock, dream, permissions, about, launcher */
     static final class NavIcon extends View {
@@ -1553,74 +1518,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         }
     }
 
-    /** M3 continuous-with-steps slider: 4 dp track (active primary / inactive secondary container), 20 dp handle, tick marks */
-    View sliderItem(String headline, final String key, int def, final int min, final int max, final int step) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, px(8), 0, px(8));
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.addView(text(headline, 16, onSurface, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView val = text("", 14, primary, true);
-        top.addView(val);
-        box.addView(top);
-        final TextView sub = text("", 14, onSurfaceVar, false);
-        box.addView(sub);
-        final int[] cur = {Math.max(min, Math.min(max, sp.getInt(key, def)))};
-        final Runnable label = new Runnable() { public void run() {
-            val.setText(cur[0] + "%");
-            sub.setText("Night brightness " + (100 - cur[0]) + "% of day");
-        } };
-        label.run();
-        final View sl = new View(this) {
-            final Paint pa = new Paint(Paint.ANTI_ALIAS_FLAG);
-            float frac() { return (cur[0] - min) / (float) (max - min); }
-            @Override protected void onDraw(Canvas c) {
-                float pad = 12 * dp, w = getWidth() - 2 * pad, cy = getHeight() / 2f, x = pad + w * frac();
-                pa.setStrokeCap(Paint.Cap.BUTT); pa.setStrokeWidth(6 * dp);
-                pa.setColor(secC); c.drawLine(x, cy, pad + w, cy, pa);
-                pa.setColor(primary); c.drawLine(pad, cy, x, cy, pa);
-                pa.setStyle(Paint.Style.FILL);
-                for (int v = min; v <= max; v += step) {
-                    float tx = pad + w * (v - min) / (float) (max - min);
-                    pa.setColor(v <= cur[0] ? onPrimary : onSurfaceVar); c.drawRect(tx - 0.6f * dp, cy - 3 * dp, tx + 0.6f * dp, cy + 3 * dp, pa);
-                }
-                pa.setColor(onSurface); c.drawRect(x - 5 * dp, cy - (isPressed() ? 14 : 12) * dp, x + 5 * dp, cy + (isPressed() ? 14 : 12) * dp, pa);
-            }
-            @Override public boolean onTouchEvent(android.view.MotionEvent e) {
-                int a = e.getActionMasked();
-                if (a == android.view.MotionEvent.ACTION_DOWN) { getParent().requestDisallowInterceptTouchEvent(true); setPressed(true); }
-                float pad = 12 * dp, f = Math.max(0, Math.min(1, (e.getX() - pad) / (getWidth() - 2 * pad)));
-                int v = min + Math.round(f * (max - min) / step) * step;
-                if (v != cur[0]) { cur[0] = v; label.run(); invalidate(); }
-                if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
-                    setPressed(false); invalidate(); sp.edit().putInt(key, cur[0]).apply();
-                }
-                return true;
-            }
-        };
-        sl.setFocusable(true);
-        sl.setContentDescription(headline);
-        sl.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override public void onInitializeAccessibilityNodeInfo(View h, android.view.accessibility.AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(h, info);
-                info.setClassName("android.widget.SeekBar");
-                info.setRangeInfo(android.view.accessibility.AccessibilityNodeInfo.RangeInfo.obtain(
-                        android.view.accessibility.AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, min, max, cur[0]));
-                info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
-                info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
-            }
-            @Override public boolean performAccessibilityAction(View h, int act, Bundle args) {
-                int d = act == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ? step
-                        : act == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ? -step : 0;
-                if (d == 0) return super.performAccessibilityAction(h, act, args);
-                cur[0] = Math.max(min, Math.min(max, cur[0] + d)); label.run(); h.invalidate(); sp.edit().putInt(key, cur[0]).apply();
-                return true;
-            }
-        });
-        box.addView(sl, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
-        return box;
-    }
 
     // ------------------------------------------------------------------ shortcuts (v30)
     void fillShortcuts(final LinearLayout list, final LinearLayout acts) {

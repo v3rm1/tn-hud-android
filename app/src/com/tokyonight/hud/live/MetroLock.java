@@ -222,14 +222,11 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (t >= 360) return 255;
         schedule(30);
         return t <= 0 ? 0 : Math.round(255 * (t / 360f) * (t / 360f) * (3 - 2 * t / 360f));
-    }                                // uptime of the last lock-screen frame (the touch layer follows it)                                // set by the wallpaper: draw a frame now
+    }
     android.content.SharedPreferences prefs;
 
     static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
             T_MOON = 9, T_BATT = 10, T_STEPS = 11, T_EVENT = 12, T_XRAY = 13, T_JOB = 14;
-    static final String[] T_NAMES = {"Auto (for the moment)", "Weather", "Cloud", "Wind", "Aurora", "Bz", "Darkness", "ISS pass",
-            "Tiangong pass", "Moon", "Battery", "Steps", "Next event", "X-ray", "Next job"};
-    static final int[] AUTO_DAY = {T_WX, T_JOB, T_DARK, T_ISS}, AUTO_NIGHT = {T_AURORA, T_CLOUD, T_DARK, T_ISS};
 
     // ---- auto tiles: the four slots set to Auto take the kinds that fit now, scored by plain rules (time of day,
     //      darkness and aurora, the next event, battery, walking, being out), rechecked every minute and on wake; a kind
@@ -759,7 +756,6 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile RectF focusR;                                 // the touch area of a full-screen situation
     static volatile float bandTop, bandH;                         // LISTENING: the three bands, screen px
     static volatile RectF keysR;                                  // MOVING: the row of three media keys
-    static volatile String volMsg; static volatile long volAt;
     static final int PAPER = 0xFFB8B2A6;                          // ambient: warm paper grey
 
     void clearAreas() {
@@ -1063,6 +1059,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         weather(d);
         heat = (prefs == null || prefs.getBoolean("msHeat", true)) && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
         int sm = Situ.mode(prefs, d, now);                        // situational lock: what the phone is doing leads
+        int mi = sm == Situ.MEETING ? Situ.meeting(d, now) : -1;  // read once: the sampler may refresh the calendar meanwhile
+        if (sm == Situ.MEETING && mi < 0) sm = Situ.NORMAL;       // the meeting ended between the two reads
         situ = sm;
         // only what needs the whole screen takes it; the rest leads the status line above your tiles
         if (sm == Situ.NAVIGATING || sm == Situ.TIMER || sm == Situ.TRANSIT) { focus(c, d, sm, now); d.lockFrameMs = next; return; }
@@ -1085,7 +1083,6 @@ final class MetroLock implements HudRenderer.LockPainter {
             long[] nv = Moments.navEta();
             st = new Object[]{"NAVIGATING \u00B7 " + label(Link.nPkg[ni0]).toUpperCase(Locale.getDefault()) + (nv != null ? " \u00B7 ARRIVE " + hm(d, nv[0]) + " \u00B7 " + nv[1] + " MIN" : ""), step, Metro.ACCENT};
         } else if (sm == Situ.MEETING) {
-            int mi = Situ.meeting(d, now);
             st = new Object[]{"IN A MEETING \u00B7 ENDS " + hm(d, d.calE[mi]) + " \u00B7 " + Situ.left(d.calE[mi] - now), d.calT[mi] == null ? "busy" : d.calT[mi], YELLOW};
             schedule(60000 - now % 60000);
         } else if (sm == Situ.LISTENING) {
@@ -1151,7 +1148,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop + ts / 2, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- live tiles: four slots (Settings > Lock > Metro tiles), "auto" follows the time of day; each tile flips
         //      between two faces on its own beat, or at once when tapped (TN-HUD pull-down service)
-        boolean daytime = isDay(d);
         float[] xs = {x, x + ts + 8, x + 2 * (ts + 8), x + 3 * (ts + 8)};
         // one thing once: the event the status line already names (with its countdown) doesn't get a tile as well, and a
         // kind isn't shown twice; such a slot takes the first other kind that has something to say

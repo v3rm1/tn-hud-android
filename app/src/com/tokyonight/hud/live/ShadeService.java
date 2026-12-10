@@ -819,7 +819,6 @@ public class ShadeService extends AccessibilityService {
                 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
     }
 
-    boolean isOpen() { return win != null; }
 
     void open() {
         if (win != null) return;

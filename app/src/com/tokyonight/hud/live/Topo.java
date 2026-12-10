@@ -241,7 +241,6 @@ final class Topo {
 
     /** Blueprint: a latitude and longitude graticule with its coordinates (every fifth line stronger) and a scale bar */
     static void blueprint(Context c, Canvas cv, Map0 m, double mpp, float dpx, int accent) {
-        double midLat = (m.lat0 + m.lat1) / 2;
         double target = mpp * 100 * dpx;                              // a line about every 100 dp, in metres
         double[] nice = {0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1};
         double step = nice[nice.length - 1];

@@ -148,8 +148,6 @@ final class Senses {
         acc = null;
     }
 
-    /** extra hit margin for touch targets, 0..10 dp: steady hands get none */
-    static float margin() { return Math.max(0, Math.min(10, (tremor - 0.25f) * 25)); }
 
     // ================================================================ gait
     static SensorEventListener stepDet;
