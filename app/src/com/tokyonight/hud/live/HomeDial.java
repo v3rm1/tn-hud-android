@@ -246,6 +246,14 @@ final class HomeDial extends HomeView {
 
     // ================================================================ touch
 
+    @Override boolean emptyAt(float x, float y) {
+        if (y < 0) return false;
+        place();
+        if (y < dialH()) return tileAt(x, y) < 0 && Math.hypot(x - cx(), y - cy()) > 128 * dp;
+        for (float[] z : lines) if (y >= z[0] && y < z[1]) return false;
+        return true;
+    }
+
     float angleOf(float x, float y) {
         float a = (float) Math.toDegrees(Math.atan2(x - cx(), -(y - cy())));
         return a < 0 ? a + 360 : a;

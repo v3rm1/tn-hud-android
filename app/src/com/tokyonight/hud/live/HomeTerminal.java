@@ -177,6 +177,8 @@ final class HomeTerminal extends HomeView {
         }
     }
 
+    @Override boolean emptyAt(float x, float y) { return y >= 0 && rowAt(y) < 0; }
+
     int rowAt(float y) {
         for (int i = 0; i < shown.size(); i++) if (y >= tops[i] && y < tops[i] + hs[i]) return i;
         return -1;

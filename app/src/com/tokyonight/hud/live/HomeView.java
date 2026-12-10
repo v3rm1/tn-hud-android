@@ -12,4 +12,7 @@ abstract class HomeView extends View {
 
     /** scroll the start page to the part that matters now (the timeline's NOW line) */
     void scrollToNow() { }
+
+    /** a point of this view (its own coordinates) with nothing there: holding it shows the map */
+    boolean emptyAt(float x, float y) { return false; }
 }

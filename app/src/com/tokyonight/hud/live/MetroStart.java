@@ -1117,7 +1117,8 @@ final class MetroStart {
         if (hs != HOME_CLASSIC) try {                              // the timeline or the terminal in place of the pivots' header and grid
             homeBox = hs == HOME_TERMINAL ? HomeTerminal.make(this) : hs == HOME_DIAL ? (homeView = new HomeDial(this)) : (homeView = new HomeTimeline(this));
             col.addView(homeBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            head.setVisibility(View.GONE); sector.setVisibility(View.GONE); ((View) tabStrip.getParent()).setVisibility(View.GONE); gridBox.setVisibility(View.GONE);
+            head.setVisibility(View.GONE); ((View) tabStrip.getParent()).setVisibility(View.GONE); gridBox.setVisibility(View.GONE);
+            subRow.setPadding(0, px(26), 0, 0);                    // below the level bar (the pivots' big title used to be there)
             homeNew = true; page = P_START;
         } catch (Throwable t) { homeNew = false; homeView = null; if (homeBox != null) col.removeView(homeBox); homeBox = null; }   // anything wrong: the pivots as they were
         homeL = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() { public void onSharedPreferenceChanged(android.content.SharedPreferences s, String k) {
@@ -2593,8 +2594,22 @@ final class MetroStart {
             sub.setTranslationY(py * 0.8f);
         }
         final Runnable scanOn = new Runnable() { public void run() { scanning = true; MetroFx.both(grid, MetroFx.SHEET); grid.invalidate(); } };
+        float holdX, holdY;
+        /** the new homes' "hold empty space": the map at full strength for as long as you hold */
+        final Runnable hold = new Runnable() { public void run() {
+            if (!homeNew || homeView == null || revealing || homeBusy || !sp.getBoolean("msTopoHome", true)) return;
+            int[] b = new int[2];
+            homeView.getLocationOnScreen(b);
+            if (homeView.emptyAt(holdX - b[0], holdY - b[1])) { performHapticFeedback(0); revealMap(true); }
+        } };
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
             int act = e.getActionMasked();
+            if (homeNew) {
+                if (revealing && !mapLatched) { if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) revealMap(false); return true; }
+                if (act == MotionEvent.ACTION_DOWN) { holdX = e.getRawX(); holdY = e.getRawY(); removeCallbacks(hold); postDelayed(hold, ViewConfiguration.getLongPressTimeout()); }
+                else if (act == MotionEvent.ACTION_MOVE && Math.hypot(e.getRawX() - holdX, e.getRawY() - holdY) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(hold);
+                else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) removeCallbacks(hold);
+            }
             if (mapLatched) {                                       // the map shown by a gesture: a touch brings the tiles back
                 if (act == MotionEvent.ACTION_DOWN) { mapLatched = false; revealMap(false); }
                 return true;
@@ -3150,6 +3165,7 @@ final class MetroStart {
         }
         if (ticker != null && sp.getBoolean("msTicker", true) && ticker.getVisibility() != View.VISIBLE) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
         long now = SystemClock.uptimeMillis();
+        if (homeNew) { if (sector != null && sector.getVisibility() != View.VISIBLE) sector.setVisibility(View.VISIBLE); return; }   // the bar switches between the homes
         if (sector != null && grid != null && now - sectorAt > 8000) {
             sectorAt = now;
             int n = pivotNames.size();
@@ -3220,6 +3236,20 @@ final class MetroStart {
             zones.clear();
             p.setTextSize(10 * sd);
             float x = 0, y = getHeight() * 0.62f;
+            if (homeNew) {                                         // the new homes: the three of them, the one showing bright; a tap switches
+                String[] nm = {"TIMELINE", "TERMINAL", "DIAL"};
+                int[] val = {HOME_TIMELINE, HOME_TERMINAL, HOME_DIAL};
+                int cur = sp.getInt("homeStyle", HOME_TIMELINE);
+                for (int i = 0; i < 3; i++) {
+                    float w = p.measureText(nm[i]);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(val[i] == cur ? Metro.ACCENT : Metro.DIM); c.drawText(nm[i], x, y, p);
+                    if (val[i] == cur) { p.setColor(Metro.ACCENT); c.drawRect(x, y + 4 * dp, x + w, y + 5 * dp, p); }
+                    zones.add(new float[]{x, x + w + 10 * dp, val[i]});
+                    x += w + 22 * dp;
+                }
+                return;
+            }
             for (int i = 0; i < pivotNames.size(); i++) {
                 String nm = label(i).toUpperCase(Locale.getDefault());
                 if (nm.length() > 6) nm = nm.substring(0, 6);
@@ -3237,7 +3267,11 @@ final class MetroStart {
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() == MotionEvent.ACTION_UP) for (float[] z : zones) if (e.getX() >= z[0] && e.getX() < z[1]) { performHapticFeedback(1); setPage((int) z[2]); }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) for (float[] z : zones) if (e.getX() >= z[0] && e.getX() < z[1]) {
+                performHapticFeedback(1);
+                if (homeNew) { if (sp.getInt("homeStyle", HOME_TIMELINE) != (int) z[2]) sp.edit().putInt("homeStyle", (int) z[2]).apply(); }   // the launcher restarts into it
+                else setPage((int) z[2]);
+            }
             return true;
         }
     }

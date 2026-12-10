@@ -163,6 +163,8 @@ final class HomeTimeline extends HomeView {
         }
     }
 
+    @Override boolean emptyAt(float x, float y) { return y >= 0 && hit(y) < 0 && Math.abs(y - nowY) > 22 * dp; }
+
     /** the start page scrolls so that NOW sits a third of the way down */
     @Override void scrollToNow() {
         if (ms.scroll == null) return;
