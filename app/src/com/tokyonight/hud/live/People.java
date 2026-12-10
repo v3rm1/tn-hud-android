@@ -453,6 +453,57 @@ final class People {
         d.n90 = n90; d.sec90 = sec90;
     }
 
+    /** when and how often you are in touch with many contacts at once (the contacts tab's sorting, the group tile): for each
+     *  contact id {last day of a call or message, the usual gap in days (0 under 4 days in touch), days since}; ids with no
+     *  trace are left out. One pass over the year's call log, plus the messages TN-HUD saw. nums: id to its numbers; names: id to name. */
+    static HashMap<Long, int[]> touch(Context c, HashMap<Long, ArrayList<String>> nums, HashMap<Long, String> names) {
+        HashMap<Long, int[]> out = new HashMap<Long, int[]>();
+        HashMap<String, Long> byNum = new HashMap<String, Long>();
+        for (java.util.Map.Entry<Long, ArrayList<String>> e : nums.entrySet()) for (String n : e.getValue()) byNum.put(numKey(n), e.getKey());
+        HashMap<Long, TreeSet<Integer>> days = new HashMap<Long, TreeSet<Integer>>();
+        long now = System.currentTimeMillis();
+        if (c.checkSelfPermission("android.permission.READ_CALL_LOG") == 0) {
+            Cursor q = null;
+            try {
+                q = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION},
+                        CallLog.Calls.DATE + ">?", new String[]{String.valueOf(now - 366 * 86400000L)}, null);
+                while (q != null && q.moveToNext()) {
+                    String num = q.getString(0);
+                    if (num == null) continue;
+                    Long id = byNum.get(numKey(num));
+                    if (id == null || (q.getLong(3) <= 0 && q.getInt(1) != CallLog.Calls.OUTGOING_TYPE)) continue;
+                    TreeSet<Integer> s = days.get(id); if (s == null) { s = new TreeSet<Integer>(); days.put(id, s); }
+                    s.add(Days.day(q.getLong(2)));
+                }
+            } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+        }
+        for (java.util.Map.Entry<Long, String> e : names.entrySet()) {
+            if (e.getValue() == null) continue;
+            for (Seen s : seenOf(c, e.getValue()).values()) {
+                TreeSet<Integer> t = days.get(e.getKey()); if (t == null) { t = new TreeSet<Integer>(); days.put(e.getKey(), t); }
+                t.addAll(s.days);
+            }
+        }
+        int today = Days.day(now);
+        for (java.util.Map.Entry<Long, TreeSet<Integer>> e : days.entrySet()) {
+            TreeSet<Integer> t = e.getValue();
+            if (t.isEmpty()) continue;
+            int last = t.last(), usual = 0;
+            if (t.size() >= 4) {
+                Integer[] a = t.toArray(new Integer[0]);
+                int[] gaps = new int[a.length - 1];
+                for (int i = 1; i < a.length; i++) gaps[i - 1] = a[i] - a[i - 1];
+                Arrays.sort(gaps);
+                usual = Math.max(1, gaps[gaps.length / 2]);
+            }
+            out.put(e.getKey(), new int[]{last, usual, today - last});
+        }
+        return out;
+    }
+
+    /** overdue: usually in touch every few days, and it has been much longer than that */
+    static boolean overdue(int[] t) { return t != null && t[1] > 0 && t[2] > Math.max(2 * t[1], t[1] + 7); }
+
     static String mins(long sec) { return sec < 60 ? sec + " s" : sec < 3600 ? sec / 60 + " min" : sec / 3600 + " h " + (sec / 60) % 60 + " min"; }
 
     /** their unread messages now: how many and the newest */

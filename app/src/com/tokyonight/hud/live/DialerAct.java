@@ -524,6 +524,9 @@ public class DialerAct extends Activity {
     }
 
     // ---- contacts
+    int sort;                                                       // the contacts tab's order: 0 A-Z, 1 most recently in touch, 2 most overdue
+    boolean noNum;                                                  // only contacts with no number
+    LinearLayout sBar;
     String grp;                                                     // the group the contacts tab is filtered to (Groups), or null for everyone
     LinearLayout gBar, gList; EditText gField;                      // the tab's group chips, list and search box, to refresh on return
 
@@ -539,17 +542,29 @@ public class DialerAct extends Activity {
     }
 
     void groupChip(String label, final String g) {
-        boolean sel = g == null ? grp == null : g.equals(grp);
+        chip(gBar, label, g == null ? grp == null : g.equals(grp), new Runnable() { public void run() { grp = g; groupBar(); refill(); } });
+    }
+
+    /** the sort chips: A-Z, RECENT (most recently in touch), OVERDUE (past their usual rhythm first), NO NUMBER */
+    void sortBar() {
+        if (sBar == null) return;
+        sBar.removeAllViews();
+        chip(sBar, "A\u2013Z", sort == 0, new Runnable() { public void run() { sort = 0; sortBar(); refill(); } });
+        chip(sBar, "RECENT", sort == 1, new Runnable() { public void run() { sort = 1; sortBar(); refill(); } });
+        chip(sBar, "OVERDUE", sort == 2, new Runnable() { public void run() { sort = 2; sortBar(); refill(); } });
+        chip(sBar, "NO NUMBER", noNum, new Runnable() { public void run() { noNum = !noNum; sortBar(); refill(); } });
+    }
+
+    void refill() { if (gList != null && gField != null) fillContacts(gList, gField.getText().toString().trim()); }
+
+    void chip(LinearLayout bar, String label, boolean sel, final Runnable tap) {
         TextView t = tv(label, 11, sel ? Metro.ACCENT : Metro.DIM, MetroShade.mono(this));
         t.setGravity(Gravity.CENTER);
         t.setBackground(new Metro.Cut(sel ? Metro.ACCENT : Metro.LINE, px(9), Math.max(1, px(1))));
         t.setPadding(px(12), px(4), px(12), px(4));
-        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            v.performHapticFeedback(1); grp = g; groupBar();
-            if (gList != null && gField != null) fillContacts(gList, gField.getText().toString().trim());
-        } });
+        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32)); lp.rightMargin = px(8); lp.topMargin = px(8);
-        gBar.addView(t, lp);
+        bar.addView(t, lp);
     }
 
     void contacts(String q0) {
@@ -567,6 +582,12 @@ public class DialerAct extends Activity {
         gBar = new LinearLayout(this); gBar.setOrientation(LinearLayout.HORIZONTAL);
         gs.addView(gBar);
         col.addView(gs);
+        android.widget.HorizontalScrollView ss = new android.widget.HorizontalScrollView(this);
+        ss.setHorizontalScrollBarEnabled(false);
+        sBar = new LinearLayout(this); sBar.setOrientation(LinearLayout.HORIZONTAL);
+        ss.addView(sBar);
+        col.addView(ss);
+        sortBar();
         ScrollView sv = new ScrollView(this);
         final LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -618,26 +639,62 @@ public class DialerAct extends Activity {
                 people.put(id, new String[]{nm, c.getInt(2) == 1 ? "1" : ""});
             }
         } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
+        final java.util.ArrayList<Long> order = new java.util.ArrayList<Long>();       // the people, in the chosen order
+        for (Long id : people.keySet()) if (!noNum || nums.get(id) == null || nums.get(id).isEmpty()) order.add(id);
+        final java.util.HashMap<Long, int[]> tch;
+        if (sort != 0) {
+            java.util.HashMap<Long, ArrayList<String>> byId = new java.util.HashMap<Long, ArrayList<String>>();
+            java.util.HashMap<Long, String> nameById = new java.util.HashMap<Long, String>();
+            for (Long id : order) {
+                nameById.put(id, people.get(id)[0]);
+                ArrayList<String> ns = new ArrayList<String>();
+                if (nums.get(id) != null) for (String[] n : nums.get(id)) ns.add(n[1]);
+                byId.put(id, ns);
+            }
+            tch = People.touch(this, byId, nameById);
+            final int mode = sort;
+            java.util.Collections.sort(order, new java.util.Comparator<Long>() { public int compare(Long a, Long b) {
+                int[] x = tch.get(a), y = tch.get(b);
+                if (x == null || y == null) return x == y ? 0 : x == null ? 1 : -1;                 // no trace: last
+                if (mode == 1) return Integer.compare(x[2], y[2]);
+                boolean ox = People.overdue(x), oy = People.overdue(y);
+                if (ox != oy) return ox ? -1 : 1;
+                return ox ? Float.compare(y[2] / (float) y[1], x[2] / (float) x[1]) : Integer.compare(x[2], y[2]);
+            } });
+        } else tch = null;
         final String q1 = q;
         boolean digitsOnly = q.matches("[0-9+ ()-]+");
         list.addView(actionRow("+", "new contact", q.isEmpty() ? "TAP A CONTACT FOR THEIR DOSSIER \u00b7 HOLD TO EDIT" : (digitsOnly ? "NUMBER " : "NAME ") + q,
                 new View.OnClickListener() { public void onClick(View v) { newContact(q1.matches("[0-9+ ()-]+") ? q1 : null, q1.matches("[0-9+ ()-]+") || q1.isEmpty() ? null : q1); } }), 0);
-        if (q.isEmpty()) {                                            // favourites first
+        if (q.isEmpty() && sort == 0) {                               // favourites first
             boolean any = false;
-            for (java.util.Map.Entry<Long, String[]> e : people.entrySet()) {
-                if (!"1".equals(e.getValue()[1])) continue;
+            for (Long id : order) {
+                if (!"1".equals(people.get(id)[1])) continue;
                 if (!any) { list.addView(chip("\u2605")); any = true; }
-                list.addView(contactRow(e.getKey(), e.getValue()[0], nums.get(e.getKey())));
+                list.addView(contactRow(id, people.get(id)[0], nums.get(id)));
             }
         }
         String letter = null;
-        for (java.util.Map.Entry<Long, String[]> e : people.entrySet()) {
-            String nm = e.getValue()[0];
+        for (Long id : order) {
+            String nm = people.get(id)[0];
             String first = nm.substring(0, 1).toUpperCase(Locale.getDefault());
             if (!Character.isLetter(first.charAt(0))) first = "#";
-            if (q.isEmpty() && !first.equals(letter)) { letter = first; list.addView(chip(first)); }
-            list.addView(contactRow(e.getKey(), nm, nums.get(e.getKey())));
+            if (q.isEmpty() && sort == 0 && !first.equals(letter)) { letter = first; list.addView(chip(first)); }
+            View row = contactRow(id, nm, nums.get(id));
+            if (tch != null && row instanceof LinearLayout) {                       // recent and overdue: how long ago, in the row
+                int[] t = tch.get(id);
+                if (t != null) addAge((LinearLayout) row, t);
+            }
+            list.addView(row);
         }
+    }
+
+    /** "3 d" at the end of a contact's name line (red when overdue) */
+    void addAge(LinearLayout row, int[] t) {
+        TextView a = tv(t[2] == 0 ? "TODAY" : t[2] < 14 ? t[2] + " D" : t[2] < 60 ? t[2] / 7 + " W" : t[2] / 30 + " MO", 9, People.overdue(t) ? 0xFFF7768E : Metro.DIM, MetroShade.mono(this));
+        a.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.leftMargin = px(8);
+        row.addView(a, 1, lp);
     }
 
     /** a contact: tap for the dossier, the plate on the right calls (or asks which number), hold for the menu */

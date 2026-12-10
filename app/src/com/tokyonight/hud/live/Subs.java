@@ -48,6 +48,24 @@ final class Subs {
         return n;
     }
 
+    /** the active notifications of one of TN-HUD's own entries: {"title · text", PendingIntent or null} */
+    static java.util.ArrayList<Object[]> list(Context c, String className) {
+        java.util.ArrayList<Object[]> out = new java.util.ArrayList<Object[]>();
+        String entry = className.substring(className.lastIndexOf('.') + 1);
+        try {
+            for (StatusBarNotification s : ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getActiveNotifications()) {
+                Notification n = s.getNotification();
+                if (n == null || (n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) continue;
+                String sub = n.extras == null ? null : n.extras.getString(KEY);
+                if (sub == null || sub.isEmpty()) sub = MAIN;
+                if (!sub.equals(entry)) continue;
+                CharSequence t = n.extras == null ? null : n.extras.getCharSequence(Notification.EXTRA_TITLE), x = n.extras == null ? null : n.extras.getCharSequence(Notification.EXTRA_TEXT);
+                out.add(new Object[]{(t == null ? "" : t) + (x == null || x.length() == 0 ? "" : " \u00b7 " + x), n.contentIntent});
+            }
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
     private static final HashMap<String, Integer> counts = new HashMap<String, Integer>();
     private static long at, linkAt = -1;
 

@@ -105,6 +105,9 @@ final class TileMenus {
             items.add("Edit contact"); acts.add(new Runnable() { public void run() { ms.editContact(t); } });
             items.add("Change contact\u2026"); acts.add(new Runnable() { public void run() { ms.pickContact(t); } });
         }
+        if (t.kind == ms.K_GROUP) {
+            items.add("Change group\u2026"); acts.add(new Runnable() { public void run() { ms.pickGroup(t); } });
+        }
         if (t.kind == ms.K_COUNT) {
             items.add("\u2212 1"); acts.add(new Runnable() { public void run() { ms.count(t, -1); } });
             items.add("Reset to 0"); acts.add(new Runnable() { public void run() { ms.count(t, Integer.MIN_VALUE); } });
@@ -166,7 +169,7 @@ final class TileMenus {
             if (at > 0) { items.add("Move earlier"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at - 1, t); ms.saveCur(); ms.refresh(); } }); }
             if (at >= 0 && at < L.size() - 1) { items.add("Move later"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at + 1, t); ms.saveCur(); ms.refresh(); } }); }
         }
-        int[] allowed = t.kind == ms.K_WIDGET || t.kind == ms.K_FEED || t.kind == ms.K_SHELL || t.kind == ms.K_GIGS ? new int[]{ms.S_MEDIUM, ms.S_WIDE, ms.S_LARGE}
+        int[] allowed = t.kind == ms.K_WIDGET || t.kind == ms.K_FEED || t.kind == ms.K_SHELL || t.kind == ms.K_GIGS || t.kind == ms.K_GROUP ? new int[]{ms.S_MEDIUM, ms.S_WIDE, ms.S_LARGE}
                 : t.kind == ms.K_APP || t.kind >= ms.K_WIND || t.kind == ms.K_PHOTOS ? new int[]{ms.S_SMALL, ms.S_MEDIUM, ms.S_WIDE}
                 : t.kind == ms.K_CAL || t.kind == ms.K_MUSIC ? new int[]{ms.S_MEDIUM, ms.S_WIDE}
                 : t.kind == ms.K_SYS ? new int[]{ms.S_SMALL} : new int[]{ms.S_WIDE};
@@ -191,6 +194,7 @@ final class TileMenus {
             if (k == ms.K_APP) { pickApp(); return; }
             if (k == ms.K_WIDGET) { ms.l.pickWidget(true); return; }
             if (k == ms.K_CONTACT) { ms.pickContact(null); return; }
+            if (k == ms.K_GROUP) { ms.pickGroup(null); return; }
             if (k == ms.K_COUNT) { ms.askText("counter name", "", new MetroStart.NameCb() { public void on(String n) { ms.cur().add(new MetroStart.Tile(ms.K_COUNT, ms.S_SMALL, ms.enc(n + "|0"))); ms.saveCur(); ms.refresh(); } }); return; }
             if (k == ms.K_CHECK) { ms.askText("first item", "", new MetroStart.NameCb() { public void on(String n) { ms.cur().add(new MetroStart.Tile(ms.K_CHECK, ms.S_WIDE, ms.enc("0|" + n))); ms.saveCur(); ms.refresh(); } }); return; }
             if (k == ms.K_DEPART || k == ms.K_DEVS) { ms.cur().add(new MetroStart.Tile(k, k == ms.K_DEPART ? ms.S_WIDE : ms.S_MEDIUM, null)); ms.saveCur(); ms.refresh(); return; }

@@ -42,6 +42,15 @@ final class Groups {
         return new ArrayList<String>(s);
     }
 
+    /** the lookup keys of the people in a group */
+    static ArrayList<String> members(Context c, String group) {
+        ArrayList<String> out = new ArrayList<String>();
+        org.json.JSONObject o = load(c);
+        java.util.Iterator<String> it = o.keys();
+        while (it.hasNext()) { String k = it.next(); org.json.JSONArray a = o.optJSONArray(k); for (int i = 0; a != null && i < a.length(); i++) if (group.equals(a.optString(i))) { out.add(k); break; } }
+        return out;
+    }
+
     static void set(Context c, String key, String group, boolean on) {
         if (key == null || group.isEmpty()) return;
         org.json.JSONObject o = load(c);

@@ -45,8 +45,9 @@ final class MetroStart {
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
     static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122, K_SKYLINE = 123, K_EXPLORE = 124, K_STORY = 125, K_GIG = 126, K_DRIFT = 127, K_SEASON = 128, K_WINDOW = 129, K_WALKED = 130, K_PAIR = 131, K_BRIEF = 132, K_SHUT = 133, K_REPORT = 134, K_RECON = 135, K_YEAR = 136, K_SOCIAL = 137, K_FTIMER = 138, K_HOLIDAY = 139, K_VOCAB = 140, K_RECIPE = 141, K_ASSIGN = 142, K_METER = 143;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_GROUP = 147;   // a dossier group: its members and how long since you were in touch (key: the encoded group name)
     static final int K_SEC = 144, K_VITALS = 145, K_DAYLINE = 146;   // the command centre's own tiles (Ops): security posture, device vitals, today's timeline
-    static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK; }   // pinned more than once
+    static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK || k == K_GROUP; }   // pinned more than once
     static final int S_SMALL = 0, S_MEDIUM = 1, S_WIDE = 2, S_LARGE = 3;
     // sky pivot (the HUD's sky data as tiles) and sys pivot (its device telemetry)
     static final int K_WIND = 10, K_BZ = 11, K_CLOUD = 12, K_XRAY = 13, K_DARK = 14, K_MOON = 15, K_METEOR = 16, K_ISS = 17, K_CSS = 18, K_TRAIN = 19, K_WX = 20;
@@ -66,7 +67,7 @@ final class MetroStart {
             case K_DISK: return "Storage"; case K_NET: return "Network"; case K_BT: return "Bluetooth"; case K_UP: return "Uptime";
             case K_STEPS: return "Steps"; case K_OS: return "Android";
             case K_PHOTOS: return "Photos";
-            case K_TIMER: return "Timer"; case K_RINGER: return "Ringer"; case K_CONTACT: return "Speed dial";
+            case K_TIMER: return "Timer"; case K_RINGER: return "Ringer"; case K_CONTACT: return "Speed dial"; case K_GROUP: return "Group";
             case K_COUNT: return "Counter"; case K_CHECK: return "Checklist"; case K_NETW: return "Network";
             case K_SITU: return "Now"; case K_DEPART: return "Departures"; case K_DEVS: return "Devices";
             case K_JOIN: return "Join meeting"; case K_CHAT: return "Conversation";
@@ -82,7 +83,7 @@ final class MetroStart {
         }
     }
 
-    static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_FTIMER, K_RINGER, K_CONTACT, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_FTIMER, K_RINGER, K_CONTACT, K_GROUP, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS, K_SKYLINE, K_EXPLORE, K_STORY, K_GIG, K_RECIPE, K_ASSIGN, K_METER, K_DRIFT, K_SEASON, K_WINDOW, K_WALKED, K_BRIEF, K_SHUT, K_REPORT, K_SEC, K_VITALS, K_DAYLINE};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -457,7 +458,7 @@ final class MetroStart {
     }
 
     static boolean allowedSize(int kind, int size) {
-        int[] allowed = kind == K_WIDGET || kind == K_FEED || kind == K_SHELL || kind == K_GIGS ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
+        int[] allowed = kind == K_WIDGET || kind == K_FEED || kind == K_SHELL || kind == K_GIGS || kind == K_GROUP ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
                 : kind == K_APP || kind >= K_WIND || kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
                 : kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
                 : kind == K_CAL ? new int[]{S_MEDIUM, S_WIDE}
@@ -1030,6 +1031,7 @@ final class MetroStart {
         l = launcher;
         sp = l.sp;
         dp = l.dp;
+        TileFaces.feedFilter = sp.getInt("fdFilter", 0);
         sd = l.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(l);
         if (!sp.getBoolean("msStateSet", false))                   // 344: colour means state; once, then the setting is yours
@@ -1880,6 +1882,69 @@ final class MetroStart {
         } }).show();
     }
 
+    // ---- the group tile: its members, from Groups, with how long ago you were in touch (People.touch), worked out off the main thread
+    final java.util.HashMap<String, Object[]> grpCache = new java.util.HashMap<String, Object[]>();   // group to {time, rows}
+    boolean grpBusy;
+
+    /** the group's members as {name, "3 D" ago, number, lookup key, "1" when overdue}, overdue first then longest ago; null until first worked out */
+    @SuppressWarnings("unchecked")
+    ArrayList<String[]> groupMembers(final String group) {
+        Object[] e = grpCache.get(group);
+        long now = SystemClock.uptimeMillis();
+        if ((e == null || now - (Long) e[0] > 5 * 60000L) && !grpBusy) {
+            grpBusy = true;
+            new Thread(new Runnable() { public void run() {
+                ArrayList<String[]> out = new ArrayList<String[]>();
+                try {
+                    android.content.ContentResolver cr = l.getContentResolver();
+                    java.util.HashMap<Long, ArrayList<String>> nums = new java.util.HashMap<Long, ArrayList<String>>();
+                    java.util.HashMap<Long, String> names = new java.util.HashMap<Long, String>(), keys = new java.util.HashMap<Long, String>();
+                    for (String k : Groups.members(l, group)) {
+                        android.net.Uri cu = android.provider.ContactsContract.Contacts.lookupContact(cr, android.provider.ContactsContract.Contacts.getLookupUri(0, k));
+                        if (cu == null) continue;
+                        long id = android.content.ContentUris.parseId(cu);
+                        android.database.Cursor q = cr.query(cu, new String[]{android.provider.ContactsContract.Contacts.DISPLAY_NAME}, null, null, null);
+                        try { if (q != null && q.moveToFirst()) names.put(id, q.getString(0)); else continue; } finally { if (q != null) q.close(); }
+                        keys.put(id, k);
+                        ArrayList<String> ns = new ArrayList<String>();
+                        q = cr.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                                android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID + "=?", new String[]{String.valueOf(id)}, null);
+                        try { while (q != null && q.moveToNext()) if (q.getString(0) != null) ns.add(q.getString(0)); } finally { if (q != null) q.close(); }
+                        nums.put(id, ns);
+                    }
+                    final java.util.HashMap<Long, int[]> tch = People.touch(l, nums, names);
+                    ArrayList<Long> ids = new ArrayList<Long>(names.keySet());
+                    java.util.Collections.sort(ids, new java.util.Comparator<Long>() { public int compare(Long a, Long b) {
+                        int[] x = tch.get(a), y = tch.get(b);
+                        if (x == null || y == null) return x == y ? 0 : x == null ? 1 : -1;
+                        boolean ox = People.overdue(x), oy = People.overdue(y);
+                        return ox != oy ? (ox ? -1 : 1) : Integer.compare(y[2], x[2]);
+                    } });
+                    for (Long id : ids) {
+                        int[] x = tch.get(id);
+                        out.add(new String[]{names.get(id), x == null ? "\u2014" : x[2] == 0 ? "TODAY" : x[2] < 14 ? x[2] + " D" : x[2] < 60 ? x[2] / 7 + " W" : x[2] / 30 + " MO",
+                                nums.get(id).isEmpty() ? "" : nums.get(id).get(0), keys.get(id), People.overdue(x) ? "1" : ""});
+                    }
+                } catch (Throwable ignored) { }
+                final ArrayList<String[]> fin = out;
+                l.runOnUiThread(new Runnable() { public void run() { grpCache.put(group, new Object[]{SystemClock.uptimeMillis(), fin}); grpBusy = false; grid.invalidate(); } });
+            } }).start();
+        }
+        return e == null ? null : (ArrayList<String[]>) e[1];
+    }
+
+    /** pick the group a tile shows (a new tile when t is null); the groups are those set in dossiers (Groups) */
+    void pickGroup(final Tile t) {
+        final ArrayList<String> gs = Groups.all(l);
+        if (gs.isEmpty()) { Metro.toast(l, "No groups yet: set them in a dossier"); return; }
+        l.glass().list("group", gs.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+            String key = enc(gs.get(w));
+            if (t != null) t.key = key; else cur().add(new Tile(K_GROUP, S_WIDE, key));
+            grpCache.remove(gs.get(w));
+            saveCur(); refresh();
+        } }).show();
+    }
+
     void call(Tile t) {
         String num = contact(t)[1];
         if (num.isEmpty()) { pickContact(t); return; }
@@ -2216,7 +2281,11 @@ final class MetroStart {
                 TermuxKit.refresh(l, shellCmd(t), 0, grid.faces.redrawSoon);
                 grid.invalidate();
                 break;
-            case K_FEED: {                                        // the gig under the finger: open it
+            case K_FEED: {                                        // a filter chip, or the gig under the finger: open it
+                for (float[] z : grid.faces.feedChips) if (grid.dx0 >= z[0] && grid.dx0 < z[1] && grid.dy0 >= z[2] && grid.dy0 < z[3]) {
+                    TileFaces.feedFilter = (int) z[4]; sp.edit().putInt("fdFilter", (int) z[4]).apply();
+                    MetroFx.both(grid, MetroFx.TICK); refresh(); return;
+                }
                 float y = grid.dy0;
                 for (float[] row : grid.faces.feedRows) if (y >= row[0] && y < row[1]) { openNote((int) row[2]); return; }
                 break;
@@ -2461,6 +2530,22 @@ final class MetroStart {
                 if (grid.dx0 > t.r.left + t.r.width() * 0.6f && grid.dy0 > t.r.top + t.r.height() * 0.62f) message(t); else call(t);   // the MSG corner
                 break;
             case K_COUNT: count(t, 1); break;
+            case K_GROUP: {                                       // a member: the dossier; the CALL end of the row: a call
+                ArrayList<String[]> L = groupMembers(dec(t.key));
+                float y = grid.dy0;
+                for (float[] row : grid.groupRows) if (row[3] == t.r.top && y >= row[0] && y < row[1]) {
+                    int i = (int) row[2];
+                    if (L == null || i >= L.size()) return;
+                    String[] m = L.get(i);
+                    if (grid.dx0 > t.r.right - 56 * dp && !m[2].isEmpty()) {
+                        boolean can = l.checkSelfPermission("android.permission.CALL_PHONE") == 0;
+                        startIntent(new Intent(can ? Intent.ACTION_CALL : Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(m[2]))));
+                    } else People.open(l, android.provider.ContactsContract.Contacts.getLookupUri(0, m[3]));
+                    return;
+                }
+                if (L == null || L.isEmpty()) pickGroup(t);
+                break;
+            }
             case K_CHECK: {
                 float y = grid.dy0;
                 for (float[] row : grid.checkRows) if (row[3] == t.r.top && y >= row[0] && y < row[1]) {
@@ -2998,6 +3083,7 @@ final class MetroStart {
                                 int i = -100 - k;
                                 if (i < topApps.size()) openPkg((String) topApps.get(i)[3]);
                             } else if (k == K_RAM) clearMemory();
+                            else if (k == K_DISK || k == K_NET || k == K_BATT || k == K_POWER) sysMenu(k);
                             else tap(new Tile(k, S_SMALL, null));
                             break;
                         }
@@ -3006,6 +3092,56 @@ final class MetroStart {
                 default: return true;
             }
         }
+    }
+
+    /** a sys row tapped: what can be done about it on the spot (storage: clear caches; network: Private DNS, the panel, VPN settings;
+     *  battery and power: battery saver, battery usage). Without Shizuku or the secure-settings grant, Android's own page opens. */
+    void sysMenu(final int k) {
+        final ArrayList<String> items = new ArrayList<String>();
+        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        String title;
+        if (k == K_DISK) {
+            title = "storage";
+            items.add("clear caches"); acts.add(new Runnable() { public void run() { clearCaches(); } });
+            items.add("storage settings"); acts.add(new Runnable() { public void run() { startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); } });
+        } else if (k == K_NET) {
+            title = "network";
+            final String host = android.provider.Settings.Global.getString(l.getContentResolver(), "private_dns_specifier");
+            final boolean dns = "hostname".equals(android.provider.Settings.Global.getString(l.getContentResolver(), "private_dns_mode"));
+            if (host != null && !host.isEmpty()) { items.add("private dns " + (dns ? "off" : "on") + " \u00b7 " + host); acts.add(new Runnable() { public void run() {
+                String to = dns ? "off" : "hostname";
+                if (Toggles.canSecure(l)) android.provider.Settings.Global.putString(l.getContentResolver(), "private_dns_mode", to);
+                else if (Priv.ready()) Priv.runAsync("settings put global private_dns_mode " + to, null);
+                else { startIntent(new Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)); return; }
+                Metro.toast(l, "Private DNS " + (dns ? "off" : "on"));
+            } }); }
+            items.add("internet panel"); acts.add(new Runnable() { public void run() { startIntent(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")); } });
+            items.add("vpn settings"); acts.add(new Runnable() { public void run() { startIntent(new Intent("android.settings.VPN_SETTINGS")); } });
+        } else {
+            title = "battery";
+            final boolean on = Toggles.saver(l);
+            items.add("battery saver " + (on ? "off" : "on")); acts.add(new Runnable() { public void run() {
+                if (Toggles.canSecure(l)) Toggles.setSaver(l, !on);
+                else if (Priv.ready()) Priv.runAsync("settings put global low_power " + (on ? 0 : 1), null);
+                else { startIntent(new Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)); return; }
+                Metro.toast(l, "Battery saver " + (on ? "off" : "on"));
+            } });
+            items.add("battery usage"); acts.add(new Runnable() { public void run() { startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } });
+        }
+        l.glass().list(title, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
+    }
+
+    /** storage: with Shizuku `pm trim-caches` asks Android for the space back (every app's cache that can go); else Android's own
+     *  clear-caches dialog. The toast says how much came free. */
+    void clearCaches() {
+        if (!Priv.ready()) { startIntent(new Intent("android.os.storage.action.CLEAR_APP_CACHE")); return; }
+        final String dir = android.os.Environment.getDataDirectory().getPath();
+        final long before = new android.os.StatFs(dir).getAvailableBytes();
+        Metro.toast(l, "Clearing caches\u2026");
+        Priv.runAsync("pm trim-caches 999G", new Runnable() { public void run() {
+            final long got = new android.os.StatFs(dir).getAvailableBytes() - before;
+            l.runOnUiThread(new Runnable() { public void run() { Metro.toast(l, got > 1048576 ? "Caches cleared: " + String.format(Locale.US, "%.0f", got / 1048576.0) + " MB freed" : "Caches were already small"); } });
+        } });
     }
 
     // ------------------------------------------------------------------ Photos tile feed: the 40 newest pictures (MediaStore),
@@ -3108,6 +3244,7 @@ final class MetroStart {
         final Tile situT = new Tile(K_SITU, S_WIDE, null);        // the situation tile, on top of start while a situation is on
         int situNow;
         final ArrayList<float[]> checkRows = new ArrayList<float[]>();   // checklist rows: {top, bottom, index (-1 add), tile top}
+        final ArrayList<float[]> groupRows = new ArrayList<float[]>();   // group tile rows: {top, bottom, index, tile top}
         /** the cut corner, top right: tap it to turn the tile to its detail face */
         boolean inCorner(Tile t, float x, float y) { return t != add && t.kind != K_WIDGET && x > t.r.right - 30 * dp && y < t.r.top + 30 * dp; }
         final Runnable flipBack = new Runnable() { public void run() {
@@ -3146,7 +3283,7 @@ final class MetroStart {
 
         Grid(Context c) { super(c); }
 
-        /** The grid is always drawn at the tiles' alpha (tileLook: 0.7, 0.55 in quiet hours). With overlapping rendering
+        /** The grid is always drawn at the tiles' alpha (tileLook: 0.7 at every hour). With overlapping rendering
          *  Android draws the whole grid into an offscreen layer and blends that, on every frame anything moves: in a
          *  profile on 330 that layer took 56 % of the render thread (tile text and paths redrawn into it, glyphs and
          *  masks uploaded each time). Applying the alpha to each draw instead looks the same except where a tile's text
@@ -3221,19 +3358,25 @@ final class MetroStart {
                 case MotionEvent.ACTION_DOWN:
                     dx0 = e.getX(); dy0 = e.getY(); longFired = false; downAt = SystemClock.uptimeMillis();
                     pressed = at(dx0, dy0);
-                    ctl = null; ctlMoved = false;
+                    ctl = null; ctlMoved = false; feedKey = null;
                     if (pressed != null && !pressed.back && !inCorner(pressed, dx0, dy0)) {
                         if (pressed.kind == K_TIMER) { ctl = pressed; ctlV0 = timerMin(pressed); }
                         if (pressed.kind == K_FTIMER && !FocusTimer.running(l)) { ctl = pressed; ctlV0 = FocusTimer.minutes(pressed.key); }
                         else if (pressed.kind == K_MUSIC && Link.mediaActive() && Link.mDur > 0 && pressed.size != S_SMALL && dy0 > pressed.r.bottom - pressed.r.height() * 0.3f) ctl = pressed;
                         if (ctl != null) getParent().requestDisallowInterceptTouchEvent(true);
                         else if (pressed.faces() > 1) { stackT = pressed; getParent().requestDisallowInterceptTouchEvent(true); }   // a stack: sideways swipes are its own
+                        else if (pressed.kind == K_FEED) {                                 // a card of the feed: a sideways swipe clears it
+                            for (float[] row : faces.feedRows) if (dy0 >= row[0] && dy0 < row[1] && (int) row[2] < Link.nKey.length) feedKey = Link.nKey[(int) row[2]];
+                        }
                     }
                     invalidate();
                     postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (dragging != null) { dragTo(e.getX(), e.getY()); return true; }
+                    if (feedKey != null && Math.abs(e.getX() - dx0) > ViewConfiguration.get(getContext()).getScaledTouchSlop() && Math.abs(e.getX() - dx0) > Math.abs(e.getY() - dy0)) {
+                        removeCallbacks(longPress); if (pressed != null) { pressed = null; invalidate(); } return true;       // a swipe on a card: not a tap or a hold
+                    }
                     if (stackT != null) {
                         float sx = e.getX() - dx0, sy = e.getY() - dy0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                         if (Math.abs(sy) > slop && Math.abs(sy) > Math.abs(sx)) { stackT = null; getParent().requestDisallowInterceptTouchEvent(false); }   // a scroll after all
@@ -3264,6 +3407,20 @@ final class MetroStart {
                         Tile dt = dragging; dragging = null; invalidate();
                         if (dragMoved) saveCur(); else menus.tileMenu(dt);
                         return true;
+                    }
+                    if (feedKey != null) {                                                  // a card swiped sideways: cleared
+                        String fk = feedKey; feedKey = null;
+                        float sx = e.getX() - dx0, sy = e.getY() - dy0;
+                        if (!longFired && Math.abs(sx) > 60 * dp && Math.abs(sx) > 1.5f * Math.abs(sy)) {
+                            pressed = null;
+                            for (int i = 0; i < Link.nKey.length; i++) if (Link.nKey[i].equals(fk)) {
+                                if (i < Link.nClear.length && Link.nClear[i]) { Link.send(l, "dismiss", fk, 0); MetroFx.both(this, MetroFx.TICK); }
+                                else Metro.toast(l, "That one can't be cleared");
+                                break;
+                            }
+                            invalidate();
+                            return true;
+                        }
                     }
                     if (stackT != null) {
                         Tile st = stackT; stackT = null;
@@ -3928,6 +4085,7 @@ final class MetroStart {
 
         /** a tile, or the top of its stack: sliding sideways when it was just swiped, with a dot per tile underneath */
         Tile stackT;                                               // the stack under the finger (a sideways swipe cycles it)
+        String feedKey;                                            // the feed card under the finger (a sideways swipe clears it)
 
         Tile faceOf(Tile t, int f) { Tile o = t.owner(); if (f <= 0 || o.stack == null || f > o.stack.size()) return t; Tile u = o.stack.get(f - 1); u.r.set(t.r); return u; }
 
@@ -4174,6 +4332,24 @@ final class MetroStart {
                 case K_COUNT: {
                     String[] f = counter(t);
                     faces.stat(c, t, fg, f[1], f[0].toUpperCase(Locale.getDefault()), t.size == S_SMALL ? new String[0] : new String[]{"TAP +1"});
+                    break;
+                }
+                case K_GROUP: {
+                    for (int i = groupRows.size() - 1; i >= 0; i--) if (groupRows.get(i)[3] == r.top) groupRows.remove(i);
+                    String g = dec(t.key);
+                    ArrayList<String[]> L = groupMembers(g);
+                    float x = r.left + 10 * dp, y = r.top + 8 * dp, rh = 26 * dp;
+                    text(c, "GROUP \u00b7 " + g.toUpperCase(Locale.getDefault()) + (L == null ? "" : " \u00b7 " + L.size()), x, y + 10 * dp, 9, mono, Metro.DIM, Paint.Align.LEFT);
+                    y += 16 * dp;
+                    if (L == null) text(c, "LOADING\u2026", x, y + 15 * dp, 10, mono, Metro.DIM, Paint.Align.LEFT);
+                    else if (L.isEmpty()) text(c, "NO ONE IN IT \u00b7 TAP TO PICK", x, y + 15 * dp, 10, mono, Metro.accent(0xCC), Paint.Align.LEFT);
+                    else for (int i = 0; i < L.size() && y + rh <= r.bottom - 4 * dp; i++, y += rh) {
+                        boolean od = "1".equals(L.get(i)[4]);
+                        text(c, fit(L.get(i)[0], 14, MetroShade.light, r.width() - 96 * dp), x, y + 16 * dp, 14, MetroShade.light, fg, Paint.Align.LEFT);
+                        text(c, L.get(i)[1], r.right - 10 * dp - (L.get(i)[2].isEmpty() ? 0 : 38 * dp), y + 16 * dp, 10, mono, od ? 0xFFF7768E : Metro.DIM, Paint.Align.RIGHT);
+                        if (!L.get(i)[2].isEmpty()) text(c, "CALL", r.right - 8 * dp, y + 16 * dp, 9, mono, Metro.accent(0xCC), Paint.Align.RIGHT);
+                        groupRows.add(new float[]{y, y + rh, i, r.top});
+                    }
                     break;
                 }
                 case K_CHECK: {

@@ -150,25 +150,50 @@ import java.util.Locale;
         return COMMS.contains(pkg) || i < Link.nConv.length && Link.nConv[i] || i < Link.nReply.length && Link.nReply[i];
     }
 
-    /** the notifications the feed shows: the messaging apps' that are worth a card */
+    static final java.util.HashSet<String> MAIL = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "com.google.android.gm", "com.microsoft.office.outlook", "com.samsung.android.email.provider")),
+            CALLS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "com.samsung.android.dialer", "com.samsung.android.incallui", "com.android.server.telecom", "com.google.android.dialer", "com.android.dialer"));
+    /** the feed's filter (pref fdFilter): 0 all, 1 chats, 2 mail, 3 calls */
+    static volatile int feedFilter;
+    static final String[] FEED_FILTERS = {"ALL", "CHATS", "MAIL", "CALLS"};
+
+    /** which of the filters a notification belongs to: 2 mail and 3 calls by app, else 1 chats */
+    static int feedKind(int i) {
+        String pkg = i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
+        return MAIL.contains(pkg) ? 2 : CALLS.contains(pkg) ? 3 : 1;
+    }
+
+    /** the notifications the feed shows: the messaging apps' that are worth a card, by the filter */
     static java.util.ArrayList<Integer> feedShow() {
         java.util.ArrayList<Integer> show = new java.util.ArrayList<Integer>();
-        for (int i = 0; i < Link.nKey.length; i++) if (!weatherNow(i) && feedWorthy(i) && comms(i)) show.add(i);
+        for (int i = 0; i < Link.nKey.length; i++) if (!weatherNow(i) && feedWorthy(i) && comms(i) && (feedFilter == 0 || feedKind(i) == feedFilter)) show.add(i);
         return show;
     }
     static int feedCards() { return feedShow().size(); }
 
     /** the notification feed: one gig card per notification, newest first; feedRows maps taps to them */
     final ArrayList<float[]> feedRows = new ArrayList<float[]>();
+    final ArrayList<float[]> feedChips = new ArrayList<float[]>();                 // the filter chips: {left, right, top, bottom, filter}
     void feedTile(Canvas c, MetroStart.Tile t, int fg) {
         RectF r = t.r;
         float x = r.left + 12 * g.ms().dp, w = r.width() - 24 * g.ms().dp, y = r.top + 12 * g.ms().dp, rowH = 50 * g.ms().dp;
         feedRows.clear();
         java.util.ArrayList<Integer> show = feedShow();
         int n = show.size();
-        if (n == 0) { stat(c, t, fg, "0", "FEED", Link.live() ? "nothing new" : "needs TN-HUD Link"); return; }
-        g.bold(c, "FEED \u00b7 " + n + (n == 1 ? " CARD" : " CARDS"), x, y + 10 * g.ms().dp, 10, Metro.ACCENT, Paint.Align.LEFT);
-        y += 18 * g.ms().dp;
+        feedChips.clear();
+        if (n == 0 && feedFilter == 0) { stat(c, t, fg, "0", "FEED", Link.live() ? "nothing new" : "needs TN-HUD Link"); return; }
+        float dp = g.ms().dp;
+        if (w >= 240 * dp) g.bold(c, "FEED \u00b7 " + n + (n == 1 ? " CARD" : " CARDS"), x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
+        float cx = x + w;                                                      // the filter chips, right to left
+        for (int f = FEED_FILTERS.length - 1; f >= 0; f--) {
+            float cw = (FEED_FILTERS[f].length() * 5.8f + 10) * dp;
+            g.bold(c, FEED_FILTERS[f], cx - cw / 2, y + 10 * dp, 9, f == feedFilter ? Metro.ACCENT : Metro.DIM, Paint.Align.CENTER);
+            feedChips.add(new float[]{cx - cw, cx, y - 6 * dp, y + 18 * dp, f});
+            cx -= cw;
+        }
+        y += 18 * dp;
+        if (n == 0) { g.text(c, "nothing in " + FEED_FILTERS[feedFilter].toLowerCase(Locale.getDefault()), x, y + 20 * dp, 14, MetroShade.light, Metro.SUB, Paint.Align.LEFT); return; }
         for (int k = 0; k < n && y + rowH <= r.bottom - 4 * g.ms().dp; k++) {
             int i = show.get(k);
             String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";

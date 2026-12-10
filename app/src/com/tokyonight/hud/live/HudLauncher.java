@@ -963,10 +963,14 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             String cur = null;
             int nHidden = 0;
             for (App a : apps) if (hidden(a)) nHidden++;
+            final ArrayList<App> news = new ArrayList<App>();                 // apps with something new float to the top, once
+            if (sp.getBoolean("lnNews", true)) for (App a : apps) if (!hidden(a) && !a.work && badgeText(a) != null) news.add(a);
+            if (!news.isEmpty()) { rows.add("with news"); rows.addAll(news); visible += news.size(); }
             if (sp.getInt("lnOrder", 0) == 1) {                    // by group: the groups in their fixed order, A-Z inside each
                 ArrayList<ArrayList<App>> G = new ArrayList<ArrayList<App>>();
                 for (int g = 0; g < AppGroups.NAMES.length; g++) G.add(new ArrayList<App>());
                 for (App a : apps) {
+                    if (news.contains(a)) continue;
                     if (hidden(a) && !showHidden) continue;
                     int g = AppGroups.of(this, a);
                     if (AppGroups.hidden(this, g) && !hidden(a)) { nHidden++; if (!showHidden) continue; }   // a hidden group: under "show hidden"
@@ -975,6 +979,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 }
                 for (int g : AppGroups.order(this)) if (!G.get(g).isEmpty()) { rows.add(AppGroups.header(g, AppGroups.hidden(this, g))); rows.addAll(G.get(g)); }
             } else for (App a : apps) {
+                if (news.contains(a)) continue;
                 if (hidden(a) && !showHidden) continue;
                 visible++;
                 String L = a.sortKey.isEmpty() ? "#" : a.sortKey.substring(0, 1);
@@ -1735,6 +1740,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             bindIcon(iv, a);
             String b = badgeText(a);
             bd.setText(b == null ? "" : b); bd.setVisibility(b == null ? View.GONE : View.VISIBLE);
+            if (b == null) { bd.setOnClickListener(null); bd.setClickable(false); }
+            else bd.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { x.performHapticFeedback(1); news(a); } });   // the badge: what is new in this app
             t.setText(a.label);
             t.setTextColor(a.work ? BLUE : hidden(a) ? COMMENT : FG);
             iv.setAlpha(hidden(a) ? 0.45f : 1f);
@@ -1744,6 +1751,25 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View x) { x.performHapticFeedback(0); hold(a); return true; } });
         }
         return r;
+    }
+
+    /** what is new in an app (its badge tapped): its notifications, a tap opens one; the app itself when it has none to list */
+    void news(final App a) {
+        final ArrayList<String> rowsT = new ArrayList<String>();
+        final ArrayList<android.app.PendingIntent> pis = new ArrayList<android.app.PendingIntent>();
+        String pkg = a.cn.getPackageName();
+        if (pkg.equals(getPackageName())) {
+            for (Object[] o : Subs.list(this, a.cn.getClassName())) { rowsT.add((String) o[0]); pis.add((android.app.PendingIntent) o[1]); }
+        } else for (int i = 0; i < Link.nPkg.length; i++) if (pkg.equals(Link.nPkg[i])) {
+            String t = i < Link.nTitle.length ? Link.nTitle[i] : "", x = i < Link.nText.length ? Link.nText[i] : "";
+            rowsT.add(t + (x.isEmpty() ? "" : " \u00b7 " + x)); pis.add(i < Link.nIntent.length ? Link.nIntent[i] : null);
+        }
+        if (rowsT.isEmpty()) { launch(a); return; }
+        glass().list(a.label.toLowerCase(Locale.getDefault()) + " \u00b7 " + rowsT.size() + " new", rowsT.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+            android.app.PendingIntent p = pis.get(w);
+            if (p == null) { launch(a); return; }
+            try { p.send(); } catch (Throwable t) { launch(a); }
+        } }).show();
     }
 
     App topApp() {
@@ -1894,6 +1920,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (hid) addPart(sb, "hidden", COMMENT);
         sub.setText(sb);
         sub.setVisibility(sb.length() == 0 ? View.GONE : View.VISIBLE);
+        if (b == null) { sub.setOnClickListener(null); sub.setClickable(false); }
+        else sub.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { x.performHapticFeedback(1); news(a); } });   // "n new": what is new in this app
         r.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
         return r;
     }
