@@ -286,8 +286,21 @@ final class Ask {
             while ((n = r.in.read(b)) > 0) o.write(b, 0, n);
             org.json.JSONObject js = new org.json.JSONObject(o.toString("UTF-8"));
             timings(js.optJSONObject("timings"));
-            return js.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "");
+            String content = js.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "");
+            return schema != null ? json(content) : content;
         } finally { r.close(); }
+    }
+
+    /** the JSON object in a model's answer: as it is, or out of a ```json fence or the text around it (the graphics
+     *  chip's backend may not hold the model to the schema, and Gemma likes to fence JSON) */
+    static String json(String s) {
+        if (s == null) return "{}";
+        String t = s.trim();
+        if (t.startsWith("{") && t.endsWith("}")) return t;
+        int a = t.indexOf('{'), b = t.lastIndexOf('}');
+        if (a >= 0 && b > a) return t.substring(a, b + 1);
+        android.util.Log.w("tnhud", "ask: not JSON: " + (t.length() > 200 ? t.substring(0, 200) : t));
+        return "{}";
     }
 
     static Local post(Context c, org.json.JSONObject body) throws Exception {

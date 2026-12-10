@@ -43,7 +43,7 @@ import java.util.concurrent.TimeUnit;
  * Ask's clients didn't change: GET /health (200 loaded, 503 loading, 500 failed, with the reason), GET /props
  * ({model_path}), POST /v1/chat/completions (messages, max_tokens, stream, response_format with a JSON schema). The
  * key goes with every request but /health. One answer at a time; each request is its own conversation, its earlier
- * turns given as the conversation's opening, cut from the oldest to fit the 4,096-token window.
+ * turns given as the conversation's opening, cut from the oldest to fit the 8,192-token window.
  * The temperature asked for is used (Gemma's sampling: top-k 64, top-p 0.95). Two conversations are kept so the model
  * doesn't read the same text twice: the last chat, after its answer (a follow-up that carries the same turns goes on
  * from it), and a fresh one-shot with its system text (cloned for each request with that text). Each answer carries
@@ -51,7 +51,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class AskService extends Service {
     static final String EX_MODEL = "model", EX_KEY = "key";
-    static final int WINDOW = 4096;                               // the window asked for (the model takes up to 32k; memory grows with it)
+    static final int WINDOW = 8192;                               // the window asked for (the model takes up to 32k; memory grows with it): GHOST's instructions and a long chat fit
 
     volatile Engine engine;
     volatile String state = "loading", error;
@@ -263,6 +263,7 @@ public final class AskService extends Service {
                     try { a = conv.sendMessage(Message.Companion.user(question), Collections.<String, Object>emptyMap(), null, null, null, max, null, rf); }
                     catch (Throwable t) {
                         if (rf == null) throw t;                     // the schema couldn't be held to on this backend: the prompt asks for the shape anyway
+                        android.util.Log.w("tnhud", "ask: schema refused, answering without it: " + t);
                         a = conv.sendMessage(Message.Companion.user(question), Collections.<String, Object>emptyMap(), null, null, null, max, null, null);
                     }
                     text = a.toString();
@@ -293,8 +294,8 @@ public final class AskService extends Service {
                     if (!finished) conv.cancelProcess();
                     text = all.toString();
                     chunk(out, "data: " + new org.json.JSONObject().put("timings", timings(conv, t0, first[0], pieces[0], reused)) + "\n\n");
-                    chunk(out, "data: [DONE]\n\n");
-                    out.write("0\r\n\r\n".getBytes("UTF-8")); out.flush();
+                    try { chunk(out, "data: [DONE]\n\n"); out.write("0\r\n\r\n".getBytes("UTF-8")); out.flush(); }
+                    catch (java.io.IOException gone) { }                 // Ask stops reading at [DONE] and closes: nothing lost
                     if (err[0] != null) android.util.Log.w("tnhud", "ask: stream", err[0]);
                     keep = finished && err[0] == null;
                 }

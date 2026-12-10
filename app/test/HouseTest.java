@@ -468,6 +468,9 @@ public class HouseTest {
                 && MetroLock.delta("3 chats", "3 chats") == null && MetroLock.delta(null, "3") == null, "since you last looked");
         ok(Ask.clean("Six minutes, then cold water. Stay frosty, runner.", null).equals("Six minutes, then cold water."), "ask: sign-off cut");
         ok(Ask.clean("Stay sharp.", null).equals("Stay sharp."), "ask: a sign-off alone is kept");
+        ok(Ask.json("```json\n{\"intent\":\"shop\"}\n```").equals("{\"intent\":\"shop\"}") && Ask.json("{\"a\":1}").equals("{\"a\":1}")
+                && Ask.json("Sure: {\"x\":2} done").equals("{\"x\":2}"), "ask: JSON out of a fence");
+        ok(Brain.refersBack("add those") && Brain.refersBack("and tomorrow?") && !Brain.refersBack("timer 10 minutes"), "ask: follow-ups");
         String[] ch = AskAct.steps("timer 10 minutes then play something calm, and then open peak finder");
         ok(ch != null && ch.length == 3 && ch[0].equals("timer 10 minutes") && ch[2].equals("open peak finder"), "chain: three steps");
         ok(AskAct.steps("what then?") == null && AskAct.steps("call anna then") == null && AskAct.steps("set a timer") == null, "chain: not a chain");

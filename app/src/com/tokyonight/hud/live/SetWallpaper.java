@@ -303,7 +303,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         lr.addView(button("Open insights", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, InsightAct.class)); } }));
         LinearLayout ai = card("On-device model", "Search \u201cask \u2026\u201d answered by a language model on this phone: Gemma 4 E2B on the phone's graphics chip (LiteRT-LM), in a process of its own that listens only on 127.0.0.1 with a key only TN-HUD has. Nothing you ask leaves the phone. Off until you switch it on; Download & set up fetches the model from Hugging Face once, checked against its SHA-256. It loads on the first question and is let go after the time below; its memory is free again at once.");
         ai.addView(switchItem("Ask on this phone", "Needs Download & set up once (below).", "askOn", false, null));
-        ai.addView(body("Model: Gemma 4 E2B (litert-community/gemma-4-E2B-it-litert-lm, 2.59 GB, Apache 2.0), on the graphics chip: no Hugging Face account or token needed. Window: 4,096 tokens; long conversations keep their latest turns. The first load compiles the chip's kernels and takes longer; they are kept, so later loads are quicker."));
+        ai.addView(body("Model: Gemma 4 E2B (litert-community/gemma-4-E2B-it-litert-lm, 2.59 GB, Apache 2.0), on the graphics chip: no Hugging Face account or token needed. Window: 8,192 tokens; long conversations keep their latest turns. The first load compiles the chip's kernels and takes longer; they are kept, so later loads are quicker."));
         final TextView aiState = body("");
         ai.addView(aiState);
         final Runnable aiRefresh = new Runnable() { public void run() {

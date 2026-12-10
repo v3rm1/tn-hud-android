@@ -432,15 +432,39 @@ public class AskAct extends Activity {
             boolean saver = false;
             try { saver = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode(); } catch (Throwable ignored) { }
             state = saver ? "THINKING… · POWER SAVING SLOWS THE MODEL" : "THINKING…"; redraw();   // Samsung's power saving caps the cores' speed
-            org.json.JSONObject r = Brain.route(AskAct.this, q);
+            org.json.JSONObject r = Brain.route(AskAct.this, q, earlier());
             state = null;
             String in = r == null ? "answer" : r.optString("intent", "answer");
-            if ("server".equals(in)) { server(t, r.optString("check", "status"), q); return; }
-            if (!act(t, r, in)) {
-                if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this, q), q, false); }
-                else { t.chat = true; stream(t, Brain.SELF + (Brain.viewNote().isEmpty() ? "" : "\n\n" + Brain.viewNote()), q, true); }
-            }
+            if ("server".equals(in)) { server(t, r.optString("check", "status"), q); remember(q, t.a); return; }
+            if (act(t, r, in)) { remember(q, t.a); return; }       // what was done is part of the conversation too
+            if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this, q), q, true); }
+            else { t.chat = true; stream(t, Brain.SELF + (Brain.viewNote().isEmpty() ? "" : "\n\n" + Brain.viewNote()), q, true); }
         } });
+    }
+
+    /** the last two exchanges, for the router ("user: ...\nyou: ..."), without the moments in brackets */
+    String earlier() {
+        StringBuilder b = new StringBuilder();
+        try {
+            int from = Math.max(1, msgs.length() - 4);
+            for (int i = from; i < msgs.length(); i++) {
+                org.json.JSONObject m = msgs.getJSONObject(i);
+                String role = m.optString("role"), x = m.optString("content").replaceFirst("^\\[[^\\]]*\\]\\s*", "");
+                if (x.length() > 400) x = x.substring(0, 400) + "\u2026";
+                if (role.equals("user")) b.append("user: ").append(x).append('\n');
+                else if (role.equals("assistant")) b.append("you: ").append(x).append('\n');
+            }
+        } catch (Throwable ignored) { }
+        return b.toString().trim();
+    }
+
+    /** a request that was done rather than chatted about, kept in the conversation so follow-ups see it */
+    void remember(String q, String a) {
+        if (a == null || a.isEmpty()) return;
+        try {
+            msgs.put(new org.json.JSONObject().put("role", "user").put("content", Ask.moment(this) + q));
+            msgs.put(new org.json.JSONObject().put("role", "assistant").put("content", a));
+        } catch (Throwable ignored) { }
     }
 
     // ---------------------------------------------------------------- chains: several requests in one, run in order
@@ -513,6 +537,45 @@ public class AskAct extends Activity {
         t.a = out.toString().trim(); redraw(); save();
     }
 
+    /** the ingredients of a dish onto the shopping list: from a saved recipe of that name, else the model's list; the
+     *  staples (salt, pepper, oil, water) and what the pantry holds are left off */
+    String shopFor(String dish) {
+        ArrayList<String> want = new ArrayList<String>();
+        String from = null, dk = dish.toLowerCase(Locale.ROOT);
+        try {
+            for (Recipe rc : Recipe.all(this)) if (rc.name != null && (rc.name.toLowerCase(Locale.ROOT).contains(dk) || dk.contains(rc.name.toLowerCase(Locale.ROOT)))) {
+                for (String ing : rc.ingredients) want.add(Recipe.item(ing));
+                from = rc.name; break;
+            }
+        } catch (Throwable ignored) { }
+        if (want.isEmpty()) {
+            try {
+                state = "LISTING WHAT " + dish.toUpperCase(Locale.getDefault()) + " NEEDS\u2026"; redraw();
+                org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
+                        .put("items", new org.json.JSONObject().put("type", "array").put("items", new org.json.JSONObject().put("type", "string"))))
+                        .put("required", new org.json.JSONArray().put("items"));
+                org.json.JSONArray m = new org.json.JSONArray()
+                        .put(new org.json.JSONObject().put("role", "system").put("content", "List the ingredients to buy for a home-cooked dish for two to four people: "
+                                + "one plain item per entry (\"onions\", \"minced beef\", \"lasagne sheets\"), no amounts, no steps, at most 15. British English. Output JSON only: items."))
+                        .put(new org.json.JSONObject().put("role", "user").put("content", dish));
+                org.json.JSONArray a = new org.json.JSONObject(Ask.complete(this, m, schema, 200)).optJSONArray("items");
+                for (int i = 0; a != null && i < a.length() && i < 20; i++) want.add(a.optString(i));
+            } catch (Throwable e) { return "Couldn't list what " + dish + " needs: " + e.getMessage(); }
+            finally { state = null; }
+        }
+        ArrayList<String> have = new ArrayList<String>();
+        for (String[] p : Pantry.items(this)) have.add(Pantry.norm(p[0]));
+        StringBuilder added = new StringBuilder(), skipped = new StringBuilder();
+        for (String w : want) {
+            String it = w == null ? "" : w.trim();
+            if (it.isEmpty()) continue;
+            if (Pantry.staple(it) || Pantry.have(it, have)) { skipped.append(skipped.length() > 0 ? ", " : "").append(it); continue; }
+            if (Shopping.add(this, it, "")) added.append(added.length() > 0 ? ", " : "").append(it);
+        }
+        if (added.length() == 0) return "Nothing to add for " + dish + (skipped.length() > 0 ? ": you have " + skipped : "");
+        return "Shopping list for " + (from != null ? from + " (your recipe)" : dish) + ": " + added + (skipped.length() > 0 ? ". Left off, you have them: " + skipped : "");
+    }
+
     /** what a step that runs at once will do, before it runs */
     static String describe(org.json.JSONObject r, String in, String said) {
         String x = r.optString("text", "").trim();
@@ -521,7 +584,7 @@ public class AskAct extends Activity {
             case "open": return "Open " + r.optString("app", x);
             case "navigate": return "Directions to " + r.optString("location", x);
             case "music": return "Play " + x;
-            case "shop": return "Shopping list: " + x;
+            case "shop": return r.optString("dish", "").isEmpty() ? "Shopping list: " + x : "Shopping list for " + r.optString("dish");
             case "unshop": return "Off the shopping list: " + x;
             case "level": return r.optString("control", "volume") + " " + r.optInt("level", 0) + " %";
             case "claude": return "Hand it to Claude";
@@ -530,7 +593,7 @@ public class AskAct extends Activity {
     }
 
     /** text shared to Ask (or a link to a page, fetched over https and reduced to its text): the gist in a few points,
-     *  and the unusual terms in plain words. At most 6000 characters go to the model (its context is 4096 tokens). */
+     *  and the unusual terms in plain words. At most 6000 characters go to the model (its window is 8,192 tokens, shared with the instructions). */
     void shared(final String text, final String subject) {
         Turn t0 = new Turn();
         boolean link = text.matches("(?s)\\s*https?://\\S+\\s*") || (text.length() < 400 && text.matches("(?s).*https://\\S+.*") && text.split("\\s+").length < 30);
@@ -788,6 +851,8 @@ public class AskAct extends Activity {
                 return true;
             }
             case "shop": {
+                String dish = r.optString("dish", "").trim();
+                if (!dish.isEmpty()) { t.a = shopFor(dish); return true; }   // a meal: its ingredients, less what you have
                 if (text.isEmpty()) return false;
                 StringBuilder got = new StringBuilder();
                 for (String it : text.split(",| and ")) if (Shopping.add(c, it.trim(), "")) { if (got.length() > 0) got.append(", "); got.append(it.trim()); }

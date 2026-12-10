@@ -26,7 +26,7 @@ final class Brain {
     static org.json.JSONObject schema() throws org.json.JSONException {
         org.json.JSONObject p = new org.json.JSONObject();
         p.put("intent", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(INTENTS))));
-        for (String s : new String[]{"text", "place", "person", "start", "location", "command", "explanation", "when", "app"}) p.put(s, new org.json.JSONObject().put("type", "string"));
+        for (String s : new String[]{"text", "place", "person", "start", "location", "command", "explanation", "when", "app", "dish"}) p.put(s, new org.json.JSONObject().put("type", "string"));
         p.put("control", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("volume").put("brightness")));
         p.put("name", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray().put("bed").put("door").put("desk")));
         p.put("setting", new org.json.JSONObject().put("type", "string").put("enum", new org.json.JSONArray(java.util.Arrays.asList(TOGGLES))));
@@ -97,6 +97,11 @@ final class Brain {
                 {"next", "next"}, {"next song", "next"}, {"skip", "next"}, {"next track", "next"}, {"previous", "prev"}, {"previous song", "prev"}, {"last song", "prev"}};
         for (String[] x : media) if (l.equals(x[0])) return new Object[]{"intent", "media", "media", x[1]};
         if (l.matches("^(?:help|what can (?:you|i|tn-hud) do|what do you do|commands|what are your commands)$")) return new Object[]{"intent", "help"};
+        m = java.util.regex.Pattern.compile("^(?:make|create|start|write|do|build) (?:me )?(?:a |the )?shopping list (?:for|to make|to cook) (?:a |an |some )?(.{2,60})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "shop", "dish", m.group(1)};
+        m = java.util.regex.Pattern.compile("^(?:what do i need|ingredients) (?:for|to make|to cook) (?:a |an |some )?(.{2,60}) (?:on|to) (?:the |my )?shopping(?: list)?$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "shop", "dish", m.group(1)};
+        if (l.matches("^(?:what'?s|what is|show|read)(?: me)? (?:on )?(?:the |my )?shopping list\\??$")) return new Object[]{"intent", "data"};
         m = java.util.regex.Pattern.compile("^(?:open|launch|start) (?:the )?(.{2,40}?)(?: app| page)?$").matcher(l);
         if (m.find() && !m.group(1).matches(".*\\b(timer|alarm|focus)\\b.*")) return new Object[]{"intent", "open", "app", m.group(1)};
         m = java.util.regex.Pattern.compile("^(?:call|ring|phone) ([a-z\u00c0-\u017e][a-z\u00c0-\u017e .'-]{1,40})$").matcher(l);
@@ -125,8 +130,12 @@ final class Brain {
         return null;
     }
 
-    static org.json.JSONObject route(Context c, String said) throws Exception {
-        org.json.JSONObject q = quick(said);
+    static org.json.JSONObject route(Context c, String said) throws Exception { return route(c, said, null); }
+
+    /** the request routed; earlier: the last exchanges of the conversation ("user: ...\nyou: ..."), so "add those" or
+     *  "and tomorrow?" resolve against them; null for none */
+    static org.json.JSONObject route(Context c, String said, String earlier) throws Exception {
+        org.json.JSONObject q = earlier == null || earlier.isEmpty() || !refersBack(said) ? quick(said) : null;
         if (q != null) return q;
         String sys = "You turn a phone user's request into JSON for their launcher." + " Their places: " + places(c) + ".\n"
                 + "intent: todo (a to-do; text, and place if tied to one of their places), event (a calendar entry; text = title, start = local ISO time like 2026-12-05T19:00, minutes = length, location),"
@@ -140,19 +149,41 @@ final class Brain {
                 + " data (a question about their own phone, day or surroundings: weather, rain, sun, sleep, steps, screen time, walks, battery, storage, network, Bluetooth, music, alarms, routines, calendar, what is on, free time today, whether something fits before something else, when to leave, photos taken, the next bus or departure, aurora, satellites),"
                 + " open (open an app, or one of TN-HUD's own pages and actions: " + Actions.titles() + "; app = its name), call (phone someone; person), text (write someone a message; person, text = the message),"
                 + " navigate (directions; location, e.g. home, work or an address), music (play music in Samsung Music; text = a song, artist, album or mood like calm),"
-                + " task (a to-do for Google Tasks; text), shop (things to buy for the shopping list; text = the items, comma separated),"
+                + " task (a to-do for Google Tasks; text), shop (things to buy for the shopping list; text = the items, comma separated; or dish = a meal to buy the ingredients of),"
                 + " unshop (take things off the shopping list: bought, no longer needed, or clear it; text = the items, comma separated, or all; bought = true if they got or bought them), note (a note to keep; text),"
                 + " read (read out their latest messages; person if only from one), reply (answer the latest message from someone; person, text),"
                 + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"
                 + " help (what TN-HUD or you can do), answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
                 + (viewNote().isEmpty() ? "" : " They asked from their home screen's \"" + viewName + "\" view: a question about what it shows (a line, the weather, what is next) is data.");
-        sys += "\nNow: " + now() + ".";   // last, so the start of the prompt stays the same and the model reuses its cache
+        sys += "\n" + ROUTE_EXAMPLES;
+        // the system text stays the same from request to request (the model's process keeps it read in); the time and
+        // the conversation so far go with the request
+        String user = "[" + now() + "]" + (earlier == null || earlier.isEmpty() ? "" : "\nEarlier in this conversation:\n" + earlier + "\nNow the user says:") + "\n" + said;
         org.json.JSONArray m = new org.json.JSONArray()
                 .put(new org.json.JSONObject().put("role", "system").put("content", sys))
-                .put(new org.json.JSONObject().put("role", "user").put("content", said));
+                .put(new org.json.JSONObject().put("role", "user").put("content", user));
         String out = Ask.complete(c, m, schema(), 200);
         try { return new org.json.JSONObject(out); } catch (Throwable t) { return null; }
     }
+
+    /** a request that leans on what came before ("add those", "that", "it", "and tomorrow?", "same for", "also") */
+    static boolean refersBack(String said) {
+        return (" " + said.toLowerCase(Locale.ROOT) + " ").matches(".*\\b(those|these|that|them|it|the same|same for|also|too|instead|again|and tomorrow|and today|what about|how about|the list|the recipe|the first|the second|the last one)\\b.*");
+    }
+
+    /** a few requests and their JSON: a small model follows examples better than a list of rules */
+    static final String ROUTE_EXAMPLES = "Examples:\n"
+            + "\"make a shopping list for lasagne\" -> {\"intent\":\"shop\",\"dish\":\"lasagne\"}\n"
+            + "\"we need milk, eggs and two onions\" -> {\"intent\":\"shop\",\"text\":\"milk, eggs, onions\"}\n"
+            + "\"what's on my shopping list\" -> {\"intent\":\"data\"}\n"
+            + "\"got the bread\" -> {\"intent\":\"unshop\",\"text\":\"bread\",\"bought\":true}\n"
+            + "\"show me the peaks around here\" -> {\"intent\":\"open\",\"app\":\"Peak finder\"}\n"
+            + "\"what should I cook tonight\" -> {\"intent\":\"open\",\"app\":\"Groceries\"}\n"
+            + "\"put on something for cooking\" -> {\"intent\":\"music\",\"text\":\"something for cooking\"}\n"
+            + "\"can I fit the gym in before dinner\" -> {\"intent\":\"data\"}\n"
+            + "\"remind me to call the bank at 3\" -> {\"intent\":\"todo\",\"text\":\"call the bank at 15:00\"}\n"
+            + "\"what is a roux\" -> {\"intent\":\"answer\"}\n"
+            + "(after a list of things to buy) \"add those\" -> {\"intent\":\"shop\",\"text\":\"the things from that list, comma separated\"}";
 
     /** a read-only sheet of what TN-HUD knows about you, for "data" questions */
     static String facts(Context c) { return facts(c, ALL); }
