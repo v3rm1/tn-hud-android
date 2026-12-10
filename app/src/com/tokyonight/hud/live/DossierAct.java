@@ -18,7 +18,8 @@ import java.util.Locale;
  * call, a missed call not returned, the last and the unread messages, how often you are in touch, the birthday and the
  * next events together; each channel's share in 90 days and the weeks in touch; every contact detail (a tap calls,
  * mails, maps or opens it). Below: the pager buzz for this person (tap a pattern to set it and feel it) and call, text
- * and the contact card. Opened from search's contact rows and a speed-dial tile's menu, and from Settings › Phone &
+ * and the contact card. A CONTACTS button at the top opens the dialler's contacts tab (search, groups), and GROUPS sets
+ * the person's groups (Groups). Opened from search's contact rows and a speed-dial tile's menu, and from Settings › Phone &
  * calls for the people on the pager. Its own app (Dossier in the app list, its own task): from the app list it shows
  * the person shown last, or the contacts to pick from.
  */
@@ -162,6 +163,28 @@ public class DossierAct extends Activity {
 
     void start(Intent i) { try { startActivity(i); } catch (Throwable t) { Metro.toast(this, "No app for that"); } }
 
+    /** the dialler's contacts tab: everyone, searchable, with the groups to filter by */
+    void contactList() { start(new Intent(this, DialerAct.class).putExtra("tab", "contacts")); }
+
+    /** which of the groups this person is in, with a new one to make */
+    void editGroups() {
+        if (d == null) return;
+        final String key = d.key;
+        final String[] names = Groups.all(this).toArray(new String[0]);
+        final boolean[] on = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) on[i] = Groups.has(this, key, names[i]);
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Groups \u00b7 " + d.name);
+        if (names.length > 0) b.setMultiChoiceItems(names, on, new android.content.DialogInterface.OnMultiChoiceClickListener() {
+            public void onClick(android.content.DialogInterface di, int w, boolean checked) { Groups.set(DossierAct.this, key, names[w], checked); v.invalidate(); } });
+        else b.setMessage("No groups yet.");
+        b.setNeutralButton("New group", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
+            PageView.ask(DossierAct.this, "New group", "e.g. family, climbing, work", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String a) {
+                String g = Groups.clean(a);
+                if (!g.isEmpty()) { Groups.set(DossierAct.this, key, g, true); v.invalidate(); editGroups(); }
+            } });
+        } }).setPositiveButton("Done", null).show();
+    }
+
     void pattern(int k) {
         if (d == null) return;
         String[] keys = new String[d.nums.size()];
@@ -181,6 +204,8 @@ public class DossierAct extends Activity {
             int acc = Metro.ACCENT;
             hits.clear();
             text(c, "TN-HUD // SCAN", m, y, 11, acc, Paint.Align.LEFT, 0);
+            text(c, "CONTACTS \u203a", W - m, y, 11, acc, Paint.Align.RIGHT, 0);                // the contacts to pick or search, in the dialler
+            hits.add(new Object[]{new RectF(W - m - 120 * dp, y - 26 * dp, W, y + 14 * dp), new Runnable() { public void run() { contactList(); } }});
             People.Dossier x = d;
             if (x == null) {
                 text(c, failed ? "NO DATA · contact not readable" : "SCANNING…", m, y + 40 * dp, 12, Metro.SUB, Paint.Align.LEFT, 0);
@@ -208,6 +233,16 @@ public class DossierAct extends Activity {
             text(c, tag, nx, ty, 10, x.starred ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT, 0);
             hits.add(new Object[]{new RectF(nx - 8 * dp, ty - 22 * dp, nx + 60 * dp, ty + 10 * dp), new Runnable() { public void run() { star(); } }});   // the star: favourite or not
             y += ph + 28 * dp;
+            // ---- groups of their own: a tap to change them
+            {
+                float y0 = y - 16 * dp;
+                java.util.ArrayList<String> gs = Groups.of(DossierAct.this, x.key);
+                text(c, "GROUPS \u00b7 TAP TO CHANGE", m, y, 10, Metro.DIM, Paint.Align.LEFT, 0); y += 20 * dp;
+                q.setTypeface(MetroShade.semi); q.setTextSize(16 * dp);
+                text(c, gs.isEmpty() ? "none \u00b7 add one" : android.text.TextUtils.join(" \u00b7 ", gs), m, y, 16, gs.isEmpty() ? Metro.SUB : Metro.TEXT, Paint.Align.LEFT, 1); y += 21 * dp;
+                hits.add(new Object[]{new RectF(0, y0, W, y), new Runnable() { public void run() { editGroups(); } }});
+                y += 14 * dp;
+            }
             // ---- what to remember with them: a tap marks one done
             for (final String r : x.rems) {
                 float y0 = y - 16 * dp;

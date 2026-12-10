@@ -1581,7 +1581,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     static int lum(int p) { return (54 * ((p >> 16) & 255) + 183 * ((p >> 8) & 255) + 19 * (p & 255)) >> 8; }
 
     String badgeText(App a) {
-        int n = a.work ? 0 : Link.badge(a.cn.getPackageName());
+        int n = a.work ? 0 : a.cn.getPackageName().equals(getPackageName()) ? (Link.live() ? Subs.badge(this, a.cn.getClassName()) : 0) : Link.badge(a.cn.getPackageName());   // TN-HUD's own entries: each its own count (Subs)
         if (n <= 0 || !sp.getBoolean("lkBadges", true)) return null;
         return n > 99 ? "99+" : String.valueOf(n);
     }

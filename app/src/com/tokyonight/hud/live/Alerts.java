@@ -81,7 +81,7 @@ public final class Alerts {
             b.setSmallIcon(c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName())).setContentTitle(title).setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
                     .setColor(0xFF7AA2F7).setAutoCancel(true).setContentIntent(pi).setWhen(System.currentTimeMillis()).setShowWhen(true);
-            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, b.build());
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, Subs.tag(b.build(), new Throwable().getStackTrace()));   // the entry of the caller's sub-app
         } catch (Throwable ignored) { }
     }
 

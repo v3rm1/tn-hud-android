@@ -130,6 +130,6 @@ public class InCall extends InCallService {
         b.setSmallIcon(getResources().getIdentifier("ic_stat", "drawable", getPackageName())).setContentTitle(name(this, c)).setContentText(what)
                 .setContentIntent(pi).setOngoing(true).setCategory(Notification.CATEGORY_CALL).setShowWhen(st == Call.STATE_ACTIVE);
         try { if (st == Call.STATE_ACTIVE) b.setUsesChronometer(true).setWhen(c.getDetails().getConnectTimeMillis()); } catch (Throwable ignored) { }
-        try { nm.notify(NOTE, b.build()); } catch (Throwable ignored) { }
+        try { nm.notify(NOTE, Subs.tag(b.build(), "DialerAct")); } catch (Throwable ignored) { }
     }
 }

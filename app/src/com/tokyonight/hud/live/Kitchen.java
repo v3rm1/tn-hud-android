@@ -144,7 +144,7 @@ final class Kitchen {
                         .setContentIntent(PendingIntent.getActivity(c, RUN_ID + k, new Intent(c, KitchenAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
                         .addAction(0, "CANCEL", stopPi(c, Integer.parseInt(f[0])));
                 if (android.os.Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true);
-                nm.notify(RUN_ID + k, b.build());
+                nm.notify(RUN_ID + k, Subs.tag(b.build(), "Kitchen"));
             }
         } catch (Throwable ignored) { }
     }
@@ -163,7 +163,7 @@ final class Kitchen {
             if (loud) b.addAction(0, "STOP", PendingIntent.getBroadcast(c, 9800 + id % 10, new Intent(c, Rx.class).putExtra("hush", RING_ID + id % 10), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             Notification n = b.build();
             if (loud) n.flags |= Notification.FLAG_INSISTENT;
-            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(loud ? RING_ID + id % 10 : STEP_ID, n);
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(loud ? RING_ID + id % 10 : STEP_ID, Subs.tag(n, "Kitchen"));
         } catch (Throwable ignored) { }
         MetroFx.wave(c, new long[]{0, 400, 200, 400, 200, 400}, new int[]{0, 255, 0, 255, 0, 255});
     }

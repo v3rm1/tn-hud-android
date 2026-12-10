@@ -517,9 +517,41 @@ public class DialerAct extends Activity {
         } catch (Throwable ignored) { } finally { if (c != null) c.close(); }
     }
 
-    @Override protected void onResume() { super.onResume(); if (page == 1) show(1); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (page == 1) show(1);
+        else if (page == 2 && gBar != null && gBar.getParent() != null) { groupBar(); if (gList != null && gField != null) fillContacts(gList, gField.getText().toString().trim()); }   // groups changed in a dossier
+    }
 
     // ---- contacts
+    String grp;                                                     // the group the contacts tab is filtered to (Groups), or null for everyone
+    LinearLayout gBar, gList; EditText gField;                      // the tab's group chips, list and search box, to refresh on return
+
+    /** the group chips under the search box: ALL and each group; hidden while no group exists */
+    void groupBar() {
+        if (gBar == null) return;
+        gBar.removeAllViews();
+        ArrayList<String> gs = Groups.all(this);
+        if (grp != null && !gs.contains(grp)) grp = null;
+        ((View) gBar.getParent()).setVisibility(gs.isEmpty() ? View.GONE : View.VISIBLE);
+        groupChip("ALL", null);
+        for (String g : gs) groupChip(g.toUpperCase(Locale.getDefault()), g);
+    }
+
+    void groupChip(String label, final String g) {
+        boolean sel = g == null ? grp == null : g.equals(grp);
+        TextView t = tv(label, 11, sel ? Metro.ACCENT : Metro.DIM, MetroShade.mono(this));
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(new Metro.Cut(sel ? Metro.ACCENT : Metro.LINE, px(9), Math.max(1, px(1))));
+        t.setPadding(px(12), px(4), px(12), px(4));
+        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            v.performHapticFeedback(1); grp = g; groupBar();
+            if (gList != null && gField != null) fillContacts(gList, gField.getText().toString().trim());
+        } });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32)); lp.rightMargin = px(8); lp.topMargin = px(8);
+        gBar.addView(t, lp);
+    }
+
     void contacts(String q0) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -530,9 +562,16 @@ public class DialerAct extends Activity {
         GradientDrawable bg = new GradientDrawable(); bg.setColor(ol ? 0xFF000000 : Metro.TEXT); if (ol) bg.setStroke(Math.max(1, px(1)), Metro.LINE);
         f.setBackground(bg); f.setPadding(px(12), px(10), px(12), px(10));
         col.addView(f);
+        android.widget.HorizontalScrollView gs = new android.widget.HorizontalScrollView(this);
+        gs.setHorizontalScrollBarEnabled(false);
+        gBar = new LinearLayout(this); gBar.setOrientation(LinearLayout.HORIZONTAL);
+        gs.addView(gBar);
+        col.addView(gs);
         ScrollView sv = new ScrollView(this);
         final LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
+        gList = list; gField = f;
+        groupBar();
         sv.addView(list);
         col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         body.addView(col);
@@ -567,13 +606,14 @@ public class DialerAct extends Activity {
                 if (qd.length() >= 3 && flat.contains(qd)) byNum.add(id);
             }
             if (c != null) c.close();
-            c = getContentResolver().query(ContactsContract.Contacts.CONTENT_URI, new String[]{ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts.STARRED},
+            c = getContentResolver().query(ContactsContract.Contacts.CONTENT_URI, new String[]{ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts.STARRED, ContactsContract.Contacts.LOOKUP_KEY},
                     null, null, ContactsContract.Contacts.DISPLAY_NAME + " COLLATE NOCASE ASC");
             String ql = q.toLowerCase(Locale.getDefault());
             while (c != null && c.moveToNext() && people.size() < 2000) {
                 String nm = c.getString(1);
                 if (nm == null || nm.trim().isEmpty()) continue;
                 long id = c.getLong(0);
+                if (grp != null && !Groups.has(this, c.getString(3), grp)) continue;
                 if (!q.isEmpty() && !nm.toLowerCase(Locale.getDefault()).contains(ql) && !byNum.contains(id)) continue;
                 people.put(id, new String[]{nm, c.getInt(2) == 1 ? "1" : ""});
             }

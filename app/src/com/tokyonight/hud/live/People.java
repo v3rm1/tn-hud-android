@@ -507,6 +507,17 @@ final class People {
         return in == 0 ? "TODAY" + age : date + " \u00b7 " + (in == 1 ? "tomorrow" : "in " + in + " days") + age;
     }
 
+    /** no other contact has this first name (as the first word of their name) */
+    static boolean firstNameUnique(Context c, String first, long id) {
+        Cursor q = null;
+        try {
+            q = c.getContentResolver().query(ContactsContract.Contacts.CONTENT_URI, new String[]{ContactsContract.Contacts._ID},
+                    ContactsContract.Contacts._ID + "!=? AND (" + ContactsContract.Contacts.DISPLAY_NAME + " LIKE ? ESCAPE '\\' OR " + ContactsContract.Contacts.DISPLAY_NAME + " = ? COLLATE NOCASE)",
+                    new String[]{String.valueOf(id), first.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + " %", first}, null);
+            return q == null || !q.moveToFirst();
+        } catch (Throwable t) { return false; } finally { if (q != null) q.close(); }
+    }
+
     /** the next events with them in 60 days: they are invited, or their first name is in the title */
     static void events(Context c, Dossier d, long now) {
         if (c.checkSelfPermission("android.permission.READ_CALENDAR") != 0) return;
@@ -520,8 +531,17 @@ final class People {
                     "lower(" + android.provider.CalendarContract.Attendees.ATTENDEE_EMAIL + ") IN (" + in + ")", d.emails.toArray(new String[0]), null);
             while (q != null && q.moveToNext()) invited.add(q.getLong(0));
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); q = null; }
-        String first = d.name.split("\\s+")[0];
-        java.util.regex.Pattern named = first.length() >= 3 ? java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}])" + java.util.regex.Pattern.quote(first) + "(?![\\p{L}])") : null;
+        // the title names them: the first and the last name both (any order), or the first name alone when no other contact
+        // shares it ("Maria Sendecka's birthday" is not Maria Elena Perruzza's)
+        String[] parts = d.name.trim().split("\\s+");
+        String first = parts[0], last = parts.length > 1 ? parts[parts.length - 1] : null;
+        java.util.regex.Pattern named = null, namedLast = null;
+        if (last != null && last.length() >= 2 && !last.equalsIgnoreCase(first)) {
+            named = java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}])" + java.util.regex.Pattern.quote(first) + "(?![\\p{L}])");
+            namedLast = java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}])" + java.util.regex.Pattern.quote(last) + "(?![\\p{L}])");
+        } else if (first.length() >= 3 && firstNameUnique(c, first, d.id)) {
+            named = java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}])" + java.util.regex.Pattern.quote(first) + "(?![\\p{L}])");
+        }
         int n = 0;
         try {
             Uri.Builder b = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
@@ -531,7 +551,7 @@ final class People {
             java.text.SimpleDateFormat day = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK), hm = new java.text.SimpleDateFormat("HH:mm", Locale.UK);
             while (q != null && q.moveToNext() && n < 3) {
                 String title = q.getString(1) == null ? "" : q.getString(1);
-                if (!invited.contains(q.getLong(0)) && (named == null || !named.matcher(title).find())) continue;
+                if (!invited.contains(q.getLong(0)) && (named == null || !named.matcher(title).find() || (namedLast != null && !namedLast.matcher(title).find()))) continue;
                 java.util.Date at = new java.util.Date(q.getLong(2));
                 d.rows.add(new String[]{n == 0 ? "NEXT TOGETHER" : "", day.format(at) + (q.getInt(3) == 1 ? "" : " " + hm.format(at)) + " \u00b7 " + title, ""});
                 n++;
