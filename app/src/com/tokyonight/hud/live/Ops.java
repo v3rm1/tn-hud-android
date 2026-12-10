@@ -65,7 +65,17 @@ final class Ops {
 
     // ---------------------------------------------------------------- conversations waiting
     /** {name, how long it has waited ("2H", "25M")}, oldest first */
-    static ArrayList<String[]> waiting() {
+    private static ArrayList<String[]> waitC; private static long waitAt, waitLink = -1;   // kept while the notifications are the same, 30 s at most: asked on every frame of a State-coloured grid
+
+    static synchronized ArrayList<String[]> waiting() {
+        long t = System.currentTimeMillis();
+        if (waitC != null && waitLink == Link.at && t - waitAt < 30000L) return waitC;
+        ArrayList<String[]> w = waiting0();
+        waitC = w; waitAt = t; waitLink = Link.at;
+        return w;
+    }
+
+    private static ArrayList<String[]> waiting0() {
         ArrayList<long[]> idx = new ArrayList<long[]>();
         for (int i = 0; i < Link.nConv.length; i++) if (Link.nConv[i] && i < Link.nWhen.length && Link.nWhen[i] > 0) idx.add(new long[]{Link.nWhen[i], i});
         java.util.Collections.sort(idx, new java.util.Comparator<long[]>() { public int compare(long[] a, long[] b) { return Long.compare(a[0], b[0]); } });

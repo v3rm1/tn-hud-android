@@ -25,7 +25,6 @@ final class Trails {
     // ================================================================ OpenStreetMap trails
     static final class Trail { String name; float[] lat, lon; }
     static final java.util.Map<String, ArrayList<Trail>> mem = new java.util.concurrent.ConcurrentHashMap<String, ArrayList<Trail>>();
-    static final java.util.Set<String> loading = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
 
     static String key(double lat0, double lat1, double lon0, double lon1) { return String.format(Locale.US, "%.2f_%.2f_%.2f_%.2f", lat0, lat1, lon0, lon1); }
 
@@ -34,20 +33,9 @@ final class Trails {
         String k = key(lat0, lat1, lon0, lon1);
         ArrayList<Trail> L = mem.get(k);
         if (L != null) return L;
-        File d = new File(c.getFilesDir(), "trails"); d.mkdirs();
-        File f = new File(d, k + ".json");
-        String js = null;
-        try {
-            if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 86400000L) {
-                js = Disk.text(f);
-            } else if (loading.add(k)) {
-                String bb = String.format(Locale.US, "(%.5f,%.5f,%.5f,%.5f)", lat0, lon0, lat1, lon1);
-                String q = "[out:json][timeout:25];(relation[\"route\"~\"^(hiking|foot)$\"]" + bb + ";)->.r;.r out geom 60;"
-                        + "way[\"highway\"~\"^(path|track|footway|bridleway|steps)$\"][\"name\"]" + bb + ";out geom 500;";
-                js = Osm.query(q);
-                java.io.FileOutputStream fo = new java.io.FileOutputStream(f); fo.write(js.getBytes("UTF-8")); fo.close();
-            }
-        } catch (Throwable ignored) { } finally { loading.remove(k); }
+        String bb = String.format(Locale.US, "(%.5f,%.5f,%.5f,%.5f)", lat0, lon0, lat1, lon1);
+        String js = Osm.cached(c, "trails", k + ".json", "[out:json][timeout:25];(relation[\"route\"~\"^(hiking|foot)$\"]" + bb + ";)->.r;.r out geom 60;"
+                + "way[\"highway\"~\"^(path|track|footway|bridleway|steps)$\"][\"name\"]" + bb + ";out geom 500;", null);
         L = new ArrayList<Trail>();
         if (js != null) try {
             org.json.JSONArray el = new org.json.JSONObject(js).getJSONArray("elements");
@@ -61,7 +49,7 @@ final class Trails {
                 }
             }
         } catch (Throwable ignored) { }
-        if (js != null) mem.put(k, L);
+        if (js != null) { if (mem.size() > 4) mem.clear(); mem.put(k, L); }
         return L;
     }
 

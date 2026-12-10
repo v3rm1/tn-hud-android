@@ -2,7 +2,6 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -19,43 +18,34 @@ final class Rails {
     static final class Net { final ArrayList<Way> ways = new ArrayList<Way>(); final ArrayList<Stop> stops = new ArrayList<Stop>(); }
 
     static final java.util.Map<String, Net> mem = new java.util.concurrent.ConcurrentHashMap<String, Net>();
-    static final java.util.Set<String> loading = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
 
     /** the network of an area (blocking: worker thread), from memory, the file cache or Overpass; empty when offline */
     static Net net(Context c, double lat0, double lat1, double lon0, double lon1) {
         String k = String.format(Locale.US, "%.2f_%.2f_%.2f_%.2f", lat0, lat1, lon0, lon1);
         Net n = mem.get(k);
         if (n != null) return n;
-        File d = new File(c.getFilesDir(), "rails"); d.mkdirs();
-        File f = new File(d, k + ".txt");
-        String txt = null;
-        try {
-            if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 86400000L) txt = Disk.text(f);
-            else if (loading.add(k)) {
-                String bb = String.format(Locale.US, "(%.5f,%.5f,%.5f,%.5f)", lat0, lon0, lat1, lon1);
-                org.json.JSONArray el = Osm.elements("[out:json][timeout:40];(way[\"railway\"~\"^(rail|tram|light_rail|subway|narrow_gauge)$\"][\"service\"!~\".\"]" + bb
-                        + ";node[\"railway\"~\"^(tram_stop|station|halt|subway_entrance)$\"]" + bb + ";);out geom qt;");
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < el.length(); i++) {
-                    org.json.JSONObject e = el.getJSONObject(i), tg = e.optJSONObject("tags");
-                    if ("node".equals(e.optString("type"))) {
-                        String nm = tg == null ? "" : tg.optString("name", "").replace(';', ' ').replace('\n', ' ');
-                        sb.append("S;").append(String.format(Locale.US, "%.5f,%.5f", e.getDouble("lat"), e.getDouble("lon"))).append(';').append(nm).append('\n');
-                        continue;
-                    }
-                    org.json.JSONArray g = e.optJSONArray("geometry");
-                    if (g == null || g.length() < 2) continue;
-                    sb.append("rail".equals(tg == null ? "" : tg.optString("railway", "")) ? '0' : '1').append(';');
-                    for (int j = 0; j < g.length(); j++) {
-                        org.json.JSONObject p = g.getJSONObject(j);
-                        sb.append(j == 0 ? "" : ",").append(String.format(Locale.US, "%.5f,%.5f", p.getDouble("lat"), p.getDouble("lon")));
-                    }
-                    sb.append('\n');
+        String bb = String.format(Locale.US, "(%.5f,%.5f,%.5f,%.5f)", lat0, lon0, lat1, lon1);
+        String txt = Osm.cached(c, "rails", k + ".txt", "[out:json][timeout:40];(way[\"railway\"~\"^(rail|tram|light_rail|subway|narrow_gauge)$\"][\"service\"!~\".\"]" + bb
+                + ";node[\"railway\"~\"^(tram_stop|station|halt|subway_entrance)$\"]" + bb + ";);out geom qt;", new Osm.Pack() { public String pack(org.json.JSONArray el) throws Exception {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < el.length(); i++) {
+                org.json.JSONObject e = el.getJSONObject(i), tg = e.optJSONObject("tags");
+                if ("node".equals(e.optString("type"))) {
+                    String nm = tg == null ? "" : tg.optString("name", "").replace(';', ' ').replace('\n', ' ');
+                    sb.append("S;").append(String.format(Locale.US, "%.5f,%.5f", e.getDouble("lat"), e.getDouble("lon"))).append(';').append(nm).append('\n');
+                    continue;
                 }
-                txt = sb.toString();
-                Disk.write(f, txt);
+                org.json.JSONArray g = e.optJSONArray("geometry");
+                if (g == null || g.length() < 2) continue;
+                sb.append("rail".equals(tg == null ? "" : tg.optString("railway", "")) ? '0' : '1').append(';');
+                for (int j = 0; j < g.length(); j++) {
+                    org.json.JSONObject p = g.getJSONObject(j);
+                    sb.append(j == 0 ? "" : ",").append(String.format(Locale.US, "%.5f,%.5f", p.getDouble("lat"), p.getDouble("lon")));
+                }
+                sb.append('\n');
             }
-        } catch (Throwable ignored) { } finally { loading.remove(k); }
+            return sb.toString();
+        } });
         n = new Net();
         if (txt != null) for (String line : txt.split("\n")) {
             int semi = line.indexOf(';');
@@ -74,7 +64,7 @@ final class Rails {
                 n.ways.add(w);
             } catch (RuntimeException e) { /* a bad line is left out */ }
         }
-        if (txt != null) { if (mem.size() > 6) mem.clear(); mem.put(k, n); }
+        if (txt != null) { if (mem.size() > 2) mem.clear(); mem.put(k, n); }
         return n;
     }
 }

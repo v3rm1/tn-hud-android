@@ -166,11 +166,11 @@ public class ShadeService extends AccessibilityService {
         return minuteH;
     }
 
-    final Runnable barTick = new Runnable() { public void run() {   // every 3 s while the screen is on (the data rate)
+    final Runnable barTick = new Runnable() { public void run() {   // a fallback: barRx (battery, ringer, Do Not Disturb, network, calls, the minute) and Link's updates already refresh the bar
         if (bar == null) return;
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (pm == null || pm.isInteractive()) bar.refresh();
-        hh.postDelayed(this, pm != null && !pm.isInteractive() ? 30000 : 3000);
+        if (pm == null || pm.isInteractive()) bar.refresh();           // a dozen binder calls: every 30 s, not every 3 (the data rate that wanted it is gone)
+        hh.postDelayed(this, pm != null && !pm.isInteractive() ? 120000 : 30000);
     } };
 
     void addBar() {
@@ -191,7 +191,7 @@ public class ShadeService extends AccessibilityService {
         registerReceiver(barRx, f);
         bar.refresh();
         barVis();
-        hh.postDelayed(barTick, 3000);
+        hh.postDelayed(barTick, 30000);
     }
 
     /** the bar steps aside while an app is fullscreen and while a HUD panel is open (the panel has its own clock and status) */

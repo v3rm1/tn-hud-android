@@ -19,6 +19,28 @@ final class Osm {
         return m.find() ? Integer.parseInt(m.group(1)) : 25;
     }
 
+    /** how an Overpass answer's elements are kept on disk (null: the answer as it came) */
+    interface Pack { String pack(org.json.JSONArray elements) throws Exception; }
+
+    private static final java.util.Set<String> loading = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
+
+    /** an area's answer, kept 30 days in files/dir/name: read from the file, else fetched (one fetch at a time per file) and
+     *  written; null when it can't be had (offline, or another thread is fetching it). Worker threads only. */
+    static String cached(android.content.Context c, String dir, String name, String query, Pack pack) {
+        java.io.File d = new java.io.File(c.getFilesDir(), dir); d.mkdirs();
+        java.io.File f = new java.io.File(d, name);
+        try {
+            if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 86400000L) return Disk.text(f);
+            String key = dir + "/" + name;
+            if (!loading.add(key)) return null;
+            try {
+                String txt = pack != null ? pack.pack(elements(query)) : query(query);
+                Disk.write(f, txt);
+                return txt;
+            } finally { loading.remove(key); }
+        } catch (Throwable ignored) { return null; }
+    }
+
     /** the response body (JSON when the query asks [out:json]) */
     static String query(String q) throws Exception {
         java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();

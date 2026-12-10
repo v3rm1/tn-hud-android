@@ -1017,6 +1017,7 @@ final class MetroStart {
         revealAnim.start();
     }
     /** while start shows: its background redrawn 4 times a second when something on the map moves */
+    long topoSig;
     final Runnable topoTick = new Runnable() { public void run() {
         if (view == null) return;
         if (view.getWindowVisibility() != View.VISIBLE) return;    // home not on screen (another app, screen off): the loop
@@ -1024,9 +1025,10 @@ final class MetroStart {
                                                                    // view.post below); it used to wake the main thread every
                                                                    // second all day
         boolean on = view.isShown() && sp.getBoolean("msTopoHome", true);
-        int mv = on ? Topo.moving() : 0;                         // 2: weather or a walk moving, 1: only the pulse
-        if (mv > 0 && mapView != null) mapView.invalidate();
-        view.postDelayed(this, mv == 2 ? 1000 : 5000);               // a walk recording draws itself once a second; a position alone moves slowly
+        int mv = on ? Topo.moving() : 0;                         // 2: a walk recording, 1: only your position
+        long sig = (Tracker.rec == null ? -1 : Tracker.rec.size()) * 31L + (Places.fix == null ? 0 : Places.fix.getTime());
+        if (mv > 0 && mapView != null && sig != topoSig) { topoSig = sig; mapView.invalidate(); }   // redrawn only when the walk grew or the fix moved
+        view.postDelayed(this, mv == 2 ? 1000 : 10000);               // a walk recording draws itself once a second; a position alone every ten
     } };                              // the start screen, for the now page's rules (to-dos)
 
     MetroStart(HudLauncher launcher) {
@@ -3115,18 +3117,18 @@ final class MetroStart {
     void hud(HudRenderer.Data d) {
         if (cond != null) {
             Condition.State s = Condition.of(l, d);
-            cond.setText("COND " + s.level + " \u00b7 " + Condition.WORD[s.level]);
-            cond.setTextColor(Condition.colour(s.level));
+            String ct = "COND " + s.level + " \u00b7 " + Condition.WORD[s.level];
+            if (!ct.contentEquals(cond.getText())) { cond.setText(ct); cond.setTextColor(Condition.colour(s.level)); }    // a setText relays out the row: only when it changed
         }
         if (ticker != null && sp.getBoolean("msTicker", true) && ticker.getVisibility() != View.VISIBLE) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
         long now = SystemClock.uptimeMillis();
         if (sector != null && grid != null && now - sectorAt > 8000) {
             sectorAt = now;
             int n = pivotNames.size();
-            sectorN = new int[n]; sectorWorst = new int[n];
-            for (int p = 0; p < n; p++) for (Tile t : tilesOf(p)) { int st = grid.state(t); if (st > 0) { sectorN[p]++; sectorWorst[p] = Math.max(sectorWorst[p], st); } }
+            int[] cn = new int[n], cw = new int[n];
+            for (int p = 0; p < n; p++) for (Tile t : tilesOf(p)) { int st = grid.state(t); if (st > 0) { cn[p]++; cw[p] = Math.max(cw[p], st); } }
             sector.setVisibility(n > 1 ? View.VISIBLE : View.GONE);
-            sector.invalidate();
+            if (!java.util.Arrays.equals(cn, sectorN) || !java.util.Arrays.equals(cw, sectorWorst)) { sectorN = cn; sectorWorst = cw; sector.invalidate(); }
         }
     }
 

@@ -63,7 +63,7 @@ final class Topo {
             b.recycle();
             h = new float[256 * 256];
             for (int i = 0; i < px.length; i++) { int p = px[i]; h[i] = ((p >> 16) & 255) * 256f + ((p >> 8) & 255) + (p & 255) / 256f - 32768f; }
-            if (tiles.size() > 40) tiles.clear();
+            if (tiles.size() > 16) tiles.clear();                  // a map reads at most nine; 16 of 256 KB is 4 MB
             tiles.put(k, h);
             return h;
         } catch (Throwable t) { return null; }
