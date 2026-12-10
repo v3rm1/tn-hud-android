@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 /**
  * One search: what a query finds besides apps, for both the app list's search field and the pop-up (Rofi).
- *   pages      TN-HUD's own screens by name (insights, paths, peak finder, settings)
+ *   pages      TN-HUD's own screens and actions by name, from the registry (Actions: peak finder, radio, the FOCUS view)
  *   contacts   names in the address book (READ_CONTACTS): opens their dossier (DossierAct)
  *   events     calendar events in the next 60 days by title: opens the event
  *   units      "5 mi", "12 kg in lb", "20 c", "100 km/h": the other unit; enter copies
@@ -25,35 +25,6 @@ import java.util.regex.Pattern;
 final class Search {
     static final int MAX = 6;
 
-    static final String[][] PAGES = {
-            {"Insights", "where your time and battery go, privacy, habits"}, {"Paths", "where you walked, ran and rode"},
-            {"Peak finder", "name the hills you look at"}, {"TN-HUD settings", "look, tiles, lock screen, permissions"},
-            {"Watch accuracy", "time your wrist watch against network time, s/day"},
-            {"Shopping list", "what to get; from your messages, and at the shop"},
-            {"Side quests", "a place near you you've never been, every Saturday; your unlocked map"},
-            {"Trip & packing", "your next trip from the calendar: brief, weather, holidays, packing list"},
-            {"Weekend plan", "a walk in the dry hours, dinner, someone to ask; from the forecast and your free time"},
-            {"Week ahead", "each day's events and weather, bins, bills, birthdays, trips; join buttons for online meetings"},
-            {"Postcard", "a photo from your trip and a few lines, sent to someone; or Share › Postcard in the Gallery"},
-            {"Film recipe", "a Fujifilm film-simulation recipe for the light outside now; the week's photo assignment; firmware"},
-            {"Light meter", "the phone's light sensor as an incident meter: shutter for your aperture, ISO and ND filter"},
-            {"Stars tonight", "the dark, moonless, clear hours tonight, the Milky Way's core, exposure for the X-T50"},
-            {"Buzz me home", "walk home with the phone in your pocket: two short buzzes left, one long right"},
-            {"Buzz me to work", "walk to work with the phone in your pocket: two short buzzes left, one long right"},
-            {"Summits", "the peaks your walks reached, and the near misses"},
-            {"Sun & moon lines", "where the Sun and Moon rise and set, and when they line up behind a peak or place"},
-            {"Kitchen", "recipes from links, cooking steps with timers, the dinner countdown, in season, markets"},
-            {"Ferments", "sourdough, kimchi, cold-proof dough, kombucha: checks for your kitchen's temperature, and a log"},
-            {"Music library", "covers, artist spellings, feat., duplicates and gaps in your music files"},
-            {"Rewind", "what you play: hours, top artists, albums and tracks, and albums to rediscover"},
-            {"Game night", "the board games of yours that fit the people and the time (BoardGameGeek)"},
-            {"Backlog roulette", "a game from your Steam library for tonight's free time"},
-            {"Isochrones", "how far you get in 15, 30 and 45 minutes on foot and by tram, bus and train"},
-            {"Room sense", "which room you're in, from the Wi-Fi; what each room does"},
-            {"Signal map", "mobile signal where you've been, kriged between; the best spot for a call"},
-            {"Max square", "the largest square of explored cells, and the cells that make it bigger"},
-            {"Errands", "the quickest walk to every errand while it's open"},
-            {"Groceries", "the shopping list in the shop's order, the pantry, what to cook from it"}};
 
     /** rows for raw (apps not included); later runs when a slow source (the exchange rate) arrives */
     static final Pattern SETTING_WISH = Pattern.compile("(?i)\\b(make|turn|stop|hide|show|change|smaller|bigger|larger|less|more|disable|enable|switch|setting|settings|don'?t|no more|without)\\b");
@@ -72,7 +43,8 @@ final class Search {
         Rofi.Row cu = currency(l, r, later);
         if (cu != null) out.add(cu);
         if (Calc.looksLike(r)) try { String v = Calc.format(Calc.eval(r)); out.add(new Rofi.Row(Rofi.Row.CALC, "= " + v, "enter copies", v, null)); } catch (Exception ignored) { }
-        for (int i = 0; i < PAGES.length && out.size() < MAX; i++) if (HudLauncher.score(PAGES[i][0], q) >= 2) out.add(new Rofi.Row(Rofi.Row.PAGE, PAGES[i][0], PAGES[i][1], String.valueOf(i), null));
+        for (Actions.A a : Actions.search(r, MAX - out.size())) out.add(new Rofi.Row(Rofi.Row.PAGE, a.title, a.sub, a.id, null));
+        if (r.matches("(?i)\\s*(?:help|what can (?:you|i|tn-hud) do\\??|commands)\\s*")) out.add(new Rofi.Row(Rofi.Row.ACTION, "What TN-HUD can do", "every page and action, and what Ask understands", "askhelp|", null));
         if (q.length() >= 2) {
             contacts(l, r, out);
             events(l, r, out);
@@ -290,6 +262,7 @@ final class Search {
             case "radio": Radio.now(l); l.toast("TN-HUD FM, on air"); break;
             case "asklisten": l.startActivity(AskAct.open(l, "listen", null)); break;
             case "askdump": l.startActivity(AskAct.open(l, "dump", null)); break;
+            case "askhelp": l.startActivity(AskAct.open(l, "text", "what can you do")); break;
             case "askfind": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("ask", a.substring(8)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); break;
             case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & model").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "card": l.startActivity(new Intent(l, CardAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
@@ -458,12 +431,8 @@ final class Search {
                 }
                 case Rofi.Row.ACTION: act(l, r.arg); return true;
                 case Rofi.Row.PAGE: {
-                    int k = Integer.parseInt(r.arg);
-                    Class<?> a = k == 0 ? InsightAct.class : k == 1 ? TracksAct.class : k == 2 ? PeakAct.class : k == 4 ? WatchAct.class : k == 5 ? ShopAct.class : k == 6 ? QuestAct.class : k == 7 ? TripAct.class : k == 8 ? WeekendAct.class : k == 9 ? WeekAheadAct.class : k == 10 ? PostcardAct.class : k == 11 ? FujiAct.class : k == 12 ? MeterAct.class : k == 13 ? FujiAct.class : k == 16 ? SummitAct.class : k == 17 ? AlignAct.class : k == 18 ? KitchenAct.class : k == 19 ? FermentAct.class : k == 20 ? MusicAct.class : k == 21 ? RewindAct.class : k == 22 ? GameNightAct.class : k == 23 ? RouletteAct.class : k == 24 ? IsoAct.class : k == 25 ? RoomsAct.class : k == 26 ? SignalAct.class : k == 27 ? SquareAct.class : k == 28 ? ErrandAct.class : k == 29 ? KitchenAct.class : SetWallpaper.class;
-                    Intent go = new Intent(l, a);
-                    if (k == 14 || k == 15) go = new Intent(l, BuzzAct.class).putExtra("to", k == 14 ? "home" : "work");
-                    if (k == 29) go.putExtra("page", "groceries");
-                    l.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    String did = Actions.run(l, r.arg);
+                    if (did != null && Actions.intent(l, Actions.get(r.arg)) == null) l.toast(did);
                     return true;
                 }
                 case Rofi.Row.SETTING:

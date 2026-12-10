@@ -22,6 +22,7 @@ import java.util.Locale;
  *          the to-dos still open
  *   desk   focus for 90 minutes (Do Not Disturb, feeds hidden on now) and the home's FOCUS view; off: focus off and
  *          the NOW view
+ * A tag can also hold any page or action of the registry (Actions) as tnhud://act/ID.
  * The tag holds tnhud://scene/NAME and an Android Application Record, so touching it opens TN-HUD even when another
  * app has NFC tags. Only a real tag runs a scene from outside TN-HUD (the NFC intent carries the tag).
  */
@@ -117,6 +118,11 @@ final class Scenes {
                     String did = run(this, n);
                     if (did != null) Metro.toast(this, did);
                 }
+                android.net.Uri u = i.getData();
+                if (n == null && u != null && "tnhud".equals(u.getScheme()) && "act".equals(u.getHost())) {
+                    String id = u.getLastPathSegment(), did = Actions.run(this, id);
+                    if (did != null && Actions.get(id) != null && Actions.intent(this, Actions.get(id)) == null) Metro.toast(this, did);
+                }
             }
             finish();
         }
@@ -124,7 +130,7 @@ final class Scenes {
 
     // ---------------------------------------------------------------- writing a tag
     public static class Write extends Activity {
-        String name, state = "HOLD A TAG TO THE BACK OF THE PHONE";
+        String name, act, state = "HOLD A TAG TO THE BACK OF THE PHONE";
         android.nfc.NfcAdapter nfc;
         View v;
 
@@ -132,6 +138,7 @@ final class Scenes {
             super.onCreate(b);
             getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
             name = getIntent().getStringExtra("scene");
+            act = getIntent().getStringExtra("act");                     // or a registry entry (Actions)
             nfc = android.nfc.NfcAdapter.getDefaultAdapter(this);
             if (nfc == null) state = "THIS PHONE HAS NO NFC";
             else if (!nfc.isEnabled()) state = "NFC IS OFF · SWITCH IT ON IN THE PANEL";
@@ -144,7 +151,8 @@ final class Scenes {
                     q.setTextAlign(Paint.Align.LEFT); q.setTypeface(MetroShade.mono(getContext())); q.setLetterSpacing(0.12f);
                     q.setTextSize(11 * dp); q.setColor(Metro.ACCENT); c.drawText("TN-HUD // WRITE TAG", m, 40 * dp, q);
                     q.setLetterSpacing(0); q.setTypeface(MetroShade.light); q.setTextSize(40 * dp); q.setColor(Metro.TEXT);
-                    c.drawText(String.valueOf(title(name)).toUpperCase(Locale.getDefault()), m, H * 0.35f, q);
+                    String head = act != null && Actions.get(act) != null ? Actions.get(act).title : String.valueOf(title(name));
+                    c.drawText(head.toUpperCase(Locale.getDefault()), m, H * 0.35f, q);
                     q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp); q.setColor(Metro.SUB); q.setLetterSpacing(0.1f);
                     c.drawText(state, m, H * 0.35f + 40 * dp, q);
                     q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor((Metro.ACCENT & 0xFFFFFF) | 0x66000000);
@@ -174,14 +182,14 @@ final class Scenes {
             super.onNewIntent(i);
             android.nfc.Tag tag = i.getParcelableExtra(android.nfc.NfcAdapter.EXTRA_TAG);
             if (tag == null) return;
-            state = write(tag, name);
+            state = write(tag, act != null ? "tnhud://act/" + act : "tnhud://scene/" + name);
             v.invalidate();
             if (state.startsWith("WRITTEN")) { MetroFx.pattern(this, MetroFx.SENT); v.postDelayed(new Runnable() { public void run() { finish(); } }, 1500); }
         }
 
-        static String write(android.nfc.Tag tag, String name) {
+        static String write(android.nfc.Tag tag, String uri) {
             android.nfc.NdefMessage msg = new android.nfc.NdefMessage(new android.nfc.NdefRecord[]{
-                    android.nfc.NdefRecord.createUri("tnhud://scene/" + name), android.nfc.NdefRecord.createApplicationRecord("com.tokyonight.hud.live")});
+                    android.nfc.NdefRecord.createUri(uri), android.nfc.NdefRecord.createApplicationRecord("com.tokyonight.hud.live")});
             try {
                 android.nfc.tech.Ndef nd = android.nfc.tech.Ndef.get(tag);
                 if (nd != null) {

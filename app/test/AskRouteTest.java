@@ -33,8 +33,9 @@ public class AskRouteTest {
         eq("read my messages", "[intent, read]");
         eq("play something calm", "[intent, music, text, something calm]");
         eq("open a timer for 5 minutes", "null");
+        eq("what can you do", "[intent, help]");                      // the registry's summary (Actions)
+        eq("open peak finder", "[intent, open, app, peak finder]");
                 // left to the model
-        eq("what can you do", "null");
         eq("remind me to bring an umbrella", "null");
         eq("turn on battery saver", "null");
         eq("what's on tomorrow", "null");

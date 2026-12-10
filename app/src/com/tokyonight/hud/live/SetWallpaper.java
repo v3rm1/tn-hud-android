@@ -621,6 +621,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 startActivity(new Intent(SetWallpaper.this, Scenes.Write.class).putExtra("scene", scn));
             } }));
         }
+        cgs.addView(button("Write a tag for a page or action", 1, new View.OnClickListener() { public void onClick(View v) {   // any registry entry (Actions)
+            pickAction("Which page or action?", new Glass.Pick() { public void on(int k) {
+                startActivity(new Intent(SetWallpaper.this, Scenes.Write.class).putExtra("act", Actions.ALL[k].id)); } });
+        } }));
         for (int gi : new int[]{1, 2, 5}) cgs.addView(gestureItem(gi));   // the ones start uses: down left, down right, home
 
         // ================================================================ lock
@@ -1621,6 +1625,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             if (a == Gestures.OPEN_APP) {
                 String k = Gestures.app(sp, g);
                 s = "Open " + (k == null ? "(no app chosen)" : appLabel(k.substring(0, k.indexOf('/') > 0 ? k.indexOf('/') : k.length()), k));
+            } else if (a == Gestures.TN_ACTION) {
+                Actions.A x = Actions.get(Gestures.app(sp, g));
+                s = x == null ? "(nothing chosen)" : x.title;
             }
             v.setText(s);
         } };
@@ -1631,11 +1638,20 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             glass().list(Gestures.NAMES[gi], Gestures.ACTION_NAMES, Gestures.get(sp, g), new Glass.Pick() {
                 public void on(int w) {
                     if (w == Gestures.OPEN_APP) pickGestureApp("lg_" + g, paint);
+                    else if (w == Gestures.TN_ACTION) pickAction("Run which?", new Glass.Pick() { public void on(int k) {
+                        sp.edit().putInt("lg_" + g, Gestures.TN_ACTION).putString("lg_" + g + "_app", Actions.ALL[k].id).apply(); paint.run(); } });
                     else { sp.edit().putInt("lg_" + g, w).apply(); paint.run(); }
                 }
             }).show();
         } });
         return r;
+    }
+
+    /** a pick from the registry (Actions): w is its index in Actions.ALL */
+    void pickAction(String title, Glass.Pick p) {
+        String[] names = new String[Actions.ALL.length];
+        for (int i = 0; i < names.length; i++) names[i] = Actions.ALL[i].title;
+        glass().list(title, names, -1, p).show();
     }
 
     void pickGestureApp(final String key, final Runnable done) {

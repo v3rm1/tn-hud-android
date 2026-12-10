@@ -1,0 +1,184 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.content.Intent;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * One registry of what TN-HUD can open or do, by id. Search lists its entries by name, Ask's "open" and "what can you
+ * do" use it, a launcher gesture can run any entry ("TN-HUD page or action…"), and an NFC tag can hold one
+ * (tnhud://act/ID). Entries that need more than a tap (a timer's length, a person) stay with Search's and Ask's own
+ * parsing; here is what runs as it is.
+ */
+final class Actions {
+    private Actions() { }
+
+    static final int PAGE = 0, DO = 1;
+
+    static final class A {
+        final String id, title, sub, words; final int kind;
+        A(int kind, String id, String title, String sub, String words) { this.kind = kind; this.id = id; this.title = title; this.sub = sub; this.words = words; }
+    }
+
+    static final A[] ALL = {
+            // pages: TN-HUD's own screens
+            new A(PAGE, "insights", "Insights", "where your time and battery go, privacy, habits", "screen time battery privacy habits"),
+            new A(PAGE, "paths", "Paths", "where you walked, ran and rode", "walks runs rides tracks"),
+            new A(PAGE, "peak", "Peak finder", "name the hills you look at", "mountains hills peaks"),
+            new A(PAGE, "settings", "TN-HUD settings", "look, tiles, lock screen, permissions", "preferences options"),
+            new A(PAGE, "watch", "Watch accuracy", "time your wrist watch against network time, s/day", "wristwatch timegrapher"),
+            new A(PAGE, "shop", "Shopping list", "what to get; from your messages, and at the shop", "groceries buy"),
+            new A(PAGE, "quests", "Side quests", "a place near you you've never been, every Saturday; your unlocked map", "explore"),
+            new A(PAGE, "trip", "Trip & packing", "your next trip from the calendar: brief, weather, holidays, packing list", "travel pack"),
+            new A(PAGE, "weekend", "Weekend plan", "a walk in the dry hours, dinner, someone to ask; from the forecast and your free time", "saturday sunday"),
+            new A(PAGE, "weekahead", "Week ahead", "each day's events and weather, bins, bills, birthdays, trips; join buttons for online meetings", "week calendar"),
+            new A(PAGE, "postcard", "Postcard", "a photo from your trip and a few lines, sent to someone", "send photo"),
+            new A(PAGE, "fuji", "Film recipe", "a Fujifilm film-simulation recipe for the light outside now; the week's photo assignment; firmware", "fujifilm camera x-t50 recipe"),
+            new A(PAGE, "meter", "Light meter", "the phone's light sensor as an incident meter: shutter for your aperture, ISO and ND filter", "exposure"),
+            new A(PAGE, "stars", "Stars tonight", "the dark, moonless, clear hours tonight, the Milky Way's core, exposure for the X-T50", "astro milky way night sky"),
+            new A(PAGE, "buzzhome", "Buzz me home", "walk home with the phone in your pocket: two short buzzes left, one long right", "walk home haptic"),
+            new A(PAGE, "buzzwork", "Buzz me to work", "walk to work with the phone in your pocket: two short buzzes left, one long right", "walk work haptic"),
+            new A(PAGE, "summits", "Summits", "the peaks your walks reached, and the near misses", "summit log"),
+            new A(PAGE, "align", "Sun & moon lines", "where the Sun and Moon rise and set, and when they line up behind a peak or place", "sunrise sunset moonrise"),
+            new A(PAGE, "kitchen", "Kitchen", "recipes from links, cooking steps with timers, the dinner countdown, in season, markets", "cooking recipes dinner"),
+            new A(PAGE, "ferments", "Ferments", "sourdough, kimchi, cold-proof dough, kombucha: checks and a log", "sourdough kimchi kombucha"),
+            new A(PAGE, "musiclib", "Music library", "covers, artist spellings, feat., duplicates and gaps in your music files", "library doctor tags"),
+            new A(PAGE, "rewind", "Rewind", "what you play: hours, top artists, albums and tracks, and albums to rediscover", "music stats"),
+            new A(PAGE, "gamenight", "Game night", "the board games of yours that fit the people and the time", "board games boardgamegeek"),
+            new A(PAGE, "roulette", "Backlog roulette", "a game from your Steam library for tonight's free time", "steam pc games"),
+            new A(PAGE, "iso", "Isochrones", "how far you get in 15, 30 and 45 minutes on foot and by tram, bus and train", "reach transit"),
+            new A(PAGE, "rooms", "Room sense", "which room you're in, from the Wi-Fi; what each room does", "rooms wifi"),
+            new A(PAGE, "signal", "Signal map", "mobile signal where you've been; the best spot for a call", "coverage reception"),
+            new A(PAGE, "square", "Max square", "the largest square of explored cells, and the cells that make it bigger", "explored cells"),
+            new A(PAGE, "errands", "Errands", "the quickest walk to every errand while it's open", "route shops"),
+            new A(PAGE, "groceries", "Groceries", "the shopping list in the shop's order, the pantry, what to cook from it", "pantry aisle"),
+            new A(PAGE, "chronicle", "Chronicle", "today's paths, people, photos and events; any day back", "diary day replay"),
+            new A(PAGE, "year", "Year in pixels", "the last twelve months a square a day", "pixels year"),
+            new A(PAGE, "card", "Model report card", "how well TN-HUD's guesses held: hit rate, calibration, habits that moved", "predictions accuracy"),
+            new A(PAGE, "scan", "Area scan", "what is around you, from Wikipedia (sends your position, rounded)", "nearby around wikipedia"),
+            new A(PAGE, "ask", "Ask", "the on-device model: questions, and things to do", "ghost assistant model"),
+            new A(PAGE, "dialler", "Phone", "keypad, recent calls, contacts", "dialer dialler call contacts"),
+            // things to do
+            new A(DO, "radio", "Morning radio", "your briefing read aloud now", "briefing tn-hud fm"),
+            new A(DO, "winddown", "Wind down", "a minute of slow breathing, then night mode until the morning", "breathe sleep"),
+            new A(DO, "listen", "Ask by voice", "on-device speech recognition; nothing is sent", "voice dictate talk"),
+            new A(DO, "dump", "Brain dump", "say it all; it's sorted into shopping, to-dos, events, people, bills and notes", "braindump"),
+            new A(DO, "vocab", "Words from your day", "flash cards from your notifications in the language you learn", "vocabulary flash cards"),
+            new A(DO, "spar", "Spar", "a role-play in the language you learn, each reply corrected", "practise role play language"),
+            new A(DO, "map", "Show the map", "the map behind the home", "topo map"),
+            new A(DO, "sys", "Sys sheet", "battery, memory, storage, network, the log", "system status"),
+            new A(DO, "view_now", "Home: NOW view", "the day as a whole", "view now"),
+            new A(DO, "view_world", "Home: WORLD view", "the weather, the sky, the way around", "view world weather"),
+            new A(DO, "view_focus", "Home: FOCUS view", "what there is to do", "view focus tasks"),
+            new A(DO, "view_ops", "Home: OPS view", "the phone, its security and who waits", "view ops security"),
+            new A(DO, "scene_bed", "Scene: Bedside", "Do Not Disturb until the alarm, night mode; again: off", "bed sleep nfc"),
+            new A(DO, "scene_door", "Scene: Front door", "what you usually carry that isn't with you, when to leave, open to-dos", "door leaving nfc"),
+            new A(DO, "scene_desk", "Scene: Desk", "focus for 90 minutes and the FOCUS view; again: off", "desk focus nfc"),
+    };
+
+    static A get(String id) { if (id != null) for (A a : ALL) if (a.id.equals(id)) return a; return null; }
+
+    /** the best entry for a name ("peak finder", "the fuji page", "radio"), or null */
+    static A match(String name) {
+        String n = name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("^(?:the|my) |\\s+(?:app|page|screen)$", "").trim();
+        if (n.isEmpty()) return null;
+        A best = null; int bs = 0;
+        for (A a : ALL) {
+            int s = score(a, n);
+            if (s > bs) { bs = s; best = a; }
+        }
+        return bs >= 2 ? best : null;
+    }
+
+    /** 4 the title, 3 the title starts with it, 2 a word of the title or its words starts with it, 0 otherwise */
+    static int score(A a, String n) {
+        String t = a.title.toLowerCase(Locale.ROOT);
+        if (t.equals(n) || a.id.equals(n)) return 4;
+        if (t.startsWith(n) || (n.length() >= 4 && t.contains(n))) return 3;
+        if (n.length() >= 3) for (String w : (t + " " + a.words).split("[\\s:&,]+")) if (w.length() >= 3 && (w.startsWith(n) || n.equals(w))) return 2;
+        return 0;
+    }
+
+    /** the entries matching a query, best first */
+    static ArrayList<A> search(String q, int max) {
+        String n = q == null ? "" : q.toLowerCase(Locale.ROOT).trim();
+        ArrayList<A> out = new ArrayList<A>();
+        if (n.length() < 2) return out;
+        for (int want = 4; want >= 2; want--) for (A a : ALL) if (out.size() < max && score(a, n) == want) out.add(a);
+        return out;
+    }
+
+    /** the screen an entry opens, or null for one that does something instead */
+    static Intent intent(Context c, A a) {
+        Class<?> k;
+        switch (a.id) {
+            case "insights": k = InsightAct.class; break; case "paths": k = TracksAct.class; break; case "peak": k = PeakAct.class; break;
+            case "settings": k = SetWallpaper.class; break; case "watch": k = WatchAct.class; break; case "shop": k = ShopAct.class; break;
+            case "quests": k = QuestAct.class; break; case "trip": k = TripAct.class; break; case "weekend": k = WeekendAct.class; break;
+            case "weekahead": k = WeekAheadAct.class; break; case "postcard": k = PostcardAct.class; break;
+            case "fuji": case "stars": k = FujiAct.class; break; case "meter": k = MeterAct.class; break;
+            case "buzzhome": return new Intent(c, BuzzAct.class).putExtra("to", "home");
+            case "buzzwork": return new Intent(c, BuzzAct.class).putExtra("to", "work");
+            case "summits": k = SummitAct.class; break; case "align": k = AlignAct.class; break; case "kitchen": k = KitchenAct.class; break;
+            case "ferments": k = FermentAct.class; break; case "musiclib": k = MusicAct.class; break; case "rewind": k = RewindAct.class; break;
+            case "gamenight": k = GameNightAct.class; break; case "roulette": k = RouletteAct.class; break; case "iso": k = IsoAct.class; break;
+            case "rooms": k = RoomsAct.class; break; case "signal": k = SignalAct.class; break; case "square": k = SquareAct.class; break;
+            case "errands": k = ErrandAct.class; break;
+            case "groceries": return new Intent(c, KitchenAct.class).putExtra("page", "groceries");
+            case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
+            case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;
+            case "ask": return AskAct.open(c, "text", null);
+            case "listen": return AskAct.open(c, "listen", null);
+            case "dump": return AskAct.open(c, "dump", null);
+            case "vocab": return AskAct.open(c, "vocab", null);
+            case "spar": return AskAct.open(c, "spar", null);
+            case "winddown": k = WindDownAct.class; break;
+            default: return null;
+        }
+        return new Intent(c, k);
+    }
+
+    /** opens or does an entry; returns what it did in a few words (for a toast or Ask's answer), or null when it couldn't */
+    static String run(final Context c, String id) {
+        A a = get(id);
+        if (a == null) return null;
+        try {
+            Intent i = intent(c, a);
+            if (i != null) { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return (a.kind == PAGE ? "Opening " : "") + a.title; }
+            final MetroStart ms = MetroStart.self;
+            switch (a.id) {
+                case "radio": Radio.now(c); return "TN-HUD FM, on air";
+                case "map": if (ms == null) return null; ms.view.post(new Runnable() { public void run() { ms.showMap(); } }); return "The map";
+                case "sys": if (ms == null) return null; ms.view.post(new Runnable() { public void run() { ms.openSys(); } }); return "Sys sheet";
+                case "view_now": case "view_world": case "view_focus": case "view_ops": {
+                    if (ms == null) return null;
+                    final int v = a.id.equals("view_now") ? HomeViews.NOW : a.id.equals("view_world") ? HomeViews.WORLD : a.id.equals("view_focus") ? HomeViews.FOCUS : HomeViews.OPS;
+                    ms.view.post(new Runnable() { public void run() { ms.setHomeView(v); } });
+                    return a.title;
+                }
+                case "scene_bed": return Scenes.run(c, "bed");
+                case "scene_door": return Scenes.run(c, "door");
+                case "scene_desk": return Scenes.run(c, "desk");
+                default: return null;
+            }
+        } catch (Throwable t) { return null; }
+    }
+
+    /** "what can you do": the registry in a few lines, for Ask */
+    static String summary() {
+        StringBuilder pages = new StringBuilder(), dos = new StringBuilder();
+        for (A a : ALL) (a.kind == PAGE ? pages : dos).append(pages.length() > 0 && a.kind == PAGE || dos.length() > 0 && a.kind == DO ? ", " : "").append(a.title);
+        return "Open: " + pages + ".\nDo: " + dos + ".\nAnd in plain words: to-dos, calendar events, alarms and timers, reminders with someone, calls and messages, "
+                + "directions, music (“play something for a rainy Sunday” makes a mix), the shopping list, phone settings, volume and brightness, "
+                + "a Termux command, questions about your own day (sleep, steps, walks, weather, what's next), and several in a row with “then”.";
+    }
+
+    /** the titles, for the model's prompt ("open" may name any of these) */
+    static String titles() {
+        StringBuilder b = new StringBuilder();
+        for (A a : ALL) b.append(b.length() > 0 ? ", " : "").append(a.title);
+        return b.toString();
+    }
+}

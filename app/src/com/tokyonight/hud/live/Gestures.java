@@ -5,9 +5,9 @@ import android.content.SharedPreferences;
 /** launcher gesture -> action mapping, shared by the launcher and the settings app */
 final class Gestures {
     static final int NONE = 0, DRAWER = 1, NOTIFICATIONS = 2, QUICK_SETTINGS = 3, TORCH = 4, CAMERA = 5, NEXT_TAB = 6, HUD_SETTINGS = 7, OPEN_APP = 8,
-            HUD_NOTIFICATIONS = 9, COMMAND_LINE = 10, CALL_PROMPT = 11, SWITCHER = 12, INSIGHTS = 13, PATHS = 14, MAP = 15;
+            HUD_NOTIFICATIONS = 9, COMMAND_LINE = 10, CALL_PROMPT = 11, SWITCHER = 12, INSIGHTS = 13, PATHS = 14, MAP = 15, TN_ACTION = 16;
     static final String[] ACTION_NAMES = {"Nothing", "App drawer", "Notifications", "Quick settings", "Torch on / off", "Camera", "Next tab",
-            "HUD settings", "Open an app…", "HUD notification panel", "Launcher pop-up (apps, $ Termux, = maths)", "Phone (contacts)", "App switcher", "Insights", "Paths", "Show the map (a touch brings the tiles back)"};
+            "HUD settings", "Open an app…", "HUD notification panel", "Launcher pop-up (apps, $ Termux, = maths)", "Phone (contacts)", "App switcher", "Insights", "Paths", "Show the map (a touch brings the tiles back)", "TN-HUD page or action…"};
 
     static final String SWIPE_UP = "up", DOWN_LEFT = "downL", DOWN_RIGHT = "downR", TWO_DOWN = "two", DOUBLE_TAP = "dbl", HOME_PRESS = "home";
     static final String[] KEYS = {SWIPE_UP, DOWN_LEFT, DOWN_RIGHT, TWO_DOWN, DOUBLE_TAP, HOME_PRESS};
@@ -26,5 +26,6 @@ final class Gestures {
     }
 
     static int get(SharedPreferences sp, String g) { return sp.getInt("lg_" + g, def(sp, g)); }
+    /** the app (OPEN_APP: its component key) or the registry id (TN_ACTION) a gesture runs */
     static String app(SharedPreferences sp, String g) { return sp.getString("lg_" + g + "_app", null); }
 }

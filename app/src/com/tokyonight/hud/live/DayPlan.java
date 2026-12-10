@@ -84,18 +84,7 @@ final class DayPlan {
         // ---- packing: free gaps between now and 22:00
         long dayEnd = HomeData.dayStart() + 22 * 3600000L;
         if (now >= dayEnd - DEFAULT_LEN) return;
-        ArrayList<long[]> busy = new ArrayList<long[]>();
-        for (HomeData.Item it : ev) busy.add(new long[]{it.at - MARGIN, it.end + MARGIN});
-        Collections.sort(busy, new Comparator<long[]>() { public int compare(long[] x, long[] y) { return Long.compare(x[0], y[0]); } });
-        ArrayList<long[]> gaps = new ArrayList<long[]>();
-        long t = roundUp(now + 5 * 60000L);
-        for (long[] bz : busy) {
-            if (bz[1] <= t) continue;
-            if (bz[0] > t) gaps.add(new long[]{t, Math.min(bz[0], dayEnd)});
-            t = Math.max(t, bz[1]);
-            if (t >= dayEnd) break;
-        }
-        if (t < dayEnd) gaps.add(new long[]{t, dayEnd});
+        ArrayList<long[]> gaps = gaps(ev, now, dayEnd);
         ArrayList<HomeData.Item> todo = new ArrayList<HomeData.Item>();
         for (HomeData.Item it : L) if (it.kind == HomeData.TASK && !it.done && (it.deadline <= 0 || it.deadline > now)) todo.add(it);
         Collections.sort(todo, new Comparator<HomeData.Item>() { public int compare(HomeData.Item x, HomeData.Item y) {   // earliest deadline first, then shortest
@@ -119,6 +108,44 @@ final class DayPlan {
             }
         }
         L.removeAll(placed);                                      // a task fitted into a gap shows there only, not at its deadline as well
+    }
+
+    /** the free gaps {from, to} between now and dayEnd around the timed events ev, MARGIN either side of each */
+    static ArrayList<long[]> gaps(ArrayList<HomeData.Item> ev, long now, long dayEnd) {
+        ArrayList<long[]> busy = new ArrayList<long[]>();
+        for (HomeData.Item it : ev) busy.add(new long[]{it.at - MARGIN, it.end + MARGIN});
+        Collections.sort(busy, new Comparator<long[]>() { public int compare(long[] x, long[] y) { return Long.compare(x[0], y[0]); } });
+        ArrayList<long[]> gaps = new ArrayList<long[]>();
+        long t = roundUp(now + 5 * 60000L);
+        for (long[] bz : busy) {
+            if (bz[1] <= t) continue;
+            if (bz[0] > t) gaps.add(new long[]{t, Math.min(bz[0], dayEnd)});
+            t = Math.max(t, bz[1]);
+            if (t >= dayEnd) break;
+        }
+        if (t < dayEnd) gaps.add(new long[]{t, dayEnd});
+        return gaps;
+    }
+
+    /** today's plan as Ask reads it: free time, where the open tasks fit, what doesn't fit, when to leave */
+    static String facts(Context c, HudRenderer.Data d) {
+        ArrayList<HomeData.Item> L = HomeData.day(c, MetroStart.self, d);
+        long now = System.currentTimeMillis(), dayEnd = HomeData.dayStart() + 22 * 3600000L;
+        ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>();
+        for (HomeData.Item it : L) if (it.kind == HomeData.EVENT && it.end > it.at && !it.allDay) ev.add(it);
+        StringBuilder b = new StringBuilder("Today's plan (from the timeline; tasks are fitted earliest deadline first into free time, 10 min clear of events):\n");
+        StringBuilder g = new StringBuilder();
+        if (now < dayEnd) for (long[] x : gaps(ev, now, dayEnd)) g.append(g.length() > 0 ? ", " : "").append(Day.hm(x[0])).append("-").append(Day.hm(x[1]))
+                .append(" (").append((x[1] - x[0]) / 60000).append(" min)");
+        b.append("Free time until 22:00: ").append(g.length() == 0 ? "none" : g).append('\n');
+        for (HomeData.Item it : L) {
+            if (it.kind == HomeData.PLAN) b.append("Task fits: ").append(it.title).append(", ").append(Day.hm(it.at)).append("-").append(Day.hm(it.end)).append('\n');
+            else if (it.kind == HomeData.TASK && !it.done) b.append("Task not fitted today: ").append(it.title).append(" (").append(length(it.title) / 60000).append(" min")
+                    .append(it.deadline > 0 ? ", due " + Day.hm(it.deadline) : "").append(")\n");
+            else if (it.kind == HomeData.LEAVE) b.append("Leave by ").append(Day.hm(it.at)).append(": ").append(it.sub).append('\n');
+            else if (it.kind == HomeData.EVENT && it.due && it.sub != null && it.sub.startsWith("can't make it")) b.append(it.title).append(": ").append(it.sub).append('\n');
+        }
+        return b.toString();
     }
 
     /** to the next quarter hour */

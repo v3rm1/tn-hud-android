@@ -21,7 +21,7 @@ final class Brain {
 
     static final String[] INTENTS = {"answer", "data", "todo", "event", "alarm", "timer", "remind", "shell",
             "scene", "focus", "winddown", "escape", "plan", "toggle", "media", "server",
-            "open", "call", "text", "navigate", "music", "task", "shop", "unshop", "note", "read", "reply", "level", "claude"};
+            "open", "call", "text", "navigate", "music", "task", "shop", "unshop", "note", "read", "reply", "level", "claude", "help"};
 
     static org.json.JSONObject schema() throws org.json.JSONException {
         org.json.JSONObject p = new org.json.JSONObject();
@@ -96,7 +96,8 @@ final class Brain {
         String[][] media = {{"pause", "pause"}, {"pause music", "pause"}, {"play", "play"}, {"play music", "play"}, {"resume", "play"},
                 {"next", "next"}, {"next song", "next"}, {"skip", "next"}, {"next track", "next"}, {"previous", "prev"}, {"previous song", "prev"}, {"last song", "prev"}};
         for (String[] x : media) if (l.equals(x[0])) return new Object[]{"intent", "media", "media", x[1]};
-        m = java.util.regex.Pattern.compile("^(?:open|launch|start) (?:the )?(.{2,40}?)(?: app)?$").matcher(l);
+        if (l.matches("^(?:help|what can (?:you|i|tn-hud) do|what do you do|commands|what are your commands)$")) return new Object[]{"intent", "help"};
+        m = java.util.regex.Pattern.compile("^(?:open|launch|start) (?:the )?(.{2,40}?)(?: app| page)?$").matcher(l);
         if (m.find() && !m.group(1).matches(".*\\b(timer|alarm|focus)\\b.*")) return new Object[]{"intent", "open", "app", m.group(1)};
         m = java.util.regex.Pattern.compile("^(?:call|ring|phone) ([a-z\u00c0-\u017e][a-z\u00c0-\u017e .'-]{1,40})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "call", "person", m.group(1)};
@@ -136,14 +137,14 @@ final class Brain {
                 + " plan (find free times to meet someone and draft a message; person, when like saturday, tomorrow, weekend, next week),"
                 + " toggle (switch a phone setting; setting, on true/false), media (music keys; media),"
                 + " server (their university GPU server: is the sweep done, GPU use, failed jobs, disk; check = status, gpu, queue, fail or disk),"
-                + " data (a question about their own phone, day or surroundings: weather, rain, sun, sleep, steps, screen time, walks, battery, storage, network, Bluetooth, music, alarms, routines, calendar, what is on, the next bus or departure, aurora, satellites),"
-                + " open (open an app or a TN-HUD page; app = its name), call (phone someone; person), text (write someone a message; person, text = the message),"
+                + " data (a question about their own phone, day or surroundings: weather, rain, sun, sleep, steps, screen time, walks, battery, storage, network, Bluetooth, music, alarms, routines, calendar, what is on, free time today, whether something fits before something else, when to leave, photos taken, the next bus or departure, aurora, satellites),"
+                + " open (open an app, or one of TN-HUD's own pages and actions: " + Actions.titles() + "; app = its name), call (phone someone; person), text (write someone a message; person, text = the message),"
                 + " navigate (directions; location, e.g. home, work or an address), music (play music in Samsung Music; text = a song, artist, album or mood like calm),"
                 + " task (a to-do for Google Tasks; text), shop (things to buy for the shopping list; text = the items, comma separated),"
                 + " unshop (take things off the shopping list: bought, no longer needed, or clear it; text = the items, comma separated, or all; bought = true if they got or bought them), note (a note to keep; text),"
                 + " read (read out their latest messages; person if only from one), reply (answer the latest message from someone; person, text),"
                 + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"
-                + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
+                + " help (what TN-HUD or you can do), answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
                 + (viewNote().isEmpty() ? "" : " They asked from their home screen's \"" + viewName + "\" view: a question about what it shows (a line, the weather, what is next) is data.");
         sys += "\nNow: " + now() + ".";   // last, so the start of the prompt stays the same and the model reuses its cache
         org.json.JSONArray m = new org.json.JSONArray()
@@ -157,7 +158,7 @@ final class Brain {
     static String facts(Context c) { return facts(c, ALL); }
 
     // what a data question is about, from its words, so the model reads only those figures (a phone reads its prompt slowly)
-    static final int WX = 1, DEVICE = 2, MUSIC = 4, SKY = 8, HEALTH = 16, CAL = 32, TRAVEL = 64, HABITS = 128, ALL = 255;
+    static final int WX = 1, DEVICE = 2, MUSIC = 4, SKY = 8, HEALTH = 16, CAL = 32, TRAVEL = 64, HABITS = 128, PLAN = 256, PHOTO = 512, ALL = 1023;
     static final String[][] TOPIC_WORDS = {
             {"weather", "rain", "umbrella", "wear", "coat", "temperature", "warm", "cold", " hot", "wind", "snow", "sunny", "sunrise", "sunset", "sunshine", "forecast", "degrees", "jacket", "humid", "air quality", "storm", "cloud"},
             {"battery", "charg", "storage", "space", "network", "wifi", "wi-fi", "signal", "vpn", "bluetooth", "headphone", "earbud", "buds", "ringer", "silent", "volume", "do not disturb", "power sav", "phone"},
@@ -167,13 +168,42 @@ final class Brain {
             {"calendar", "meeting", "event", "appointment", "schedule", "agenda", "busy", "free", "what's on", "whats on", "plans", "anything on", "have on",
                     "bin", "rubbish", "trash", "garbage", "recycling", "collection", "shopping", "groceries", "buy", "get from the shop", "bill", "due", "pay ", "invoice", "debit", "spent", "spend", "money", "return", "parcel", "order"},
             {"bus", "train", "tram", "metro", "departure", "leave", "commute", "trip", "pack", "travel", "holiday", "stop", "ferry", "get to", "home", "work", "late"},
-            {"usually", "routine", "habit", "normally", "learnt", "learned", "pattern", "often"}};
+            {"usually", "routine", "habit", "normally", "learnt", "learned", "pattern", "often"},
+            {" fit ", "fit in", "squeeze", "time for", "time to", "before ", "free time", "a gap", "leave by", "when should i leave", "when do i leave", "when to leave", "to-do", "todo", "task", "plan my", "my day"},
+            {"photo", "picture", "camera", "shot", "x-t50", "fuji", " pics"}};
 
     static int topics(String q) {
         String l = " " + q.toLowerCase(Locale.ROOT) + " ";
         int m = 0;
         for (int i = 0; i < TOPIC_WORDS.length; i++) for (String w : TOPIC_WORDS[i]) if (l.contains(w)) { m |= 1 << i; break; }
         return m == 0 ? ALL : m;
+    }
+
+    /** photos taken (the camera folders and imported ones: any image with a date taken), today, this week and last week */
+    static String photos(Context c) {
+        String perm = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : "android.permission.READ_EXTERNAL_STORAGE";
+        if (c.checkSelfPermission(perm) != 0) return "Photos: no access to them\n";
+        long day = Days.start(Days.day(System.currentTimeMillis()));
+        java.util.Calendar k = java.util.Calendar.getInstance(); k.setTimeInMillis(day);
+        k.add(java.util.Calendar.DAY_OF_YEAR, -((k.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7));
+        long week = k.getTimeInMillis(), last = week - 7 * 86400000L;
+        int td = 0, wk = 0, lw = 0; java.util.HashMap<String, Integer> cams = new java.util.HashMap<String, Integer>();
+        android.database.Cursor q = null;
+        try {
+            q = c.getContentResolver().query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, new String[]{"datetaken", "bucket_display_name"},
+                    "datetaken >= ?", new String[]{String.valueOf(last)}, null);
+            while (q != null && q.moveToNext()) {
+                long t = q.getLong(0);
+                if (t >= day) td++;
+                if (t >= week) { wk++; String bk = q.getString(1); if (bk != null) cams.put(bk, (cams.containsKey(bk) ? cams.get(bk) : 0) + 1); } else lw++;
+            }
+        } finally { if (q != null) q.close(); }
+        StringBuilder b = new StringBuilder("Photos taken: today ").append(td).append(", this week ").append(wk).append(", last week ").append(lw);
+        if (!cams.isEmpty()) {
+            b.append("; this week by folder: ");
+            int n = 0; for (java.util.Map.Entry<String, Integer> e : cams.entrySet()) { if (n++ > 0) b.append(", "); b.append(e.getKey()).append(' ').append(e.getValue()); }
+        }
+        return b.append('\n').toString();
     }
 
     static String facts(Context c, int t) {
@@ -199,6 +229,8 @@ final class Brain {
         for (String[] r : Report.week(c)) b.append(r[0]).append(": ").append(r[1]).append(r.length > 2 && !r[2].isEmpty() ? " (" + r[2] + ")" : "").append('\n');
         try { b.append("Walked today: ").append(String.format(Locale.US, "%.1f km", Outside.walked(c))).append('\n'); } catch (Throwable ignored) { }
         }
+        if ((t & (PLAN | CAL | TRAVEL)) != 0) try { b.append(DayPlan.facts(c, HudBus.data)); } catch (Throwable ignored) { }
+        if ((t & PHOTO) != 0) try { b.append(photos(c)); } catch (Throwable ignored) { }
         if ((t & DEVICE) != 0) try { String fc = Report.forecast(c, HudBus.data); if (fc != null) b.append("Battery forecast: ").append(fc).append('\n'); } catch (Throwable ignored) { }
         if ((t & TRAVEL) != 0) try {
             Calendar k = Calendar.getInstance();

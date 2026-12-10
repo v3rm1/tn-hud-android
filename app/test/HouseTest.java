@@ -468,6 +468,13 @@ public class HouseTest {
                 && MetroLock.delta("3 chats", "3 chats") == null && MetroLock.delta(null, "3") == null, "since you last looked");
         ok(Ask.clean("Six minutes, then cold water. Stay frosty, runner.", null).equals("Six minutes, then cold water."), "ask: sign-off cut");
         ok(Ask.clean("Stay sharp.", null).equals("Stay sharp."), "ask: a sign-off alone is kept");
+        String[] ch = AskAct.steps("timer 10 minutes then play something calm, and then open peak finder");
+        ok(ch != null && ch.length == 3 && ch[0].equals("timer 10 minutes") && ch[2].equals("open peak finder"), "chain: three steps");
+        ok(AskAct.steps("what then?") == null && AskAct.steps("call anna then") == null && AskAct.steps("set a timer") == null, "chain: not a chain");
+        ok(Actions.match("peak finder").id.equals("peak") && Actions.match("the fuji page").id.equals("fuji") && Actions.match("radio").id.equals("radio")
+                && Actions.match("zzzz") == null, "registry: names");
+        java.util.HashSet<String> ids = new java.util.HashSet<String>();
+        for (Actions.A x : Actions.ALL) ok(ids.add(x.id), "registry: one id once: " + x.id);
         ok(Ask.clean("Done. The grid will still be there at seven.", "Sleep. The grid will still be there at seven.").equals("Done."), "ask: quip not twice");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

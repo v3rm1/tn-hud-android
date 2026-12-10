@@ -421,6 +421,12 @@ public class AskAct extends Activity {
             job(s0, new Job() { public void run(Turn t) throws Exception { stream(t, sparSys(), q, true); } });
             return;
         }
+        final String[] steps = steps(q);
+        if (steps != null) {                                          // "timer 10 minutes then play something calm": a chain
+            Turn c0 = new Turn(); c0.q = q; c0.spoken = spoken; c0.sys = "CHAIN \u00b7 " + steps.length + " STEPS, IN ORDER";
+            job(c0, new Job() { public void run(Turn t) throws Exception { chain(t, steps); } });
+            return;
+        }
         Turn t0 = new Turn(); t0.q = q; t0.spoken = spoken;
         job(t0, new Job() { public void run(Turn t) throws Exception {
             boolean saver = false;
@@ -435,6 +441,92 @@ public class AskAct extends Activity {
                 else { t.chat = true; stream(t, Brain.SELF + (Brain.viewNote().isEmpty() ? "" : "\n\n" + Brain.viewNote()), q, true); }
             }
         } });
+    }
+
+    // ---------------------------------------------------------------- chains: several requests in one, run in order
+    static final java.util.regex.Pattern THEN = java.util.regex.Pattern.compile("(?i)\\s*(?:,\\s*)?(?:\\band then\\b|\\bthen\\b|;)\\s*");
+    /** what runs at once when routed (no DO IT of its own): in a chain it waits for DO ALL and runs in its turn */
+    static final java.util.Set<String> AT_ONCE = new java.util.HashSet<String>(java.util.Arrays.asList("media", "open", "navigate", "music", "shop", "unshop", "level", "claude"));
+
+    /** the steps of a chain, or null when q is one request (two to five parts of two words or more, not a question) */
+    static String[] steps(String q) {
+        String s = q.trim();
+        if (s.endsWith("?")) return null;
+        String[] p = THEN.split(s);
+        if (p.length < 2 || p.length > 5) return null;
+        for (int i = 0; i < p.length; i++) { p[i] = p[i].trim(); if (p[i].split("\\s+").length < 2) return null; }
+        return p;
+    }
+
+    /** each step routed and checked first; DO ALL runs them in order and stops at the first that fails */
+    void chain(final Turn t, final String[] parts) throws Exception {
+        final ArrayList<Object[]> steps = new ArrayList<Object[]>();     // {part, route, intent, Turn}
+        StringBuilder plan = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            state = "READING STEP " + (i + 1) + " OF " + parts.length + "\u2026"; redraw();
+            org.json.JSONObject r = Brain.route(this, parts[i]);
+            String in = r == null ? "answer" : r.optString("intent", "answer");
+            Turn sub = new Turn(); sub.q = parts[i];
+            boolean ok;
+            if (r == null || in.equals("answer") || in.equals("data") || in.equals("server") || in.equals("help")) ok = false;
+            else if (AT_ONCE.contains(in)) { ok = true; sub.a = describe(r, in, parts[i]); }
+            else ok = act(sub, r, in) && sub.act != null;
+            if (!ok) {
+                state = null;
+                t.a = "Step " + (i + 1) + " (\u201c" + parts[i] + "\u201d) isn't something I can do" + (sub.a.isEmpty() ? "" : ": " + sub.a) + ". Nothing ran.";
+                return;
+            }
+            steps.add(new Object[]{parts[i], r, in, sub});
+            plan.append(i + 1).append(". ").append(sub.a).append('\n');
+        }
+        state = null;
+        t.a = plan.toString().trim();
+        t.label = "DO ALL " + steps.size();
+        t.act = new Runnable() { public void run() { new Thread(new Runnable() { public void run() { runChain(t, steps); } }, "tnhud-ask-chain").start(); } };
+    }
+
+    void runChain(Turn t, ArrayList<Object[]> steps) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < steps.size(); i++) {
+            Object[] st = steps.get(i);
+            final Turn sub = (Turn) st[3];
+            String in = (String) st[2], line; boolean ok = true;
+            try {
+                if (AT_ONCE.contains(in)) {
+                    Turn now = new Turn(); now.q = (String) st[0];
+                    ok = act(now, (org.json.JSONObject) st[1], in) && !now.a.startsWith("No ") && !now.a.startsWith("It wouldn't");
+                    line = now.a;
+                } else {
+                    final Throwable[] err = new Throwable[1];
+                    final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+                    runOnUiThread(new Runnable() { public void run() { try { sub.act.run(); } catch (Throwable e) { err[0] = e; } finally { done.countDown(); } } });
+                    done.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    ok = err[0] == null;
+                    line = sub.a;
+                }
+            } catch (Throwable e) { ok = false; line = sub.a; }
+            out.append(ok ? "\u2713 " : "\u2717 ").append(line).append('\n');
+            if (!ok) { out.append("Stopped at step ").append(i + 1).append("; the rest didn't run."); break; }
+            t.a = out.toString().trim(); redraw();
+            try { Thread.sleep(900); } catch (InterruptedException ignored) { }   // one screen at a time
+        }
+        t.a = out.toString().trim(); redraw(); save();
+    }
+
+    /** what a step that runs at once will do, before it runs */
+    static String describe(org.json.JSONObject r, String in, String said) {
+        String x = r.optString("text", "").trim();
+        switch (in) {
+            case "media": return "Music key: " + r.optString("media", "toggle");
+            case "open": return "Open " + r.optString("app", x);
+            case "navigate": return "Directions to " + r.optString("location", x);
+            case "music": return "Play " + x;
+            case "shop": return "Shopping list: " + x;
+            case "unshop": return "Off the shopping list: " + x;
+            case "level": return r.optString("control", "volume") + " " + r.optInt("level", 0) + " %";
+            case "claude": return "Hand it to Claude";
+            default: return said;
+        }
     }
 
     /** text shared to Ask (or a link to a page, fetched over https and reduced to its text): the gist in a few points,
@@ -634,7 +726,18 @@ public class AskAct extends Activity {
                 t.a = cmd.equals("toggle") ? "Play / pause" : cmd.equals("next") ? "Next track" : "Previous track";
                 return true;
             }
+            case "help": {
+                t.a = Actions.summary();
+                return true;
+            }
             case "open": {
+                Actions.A reg = Actions.match(r.optString("app", text));     // TN-HUD's own pages and actions first (Actions)
+                if (reg != null && Actions.intent(c, reg) == null) {
+                    final String id = reg.id;
+                    String did = Actions.run(c, id);
+                    t.a = did == null ? "It wouldn't run: " + reg.title : did;
+                    return true;
+                }
                 final Object[] a = Assist.app(c, r.optString("app", text));
                 if (a == null) { t.a = "No app called \u201c" + r.optString("app", text) + "\u201d"; return true; }
                 t.a = "Opening " + a[0];

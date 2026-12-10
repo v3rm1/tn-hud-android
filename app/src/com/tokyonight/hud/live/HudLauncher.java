@@ -533,6 +533,11 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 for (App x : apps) if (x.key.equals(appKey)) { launch(x); return; }
                 break;
             }
+            case Gestures.TN_ACTION: {                               // an entry of the registry (Actions)
+                String did = Actions.run(this, appKey);
+                if (did != null && Actions.get(appKey) != null && Actions.intent(this, Actions.get(appKey)) == null) toast(did);
+                break;
+            }
             default: break;
         }
     }

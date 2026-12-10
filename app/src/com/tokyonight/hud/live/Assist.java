@@ -28,16 +28,8 @@ final class Assist {
     static Object[] app(Context c, String name) {
         String n = name.toLowerCase(Locale.getDefault()).replaceAll("^the |\\s+app$", "").trim();
         if (n.isEmpty()) return null;
-        for (int i = 0; i < Search.PAGES.length; i++) {
-            String pg = Search.PAGES[i][0].toLowerCase(Locale.ROOT);
-            if (pg.equals(n) || pg.startsWith(n + " ") || (n.length() >= 4 && pg.contains(n))) {
-                Class<?> a = i == 0 ? InsightAct.class : i == 1 ? TracksAct.class : i == 2 ? PeakAct.class : i == 4 ? WatchAct.class : i == 5 ? ShopAct.class
-                        : i == 6 ? QuestAct.class : i == 7 ? TripAct.class : i == 8 ? WeekendAct.class : i == 9 ? WeekAheadAct.class : i == 10 ? PostcardAct.class : i == 11 ? FujiAct.class : i == 12 ? MeterAct.class : i == 13 ? FujiAct.class : i == 16 ? SummitAct.class : i == 17 ? AlignAct.class : i == 18 ? KitchenAct.class : i == 19 ? FermentAct.class : i == 20 ? MusicAct.class : i == 21 ? RewindAct.class : i == 22 ? GameNightAct.class : i == 23 ? RouletteAct.class : i == 24 ? IsoAct.class : i == 25 ? RoomsAct.class : i == 26 ? SignalAct.class : i == 27 ? SquareAct.class : i == 28 ? ErrandAct.class : i == 29 ? KitchenAct.class : SetWallpaper.class;
-                if (i == 14 || i == 15) return new Object[]{Search.PAGES[i][0], new Intent(c, BuzzAct.class).putExtra("to", i == 14 ? "home" : "work")};
-                if (i == 29) return new Object[]{Search.PAGES[i][0], new Intent(c, a).putExtra("page", "groceries")};
-                return new Object[]{Search.PAGES[i][0], new Intent(c, a)};
-            }
-        }
+        Actions.A ac = Actions.match(n);                               // TN-HUD's own screens (Actions)
+        if (ac != null && Actions.intent(c, ac) != null) return new Object[]{ac.title, Actions.intent(c, ac)};
         android.content.pm.PackageManager pm = c.getPackageManager();
         Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         android.content.pm.ResolveInfo best = null; int bs = 0;
