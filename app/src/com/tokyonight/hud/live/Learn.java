@@ -273,6 +273,7 @@ final class Learn {
     /** an app whose notifications you nearly always swipe away (eight or more, under 15 % opened): no pop-ups */
     static boolean quietSender(Context c, String pkg) {
         SharedPreferences p = sp(c);
+        if (pkg != null && p.getLong("lnNmu_" + pkg, 0) > System.currentTimeMillis()) return true;   // muted for a day
         if (pkg == null || p.getBoolean("lnNk_" + pkg, false)) return false;   // you said: not quiet
         if (p.getBoolean("lnNq_" + pkg, false)) return true;                    // you said: quiet
         if (!p.getBoolean("lnNoteLearn", true)) return false;
@@ -280,6 +281,14 @@ final class Learn {
         long first = p.getLong("lnNf_" + pkg, 0);
         return a + b >= 8 && notePriority(c, pkg) < 0.15f && first > 0 && System.currentTimeMillis() - first > 7 * 86400000L;   // a week of it first
     }
+
+    /** muted: said quiet, or muted for a day from the app list's news; its badge stays out of the drawer */
+    static boolean muted(Context c, String pkg) {
+        SharedPreferences p = sp(c);
+        return pkg != null && (p.getBoolean("lnNq_" + pkg, false) || p.getLong("lnNmu_" + pkg, 0) > System.currentTimeMillis());
+    }
+
+    static void muteDay(Context c, String pkg) { sp(c).edit().putLong("lnNmu_" + pkg, System.currentTimeMillis() + 86400000L).apply(); }
 
     /** hold a notification in the panel: quiet (true) or loud again (false); undoes what was learnt */
     static void setQuiet(Context c, String pkg, boolean quiet) {

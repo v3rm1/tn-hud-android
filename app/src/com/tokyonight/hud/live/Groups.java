@@ -51,6 +51,44 @@ final class Groups {
         return out;
     }
 
+    /** a group's members as {name, "3 D" since you were in touch, number, lookup key, "1" when overdue}: overdue first, then longest
+     *  ago, nobody traced last (blocking: a worker thread). Calls and messages, People.touch. */
+    static ArrayList<String[]> rows(Context c, String group) {
+        ArrayList<String[]> out = new ArrayList<String[]>();
+        try {
+            android.content.ContentResolver cr = c.getContentResolver();
+            java.util.HashMap<Long, ArrayList<String>> nums = new java.util.HashMap<Long, ArrayList<String>>();
+            java.util.HashMap<Long, String> names = new java.util.HashMap<Long, String>(), keys = new java.util.HashMap<Long, String>();
+            for (String k : members(c, group)) {
+                android.net.Uri cu = android.provider.ContactsContract.Contacts.lookupContact(cr, android.provider.ContactsContract.Contacts.getLookupUri(0, k));
+                if (cu == null) continue;
+                long id = android.content.ContentUris.parseId(cu);
+                android.database.Cursor q = cr.query(cu, new String[]{android.provider.ContactsContract.Contacts.DISPLAY_NAME}, null, null, null);
+                try { if (q != null && q.moveToFirst()) names.put(id, q.getString(0)); else continue; } finally { if (q != null) q.close(); }
+                keys.put(id, k);
+                ArrayList<String> ns = new ArrayList<String>();
+                q = cr.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                        android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID + "=?", new String[]{String.valueOf(id)}, null);
+                try { while (q != null && q.moveToNext()) if (q.getString(0) != null) ns.add(q.getString(0)); } finally { if (q != null) q.close(); }
+                nums.put(id, ns);
+            }
+            final java.util.HashMap<Long, int[]> tch = People.touch(c, nums, names);
+            ArrayList<Long> ids = new ArrayList<Long>(names.keySet());
+            java.util.Collections.sort(ids, new java.util.Comparator<Long>() { public int compare(Long a, Long b) {
+                int[] x = tch.get(a), y = tch.get(b);
+                if (x == null || y == null) return x == y ? 0 : x == null ? 1 : -1;
+                boolean ox = People.overdue(x), oy = People.overdue(y);
+                return ox != oy ? (ox ? -1 : 1) : Integer.compare(y[2], x[2]);
+            } });
+            for (Long id : ids) {
+                int[] x = tch.get(id);
+                out.add(new String[]{names.get(id), x == null ? "\u2014" : x[2] == 0 ? "TODAY" : x[2] < 14 ? x[2] + " D" : x[2] < 60 ? x[2] / 7 + " W" : x[2] / 30 + " MO",
+                        nums.get(id).isEmpty() ? "" : nums.get(id).get(0), keys.get(id), People.overdue(x) ? "1" : ""});
+            }
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
     static void set(Context c, String key, String group, boolean on) {
         if (key == null || group.isEmpty()) return;
         org.json.JSONObject o = load(c);

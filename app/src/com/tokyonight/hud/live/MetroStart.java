@@ -1894,38 +1894,7 @@ final class MetroStart {
         if ((e == null || now - (Long) e[0] > 5 * 60000L) && !grpBusy) {
             grpBusy = true;
             new Thread(new Runnable() { public void run() {
-                ArrayList<String[]> out = new ArrayList<String[]>();
-                try {
-                    android.content.ContentResolver cr = l.getContentResolver();
-                    java.util.HashMap<Long, ArrayList<String>> nums = new java.util.HashMap<Long, ArrayList<String>>();
-                    java.util.HashMap<Long, String> names = new java.util.HashMap<Long, String>(), keys = new java.util.HashMap<Long, String>();
-                    for (String k : Groups.members(l, group)) {
-                        android.net.Uri cu = android.provider.ContactsContract.Contacts.lookupContact(cr, android.provider.ContactsContract.Contacts.getLookupUri(0, k));
-                        if (cu == null) continue;
-                        long id = android.content.ContentUris.parseId(cu);
-                        android.database.Cursor q = cr.query(cu, new String[]{android.provider.ContactsContract.Contacts.DISPLAY_NAME}, null, null, null);
-                        try { if (q != null && q.moveToFirst()) names.put(id, q.getString(0)); else continue; } finally { if (q != null) q.close(); }
-                        keys.put(id, k);
-                        ArrayList<String> ns = new ArrayList<String>();
-                        q = cr.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
-                                android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID + "=?", new String[]{String.valueOf(id)}, null);
-                        try { while (q != null && q.moveToNext()) if (q.getString(0) != null) ns.add(q.getString(0)); } finally { if (q != null) q.close(); }
-                        nums.put(id, ns);
-                    }
-                    final java.util.HashMap<Long, int[]> tch = People.touch(l, nums, names);
-                    ArrayList<Long> ids = new ArrayList<Long>(names.keySet());
-                    java.util.Collections.sort(ids, new java.util.Comparator<Long>() { public int compare(Long a, Long b) {
-                        int[] x = tch.get(a), y = tch.get(b);
-                        if (x == null || y == null) return x == y ? 0 : x == null ? 1 : -1;
-                        boolean ox = People.overdue(x), oy = People.overdue(y);
-                        return ox != oy ? (ox ? -1 : 1) : Integer.compare(y[2], x[2]);
-                    } });
-                    for (Long id : ids) {
-                        int[] x = tch.get(id);
-                        out.add(new String[]{names.get(id), x == null ? "\u2014" : x[2] == 0 ? "TODAY" : x[2] < 14 ? x[2] + " D" : x[2] < 60 ? x[2] / 7 + " W" : x[2] / 30 + " MO",
-                                nums.get(id).isEmpty() ? "" : nums.get(id).get(0), keys.get(id), People.overdue(x) ? "1" : ""});
-                    }
-                } catch (Throwable ignored) { }
+                ArrayList<String[]> out = Groups.rows(l, group);
                 final ArrayList<String[]> fin = out;
                 l.runOnUiThread(new Runnable() { public void run() { grpCache.put(group, new Object[]{SystemClock.uptimeMillis(), fin}); grpBusy = false; grid.invalidate(); } });
             } }).start();
@@ -3083,7 +3052,7 @@ final class MetroStart {
                                 int i = -100 - k;
                                 if (i < topApps.size()) openPkg((String) topApps.get(i)[3]);
                             } else if (k == K_RAM) clearMemory();
-                            else if (k == K_DISK || k == K_NET || k == K_BATT || k == K_POWER) sysMenu(k);
+                            else if (k == K_DISK || k == K_NET || k == K_BATT || k == K_POWER || k == K_UP || k == K_BT) sysMenu(k);
                             else tap(new Tile(k, S_SMALL, null));
                             break;
                         }
@@ -3117,6 +3086,23 @@ final class MetroStart {
             } }); }
             items.add("internet panel"); acts.add(new Runnable() { public void run() { startIntent(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")); } });
             items.add("vpn settings"); acts.add(new Runnable() { public void run() { startIntent(new Intent("android.settings.VPN_SETTINGS")); } });
+        } else if (k == K_UP) {
+            title = "uptime";
+            items.add("restart"); acts.add(new Runnable() { public void run() { power("restart the phone?", "svc power reboot"); } });
+            items.add("power off"); acts.add(new Runnable() { public void run() { power("power the phone off?", "svc power shutdown"); } });
+            items.add("steps \u00b7 health"); acts.add(new Runnable() { public void run() {
+                if (byPkg("com.sec.android.app.shealth") != null) openPkg("com.sec.android.app.shealth");
+                else startIntent(new Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS"));
+            } });
+            items.add("device info"); acts.add(new Runnable() { public void run() { startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); } });
+        } else if (k == K_BT) {
+            title = "bluetooth";
+            final boolean on = android.provider.Settings.Global.getInt(l.getContentResolver(), "bluetooth_on", 0) == 1;
+            items.add("bluetooth " + (on ? "off" : "on")); acts.add(new Runnable() { public void run() {
+                if (Priv.ready()) { Priv.runAsync("svc bluetooth " + (on ? "disable" : "enable"), null); Metro.toast(l, "Bluetooth " + (on ? "off" : "on")); }
+                else startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));   // Android won't let an app switch it
+            } });
+            items.add("bluetooth settings"); acts.add(new Runnable() { public void run() { startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); } });
         } else {
             title = "battery";
             final boolean on = Toggles.saver(l);
@@ -3129,6 +3115,12 @@ final class MetroStart {
             items.add("battery usage"); acts.add(new Runnable() { public void run() { startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } });
         }
         l.glass().list(title, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();
+    }
+
+    /** restart or power off: asked first, and only with Shizuku (a shell command; an app can't do it itself) */
+    void power(String ask, final String cmd) {
+        if (!Priv.ready()) { Metro.toast(l, "Needs Shizuku"); return; }
+        l.glass().list(ask, new String[]{"yes", "cancel"}, -1, new Glass.Pick() { public void on(int w) { if (w == 0) Priv.runAsync(cmd, null); } }).show();
     }
 
     /** storage: with Shizuku `pm trim-caches` asks Android for the space back (every app's cache that can go); else Android's own
@@ -3358,13 +3350,17 @@ final class MetroStart {
                 case MotionEvent.ACTION_DOWN:
                     dx0 = e.getX(); dy0 = e.getY(); longFired = false; downAt = SystemClock.uptimeMillis();
                     pressed = at(dx0, dy0);
-                    ctl = null; ctlMoved = false; feedKey = null;
+                    ctl = null; ctlMoved = false; feedKey = null; grpSwipe = null;
                     if (pressed != null && !pressed.back && !inCorner(pressed, dx0, dy0)) {
                         if (pressed.kind == K_TIMER) { ctl = pressed; ctlV0 = timerMin(pressed); }
                         if (pressed.kind == K_FTIMER && !FocusTimer.running(l)) { ctl = pressed; ctlV0 = FocusTimer.minutes(pressed.key); }
                         else if (pressed.kind == K_MUSIC && Link.mediaActive() && Link.mDur > 0 && pressed.size != S_SMALL && dy0 > pressed.r.bottom - pressed.r.height() * 0.3f) ctl = pressed;
                         if (ctl != null) getParent().requestDisallowInterceptTouchEvent(true);
                         else if (pressed.faces() > 1) { stackT = pressed; getParent().requestDisallowInterceptTouchEvent(true); }   // a stack: sideways swipes are its own
+                        else if (pressed.kind == K_GROUP) {                                // a member of a group: a swipe right messages them
+                            ArrayList<String[]> gm = groupMembers(dec(pressed.key));
+                            for (float[] row : groupRows) if (row[3] == pressed.r.top && dy0 >= row[0] && dy0 < row[1] && gm != null && (int) row[2] < gm.size()) grpSwipe = gm.get((int) row[2]);
+                        }
                         else if (pressed.kind == K_FEED) {                                 // a card of the feed: a sideways swipe clears it
                             for (float[] row : faces.feedRows) if (dy0 >= row[0] && dy0 < row[1] && (int) row[2] < Link.nKey.length) feedKey = Link.nKey[(int) row[2]];
                         }
@@ -3374,7 +3370,7 @@ final class MetroStart {
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (dragging != null) { dragTo(e.getX(), e.getY()); return true; }
-                    if (feedKey != null && Math.abs(e.getX() - dx0) > ViewConfiguration.get(getContext()).getScaledTouchSlop() && Math.abs(e.getX() - dx0) > Math.abs(e.getY() - dy0)) {
+                    if ((feedKey != null || grpSwipe != null) && Math.abs(e.getX() - dx0) > ViewConfiguration.get(getContext()).getScaledTouchSlop() && Math.abs(e.getX() - dx0) > Math.abs(e.getY() - dy0)) {
                         removeCallbacks(longPress); if (pressed != null) { pressed = null; invalidate(); } return true;       // a swipe on a card: not a tap or a hold
                     }
                     if (stackT != null) {
@@ -3407,6 +3403,16 @@ final class MetroStart {
                         Tile dt = dragging; dragging = null; invalidate();
                         if (dragMoved) saveCur(); else menus.tileMenu(dt);
                         return true;
+                    }
+                    if (grpSwipe != null) {                                                 // a member swiped right: a message to them
+                        String[] gm = grpSwipe; grpSwipe = null;
+                        float sx = e.getX() - dx0, sy = e.getY() - dy0;
+                        if (!longFired && sx > 60 * dp && sx > 1.5f * Math.abs(sy)) {
+                            pressed = null; invalidate();
+                            if (gm[2].isEmpty()) Metro.toast(l, gm[0] + " has no number");
+                            else { MetroFx.both(this, MetroFx.TICK); startIntent(new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + android.net.Uri.encode(gm[2])))); }
+                            return true;
+                        }
                     }
                     if (feedKey != null) {                                                  // a card swiped sideways: cleared
                         String fk = feedKey; feedKey = null;
@@ -4086,6 +4092,7 @@ final class MetroStart {
         /** a tile, or the top of its stack: sliding sideways when it was just swiped, with a dot per tile underneath */
         Tile stackT;                                               // the stack under the finger (a sideways swipe cycles it)
         String feedKey;                                            // the feed card under the finger (a sideways swipe clears it)
+        String[] grpSwipe;                                         // the group member under the finger (a swipe right messages them)
 
         Tile faceOf(Tile t, int f) { Tile o = t.owner(); if (f <= 0 || o.stack == null || f > o.stack.size()) return t; Tile u = o.stack.get(f - 1); u.r.set(t.r); return u; }
 

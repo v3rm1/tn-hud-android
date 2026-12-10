@@ -117,6 +117,7 @@ public class DialerAct extends Activity {
         Intent i = getIntent();
         if (i != null && i.getData() != null && "tel".equals(i.getData().getScheme())) pre = i.getData().getSchemeSpecificPart();
         else if (fromText(i) != null) pre = fromText(i);
+        if (i != null && i.getStringExtra("group") != null) grp = i.getStringExtra("group");           // a nudge: the contacts of that group
         show(i != null && "recent".equals(i.getStringExtra("tab")) ? 1 : asContacts(i) ? 2 : 0);   // a missed call: the recent calls; "Contacts": the contacts
         if (pre != null) number.setText(pre);
     }
@@ -125,6 +126,7 @@ public class DialerAct extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
+        if (i.getStringExtra("group") != null) grp = i.getStringExtra("group");
         if ("recent".equals(i.getStringExtra("tab"))) show(1);
         else if (asContacts(i)) show(2);
         else if (i.getData() != null && "tel".equals(i.getData().getScheme())) { show(0); number.setText(i.getData().getSchemeSpecificPart()); }

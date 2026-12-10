@@ -96,6 +96,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     final ArrayList<App> apps = new ArrayList<App>();
     final ArrayList<Object> rows = new ArrayList<Object>();       // String = section header, App = row
     static final Object SHOW_HIDDEN = new Object();
+    static final String NEWS_HEAD = "WITH NEWS \u00b7 TAP TO CLEAR ALL";
     boolean showHidden, resumed;
 
     // ------------------------------------------------------------------ lifecycle
@@ -701,6 +702,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 if (o instanceof App) launch((App) o, v, new Rect(0, 0, v.getWidth(), v.getHeight()));
                 else if (o instanceof Rofi.Row) doRow((Rofi.Row) o);
                 else if (o == SHOW_HIDDEN) { showHidden = !showHidden; filter(); }
+                else if (NEWS_HEAD.equals(o)) clearNews();
                 else if (o instanceof String && ((String) o).startsWith("\u00a7")) groupJump();
                 else if (o instanceof String && Metro.isSection((String) o)) openJump();
             }
@@ -965,7 +967,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             for (App a : apps) if (hidden(a)) nHidden++;
             final ArrayList<App> news = new ArrayList<App>();                 // apps with something new float to the top, once
             if (sp.getBoolean("lnNews", true)) for (App a : apps) if (!hidden(a) && !a.work && badgeText(a) != null) news.add(a);
-            if (!news.isEmpty()) { rows.add("with news"); rows.addAll(news); visible += news.size(); }
+            if (!news.isEmpty()) { rows.add(NEWS_HEAD); rows.addAll(news); visible += news.size(); }
             if (sp.getInt("lnOrder", 0) == 1) {                    // by group: the groups in their fixed order, A-Z inside each
                 ArrayList<ArrayList<App>> G = new ArrayList<ArrayList<App>>();
                 for (int g = 0; g < AppGroups.NAMES.length; g++) G.add(new ArrayList<App>());
@@ -1586,7 +1588,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     static int lum(int p) { return (54 * ((p >> 16) & 255) + 183 * ((p >> 8) & 255) + 19 * (p & 255)) >> 8; }
 
     String badgeText(App a) {
-        int n = a.work ? 0 : a.cn.getPackageName().equals(getPackageName()) ? (Link.live() ? Subs.badge(this, a.cn.getClassName()) : 0) : Link.badge(a.cn.getPackageName());   // TN-HUD's own entries: each its own count (Subs)
+        int n = a.work ? 0 : !a.cn.getPackageName().equals(getPackageName()) && Learn.muted(this, a.cn.getPackageName()) ? 0 : a.cn.getPackageName().equals(getPackageName()) ? (Link.live() ? Subs.badge(this, a.cn.getClassName()) : 0) : Link.badge(a.cn.getPackageName());   // TN-HUD's own entries: each its own count (Subs)
         if (n <= 0 || !sp.getBoolean("lkBadges", true)) return null;
         return n > 99 ? "99+" : String.valueOf(n);
     }
@@ -1655,7 +1657,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         }
         public boolean isEnabled(int i) {
             Object o = rows.get(i);
-            return o instanceof App || o instanceof Rofi.Row || o == SHOW_HIDDEN || (o instanceof String && Metro.isSection((String) o));
+            return o instanceof App || o instanceof Rofi.Row || o == SHOW_HIDDEN || NEWS_HEAD.equals(o) || (o instanceof String && Metro.isSection((String) o));
         }
 
         public View getView(int i, View v, ViewGroup parent) {
@@ -1753,6 +1755,22 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         return r;
     }
 
+    /** the "with news" header tapped: clear the notifications of every app in that section (asked first) */
+    void clearNews() {
+        final ArrayList<App> L = new ArrayList<App>();
+        for (Object o : rows) if (o instanceof App && badgeText((App) o) != null) L.add((App) o);
+        if (L.isEmpty()) return;
+        glass().list("clear the news of " + L.size() + (L.size() == 1 ? " app?" : " apps?"), new String[]{"clear all", "cancel"}, -1, new Glass.Pick() { public void on(int w) {
+            if (w != 0) return;
+            for (App a : L) {
+                String pkg = a.cn.getPackageName();
+                if (pkg.equals(getPackageName())) Subs.clear(HudLauncher.this, a.cn.getClassName());
+                else for (int i = 0; i < Link.nPkg.length; i++) if (pkg.equals(Link.nPkg[i]) && i < Link.nClear.length && Link.nClear[i]) Link.send(HudLauncher.this, "dismiss", Link.nKey[i], 0);
+            }
+            h.postDelayed(new Runnable() { public void run() { filter(); } }, 600);
+        } }).show();
+    }
+
     /** what is new in an app (its badge tapped): its notifications, a tap opens one; the app itself when it has none to list */
     void news(final App a) {
         final ArrayList<String> rowsT = new ArrayList<String>();
@@ -1765,7 +1783,17 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             rowsT.add(t + (x.isEmpty() ? "" : " \u00b7 " + x)); pis.add(i < Link.nIntent.length ? Link.nIntent[i] : null);
         }
         if (rowsT.isEmpty()) { launch(a); return; }
-        glass().list(a.label.toLowerCase(Locale.getDefault()) + " \u00b7 " + rowsT.size() + " new", rowsT.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+        final int n = rowsT.size();
+        final boolean own = pkg.equals(getPackageName());
+        if (!own) { rowsT.add("mute " + a.label.toLowerCase(Locale.getDefault()) + " for a day"); rowsT.add("mute " + a.label.toLowerCase(Locale.getDefault()) + " for good"); }
+        final String pk = pkg;
+        glass().list(a.label.toLowerCase(Locale.getDefault()) + " \u00b7 " + n + " new", rowsT.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+            if (w >= n) {                                          // the mute rows
+                if (w == n) { Learn.muteDay(HudLauncher.this, pk); Metro.toast(HudLauncher.this, a.label + " muted for a day"); }
+                else { Learn.setQuiet(HudLauncher.this, pk, true); Metro.toast(HudLauncher.this, a.label + " muted (hold one of its notifications in the panel for loud again)"); }
+                filter();
+                return;
+            }
             android.app.PendingIntent p = pis.get(w);
             if (p == null) { launch(a); return; }
             try { p.send(); } catch (Throwable t) { launch(a); }

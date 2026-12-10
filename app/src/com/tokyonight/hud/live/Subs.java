@@ -26,7 +26,7 @@ final class Subs {
         switch (cls) {
             case "Kitchen": case "KitchenAct": case "Pantry": case "Shopping": case "SharedList": case "InSeason": case "Ferment": case "FermentAct": case "Dinner": return "Kitchen";
             case "InCall": case "Caller": case "CallAct": case "DialerAct": return "DialerAct";
-            case "Bonds": case "Gifts": case "Buzz": case "BuzzAct": case "People": case "DossierAct": return "DossierAct";
+            case "Bonds": case "Gifts": case "Buzz": case "Nudge": case "BuzzAct": case "People": case "DossierAct": return "DossierAct";
             case "Fuji": case "FujiAct": case "Geotag": case "GeotagAct": case "Postcard": case "PostcardAct": return "FujiAct";
             default: return MAIN;
         }
@@ -64,6 +64,21 @@ final class Subs {
             }
         } catch (Throwable ignored) { }
         return out;
+    }
+
+    /** clear one of TN-HUD's own entries' notifications */
+    static void clear(Context c, String className) {
+        String entry = className.substring(className.lastIndexOf('.') + 1);
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            for (StatusBarNotification s : nm.getActiveNotifications()) {
+                Notification n = s.getNotification();
+                if (n == null || (n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) continue;
+                String sub = n.extras == null ? null : n.extras.getString(KEY);
+                if (sub == null || sub.isEmpty()) sub = MAIN;
+                if (sub.equals(entry)) nm.cancel(s.getTag(), s.getId());
+            }
+        } catch (Throwable ignored) { }
     }
 
     private static final HashMap<String, Integer> counts = new HashMap<String, Integer>();

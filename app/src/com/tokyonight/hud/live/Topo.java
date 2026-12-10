@@ -86,7 +86,7 @@ final class Topo {
 
     // ================================================================ render
     static final class Map0 {
-        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, style; boolean noTerrain;   // noTerrain: offline, the heights are zero (street, transit and blueprint still draw)
+        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, style, setting; boolean noTerrain;   // noTerrain: offline, the heights are zero (street, transit and blueprint still draw)
         boolean shown() { return style != CONTOUR || relief >= 15; }
         float[] E; int gw, gh, ridgeW;                            // the heights, for the ridgelines
         float[] dots = new float[0];                              // points on the lines, for rain ripples
@@ -107,10 +107,11 @@ final class Topo {
             E[j * gw + i] = e;
             mn = Math.min(mn, e); mx = Math.max(mx, e);
         }
-        int style = style(c);
+        int setting = style(c);
         boolean noTerrain = miss > gw * gh / 4;                     // the terrain isn't there (offline): only the contour style needs it
+        int style = setting != AUTO ? setting : noTerrain ? BLUEPRINT : mx - mn >= 40 ? CONTOUR : STREET;
         if (noTerrain && style == CONTOUR) return null;
-        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.style = style; m.noTerrain = noTerrain;
+        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.style = style; m.setting = setting; m.noTerrain = noTerrain;
         m.E = E; m.gw = gw; m.gh = gh; m.mn = mn; m.mx = mx;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
@@ -273,8 +274,8 @@ final class Topo {
     static int mapCol(int accent) { return Palette.mix(0xFF737AA2, accent | 0xFF000000, 0.3f); }
 
     /** the map's style (pref mapStyle): contour lines, street (roads and trails), transit (rail, tram and stops) or a blueprint graticule */
-    static final int CONTOUR = 0, STREET = 1, TRANSIT = 2, BLUEPRINT = 3;
-    static int style(Context c) { return Prefs.of(c).getInt("mapStyle", CONTOUR); }
+    static final int CONTOUR = 0, STREET = 1, TRANSIT = 2, BLUEPRINT = 3, AUTO = 4;   // auto: contour on hilly ground (40 m of relief or more), street on flat ground, blueprint without terrain
+    static int style(Context c) { return Prefs.of(c).getInt("mapStyle", AUTO); }
 
     /** every line on the map (contours, roads, trails, ridgelines, paths, rings) is this wide, in dp */
     static final float LINE_DP = 0.8f;
@@ -407,7 +408,7 @@ final class Topo {
         Map0 m = lock;
         boolean moved = Double.isNaN(cLat) || Transit.metres(cLat, cLon, la, lo) > 3000;
         int paths = Tracker.tracks(c).size() + (Tracker.rec != null ? 1000 : 0);
-        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths || m.style != style(c)) && !busy) {
+        if ((m == null || moved || now - m.at > 20 * 60000L || m.w != W / 2 || m.paths != paths || m.setting != style(c)) && !busy) {
             busy = true;
             if (moved) { cLat = la; cLon = lo; }
             final double ca = cLat, co = cLon; final int pc = paths;

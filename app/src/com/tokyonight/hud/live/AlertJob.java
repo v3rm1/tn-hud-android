@@ -11,6 +11,7 @@ public class AlertJob extends JobService {
             try { Updates.daily(getApplicationContext()); } catch (Throwable ignored) { }
             try { Holidays.refresh(getApplicationContext()); } catch (Throwable ignored) { }
             try { Gifts.daily(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Nudge.daily(getApplicationContext()); } catch (Throwable ignored) { }
             try { Bins.evening(getApplicationContext()); } catch (Throwable ignored) { }
             try { Bills.remind(getApplicationContext()); } catch (Throwable ignored) { }
             try { Returns.remind(getApplicationContext()); } catch (Throwable ignored) { }
