@@ -686,9 +686,9 @@ final class Topo {
         @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
     }
 
-    /** what on the map moves now: 1 a walk recording or your dot (once a second), 0 nothing */
+    /** what on the map moves now: 2 a walk recording, 1 your dot alone, 0 nothing */
     static int moving() {
-        return Tracker.rec != null || Places.fix != null ? 1 : 0;    // a walk recording or a fix: once a second is enough
+        return Tracker.rec != null ? 2 : Places.fix != null ? 1 : 0;   // 2: a walk recording (once a second), 1: only your position (every five seconds)
     }
 
     // ================================================================ behind the paths

@@ -45,6 +45,7 @@ final class MetroStart {
     static final int K_SITU = 76, K_DEPART = 77, K_DEVS = 78, K_JOIN = 79, K_CHAT = 80;
     static final int K_BED = 81, K_CODE = 82, K_PARCEL = 83, K_RAIL = 84, K_DRY = 85, K_TRAVEL = 86;
     static final int K_LEAVE = 87, K_FLIGHT = 88, K_CHARGE = 89, K_UNANS = 90, K_GOLDEN = 91, K_WEEK = 92, K_FOCUS = 93, K_UNUSUAL = 94, K_AWAY = 95, K_ROUTINE = 96, K_GO = 97, K_NAV = 98, K_PATHS = 99, K_SLOT = 100, K_REMIND = 101, K_DELAY = 102, K_PARK = 103, K_TRIP = 104, K_LOAD = 105, K_FOCUSWIN = 106, K_SNOOP = 107, K_UPDATES = 108, K_ASK = 109, K_DEAD = 110, K_LOOPS = 111, K_TRAIL = 112, K_INSIGHT = 113, K_PEAKS = 114, K_RAIN = 115, K_WARN = 116, K_ENERGY = 117, K_SHIFT = 118, K_FLOOR = 119, K_SPEND = 120, K_SUBS = 121, K_PLANE = 122, K_SKYLINE = 123, K_EXPLORE = 124, K_STORY = 125, K_GIG = 126, K_DRIFT = 127, K_SEASON = 128, K_WINDOW = 129, K_WALKED = 130, K_PAIR = 131, K_BRIEF = 132, K_SHUT = 133, K_REPORT = 134, K_RECON = 135, K_YEAR = 136, K_SOCIAL = 137, K_FTIMER = 138, K_HOLIDAY = 139, K_VOCAB = 140, K_RECIPE = 141, K_ASSIGN = 142, K_METER = 143;   // now only, as above   // now only: found in notifications, the alarm, the forecast (Moments)   // join: a meeting link (key "url|title"); chat: a live conversation (key: its notification)
+    static final int K_LOG = 148, K_MISSION = 149;   // K_LOG: the sys sheet's incident log row (not a tile); K_MISSION: today's top three objectives
     static final int K_GROUP = 147;   // a dossier group: its members and how long since you were in touch (key: the encoded group name)
     static final int K_SEC = 144, K_VITALS = 145, K_DAYLINE = 146;   // the command centre's own tiles (Ops): security posture, device vitals, today's timeline
     static boolean multi(int k) { return k == K_CONTACT || k == K_COUNT || k == K_CHECK || k == K_GROUP; }   // pinned more than once
@@ -67,7 +68,7 @@ final class MetroStart {
             case K_DISK: return "Storage"; case K_NET: return "Network"; case K_BT: return "Bluetooth"; case K_UP: return "Uptime";
             case K_STEPS: return "Steps"; case K_OS: return "Android";
             case K_PHOTOS: return "Photos";
-            case K_TIMER: return "Timer"; case K_RINGER: return "Ringer"; case K_CONTACT: return "Speed dial"; case K_GROUP: return "Group";
+            case K_TIMER: return "Timer"; case K_RINGER: return "Ringer"; case K_CONTACT: return "Speed dial"; case K_GROUP: return "Group"; case K_MISSION: return "Objectives";
             case K_COUNT: return "Counter"; case K_CHECK: return "Checklist"; case K_NETW: return "Network";
             case K_SITU: return "Now"; case K_DEPART: return "Departures"; case K_DEVS: return "Devices";
             case K_JOIN: return "Join meeting"; case K_CHAT: return "Conversation";
@@ -83,7 +84,7 @@ final class MetroStart {
         }
     }
 
-    static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_FTIMER, K_RINGER, K_CONTACT, K_GROUP, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
+    static final int[] WIDGETS = {K_DEPART, K_DEVS, K_TIMER, K_FTIMER, K_RINGER, K_CONTACT, K_GROUP, K_MISSION, K_COUNT, K_CHECK, K_NETW, K_PHOTOS, K_FEED, K_SHELL, K_GIGS, K_THREAT, K_PLACE, K_MAP, K_HACK, K_WX, K_ISS, K_DARK, K_MOON, K_CLOUD, K_WIND, K_BZ, K_XRAY, K_METEOR, K_CSS, K_TRAIN,
             K_BATT, K_POWER, K_TEMP, K_RAM, K_DISK, K_NET, K_BT, K_UP, K_STEPS, K_OS, K_PATHS, K_TRAIL, K_INSIGHT, K_PEAKS, K_RAIN, K_WARN, K_ENERGY, K_SPEND, K_SUBS, K_SKYLINE, K_EXPLORE, K_STORY, K_GIG, K_RECIPE, K_ASSIGN, K_METER, K_DRIFT, K_SEASON, K_WINDOW, K_WALKED, K_BRIEF, K_SHUT, K_REPORT, K_SEC, K_VITALS, K_DAYLINE};
     static final String[] KIND_NAME = {"Clock + weather", "App", "Aurora", "Calendar", "Music", "System"};
 
@@ -119,6 +120,8 @@ final class MetroStart {
     final StartScroll scroll;
     final Grid grid;
     final TextView sub;
+    TextView cond, ticker;                                        // the header's condition (right of the readout) and the ticker line under it
+    SectorBar sector;                                             // the sectors: pivots numbered, with how many tiles want a look
     LinearLayout head;
     android.widget.ImageView ghost;
     TextView hint;
@@ -458,7 +461,7 @@ final class MetroStart {
     }
 
     static boolean allowedSize(int kind, int size) {
-        int[] allowed = kind == K_WIDGET || kind == K_FEED || kind == K_SHELL || kind == K_GIGS || kind == K_GROUP ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
+        int[] allowed = kind == K_WIDGET || kind == K_FEED || kind == K_SHELL || kind == K_GIGS || kind == K_GROUP || kind == K_MISSION ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
                 : kind == K_APP || kind >= K_WIND || kind == K_PHOTOS ? new int[]{S_SMALL, S_MEDIUM, S_WIDE}
                 : kind == K_MUSIC ? new int[]{S_MEDIUM, S_WIDE, S_LARGE}
                 : kind == K_CAL ? new int[]{S_MEDIUM, S_WIDE}
@@ -541,7 +544,7 @@ final class MetroStart {
     /** a new pivot's first tiles, by name (presets above; any other name starts with a clock) */
     void template(String n, ArrayList<Tile> L) {
         if (n.equals("ops") || n.contains("command")) {           // the command centre: security, the network, the phone, who waits, the day
-            add(L, K_SEC, S_WIDE); add(L, K_NET, S_WIDE); add(L, K_VITALS, S_WIDE); add(L, K_UNANS, S_MEDIUM); add(L, K_DEVS, S_MEDIUM); add(L, K_DAYLINE, S_WIDE);
+            add(L, K_SEC, S_WIDE); add(L, K_NET, S_WIDE); add(L, K_VITALS, S_WIDE); add(L, K_MISSION, S_WIDE); add(L, K_UNANS, S_MEDIUM); add(L, K_DEVS, S_MEDIUM); add(L, K_DAYLINE, S_WIDE);
             return;
         }
         if (n.contains("terrain") || n.contains("hike") || n.contains("outdoor")) {   // everything about the land around you
@@ -1023,7 +1026,7 @@ final class MetroStart {
         boolean on = view.isShown() && sp.getBoolean("msTopoHome", true);
         int mv = on ? Topo.moving() : 0;                         // 2: weather or a walk moving, 1: only the pulse
         if (mv > 0 && mapView != null) mapView.invalidate();
-        view.postDelayed(this, mv == 2 ? 250 : 1000);
+        view.postDelayed(this, mv == 2 ? 1000 : 5000);               // a walk recording draws itself once a second; a position alone moves slowly
     } };                              // the start screen, for the now page's rules (to-dos)
 
     MetroStart(HudLauncher launcher) {
@@ -1043,8 +1046,9 @@ final class MetroStart {
         mapView.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));
         view.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.post(topoTick);                                      // the map's moving parts
+        view.post(tickerRun);
         view.getViewTreeObserver().addOnWindowVisibilityChangeListener(new android.view.ViewTreeObserver.OnWindowVisibilityChangeListener() {
-            public void onWindowVisibilityChanged(int v) { if (v == View.VISIBLE) { view.removeCallbacks(topoTick); view.post(topoTick); } }
+            public void onWindowVisibilityChanged(int v) { if (v == View.VISIBLE) { view.removeCallbacks(topoTick); view.post(topoTick); view.removeCallbacks(tickerRun); view.post(tickerRun); } }
         });
         view.setFitsSystemWindows(true);
 
@@ -1067,8 +1071,22 @@ final class MetroStart {
             public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) { if (!headPlaced && pivots[page].getLeft() > 0) { headPlaced = true; placeHeader(false); } }
         });
         sub = l.tv("", 11, Metro.DIM);
-        sub.setPadding(0, px(4), 0, px(12));
-        col.addView(sub);
+        sub.setPadding(0, px(4), 0, px(4));
+        LinearLayout subRow = new LinearLayout(l);                 // the readout, and the phone's condition at its right end
+        subRow.setGravity(Gravity.CENTER_VERTICAL);
+        subRow.addView(sub, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        cond = l.tv("", 11, Metro.DIM);
+        cond.setPadding(px(8), px(4), 0, px(4));
+        cond.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); showCondition(); } });
+        subRow.addView(cond);
+        col.addView(subRow);
+        ticker = l.tv("", 11, Metro.SUB);                          // one line cycling through what is next (the ticker)
+        ticker.setSingleLine(true); ticker.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        ticker.setPadding(0, 0, 0, px(4));
+        ticker.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tickerOpen(); } });
+        col.addView(ticker);
+        sector = new SectorBar(l);
+        col.addView(sector, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(26)));
         tabStrip = new LinearLayout(l);                            // start's tabs, when there is more than one
         tabStrip.setPadding(0, 0, 0, px(10));
         android.widget.HorizontalScrollView ts = new android.widget.HorizontalScrollView(l);
@@ -1453,6 +1471,7 @@ final class MetroStart {
         sub.setText(isOwn(page) && pn.equals("ops") ? Ops.opsLine(l, d) : isOwn(page) && cur().isEmpty() ? "no tiles \u00b7 hold the pivot for its menu"
                 : isSky(page) ? Ops.skyLine(d) : page == P_SYS ? model + " \u00B7 live" : statusLine());
         fillTray();
+        hud(d);
         morph();
         grid.requestLayout();
         grid.invalidate();
@@ -2499,6 +2518,7 @@ final class MetroStart {
                 if (grid.dx0 > t.r.left + t.r.width() * 0.6f && grid.dy0 > t.r.top + t.r.height() * 0.62f) message(t); else call(t);   // the MSG corner
                 break;
             case K_COUNT: count(t, 1); break;
+            case K_MISSION: missionTap(t); break;
             case K_GROUP: {                                       // a member: the dossier; the CALL end of the row: a call
                 ArrayList<String[]> L = groupMembers(dec(t.key));
                 float y = grid.dy0;
@@ -2879,6 +2899,20 @@ final class MetroStart {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(col); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
         }
 
+        String logLast = ""; int logN; long logAt; boolean logBusy;
+
+        /** the LOG row's newest line and today's count, read off the main thread at most every 20 seconds */
+        void logRefresh() {
+            long now = SystemClock.uptimeMillis();
+            if (logBusy || now - logAt < 20000) return;
+            logBusy = true; logAt = now;
+            new Thread(new Runnable() { public void run() {
+                final ArrayList<String> L = Incidents.lines(l, 1);
+                final int n = Incidents.today(l);
+                post(new Runnable() { public void run() { logLast = L.isEmpty() ? "" : L.get(0); logN = n; logBusy = false; invalidate(); } });
+            } }).start();
+        }
+
         String gb(double b) { return b >= 1e9 ? String.format(Locale.US, "%.1f G", b / 1073741824.0) : String.format(Locale.US, "%.0f M", b / 1048576.0); }
         /** Memory row of the sys sheet, tapped: ends the cached and background processes of the installed apps (Shizuku: Android's own
          *  `am kill-all`; else killBackgroundProcesses per app). What an app keeps in the foreground, a running service or the
@@ -2975,6 +3009,8 @@ final class MetroStart {
                 row(c, y, K_SEC, "SECURITY", ni == 0 ? "secure" : ni + (ni == 1 ? " open issue" : " open issues"),
                         (ni == 0 ? android.text.TextUtils.join(" \u00b7 ", sec.fine) : sec.issues.get(0) + (ni > 1 ? " +" + (ni - 1) : "")).toLowerCase(Locale.ROOT),
                         -1, 0, null); y += 66 * dp;
+                logRefresh();
+                row(c, y, K_LOG, "LOG", logLast.isEmpty() ? "--" : logLast, logN + " today", -1, 0, null); y += 66 * dp;
             }
             // ---- deeper views: hardware health and the 24 h replay (the readouts above are the live state)
             y += 14 * dp;
@@ -3052,6 +3088,7 @@ final class MetroStart {
                                 int i = -100 - k;
                                 if (i < topApps.size()) openPkg((String) topApps.get(i)[3]);
                             } else if (k == K_RAM) clearMemory();
+                            else if (k == K_LOG) showLog();
                             else if (k == K_DISK || k == K_NET || k == K_BATT || k == K_POWER || k == K_UP || k == K_BT) sysMenu(k);
                             else tap(new Tile(k, S_SMALL, null));
                             break;
@@ -3062,6 +3099,144 @@ final class MetroStart {
             }
         }
     }
+
+    // ---- the header's condition, the ticker and the sectors (Condition, Incidents)
+    int[] sectorN = new int[0], sectorWorst = new int[0];          // per pivot: tiles that want a look, and the worst state among them
+    long sectorAt;
+    int tickN, tickWhat;
+    final ArrayList<Object[]> tickItems = new ArrayList<Object[]>();
+
+    ArrayList<Tile> tilesOf(int p) {
+        if (isOwn(p)) { ArrayList<Tile> L = extraTiles.get(pivotName(p)); return L == null ? new ArrayList<Tile>() : L; }
+        return p == P_START ? nowTiles : isSky(p) ? skyTiles : sysTiles;
+    }
+
+    /** the condition at the right of the readout, and the sector counts (at most every eight seconds) */
+    void hud(HudRenderer.Data d) {
+        if (cond != null) {
+            Condition.State s = Condition.of(l, d);
+            cond.setText("COND " + s.level + " \u00b7 " + Condition.WORD[s.level]);
+            cond.setTextColor(Condition.colour(s.level));
+        }
+        if (ticker != null && sp.getBoolean("msTicker", true) && ticker.getVisibility() != View.VISIBLE) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
+        long now = SystemClock.uptimeMillis();
+        if (sector != null && grid != null && now - sectorAt > 8000) {
+            sectorAt = now;
+            int n = pivotNames.size();
+            sectorN = new int[n]; sectorWorst = new int[n];
+            for (int p = 0; p < n; p++) for (Tile t : tilesOf(p)) { int st = grid.state(t); if (st > 0) { sectorN[p]++; sectorWorst[p] = Math.max(sectorWorst[p], st); } }
+            sector.setVisibility(n > 1 ? View.VISIBLE : View.GONE);
+            sector.invalidate();
+        }
+    }
+
+    void showCondition() {
+        Condition.State s = Condition.of(l, HudBus.data);
+        ArrayList<String> rows = new ArrayList<String>(s.why);
+        if (rows.isEmpty()) rows.add("nothing needs a look");
+        l.glass().list("condition " + s.level + " \u00b7 " + Condition.WORD[s.level].toLowerCase(Locale.ROOT), rows.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { } }).show();
+    }
+
+    /** the ticker line: one thing at a time every five seconds, only while start is on screen */
+    final Runnable tickerRun = new Runnable() { public void run() {
+        if (view == null || ticker == null || view.getWindowVisibility() != View.VISIBLE) return;      // not on screen: stops until the window shows again
+        if (!sp.getBoolean("msTicker", true)) { ticker.setVisibility(View.GONE); return; }
+        ticker.setVisibility(View.VISIBLE);
+        tickerStep();
+        view.postDelayed(this, 5000);
+    } };
+
+    void tickerStep() {
+        HudRenderer.Data d = HudBus.data;
+        long now = System.currentTimeMillis();
+        tickItems.clear();
+        if (d != null && d.calN > 0 && d.calB[0] > now) tickItems.add(new Object[]{"NEXT " + Day.hm(d.calB[0]) + " " + (d.calT[0] == null ? "" : d.calT[0]) + " \u00b7 IN " + Ops.dur(d.calB[0] - now).toUpperCase(Locale.ROOT), 0});
+        if (Sky.rain != null && Sky.rain[0] > now) tickItems.add(new Object[]{"RAIN IN " + Ops.dur(Sky.rain[0] - now).toUpperCase(Locale.ROOT), 1});
+        int w = Ops.waiting().size();
+        if (w > 0) tickItems.add(new Object[]{w + (w == 1 ? " CHAT WAITING" : " CHATS WAITING"), 2});
+        if (d != null) {
+            if (d.charging) tickItems.add(new Object[]{"CHARGING " + d.battery + "%" + (d.fullInMs > 0 ? " \u00b7 FULL IN " + Ops.dur(d.fullInMs).toUpperCase(Locale.ROOT) : ""), 3});
+            else if (d.battery <= 40) tickItems.add(new Object[]{"CELL " + d.battery + "%", 3});
+        }
+        Condition.State s = Condition.of(l, d);
+        if (s.level < 5 && !s.why.isEmpty()) tickItems.add(new Object[]{"CONDITION " + s.level + " " + Condition.WORD[s.level] + " \u00b7 " + s.why.get(0), 4});
+        if (d != null && d.wxCity != null && !Float.isNaN(d.wxTemp)) tickItems.add(new Object[]{"SKY " + Math.round(d.wxTemp) + "\u00b0 " + d.wxCity.replace(" \u00b7 LIVE", "").toUpperCase(Locale.getDefault()), 5});
+        if (tickItems.isEmpty()) tickItems.add(new Object[]{"ALL QUIET", 6});
+        tickN = (tickN + 1) % tickItems.size();
+        Object[] it = tickItems.get(tickN);
+        tickWhat = (Integer) it[1];
+        Metro.decode(ticker, (String) it[0], 0);
+    }
+
+    /** the ticker tapped: what it shows, opened */
+    void tickerOpen() {
+        switch (tickWhat) {
+            case 0: startIntent(new Intent(Intent.ACTION_VIEW, android.provider.CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(String.valueOf(System.currentTimeMillis())).build())); break;
+            case 1: case 5: setPage(skyPage()); break;
+            case 2: { int p = pivotNames.indexOf("ops"); if (p >= 0) setPage(p); else tickerStep(); break; }
+            case 3: setPage(P_SYS); break;
+            case 4: showCondition(); break;
+            default: tickerStep();
+        }
+    }
+
+    /** the sectors: every pivot numbered ("01 SYS 02 NOW 2"), the count after a name being its tiles that want a look (red when one is an alert); tap to go */
+    final class SectorBar extends View {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final ArrayList<float[]> zones = new ArrayList<float[]>();
+        SectorBar(Context c) { super(c); p.setTypeface(l.mono); }
+
+        @Override protected void onDraw(Canvas c) {
+            zones.clear();
+            p.setTextSize(10 * sd);
+            float x = 0, y = getHeight() * 0.62f;
+            for (int i = 0; i < pivotNames.size(); i++) {
+                String nm = label(i).toUpperCase(Locale.getDefault());
+                if (nm.length() > 6) nm = nm.substring(0, 6);
+                int n = i < sectorN.length ? sectorN[i] : 0, worst = i < sectorWorst.length ? sectorWorst[i] : 0;
+                String s = String.format(Locale.US, "%02d ", i + 1) + nm;
+                float w = p.measureText(s), cw = n > 0 ? p.measureText(" " + n) : 0;
+                if (x + w + cw > getWidth()) break;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(i == page ? Metro.ACCENT : Metro.DIM); c.drawText(s, x, y, p);
+                if (n > 0) { p.setColor(worst >= 2 ? Metro.RED : Metro.ACCENT); c.drawText(" " + n, x + w, y, p); }
+                if (i == page) { p.setColor(Metro.ACCENT); c.drawRect(x, y + 4 * dp, x + w, y + 5 * dp, p); }
+                zones.add(new float[]{x, x + w + cw + 10 * dp, i});
+                x += w + cw + 18 * dp;
+            }
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) for (float[] z : zones) if (e.getX() >= z[0] && e.getX() < z[1]) { performHapticFeedback(1); setPage((int) z[2]); }
+            return true;
+        }
+    }
+
+    /** the sys sheet's LOG row tapped: the newest incidents and today's calls */
+    void showLog() {
+        ArrayList<String> L = Incidents.lines(l, 40);
+        if (L.isEmpty()) L.add("nothing logged yet");
+        l.glass().list("incident log", L.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { } }).show();
+    }
+
+    /** the objectives tile tapped: a task done or open again, an event in the calendar */
+    void missionTap(Tile t) {
+        ArrayList<Object[]> M = faces().mission(HudBus.data);
+        for (float[] row : grid.faces.missionRows) if (row[3] == t.r.top && grid.dy0 >= row[0] && grid.dy0 < row[1]) {
+            int i = (int) row[2];
+            if (i >= M.size()) return;
+            Object[] m = M.get(i);
+            int type = (Integer) m[3];
+            if (type == 0) {
+                ArrayList<String[]> G = gigs(); int gi = (Integer) m[4];
+                if (gi < G.size()) { boolean was = "1".equals(G.get(gi)[0]); G.get(gi)[0] = was ? "0" : "1"; saveGigs(G); if (!was) MetroFx.pattern(l, MetroFx.GIG); grid.invalidate(); }
+            } else if (type == 1) startIntent(new Intent(Intent.ACTION_VIEW, android.provider.CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(String.valueOf(System.currentTimeMillis())).build()));
+            else Metro.toast(l, String.valueOf(m[1]));
+            return;
+        }
+    }
+
+    TileFaces faces() { return grid.faces; }
 
     /** a sys row tapped: what can be done about it on the spot (storage: clear caches; network: Private DNS, the panel, VPN settings;
      *  battery and power: battery saver, battery usage). Without Shizuku or the secure-settings grant, Android's own page opens. */
@@ -4341,6 +4516,7 @@ final class MetroStart {
                     faces.stat(c, t, fg, f[1], f[0].toUpperCase(Locale.getDefault()), t.size == S_SMALL ? new String[0] : new String[]{"TAP +1"});
                     break;
                 }
+                case K_MISSION: faces.missionTile(c, t, d, fg); break;
                 case K_GROUP: {
                     for (int i = groupRows.size() - 1; i >= 0; i--) if (groupRows.get(i)[3] == r.top) groupRows.remove(i);
                     String g = dec(t.key);

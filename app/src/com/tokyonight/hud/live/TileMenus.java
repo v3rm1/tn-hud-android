@@ -169,7 +169,7 @@ final class TileMenus {
             if (at > 0) { items.add("Move earlier"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at - 1, t); ms.saveCur(); ms.refresh(); } }); }
             if (at >= 0 && at < L.size() - 1) { items.add("Move later"); acts.add(new Runnable() { public void run() { L.remove(t); L.add(at + 1, t); ms.saveCur(); ms.refresh(); } }); }
         }
-        int[] allowed = t.kind == ms.K_WIDGET || t.kind == ms.K_FEED || t.kind == ms.K_SHELL || t.kind == ms.K_GIGS || t.kind == ms.K_GROUP ? new int[]{ms.S_MEDIUM, ms.S_WIDE, ms.S_LARGE}
+        int[] allowed = t.kind == ms.K_WIDGET || t.kind == ms.K_FEED || t.kind == ms.K_SHELL || t.kind == ms.K_GIGS || t.kind == ms.K_GROUP || t.kind == ms.K_MISSION ? new int[]{ms.S_MEDIUM, ms.S_WIDE, ms.S_LARGE}
                 : t.kind == ms.K_APP || t.kind >= ms.K_WIND || t.kind == ms.K_PHOTOS ? new int[]{ms.S_SMALL, ms.S_MEDIUM, ms.S_WIDE}
                 : t.kind == ms.K_CAL || t.kind == ms.K_MUSIC ? new int[]{ms.S_MEDIUM, ms.S_WIDE}
                 : t.kind == ms.K_SYS ? new int[]{ms.S_SMALL} : new int[]{ms.S_WIDE};

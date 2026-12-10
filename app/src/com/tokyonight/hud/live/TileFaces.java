@@ -340,18 +340,62 @@ import java.util.Locale;
         return usage.get(pkg);
     }
 
+    // ---- objectives: today's top three, from the tasks, the calendar and the bills
+    final ArrayList<float[]> missionRows = new ArrayList<float[]>();   // {top, bottom, index, tile top}
+
+    /** {status 0 due / 1 pending / 2 done, text, time (ms, 0 none), type 0 task / 1 event / 2 bill, index of the task}: due first, then by time, done last */
+    ArrayList<Object[]> mission(HudRenderer.Data d) {
+        ArrayList<Object[]> M = new ArrayList<Object[]>();
+        long now = System.currentTimeMillis();
+        ArrayList<String[]> G = g.ms().gigs();
+        for (int i = 0; i < G.size(); i++) {
+            String[] x = G.get(i);
+            long dl = 0; try { dl = Long.parseLong(x[1]); } catch (NumberFormatException ignored) { }
+            boolean done = "1".equals(x[0]);
+            M.add(new Object[]{done ? 2 : dl > 0 && dl - now < 3600000L ? 0 : 1, x[2], dl, 0, i});
+        }
+        if (d != null) for (int e = 0; e < d.calN && e < 2; e++) {
+            long b = d.calB[e], en = d.calE[e] > b ? d.calE[e] : b + 3600000L;
+            if (b <= 0 || d.calT[e] == null || Days.day(b) != Days.day(now)) continue;
+            M.add(new Object[]{en < now ? 2 : b - now < 30 * 60000L ? 0 : 1, d.calT[e], b, 1, -1});
+        }
+        int today = Days.day(now);
+        for (String[] b : Bills.list(g.getContext())) if (Integer.parseInt(b[0]) == today) M.add(new Object[]{0, "pay " + b[1] + (b[2].isEmpty() ? "" : " " + b[2]), 0L, 2, -1});
+        java.util.Collections.sort(M, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) {
+            int s = (Integer) a[0] - (Integer) b[0];
+            if (s != 0) return s;
+            long x = (Long) a[2] == 0 ? Long.MAX_VALUE : (Long) a[2], y = (Long) b[2] == 0 ? Long.MAX_VALUE : (Long) b[2];
+            return Long.compare(x, y);
+        } });
+        return M;
+    }
+
+    void missionTile(Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg) {
+        for (int i = missionRows.size() - 1; i >= 0; i--) if (missionRows.get(i)[3] == t.r.top) missionRows.remove(i);
+        ArrayList<Object[]> M = mission(d);
+        int open = 0; for (Object[] m : M) if ((Integer) m[0] != 2) open++;
+        RectF r = t.r;
+        float dp = g.ms().dp, x = r.left + 12 * dp, y = r.top + 10 * dp, rh = 34 * dp;
+        g.bold(c, "OBJECTIVES \u00b7 " + open + " OPEN", x, y + 10 * dp, 10, Metro.ACCENT, Paint.Align.LEFT);
+        y += 18 * dp;
+        if (M.isEmpty()) { g.text(c, "no objectives today", x, y + 22 * dp, 14, MetroShade.light, Metro.SUB, Paint.Align.LEFT); return; }
+        for (int i = 0; i < M.size() && i < 3 && y + rh <= r.bottom - 2 * dp; i++, y += rh) {
+            Object[] m = M.get(i);
+            int st = (Integer) m[0];
+            long at = (Long) m[2];
+            int col = st == 0 ? 0xFFF7768E : st == 1 ? Metro.ACCENT : Metro.DIM;
+            g.bold(c, st == 0 ? "DUE" : st == 1 ? "PEND" : "DONE", x, y + 20 * dp, 9, col, Paint.Align.LEFT);
+            g.text(c, g.fit((String) m[1], 14, MetroShade.light, r.width() - 24 * dp - 44 * dp - (at > 0 ? 40 * dp : 0)), x + 40 * dp, y + 21 * dp, 14, MetroShade.light, st == 2 ? Metro.DIM : fg, Paint.Align.LEFT);
+            if (at > 0) g.bold(c, g.hm(at), r.right - 12 * dp, y + 20 * dp, 10, Metro.DIM, Paint.Align.RIGHT);
+            missionRows.add(new float[]{y, y + rh, i, r.top});
+        }
+    }
+
     // ---- threat level: 0-5 from what's wrong with the phone right now
     void threatTile(Canvas c, MetroStart.Tile t, HudRenderer.Data d, int fg) {
-        ArrayList<String> why = new ArrayList<String>();
-        if (d != null) {
-            if (d.battery <= 20 && !d.charging) why.add("LOW CELL " + d.battery + "%");
-            if (!Float.isNaN(d.tempC) && d.tempC >= 40) why.add(String.format(Locale.US, "HEAT %.0f\u00b0", d.tempC));
-            if (d.total > 0 && d.free < d.total * 0.1) why.add("STORAGE " + Math.round(100.0 * d.free / d.total) + "% FREE");
-            if ("OFFLINE".equals(d.net)) why.add("NO NET");
-        }
-        int unread = Link.nKey.length;
-        if (unread >= 10) why.add(unread + " UNREAD");
-        int lvl = why.size();
+        Condition.State cs = Condition.of(g.getContext(), d);                 // the same points as the header's condition
+        ArrayList<String> why = cs.why;
+        int lvl = cs.points;
         int col = lvl >= 3 ? 0xFFF7768E : lvl == 2 ? 0xFFE0AF68 : fg;
         RectF r = t.r;
         stat(c, t, col, lvl + "/5", "THREAT", lvl == 0 ? "all clear" : why.get(0), why.size() > 1 ? why.get(1) : "");

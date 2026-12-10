@@ -77,9 +77,12 @@ public class ShadeService extends AccessibilityService {
         } });
         lockLayer();
         android.content.IntentFilter g = new android.content.IntentFilter();   // daemon triggers
-        g.addAction(Intent.ACTION_POWER_CONNECTED); g.addAction("android.net.conn.CONNECTIVITY_CHANGE");
+        g.addAction(Intent.ACTION_POWER_CONNECTED); g.addAction(Intent.ACTION_POWER_DISCONNECTED); g.addAction("android.net.conn.CONNECTIVITY_CHANGE");
         g.addAction(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED);   // holo call
         registerReceiver(daemonRx, g);
+        android.content.IntentFilter pk = new android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED);   // the incident log: apps installed, updated and removed
+        pk.addAction(Intent.ACTION_PACKAGE_REMOVED); pk.addAction(Intent.ACTION_PACKAGE_REPLACED); pk.addDataScheme("package");
+        registerReceiver(packageRx, pk);
         daemonH.postDelayed(daemonTick, 60000);
         addFullDetector();
         addBar();
@@ -338,11 +341,29 @@ public class ShadeService extends AccessibilityService {
     // ---- Termux daemons (TermuxKit scheduler): a minute timer, plus charging and Wi-Fi events
     final android.os.Handler daemonH = new android.os.Handler(android.os.Looper.getMainLooper());
     final Runnable daemonTick = new Runnable() { public void run() { TermuxKit.tick(ShadeService.this, 0); daemonH.postDelayed(this, 60000); } };
+    /** an app installed, updated or removed: a line in the incident log (an update of a package already there is "UPDATED", the
+     *  removal that goes with it is not logged) */
+    final android.content.BroadcastReceiver packageRx = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            String pkg = i.getData() == null ? null : i.getData().getSchemeSpecificPart();
+            if (pkg == null) return;
+            boolean replacing = i.getBooleanExtra(Intent.EXTRA_REPLACING, false);
+            String a = i.getAction();
+            if (Intent.ACTION_PACKAGE_REMOVED.equals(a) && replacing) return;
+            if (Intent.ACTION_PACKAGE_ADDED.equals(a) && replacing) return;                // the REPLACED broadcast follows
+            String what = Intent.ACTION_PACKAGE_REPLACED.equals(a) ? "APP UPDATED" : Intent.ACTION_PACKAGE_ADDED.equals(a) ? "APP INSTALLED" : "APP REMOVED";
+            String label = pkg;
+            try { label = c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0)).toString(); } catch (Throwable ignored) { }
+            Incidents.log(c, what, label);
+        }
+    };
+
     boolean wifiWas;
     final android.content.BroadcastReceiver daemonRx = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED.equals(i.getAction())) { HoloCall.onState(ShadeService.this, i); return; }
-            if (Intent.ACTION_POWER_CONNECTED.equals(i.getAction())) { TermuxKit.tick(c, 4); return; }
+            if (Intent.ACTION_POWER_DISCONNECTED.equals(i.getAction())) { Incidents.log(c, "CHARGER OUT", ""); return; }
+            if (Intent.ACTION_POWER_CONNECTED.equals(i.getAction())) { Incidents.log(c, "CHARGER IN", ""); TermuxKit.tick(c, 4); return; }
             boolean wifi = false;
             try {
                 android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -362,7 +383,7 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
-            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Incidents.log(ShadeService.this, "UNLOCK", ""); Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; timeTouch(false); Senses.startPocket(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
@@ -708,6 +729,7 @@ public class ShadeService extends AccessibilityService {
         removeLock();
         try { unregisterReceiver(screenRx); } catch (Throwable ignored) { }
         try { unregisterReceiver(daemonRx); } catch (Throwable ignored) { }
+        try { unregisterReceiver(packageRx); } catch (Throwable ignored) { }
         daemonH.removeCallbacks(daemonTick);
         if (win != null) try { wm.removeView(win); } catch (Throwable ignored) { }
         win = null; shade = null;

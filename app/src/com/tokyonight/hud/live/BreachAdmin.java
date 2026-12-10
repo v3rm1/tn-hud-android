@@ -29,6 +29,7 @@ public final class BreachAdmin extends DeviceAdminReceiver {
         SharedPreferences p = sp(c);
         if (!p.getBoolean("lkBreach", true)) return;
         p.edit().putInt("brN", p.getInt("brN", 0) + 1).putLong("brAt", System.currentTimeMillis()).apply();
+        Incidents.log(c, "FAILED UNLOCK", "attempt " + p.getInt("brN", 1));
         MetroLock.kickNow();
     }
 
