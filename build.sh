@@ -59,18 +59,19 @@ sign() {   # $1 unsigned, $2 out
 
 build_app() {
   rm -rf build/classes build/dex && mkdir -p build/classes build/dex
-  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d build/classes $(find app/src -name '*.java')
-  if [ -n "$D8" ]; then
-    "$D8" --min-api 26 --lib "$AJ" --output build/dex $(find build/classes -name '*.class')
-  elif [ -n "$DX" ]; then
-    "$DX" --dex --output=build/dex/classes.dex build/classes
-  else echo "missing d8/dx"; exit 1; fi
+  scripts/deps.sh build/deps                                   # LiteRT-LM (Ask's model) and the Kotlin libraries it needs
+  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -classpath build/deps/classes -d build/classes $(find app/src -name '*.java')
+  # the app's classes and the libraries' in one dex set, by the pinned D8 (more than one dex file when they don't fit in
+  # one; API 26+ loads them all)
+  find build/classes build/deps/classes -name '*.class' > build/classes.txt
+  java -cp build/deps/r8.jar com.android.tools.r8.D8 --release --min-api 26 --lib "$AJ" --output build/dex @build/classes.txt
   rm -f build/app.apk
   rm -rf build/assets && mkdir -p build/assets/frame
   cp -R app/assets/. build/assets/
   cp icons/res/drawable-nodpi/iconback.png icons/res/drawable-nodpi/iconmask.png icons/res/drawable-nodpi/iconupon.png build/assets/frame/   # launcher icon frames, single source
   "$AAPT" package -f -M app/AndroidManifest.xml -S app/res -A build/assets -I "$AJ" -F build/app.apk -0 ttf
-  (cd build/dex && "$AAPT" add ../app.apk classes.dex >/dev/null)
+  (cd build/dex && "$AAPT" add ../app.apk classes*.dex >/dev/null)
+  (cd build/deps && "$AAPT" add ../app.apk lib/arm64-v8a/*.so >/dev/null)   # LiteRT-LM's native libraries (arm64 only)
   sign build/app.apk dist/TN-HUD-Live.apk
 }
 

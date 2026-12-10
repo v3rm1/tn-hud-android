@@ -308,22 +308,26 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         world.addView(multiItem("Terrain and play", "The explorer map (streets from OpenStreetMap, once per area), nearby stories while you walk (Wikipedia, your position every 2 minutes while walking) and weekly gigs from your own numbers.", new String[]{"Explorer map", "Nearby stories", "Gigs", "Season and fog sea (Open-Meteo)", "Lock: yesterday's postcard until 11"}, new String[]{"exOn", "stOn", "ggOn", "seOn", "lkPostcard"}, null, null));
         world.addView(button("Open paths", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, TracksAct.class)); } }));
         lr.addView(button("Open insights", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, InsightAct.class)); } }));
-        LinearLayout ai = card("On-device model", "Search \u201cask \u2026\u201d answered by a language model on this phone: llama.cpp in Termux, listening only on 127.0.0.1 with a key only TN-HUD has. Nothing you ask leaves the phone. Off until you switch it on; the model is downloaded once from Hugging Face (checked against its SHA-256), in a Termux session you can watch. It starts on the first question and stops itself after 10 minutes unused.");
-        ai.addView(switchItem("Ask on this phone", "Needs Termux (F-Droid or GitHub build) with allow-external-apps, and the Termux commands permission.", "askOn", false, null));
-        ai.addView(body("Model: " + Ask.MODELS[0][0] + " in 8 bits (" + Ask.MODELS[0][4] + ", " + Ask.MODELS[0][5] + "): small enough to run on the graphics chip and answer in a moment; it follows the assistant's fixed answer shapes well, and writes shorter, simpler free answers than bigger models. Download & set up fetches it and removes the older Qwen 2.5 files."));
-        ai.addView(switchItem("Use the graphics chip", "Runs the model on the phone's graphics chip (OpenCL on Adreno): much quicker to read a request, and the main cores stay cool. Falls back to the CPU by itself when the chip can't. Download & set up once to install it in Termux.", "askGpu", true, new Runnable() { public void run() { Ask.stop(SetWallpaper.this); } }));
+        LinearLayout ai = card("On-device model", "Search \u201cask \u2026\u201d answered by a language model on this phone: Gemma 3 1B on the phone's NPU (LiteRT-LM), in a process of its own that listens only on 127.0.0.1 with a key only TN-HUD has. Nothing you ask leaves the phone. Off until you switch it on; Download & set up fetches the model from Hugging Face and Qualcomm's NPU runtime from Maven Central, once, checked against their SHA-256. It loads on the first question and is let go after the time below; its memory is free again at once.");
+        ai.addView(switchItem("Ask on this phone", "Needs Download & set up once (below).", "askOn", false, null));
+        ai.addView(body("Model: Gemma 3 1B, 4-bit, compiled for this phone's NPU (Snapdragon 8 Gen 3; 0.69 GB, Gemma terms of use). Its window is 1,280 tokens, so long conversations keep only their latest turns. Gemma is gated on Hugging Face: accept Google's terms on the model's page (litert-community/Gemma3-1B-IT) once, make a read token under Settings \u203a Access tokens, and paste it here. It is kept on the phone and sent only to huggingface.co."));
+        final EditText hfTok = outlinedField(ai, "Hugging Face read token", Prefs.of(this).getString("askHfToken", ""));
+        hfTok.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         final TextView aiState = body("");
         ai.addView(aiState);
-        onResumeHooks.add(new Runnable() { public void run() {
+        final Runnable aiRefresh = new Runnable() { public void run() {
             final String why = Ask.blocker(SetWallpaper.this);
             new Thread(new Runnable() { public void run() {
                 final int hs = why == null ? Ask.health() : -2;
+                final long[] u = AskSetup.usage(SetWallpaper.this);
                 runOnUiThread(new Runnable() { public void run() {
-                    aiState.setText(why != null ? why : hs == 200 ? "Running: " + Ask.model(SetWallpaper.this)[0] + " is loaded." : hs > 0 ? "Loading the model\u2026" : "Not running: it starts on the first question.");
+                    String st = why != null ? why : hs == 200 ? "Running: " + Ask.model(SetWallpaper.this)[0] + " is loaded on the NPU." : hs == 500 ? "Didn't start: " + Ask.startError : hs > 0 ? "Loading the model onto the NPU\u2026" : "Not running: it loads on the first question.";
+                    aiState.setText(st + String.format(java.util.Locale.UK, "\nOn the phone: model %.2f GB, NPU runtime %.0f MB.", u[0] / 1e9, u[1] / 1e6));
                 } });
             } }).start();
-        } });
-        ai.addView(chipItem("Keep loaded", "How long the model stays in memory after the last question: longer answers at once, but holds about 1.8 GB. Always keeps it loaded (no start-up wait, ~45 s on the graphics chip), starts it again if Android stops it, and with Termux:Boot installed starts it when the phone starts.", "askIdle", 0, new int[]{0, 1, 2, 3}, new String[]{"10 min", "30 min", "2 h", "Always"}));
+        } };
+        onResumeHooks.add(aiRefresh);
+        ai.addView(chipItem("Keep loaded", "How long the model stays in memory after the last question (about 1 GB while loaded); background use keeps it 5 minutes. Always keeps it loaded and loads it again if Android stops it.", "askIdle", 0, new int[]{0, 1, 2, 3}, new String[]{"10 min", "30 min", "2 h", "Always"}));
         ai.addView(chipItem("Learning", "The language for explain and the vocab cards.", "askLang", 0, new int[]{0, 1, 2, 3}, new String[]{"German", "Norwegian", "French", "Spanish"}));
         ai.addView(chipItem("Voice", "Speech recognition on the phone only (Android 12+); the language's model is downloaded by Android if missing.", "askVoice", 0, new int[]{0, 1, 2, 3}, new String[]{"Phone's", "English", "German", "Norwegian"}));
         ai.addView(assistantItem());
@@ -366,58 +370,24 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ai.addView(runi);
         LinearLayout rai = row();
         rai.addView(button("Download & set up", 1, new View.OnClickListener() { public void onClick(View v) {
-            String why = Ask.blocker(SetWallpaper.this);
-            if (why != null) { aiState.setText(why); return; }
-            try { Ask.setup(SetWallpaper.this); } catch (Throwable t) { aiState.setText("Termux refused: " + Termux.SETUP); }
+            Prefs.of(SetWallpaper.this).edit().putString("askHfToken", hfTok.getText().toString().trim()).apply();
+            Ask.cleanOld(SetWallpaper.this);                         // the llama.cpp setup's leftovers in Termux
+            AskSetup.run(getApplicationContext(), new AskSetup.Done() { public void on(final String err) {
+                runOnUiThread(new Runnable() { public void run() { aiRefresh.run(); if (err == null) Metro.toast(SetWallpaper.this, "Ask is set up"); } });
+            } });
+            final Runnable poll = new Runnable() { public void run() {
+                if (!AskSetup.running) { aiRefresh.run(); return; }
+                aiState.setText(AskSetup.status);
+                aiState.postDelayed(this, 1000);
+            } };
+            aiState.post(poll);
         } }));
-        rai.addView(button("Stop", 2, new View.OnClickListener() { public void onClick(View v) {
-            try { Ask.stop(SetWallpaper.this); aiState.setText("Stopped."); } catch (Throwable t) { aiState.setText("Termux refused: " + Termux.SETUP); }
-        } }));
+        rai.addView(button("Stop", 2, new View.OnClickListener() { public void onClick(View v) { Ask.stop(SetWallpaper.this); aiState.setText("Stopped."); } }));
         rai.addView(button("Delete all", 2, new View.OnClickListener() { public void onClick(View v) {
-            try { Ask.forget(SetWallpaper.this); } catch (Throwable t) { aiState.setText("Termux refused: " + Termux.SETUP); }
+            if (AskSetup.running) { aiState.setText("A setup is running."); return; }
+            Ask.forget(SetWallpaper.this); aiRefresh.run();
         } }));
         ai.addView(rai);
-        ai.addView(body("Models on the phone (in Termux):"));
-        final LinearLayout aiFiles = new LinearLayout(this);
-        aiFiles.setOrientation(LinearLayout.VERTICAL);
-        ai.addView(aiFiles);
-        final Runnable[] listModels = new Runnable[1];
-        listModels[0] = new Runnable() { public void run() {
-            if (Ask.blocker(SetWallpaper.this) != null) { aiFiles.removeAllViews(); return; }
-            try {
-                Ask.installed(SetWallpaper.this, new Termux.Result() { public void on(final String out, String err, final int exit, final String e2) {
-                    runOnUiThread(new Runnable() { public void run() {
-                        aiFiles.removeAllViews();
-                        if (e2 != null || exit != 0) { aiFiles.addView(body(e2 != null ? e2 : "Termux failed (exit " + exit + ")")); return; }
-                        int n = 0;
-                        for (String line : out.split("\n")) {
-                            int sp1 = line.indexOf(' ');
-                            if (sp1 < 1) continue;
-                            final String f = line.substring(sp1 + 1).trim();
-                            if (!Ask.modelFile(f)) continue;
-                            long bytes; try { bytes = Long.parseLong(line.substring(0, sp1)); } catch (NumberFormatException x) { continue; }
-                            String name = f;
-                            for (String[] m : Ask.MODELS) { if (f.startsWith(m[1])) name = m[0]; else if (f.startsWith(m[6])) name = m[0] + " \u00b7 older, slower file (Download & set up replaces it)"; }
-                            LinearLayout r = row();
-                            TextView t = body(name + " \u00b7 " + String.format(java.util.Locale.UK, "%.1f GB", bytes / 1e9) + (f.endsWith(".part") ? " \u00b7 unfinished download" : "") + "\n" + f);
-                            r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-                            r.addView(button("Remove", 2, new View.OnClickListener() { public void onClick(View v) {
-                                v.setEnabled(false);
-                                Ask.remove(SetWallpaper.this, f, new Termux.Result() { public void on(String o2, String er2, final int x2, final String e3) {
-                                    runOnUiThread(new Runnable() { public void run() {
-                                        if (e3 != null || x2 != 0) aiState.setText(e3 != null ? e3 : "Termux failed (exit " + x2 + ")");
-                                        listModels[0].run();
-                                    } });
-                                } });
-                            } }));
-                            aiFiles.addView(r); n++;
-                        }
-                        if (n == 0) aiFiles.addView(body("None."));
-                    } });
-                } });
-            } catch (Throwable t) { aiFiles.removeAllViews(); aiFiles.addView(body("Termux refused: " + Termux.SETUP)); }
-        } };
-        onResumeHooks.add(listModels[0]);
         lr.addView(button("Model report card", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, CardAct.class)); } }));
         sens.addView(switchItem("Pocket awareness", "Proximity covered and dark: pop-ups wait, the lock screen draws nothing and ignores touches.", "snPocket", true, null));
         sens.addView(switchItem("Ready when picked up", "Samsung's pick-up sensor: now and the apps for now are worked out before you unlock.", "snPickup", true, null));

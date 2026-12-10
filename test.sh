@@ -14,7 +14,8 @@ for t in SatTest AstroV20 SwTest FcTest; do echo "== $t"; java -cp build/test $t
 AJ=${ANDROID_JAR:-${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}/platforms/android-37.2/android.jar}
 if [ -f "$AJ" ]; then
   rm -rf build/mtest && mkdir -p build/mtest
-  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d build/mtest $(find app/src -name '*.java') app/test/MomentsTest.java app/test/LayoutTest.java app/test/PeopleTest.java app/test/DayTest.java app/test/PrefsTest.java app/test/AskRouteTest.java app/test/WatchTest.java app/test/HouseTest.java
-  echo "== MomentsTest"; java -cp "build/mtest:$AJ" com.tokyonight.hud.live.MomentsTest
-  for t in LayoutTest PeopleTest DayTest PrefsTest AskRouteTest WatchTest HouseTest; do echo "== $t"; java -cp "build/mtest:$AJ" com.tokyonight.hud.live.$t; done
+  scripts/deps.sh build/deps
+  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -classpath build/deps/classes -d build/mtest $(find app/src -name '*.java') app/test/MomentsTest.java app/test/LayoutTest.java app/test/PeopleTest.java app/test/DayTest.java app/test/PrefsTest.java app/test/AskRouteTest.java app/test/WatchTest.java app/test/HouseTest.java
+  echo "== MomentsTest"; java -cp "build/mtest:build/deps/classes:$AJ" com.tokyonight.hud.live.MomentsTest
+  for t in LayoutTest PeopleTest DayTest PrefsTest AskRouteTest WatchTest HouseTest; do echo "== $t"; java -cp "build/mtest:build/deps/classes:$AJ" com.tokyonight.hud.live.$t; done
 else echo "== MomentsTest skipped (no android-37.2 jar: set ANDROID_JAR)"; fi

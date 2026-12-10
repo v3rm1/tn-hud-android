@@ -325,12 +325,11 @@ public class AskAct extends Activity {
         if (why != null) throw new java.io.IOException(why);
         int hs = Ask.ensure(this);
         long t0 = System.currentTimeMillis();
-        if (hs == 0) { state = "SWITCHING TO " + Ask.model(this)[0].toUpperCase(java.util.Locale.UK) + "…"; redraw(); Thread.sleep(2000); }   // the old model stops first
         while ((hs = Ask.health()) != 200) {
             long s = (System.currentTimeMillis() - t0) / 1000;
             if (Ask.startError != null) throw new java.io.IOException(Ask.startError);
             if (s > 120) throw new java.io.IOException("the model didn't start; is it set up? Settings › Learning & model › On-device model");
-            state = (hs < 0 ? "STARTING THE MODEL" : "LOADING THE MODEL") + " · " + s + " S";
+            state = (hs < 0 ? "STARTING THE MODEL" : "LOADING THE MODEL ON THE NPU") + " · " + s + " S";
             redraw();
             Thread.sleep(1000);
         }
@@ -848,13 +847,6 @@ public class AskAct extends Activity {
             hits.clear();
             text(c, "TN-HUD // ASK · " + Ask.model(getContext())[0].toUpperCase(Locale.ROOT) + " · ON THIS PHONE", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, 0);
             y += 34 * dp;
-            if (Ask.older) {                                      // the older Q4_K_M file runs: one tap gets the faster one, which replaces it
-                text(c, "OLDER, SLOWER MODEL FILE · TAP FOR THE FASTER ONE (" + Ask.model(getContext())[4] + ")", m, y - 14 * dp, 10, 0xFFFF9E64, Paint.Align.LEFT, 0);
-                hits.add(new Object[]{new android.graphics.RectF(0, y - 30 * dp, W, y), new Runnable() { public void run() {
-                    try { Ask.setup(AskAct.this); } catch (Throwable t) { Metro.toast(AskAct.this, "Termux refused: " + Termux.SETUP); }
-                } }});
-                y += 16 * dp;
-            }
             if (turns.isEmpty() && state == null) {
                 y = para(c, "Ask a question, or say what to do: “remind me to buy milk when I get home”, “dinner with Anna Friday 7 pm”, “timer 12 minutes”, “how did I sleep this week?”, “largest files in Downloads”. Nothing runs until you tap DO IT.", m, y, iw, Metro.DIM, 14);
             }
