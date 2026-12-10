@@ -78,9 +78,10 @@ public final class AskService extends Service {
             if (modelPath == null || !new java.io.File(modelPath).isFile()) throw new IllegalStateException("the model file isn't on the phone");
             try { android.system.Os.setenv("ADSP_LIBRARY_PATH", npu + ";/vendor/lib/rfsa/adsp;/vendor/dsp/cdsp;/system/lib/rfsa/adsp;/vendor/dsp", true); } catch (Throwable ignored) { }
             for (String lib : AskSetup.NPU_LIBS) {
-                if (lib.contains("Skel")) continue;                   // the skel runs on the DSP, not in this process
+                if (lib.contains("Skel")) { new java.io.File(npu, lib).setReadOnly(); continue; }                   // the skel runs on the DSP, not in this process
                 java.io.File f = new java.io.File(npu, lib);
                 if (!f.isFile()) throw new IllegalStateException(lib + " is missing: Download & set up again");
+                if (f.canWrite() && !f.setReadOnly()) throw new IllegalStateException(lib + " couldn't be made read-only");   // Android 14+ won't load a writable library
                 System.load(f.getAbsolutePath());
             }
             Engine e = new Engine(new EngineConfig(modelPath, new Backend.NPU(npu), null, null, null, null, getCacheDir().getPath()));

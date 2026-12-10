@@ -163,7 +163,9 @@ final class AskSetup {
                 File tmp = new File(npuDir(c), name + ".tmp");
                 FileOutputStream out = new FileOutputStream(tmp);
                 try { byte[] b = new byte[1 << 16]; int k; while ((k = z.read(b)) > 0) out.write(b, 0, k); } finally { out.close(); }
-                if (!tmp.renameTo(new File(npuDir(c), name))) throw new java.io.IOException("couldn't keep " + name);
+                File lib = new File(npuDir(c), name);
+                if (!tmp.renameTo(lib)) throw new java.io.IOException("couldn't keep " + name);
+                lib.setReadOnly();                                    // Android 14+ loads native code only from files the app can't write
             }
         } finally { z.close(); aar.delete(); }
     }
