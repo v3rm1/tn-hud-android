@@ -30,7 +30,7 @@ import java.util.Comparator;
  *   $ command        -> runs in Termux, output shown in the pop-up
  * Plain text also finds app shortcuts and Android settings pages, after the apps.
  * Enter or a tap runs the highlighted (top) row; with no match, Enter searches the web.
- * Opened by glyph '>' (apps) and from the quickhacks' terminal.
+ * Opened by the launcher gesture set to the command line.
  */
 final class Rofi {
     static final int MAX = 8;

@@ -483,7 +483,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         now.addView(switchItem("Learn what you open", "TN-HUD counts which apps and moments you open at which time, place and with which devices, to rank the moments and fill the app list\u2019s \u201cfor now\u201d row. Kept on the phone.", "msMorph", true, null));
         now.addView(switchItem("Morning briefing", "After the first unlock of the day, when it is before noon, for 90 minutes or until tapped: the day's temperature range, the first event, when to leave and the messages that came in overnight.", "dyBrief", true, null));
         now.addView(switchItem("Evening shutdown", "At home from 20:30 until tapped: tomorrow's first event, the to-dos still open, whether an alarm is set and the battery.", "dyShut", true, null));
-        cm.addView(text("App switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture or glyph. Alarms and timers are Samsung Clock's: tap the clock tile for its alarms, or use the Timer tile.", 13, onSurfaceVar, false));
+        cm.addView(text("App switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture. Alarms and timers are Samsung Clock's: tap the clock tile for its alarms, or use the Timer tile.", 13, onSurfaceVar, false));
         cm.addView(chipItem("Switcher tile sizes", "By use: the app you used most today is the large tile, the rest smaller and dimmer. Recent: the same by when you last used it. Same: every app one wide tile.", "swSize", 0, new int[]{0, 1, 2}, new String[]{"By use", "Recent", "Same"}));
         cm.addView(switchItem("Switcher pairs", "Two open apps you hop between six times a day become one wide tile that opens them side by side.", "swPairs", true, null));
         phone.addView(switchItem("TN-HUD as the phone app", "Dialler (keypad with contact suggestions, recent calls, contacts) and the full call screen in the holo look: hold to accept or reject, mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off. Spam and scam blocking stays with Samsung's Phone (it keeps the call-screening role, so calls it blocks never reach TN-HUD; set its spam protection to block rather than only label). Call recording and Bixby text call stay with Samsung's Phone. Off: Android asks which app; pick Phone to go back.", "tnDialer", false,
@@ -663,8 +663,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         }
         for (int gi : new int[]{1, 2, 5}) cgs.addView(gestureItem(gi));   // the ones start uses: down left, down right, home
 
-        // ---- glyphs (drawn on the HUD home, which start now covers): retired, not shown
-
         // ================================================================ lock
         page(host, "Lock screen", "Space weather, sky events and tiles");
         LinearLayout cl = card("Lock screen", "Aurora verdict, Kp trace, solar wind, X-ray flares and NOAA scales; ISS, Tiangong and Starlink-train passes; twilight, darkness, meteors, moon; time scales. Sky events need a city or live location (Places & weather).");
@@ -705,7 +703,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         mBox.addView(switchItem("What to wear", "Mornings, the weather beside the clock says what to wear for the rest of your day (the coldest it gets with the wind, rain and from when).", "lkWear", true, null));
         mBox.addView(binItem());
         mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
-        mBox.addView(text("Hold the status line for glyphs: draw a letter to open an app (C camera, M music, P phone, S messages, B browser, L maps, Z settings, O home). Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", 13, onSurfaceVar, false));
+        mBox.addView(text("Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Hike summary", "After a hike (3 km or 100 m climbed today) the status line shows the day's distance, climb and time.", "lkHike", true, null));
         mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
         mBox.addView(switchItem("Tap a moment to open it", "A moment on the lock screen (departures, leave by, a dry window\u2026) opens its app or page after the unlock, as on now.", "lkTapOpen", true, null));

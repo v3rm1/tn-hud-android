@@ -505,7 +505,7 @@ public class ShadeService extends AccessibilityService {
         MetroLock.kickNow();
     }
 
-    // ---- the lower deck: the status line (tap: next readout; hold: the glyph pad) and the media deck (keys, drag the
+    // ---- the lower deck: the status line (tap: next readout) and the media deck (keys, drag the
     //      bar to scrub). No toggles down here: the fingerprint sensor is right below, so stray touches stay harmless
     View lowView;
     WindowManager.LayoutParams lowLp;
@@ -516,29 +516,25 @@ public class ShadeService extends AccessibilityService {
         if (lowView != null) { follow(lowView, lowLp, a); return; }
         lowView = new View(this);
         lowView.setOnTouchListener(new View.OnTouchListener() {
-            float x0, y0; int btn = -1; boolean daemon, held;
-            final Runnable hold = new Runnable() { public void run() { held = true; lowView.performHapticFeedback(0); GlyphPad.show(ShadeService.this); } };
+            float x0, y0; int btn = -1; boolean daemon;
             public boolean onTouch(View v, MotionEvent e) {
                 float x = e.getRawX(), y = e.getRawY();
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_OUTSIDE: outside(); break;
                     case MotionEvent.ACTION_DOWN: {
-                        x0 = x; y0 = y; btn = -1; daemon = false; held = false; ownDownAt = android.os.SystemClock.uptimeMillis(); keepAwake();
+                        x0 = x; y0 = y; btn = -1; daemon = false; ownDownAt = android.os.SystemClock.uptimeMillis(); keepAwake();
                         android.graphics.RectF b = MetroLock.barR;
                         if (b != null && b.contains(x, y) && Link.mDur > 0) { MetroLock.scrubF = frac(b, x); MetroLock.kickNow(); break; }
                         btn = hit(MetroLock.deckBtnR, x, y);
                         if (btn < 0) { android.graphics.RectF dr = MetroLock.daemonR; daemon = dr != null && dr.contains(x, y); }
-                        if (daemon) hh.postDelayed(hold, 550);
                         break;
                     }
                     case MotionEvent.ACTION_MOVE:
                         if (MetroLock.scrubF >= 0) { android.graphics.RectF b = MetroLock.barR; if (b != null) { MetroLock.scrubF = frac(b, x); MetroLock.kickNow(); } }
-                        else if (Math.hypot(x - x0, y - y0) > 16 * dp) hh.removeCallbacks(hold);
                         break;
                     case MotionEvent.ACTION_UP: {
-                        hh.removeCallbacks(hold);
                         if (MetroLock.scrubF >= 0) { Link.send(ShadeService.this, "media", "seek:" + (long) (MetroLock.scrubF * Link.mDur), 0); MetroLock.scrubF = -1; MetroLock.kickNow(); break; }
-                        if (held || Math.hypot(x - x0, y - y0) > 16 * dp) break;
+                        if (Math.hypot(x - x0, y - y0) > 16 * dp) break;
                         if (btn >= 0 && btn == hit(MetroLock.deckBtnR, x, y)) {
                             v.performHapticFeedback(1);
                             Link.send(ShadeService.this, "media", btn == 0 ? "prev" : btn == 1 ? "toggle" : "next", 0);
@@ -547,7 +543,7 @@ public class ShadeService extends AccessibilityService {
                         break;
                     }
                     case MotionEvent.ACTION_CANCEL:
-                        hh.removeCallbacks(hold); MetroLock.scrubF = -1; MetroLock.kickNow(); break;
+                        MetroLock.scrubF = -1; MetroLock.kickNow(); break;
                     default: break;
                 }
                 return true;

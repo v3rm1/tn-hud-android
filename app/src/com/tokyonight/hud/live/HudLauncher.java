@@ -436,13 +436,12 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     final class GestureLayer extends View {
         float x0, y0; long t0; boolean longFired, two;
         float lastTapX, lastTapY; long lastTapT;
-        final ArrayList<float[]> stroke = new ArrayList<float[]>();
         final android.graphics.Path trail = new android.graphics.Path();
         final android.graphics.Paint tp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        float trailA; String label; int labelCol;
+        float trailA;
         final Runnable fade = new Runnable() { public void run() {
             trailA -= 0.08f;
-            if (trailA > 0) { invalidate(); postDelayed(this, 16); } else { trailA = 0; label = null; trail.reset(); invalidate(); }
+            if (trailA > 0) { invalidate(); postDelayed(this, 16); } else { trailA = 0; trail.reset(); invalidate(); }
         } };
 
         @Override protected void onDraw(android.graphics.Canvas c) {
@@ -450,20 +449,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             tp.setStyle(android.graphics.Paint.Style.STROKE); tp.setStrokeCap(android.graphics.Paint.Cap.ROUND); tp.setStrokeJoin(android.graphics.Paint.Join.ROUND);
             tp.setColor(CYAN); tp.setAlpha((int) (60 * trailA)); tp.setStrokeWidth(14 * dp); c.drawPath(trail, tp);
             tp.setAlpha((int) (230 * trailA)); tp.setStrokeWidth(3 * dp); c.drawPath(trail, tp);
-            if (label != null) {
-                tp.setStyle(android.graphics.Paint.Style.FILL); tp.setTypeface(mono); tp.setTextSize(22 * dp); tp.setTextAlign(android.graphics.Paint.Align.CENTER);
-                tp.setColor(labelCol); tp.setAlpha((int) (255 * Math.min(1, trailA * 1.5f)));
-                c.drawText(label, getWidth() / 2f, getHeight() * 0.62f, tp);
-            }
         }
 
-        /** a stroke that bends (chord well short of its length) is a glyph attempt, a straight one a swipe */
-        boolean glyphLike() {
-            if (stroke.size() < 6 || !sp.getBoolean("lnGlyphs", true)) return false;
-            float L = Glyph.pathLen(stroke);
-            float[] a = stroke.get(0), b = stroke.get(stroke.size() - 1);
-            return L > 110 * dp && Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.8f * L;
-        }
         final int slop = ViewConfiguration.get(HudLauncher.this).getScaledTouchSlop();
         final Runnable longPress = new Runnable() { public void run() { longFired = true; performHapticFeedback(0); launcherMenu(); } };
 
@@ -473,8 +460,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); longFired = false; two = false;
-                    removeCallbacks(fade); stroke.clear(); stroke.add(new float[]{e.getX(), e.getY()});
-                    trail.reset(); trail.moveTo(e.getX(), e.getY()); label = null; trailA = 0;
+                    removeCallbacks(fade);
+                    trail.reset(); trail.moveTo(e.getX(), e.getY()); trailA = 0;
                     postDelayed(longPress, ViewConfiguration.getLongPressTimeout() + 150);
                     return true;
                 case MotionEvent.ACTION_POINTER_DOWN:
@@ -483,8 +470,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 case MotionEvent.ACTION_MOVE:
                     if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > slop) removeCallbacks(longPress);
                     if (!two) {
-                        for (int k = 0; k < e.getHistorySize(); k++) { stroke.add(new float[]{e.getHistoricalX(k), e.getHistoricalY(k)}); trail.lineTo(e.getHistoricalX(k), e.getHistoricalY(k)); }
-                        stroke.add(new float[]{e.getX(), e.getY()}); trail.lineTo(e.getX(), e.getY());
+                        for (int k = 0; k < e.getHistorySize(); k++) trail.lineTo(e.getHistoricalX(k), e.getHistoricalY(k));
+                        trail.lineTo(e.getX(), e.getY());
                         if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > slop) { trailA = 1; invalidate(); }
                     }
                     return true;
@@ -493,17 +480,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                     if (longFired) return true;
                     float dx = e.getRawX() - x0, dy = e.getRawY() - y0, ad = 48 * dp;
                     if (trailA > 0) postDelayed(fade, 260);
-                    if (!two && glyphLike()) {
-                        Object[] r = Glyph.recognise(sp, stroke);
-                        String g = (String) r[0];
-                        int act = g == null ? Gestures.NONE : Gestures.glyphAction(sp, g);
-                        if (act != Gestures.NONE) {
-                            label = g + "  \u2192  " + actionName(act, Gestures.glyphApp(sp, g)); labelCol = CYAN;
-                            runAction(act, Gestures.glyphApp(sp, g));
-                        } else { label = g == null ? "?  NOT RECOGNISED" : g + "  \u00B7  NOT ASSIGNED"; labelCol = COMMENT; }
-                        trailA = 1; invalidate();
-                        return true;
-                    }
                     if (two) {
                         if (dy > ad && Math.abs(dy) > 1.4f * Math.abs(dx)) run(Gestures.TWO_DOWN);
                     } else if (Math.hypot(dx, dy) < slop * 1.5f && e.getEventTime() - t0 < 400) {
@@ -529,11 +505,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     /** run the action mapped to a gesture */
     void run(String gesture) { runAction(Gestures.get(sp, gesture), Gestures.app(sp, gesture)); }
-
-    String actionName(int a, String appKey) {
-        if (a == Gestures.OPEN_APP) { for (App x : apps) if (x.key.equals(appKey)) return x.label.toUpperCase(Locale.ROOT); return "APP"; }
-        return Gestures.ACTION_NAMES[a].toUpperCase(Locale.ROOT);
-    }
 
     void runAction(int a, String appKey) {
         if (a != Gestures.NONE) touch.performHapticFeedback(1);
