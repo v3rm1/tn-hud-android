@@ -75,7 +75,7 @@ public class MomentsTest {
         check("appops: newest first, its state", acc.size() > 0 && acc.get(0).pkg.equals("com.whatsapp") && acc.get(0).state.equals("top"), acc.size() > 0 ? acc.get(0).pkg + " " + acc.get(0).state : null);
         check("appops: a service access is background", Privacy.background("fgsvc") && !Privacy.background("top"), "");
 
-        // tile kinds: no number used twice
+        // moment kinds: no number used twice
         java.io.File sf = new java.io.File("app/src/com/tokyonight/hud/live/MetroStart.java");   // the android-23 jar has no java.nio.file
         byte[] buf = new byte[(int) sf.length()];
         java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(sf)); in.readFully(buf); in.close();
@@ -84,7 +84,7 @@ public class MomentsTest {
         java.util.Map<String, String> seen = new java.util.HashMap<String, String>();
         StringBuilder dup = new StringBuilder();
         while (m.find()) { String prev = seen.put(m.group(2), m.group(1)); if (prev != null && !prev.equals(m.group(1))) dup.append(prev).append('=').append(m.group(1)).append(' '); }
-        check("tile kinds: " + seen.size() + " numbers, none shared", dup.length() == 0, dup);
+        check("moment kinds: " + seen.size() + " numbers, none shared", dup.length() == 0, dup);
 
         // spending: payment notifications parsed, incoming ones skipped
         String pay = "Kartenzahlung \u00fcber 23,45 \u20ac bei REWE Markt GmbH am 01.12.";

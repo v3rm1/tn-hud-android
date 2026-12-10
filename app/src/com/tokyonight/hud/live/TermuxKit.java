@@ -5,16 +5,13 @@ import android.util.TypedValue;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.util.HashMap;
 
 /**
  * Things to do with Termux from the launcher (all through Termux's RUN_COMMAND, see Termux.java):
- *   SNIPPETS  ready-made commands: in the "$" pop-up (type "$" or "$ weather"), as quickhack daemons, and on shell tiles.
+ *   SNIPPETS  ready-made commands: in the "$" pop-up (type "$" or "$ weather").
  *             "bg" ones run quietly and their output comes back; "session" ones open a Termux session in front.
  *   scripts   anything in ~/.shortcuts (the Termux:Widget folder) is listed as a daemon too; "install TN-HUD scripts"
  *             puts a few there to start from.
- *   shell tile (MetroStart.K_SHELL) runs its command when you tap it and every 15 minutes while start is on screen,
- *             and shows the last output in mono.
  * Needs only curl and coreutils for most; the toolkit snippet installs the rest (fortune, cowsay, figlet, cmatrix, htop, fastfetch).
  */
 final class TermuxKit {
@@ -76,71 +73,6 @@ final class TermuxKit {
 
     /** strip terminal colour codes for display */
     static String plain(String s) { return s == null ? "" : s.replaceAll("\u001B\\[[0-9;?]*[A-Za-z]", "").replace("\r", ""); }
-
-    // ---- shell tiles: last output per command
-    static final HashMap<String, String> out = new HashMap<String, String>();
-    static final HashMap<String, Long> at = new HashMap<String, Long>();
-    static final java.util.HashSet<String> busy = new java.util.HashSet<String>();
-
-    /** refresh a tile's command if it's older than maxAge; redraw runs when the output arrives */
-    static void refresh(final Context c, final String cmd, long maxAge, final Runnable redraw) {
-        if (cmd == null || cmd.isEmpty() || busy.contains(cmd) || !Termux.installed(c) || !Termux.allowed(c)) return;
-        Long t = at.get(cmd);
-        if (t != null && System.currentTimeMillis() - t < maxAge) return;
-        busy.add(cmd);
-        try {
-            Termux.run(c, cmd, new Termux.Result() { public void on(String o, String e, int exit, String err) {
-                busy.remove(cmd);
-                out.put(cmd, err != null ? "! " + err : plain(o.isEmpty() ? e : o).trim());
-                at.put(cmd, System.currentTimeMillis());
-                if (redraw != null) redraw.run();
-            } });
-        } catch (Throwable e) { busy.remove(cmd); out.put(cmd, "! Termux refused (allow-external-apps)"); at.put(cmd, System.currentTimeMillis()); }
-    }
-
-    // ---- daemon scheduler: a shell tile's command can run by itself (pref msDmn_<url-encoded command> = trigger)
-    static final String[] TRIGGERS = {"never", "every 15 minutes", "every hour", "every 6 hours", "when charging starts", "when Wi-Fi connects"};
-    static final long[] EVERY = {0, 15 * 60000L, 3600000L, 6 * 3600000L, 0, 0};
-
-    static String key(String cmd) { try { return "msDmn_" + java.net.URLEncoder.encode(cmd, "UTF-8"); } catch (Exception e) { return "msDmn_" + cmd.hashCode(); } }
-    static int trigger(android.content.SharedPreferences sp, String cmd) { return sp.getInt(key(cmd), 0); }
-
-    /** called every minute (timers) and on events (4 charging, 5 Wi-Fi) by ShadeService; runs what's due in the background */
-    /** the msDmn_ entries, read once and again only when one of them changes: getAll copied the whole settings file
-     *  every minute */
-    static volatile java.util.Map<String, Integer> dmn;
-    static android.content.SharedPreferences.OnSharedPreferenceChangeListener dmnL;
-
-    static synchronized java.util.Map<String, Integer> daemons(android.content.SharedPreferences sp) {
-        if (dmnL == null) {
-            dmnL = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
-                public void onSharedPreferenceChanged(android.content.SharedPreferences p, String k) { if (k == null || k.startsWith("msDmn_")) dmn = null; }
-            };
-            sp.registerOnSharedPreferenceChangeListener(dmnL);
-        }
-        java.util.Map<String, Integer> m = dmn;
-        if (m == null) {
-            m = new java.util.HashMap<String, Integer>();
-            for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) if (e.getKey().startsWith("msDmn_") && e.getValue() instanceof Integer) m.put(e.getKey(), (Integer) e.getValue());
-            dmn = m;
-        }
-        return m;
-    }
-
-    static void tick(Context c, int event) {
-        android.content.SharedPreferences sp = Prefs.of(c);
-        long now = System.currentTimeMillis();
-        for (java.util.Map.Entry<String, Integer> e : daemons(sp).entrySet()) {
-            int tr = (Integer) e.getValue();
-            String cmd;
-            try { cmd = java.net.URLDecoder.decode(e.getKey().substring(6), "UTF-8"); } catch (Exception x) { continue; }
-            boolean due = event > 0 ? tr == event : tr >= 1 && tr <= 3 && now - sp.getLong("msDmnAt_" + e.getKey().substring(6), 0) >= EVERY[tr];
-            if (!due) continue;
-            sp.edit().putLong("msDmnAt_" + e.getKey().substring(6), now).apply();
-            at.remove(cmd);
-            refresh(c, cmd, 0, null);
-        }
-    }
 
     /** output in a Metro sheet (mono, scrolls) */
     static void show(HudLauncher l, String title, String text) {

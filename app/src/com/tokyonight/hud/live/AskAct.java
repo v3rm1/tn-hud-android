@@ -428,7 +428,7 @@ public class AskAct extends Activity {
             if ("server".equals(in)) { server(t, r.optString("check", "status"), q); return; }
             if (!act(t, r, in)) {
                 if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this, q), q, false); }
-                else { t.chat = true; stream(t, Brain.SELF + (Brain.pivotNote().isEmpty() ? "" : "\n\n" + Brain.pivotNote()), q, true); }
+                else { t.chat = true; stream(t, Brain.SELF + (Brain.viewNote().isEmpty() ? "" : "\n\n" + Brain.viewNote()), q, true); }
             }
         } });
     }
@@ -516,8 +516,8 @@ public class AskAct extends Activity {
                 final String todo = text + (place.isEmpty() || place.equalsIgnoreCase("none") ? "" : " @" + place.toLowerCase(Locale.ROOT));
                 t.a = "To-do: " + todo; t.label = "ADD TO-DO";
                 t.act = new Runnable() { public void run() {
-                    MetroStart ms = MetroStart.self;
-                    Metro.toast(c, ms != null && ms.addTodo(todo) ? "Added to your checklist" : "No checklist tile yet: add one on a pivot");
+                    Tasks.add(c, todo);
+                    Metro.toast(c, "Added to your tasks");
                 } };
                 return true;
             }

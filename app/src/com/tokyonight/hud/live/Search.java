@@ -313,9 +313,8 @@ final class Search {
             }
             case "define": Words.open(l, f[1]); break;
             case "todo": {
-                MetroStart ms = MetroStart.self;
-                if (ms != null && ms.addTodo(a.substring(5))) l.toast("Added to your checklist");
-                else l.toast("No checklist tile yet: add one on a pivot (hold, Add tile, Checklist)");
+                Tasks.add(l, a.substring(5));
+                l.toast("Added to your tasks");
                 break;
             }
         }

@@ -238,16 +238,6 @@ final class Bonds {
         return new String[]{a, w, long_ ? "1" : ""};
     }
 
-    /** the feed card's wait for a conversation: "WAITING 5 H" after 3 hours, else null */
-    static String feedWait(Context c, int k) {
-        String who = partner(k);
-        if (who == null || lastIsMe(k)) return null;
-        Pulse p = pulseOf(c, who);
-        if (p == null || p.pending == 0) return null;
-        long w = System.currentTimeMillis() - p.pending;
-        return w >= 3 * 3600000L ? "WAITING " + span(w).toUpperCase(Locale.ROOT) : null;
-    }
-
     // ---------------------------------------------------------------- reconnect and drift
     static final class Pick { String key, name, line1, line2; boolean drift, holiday; }
     static volatile Pick pick; static volatile int pickDay = -1; static volatile boolean picking;

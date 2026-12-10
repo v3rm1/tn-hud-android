@@ -32,7 +32,7 @@ final class Metro {
     static volatile float GLOW = 1f;
 
     /** the situation's colour over the accent (pref msSituAcc): violet in quiet hours, amber while saving battery, red on
-     *  a low battery, teal while away from home's time zone; set by the now page each time it is composed */
+     *  a low battery, teal while away from home's time zone; set by Compose.tick */
     static final int SA_QUIET = 1, SA_SAVING = 2, SA_LOWBAT = 3, SA_TRAVEL = 4;
     static final int[] SA_COL = {0, 0xFF9D7CD8, 0xFFE0AF68, 0xFFF7768E, 0xFF73DACA};
     static volatile int situAcc;
@@ -127,7 +127,7 @@ final class Metro {
     static final int DECODE_TAG = 0x7F0A7E57;
 
     /** a TextView decodes into t after delay ms (spans come back at the end); a newer call or set() cancels it */
-    /** the size of every page title (start's pivots, the app list, the dialler, insights), in sp */
+    /** the size of every page title (the app list, the dialler, insights), in sp */
     static final float TITLE = 46f;
 
     static void decode(final android.widget.TextView tv, final CharSequence t, long delay) {

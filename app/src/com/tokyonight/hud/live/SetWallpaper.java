@@ -213,7 +213,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout look = card("Tile look", "Shape, colour and the effects on start's tiles, the panel and the sys sheet.");
         LinearLayout colour = card("Colour", "What the accent and the clocks' colours follow.");
         LinearLayout feel = card("Haptics & sounds", null);
-        LinearLayout now = card("Now", "The now page: what leads it, what it learns from and how it shows a guess.");
+        LinearLayout now = card("Now", "The moments on the lock screen and the pull-down: what leads them and what they learn from.");
         LinearLayout cards = card("Cards & pop-ups", "How notifications arrive: as cards on start and over apps, and in the panel.");
         LinearLayout busy = card("Busy & quiet", "When pop-ups wait and the phone goes quiet by itself.");
         LinearLayout sbar = card("Status bar", null);
@@ -455,39 +455,34 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             } }).show();
         } }));
 
-        LinearLayout cm = card("Start", "The default look: a live-tile start screen with sys \u00B7 start \u00B7 sky pivots, text tiles in each app's own colour, a letter-grid app list and a tile-style panel. Hold a tile to lift it and drag it to a new place; let go without moving for its menu (app shortcuts, size, unpin, pin a sky or sys tile to start).");
-        look.addView(chipItem("App tiles", "Off: pivots hold no app tiles, and the notification feed shows the messaging apps' notifications instead. On: apps can be pinned and learnt as tiles again.", "msAppTiles", 0, new int[]{0, 1}, new String[]{"Off", "On"}));
+        LinearLayout cm = card("Start", "The default look: a start screen with the home (the timeline, the terminal or the dial) over the terrain, the sys sheet a drag to the right, a letter-grid app list and a tile-style panel.");
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
-        look.addView(switchItem("Neon glow", "The cyberpunk layer: big type and the active pivot glow softly, the sys sheet has a neon edge.", "msCyber", true, null));
+        look.addView(switchItem("Neon glow", "The cyberpunk layer: big type glows softly, the sys sheet has a neon edge.", "msCyber", true, null));
         look.addView(chipItem("Clock size", "The clocks on the home screen, lock screen, pull-down and wallpaper. Small leaves the time to your watch; the screen saver keeps its large clock.",
                 "clockSize", 0, new int[]{0, 1, 2}, new String[]{"Small", "Medium", "Large"}));
         wrist.addView(switchItem("Time by touch", "With the screen off, press volume down twice quickly: the phone buzzes the time to the nearest quarter hour, a long pulse for each hour (1\u201312), then a short one per quarter. Needs Shizuku, to read the volume key while the screen is off (key codes only). Music keeps its volume.", "wtTouch", false, null));
-        look.addView(chipItem("Accent", "The colour for the glow, active pivot, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
+        look.addView(chipItem("Accent", "The colour for the glow, the view bar, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
         look.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", true, null));
-        cm.addView(switchItem("Terrain behind the tiles", "The topographic map of where you are, faint behind start's tiles (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
+        cm.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
         cm.addView(switchItem("Ticker line", "One line under the header, changing every five seconds: the next event, rain, chats waiting, the charge, the condition, the sky. A tap opens what it shows.", "msTicker", true, null));
-        cm.addView(chipItem("Home", "Timeline: the day on a vertical axis, in time order, with what is behind you above NOW and what is ahead below. Terminal: the phone as one line per thing, with a prompt that filters and asks. Dial: rings for the cell, the steps and the day, the next event in the centre, five sector tiles round it and the picked sector's deck below; circle the dial with one thumb to pick a sector, or its inner ring to scrub time. Classic: the pivots and their tiles as they were. The bar under the header chooses the view (NOW, WORLD, FOCUS, OPS), and each home shows that view its own way. Changing the home restarts the launcher.", "homeStyle", 0, new int[]{0, 1, 3, 2}, new String[]{"Timeline", "Terminal", "Dial", "Classic"}));
+        cm.addView(chipItem("Home", "Timeline: the day on a vertical axis, in time order, with what is behind you above NOW and what is ahead below. Terminal: the phone as one line per thing, with a prompt that filters and asks. Dial: rings for the cell, the steps and the day, the next event in the centre, five sector tiles round it and the picked sector's deck below; circle the dial with one thumb to pick a sector, or its inner ring to scrub time. The bar under the header chooses the view (NOW, WORLD, FOCUS, OPS), and each home shows that view its own way. Changing the home restarts the launcher.", "homeStyle", 0, new int[]{0, 1, 3}, new String[]{"Timeline", "Terminal", "Dial"}));
+        cm.addView(switchItem("Views follow the situation", "The home and the lock show FOCUS in a busy calendar block or a focus session, OPS when the phone's condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes; it never changes under your finger.", "homeAuto", true, null));
         cm.addView(chipItem("Map style", "Auto: contour on hilly ground, street on flat ground, blueprint when there is no terrain (the default). Contour: height lines. Street: roads and named trails (OpenStreetMap), so a flat city still has a map. Transit: rail, tram and subway lines with their stops. Blueprint: a latitude and longitude graticule with coordinates and a scale bar, nothing downloaded. All in one grey, behind start, on the lock screen and behind the paths.", "mapStyle", 4, new int[]{4, 0, 1, 2, 3}, new String[]{"Auto", "Contour", "Street", "Transit", "Blueprint"}));
         colour.addView(switchItem("Accent from the music", "While something plays, the accent takes the album art's colour (lifted to read on black).", "msArtAcc", true, null));
         colour.addView(switchItem("Accent follows the situation", "Violet in quiet hours at home, amber while saving battery, red on a low battery, teal while you are in another time zone than home's.", "msSituAcc", true, null));
         colour.addView(switchItem("Colour layers", "Colour carries a second reading on what never moves: the clocks' outline is the sun's height (blue night, purple twilight, orange golden hour, cyan day), the date is today's calendar (green free, orange heavy), the lock screen's day name and the clock tile's temperature are the temperature, and the status bar's battery turns yellow when it won't last until your bedtime.", "lyOn", true, null));
         colour.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
-        look.addView(switchItem("Number-nerd clock", "The clock tile glitches for a moment when the time, read as a number, is prime, a palindrome, Fibonacci, a square, a power of two, 12:34, 03:14 or 13:37, and names it; its detail face says why (or factorises an ordinary minute).", "msNerdClock", true, null));
-        look.addView(switchItem("Glitch FX", "Changing text decodes through glyphs: pivot names, settings pages, tiles as they arrive.", "msGlitch", true, null));
+        look.addView(switchItem("Glitch FX", "Changing text decodes through glyphs: the ticker, settings pages, tiles as they arrive.", "msGlitch", true, null));
         cards.addView(switchItem("Notification cards", "New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
         cards.addView(switchItem("Cards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a card over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
         sbar.addView(switchItem("HUD status bar", "TN-HUD's own status bar over One UI's (clock, notification squares in each app's colour, call / DND / ringer / VPN flags, network, battery cells). Takes no touches; hides while an app is fullscreen. Needs the TN-HUD pull-down service.", "sbOn", true, null));
         sbar.addView(switchItem("Status bar: live slot", "Between the count and the flags: a running timer, the next turn, the next bus at your stop, your walk, an event within 30 minutes, or your headphones\u2019 battery.", "sbLive", true, null));
-        now.addView(switchItem("Spending tile", "Always on now: spent this week, today and this month, from your payment notifications; tap for the week by shop.", "nowSpend", true, null));
-        now.addView(switchItem("Situation on now", "While something is happening (the next turn, a running timer, your walk or run, driving, a meeting), it leads the now page. Same rules as the situational lock screen.", "msSitu", true, null));
-        now.addView(switchItem("Learn what you open", "TN-HUD counts which apps and tiles you open at which time, place and with which devices, to choose the apps and tiles on now and the app list\u2019s \u201cfor now\u201d row. Kept on the phone.", "msMorph", true, null));
+        now.addView(switchItem("Situation first", "While something is happening (the next turn, a running timer, your walk or run, driving, a meeting), it is the situation the moments go by: quiet hours wait, and its moment opens what is going on. Same rules as the situational lock screen.", "msSitu", true, null));
+        now.addView(switchItem("Learn what you open", "TN-HUD counts which apps and moments you open at which time, place and with which devices, to rank the moments and fill the app list\u2019s \u201cfor now\u201d row. Kept on the phone.", "msMorph", true, null));
         now.addView(switchItem("Morning briefing", "After the first unlock of the day, when it is before noon, for 90 minutes or until tapped: the day's temperature range, the first event, when to leave and the messages that came in overnight.", "dyBrief", true, null));
         now.addView(switchItem("Evening shutdown", "At home from 20:30 until tapped: tomorrow's first event, the to-dos still open, whether an alarm is set and the battery.", "dyShut", true, null));
-        now.addView(switchItem("Mark guesses", "A tile now shows from a learnt guess rather than a rule gets a dashed accent edge; the shorter the dashes, the less sure the guess. Hold it for why. Every pivot's tiles stay at the same level.", "nwFade", true, null));
-        now.addView(switchItem("Fade when now rearranges", "When now changes by itself while you look, it fades out and back in rearranged, rather than tiles gliding across one another.", "nwFadeMove", true, null));
-        now.addView(switchItem("Put it back", "When now rearranges itself while you look, the line under the title offers \u201cput it back\u201d for ten seconds.", "nwUndo", true, null));
         cm.addView(text("App switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture or glyph. Alarms and timers are Samsung Clock's: tap the clock tile for its alarms, or use the Timer tile.", 13, onSurfaceVar, false));
         cm.addView(chipItem("Switcher tile sizes", "By use: the app you used most today is the large tile, the rest smaller and dimmer. Recent: the same by when you last used it. Same: every app one wide tile.", "swSize", 0, new int[]{0, 1, 2}, new String[]{"By use", "Recent", "Same"}));
         cm.addView(switchItem("Switcher pairs", "Two open apps you hop between six times a day become one wide tile that opens them side by side.", "swPairs", true, null));
@@ -527,13 +522,12 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         phone.addView(button("Add someone\u2026", 1, new View.OnClickListener() { public void onClick(View v) {
             try { startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI), RC_PAGER); } catch (Throwable ignored) { }
         } }));
-        cm.addView(switchItem("Widgets flip", "Android widgets on start turn over to their app's name now and then, like live tiles (never while you use them).", "msWidgetFlip", true, null));
         look.addView(switchItem("Reduce motion", "No sliding tiles, text decoding, tilt parallax or sliding pages; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
                 new Runnable() { public void run() { Metro.calm(SetWallpaper.this); } }));
         look.addView(switchItem("Morning boot", "The first unlock of the day opens start behind a second and a half of boot lines with the day's numbers: sleep, alarm, battery, weather, messages, the first event. A tap skips it; never with reduce motion.", "msBoot", true, null));
-        feel.addView(switchItem("Haptics", "A light tick when you press a tile, a firmer one when the page changes.", "msHaptics", true, null));
+        feel.addView(switchItem("Haptics", "A light tick when you press a tile or row, a firmer one on a pull to refresh.", "msHaptics", true, null));
         feel.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
-        String[] sndHelp = {"A tile, row or button press.", "Swiping between sys, start and sky.", "The sys sheet, actions, diagnostics or replay opening."};
+        String[] sndHelp = {"A tile, row or button press.", "A pull to refresh at the top of start.", "The sys sheet, actions, diagnostics or replay opening."};
         for (int e = 0; e < MetroFx.EVENTS.length; e++)             // each event: its own sound or off; picking one plays it
             feel.addView(pickItem("Sound: " + MetroFx.EVENTS[e].toLowerCase(Locale.getDefault()) + " \u00b7 " + sndHelp[e], "msSnd" + e, MetroFx.DEFAULTS[e], MetroFx.SOUNDS));
         if (sndPreview == null) {
@@ -544,7 +538,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             };
             sp.registerOnSharedPreferenceChangeListener(sndPreview);
         }
-        cm.addView(switchItem("Freeze start", "No pinning, dragging, resizing or unpinning on the start, sky and sys pages; tiles still open and show their menus.", "msFrozen", false, null));
         LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up opens the app drawer with search, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
         final TextView lnState = text("", 14, onSurfaceVar, true);
         cln.addView(lnState);
@@ -694,6 +687,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         lookVis.run();
         if (lookPrefs == null) { lookPrefs = new SharedPreferences.OnSharedPreferenceChangeListener() { public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("lkLook".equals(k) && lookVisNow != null) lookVisNow.run(); } }; sp.registerOnSharedPreferenceChangeListener(lookPrefs); }
         lookVisNow = lookVis;
+        mBox.addView(chipItem("Layout", "Under the clock and the status line. Tiles: four live tiles and the notification card. Timeline: the home's view on an axis, NOW on it, what is next below. Terminal: one line per thing, with how each moved since you last unlocked; tap a line to read its detail here. Dial: the day as a 24-hour ring, events as arcs, the next thing in the middle. Same as home: the home's own style. Swipe sideways on it to see another view (on the lock only); a tap on a line opens it after the unlock.",
+                "lkLayout", 0, new int[]{0, 1, 2, 3, 4}, new String[]{"Same as home", "Tiles", "Timeline", "Terminal", "Dial"}));
         subhead(mBox, "Notifications");
         mBox.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
         mBox.addView(switchItem("Show titles", "Off: the app name only, no sender, subject or message on the lock screen.", "lkNoteTitle", true, null));
@@ -814,7 +809,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             hsv.addView(pr);
             plc.addView(hsv);
             // ---- your places and what each does: tap one for its profile
-            plc.addView(text("Places and profiles: tap a place to choose what changes there (ringer, Do Not Disturb, the start pivot, the lock look); it changes back when you leave. Name other places while you're there.", 13, onSurfaceVar, false));
+            plc.addView(text("Places and profiles: tap a place to choose what changes there (ringer, Do Not Disturb, the home view, the lock look); it changes back when you leave. Name other places while you're there.", 13, onSurfaceVar, false));
             final LinearLayout spotBox = new LinearLayout(this); spotBox.setOrientation(LinearLayout.VERTICAL);
             plc.addView(spotBox);
             final Runnable[] spotFill = new Runnable[1];
@@ -1495,7 +1490,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         tab = k;
         sp.edit().putInt("uiTab", k).apply();
         for (int i = 0; i < pageWraps.size(); i++) pageWraps.get(i).setVisibility(i == k ? View.VISIBLE : View.GONE);
-        if (k < pageViews.size() && !Metro.calm(this)) {           // the same pair as the pivots: parallax (the heading slower) and decode (not with reduce motion)
+        if (k < pageViews.size() && !Metro.calm(this)) {           // parallax (the heading slower) and decode (not with reduce motion)
             final View pv = pageViews.get(k); ((ScrollView) pv).scrollTo(0, 0);
             android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(1.8f);
             pv.setTranslationX(dir * px(56)); pv.animate().translationX(0).setDuration(280).setInterpolator(dec).start();
@@ -2273,13 +2268,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     /** a place's profile: each row cycles through its choices when tapped */
     void profileDialog(final String place, final Runnable after) {
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(px(20), px(8), px(20), px(8));
-        final ArrayList<String> pivots = new ArrayList<String>(); pivots.add("");
-        MetroStart ms = MetroStart.self;
-        if (ms != null) for (String pn : ms.pivotNames) if (!"sys".equals(pn)) pivots.add(pn);
         final Object[][] rows = {
                 {"Ringer", "Ringer", Spots.RINGER, new String[]{"leave as is", "learn what I choose here", "sound", "vibrate", "silent"}},
                 {"Dnd", "Do Not Disturb", Spots.DND, new String[]{"leave as is", "on", "off"}},
-                {"Pivot", "Open start on", pivots.toArray(new String[0]), null},
+                {"View", "Home shows", Spots.VIEW, new String[]{"leave as is", "NOW", "WORLD", "FOCUS", "OPS"}},
                 {"Look", "Lock screen look", Spots.LOOK, new String[]{"leave as is", "tiles", "HUD"}}};
         for (final Object[] r : rows) {
             final TextView t = text("", 15, onSurface, false);

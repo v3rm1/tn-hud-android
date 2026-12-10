@@ -133,19 +133,6 @@ final class Spend {
         return new Object[]{cur, sum(L, cur, dayStart(t)), sum(L, cur, weekStart(t)), sum(L, cur, month)};
     }
 
-    /** this week's spending day by day (cents, Monday first, in cur), for the tile's bars */
-    static long[] byDay(Context c, String cur) {
-        long[] out = new long[7];
-        long wk = weekStart(System.currentTimeMillis());
-        for (String[] f : log(c)) {
-            long at = Long.parseLong(f[0]);
-            if (at < wk || !f[2].equals(cur)) continue;
-            int i = (int) ((dayStart(at) - wk) / 86400000L);
-            if (i >= 0 && i < 7) out[i] += Long.parseLong(f[1]);
-        }
-        return out;
-    }
-
     /** this week's payments, newest first: "Mon  REWE  €12.50" */
     static ArrayList<String> weekLines(Context c) {
         ArrayList<String> out = new ArrayList<String>();

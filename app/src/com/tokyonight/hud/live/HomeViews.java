@@ -30,7 +30,7 @@ final class HomeViews {
         long now = System.currentTimeMillis(), a = HomeData.dayStart();
         ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>();
         if (view == FOCUS) {
-            for (HomeData.Item it : day) if (it.kind == HomeData.EVENT || it.kind == HomeData.TASK || it.kind == HomeData.BILL) L.add(it);
+            for (HomeData.Item it : day) if (it.kind == HomeData.EVENT || it.kind == HomeData.TASK || it.kind == HomeData.BILL || it.kind == HomeData.PLAN || it.kind == HomeData.LEAVE) L.add(it);
             if (FocusTimer.running(c)) {
                 HomeData.Item it = new HomeData.Item(); it.kind = HomeData.FOCUS; it.col = HomeData.VIOLET;
                 it.at = FocusTimer.until(c); it.title = "focus ends"; it.sub = "tap to end it now";
@@ -270,7 +270,7 @@ final class HomeViews {
     /** FOCUS: the day's tasks and events as rings, the next event as the hero; events, tasks, bills, the focus timer and chats */
     static Prof focus(Prof p, final Context c, final MetroStart ms, HudRenderer.Data d, long now, ArrayList<HomeData.Item> E, ArrayList<HomeData.Row> R) {
         for (int i = 0; i < 5; i++) p.decks.get(i).clear();
-        ArrayList<String[]> G = HomeData.tasks(c);
+        ArrayList<String[]> G = Tasks.all(c);
         int done = 0; for (String[] g : G) if ("1".equals(g[0])) done++;
         int ev = 0; for (HomeData.Item e : E) if (e.at + 3600000L < now) ev++;
         p.ring[0] = G.isEmpty() ? 0 : done / (float) G.size(); p.ringCol[0] = HomeData.CYAN;
@@ -284,7 +284,7 @@ final class HomeViews {
         for (int i = 0; i < G.size(); i++) {
             final int gi = i; String[] g = G.get(i);
             boolean dn = "1".equals(g[0]); if (!dn) open++;
-            p.add(1, (dn ? "[x] " : "[ ] ") + g[2], new Runnable() { public void run() { HomeData.toggleTask(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }, null);
+            p.add(1, (dn ? "[x] " : "[ ] ") + g[2], new Runnable() { public void run() { Tasks.toggle(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }, null);
         }
         if (G.isEmpty()) p.add(1, "no tasks: add one in a pinned task tile", null, null);
         p.vals[1] = String.valueOf(open); p.cols[1] = open > 0 ? HomeData.CYAN : Metro.DIM; p.heads[1] = "TASKS · " + open + " OPEN";
@@ -349,7 +349,7 @@ final class HomeViews {
             if (view == WORLD) { long[] rn = Sky.rain; return Sky.warns.size() + (rn != null && rn[0] > 0 && rn[0] - now < 3600000L && rn[1] > now ? 1 : 0); }
             if (view == FOCUS) {
                 int n = 0, today = Days.day(now);
-                for (String[] g : HomeData.tasks(c)) { if ("1".equals(g[0])) continue; long dl = 0; try { dl = Long.parseLong(g[1]); } catch (NumberFormatException ignored) { } if (dl > 0 && dl - now < 3600000L) n++; }
+                for (String[] g : Tasks.all(c)) { if ("1".equals(g[0])) continue; long dl = 0; try { dl = Long.parseLong(g[1]); } catch (NumberFormatException ignored) { } if (dl > 0 && dl - now < 3600000L) n++; }
                 for (String[] b : Bills.list(c)) { try { if (Integer.parseInt(b[0]) == today) n++; } catch (NumberFormatException ignored) { } }
                 return n;
             }

@@ -200,10 +200,6 @@ final class Moments {
         } catch (Throwable t) { return null; }
     }
 
-    static boolean roaming(Context c) {
-        try { return ((android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE)).isNetworkRoaming(); } catch (Throwable t) { return false; }
-    }
-
     static String currencyOf(String cc) {
         if (cc == null) return null;
         try { return java.util.Currency.getInstance(new Locale("", cc.toUpperCase(Locale.ROOT))).getCurrencyCode(); } catch (Throwable t) { return null; }
@@ -356,23 +352,6 @@ final class Moments {
         return null;
     }
 
-    /** the packages whose notifications are about this flight (the airline's or travel app's, and a calendar or mail
-     *  notification with its flight number or a flight word and its time), so their tiles can give way to the flight tile */
-    static java.util.HashSet<String> flightPkgs(Flight fl) {
-        java.util.HashSet<String> out = new java.util.HashSet<String>();
-        if (fl == null) return out;
-        String no = fl.no == null ? null : fl.no.replace(" ", "");
-        for (int i = 0; i < Link.nKey.length; i++) {
-            String pkg = str(Link.nPkg, i);
-            if (pkg.isEmpty()) continue;
-            if (i == fl.note || pkgIn(pkg, AIR_PKGS)) { out.add(pkg); continue; }
-            String s = str(Link.nTitle, i) + " \n" + str(Link.nText, i);
-            if (no != null && s.replace(" ", "").contains(no)) { out.add(pkg); continue; }
-            if (FLIGHT_KW.matcher(s).find() && (FLIGHT_NO.matcher(s).find() || TIME.matcher(s).find())) out.add(pkg);
-        }
-        return out;
-    }
-
     /** hh:mm as the next such time (today, or tomorrow when it was more than 3 h ago) */
     static long today(int h, int m) {
         Calendar k = Calendar.getInstance();
@@ -382,26 +361,12 @@ final class Moments {
     }
 
     // ---------------------------------------------------------------- charging
-    static volatile int plugLvl = -1; static volatile long plugAt;
-
     /** time to a full charge as Android estimates it (ms), or -1 */
     static long toFull(Context c) {
         try {
             android.os.BatteryManager bm = (android.os.BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
             return android.os.Build.VERSION.SDK_INT >= 28 ? bm.computeChargeTimeRemaining() : -1;
         } catch (Throwable t) { return -1; }
-    }
-
-    /** when the battery reaches 80 % (ms; 0 when it is past it, -1 when not charging or unknown): from the rate since
-     *  plugging in once it has gained 2 %, else from Android's time-to-full */
-    static long at80(Context c, HudRenderer.Data d) {
-        long now = System.currentTimeMillis();
-        if (d == null || !d.charging || d.battery < 0) { plugLvl = -1; return -1; }
-        if (plugLvl < 0 || d.battery < plugLvl) { plugLvl = d.battery; plugAt = now; }
-        if (d.battery >= 80) return 0;
-        if (d.battery - plugLvl >= 2) return now + (long) ((80 - d.battery) * (double) (now - plugAt) / (d.battery - plugLvl));
-        long full = toFull(c);
-        return full > 0 ? now + full * (80 - d.battery) / Math.max(1, 100 - d.battery) : -1;
     }
 
     // ---------------------------------------------------------------- unanswered: a starred contact, over 3 hours
@@ -656,7 +621,7 @@ final class Moments {
         return done;
     }
 
-    /** a focus TN-HUD set that has run past its end: Do Not Disturb off again */
+    /** a focus TN-HUD set that has run past its end: Do Not Disturb off again (Compose.tick) */
     static void focusExpire(Context c) {
         long u = focusUntil(c);
         if (u > 0 && System.currentTimeMillis() >= u) focus(c, 0);

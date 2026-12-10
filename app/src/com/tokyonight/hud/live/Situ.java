@@ -36,7 +36,7 @@ final class Situ {
         if (!on(p)) return NORMAL;
         if (nav() >= 0) return NAVIGATING;
         if (p == null || p.getBoolean("lkSituCar", true)) for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) return DRIVING;
-        if ((p == null || p.getBoolean("lkSituTimer", true)) && timerEnd(p) > now) return TIMER;
+        if ((p == null || p.getBoolean("lkSituTimer", true)) && timerEnd() > now) return TIMER;
         int cad = cadence();
         if ((p == null || p.getBoolean("lkSituTransit", true)) && cad < 60 && atStop()) return TRANSIT;
         if ((p == null || p.getBoolean("lkSituMove", true)) && moving()) return MOVING;
@@ -120,21 +120,16 @@ final class Situ {
         return m.find() ? m.group(1) + " " + m.group(2) : "";
     }
 
-    // ---- timers: the clock app's countdown notification (its "when" is the moment it rings), or TN-HUD's own
+    // ---- timers: the clock app's countdown notification (its "when" is the moment it rings)
     static int timerNote = -1;                                    // the notification behind the countdown, or -1
 
-    static long timerEnd(SharedPreferences p) {
+    /** when the clock app's running timer rings (from its notification), or 0 */
+    static long timerEnd() {
         long now = System.currentTimeMillis();
         timerNote = -1;
         for (int i = 0; i < Link.nPkg.length && i < Link.nWhen.length; i++)
             for (String c : CLOCK_PKGS) if (c.equals(Link.nPkg[i]) && Link.nWhen[i] > now + 1000 && Link.nWhen[i] - now < 24 * 3600000L) { timerNote = i; return Link.nWhen[i]; }
-        long own = p == null ? 0 : p.getLong("tmEnd", 0);
-        return own > now ? own : 0;
-    }
-
-    /** a timer TN-HUD handed to the clock app: remembered for the countdown */
-    static void startedTimer(android.content.Context c, int seconds) {
-        Prefs.of(c).edit().putLong("tmEnd", System.currentTimeMillis() + seconds * 1000L).putInt("tmTotal", seconds).apply();
+        return 0;
     }
 
     // ---- steps: the step counter's events (batched by the sensor while the screen is off, flushed on wake) give the

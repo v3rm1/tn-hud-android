@@ -24,14 +24,16 @@ final class HomeData {
 
     static final int EVENT = 0, TASK = 1, BILL = 2, RAIN = 3, SUN = 4, CHAT = 5, CALL = 6;
     static final int WX = 7, AURORA = 8, PASS = 9, TRANSIT = 10, SEC = 11, LOG = 12, FOCUS = 13;   // the world, ops and focus views' own kinds
+    static final int LEAVE = 14, PLAN = 15;                       // DayPlan's: when to leave, a task fitted into a free gap (a ghost card)
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
-    static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG; }
+    static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE; }
     static final int RED = 0xFFF7768E, ORANGE = 0xFFFF9E64, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, VIOLET = 0xFFBB9AF7;
 
     /** a moment of the day: its time, what it is, and what a tap and a clear do (either may be null) */
     static final class Item {
         long at; int kind; String title = "", sub = ""; int col; boolean done, due;
+        long end, deadline; String loc; boolean allDay;           // an event's end, place and all-day flag; a task's deadline (0: none)
         Runnable open, clear;
     }
 
@@ -41,6 +43,31 @@ final class HomeData {
         final ArrayList<Object[]> detail = new ArrayList<Object[]>();
         Runnable open;
         Row(String key) { this.key = key; }
+    }
+
+
+    /** A notification worth a line on the home: conversations always, otherwise only notifications you can clear from apps. Status the
+     *  phone keeps up (charging, "1 more notification", wireless debugging, a VPN connected, Termux's session count) is
+     *  from System UI or Android itself, or can't be cleared; it filled the rows with no news. The pull-down
+     *  still lists everything. */
+    static boolean feedWorthy(int i) {
+        if (i < Link.nConv.length && Link.nConv[i]) return true;
+        String pkg = i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
+        if (pkg.equals("android") || pkg.equals("com.android.systemui") || pkg.startsWith("com.samsung.android.app.smartcapture")) return false;
+        return i < Link.nClear.length && Link.nClear[i];
+    }
+
+    /** the messaging apps: chats, mail, calls and the inbox of a social app. Anything with an inline reply or a conversation
+     *  flag counts too, so an app not named here still shows once it posts a message. */
+    static final java.util.HashSet<String> COMMS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "com.whatsapp", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.facebook.orca", "com.discord", "com.microsoft.teams",
+            "com.microsoft.office.outlook", "com.google.android.gm", "com.google.android.apps.messaging", "com.samsung.android.messaging",
+            "com.samsung.android.dialer", "com.samsung.android.incallui", "com.android.server.telecom", "com.instagram.android", "com.instagram.barcelona",
+            "com.linkedin.android", "com.slack", "com.samsung.android.email.provider", "com.google.android.dialer"));
+
+    static boolean comms(int i) {
+        String pkg = i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
+        return COMMS.contains(pkg) || i < Link.nConv.length && Link.nConv[i] || i < Link.nReply.length && Link.nReply[i];
     }
 
     static long dayStart() {
@@ -75,6 +102,7 @@ final class HomeData {
                     it.at = q.getLong(2);
                     long en = q.getLong(3); boolean all = q.getInt(4) == 1;
                     String loc = q.getString(5);
+                    it.end = en; it.loc = loc; it.allDay = all;
                     if (all) it.at = a + 7 * 3600000L;                  // an all-day event: a marker early in the morning
                     it.sub = (all ? "all day" : Day.hm(it.at) + "-" + Day.hm(en)) + (loc == null || loc.isEmpty() ? "" : " \u00b7 " + loc.replace('\n', ' '));
                     it.open = new Runnable() { public void run() {
@@ -88,40 +116,24 @@ final class HomeData {
         return L;
     }
 
-    /** the to-dos {done, deadline ms, text} (pref msGigs) */
-    static ArrayList<String[]> tasks(Context c) {
-        ArrayList<String[]> G = new ArrayList<String[]>();
-        for (String ln : Prefs.of(c).getString("msGigs", "").split("\\n")) { String[] f = ln.split("\\t", 3); if (f.length == 3) G.add(f); }
-        return G;
-    }
-
-    static void toggleTask(Context c, int index) {
-        ArrayList<String[]> G = tasks(c);
-        if (index < 0 || index >= G.size()) return;
-        G.get(index)[0] = "1".equals(G.get(index)[0]) ? "0" : "1";
-        StringBuilder b = new StringBuilder();
-        for (String[] g : G) { if (b.length() > 0) b.append('\n'); b.append(g[0]).append('\t').append(g[1]).append('\t').append(g[2].replace('\n', ' ').replace('\t', ' ')); }
-        Prefs.of(c).edit().putString("msGigs", b.toString()).apply();
-    }
-
     /** the whole day, in time order */
     static ArrayList<Item> day(final Context c, final MetroStart ms, HudRenderer.Data d) {
         ArrayList<Item> L = new ArrayList<Item>(events(c));
         long now = System.currentTimeMillis(), a = dayStart();
         // tasks: at their deadline, or late in the evening when they have none
-        ArrayList<String[]> G = tasks(c);
+        ArrayList<String[]> G = Tasks.all(c);
         for (int i = 0; i < G.size(); i++) {
             final int gi = i;
             String[] g = G.get(i);
             long dl = 0; try { dl = Long.parseLong(g[1]); } catch (NumberFormatException ignored) { }
             boolean done = "1".equals(g[0]);
             if (done && (dl <= 0 || dl < a)) continue;
-            Item it = new Item(); it.kind = TASK; it.title = g[2]; it.done = done;
+            Item it = new Item(); it.kind = TASK; it.title = g[2]; it.done = done; it.deadline = dl;
             it.at = dl > 0 ? dl : a + 21 * 3600000L;
             it.sub = done ? "done" : dl > 0 ? "due " + Day.hm(dl) : "anytime";
             it.due = !done && dl > 0 && dl - now < 3600000L;
             it.col = it.due ? RED : CYAN;
-            it.open = new Runnable() { public void run() { toggleTask(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } };
+            it.open = new Runnable() { public void run() { Tasks.toggle(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } };
             L.add(it);
         }
         int today = Days.day(now);
@@ -139,7 +151,7 @@ final class HomeData {
             it.sub = Day.hm(rn[0]) + (rn[1] > rn[0] ? "-" + Day.hm(rn[1]) : ""); L.add(it);
         }
         for (int i = 0; i < Link.nKey.length; i++) {                      // the conversations waiting, where they arrived
-            if (!TileFaces.feedWorthy(i) || !TileFaces.comms(i)) continue;
+            if (!feedWorthy(i) || !comms(i)) continue;
             final String key = Link.nKey[i];
             Item it = new Item(); it.kind = CHAT; it.col = CYAN;
             it.at = Math.max(a, i < Link.nWhen.length ? Link.nWhen[i] : now);
@@ -167,6 +179,7 @@ final class HomeData {
                 }
             } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         }
+        try { DayPlan.apply(c, d, L); } catch (Throwable ignored) { }   // can't-make-it gaps, leave by, the tasks fitted into free time
         Collections.sort(L, new Comparator<Item>() { public int compare(Item x, Item y) { return Long.compare(x.at, y.at); } });
         return L;
     }
@@ -189,7 +202,7 @@ final class HomeData {
         Row chats = new Row("chats");
         int w = 0;
         for (int i = 0; i < Link.nKey.length; i++) {
-            if (!TileFaces.feedWorthy(i) || !TileFaces.comms(i)) continue;
+            if (!feedWorthy(i) || !comms(i)) continue;
             w++;
             final String key = Link.nKey[i];
             final boolean clearable = i < Link.nClear.length && Link.nClear[i];
@@ -224,13 +237,13 @@ final class HomeData {
 
         Row due = new Row("due");
         int open = 0; String first = null;
-        ArrayList<String[]> G = tasks(c);
+        ArrayList<String[]> G = Tasks.all(c);
         for (int i = 0; i < G.size(); i++) {
             final int gi = i;
             String[] g = G.get(i);
             boolean done = "1".equals(g[0]);
             if (!done) { open++; if (first == null) first = g[2]; }
-            due.detail.add(new Object[]{(done ? "[x] " : "[ ] ") + g[2], new Runnable() { public void run() { toggleTask(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }});
+            due.detail.add(new Object[]{(done ? "[x] " : "[ ] ") + g[2], new Runnable() { public void run() { Tasks.toggle(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }});
         }
         int today = Days.day(now);
         for (String[] b : Bills.list(c)) { try { if (Integer.parseInt(b[0]) == today) { open++; if (first == null) first = "pay " + b[1]; due.detail.add(new Object[]{"pay " + b[1] + " " + b[2], null}); } } catch (NumberFormatException ignored) { } }

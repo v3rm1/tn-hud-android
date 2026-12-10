@@ -99,13 +99,6 @@ public class HouseTest {
         String[] f = Fuji.parseFirmware(fw);
         ok(f != null && f[0].equals("1.32") && f[1].equals("01.15.2026") && f[2].endsWith("A firmware bug is fixed."), "firmware " + java.util.Arrays.toString(f));
         ok(Fuji.theme().length() > 2, "theme");
-        int[] parts = new int[3];
-        for (int[] h : MetroStart.HORIZON) {
-            int p0 = MetroStart.dayPart(h[0]); parts[p0]++;
-            for (int i = 2; i < h.length; i++) ok(MetroStart.dayPart(h[i]) == p0, "world stack " + h[0] + " is all one part (" + h[i] + ")");
-        }
-        ok(parts[0] == 4 && parts[1] == 4 && parts[2] == 3, "world: 4 always, 4 day, 3 night " + java.util.Arrays.toString(parts));
-        ok(MetroStart.dayPart(MetroStart.K_SKYLINE) == 0 && MetroStart.dayPart(MetroStart.K_RECIPE) == 0 && MetroStart.dayPart(MetroStart.K_PATHS) == 0 && MetroStart.dayPart(MetroStart.K_GIG) == 0, "always tiles");
         // where each photo was taken
         java.util.ArrayList<double[]> hist = new java.util.ArrayList<double[]>();
         hist.add(new double[]{1000000, 49.0, 8.0, 100}); hist.add(new double[]{1000000 + 20 * 60000L, 49.1, 8.2, 120});
@@ -458,10 +451,6 @@ public class HouseTest {
         ok(Math.abs(PathClean.length(mp) - (wsm[mn2 - 1][0] - 50)) < 20, "clean paths: the matched length is the street's (" + Math.round(PathClean.length(mp)) + " m)");
         java.util.ArrayList<double[]> mp2 = PathClean.match(pg, new double[][]{{50, 2}, {150, 3}, {600, 300}, {700, 300}}, new double[]{0, 60000, 120000, 180000});
         ok(mp2.size() >= 3 && Math.abs(mp2.get(mp2.size() - 1)[1] - 700) < 1, "clean paths: off the streets the smoothed points stay");
-        ok(TileFaces.hasDeg("Now 7\u00b0 cloudy", 7) && TileFaces.hasDeg("Oslo 7 \u00b0", 7) && TileFaces.hasDeg("feels -3\u00b0", -3),
-                "weather card: its temperature found");
-        ok(!TileFaces.hasDeg("17\u00b0 later", 7) && !TileFaces.hasDeg("2.7\u00b0", 7) && !TileFaces.hasDeg("7 days", 7) && !TileFaces.hasDeg("", 7),
-                "weather card: not part of another figure, and only with a degree sign");
         ok(Shopping.said("milk", "can you get milk and eggs?", "") && Shopping.said("eggs", "can you get milk and eggs?", "")
                 && Shopping.said("coffee", "Wir haben keinen Kaffee mehr, kannst du welchen kaufen?", "We have no coffee left, can you buy some?")
                 && Shopping.said("oat milk", "we're out of oat milk", ""), "shopping: things a message asks for go on the list");
@@ -471,6 +460,12 @@ public class HouseTest {
         ok(Shopping.norm("2 tomatoes.").equals("tomatoes") && Shopping.norm("some milk").equals("milk") && Shopping.norm("noch Kaffee").equals("Kaffee")
                 && Shopping.key("Tomatoes").equals(Shopping.key("tomato")) && Shopping.key("Eggs").equals(Shopping.key("egg")),
                 "shopping: amounts and articles dropped, plurals matched");
+        // the day planned: a task's length from its text, the quarter hours, and the terminal's "since you last looked"
+        ok(DayPlan.length("call mum") == 30 * 60000L && DayPlan.length("tax forms 1.5h") == 90 * 60000L && DayPlan.length("run 45 min") == 45 * 60000L
+                && DayPlan.length("read 2 hours") == 2 * 3600000L && DayPlan.length("buy 2 kg rice") == 30 * 60000L, "task length from its text");
+        ok(DayPlan.roundUp(15 * 60000L) == 15 * 60000L && DayPlan.roundUp(15 * 60000L + 1) == 30 * 60000L, "round up to the quarter hour");
+        ok(MetroLock.delta("3 chats", "5 chats").equals("+2") && MetroLock.delta("82 %", "70 %").equals("\u221212") && MetroLock.delta("idle", "busy").equals("new")
+                && MetroLock.delta("3 chats", "3 chats") == null && MetroLock.delta(null, "3") == null, "since you last looked");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

@@ -14,8 +14,6 @@ import java.util.Locale;
  *                moving how, Bluetooth devices, charging, headphones, quiet hours, a heavy meeting day, short sleep,
  *                in a pocket, a busy place. Every open is counted against each of them (Morph, "X" + feature), so
  *                the apps for now draw on all of them at once (naive-Bayes style), not only the time and place
- *   confidence   how much a guess rests on: the opens seen in its context (a dozen is "sure"); now tiles below 40 %
- *                draw a little dimmer and say how sure they are in their "why"
  *   teach mode   for seven days (pref lnTeachUntil), one short question a day on now: name this place, is this
  *                device your car, when do you go to bed, which app comes first in the morning
  */
@@ -60,9 +58,6 @@ final class Features {
         }
         return n == 0 ? 0 : s / n;
     }
-
-    /** 0..1: how much has been seen in this context (a dozen opens is sure) */
-    static float confidence(String[] cx) { return Math.min(1, Morph.total(cx[0]) / 12f); }
 
     // ================================================================ teach mode
     static boolean teaching(Context c) { return sp(c).getLong("lnTeachUntil", 0) > System.currentTimeMillis(); }

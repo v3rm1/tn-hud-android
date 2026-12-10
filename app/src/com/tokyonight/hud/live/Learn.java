@@ -14,8 +14,8 @@ import java.util.Map;
  *
  *   prediction     the apps for now: usage in this context (Morph), what follows the last app, the weekly rhythm and
  *                  charging, added as weighted evidence; how often the guess held (hit rate of the shown set)
- *   tiles          a Beta(taps, refusals) per context and tile on "now", sampled (Thompson sampling) to scale each
- *                  tile's rule score between 0.7 and 1.3, so the rules' constants become starting guesses
+ *   tiles          a Beta(taps, refusals) per context and moment or app opened from start (taps, quick backs); the
+ *                  model card shows the means that moved most this week
  *   trips          minutes from home to work and back, by three-hour block, from the departures and arrivals seen
  *   sleep          bedtime and wake-up from the night's screen-off gap (four hours or more), per weekday / weekend
  *   notifications  per app: opened or swiped away (and how fast), as a Beta mean; the panel orders by it and pop-ups
@@ -89,8 +89,6 @@ final class Learn {
 
     // ================================================================ tiles: Thompson sampling over taps and refusals
     static HashMap<String, float[]> ab;                           // "ctx|tile" -> {taps, refusals, day}
-    static final HashMap<String, float[]> sample = new HashMap<String, float[]>();   // "ctx|tile" -> {factor, at}
-    static final java.util.Random rnd = new java.util.Random();
 
     static synchronized void loadAB(SharedPreferences p) {
         if (ab != null) return;
@@ -128,39 +126,11 @@ final class Learn {
         float[] v = ab(k);
         Card.calib(c, "t", (1 + v[0]) / (2 + v[0] + v[1]), yes > 0);   // the Beta mean before this outcome
         ab.put(k, new float[]{v[0] + yes, v[1] + no, day()});
-        sample.remove(k);
         saveAB(p);
     }
 
     static void tileYes(Context c, String tile, float w) { addAB(c, tile, w, 0); }
     static void tileNo(Context c, String tile, float w) { addAB(c, tile, 0, w); }
-
-    /** 0.7..1.3: a draw from Beta(1 + taps, 1 + refusals) for this tile here, kept for half an hour so start doesn't flicker */
-    static synchronized float tileFactor(Context c, String cx1, String tile) {
-        loadAB(sp(c));
-        String k = cx1 + "|" + tile;
-        float[] s = sample.get(k);
-        long now = System.currentTimeMillis();
-        if (s != null && now - (long) s[1] * 1000L < 30 * 60000L) return s[0];
-        float[] v = ab(k);
-        if (v[0] + v[1] < 0.5f) return 1f;                         // nothing learnt: the rule as it is
-        double x = gamma(1 + v[0]), y = gamma(1 + v[1]);
-        float f = 0.7f + 0.6f * (float) (x / (x + y));
-        sample.put(k, new float[]{f, now / 1000f});
-        return f;
-    }
-
-    /** a Gamma(shape, 1) draw, shape >= 1 (Marsaglia and Tsang, 2000) */
-    static double gamma(double a) {
-        double d = a - 1.0 / 3, c = 1 / Math.sqrt(9 * d);
-        while (true) {
-            double x, v;
-            do { x = rnd.nextGaussian(); v = 1 + c * x; } while (v <= 0);
-            v = v * v * v;
-            double u = rnd.nextDouble();
-            if (u < 1 - 0.0331 * x * x * x * x || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
-        }
-    }
 
     // ================================================================ trips between home and work
     static int block(long ms) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(ms); return k.get(Calendar.HOUR_OF_DAY) / 3; }

@@ -13,7 +13,7 @@ import java.util.Map;
  * Slow frames, by screen, for Settings › Backup & about › Diagnostics. Every TN-HUD activity's window reports each
  * frame it actually draws (Android 7's frame metrics), so an idle
  * screen costs nothing. A frame over 50 ms (three missed vsyncs and more) counts as slow. Kept in memory for the
- * process's life; the screen is the activity, refined by Named (start's pivot, the app list).
+ * process's life; the screen is the activity, refined by Named (start's view, the app list).
  */
 final class Jank {
     interface Named { String jankName(); }

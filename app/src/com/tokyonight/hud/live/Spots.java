@@ -15,7 +15,7 @@ import java.util.Locale;
  *                  work (its Wi-Fi, or within 150 m, more for a rough fix); to-dos can name it ("towel @gym"), and the
  *                  learning keys it on its own. Pref plNamed, a line each: name|lat|lon|accuracy|ssid
  *   profiles       per place (home, work, a named place): ringer (leave, learn, sound, vibrate, silent), Do Not
- *                  Disturb (leave, on, off), the start pivot to open, the lock look (leave, tiles, HUD). Applied on
+ *                  Disturb (leave, on, off), the home view to show, the lock look (leave, tiles, HUD). Applied on
  *                  arrival; what was there before comes back on leaving. "learn" keeps the ringer you choose at that
  *                  place. Prefs pf<what>_<place>
  *   timeline       each change of place with the time and the battery (pref plLog, 14 days): Insights › Places shows
@@ -62,7 +62,7 @@ final class Spots {
         for (int i = L.size() - 1; i >= 0; i--) if (L.get(i).name.equals(name)) L.remove(i);
         save(c, L);
         SharedPreferences.Editor e = sp(c).edit();
-        for (String k : new String[]{"pfRinger_", "pfDnd_", "pfPivot_", "pfLook_", "pfLearnt_"}) e.remove(k + name);
+        for (String k : new String[]{"pfRinger_", "pfDnd_", "pfPivot_", "pfView_", "pfLook_", "pfLearnt_"}) e.remove(k + name);
         e.apply();
     }
 
@@ -84,7 +84,8 @@ final class Spots {
     }
 
     // ================================================================ profiles
-    static final String[] RINGER = {"", "learn", "sound", "vibrate", "silent"}, DND = {"", "on", "off"}, LOOK = {"", "tiles", "hud"};
+    static final String[] RINGER = {"", "learn", "sound", "vibrate", "silent"}, DND = {"", "on", "off"}, LOOK = {"", "tiles", "hud"},
+            VIEW = {"", "now", "world", "focus", "ops"};                // the home's views (HomeViews.NAMES); "" leaves it
     static volatile long applyingUntil;                           // our own ringer change isn't a choice to learn
 
     static String get(Context c, String what, String place) { return sp(c).getString("pf" + what + "_" + place, ""); }
@@ -92,10 +93,10 @@ final class Spots {
     /** one line for settings: what the place's profile does */
     static String describe(Context c, String place) {
         StringBuilder b = new StringBuilder();
-        String r = get(c, "Ringer", place), d = get(c, "Dnd", place), pv = get(c, "Pivot", place), lk = get(c, "Look", place);
+        String r = get(c, "Ringer", place), d = get(c, "Dnd", place), pv = get(c, "View", place), lk = get(c, "Look", place);
         if (!r.isEmpty()) b.append("ringer ").append(r.equals("learn") ? "learnt" + (sp(c).contains("pfLearnt_" + place) ? " (" + ringerName(sp(c).getInt("pfLearnt_" + place, 2)) + ")" : "") : r);
         if (!d.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("do not disturb ").append(d);
-        if (!pv.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("opens ").append(pv);
+        if (!pv.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("home shows ").append(pv);
         if (!lk.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("lock ").append(lk);
         return b.length() == 0 ? "nothing changes here" : b.toString();
     }
@@ -126,12 +127,9 @@ final class Spots {
             if (was != w) { e.putInt("pfWasLook", was); e.putInt("lkLook", w); } else e.remove("pfWasLook");
         } else e.remove("pfWasLook");
         e.apply();
-        final String pv = get(c, "Pivot", place);
+        final int v = java.util.Arrays.asList(VIEW).indexOf(get(c, "View", place)) - 1;
         final MetroStart ms = MetroStart.self;
-        if (!pv.isEmpty() && ms != null && ms.grid != null) ms.grid.post(new Runnable() { public void run() {
-            int i = ms.pivotNames.indexOf(pv);
-            if (i >= 0 && i != ms.page) ms.setPage(i);
-        } });
+        if (v >= 0 && ms != null) ms.view.post(new Runnable() { public void run() { ms.setHomeView(v); } });
     }
 
     /** left: what the profile changed goes back as it was */

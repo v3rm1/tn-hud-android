@@ -16,7 +16,9 @@ import java.util.Locale;
  * The timeline home: the day on a vertical axis, in time order (HomeData.day). Past items are dim above the NOW line, what
  * is ahead is below it, each card at the time it happens: the calendar, tasks and bills, sunrise, sunset and rain, the
  * conversations waiting where they arrived, the day's calls. It is as tall as its content and scrolls with the start
- * page. A tap opens an item (a task is ticked), a swipe to the left clears it, a tap on NOW scrolls back to now.
+ * page. A tap opens an item (a task is ticked), a swipe to the left clears it, a tap on NOW scrolls back to now. Time is a
+ * fisheye (gap): wide around now, tight far from it. DayPlan adds the checks: a gap too short to get there in red, when
+ * to leave, and the open tasks as ghost cards where they fit.
  */
 final class HomeTimeline extends HomeView {
     final MetroStart ms;
@@ -24,6 +26,7 @@ final class HomeTimeline extends HomeView {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path = new Path();
     final RectF r = new RectF();
+    final android.graphics.DashPathEffect ghost;
     ArrayList<HomeData.Item> items = new ArrayList<HomeData.Item>();
     float[] tops = new float[0], hs = new float[0];
     float nowY, total;
@@ -35,6 +38,7 @@ final class HomeTimeline extends HomeView {
         this.ms = ms;
         dp = ms.dp; sd = ms.sd;
         tp.setTypeface(MetroShade.mono(ms.l));
+        ghost = new android.graphics.DashPathEffect(new float[]{5 * dp, 4 * dp}, 0);
         setClickable(true);
         refresh(true);
     }
@@ -53,10 +57,21 @@ final class HomeTimeline extends HomeView {
             if (!placed && it.at >= now) { nowY = y + 14 * dp; y += 40 * dp; placed = true; }
             tops[i] = y; hs[i] = cardH(it);
             y += hs[i];
-            if (i + 1 < n) y += Math.max(10 * dp, Math.min(54 * dp, (items.get(i + 1).at - it.at) / 60000f * 0.3f * dp));
+            if (i + 1 < n) y += gap(it.at, items.get(i + 1).at, now);
         }
         if (!placed) { nowY = y + 14 * dp; y += 40 * dp; }
         return y + 28 * dp;
+    }
+
+    /** Fisheye time: the space between two items grows with the time between them (saturating, so a long gap doesn't
+     *  run off the screen) and with how close they are to now, so the next two hours are spread out and the evening and
+     *  the morning behind you are drawn tight. focus = 1 / (1 + (distance from now / 90 min)^2). */
+    float gap(long a, long b, long now) {
+        float min = Math.max(0, (b - a) / 60000f);
+        float dist = Math.abs((a + b) / 2f - now) / 60000f / 90f;
+        float focus = 1f / (1f + dist * dist);
+        float span = (float) (1 - Math.exp(-min / 40.0));          // 0..1: 40 minutes is two thirds of the way
+        return 8 * dp + span * (14 + 90 * focus) * dp;
     }
 
     /** read the day again; the view relays out only when something changed */
@@ -108,13 +123,16 @@ final class HomeTimeline extends HomeView {
             r.set(cl, top, cr, top + h);
             cut(r, 9 * dp);
             p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(withA(it.due && !past ? col : (past ? Metro.LINE : col), it.due && !past ? 0xFF : past ? 0x99 : 0xA0)); c.drawPath(path, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(withA(it.due && !past ? col : (past ? Metro.LINE : col), it.due && !past ? 0xFF : past ? 0x99 : 0xA0));
+            if (it.kind == HomeData.PLAN) { p.setPathEffect(ghost); p.setColor(withA(col, 0x80)); }   // a task fitted into free time: a ghost card
+            c.drawPath(path, p);
+            p.setPathEffect(null);
             tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.semi); tp.setTextSize(14 * sd);
-            tp.setColor(withA(it.done ? Metro.DIM : Metro.TEXT, past ? 0x99 : 0xFF));
+            tp.setColor(withA(it.done || it.kind == HomeData.PLAN ? Metro.SUB : Metro.TEXT, past ? 0x99 : 0xFF));
             tp.setStrikeThruText(it.done);
             c.drawText(fit(it.title, cr - cl - 24 * dp), cl + 12 * dp, top + 24 * dp, tp);
             tp.setStrikeThruText(false);
-            tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
+            tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
             if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, top + 42 * dp, tp);
         }
         // NOW

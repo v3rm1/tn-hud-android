@@ -149,7 +149,7 @@ final class HudBar extends View {
         long now = System.currentTimeMillis();
         android.content.SharedPreferences sp = Prefs.of(c);
         if (!sp.getBoolean("sbLive", true)) return "";
-        long end = Situ.timerEnd(sp);
+        long end = Situ.timerEnd();
         if (end > now) { long s0 = (end - now + 999) / 1000; return String.format(java.util.Locale.US, "TIMER %02d:%02d", s0 / 60, s0 % 60); }
         int ni = Situ.nav();
         if (ni >= 0) {

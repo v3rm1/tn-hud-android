@@ -20,8 +20,8 @@ import java.util.Locale;
  *          NO ALARM SET, with the clock's alarms opened); off: Do Not Disturb off, night mode as it was
  *   door   one card: Bluetooth things you usually carry that aren't with you, when to leave for the next event, and
  *          the to-dos still open
- *   desk   focus for 90 minutes (Do Not Disturb, feeds hidden on now) and start's "work" tab; off: focus off and the
- *          first tab
+ *   desk   focus for 90 minutes (Do Not Disturb, feeds hidden on now) and the home's FOCUS view; off: focus off and
+ *          the NOW view
  * The tag holds tnhud://scene/NAME and an Android Application Record, so touching it opens TN-HUD even when another
  * app has NFC tags. Only a real tag runs a scene from outside TN-HUD (the NFC intent carries the tag).
  */
@@ -78,27 +78,24 @@ final class Scenes {
             Moments.Leave lv = Moments.leave(c, HudBus.data, false);
             if (lv != null && lv.by > 0) L.add("Leave " + Day.hm(lv.by) + " for " + lv.title);
         } catch (Throwable ignored) { }
-        MetroStart ms = MetroStart.self;
-        if (ms != null) {
-            ArrayList<String> todo = ms.todo();
-            if (!todo.isEmpty()) L.add(todo.size() + (todo.size() == 1 ? " to-do: " : " to-dos: ") + android.text.TextUtils.join(", ", todo.subList(0, Math.min(3, todo.size()))));
-        }
+        ArrayList<String> todo = Tasks.open(c);
+        if (!todo.isEmpty()) L.add(todo.size() + (todo.size() == 1 ? " to-do: " : " to-dos: ") + android.text.TextUtils.join(", ", todo.subList(0, Math.min(3, todo.size()))));
         String body = L.isEmpty() ? "All clear: nothing missing, nothing due" : android.text.TextUtils.join(" · ", L);
         Alerts.notify(c, 7900, "At the door", body);
         return body;
     }
 
     static String desk(Context c, boolean turnOn) {
-        MetroStart ms = MetroStart.self;
+        final MetroStart ms = MetroStart.self;
         if (turnOn) {
             Moments.focus(c, System.currentTimeMillis() + 90 * 60000L);
             sp(c).edit().putBoolean("scOn_desk", true).apply();
-            if (ms != null) { int w = -1; for (int i = 0; i < ms.tabNames.size(); i++) if (ms.tabNames.get(i).equalsIgnoreCase("work")) w = i; if (w >= 0) ms.switchTab(w); }
+            if (ms != null) ms.view.post(new Runnable() { public void run() { ms.setHomeView(HomeViews.FOCUS); } });   // the home shows the day's focus
             return "Desk: focus for 90 minutes";
         }
         Moments.focus(c, 0);
         sp(c).edit().putBoolean("scOn_desk", false).apply();
-        if (ms != null) ms.switchTab(0);
+        if (ms != null) ms.view.post(new Runnable() { public void run() { ms.setHomeView(HomeViews.NOW); } });
         return "Desk: focus off";
     }
 

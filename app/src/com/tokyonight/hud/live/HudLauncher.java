@@ -153,7 +153,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (level >= TRIM_MEMORY_UI_HIDDEN) {
             icons.trimToSize(level >= TRIM_MEMORY_BACKGROUND ? 0 : icons.maxSize() / 4);
             if (start != null && start.topoBg != null) start.topoBg.still = null;
-            if (start != null && start.grid != null) start.grid.dropCache();
         }
     }
 
@@ -243,11 +242,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         try { wView.updateAppWidgetSize(null, wd, hd, wd, hd); } catch (Throwable ignored) { }
     }
 
-    boolean pendingMetro;                                        // the widget being bound goes on a Metro page, not the HUD slot
-
-    void pickWidget() { pickWidget(false); }
-
-    void pickWidget(final boolean metro) {
+    void pickWidget() {
         final List<android.appwidget.AppWidgetProviderInfo> L = awm.getInstalledProviders();
         final android.content.pm.PackageManager pm = getPackageManager();
         Collections.sort(L, new Comparator<android.appwidget.AppWidgetProviderInfo>() {
@@ -257,8 +252,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         });
         String[] names = new String[L.size()];
         for (int i = 0; i < names.length; i++) names[i] = wLabel(L.get(i), pm);
-        glass().list(metro ? "Android widget" : "Widget for the HUD slot", names, -1, new Glass.Pick() {
-            public void on(int w) { pendingMetro = metro; bindWidget(L.get(w)); }
+        glass().list("Widget for the HUD slot", names, -1, new Glass.Pick() {
+            public void on(int w) { bindWidget(L.get(w)); }
         }).show();
     }
 
@@ -270,7 +265,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     }
 
     void bindWidget(android.appwidget.AppWidgetProviderInfo info) {
-        if (!pendingMetro) removeWidget();
+        removeWidget();
         pendingId = host.allocateAppWidgetId();
         sp.edit().putString("wgLabelPending", wLabel(info, getPackageManager()).toUpperCase(Locale.ROOT)).apply();
         if (awm.bindAppWidgetIdIfAllowed(pendingId, info.provider)) configureWidget(info);
@@ -291,12 +286,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     }
 
     void commitWidget() {
-        if (pendingMetro) {                                        // a Metro widget tile
-            pendingMetro = false;
-            int id = pendingId; pendingId = -1;
-            if (start != null) start.addWidgetTile(id);
-            return;
-        }
         sp.edit().putInt("wgId", pendingId).putString("wgLabel", sp.getString("wgLabelPending", "WIDGET")).apply();
         pendingId = -1;
         command("tnhud.launcher", 0, 0, 1);                       // the wallpaper re-reads prefs and redraws the slot
@@ -312,9 +301,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     @Override protected void onActivityResult(int rc, int res, Intent data) {
         super.onActivityResult(rc, res, data);
-        if (rc == MetroStart.RC_SPEAK || rc == MetroStart.RC_SPEAK_NOTE) { if (res == RESULT_OK && start != null) start.spoken(rc, data); return; }
         if (pendingId < 0) return;
-        if (res != RESULT_OK) { host.deleteAppWidgetId(pendingId); pendingId = -1; pendingMetro = false; return; }
+        if (res != RESULT_OK) { host.deleteAppWidgetId(pendingId); pendingId = -1; return; }
         if (rc == RC_BIND) configureWidget(awm.getAppWidgetInfo(pendingId));
         else if (rc == RC_CONFIGURE) commitWidget();
     }
@@ -344,7 +332,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     @Override protected void onResume() {
         h.postDelayed(new Runnable() { public void run() { whatsNew(); } }, 800);
-        if (MetroStart.pendingPin >= 0 && start != null) { int k = MetroStart.pendingPin; MetroStart.pendingPin = -1; start.pinKind(k); }
         if (!rebound) {                                             // first resume after a start or update: the pull-down service bound?
             rebound = true;
             h.postDelayed(new Runnable() { public void run() { if (ShadeService.instance == null) ShadeService.rebind(HudLauncher.this); } }, 4000);
@@ -352,54 +339,36 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         super.onResume();
         resumed = true;
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
-        if (pausedAt > 0 && android.os.SystemClock.uptimeMillis() - pausedAt > 5000 && start != null && start.view.getVisibility() == View.VISIBLE)
-            start.grid.turnstileIn();                                // back after a while (an unlock, an app): slide and decode in: a sweep
         command("tnhud.launcher", 0, 0, 1);
         applyLook();
         if (start != null && start.view.getVisibility() == View.VISIBLE) Boot.maybe(this, root);   // the first unlock of the day: the morning boot
         h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); sendCovered(); } }, 400);   // window token may not exist yet
     }
 
-    long pausedAt;
-    App holdApp; float holdY, lastY;
+    App holdApp;
 
-    /** every tap's side is counted (reach); a held app in the list that is dragged up is pinned to start, released in
-     *  place it opens its menu */
+    /** every tap's side is counted (reach); a held app in the list opens its menu once the finger lifts */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        lastY = e.getRawY();
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Flow.touch(e.getEventTime());   // tempo
         Senses.touching = e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE;   // the hand's steadiness is measured while touching
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Senses.touch(this, true);
         else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) Senses.touch(this, false);
         int w = getResources().getDisplayMetrics().widthPixels;
         if (e.getActionMasked() == MotionEvent.ACTION_UP && w > 0) Learn.tap(this, e.getRawX() / w);
-        if (holdApp != null) {
-            if (e.getActionMasked() == MotionEvent.ACTION_MOVE && holdY - e.getRawY() > 90 * dp) {
-                final App a = holdApp; holdApp = null;
-                if (start != null) { start.pin(a.key); Metro.toast(this, a.label + " pinned to start"); MetroFx.both(drawer, MetroFx.TICK); }
-                MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
-                return true;
-            }
-            if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                final App a = holdApp; holdApp = null;
-                MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
-                appMenu(a);
-                return true;
-            }
+        if (holdApp != null && (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL)) {
+            final App a = holdApp; holdApp = null;
+            MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
+            appMenu(a);
+            return true;
         }
         return super.dispatchTouchEvent(e);
     }
 
-    /** a long press on an app in the list: drag up to pin it, or let go for its menu */
-    void hold(App a) {
-        holdApp = a; holdY = lastY;
-        int n = sp.getInt("lnHoldTips", 0);
-        if (n < 3) { sp.edit().putInt("lnHoldTips", n + 1).apply(); Metro.toast(this, "Drag up to pin \u00b7 let go for the menu"); }   // the first few times
-    }
+    /** a long press on an app in the list: let go for its menu */
+    void hold(App a) { holdApp = a; }
 
     @Override protected void onPause() {
         resumed = false;
-        pausedAt = android.os.SystemClock.uptimeMillis();
         if (start != null) start.sensors(false);
         command("tnhud.launcher", 0, 0, 0);
         super.onPause();
@@ -415,7 +384,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
         else if (start != null && start.sysOpen) start.closeSys();
-        else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != MetroStart.P_START) start.setPage(MetroStart.P_START);
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
     }
 
@@ -430,7 +398,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             if (!TOKEN.equals(i.getStringExtra("tnhud.token"))) return true;
             try {
                 final int k = Integer.parseInt(what.substring(5));
-                h.postDelayed(new Runnable() { public void run() { if (start != null) start.tap(new MetroStart.Tile(k, MetroStart.S_MEDIUM, null)); } }, 250);
+                h.postDelayed(new Runnable() { public void run() { if (start != null) start.tap(k, null); } }, 250);
             } catch (NumberFormatException ignored) { }
             return true;
         }
@@ -449,7 +417,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
         else if (start != null && start.sysOpen) start.closeSys();
-        else if (start != null && start.view.getVisibility() == View.VISIBLE && start.page != MetroStart.P_START) start.setPage(MetroStart.P_START);
     }
 
     @Override protected void onDestroy() {
@@ -866,7 +833,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         iconGen++; icons.evictAll(); iconPending.clear();          // package changes may come with new icons
         synchronized (metroArts) { metroArts.clear(); }
         filter();
-        if (start != null) { start.loaded = false; start.refresh(); }   // drops tiles of removed apps
+        if (start != null) start.refresh();                       // the tray's names follow the apps
     }
 
     static String norm(String s) {
@@ -1046,7 +1013,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
         if (rc == RC_TERMUX) { if (rofi != null) rofi.refresh(); return; }
-        if (rc == 77) { if (start != null) { start.photos.listAt = 0; start.grid.invalidate(); } return; }   // Photos tile
         super.onRequestPermissionsResult(rc, p, r);
     }
 
@@ -1084,7 +1050,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     boolean hidden(App a) { return sp.getBoolean("lh_" + a.key, false); }
     int hiddenCount;
 
-    App splitFrom; boolean splitPin;                              // picking the second app of a split pair
+    App splitFrom;                                                // picking the second app of a split pair
 
     void launch(App a) { launch(a, null, null); }
 
@@ -1092,10 +1058,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
      *  paused app goes its own way first */
     void launch(final App a, View v, Rect r) {
         if (splitFrom != null) {
-            final App f = splitFrom; boolean pin = splitPin;
+            final App f = splitFrom;
             splitFrom = null;
             if (f == a) { toast("Pick a different app"); splitFrom = f; return; }
-            if (pin && start != null) { start.pinPair(f.key, a.key); toast("Pair pinned to start"); closeDrawer(); return; }
             launchPair(f, a);
             return;
         }
@@ -1115,10 +1080,10 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         } }, 700);
     }
 
-    void splitPick(App a, boolean pin) {
-        splitFrom = a; splitPin = pin;
+    void splitPick(App a) {
+        splitFrom = a;
         if (drawer.getVisibility() != View.VISIBLE) openDrawer();
-        toast(pin ? "Pick the second app of the pair" : "Pick the app to open beside " + a.label);
+        toast("Pick the app to open beside " + a.label);
     }
 
     // ---- a pause before distracting apps (hold an app: Pause before opening): 3 s, its name decoding, today's count
@@ -1173,7 +1138,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             boolean inGrid = false; for (String k0 : Learn.shownSet) if (k0.equals(a.key)) inGrid = true;
             if (fromList && inGrid && (lastQ == null || lastQ.isEmpty())) Flow.saved(this, 2);   // no letters typed, no scrolling
             Learn.launched(this, a.key, fromList ? (lastQ == null ? "" : lastQ) : null);
-            Flow.opened("a:" + a.key, fromList ? "the app list" : start != null && start.page == MetroStart.P_START ? "now" : "start");
+            Flow.opened("a:" + a.key, fromList ? "the app list" : "start");
             sp.edit().putInt("lc_" + a.key, a.launches).putFloat("lf_" + a.key, a.score).putLong("lt_" + a.key, now).apply();
             h.postDelayed(new Runnable() { public void run() { drawer.setVisibility(View.GONE); hideKeyboard(); command("tnhud.drawer", 0, 0, 0); } }, 250);
         } catch (Throwable t) {
@@ -1233,17 +1198,15 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
      *  shortcuts as rows, then the actions as chips */
     void appMenu(final App a) {
         // the same pop-up as a tile's menu on start (Glass): the app's shortcuts first, then what can be done with it
-        final boolean hid = hidden(a), orig = sp.getBoolean("lo_" + a.key, false), pinOk = !sp.getBoolean("msFrozen", false);
+        final boolean hid = hidden(a), orig = sp.getBoolean("lo_" + a.key, false);
         final List<Object[]> sc = a.work ? new ArrayList<Object[]>() : shortcuts(a);
         final ArrayList<String> items = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
         for (final Object[] s0 : sc) { items.add(String.valueOf(s0[0])); acts.add(new Runnable() { public void run() { startShortcut(s0[1]); } }); }
         items.add("Open"); acts.add(new Runnable() { public void run() { launch(a); } });
-        if (!a.work) { items.add("Split screen with\u2026"); acts.add(new Runnable() { public void run() { splitPick(a, false); } }); }
-        if (!a.work && pinOk) { items.add("Pin a split pair\u2026"); acts.add(new Runnable() { public void run() { splitPick(a, true); } }); }
+        if (!a.work) { items.add("Split screen with\u2026"); acts.add(new Runnable() { public void run() { splitPick(a); } }); }
         final boolean gt = gated(a);
         items.add(gt ? "Open without a pause" : "Pause before opening"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("gt_" + a.key, !gt).apply(); filter(); } });
-        if (pinOk) { items.add("Pin to start"); acts.add(new Runnable() { public void run() { applyLook(); if (start != null) start.pin(a.key); } }); }
         items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
         items.add("Rename"); acts.add(new Runnable() { public void run() { rename(a); } });
         if (sp.getInt("lnOrder", 0) == 1) { items.add("Move to group\u2026"); acts.add(new Runnable() { public void run() { groupPick(a); } }); }
@@ -2367,13 +2330,12 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     // ---- Metro start screen: live tiles over the HUD (Metro look only); the HUD shows through on request ("peek")
     MetroStart start;
 
-    /** for the slow-frame log: the app list, else start's pivot */
+    /** for the slow-frame log: the app list, else start's view */
     public String jankName() {
         if (drawer != null && drawer.getVisibility() == View.VISIBLE) return "app list";
         MetroStart s = start;
         if (s == null) return "launcher";
-        int pg = s.page;
-        return pg >= 0 && pg < s.pivotNames.size() ? "start: " + s.pivotNames.get(pg) : "start";
+        return "start: " + HomeViews.NAMES[HomeViews.of(this)].toLowerCase(Locale.ROOT);
     }
     boolean hudPeek;
 
@@ -2385,12 +2347,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 start = new MetroStart(this);
                 root.addView(start.view, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
-            boolean was = start.view.getVisibility() == View.VISIBLE;
             if (drawer.getVisibility() != View.VISIBLE) { start.view.setTranslationX(0); start.view.setTranslationY(0); start.view.setAlpha(1f); drawerUp = false; }   // after a launch from the drawer
             start.view.setVisibility(hudPeek ? View.GONE : View.VISIBLE);
             start.refresh();
-            if (!hudPeek && drawer.getVisibility() != View.VISIBLE && (!was || start.grid.exitAt > 0)) start.grid.turnstileIn();
-            start.glowPivots();
             start.sensors(resumed && !hudPeek && drawer.getVisibility() != View.VISIBLE);
             sendCovered();
             if (!hudPeek && wView != null) wView.setVisibility(View.GONE);
@@ -2410,7 +2369,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             v.setAlpha(0f); v.setVisibility(View.VISIBLE);
             v.animate().alpha(1f).setDuration(140).start();
             start.refresh();
-            start.grid.turnstileIn();
             if (wView != null) wView.setVisibility(View.GONE);
         }
     }
@@ -2436,7 +2394,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 if (fx == null) return;
                 synchronized (metroArts) { metroArts.put(a.key, fx); }
                 if (drawer.getVisibility() == View.VISIBLE) refreshSoon();
-                if (start != null) start.grid.invalidate();
             } });
         } });
         return null;

@@ -11,7 +11,7 @@ import android.view.View;
  * Feedback for the Metro look: haptic ticks (pref msHaptics, on by default) and short synthesised UI sounds
  * (pref msSound, off by default; never in silent or vibrate mode). Sounds are made once in code, no audio files.
  * Three events, each with its own sound or none (prefs msSnd0..2, an index into SOUNDS, 0 = off):
- *   TICK   a tile or row press            SWEEP  a pivot page change            SHEET  the sys sheet or an overlay opening
+ *   TICK   a tile or row press            SWEEP  a pull to refresh              SHEET  the sys sheet or an overlay opening
  */
 final class MetroFx {
     static final int TICK = 0, SWEEP = 1, SHEET = 2;

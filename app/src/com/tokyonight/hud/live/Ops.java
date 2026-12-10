@@ -6,9 +6,8 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * The command centre's readouts: what the security, vitals and timeline tiles show, the conversations waiting, the data
- * used today, and the small marks other tiles carry (how old their data is, where you are and for how long, when the
- * battery runs out or is full). All from data TN-HUD already has; nothing here asks the network.
+ * The command centre's readouts: the security posture, the conversations waiting, the data used today and the sun.
+ * All from data TN-HUD already has; nothing here asks the network.
  *
  *   security   open issues, worst first: an app using the camera, microphone or location in the background today; on a
  *              Wi-Fi that is not home or work without a VPN; private DNS off; no screen lock; USB or wireless
@@ -17,7 +16,7 @@ import java.util.Locale;
  *   data today bytes over Wi-Fi and mobile since midnight (NetworkStatsManager, needs usage access), read on a worker
  *              at most every 5 minutes
  *   sun        today's sunrise and sunset where you are (the Sun's altitude crossing -0.833°), once a day
- *   age        when a tile's data last came in (weather, space weather, notifications); "LIVE" under 2 minutes
+ *   age        how long ago something came in; "LIVE" under 2 minutes
  */
 final class Ops {
     private Ops() { }
@@ -143,86 +142,8 @@ final class Ops {
         return sun;
     }
 
-    // ---------------------------------------------------------------- where, the battery, and how old
-    /** "@home 4h12 · 3.2 km on foot": where you are, how long since you got there, how far you walked or ran today */
-    static String place(Context c) {
-        StringBuilder b = new StringBuilder();
-        String at = null;
-        try { at = Places.fix == null ? null : Places.at(c, Places.fix); } catch (Throwable ignored) { }
-        b.append(at != null ? "@" + at : Places.fix != null ? "@out" : "@--");
-        long now = System.currentTimeMillis();
-        if (at != null && at.equals(Places.arrived) && Places.arrivedAt > 0 && now - Places.arrivedAt < 7 * 86400000L) b.append(' ').append(dur(now - Places.arrivedAt));
-        try {
-            java.util.Calendar k = java.util.Calendar.getInstance();
-            k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0);
-            float km = 0;
-            for (Tracker.Track t : Tracker.week(c, 0)) if (t.start >= k.getTimeInMillis() && !"RIDE".equals(t.kind)) km += t.km;   // on foot: a ride is a bike, bus or train
-            if (km >= 0.1f) b.append(String.format(Locale.US, " · %.1f km on foot", km));
-        } catch (Throwable ignored) { }
-        return b.toString();
-    }
-
-    /** "battery empty ~02:40" / "full 22:15", or null */
-    static String battery(Context c, HudRenderer.Data d) {
-        if (d == null) return null;
-        try {
-            if (d.charging) return d.fullInMs > 0 ? "full " + Days.hm(System.currentTimeMillis() + d.fullInMs) : null;
-            long u = Learn.batteryUntil(c, d);
-            return u > 0 ? "empty ~" + (Day.sameDay(u, 0) ? "" : "tomorrow ") + Days.hm(u) : null;
-        } catch (Throwable t) { return null; }
-    }
-
-    /** when a tile's data last came in, or 0 for tiles that are worked out on the spot */
-    static long dataAt(int kind, HudRenderer.Data d) {
-        if (d == null) return 0;
-        switch (kind) {
-            case MetroStart.K_WX: case MetroStart.K_RAIN: case MetroStart.K_DRY: case MetroStart.K_CLOUD: case MetroStart.K_WIND: case MetroStart.K_WARN:
-                return d.wxUpd;
-            case MetroStart.K_AURORA: case MetroStart.K_BZ: case MetroStart.K_XRAY:
-                return d.swUpd;
-            case MetroStart.K_FEED: case MetroStart.K_CHAT: case MetroStart.K_UNANS:
-                return Link.at;
-            default: return 0;
-        }
-    }
-
-    /** a tile with nothing to report right now (its empty state): on the pivots you arrange, it takes a small square
-     *  until it has something (Tile.collapsed); now leaves such tiles out by itself */
-    static boolean empty(Context c, int kind) {
-        try {
-            switch (kind) {
-                case MetroStart.K_WARN: return Sky.warns == null || Sky.warns.isEmpty();
-                case MetroStart.K_UNANS: return Moments.unanswered(c) == null && waiting().isEmpty();
-                case MetroStart.K_SNOOP: return Privacy.snooping(c).isEmpty();
-                case MetroStart.K_RAIN: return Sky.rain == null;
-                case MetroStart.K_UNUSUAL: return Learn.unusual(c) == null;
-                default: return false;
-            }
-        } catch (Throwable t) { return false; }
-    }
-
-    /** the line under the ops pivot's name: "secure · 1.2 GB today · 2 chats waiting" */
-    static String opsLine(Context c, HudRenderer.Data d) {
-        Sec s = security(c, d);
-        StringBuilder b = new StringBuilder(s.issues.isEmpty() ? "secure" : s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"));
-        long[] nt = netToday(c);
-        if (nt != null) b.append(" \u00b7 ").append(bytes(nt[0] + nt[1]).toLowerCase(Locale.ROOT)).append(" today");
-        int w = waiting().size();
-        if (w > 0) b.append(" \u00b7 ").append(w).append(w == 1 ? " chat waiting" : " chats waiting");
-        return b.toString();
-    }
-
-    /** the line under the sky pivot's name: "mannheim · 4° light rain · kp 3" */
-    static String skyLine(HudRenderer.Data d) {
-        if (d == null) return "waiting for the HUD";
-        StringBuilder b = new StringBuilder(d.wxCity != null ? d.wxCity.replace(" \u00B7 LIVE", "").toLowerCase(Locale.getDefault()) : "no location");
-        if (!Float.isNaN(d.wxTemp)) b.append(" \u00b7 ").append(Math.round(d.wxTemp)).append('\u00b0');
-        if (!Double.isNaN(d.kp)) b.append(String.format(Locale.US, " \u00b7 kp %.0f", d.kp));
-        long[] rn = Sky.rain; long now = System.currentTimeMillis();
-        if (rn != null) b.append(" \u00b7 ").append(rn[0] <= now + 60000L ? "raining" : "rain " + Days.hm(rn[0]));
-        return b.toString();
-    }
-
+    // ---------------------------------------------------------------- how old
+    /** "LIVE" under 2 minutes, else how long ago */
     static String age(long at, long now) {
         long s = Math.max(0, now - at) / 1000;
         return s < 120 ? "LIVE" : s < 3600 ? (s / 60) + "M" : s < 86400 ? (s / 3600) + "H" : (s / 86400) + "D";

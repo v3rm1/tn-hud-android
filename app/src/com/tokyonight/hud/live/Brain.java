@@ -51,17 +51,17 @@ final class Brain {
     }
 
     /** the request as {intent, ...}; null when the model gave nothing usable */
-    // ---- the pivot you asked from (hold the middle of start's app bar): its name and what its tiles showed, kept 15 min
-    static volatile String pivotName, pivotTiles;
-    static volatile long pivotAt;
+    // ---- the home view you asked from (hold the middle of start's app bar): its name and what its lines showed, kept 15 min
+    static volatile String viewName, viewLines;
+    static volatile long viewAt;
 
-    static void pivot(String name, String tiles) { pivotName = name; pivotTiles = tiles; pivotAt = System.currentTimeMillis(); }
+    static void view(String name, String lines) { viewName = name; viewLines = lines; viewAt = System.currentTimeMillis(); }
 
-    /** the pivot as context for the model, or "" when none was handed over in the last 15 minutes */
-    static String pivotNote() {
-        String t = pivotTiles;
-        if (t == null || t.isEmpty() || System.currentTimeMillis() - pivotAt > 900000L) return "";
-        return "The user is looking at the \"" + pivotName + "\" page of their home screen. Its tiles show now (name: what is written on it):\n" + t;
+    /** the home view as context for the model, or "" when none was handed over in the last 15 minutes */
+    static String viewNote() {
+        String t = viewLines;
+        if (t == null || t.isEmpty() || System.currentTimeMillis() - viewAt > 900000L) return "";
+        return "The user is looking at the \"" + viewName + "\" view of their home screen. Its lines show now (name: what is written there):\n" + t;
     }
 
     /** requests whose words leave no doubt, sorted without the model (it would take a few seconds); null when unsure */
@@ -144,7 +144,7 @@ final class Brain {
                 + " read (read out their latest messages; person if only from one), reply (answer the latest message from someone; person, text),"
                 + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"
                 + " answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
-                + (pivotNote().isEmpty() ? "" : " They asked from their home screen's \"" + pivotName + "\" page: a question about what it shows (a tile, the weather, what is next) is data.");
+                + (viewNote().isEmpty() ? "" : " They asked from their home screen's \"" + viewName + "\" view: a question about what it shows (a line, the weather, what is next) is data.");
         sys += "\nNow: " + now() + ".";   // last, so the start of the prompt stays the same and the model reuses its cache
         org.json.JSONArray m = new org.json.JSONArray()
                 .put(new org.json.JSONObject().put("role", "system").put("content", sys))
@@ -216,7 +216,7 @@ final class Brain {
             } else b.append("Departures: none known right now (only near a stop in Norway or Baden-W\u00fcrttemberg).\n");
         } catch (Throwable ignored) { }
         if ((t & (HABITS | TRAVEL)) != 0) b.append("What has been learnt:\n").append(Learn.summary(c));
-        String pv = pivotNote();
+        String pv = viewNote();
         if (!pv.isEmpty()) b.append('\n').append(pv);
         return b.toString();
     }

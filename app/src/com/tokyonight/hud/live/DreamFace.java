@@ -160,8 +160,7 @@ final class DreamFace {
     /** for the morning: to-dos tied to a place ("keys @home", "towel @gym") and the devices you usually carry */
     String[] forget() {
         ArrayList<String> L = new ArrayList<String>();
-        MetroStart ms = MetroStart.self;
-        if (ms != null) for (String t : ms.todo()) if (t.contains("@")) { L.add(up(t)); if (L.size() >= 3) break; }
+        for (String t : Tasks.open(c)) if (t.contains("@")) { L.add(up(t)); if (L.size() >= 3) break; }
         ArrayList<String> take = new ArrayList<String>();
         for (Devices.D dv : Devices.list()) if (dv.usual() && !take.contains(Devices.shortName(dv.name))) take.add(Devices.shortName(dv.name));
         if (!take.isEmpty()) L.add("TAKE " + up(android.text.TextUtils.join(", ", take.subList(0, Math.min(4, take.size())))));

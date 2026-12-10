@@ -3,64 +3,37 @@ package com.tokyonight.hud.live;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.HashMap;
 
 /**
- * The "now" page: built, not arranged. Every recompute (when it comes on screen, every minute while it shows, and as
- * soon as something changes: the situation, new data, notifications, a device) scores every tile TN-HUD has for the
- * moment and lays out the winners:
- *
- *   hero (wide)    what the moment is about: the situation (next turn, timer, walk, stop, meeting), else anything at
- *                  0.9 or more (music playing, an event within the hour, a missing device, a low battery, an aurora),
- *                  else the clock
- *   context row    the two best live tiles after it, with the clock among them when it isn't the hero
- *   apps           four apps you open at this time, place and with these devices (learnt; the last few you used weigh in);
- *                  the likeliest grows to medium once it is clearly the one
- *   more           up to four more live tiles that clear 0.3
- * Sizes follow importance: 0.85 and up wide, 0.55 and up medium, else small (the context row at least medium).
- *
- * The scores are plain rules (time of day, weekday, home / work / out, situation, headphones, car, charging, battery,
- * music, notifications, the next event, darkness and aurora, steps, transit nearby, missing devices) plus what you open
- * (Morph's learnt usage). A tile already on the page keeps its place unless a newcomer beats it by 0.15, so the page
- * doesn't flicker. "Always here" and "Never here" from a tile's menu (prefs nwPin, nwHide) override the rules.
+ * The moments' rules: rule(kind) scores how much a moment matters now, 0..1, with a one-line reason. The scores are plain
+ * rules (time of day, weekday, home / work / out, situation, headphones, car, charging, battery, music, notifications,
+ * the next event, darkness and aurora, steps, transit nearby, missing devices). The lock screen and the pull-down show
+ * the winners (MetroLock); tick keeps the context they read.
  */
 final class Compose {
-    static final float STICK = 0.15f;
-
-    static java.util.Set<String> set(SharedPreferences p, String k) {
-        java.util.HashSet<String> S = new java.util.HashSet<String>();
-        for (String x : p.getString(k, "").split("\n")) if (!x.isEmpty()) S.add(x);
-        return S;
-    }
-
-    static void toggle(SharedPreferences p, String k, String v, boolean on) {
-        java.util.Set<String> S = set(p, k);
-        if (on) S.add(v); else S.remove(v);
-        StringBuilder b = new StringBuilder(); for (String x : S) { if (b.length() > 0) b.append('\n'); b.append(x); }
-        p.edit().putString(k, b.toString()).apply();
-    }
-
-    static final int[] LIVE = {MetroStart.K_CLOCK, MetroStart.K_WX, MetroStart.K_CAL, MetroStart.K_MUSIC, MetroStart.K_DEPART, MetroStart.K_DEVS,
-            MetroStart.K_FEED, MetroStart.K_BATT, MetroStart.K_STEPS, MetroStart.K_AURORA, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_TIMER,
-            MetroStart.K_MAP, MetroStart.K_PHOTOS, MetroStart.K_RINGER, MetroStart.K_NETW, MetroStart.K_DARK,
-            MetroStart.K_BED, MetroStart.K_CODE, MetroStart.K_PARCEL, MetroStart.K_RAIL, MetroStart.K_DRY, MetroStart.K_TRAVEL,
-            MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_GOLDEN, MetroStart.K_WEEK, MetroStart.K_FOCUS, MetroStart.K_UNUSUAL, MetroStart.K_SEC, MetroStart.K_DAYLINE, MetroStart.K_AWAY, MetroStart.K_ROUTINE, MetroStart.K_GO, MetroStart.K_NAV, MetroStart.K_PATHS, MetroStart.K_SLOT, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_PARK, MetroStart.K_TRIP, MetroStart.K_LOAD, MetroStart.K_FOCUSWIN, MetroStart.K_SNOOP, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_DEAD, MetroStart.K_LOOPS, MetroStart.K_TRAIL, MetroStart.K_PEAKS, MetroStart.K_RAIN, MetroStart.K_WARN, MetroStart.K_ENERGY, MetroStart.K_SHIFT, MetroStart.K_FLOOR, MetroStart.K_SPEND, MetroStart.K_SUBS, MetroStart.K_PLANE, MetroStart.K_SKYLINE, MetroStart.K_EXPLORE, MetroStart.K_STORY, MetroStart.K_GIG, MetroStart.K_DRIFT, MetroStart.K_SEASON, MetroStart.K_WINDOW, MetroStart.K_WALKED, MetroStart.K_BRIEF, MetroStart.K_SHUT, MetroStart.K_REPORT, MetroStart.K_RECON, MetroStart.K_YEAR, MetroStart.K_SOCIAL, MetroStart.K_HOLIDAY, MetroStart.K_VOCAB};
-
-    // why each tile is on the page (one line, for "why is this here") and the change of moment behind the last rebuild
-    static final HashMap<String, String> why = new HashMap<String, String>();   // written by build under the Compose lock: read with whyOf
-    static synchronized String whyOf(String key) { return why.get(key); }
-    static volatile String cause, causeWas; static volatile long causeAt;
     static String reason;                                         // set by rule() alongside its score
-    static volatile long offset;                                  // a peek: rules asked about now + offset
-    static volatile boolean quiet, saving, learning;              // night at home; battery saving; this context still being learnt
-    static final HashMap<String, Long> away = new HashMap<String, Long>();   // pulled off the page: context|key -> until (ms)
-    static final int[] HEAVY = {MetroStart.K_MAP, MetroStart.K_ISS, MetroStart.K_MOON, MetroStart.K_DARK, MetroStart.K_NETW, MetroStart.K_PHOTOS};
+    static volatile long offset;                                  // rules asked about now + offset (0: now)
+    static volatile boolean quiet;                                // night at home, nothing going on (tick)
 
-    static boolean isAway(String cx0, String key) {
-        Long u = away.get(cx0 + "|" + key);
-        return u != null && u > System.currentTimeMillis();
+    /** The context the rules read and what is learnt alongside it: quiet (the learnt sleep window, else 23-06, at home,
+     *  no music, no situation), home's time zone (the travel moment), the battery curve, a focus past its end, and the
+     *  accent for the situation (low battery, saving, quiet, away). Run on fresh data while start shows
+     *  (MetroStart.dataIn); it used to run inside the now page's build. */
+    static void tick(Context c, HudRenderer.Data d, int situ) {
+        long now = System.currentTimeMillis();
+        boolean lowBat = d != null && !d.charging && d.battery >= 0 && d.battery < 15;
+        boolean saver = false;
+        try { saver = ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isPowerSaveMode(); } catch (Exception ignored) { }
+        boolean saving = saver || (d != null && !d.charging && d.battery >= 0 && d.battery <= 20);
+        android.location.Location fx = Places.fix;
+        boolean atHome = Situ.atHome() || (fx != null && "home".equals(Places.at(c, fx)));
+        if (atHome) Moments.learnHome(c, d);                      // home's time zone, for the travel moment
+        quiet = Learn.quiet(c, now) && atHome && !Link.mediaActive() && situ == 0;
+        Learn.battery(c, d);
+        Moments.focusExpire(c);                                   // a focus past its block's end: Do Not Disturb off again
+        int sa = lowBat ? Metro.SA_LOWBAT : saving ? Metro.SA_SAVING : quiet ? Metro.SA_QUIET : Moments.away(c, d) ? Metro.SA_TRAVEL : 0;
+        if (sa != Metro.situAcc) { Metro.situAcc = sa; Metro.loadAccent(Prefs.of(c)); }   // the accent follows the situation
     }
 
     static String day(int dow) { return new String[]{"", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}[dow]; }
@@ -90,6 +63,8 @@ final class Compose {
     }
 
     static float r(float v, String why) { reason = why; return v; }
+
+    static String clock(long ms) { return Days.hm(ms); }
 
     static float rule0(Context c, int kind, HudRenderer.Data d, int situ, String[] cx) {
         Calendar k = Calendar.getInstance();
@@ -339,16 +314,16 @@ final class Compose {
                 return lp != null && lp.top != null && lp.topN >= 10 && lp.topN >= lp.topUsual * 1.5f ? r(0.5f, "a lot of quick checks today") : r(0f, "");
             }
             case MetroStart.K_SLOT: {
-                if (offset != 0 || quiet || MetroStart.self == null) return r(0f, "");
-                java.util.ArrayList<String> td = MetroStart.self.todo();
+                if (offset != 0 || quiet) return r(0f, "");
+                java.util.ArrayList<String> td = Tasks.open(c);
                 Flow.Slot sl = Flow.slot(c, td);
                 if (sl == null || td.isEmpty()) return r(0f, "");
                 long in = (sl.from - now) / 60000;
                 return in <= 30 ? r(0.6f, "free time coming, and " + td.size() + " things to do") : r(0.3f, "a gap later today");
             }
             case MetroStart.K_REMIND: {
-                if (offset != 0 || MetroStart.self == null) return r(0f, "");
-                return !Flow.arrived(c, MetroStart.self.todo()).isEmpty() ? r(0.96f, "you're where a to-do belongs") : r(0f, "");
+                if (offset != 0) return r(0f, "");
+                return !Flow.arrived(c, Tasks.open(c)).isEmpty() ? r(0.96f, "you're where a to-do belongs") : r(0f, "");
             }
             case MetroStart.K_DELAY: return offset == 0 && Flow.delay(c, Moments.leave(c, d, car)) != null ? r(0.95f, "your connection is running late") : r(0f, "");
             case MetroStart.K_GO: return offset == 0 && leaving != null && !(nextEv >= 0 && nextEv <= 120) ? r(0.8f, "you usually leave " + leaving + " about now: navigate") : r(0f, "");
@@ -393,300 +368,5 @@ final class Compose {
             case MetroStart.K_TRAVEL: return Moments.away(c, d) ? r(0.8f, "a different time zone from home") : r(0f, "");
             default: return 0;
         }
-    }
-
-    /** the page for now, on the calling thread with a snapshot of the app list taken here (the main thread only) */
-    static ArrayList<MetroStart.Tile> build(MetroStart s, HudRenderer.Data d, int situ, ArrayList<MetroStart.Tile> prev) {
-        return build(s, d, situ, prev, new ArrayList<HudLauncher.App>(s.l.apps));
-    }
-
-    /**
-     * The page for now; prev is what is shown (for stickiness), all a snapshot of the app list. Safe off the main
-     * thread: it reads the launcher only through all, and its shared maps (why, conf, confKey) are written under the
-     * Compose lock, which readers take too.
-     */
-    static synchronized ArrayList<MetroStart.Tile> build(MetroStart s, HudRenderer.Data d, int situ, ArrayList<MetroStart.Tile> prev, ArrayList<HudLauncher.App> all) {
-        Context c = s.l;
-        long cpu0 = android.os.SystemClock.currentThreadTimeMillis();
-        SharedPreferences p = Prefs.of(c);
-        Morph.load(p); Morph.totals.clear();
-        String[] cx = Morph.ctx(c, d);
-        java.util.Set<String> pins = set(p, "nwPin"), hides = set(p, "nwHide");
-        java.util.HashSet<String> was = new java.util.HashSet<String>();
-        if (prev != null) for (MetroStart.Tile t : prev) was.add(Morph.key(t));
-        final HashMap<Integer, Float> sc = new HashMap<Integer, Float>();
-        long nowMs = System.currentTimeMillis() + offset;
-        boolean lowBat = d != null && !d.charging && d.battery >= 0 && d.battery < 15;
-        boolean saver = false;
-        try { saver = ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isPowerSaveMode(); } catch (Exception ignored) { }
-        saving = saver || (d != null && !d.charging && d.battery >= 0 && d.battery <= 20);
-        learning = Morph.total(cx[0]) < 12;
-        Calendar kq = Calendar.getInstance(); kq.setTimeInMillis(nowMs);
-        int hq = kq.get(Calendar.HOUR_OF_DAY);
-        android.location.Location fx = Places.fix;
-        boolean atHome = Situ.atHome() || (fx != null && "home".equals(Places.at(c, fx)));
-        if (atHome) Moments.learnHome(c, d);                      // home's time zone, for the travel tile
-        int st = offset != 0 ? 0 : s.startSitu(d, nowMs);
-        quiet = Learn.quiet(c, nowMs) && atHome && !Link.mediaActive() && st == 0;   // learnt sleep window, else 23-06
-        if (offset == 0) Learn.battery(c, d);
-        int sa = lowBat ? Metro.SA_LOWBAT : saving ? Metro.SA_SAVING : quiet ? Metro.SA_QUIET : Moments.away(c, d) ? Metro.SA_TRAVEL : 0;
-        if (sa != Metro.situAcc) { Metro.situAcc = sa; Metro.loadAccent(p); }   // the accent follows the situation
-        for (int k : LIVE) {
-            String key = "k:" + k;
-            if (hides.contains(key) || isAway(cx[0], key)) continue;
-            boolean heavy = false;
-            for (int h : HEAVY) if (h == k) heavy = true;
-            if (saving && heavy) continue;                        // battery saving: no map, sky or scanning tiles
-            float base = rule(c, k, d, situ, cx), use = Morph.usage(cx, key), less = Morph.usage(cx, "-" + key);
-            float ch = Morph.chain(c, key), rh = Morph.rhythm(key);
-            float learnt = 0.2f * use + 0.25f * Math.min(1, ch / 3f) + 0.2f * Math.min(1, rh / 4f);
-            // nothing for it to show now (its rule says 0) and no habit behind it (a routine or a weekly rhythm): having
-            // opened it here before does not bring it back on its own (it kept the spending tile on every day)
-            if (base <= 0 && ch < 2 && rh < 2.5f) learnt = Math.min(learnt, 0.1f);
-            float v = 0.8f * base + learnt - 0.35f * less;      // "less of this" here counts against it
-            String rs = reason == null ? "" : reason;
-            if (ch >= 2) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you often open it after " + label(all, Morph.lastKey);
-            if (rh >= 2.5f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you usually open it on " + day(kq.get(Calendar.DAY_OF_WEEK)) + "s about now";
-            if (use >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you open it " + Math.round(use * 100) + " % of the time like this";
-            if (less >= 0.3f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you asked for less of it here";
-            if (pins.contains(key)) { v += 1; rs = "you keep it here"; }
-            boolean sticky = was.contains(key);                   // stickiness after the learnt factor, and only for a tile that still earns a place
-            conf.put(k, base >= 0.7f ? 1f : Features.confidence(cx));   // a strong rule is sure; a learnt guess as sure as its data
-            if (conf.get(k) < 0.9f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + Math.round(conf.get(k) * 100) + " % sure";
-            float tf = Learn.tileFactor(c, cx[1], key);             // what taps and refusals here taught (Thompson sampling)
-            if (tf > 1.1f) rs += (rs.isEmpty() ? "" : " \u00b7 ") + "you tend to use it here";
-            v *= tf;
-            if (sticky && v >= 0.2f) v += STICK;
-            sc.put(k, v); why.put(key, rs);
-        }
-        ArrayList<MetroStart.Tile> L = new ArrayList<MetroStart.Tile>();
-        L0 = L;
-        java.util.HashSet<Integer> used = new java.util.HashSet<Integer>();
-        boolean walking = situ == Situ.MOVING;
-        int ctxN = walking ? 2 : lowBat ? 1 : 2, appN = walking || quiet ? 2 : lowBat ? 2 : 4, moreN = walking || lowBat || quiet ? 0 : saving ? 2 : 4;
-        // the moment, named (for the banner when it changes)
-        String leaving = offset != 0 ? null : Places.leavingSoon(c), arr = offset != 0 ? null : Places.justArrived();
-        String moment = st != 0 ? Situ.NAME[st] : leaving != null ? "LEAVING " + leaving.toUpperCase(java.util.Locale.ROOT)
-                : arr != null ? "ARRIVED " + arr.toUpperCase(java.util.Locale.ROOT) : lowBat ? "LOW BATTERY" : quiet ? "QUIET HOURS" : saving ? "SAVING BATTERY" : Situ.headphones() ? "HEADPHONES" : "";
-        if (offset == 0 && !moment.equals(causeWas == null ? "" : causeWas)) { causeWas = moment; if (!moment.isEmpty()) { cause = moment; causeAt = android.os.SystemClock.uptimeMillis(); } }
-        // hero: a meeting to join, the situation, a live conversation, else what scores 0.9, else the clock
-        int join = -1;
-        if (d != null) for (int i = 0; i < Math.min(2, d.calN); i++) if (d.calLink[i] != null && !d.calAll[i] && d.calB[i] - nowMs < 5 * 60000L && d.calE[i] > nowMs) { join = i; break; }
-        Moments.focusExpire(c);                                   // a focus past its block's end: Do Not Disturb off again
-        String chat = lowBat || offset != 0 || Moments.focusing(c) ? null : chatKey();
-        if (join >= 0) { L.add(new MetroStart.Tile(MetroStart.K_JOIN, MetroStart.S_WIDE, MetroStart.enc(d.calLink[join] + "|" + (d.calT[join] == null ? "" : d.calT[join])))); why.put("k:" + MetroStart.K_JOIN, "a meeting with a link starts within 5 min"); }
-        else if (st != 0 && st != Situ.TRANSIT) L.add(new MetroStart.Tile(MetroStart.K_SITU, MetroStart.S_WIDE, null));
-        else {
-            int hero = MetroStart.K_CLOCK; float hv = quiet ? 9f : 0.9f;   // quiet hours: the clock, unless a sign-in code arrives
-            for (int k : new int[]{MetroStart.K_CODE, MetroStart.K_BRIEF, MetroStart.K_TRAIL, MetroStart.K_REMIND, MetroStart.K_DELAY, MetroStart.K_NAV, MetroStart.K_AWAY, MetroStart.K_FLIGHT, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_DEPART, MetroStart.K_MUSIC, MetroStart.K_CAL, MetroStart.K_DEVS, MetroStart.K_BATT, MetroStart.K_AURORA, MetroStart.K_WX})
-                if (sc.containsKey(k) && sc.get(k) - (was.contains("k:" + k) ? STICK : 0) >= hv) { hero = k; hv = sc.get(k); }
-            if (quiet && sc.containsKey(MetroStart.K_CODE) && sc.get(MetroStart.K_CODE) >= 0.75f) hero = MetroStart.K_CODE;
-            if (hides.contains("k:" + hero)) hero = MetroStart.K_CLOCK;
-            L.add(new MetroStart.Tile(hero, MetroStart.allowedSize(hero, MetroStart.S_WIDE) ? MetroStart.S_WIDE : MetroStart.S_MEDIUM, null));
-            used.add(hero);
-        }
-        if (chat != null) { L.add(new MetroStart.Tile(MetroStart.K_CHAT, MetroStart.S_WIDE, chat)); why.put("k:" + MetroStart.K_CHAT, "several messages from one person in the last 10 min"); }
-        ArrayList<Integer> order = new ArrayList<Integer>(sc.keySet());
-        java.util.Collections.sort(order, new java.util.Comparator<Integer>() { public int compare(Integer a, Integer b) { return Float.compare(sc.get(b), sc.get(a)); } });
-        if (lowBat) { L.add(new MetroStart.Tile(MetroStart.K_BATT, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_BATT); }
-        // context row (the clock first when it isn't the hero); fewer and larger while walking or on a low battery
-        int ctx = 0;
-        if (!used.contains(MetroStart.K_CLOCK) && !hides.contains("k:" + MetroStart.K_CLOCK)) { L.add(new MetroStart.Tile(MetroStart.K_CLOCK, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_CLOCK); ctx++; }
-        if (Prefs.of(s.l).getBoolean("nowSpend", true) && !used.contains(MetroStart.K_SPEND)) {   // spending: always on now (Settings › Now › Spending tile)
-            L.add(new MetroStart.Tile(MetroStart.K_SPEND, MetroStart.S_MEDIUM, null)); used.add(MetroStart.K_SPEND); why.put("k:" + MetroStart.K_SPEND, "pinned: spending"); ctx++;
-        }
-        if (quiet) {                                              // night at home: tomorrow's first event and a timer, then two apps
-            order = new ArrayList<Integer>();
-            for (int k : new int[]{MetroStart.K_SHUT, MetroStart.K_BED, MetroStart.K_CAL, MetroStart.K_TIMER}) if (sc.containsKey(k) && ((k != MetroStart.K_BED && k != MetroStart.K_SHUT) || sc.get(k) > 0.3f)) { order.add(k); sc.put(k, Math.max(0.6f, sc.get(k))); why.put("k:" + k, "quiet hours at home"); }
-        }
-        for (int k : order) {
-            if (ctx >= ctxN) break;
-            if (used.contains(k) || sc.get(k) < 0.25f) continue;
-            L.add(new MetroStart.Tile(k, walking ? (MetroStart.allowedSize(k, MetroStart.S_WIDE) ? MetroStart.S_WIDE : MetroStart.S_MEDIUM) : size(k, sc.get(k), MetroStart.S_MEDIUM), null));
-            used.add(k); ctx++;
-        }
-        // apps for now
-        ArrayList<String> keys = new ArrayList<String>();
-        for (HudLauncher.App a : all) if (!s.l.hidden(a) && !hides.contains("a:" + a.key) && !isAway(cx[0], "a:" + a.key)) keys.add(a.key);
-        ArrayList<String> apps = new ArrayList<String>();
-        java.util.HashSet<String> grow = new java.util.HashSet<String>();
-        for (String k : pins) if (k.startsWith("a:") && keys.contains(k.substring(2))) { apps.add(k.substring(2)); why.put(k, "you keep it here"); }
-        // routines: what you usually open after the last thing (it grows), then weekly habits for this hour
-        String nx = null; float nb = 2f;
-        for (String k : keys) { float v = Morph.chain(c, "a:" + k); if (v >= nb && !apps.contains(k)) { nb = v; nx = k; } }
-        confKey.clear();
-        float learntConf = Features.confidence(cx);
-        if (nx != null) { apps.add(0, nx); grow.add(nx); confKey.put("a:" + nx, learntConf); why.put("a:" + nx, "you often open it after " + label(all, Morph.lastKey)); }
-        String hb = null; float hbv = 2.5f;
-        for (String k : keys) { float v = Morph.rhythm("a:" + k); if (v >= hbv && !apps.contains(k)) { hbv = v; hb = k; } }
-        if (hb != null && apps.size() < appN) { apps.add(hb); confKey.put("a:" + hb, learntConf); why.put("a:" + hb, "you usually open it on " + day(kq.get(Calendar.DAY_OF_WEEK)) + "s about now"); }
-        HudLauncher.App recent = null;
-        for (HudLauncher.App a : all) if (keys.contains(a.key) && nowMs - a.last < 20 * 60000L && (recent == null || a.last > recent.last)) recent = a;
-        if (recent != null && !apps.contains(recent.key)) { apps.add(recent.key); why.put("a:" + recent.key, "you used it in the last 20 min"); }
-        for (String k : Morph.topApps(c, keys, 10)) {
-            if (apps.size() >= appN) break;
-            if (apps.contains(k) || Morph.usage(cx, "-a:" + k) >= 0.3f) continue;
-            apps.add(k); confKey.put("a:" + k, learntConf); why.put("a:" + k, "you open it " + Math.round(Morph.usage(cx, "a:" + k) * 100) + " % of the time like this");
-        }
-        if (apps.size() < appN) {                                 // not learnt yet: the most frequent
-            ArrayList<HudLauncher.App> fr = new ArrayList<HudLauncher.App>();
-            for (HudLauncher.App a : all) if (keys.contains(a.key)) fr.add(a);
-            final long t0 = nowMs;
-            java.util.Collections.sort(fr, new java.util.Comparator<HudLauncher.App>() { public int compare(HudLauncher.App x, HudLauncher.App y) { return Float.compare(y.now(t0), x.now(t0)); } });
-            for (HudLauncher.App a : fr) { if (apps.size() >= appN) break; if (!apps.contains(a.key)) { apps.add(a.key); why.put("a:" + a.key, "one of your most used apps"); } }
-        }
-        for (int i = 0; i < (MetroStart.appTiles(c) ? Math.min(appN, apps.size()) : 0); i++) {
-            float u = Morph.usage(cx, "a:" + apps.get(i));
-            L.add(new MetroStart.Tile(MetroStart.K_APP, walking || grow.contains(apps.get(i)) || (i == 0 && u >= 0.6f) ? MetroStart.S_MEDIUM : MetroStart.S_SMALL, apps.get(i)));
-        }
-        int more = 0;
-        for (int k : order) {
-            if (more >= moreN) break;
-            if (used.contains(k) || sc.get(k) < 0.3f) continue;
-            L.add(new MetroStart.Tile(k, size(k, sc.get(k), MetroStart.S_SMALL), null));
-            used.add(k); more++;
-        }
-        L = gather(L, sc, true, true);                            // related tiles together; related widgets stacked
-        boolean player = false;                                   // music playing: one tile for it, as big as its cover deserves
-        for (MetroStart.Tile t : L) if (t.kind == MetroStart.K_MUSIC) { player = true; if (Link.mediaActive() && Link.mArt != null && !Link.mArt.isRecycled()) t.size = MetroStart.S_LARGE; }
-        if (player && Link.mediaActive() && Link.mPkg != null)
-            for (java.util.Iterator<MetroStart.Tile> it = L.iterator(); it.hasNext(); ) {
-                MetroStart.Tile t = it.next();
-                HudLauncher.App a = t.kind == MetroStart.K_APP ? find(all, t.key) : null;
-                if (a != null && Link.mPkg.equals(a.cn.getPackageName())) it.remove();   // the playing app's own tile: the player is enough
-            }
-        boolean flying = false;                                   // a flight tile: the apps whose notifications say the same give way
-        for (MetroStart.Tile t : L) if (t.kind == MetroStart.K_FLIGHT) flying = true;
-        java.util.HashSet<String> air = flying ? Moments.flightPkgs(Moments.flight()) : null;
-        if (air != null && !air.isEmpty())
-            for (java.util.Iterator<MetroStart.Tile> it = L.iterator(); it.hasNext(); ) {
-                MetroStart.Tile t = it.next();
-                HudLauncher.App a = t.kind == MetroStart.K_APP && !pins.contains("a:" + t.key) ? find(all, t.key) : null;
-                if (a != null && air.contains(a.cn.getPackageName())) it.remove();
-            }
-        L0 = L;
-        stamp(L);                                                 // each tile knows how sure it is
-        Cost.add(c, "now page", android.os.SystemClock.currentThreadTimeMillis() - cpu0);
-        return L;
-    }
-
-    // ================================================================ groups: related tiles sit together, the most relevant first;
-    //      related widgets share one stack (swipe sideways for the rest), the most relevant on top
-    static final int G_NONE = 0, G_TIME = 1, G_GO = 2, G_SKY = 3, G_NIGHT = 4, G_LAND = 5, G_TALK = 6, G_PHONE = 7, G_BODY = 8, G_MONEY = 9, G_MEDIA = 10;
-
-    static int group(int k) {
-        switch (k) {
-            case MetroStart.K_CLOCK: case MetroStart.K_CAL: case MetroStart.K_WEEK: case MetroStart.K_LOAD: case MetroStart.K_SLOT: case MetroStart.K_FOCUSWIN: case MetroStart.K_FOCUS: case MetroStart.K_BED: case MetroStart.K_TIMER: case MetroStart.K_REMIND: case MetroStart.K_COUNT: case MetroStart.K_CHECK: case MetroStart.K_GIGS: case MetroStart.K_ROUTINE: case MetroStart.K_BRIEF: case MetroStart.K_SHUT: case MetroStart.K_REPORT: return G_TIME;
-            case MetroStart.K_LEAVE: case MetroStart.K_DEPART: case MetroStart.K_DELAY: case MetroStart.K_NAV: case MetroStart.K_GO: case MetroStart.K_RAIL: case MetroStart.K_FLIGHT: case MetroStart.K_TRIP: case MetroStart.K_PARK: case MetroStart.K_AWAY: case MetroStart.K_PLACE: case MetroStart.K_MAP: case MetroStart.K_TRAVEL: return G_GO;
-            case MetroStart.K_WX: case MetroStart.K_RAIN: case MetroStart.K_WARN: case MetroStart.K_WINDOW: case MetroStart.K_CLOUD: case MetroStart.K_WIND: case MetroStart.K_SEASON: case MetroStart.K_SKYLINE: case MetroStart.K_GOLDEN: return G_SKY;
-            case MetroStart.K_AURORA: case MetroStart.K_BZ: case MetroStart.K_XRAY: case MetroStart.K_DARK: case MetroStart.K_MOON: case MetroStart.K_METEOR: case MetroStart.K_ISS: case MetroStart.K_CSS: case MetroStart.K_TRAIN: case MetroStart.K_PLANE: return G_NIGHT;
-            case MetroStart.K_PEAKS: case MetroStart.K_FLOOR: case MetroStart.K_EXPLORE: case MetroStart.K_DRIFT: case MetroStart.K_STORY: case MetroStart.K_PATHS: case MetroStart.K_TRAIL: case MetroStart.K_WALKED: case MetroStart.K_GIG: case MetroStart.K_RECIPE: case MetroStart.K_ASSIGN: case MetroStart.K_METER: return G_LAND;
-            case MetroStart.K_CHAT: case MetroStart.K_JOIN: case MetroStart.K_UNANS: case MetroStart.K_RECON: case MetroStart.K_FEED: case MetroStart.K_CONTACT: case MetroStart.K_CODE: case MetroStart.K_PARCEL: return G_TALK;
-            case MetroStart.K_BATT: case MetroStart.K_CHARGE: case MetroStart.K_POWER: case MetroStart.K_TEMP: case MetroStart.K_RAM: case MetroStart.K_DISK: case MetroStart.K_NET: case MetroStart.K_NETW: case MetroStart.K_BT: case MetroStart.K_DEVS: case MetroStart.K_UP: case MetroStart.K_OS: case MetroStart.K_SYS: case MetroStart.K_SNOOP: case MetroStart.K_UPDATES: case MetroStart.K_DEAD: case MetroStart.K_LOOPS: case MetroStart.K_UNUSUAL: case MetroStart.K_RINGER: case MetroStart.K_THREAT: return G_PHONE;
-            case MetroStart.K_STEPS: case MetroStart.K_ENERGY: case MetroStart.K_SHIFT: case MetroStart.K_SOCIAL: case MetroStart.K_HOLIDAY: case MetroStart.K_VOCAB: return G_BODY;
-            case MetroStart.K_SPEND: case MetroStart.K_SUBS: return G_MONEY;
-            case MetroStart.K_MUSIC: case MetroStart.K_PHOTOS: case MetroStart.K_YEAR: return G_MEDIA;
-            default: return G_NONE;
-        }
-    }
-
-    static boolean widget(int k) { for (int w : MetroStart.WIDGETS) if (w == k) return true; return false; }
-
-    /** L with each group's tiles together where its first tile is, by score (kind to score) within the group; with
-     *  stack, a group's widgets go into one stack under the best of them. keepFirst: the first tile (the hero) stays
-     *  first and is never stacked; its group follows it */
-    static ArrayList<MetroStart.Tile> gather(ArrayList<MetroStart.Tile> L, final java.util.Map<Integer, Float> sc, boolean stack, boolean keepFirst) {
-        ArrayList<MetroStart.Tile> out = new ArrayList<MetroStart.Tile>();
-        boolean[] done = new boolean[L.size()];
-        for (int i = 0; i < L.size(); i++) {
-            if (done[i]) continue;
-            MetroStart.Tile t = L.get(i); int g = group(t.kind);
-            done[i] = true;
-            if (g == G_NONE) { out.add(t); continue; }
-            ArrayList<MetroStart.Tile> mem = new ArrayList<MetroStart.Tile>();
-            boolean hero = keepFirst && i == 0;
-            if (!hero) mem.add(t); else out.add(t);
-            for (int j = i + 1; j < L.size(); j++) if (!done[j] && group(L.get(j).kind) == g) { mem.add(L.get(j)); done[j] = true; }
-            java.util.Collections.sort(mem, new java.util.Comparator<MetroStart.Tile>() { public int compare(MetroStart.Tile a, MetroStart.Tile b) {
-                return Float.compare(score(sc, b.kind), score(sc, a.kind)); } });   // stable: ties keep their order
-            if (stack) {
-                MetroStart.Tile top = null;
-                for (java.util.Iterator<MetroStart.Tile> it = mem.iterator(); it.hasNext(); ) {
-                    MetroStart.Tile m = it.next();
-                    if (!widget(m.kind) || m.stack != null || (top != null && !MetroStart.allowedSize(m.kind, top.size))) continue;
-                    if (top == null) { top = m; continue; }
-                    if (top.stack == null) top.stack = new ArrayList<MetroStart.Tile>();
-                    m.size = top.size; top.stack.add(m); it.remove();
-                }
-            }
-            out.addAll(mem);
-        }
-        return out;
-    }
-
-    static float score(java.util.Map<Integer, Float> sc, int k) { Float f = sc.get(k); return f == null ? 0 : Math.round(f * 10) / 10f; }
-
-    /** size by importance: 0.85 and up wide, 0.55 and up medium, else small; never below the slot's own floor (the
-     *  context row stays at least medium) and only sizes the tile allows */
-    static final HashMap<Integer, Float> conf = new HashMap<Integer, Float>();
-    static ArrayList<MetroStart.Tile> L0;
-
-    /** each live tile's confidence onto it, once the page is built */
-    static final HashMap<String, Float> confKey = new HashMap<String, Float>();   // apps placed by a learnt guess: how sure
-    static synchronized void stamp(ArrayList<MetroStart.Tile> L) { for (MetroStart.Tile t : L) { Float f = t.kind == MetroStart.K_APP ? confKey.get("a:" + t.key) : conf.get(t.kind); t.conf = f == null ? 1 : f; } }
-
-    static String clock(long ms) { return Days.hm(ms); }
-
-    static int size(int kind, float score, int floor) {
-        int want = score >= 0.85f ? MetroStart.S_WIDE : score >= 0.55f ? MetroStart.S_MEDIUM : MetroStart.S_SMALL;
-        if (floor == MetroStart.S_MEDIUM && want == MetroStart.S_SMALL) want = MetroStart.S_MEDIUM;
-        for (int z : new int[]{want, MetroStart.S_MEDIUM, MetroStart.S_SMALL, MetroStart.S_WIDE}) if (MetroStart.allowedSize(kind, z)) return z;
-        return MetroStart.S_SMALL;
-    }
-
-    /** "a:<app key>" or "k:<kind>" as a short name for the why line */
-    static HudLauncher.App find(ArrayList<HudLauncher.App> all, String key) { for (HudLauncher.App a : all) if (a.key.equals(key)) return a; return null; }
-
-    static String label(ArrayList<HudLauncher.App> all, String key) {
-        if (key == null) return "that";
-        if (key.startsWith("a:")) { HudLauncher.App a = find(all, key.substring(2)); return a == null ? "that app" : a.label; }
-        try { return MetroStart.kindName(Integer.parseInt(key.substring(2).split(":")[0])).toLowerCase(java.util.Locale.getDefault()); } catch (Exception e) { return "that"; }
-    }
-
-    /** a conversation going on: three or more messages from one sender (same app and title) in the last 10 minutes,
-     *  the newest one's notification key; null otherwise */
-    static String chatKey() {
-        long now = System.currentTimeMillis();
-        HashMap<String, Integer> n = new HashMap<String, Integer>();
-        String best = null; long bw = 0;
-        for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length; i++) {
-            if (i >= Link.nReply.length || !Link.nReply[i] || now - Link.nWhen[i] > 10 * 60000L) continue;
-            String who = Link.nPkg[i] + "|" + (i < Link.nTitle.length ? Link.nTitle[i] : "");
-            Integer c0 = n.get(who); n.put(who, c0 == null ? 1 : c0 + 1);
-        }
-        for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length; i++) {
-            if (i >= Link.nReply.length || !Link.nReply[i]) continue;
-            String who = Link.nPkg[i] + "|" + (i < Link.nTitle.length ? Link.nTitle[i] : "");
-            Integer c0 = n.get(who);
-            if (c0 != null && c0 >= 3 && Link.nWhen[i] > bw) { bw = Link.nWhen[i]; best = Link.nKey[i]; }
-        }
-        // Link folds a conversation into one notification with the messages in its text; count lines then
-        if (best == null) for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length; i++) {
-            if (i >= Link.nReply.length || !Link.nReply[i] || now - Link.nWhen[i] > 10 * 60000L || i >= Link.nText.length || Link.nText[i] == null) continue;
-            if (Link.nText[i].split("\n").length >= 3 && Link.nWhen[i] > bw) { bw = Link.nWhen[i]; best = Link.nKey[i]; }
-        }
-        return best;
-    }
-
-    /** same tiles in the same places and sizes */
-    static boolean same(ArrayList<MetroStart.Tile> a, ArrayList<MetroStart.Tile> b) {
-        if (a == null || b == null || a.size() != b.size()) return false;
-        for (int i = 0; i < a.size(); i++) {
-            if (!Morph.key(a.get(i)).equals(Morph.key(b.get(i))) || a.get(i).size != b.get(i).size) return false;
-            int na = a.get(i).stack == null ? 0 : a.get(i).stack.size(), nb = b.get(i).stack == null ? 0 : b.get(i).stack.size();
-            if (na != nb) return false;
-            for (int j = 0; j < na; j++) if (!Morph.key(a.get(i).stack.get(j)).equals(Morph.key(b.get(i).stack.get(j)))) return false;
-        }
-        return true;
     }
 }

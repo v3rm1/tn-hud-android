@@ -29,7 +29,7 @@ final class SettingsTree {
     /** {title, summary, card titles...}: Samsung-style groups, text first */
     static final String[][] TREE = {
             {"Look", "wallpaper, tile shape, colour, glow, haptics and sounds", "Preview", "Wallpaper", "Tile look", "Colour", "Display", "Haptics & sounds"},
-            {"Start & now", "start's tiles, the now page, gestures", "Start", "Now", "Gestures"},
+            {"Start & now", "the home, the moments, gestures", "Start", "Now", "Gestures"},
             {"Apps", "home app, app drawer, icons, badges", "Home app", "App drawer"},
             {"Notifications", "cards and pop-ups, busy and quiet, sky alerts", "Cards & pop-ups", "Busy & quiet", "Alerts"},
             {"Status bar & panel", "TN-HUD's status bar, the panel over any app", "Status bar", "Panel everywhere"},

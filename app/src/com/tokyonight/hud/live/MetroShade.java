@@ -35,7 +35,7 @@ final class MetroShade {
 
     /** one font everywhere TN-HUD draws text (start, panel, sys sheet, lock, sheets, settings, data): JetBrains Mono, in four weights */
     static Typeface light, regular, semi;
-    static Typeface condL, condM, condS;
+    static Typeface condM, condS;
     static Typeface monoTf;
     /** data: JetBrains Mono Regular (the same font; digits are all one width) */
     static Typeface mono(Context c) { if (monoTf == null) monoTf = font(c, "JetBrainsMono-Regular.ttf"); return monoTf; }                     // the same JetBrains Mono faces, by weight (Light, Medium, SemiBold)
@@ -58,7 +58,7 @@ final class MetroShade {
     static void fonts(Context c) {
         if (light != null) return;
         light = font(c, "JetBrainsMono-Light.ttf"); regular = font(c, "JetBrainsMono-Regular.ttf"); semi = font(c, "JetBrainsMono-SemiBold.ttf");
-        condL = font(c, "JetBrainsMono-Light.ttf"); condM = font(c, "JetBrainsMono-Medium.ttf"); condS = font(c, "JetBrainsMono-SemiBold.ttf");
+        condM = font(c, "JetBrainsMono-Medium.ttf"); condS = font(c, "JetBrainsMono-SemiBold.ttf");
     }
 
     MetroShade(Context ctx, Shade.Host h, Typeface tf, boolean overlay, int topPad) {

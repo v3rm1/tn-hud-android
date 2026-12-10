@@ -160,12 +160,6 @@ final class Flow {
         return null;
     }
 
-    static String delayLine(Moments.Leave lv) {
-        if (lv != null && lv.trip != null && lv.trip.line != null) return lv.trip.line;
-        for (Transit.Dep d : Transit.deps) if (d.at > System.currentTimeMillis() && d.delay >= 5) return d.line + " " + d.dest;
-        return "";
-    }
-
     // ================================================================ mistaken opens
     static String openedKey, openedFrom; static long openedAt;
 
@@ -179,11 +173,11 @@ final class Flow {
         openedKey = null;
         if (dt > 2500) return;
         Morph.record(c, "-" + k);                                // counts against it here
-        if ("now".equals(from)) Learn.tileNo(c, k, 1);
+        if ("start".equals(from)) Learn.tileNo(c, k, 1);
         SharedPreferences p = sp(c);
         int n = p.getInt("flMiss_" + from + "_" + k, 0) + 1;
         p.edit().putInt("flMiss_" + from + "_" + k, n).apply();
-        if (n == 3) Metro.toast(c, "Opened by mistake a few times from " + from + ": hold it to move it");
+        if (n == 3) Metro.toast(c, "Opened by mistake a few times from " + from);
     }
 
     // ================================================================ tempo

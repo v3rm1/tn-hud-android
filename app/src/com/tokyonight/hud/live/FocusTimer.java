@@ -7,10 +7,10 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * The focus timer tile (K_FTIMER, on the focus pivot and pinnable anywhere): drag sideways to set the minutes (5 to
- * 180, in fives), tap to start. Focus is Moments.focus: Do Not Disturb (priority only, so starred people and alarms
+ * The focus timer (the home's FOCUS view, the K_FTIMER moment): a session of so many minutes (key: the minutes, 5 to
+ * 180). Focus is Moments.focus: Do Not Disturb (priority only, so starred people and alarms
  * still get through) and the feeds hidden on now. When the time is up (or on a second tap) focus ends and the place
- * you are at applies its rules again (Spots.arrived: its ringer, Do Not Disturb, look and pivot), as if you had just
+ * you are at applies its rules again (Spots.arrived: its ringer, Do Not Disturb, look and home view), as if you had just
  * arrived; somewhere without a profile, the phone is simply as it was before. Ended by an exact handler in TN-HUD's
  * process and, should that process be gone, an alarm (pref ftUntil).
  * The focus log: every session (start, end, minutes planned, unlocks during it) in files/focus.tsv, a year at most;
@@ -57,8 +57,8 @@ final class FocusTimer {
         String at = Places.nowAt;
         if (at != null && !at.isEmpty()) try { Spots.arrived(c, at); } catch (Throwable ignored) { }   // where you are decides again
         if (timedOut) Alerts.notify(c, 7951, "Focus done", at != null && !at.isEmpty() ? "Back to " + at + "'s settings" : "Do Not Disturb is off again");
-        MetroStart ms = MetroStart.self;
-        if (ms != null && ms.grid != null) ms.grid.postInvalidate();
+        final MetroStart ms = MetroStart.self;
+        if (ms != null) ms.view.post(new Runnable() { public void run() { ms.refresh(); } });   // the home's focus timer ends
     }
 
     public static class Rx extends BroadcastReceiver {
@@ -96,7 +96,6 @@ final class FocusTimer {
         StringBuilder b = new StringBuilder();
         for (long[] s : L) if (s[0] >= old) b.append(s[0]).append('\t').append(s[1]).append('\t').append(s[2]).append('\t').append(s[3]).append('\n');
         try { java.io.FileWriter w = new java.io.FileWriter(new java.io.File(c.getFilesDir(), "focus.tsv")); w.write(b.toString()); w.close(); } catch (Throwable ignored) { }
-        weekCache = null;
     }
 
     /** focused minutes per epoch day */
@@ -116,25 +115,7 @@ final class FocusTimer {
         return n;
     }
 
-    static String weekCache; static long weekAt;
-
-    /** "WEEK 4.3 H · 3-DAY STREAK" (read again at most every minute, and after a session) */
-    static String weekLine(Context c) {
-        if (weekCache != null && System.currentTimeMillis() - weekAt < 60000L) return weekCache;
-        weekAt = System.currentTimeMillis();
-        return weekCache = weekLine0(c);
-    }
-
-    static String weekLine0(Context c) {
-        java.util.HashMap<Integer, Long> m = perDay(sessions(c));
-        int today = Days.day(System.currentTimeMillis());
-        long wk = 0; for (int d = today - 6; d <= today; d++) { Long v = m.get(d); if (v != null) wk += v; }
-        int st = streak(m, today);
-        if (wk == 0) return "NO FOCUS THIS WEEK YET";
-        return "WEEK " + (wk < 60 ? wk + " MIN" : String.format(java.util.Locale.UK, "%.1f H", wk / 60.0)) + (st >= 2 ? " \u00b7 " + st + "-DAY STREAK" : "");
-    }
-
-    /** the tile's minutes: 5 to 180, in fives */
+    /** a focus moment's minutes (its key): 5 to 180 */
     static int minutes(String key) {
         try { return Math.max(5, Math.min(180, Integer.parseInt(key))); } catch (Exception e) { return 25; }
     }
