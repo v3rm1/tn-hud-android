@@ -57,6 +57,10 @@ final class Assist {
     /** play in Samsung Music (or any player); blocking when the model picks from your library */
     static String music(Context c, String what) {
         String q = what.trim(), said = q;
+        if (q.matches(MOODS) || q.toLowerCase(Locale.ROOT).matches("(?:a )?mix\\b.*")) {
+            String mix = Mix.make(c, q.replaceFirst("(?i)^(?:a )?mix\\s*(?:for|of)?\\s*", ""));   // a queue from several artists, as a playlist
+            if (mix != null) return mix;
+        }
         if (q.matches(MOODS)) {
             String a = pickArtist(c, q);
             if (a != null) { q = a; said = q + " (for “" + what.trim() + "”)"; }

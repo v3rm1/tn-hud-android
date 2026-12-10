@@ -1104,19 +1104,28 @@ final class HudSampler {
         }}).start();
     }
 
-    /** next two calendar events within 48 h (visible calendars, not declined); timed events preferred */
+    /** run where the HUD's readers are: at once on the main thread, else queued to it (before the sample and redraw
+     *  the pulse posts after refresh), so a refresh on the sampler's worker never writes what a frame is reading */
+    void onMain(Runnable r) { if (Looper.myLooper() == Looper.getMainLooper()) r.run(); else h.post(r); }
+
+    /** next two calendar events within 48 h (visible calendars, not declined); timed events preferred. The query runs
+     *  where refresh runs; the slots are filled on the main thread, in one go. */
     void calScan() {
-        if (ctx.checkSelfPermission("android.permission.READ_CALENDAR") != PackageManager.PERMISSION_GRANTED) { d.calN = 0; d.calState = "GRANT IN APP"; return; }
-        d.calState = null;
+        if (ctx.checkSelfPermission("android.permission.READ_CALENDAR") != PackageManager.PERMISSION_GRANTED) {
+            onMain(new Runnable() { public void run() { d.calN = 0; d.calState = "GRANT IN APP"; } });
+            return;
+        }
         long now = System.currentTimeMillis();
         android.database.Cursor cur = null;
+        final java.util.ArrayList<Object[]> timed = new java.util.ArrayList<Object[]>();
+        String state = null;
         try {
             android.net.Uri.Builder b = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
             android.content.ContentUris.appendId(b, now - 24 * 3600000L);
             android.content.ContentUris.appendId(b, now + 48 * 3600000L);
             String[] proj = {"title", "begin", "end", "allDay", "eventLocation", "description"};
             cur = ctx.getContentResolver().query(b.build(), proj, "visible=1 AND selfAttendeeStatus!=2", null, "begin ASC");
-            java.util.ArrayList<Object[]> timed = new java.util.ArrayList<Object[]>(), allDay = new java.util.ArrayList<Object[]>();
+            java.util.ArrayList<Object[]> allDay = new java.util.ArrayList<Object[]>();
             while (cur != null && cur.moveToNext()) {
                 long bg = cur.getLong(1), en = cur.getLong(2);
                 boolean ad = cur.getInt(3) != 0;
@@ -1125,33 +1134,39 @@ final class HudSampler {
                     bg -= tz.getOffset(bg); en -= tz.getOffset(en);
                 }
                 if (en <= now) continue;
-                Object[] o = {cur.getString(0), bg, en, ad, cur.getString(4), cur.getString(5)};
+                String loc = cur.getString(4);
+                Object[] o = {cur.getString(0), bg, en, ad, loc == null ? "" : loc.trim(), meetLink(loc, cur.getString(5))};   // a Teams / Zoom / Meet / Webex link, for "join"
                 if (ad) allDay.add(o); else timed.add(o);
             }
             timed.addAll(allDay);
-            // the slots are read on other threads (lock, home): the query runs first and the count is set once, never 0 meanwhile
+        } catch (Throwable e) { timed.clear(); state = "CALENDAR UNAVAILABLE"; }
+        finally { if (cur != null) cur.close(); }
+        final String st = state;
+        onMain(new Runnable() { public void run() {
             int n = Math.min(2, timed.size());
-            if (n < d.calN) d.calN = n;
             for (int i = 0; i < n; i++) {
                 Object[] o = timed.get(i);
-                d.calLink[i] = meetLink((String) o[4], (String) o[5]);   // a Teams / Zoom / Meet / Webex link, for "join"
-                d.calT[i] = (String) o[0]; d.calLoc[i] = o[4] == null ? "" : ((String) o[4]).trim(); d.calB[i] = (Long) o[1]; d.calE[i] = (Long) o[2]; d.calAll[i] = (Boolean) o[3];
+                d.calT[i] = (String) o[0]; d.calB[i] = (Long) o[1]; d.calE[i] = (Long) o[2]; d.calAll[i] = (Boolean) o[3];
+                d.calLoc[i] = (String) o[4]; d.calLink[i] = (String) o[5];
             }
-            d.calN = n;
-        } catch (Throwable e) { d.calN = 0; d.calState = "CALENDAR UNAVAILABLE"; }
-        finally { if (cur != null) cur.close(); }
+            d.calN = n; d.calState = st;
+        } });
         calRange();
     }
 
-    /** all instances in the 6-week grid around this month, with calendar colours, sorted by start */
+    /** all instances in the 6-week grid around this month, with calendar colours, sorted by start; queried where refresh
+     *  runs, copied in on the main thread */
     void calRange() {
-        d.evN = 0;
         Calendar m1 = Calendar.getInstance();
         m1.set(Calendar.DAY_OF_MONTH, 1); m1.set(Calendar.HOUR_OF_DAY, 0); m1.set(Calendar.MINUTE, 0); m1.set(Calendar.SECOND, 0); m1.set(Calendar.MILLISECOND, 0);
         m1.add(Calendar.DAY_OF_YEAR, -((m1.get(Calendar.DAY_OF_WEEK) + 5) % 7));
         long gs = m1.getTimeInMillis();
         m1.add(Calendar.DAY_OF_YEAR, 42);
         long ge = m1.getTimeInMillis();
+        final int M = HudRenderer.Data.EVMAX;
+        final String[] t = new String[M]; final long[] bb = new long[M], ee = new long[M]; final boolean[] all = new boolean[M];
+        final int[] col = new int[M]; final long[] id = new long[M];
+        int n = 0;
         android.database.Cursor cur = null;
         try {
             android.net.Uri.Builder b = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
@@ -1160,18 +1175,24 @@ final class HudSampler {
             cur = ctx.getContentResolver().query(b.build(), new String[]{"title", "begin", "end", "allDay", "displayColor", "event_id"},
                     "visible=1 AND selfAttendeeStatus!=2", null, "begin ASC");
             java.util.TimeZone tz = java.util.TimeZone.getDefault();
-            while (cur != null && cur.moveToNext() && d.evN < HudRenderer.Data.EVMAX) {
+            while (cur != null && cur.moveToNext() && n < M) {
                 long bg = cur.getLong(1), en = cur.getLong(2);
                 boolean ad = cur.getInt(3) != 0;
                 if (ad) { bg -= tz.getOffset(bg); en -= tz.getOffset(en); }       // all-day instances are UTC midnights
                 if (en <= gs || bg >= ge) continue;
-                int i = d.evN++;
-                d.evT[i] = cur.getString(0); d.evB[i] = bg; d.evE[i] = en; d.evAll[i] = ad;
-                d.evCol[i] = cur.isNull(4) ? 0 : cur.getInt(4);
-                d.evId[i] = cur.getLong(5);
+                t[n] = cur.getString(0); bb[n] = bg; ee[n] = en; all[n] = ad;
+                col[n] = cur.isNull(4) ? 0 : cur.getInt(4);
+                id[n] = cur.getLong(5);
+                n++;
             }
-        } catch (Throwable ignored) { d.evN = 0; }
+        } catch (Throwable ignored) { n = 0; }
         finally { if (cur != null) cur.close(); }
+        final int fn = n;
+        onMain(new Runnable() { public void run() {
+            System.arraycopy(t, 0, d.evT, 0, fn); System.arraycopy(bb, 0, d.evB, 0, fn); System.arraycopy(ee, 0, d.evE, 0, fn);
+            System.arraycopy(all, 0, d.evAll, 0, fn); System.arraycopy(col, 0, d.evCol, 0, fn); System.arraycopy(id, 0, d.evId, 0, fn);
+            d.evN = fn;
+        } });
     }
 
     // Bluetooth: each bonded device's connection and battery are binder calls into the Bluetooth service (they held
