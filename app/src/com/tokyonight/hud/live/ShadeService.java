@@ -45,7 +45,7 @@ public class ShadeService extends AccessibilityService {
     final Link.Listener linkL = new Link.Listener() { public void onLink() { if (shade != null) shade.fill(); if (bar != null) bar.invalidate(); } };
     final SharedPreferences.OnSharedPreferenceChangeListener prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
         public void onSharedPreferenceChanged(SharedPreferences s, String k) {
-            if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "shSide".equals(k)) { addStrip(); addBar(); }
+            if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "msSysSize".equals(k)) { addStrip(); addBar(); }
             if ("sbOn".equals(k)) addBar();
             if ("wtTouch".equals(k) && !Watch.touchOn(s)) timeTouch(false);
             if ("flFlip".equals(k)) { if (s.getBoolean("flFlip", true)) Flow.startFlip(ShadeService.this); else Flow.stopFlip(ShadeService.this); }
@@ -716,8 +716,7 @@ public class ShadeService extends AccessibilityService {
         lp.gravity = Gravity.TOP | (edge == 2 ? Gravity.END : Gravity.START);
         coverBars(lp);
         try { wm.addView(strip, lp); } catch (Throwable t) { strip = null; }
-        int side = sp.getInt("shSide", 0);
-        if (side >= 2 && !gestureNav()) addSideStrip(side);   // with gesture navigation the side edges are Back's (410): the panel still slides in from that side, opened from the top
+        if (!gestureNav()) addSideStrip(2);                        // the panel comes from the left (411); with gesture navigation that edge is Back's   // with gesture navigation the side edges are Back's (410): the panel still slides in from that side, opened from the top
     }
 
     /** lay the window out over the status bar and the camera cutout */

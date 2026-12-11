@@ -156,7 +156,7 @@ final class MetroStart {
     boolean revealing, mapLatched; android.animation.ValueAnimator revealAnim;
 
     /** the gesture action "Show the map": the home fades away until the next touch */
-    void showMap() { if (!sp.getBoolean("msTopoHome", true) || sysOpen) return; revealMap(true); mapLatched = true; }
+    void showMap() { if (!sp.getBoolean("msTopoHome", true) || sysOpen()) return; revealMap(true); mapLatched = true; }
 
     /** hold empty space on start: everything on it fades away and the terrain shows at full strength; let go to bring
      *  it back */
@@ -668,8 +668,8 @@ final class MetroStart {
             }
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
             case K_NAV: openPkg(Situ.nav() >= 0 ? Link.nPkg[Situ.nav()] : "com.google.android.apps.maps"); break;
-            case K_PATHS: if (sysOpen) closeSys(); startIntent(new Intent(l, TracksAct.class)); break;
-            case K_INSIGHT: if (sysOpen) closeSys(); startIntent(new Intent(l, InsightAct.class).putExtra("page", 0)); break;
+            case K_PATHS: if (sysOpen()) closeSys(); startIntent(new Intent(l, TracksAct.class)); break;
+            case K_INSIGHT: if (sysOpen()) closeSys(); startIntent(new Intent(l, InsightAct.class).putExtra("page", 0)); break;
             case K_PEAKS: case K_SKYLINE: startIntent(new Intent(l, PeakAct.class)); break;
             case K_STORY: { Stories.Story st = Stories.story; if (st != null) startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(st.url))); break; }
             case K_EXPLORE: {
@@ -845,8 +845,8 @@ final class MetroStart {
             case K_CHAT: { for (int i = 0; i < Link.nKey.length; i++) if (Link.nKey[i].equals(key)) { openNote(i); break; } break; }
             case K_DEPART: { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); MetroFx.both(view, MetroFx.SWEEP); } break; }
             case K_DEVS: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
-            case K_DOC: if (sysOpen) closeSys(); Cyber.ripperdoc(this); break;
-            case K_BD: if (sysOpen) closeSys(); Cyber.braindance(this); break;
+            case K_DOC: if (sysOpen()) closeSys(); Cyber.ripperdoc(this); break;
+            case K_BD: if (sysOpen()) closeSys(); Cyber.braindance(this); break;
             default: if (kind >= K_WIND && kind < K_BATT) skyText(kind); break;   // the sky's kinds: the old text HUD readout
         }
     }
@@ -914,7 +914,7 @@ final class MetroStart {
                     hTrack = true;
                     cancelChildren(e);
                 }
-                if (hTrack) { sysProgress(Math.max(0, dx) / sysWidth()); return true; }
+                if (hTrack) return true;                             // a drag to the right: the panel opens when it is let go far enough
             }
             else if (end) {
                 removeCallbacks(hold);
@@ -923,7 +923,7 @@ final class MetroStart {
                     hTrack = false;
                     float v = dx / Math.max(1, e.getEventTime() - t0) * 1000f / dp;      // dp per second
                     boolean go = act == MotionEvent.ACTION_UP && (dx > getWidth() * 0.22f || (v > 700 && dx > 24 * dp));
-                    if (go || sysFrac > 0.35f) { openSys(); learnt(l, "hintN_swipe"); } else closeSys();
+                    if (go) { openSys(); learnt(l, "hintN_swipe"); }
                     return true;
                 }
                 if (act == MotionEvent.ACTION_UP && !homeBusy) {
@@ -943,145 +943,24 @@ final class MetroStart {
         }
     }
 
-    // ================================================================== sys: a cyberpunk-meets-Metro side sheet
-    //  Slides in over start from the edge set in settings (msSysEdge, msSysSize; swipe right on start, or tap "sys"): a neon edge, a shell prompt, and live
-    //  readouts as rows with htop-style tick meters. Tap a row for its Android settings screen; tap outside, swipe
-    //  left, back or home to close.
-    FrameLayout sysLayer, sysPane;
-    SysSheet sysSheet;
-    ScrollView sysWrap;
-    View sysScrim;
-    boolean sysOpen;
-    int sysEdge = -1, sysSize = -1;                                // built for: edge 0 left, 1 right, 2 top, 3 bottom; size 0 half, 1 wide, 2 full
-    static final float[] SYS_FRAC = {0.5f, 0.84f, 1f};
+    // ================================================================== sys: the readouts, inside the one panel (411)
+    //  The sys sheet used to be a layer of its own sliding over start; it is now a section of the panel (Shade, from the
+    //  left, on the home and over other apps): folded to a line until opened. A drag to the right on start, or anything
+    //  that opened the sheet, opens the panel with the section unfolded.
 
-    /** (re)build the sheet when it's closed and its edge or size pref has changed */
-    void ensureSys() {
-        int e = Math.max(0, Math.min(3, sp.getInt("msSysEdge", 0))), z = Math.max(0, Math.min(2, sp.getInt("msSysSize", 1)));
-        if (sysLayer != null && (e != sysEdge || z != sysSize) && !sysOpen && sysLayer.getVisibility() != View.VISIBLE) {
-            view.removeView(sysLayer); sysLayer = null;
-            scroll.setTranslationX(0); scroll.setTranslationY(0);
-        }
-        if (sysLayer == null) { sysEdge = e; sysSize = z; buildSys(); }
-    }
+    /** the panel is open (the launcher's) */
+    boolean sysOpen() { return l != null && l.panelOpen(); }
 
-    boolean sysVert() { return sysEdge >= 2; }
-    /** -1 when the sheet hides towards the left or top, +1 towards the right or bottom */
-    float sysSign() { return sysEdge == 0 || sysEdge == 2 ? -1 : 1; }
-
-    void buildSys() {
-        sysLayer = new FrameLayout(l);
-        sysLayer.setVisibility(View.GONE);
-        sysScrim = new View(l);
-        sysScrim.setBackgroundColor(0xB3000000);
-        sysScrim.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeSys(); } });
-        sysLayer.addView(sysScrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        sysSheet = new SysSheet(l);
-        sysWrap = new ScrollView(l) {                               // the sheet scrolls when its rows run past its edge
-            float iy;
-            @Override public boolean onInterceptTouchEvent(MotionEvent e) {
-                // a top or bottom sheet: a drag towards its edge closes it once the rows can't scroll that way
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) iy = e.getY();
-                else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && sysVert()) {
-                    float dy = e.getY() - iy;
-                    if (sysEdge == 2 && dy < 0 && !canScrollVertically(1)) return false;
-                    if (sysEdge == 3 && dy > 0 && !canScrollVertically(-1)) return false;
-                }
-                return super.onInterceptTouchEvent(e);
-            }
-        };
-        sysWrap.setVerticalScrollBarEnabled(false);
-        sysWrap.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        sysWrap.addView(sysSheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        sysPane = new FrameLayout(l);
-        sysPane.setBackgroundColor(0xF5000000);
-        sysPane.addView(sysWrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        View edge = new View(l) {                                  // the neon line on the sheet's inner side
-            final Paint ep = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override protected void onDraw(Canvas c) {
-                float W = getWidth(), H = getHeight(), g = 3 * dp, t = 1.5f * dp;
-                if (sysSize == 2) return;                           // full screen: no inner side
-                RectF line = new RectF(), glow = new RectF();
-                if (sysEdge == 0) { line.set(W - t, 0, W, H); glow.set(W - g, 0, W + g, H); }
-                else if (sysEdge == 1) { line.set(0, 0, t, H); glow.set(-g, 0, g, H); }
-                else if (sysEdge == 2) { line.set(0, H - t, W, H); glow.set(0, H - g, W, H + g); }
-                else { line.set(0, 0, W, t); glow.set(0, -g, W, g); }
-                if (cyber()) {
-                    ep.setMaskFilter(new android.graphics.BlurMaskFilter(8 * dp, android.graphics.BlurMaskFilter.Blur.NORMAL));
-                    ep.setColor(Metro.accent(0x99)); c.drawRect(glow, ep); ep.setMaskFilter(null);
-                }
-                ep.setColor(Metro.ACCENT); c.drawRect(line, ep);
-            }
-        };
-        sysPane.addView(edge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        int ext = Math.round(sysExt());
-        FrameLayout.LayoutParams lp = sysVert()
-            ? new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ext, sysEdge == 2 ? Gravity.TOP : Gravity.BOTTOM)
-            : new FrameLayout.LayoutParams(ext, ViewGroup.LayoutParams.MATCH_PARENT, sysEdge == 0 ? Gravity.START : Gravity.END);
-        sysLayer.addView(sysPane, lp);
-        view.addView(sysLayer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-    }
-
-    float sysFrac;                                                 // 0 closed .. 1 open (follows the finger while dragging)
-
-    /** the cyberpunk layer (pref msCyber, on by default): a soft halo on big type, the sys sheet's neon edge */
+    /** the cyberpunk layer (pref msCyber, on by default): a soft halo on big type, the panel's neon edge */
     boolean cyber() { return sp.getBoolean("msCyber", true); }
 
-    /** the sheet's size along the axis it slides on */
-    float sysExt() {
-        android.util.DisplayMetrics m = l.getResources().getDisplayMetrics();
-        float full = sysVert() ? (view.getHeight() > 0 ? view.getHeight() : m.heightPixels) : (view.getWidth() > 0 ? view.getWidth() : m.widthPixels);
-        return Math.round(full * SYS_FRAC[Math.max(0, sysSize)]);
-    }
-
-    float sysWidth() { if (sysLayer == null) ensureSys(); return sysExt(); }
-
-    /** place the sheet at f (0..1): it slides in from its edge, the dimming fades in, start drifts aside */
-    void sysProgress(float f) {
-        if (sysLayer == null || !sysOpen) ensureSys();
-        f = Math.max(0, Math.min(1, f));
-        sysFrac = f;
-        float w = sysExt(), sg = sysSign();
-        sysLayer.setVisibility(View.VISIBLE);
-        sysPane.animate().cancel(); sysScrim.animate().cancel(); scroll.animate().cancel();
-        if (sysVert()) { sysPane.setTranslationY(sg * w * (1 - f)); scroll.setTranslationY(-sg * w * 0.12f * f); }
-        else { sysPane.setTranslationX(sg * w * (1 - f)); scroll.setTranslationX(-sg * w * 0.12f * f); }
-        sysScrim.setAlpha(f);
-    }
-
-    void animSys(final float to, long dur) {
-        float w = sysExt(), sg = sysSign();
-        android.animation.TimeInterpolator ip = to > 0 ? new android.view.animation.DecelerateInterpolator(2f) : new android.view.animation.DecelerateInterpolator(1.4f);
-        android.view.ViewPropertyAnimator a = sysPane.animate(), b = scroll.animate();
-        if (sysVert()) { a.translationY(sg * w * (1 - to)); b.translationY(-sg * w * 0.12f * to); }
-        else { a.translationX(sg * w * (1 - to)); b.translationX(-sg * w * 0.12f * to); }
-        a.setDuration(dur).setInterpolator(ip).withEndAction(new Runnable() { public void run() {
-            if (to <= 0) sysLayer.setVisibility(View.GONE);
-        } }).start();
-        b.setDuration(dur).setInterpolator(ip).start();
-        sysScrim.animate().alpha(to).setDuration(dur).setInterpolator(ip).start();
-        sysFrac = to;
-    }
-
     void openSys() {
-        if (sysLayer == null || !sysOpen) ensureSys();
-        boolean fresh = !sysOpen;
-        if (fresh && sysLayer.getVisibility() != View.VISIBLE) sysProgress(0);
-        sysOpen = true;
-        HudBus.fastSample = true;                                   // the wallpaper samples every second while it's open
-        if (fresh) {
-            MetroFx.both(view, MetroFx.SHEET); sysWrap.scrollTo(0, 0); sysSheet.openedAt = SystemClock.uptimeMillis();
-        }
-        animSys(1, Math.max(140, Math.round(300 * (1 - sysFrac))));
-        sysSheet.invalidate();
+        MetroShade.sysWanted = true;                               // the panel opens with SYS unfolded
+        HudBus.fastSample = true;
+        l.openPanel();
     }
 
-    void closeSys() {
-        if (sysLayer == null) return;
-        sysOpen = false;
-        HudBus.fastSample = false;
-        animSys(0, Math.max(120, Math.round(240 * sysFrac)));
-    }
+    void closeSys() { HudBus.fastSample = false; l.closePanel(); }
 
     final class SysSheet extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1090,12 +969,13 @@ final class MetroStart {
         float x0, y0;
         final Runnable tick = new Runnable() { public void run() { invalidate(); } };
 
-        SysSheet(Context c) { super(c); setClickable(true); }
+        Runnable onAct;                                            // before a row acts: the panel closes
+
+        SysSheet(Context c) { super(c); setClickable(true); openedAt = SystemClock.uptimeMillis(); }
         int contentH;
 
         @Override protected void onMeasure(int ws, int hs) {
-            int screen = l.getResources().getDisplayMetrics().heightPixels;
-            setMeasuredDimension(MeasureSpec.getSize(ws), Math.max(screen, contentH));
+            setMeasuredDimension(MeasureSpec.getSize(ws), Math.max(Math.round(120 * dp), contentH));   // as tall as its rows: it is a section of the panel
         }
 
         float sp(float v) { return v * sd; }
@@ -1359,38 +1239,19 @@ final class MetroStart {
             if (Math.abs(want - contentH) > 4 * dp) { contentH = want; requestLayout(); }
             long since = SystemClock.uptimeMillis() - openedAt;
             boolean anim = moving; moving = false;
-            if (isShown() && sysOpen) postDelayed(tick, anim || since < 500 ? 16 : 1000);
+            if (isShown()) postDelayed(tick, anim || since < 500 ? 16 : 1000);
         }
-
-        boolean closing; long downT; float ry0;
-
-        /** how far the finger has moved towards the sheet's own edge (positive = closing) */
-        float outward(MotionEvent e) { return sysSign() * (sysVert() ? e.getRawY() - ry0 : e.getRawX() - x0); }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getY(); ry0 = e.getRawY(); downT = e.getEventTime(); closing = false; return true;
-                case MotionEvent.ACTION_MOVE: {                     // drag towards the sheet's edge: it follows the finger out
-                    float out = outward(e), cross = sysVert() ? e.getRawX() - x0 : e.getRawY() - ry0;
-                    if (!closing && out > ViewConfiguration.get(getContext()).getScaledTouchSlop() * 1.5f && Math.abs(out) > 1.4f * Math.abs(cross)) {
-                        closing = true; getParent().requestDisallowInterceptTouchEvent(true);
-                    }
-                    if (closing) sysProgress(1 - Math.max(0, out) / sysWidth());
-                    return true;
-                }
-                case MotionEvent.ACTION_CANCEL: if (closing) { closing = false; openSys(); } return true;
+                case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getY(); return true;
                 case MotionEvent.ACTION_UP: {
                     float dx = e.getRawX() - x0, dy = e.getY() - y0;
-                    if (closing) {
-                        closing = false;
-                        float v = outward(e) / Math.max(1, e.getEventTime() - downT) * 1000f / dp;
-                        if (sysFrac < 0.65f || v > 700) closeSys(); else openSys();
-                        return true;
-                    }
                     if (Math.hypot(dx, dy) < 16 * dp)
                         for (float[] r : rowY) if (y0 >= r[0] && y0 < r[1]) {
                             MetroFx.both(this, MetroFx.TICK);
                             int k = (int) r[2];
+                            if (k != K_RAM && k != K_DISK && k != K_NET && k != K_BATT && k != K_POWER && k != K_UP && k != K_BT && onAct != null) onAct.run();   // it opens something: the panel steps aside
                             if (k == -1) startIntent(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
                             else if (k <= -100) {                   // a top app: open it
                                 int i = -100 - k;

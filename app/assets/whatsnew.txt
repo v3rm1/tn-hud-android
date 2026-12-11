@@ -878,3 +878,8 @@ An app using the mic, camera or location from a foreground service (a WhatsApp c
 
 410
 With gesture navigation, TN-HUD leaves the side edges to Back. A side panel no longer listens at the edge: it still slides in from that side, but you open it from the top. Swiping a dock line left to clear it no longer starts at the right edge.
+
+411
+The sys sheet and the panel are now one panel, and it always comes in from the left, on the home and over any app. It holds the clock and battery, SYS (the readouts, folded to one line until you tap it), quick actions and your notifications.
+A swipe right on the home, the memory row and anything else that opened the sys sheet now opens the panel with SYS unfolded.
+The panel slides in and out without the extra animations. Settings › Status bar & panel › Panel size picks half, wide or full.

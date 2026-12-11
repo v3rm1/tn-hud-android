@@ -43,6 +43,16 @@ final class MetroShade {
 
     final Context c;
     final Shade.Host host;
+    static volatile boolean sysWanted;                             // the next open shows SYS unfolded (a drag right on start, the memory row)
+    TextView sysHead, sysLine; View sysBody;
+
+    /** SYS open or folded; its one line says the phone's state either way */
+    void sysUnfold(boolean on) {
+        if (sysBody == null) return;
+        sysBody.setVisibility(on ? View.VISIBLE : View.GONE);
+        sysHead.setText(on ? "// SYS \u25be" : "// SYS \u25b8");
+        if (on && sysBody instanceof MetroStart.SysSheet) { ((MetroStart.SysSheet) sysBody).openedAt = android.os.SystemClock.uptimeMillis(); sysBody.invalidate(); }
+    }
     final SharedPreferences sp;
     final Typeface mono;
     final float dp;
@@ -97,6 +107,28 @@ final class MetroShade {
         TextView prompt = tv("tn@" + android.os.Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-') + ":~$ panel --live", 11, Metro.ACCENT);   // the sys sheet's prompt
         prompt.setPadding(0, px(6), 0, px(2));
         view.addView(prompt);
+
+        // ---- SYS: the readouts the sys sheet had, folded to one line until opened (411: one panel, from the left)
+        final MetroStart ms0 = MetroStart.self;
+        if (ms0 != null) {
+            LinearLayout shd = new LinearLayout(c);
+            shd.setGravity(Gravity.CENTER_VERTICAL);
+            sysHead = bold("// SYS \u25b8", 11, HomeData.ORANGE);
+            sysHead.setLetterSpacing(0.14f);
+            section(shd);
+            shd.addView(sysHead, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            sysLine = tv("", 11, DIM);
+            sysLine.setPadding(px(8), px(10), 0, px(10));
+            shd.addView(sysLine);
+            shd.setMinimumHeight(px(44));
+            shd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); sysUnfold(sysBody.getVisibility() != View.VISIBLE); } });
+            view.addView(shd, lp(8));
+            MetroStart.SysSheet ss = ms0.new SysSheet(ms0.l);
+            ss.onAct = new Runnable() { public void run() { host.closeShade(); } };
+            sysBody = ss;
+            ss.setVisibility(View.GONE);
+            view.addView(ss, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
 
         // ---- QUICK ACTIONS .......... SYSTEM / ALL SETTINGS
         LinearLayout qh = new LinearLayout(c);
@@ -519,6 +551,11 @@ final class MetroShade {
 
     void fill() {
         status();
+        if (sysBody != null) {                                       // SYS: unfolded when asked for, else folded to its line
+            sysUnfold(sysWanted); sysWanted = false;
+            HudRenderer.Data d0 = HudBus.data;
+            if (d0 != null) sysLine.setText(String.format(Locale.ROOT, "RAM %.0f%% \u00b7 CELL %d%%%s", d0.ramPct, d0.battery, d0.total > 0 ? String.format(Locale.ROOT, " \u00b7 %.0f G FREE", d0.free / 1073741824.0) : ""));
+        }
         fillBrightness();
         quick.removeAllViews();
         // Wi-Fi and Bluetooth switch directly with Shizuku (svc as shell); without it, or on a long press, Android's own page

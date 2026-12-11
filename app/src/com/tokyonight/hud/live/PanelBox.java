@@ -11,10 +11,9 @@ import android.widget.FrameLayout;
 /**
  * Holds the HUD panel (Shade, either look) for both hosts, the launcher and the system-wide overlay:
  * a dimming scrim plus the panel, placed on the side and at the size the prefs ask for.
- *   shSide: 0 top, 1 bottom, 2 left, 3 right      size: the sys sheet's (msSysSize: half, wide or full)
- * The panel slides in from its side, its neon edge drawing out from the middle and its contents arriving in turn
- * (Motion); it closes by folding to a line (or slides out when motion is calmed). A tap on the scrim (outside a
- * half-size panel) closes it.
+ *   always from the left (411: the sys sheet and the panel are one), at msSysSize: half, wide or full
+ * The panel slides in, its neon edge drawing out from the middle, and slides back out to close. A tap on the scrim
+ * (outside a half or wide panel) closes it.
  */
 final class PanelBox {
     final FrameLayout box;
@@ -38,12 +37,13 @@ final class PanelBox {
     }
 
     float frac = 0.84f;
+    static final float[] FRAC = {0.5f, 0.84f, 1f};
     boolean vertical() { return side <= 1; }
 
     /** read the prefs and lay the panel out on its side */
     void place() {
-        side = Math.max(0, Math.min(3, sp.getInt("shSide", 0)));
-        frac = MetroStart.SYS_FRAC[Math.max(0, Math.min(2, sp.getInt("msSysSize", 1)))];   // the same size as the sys sheet
+        side = 2;                                                  // one panel, from the left (411): with the sys readouts in it
+        frac = FRAC[Math.max(0, Math.min(2, sp.getInt("msSysSize", 1)))];   // Settings › Panel size: half, wide or full
         size = frac >= 1f ? 1 : 0;
         android.util.DisplayMetrics m = box.getResources().getDisplayMetrics();
         int full = vertical() ? m.heightPixels : m.widthPixels;
@@ -120,8 +120,7 @@ final class PanelBox {
         (vertical() ? panel.animate().translationY(0) : panel.animate().translationX(0)).alpha(1f).setDuration(dur).setInterpolator(ip).start();
         scrim.animate().alpha(1f).setDuration(dur).start();
         panel.setScaleX(1f); panel.setScaleY(1f);
-        if (Motion.on(panel.getContext())) {
-            Motion.frameIn(panel, dur / 2);
+        if (Motion.on(panel.getContext())) {                       // the edge draws out; the contents just arrive with the slide (411: less to watch)
             final Edge e = edge;
             if (e != null) {
                 android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0, 1);
@@ -134,11 +133,6 @@ final class PanelBox {
     }
 
     void slideOut(final Runnable end) {
-        if (Motion.on(panel.getContext()) && panel.getWidth() > 0) {   // folds to a line and away
-            Motion.collapse(panel, end);
-            scrim.animate().alpha(0f).setDuration(200).start();
-            return;
-        }
         float o = size == 1 ? offset() * 0.75f : offset();
         long dur = size == 1 ? 120 : 170;
         (vertical() ? panel.animate().translationY(o) : panel.animate().translationX(o)).alpha(size == 1 ? 0f : 1f).setDuration(dur)

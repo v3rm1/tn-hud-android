@@ -386,7 +386,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
-        else if (start != null && start.sysOpen) start.closeSys();
+        else if (start != null && start.sysOpen()) start.closeSys();
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
     }
 
@@ -411,7 +411,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
-        else if (start != null && start.sysOpen) start.closeSys();
+        else if (start != null && start.sysOpen()) start.closeSys();
     }
 
     @Override protected void onDestroy() {
