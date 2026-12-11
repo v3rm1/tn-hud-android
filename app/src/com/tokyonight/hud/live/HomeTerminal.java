@@ -40,7 +40,8 @@ import java.util.Locale;
 final class HomeTerminal extends HomeView {
     final MetroStart ms;
     final float dp, sd;
-    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);   // a TextPaint, so ellipsizing needs no copy each frame
     final Path path = new Path();
     final RectF r = new RectF();
     ArrayList<HomeData.Row> all = new ArrayList<HomeData.Row>(), shown = new ArrayList<HomeData.Row>();
@@ -272,7 +273,17 @@ final class HomeTerminal extends HomeView {
         requestLayout(); invalidate();
     }
 
-    float rowH(HomeData.Row x) { return (40 + (open.contains(x.key) && !x.detail.isEmpty() ? 12 + 26 * x.detail.size() : 0)) * dp; }
+    /** the font scale beyond the default: rows grow with it so text never overlaps */
+    float k() { return Math.max(1f, sd / dp); }
+
+    float rowH(HomeData.Row x) { return (40 + (open.contains(x.key) && !x.detail.isEmpty() ? 12 + 26 * x.detail.size() : 0)) * dp * k(); }
+
+    /** the key column's width: the widest key shown, so every value starts in one column */
+    float keyW() {
+        tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.mono(ms.l));
+        float m = 0; for (HomeData.Row x : shown) m = Math.max(m, tp.measureText(x.key));
+        return Math.max(86 * dp, m + 30 * dp);                             // the chevron, the key, a gap
+    }
 
     @Override protected void onMeasure(int ws, int hs0) {
         tops = new float[shown.size()]; hs = new float[shown.size()];
@@ -285,6 +296,7 @@ final class HomeTerminal extends HomeView {
         float w = getWidth();
         lines.clear();
         java.util.HashMap<String, String> was = HomeSeen.rows(ms.l, HomeViews.of(ms.l));   // since you last looked
+        float kw = keyW(), K = k();
         boolean typing = rowsAt >= 0 && Motion.now() - rowsAt < 700 && Motion.on(ms.l);
         if (Motion.booting() || chg.live() || typing) postInvalidateOnAnimation();
         for (int i = 0; i < shown.size(); i++) {
@@ -295,7 +307,7 @@ final class HomeTerminal extends HomeView {
             if (bq <= 0) continue;
             int rsc = bq < 1 ? c.saveLayerAlpha(0, top, w, top + h, Math.round(255 * bq)) : c.save();
             c.translate(-(1 - bq) * 14 * dp + Motion.jitter(bq, 3 * dp, i), 0);
-            if (cq < 1) { p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, Math.round(255 * (1 - cq)))); c.drawRect(0, top + 8 * dp, 2 * dp, top + 32 * dp, p); }
+            if (cq < 1) { p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, Math.round(255 * (1 - cq)))); c.drawRect(0, top + 8 * dp * K, 2 * dp, top + 32 * dp * K, p); }
             boolean exp = open.contains(x.key) && !x.detail.isEmpty();
             if (exp) {
                 r.set(0, top + 2 * dp, w, top + h - 2 * dp);
@@ -305,20 +317,23 @@ final class HomeTerminal extends HomeView {
             } else {
                 p.setStyle(Paint.Style.FILL); p.setColor(0xFF12141F); c.drawRect(0, top + h - dp, w, top + h, p);
             }
-            float base = top + 25 * dp, px0 = exp ? 12 * dp : 2 * dp;
+            float px0 = exp ? 12 * dp : 0;
             tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.mono(ms.l));
+            float base = Metro.mid(tp, top + 20 * dp * K);                          // one baseline for the row, centred on its line
             tp.setColor(x.alert ? HomeData.RED : x.col == Metro.TEXT ? Metro.DIM : x.col);
             c.drawText(exp ? "▾" : x.alert ? "!" : "›", px0, base, tp);
             tp.setColor(x.alert ? HomeData.RED : exp ? Metro.ACCENT : Metro.DIM);
             c.drawText(x.key, px0 + 16 * dp, base, tp);
-            float reserve = (x.spark != null ? 76 * dp : 0) + (x.right.isEmpty() ? 0 : 56 * dp) + 4 * dp;
-            tp.setColor(x.col);
-            c.drawText(android.text.TextUtils.ellipsize(Motion.decode(x.value, Math.min(bq, cq)), new android.text.TextPaint(tp), w - (px0 + 86 * dp) - reserve, android.text.TextUtils.TruncateAt.END).toString(), px0 + 86 * dp, base, tp);
-            float rx = w - 4 * dp - (exp ? 8 * dp : 0);
             String dl = was.isEmpty() ? null : MetroLock.delta(was.get(HomeSeen.flat(x.key)), HomeSeen.flat(x.value));
+            tp.setTextSize(10 * sd);
+            float rightW = x.right.isEmpty() ? 0 : Math.min(tp.measureText(x.right), w * 0.3f) + 8 * dp, dlW = dl == null ? 0 : tp.measureText(dl) + 8 * dp;
+            float reserve = (x.spark != null ? 76 * dp : 0) + rightW + dlW + 4 * dp;   // measured, so the right-hand notes never overlap the value
+            tp.setTextSize(13 * sd); tp.setColor(x.col);
+            c.drawText(android.text.TextUtils.ellipsize(Motion.decode(x.value, Math.min(bq, cq)), tp, w - (px0 + kw) - reserve, android.text.TextUtils.TruncateAt.END).toString(), px0 + kw, base, tp);
+            float rx = w - 4 * dp - (exp ? 8 * dp : 0);
             if (!x.right.isEmpty()) {
                 tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
-                c.drawText(x.right, rx, base, tp); rx -= 56 * dp;
+                c.drawText(android.text.TextUtils.ellipsize(x.right, tp, w * 0.3f, android.text.TextUtils.TruncateAt.END).toString(), rx, base, tp); rx -= rightW;
             }
             if (dl != null) {                                                    // moved since you last looked
                 tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
@@ -335,10 +350,10 @@ final class HomeTerminal extends HomeView {
                 }
             }
             if (exp) for (int k = 0; k < x.detail.size(); k++) {
-                float ly = top + 40 * dp + 26 * dp * k;
+                float ly = top + (40 + 26 * k) * dp * K;
                 tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(12 * sd); tp.setColor(x.detail.get(k).length > 1 && x.detail.get(k)[1] != null ? Metro.TEXT : Metro.SUB);
-                c.drawText(android.text.TextUtils.ellipsize((String) x.detail.get(k)[0], new android.text.TextPaint(tp), w - 40 * dp, android.text.TextUtils.TruncateAt.END).toString(), 28 * dp, ly + 14 * dp, tp);
-                lines.add(new float[]{ly, ly + 26 * dp, i, k});
+                c.drawText(android.text.TextUtils.ellipsize((String) x.detail.get(k)[0], tp, w - (px0 + kw) - 8 * dp, android.text.TextUtils.TruncateAt.END).toString(), px0 + kw, Metro.mid(tp, ly + 13 * dp * K), tp);   // under the value column
+                lines.add(new float[]{ly, ly + 26 * dp * K, i, k});
             }
             c.restoreToCount(rsc);
         }

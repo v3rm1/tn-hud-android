@@ -316,6 +316,9 @@ public final class HudRenderer {
         } catch (Exception e) { stRa = null; stLines = null; }
     }
 
+    /** reused by the per-frame loops (the renderer draws on one thread) */
+    private final Calendar loopCal = Calendar.getInstance();
+
     private boolean metro(Data d) { return d.metroLock && lockPainter != null; }
 
     private void scene(Canvas c, int mode, long clock, float u, Data d) {
@@ -411,8 +414,8 @@ public final class HudRenderer {
         String l2; int c2;
         if (d.alarmAt > d.wallMs) {
             long m = (d.alarmAt - d.wallMs + 59999) / 60000;
-            String cd = m >= 1440 ? String.format(Locale.US, "T-%dD %02dH", m / 1440, (m / 60) % 24)
-                    : String.format(Locale.US, "T-%02d:%02d", m / 60, m % 60);
+            String cd = m >= 1440 ? ("T-" + String.valueOf(m / 1440) + "D " + Metro.d2((m / 60) % 24) + "H")
+                    : ("T-" + Metro.d2(m / 60) + ":" + Metro.d2(m % 60));
             l2 = cd + " → ALARM " + hm(d, d.alarmAt); c2 = YELLOW;
         } else { l2 = "AWAITING BIOMETRIC AUTH"; c2 = COMMENT; }
         float ex = textC(c, l2, cx, cy + R + 166, c2, 26);
@@ -435,8 +438,8 @@ public final class HudRenderer {
         if (lt.size() % 2 == 1) y += 66 + 38 * Math.max(1f, ts);
         if (d.charging && d.lkCharge) {
             String chg = (Float.isNaN(d.pwrW) ? "" : String.format(Locale.US, "+%.1f W · ", d.pwrW))
-                    + String.format(Locale.US, "%d%%", d.battery)
-                    + (d.fullInMs > 0 ? String.format(Locale.US, " · FULL IN %d:%02d", d.fullInMs / 3600000, (d.fullInMs / 60000) % 60) : "");
+                    + (String.valueOf(d.battery) + "%")
+                    + (d.fullInMs > 0 ? (" · FULL IN " + String.valueOf(d.fullInMs / 3600000) + ":" + Metro.d2((d.fullInMs / 60000) % 60)) : "");
             tile2(c, "CHARGING" + (d.plug != null ? " · " + d.plug : ""), chg, CYAN, xa, y);
             bar(c, xb, y + 14, d.battery / 100f, CYAN, 30);
             y += 104;
@@ -515,8 +518,8 @@ public final class HudRenderer {
         for (long t = cal.getTimeInMillis() + 3600000L; t < t0 + span; t += 3600000L) {
             float tx = x0 + w * (t - t0) / span;
             stroke(LINE, 1); ln(c, tx, sy + 22, tx, sy + 28);
-            Calendar h = Calendar.getInstance(); h.setTimeInMillis(t);
-            if (h.get(Calendar.HOUR_OF_DAY) % 2 == 0) textC(c, String.format(Locale.US, "%02d", h.get(Calendar.HOUR_OF_DAY)), tx, cy0 + 48, COMMENT, 16);
+            loopCal.setTimeInMillis(t); Calendar h = loopCal;            // one Calendar for the loop (this runs every frame)
+            if (h.get(Calendar.HOUR_OF_DAY) % 2 == 0) textC(c, Metro.d2(h.get(Calendar.HOUR_OF_DAY)), tx, cy0 + 48, COMMENT, 16);
         }
         text(c, "CLOUD", lx, cy0 + 18, COMMENT, 16);
     }
@@ -564,14 +567,14 @@ public final class HudRenderer {
 
     private static String dhm(long ms) {
         long m = Math.max(0, ms / 60000);
-        if (m >= 1440) return String.format(Locale.US, "%dD %dH", m / 1440, (m / 60) % 24);
-        if (m >= 60) return String.format(Locale.US, "%dH %02dM", m / 60, m % 60);
+        if (m >= 1440) return (String.valueOf(m / 1440) + "D " + String.valueOf((m / 60) % 24) + "H");
+        if (m >= 60) return (String.valueOf(m / 60) + "H " + Metro.d2(m % 60) + "M");
         return m + "M";
     }
 
     private static String tminus(long ms) {
         long m = Math.max(0, (ms + 59999) / 60000);
-        return m >= 1440 ? String.format(Locale.US, "T-%dD %02dH", m / 1440, (m / 60) % 24) : String.format(Locale.US, "T-%02d:%02d", m / 60, m % 60);
+        return m >= 1440 ? ("T-" + String.valueOf(m / 1440) + "D " + Metro.d2((m / 60) % 24) + "H") : ("T-" + Metro.d2(m / 60) + ":" + Metro.d2(m % 60));
     }
 
     private static String dayMon(long ms) {
@@ -635,7 +638,7 @@ public final class HudRenderer {
         String pk = Math.abs(dp) < 0.5 ? "PEAK NOW" : dp > 0 ? "PEAK IN " + Math.round(dp) + "D" : "PEAK +" + Math.round(-dp) + "D";
         double alt = d.met[2];
         String rad = Double.isNaN(alt) ? "" : alt > 0 ? String.format(Locale.US, " · RAD %.0f°", alt) : " · RAD BELOW HZN";
-        String zhr = String.format(Locale.US, "ZHR %d", Astro.SHOWER_ZHR(i));
+        String zhr = ("ZHR " + String.valueOf(Astro.SHOWER_ZHR(i)));
         addT(lab, zhr + rad + " · " + pk, Math.abs(dp) < 1.5 ? CYAN : FG);
     }
 
@@ -771,7 +774,7 @@ public final class HudRenderer {
     private void timeStrip(Canvas c, Data d, float y) {
         long ms = d.wallMs;
         Calendar u = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")); u.setTimeInMillis(ms);
-        String utc = String.format(Locale.US, "%02d:%02d:%02d", u.get(Calendar.HOUR_OF_DAY), u.get(Calendar.MINUTE), u.get(Calendar.SECOND));
+        String utc = (Metro.d2(u.get(Calendar.HOUR_OF_DAY)) + ":" + Metro.d2(u.get(Calendar.MINUTE)) + ":" + Metro.d2(u.get(Calendar.SECOND)));
         long tai = ms / 1000 + 37;
         long gps = ms / 1000 + 18 - 315964800L;
         double jd = Astro.jd(ms);
@@ -788,7 +791,7 @@ public final class HudRenderer {
 
     private static String hmsOf(long sec) {
         sec = ((sec % 86400) + 86400) % 86400;
-        return String.format(Locale.US, "%02d:%02d:%02d", sec / 3600, (sec / 60) % 60, sec % 60);
+        return (Metro.d2(sec / 3600) + ":" + Metro.d2((sec / 60) % 60) + ":" + Metro.d2(sec % 60));
     }
 
     private void kvLine(Canvas c, String[][] kv, float y) {
@@ -885,7 +888,7 @@ public final class HudRenderer {
     private static String ago(long ms) {
         long m = Math.max(0, ms / 60000);
         if (m < 60) return m + "M";
-        if (m < 1440) return String.format(Locale.US, "%dH %02dM", m / 60, m % 60);
+        if (m < 1440) return (String.valueOf(m / 60) + "H " + Metro.d2(m % 60) + "M");
         return (m / 1440) + "D";
     }
 
@@ -1103,7 +1106,7 @@ public final class HudRenderer {
             float a = x0 + i * (w + gap), b = a + w;
             boolean ok = d.scOk[i];
             stroke(BORDER, 2); box(c, a, y0, b, y1);
-            text(c, String.format(Locale.US, "%02d", i + 1), a + 16, y0 + 26, COMMENT, 16);
+            text(c, Metro.d2(i + 1), a + 16, y0 + 26, COMMENT, 16);
             String l = d.scLabel[i] == null ? "--" : d.scLabel[i];
             String bd = d.scBadge[i] > 0 ? (d.scBadge[i] > 99 ? "99+" : String.valueOf(d.scBadge[i])) : null;
             float bw = bd == null ? 0 : tw(bd, 20) + 12;
@@ -1225,10 +1228,10 @@ public final class HudRenderer {
         Calendar cal = d.clockUtc ? Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")) : Calendar.getInstance();
         cal.setTimeInMillis(d.wallMs);
         int hh = cal.get(Calendar.HOUR_OF_DAY), mm = cal.get(Calendar.MINUTE), ss = cal.get(Calendar.SECOND);
-        String hm = d.h24 ? String.format(Locale.US, "%02d:%02d", hh, mm)
-                : String.format(Locale.US, "%d:%02d", (hh + 11) % 12 + 1, mm);
+        String hm = d.h24 ? (Metro.d2(hh) + ":" + Metro.d2(mm))
+                : (String.valueOf((hh + 11) % 12 + 1) + ":" + Metro.d2(mm));
         float cx = holo(c, decode(hm, dec, seed), x0 - 8, 334, 236 * Metro.clockK, FG, ACCENT);   // Settings › Clock size
-        holo(c, String.format(Locale.US, ":%02d", ss), cx + 4, 334, 84 * Metro.clockK, COMMENT, 0);
+        holo(c, (":" + Metro.d2(ss)), cx + 4, 334, 84 * Metro.clockK, COMMENT, 0);
         if (!d.h24 && !d.clockUtc) textF(c, hh < 12 ? "AM" : "PM", cx + 12, 258, COMMENT, 38);
         if (d.clockUtc) textF(c, "UTC", cx + 12, 258, MAGENTA, 38);
         String date = (d.clockUtc ? "UTC " : "") + String.format(Locale.US, "%ta %<td %<tb", cal).toUpperCase(Locale.US);
@@ -1252,7 +1255,7 @@ public final class HudRenderer {
             textR(c, decode(wmo(d.wxCode), dec, seed + 4), xr, 372, CYAN, 30);
             String sub = (Float.isNaN(d.wxHi) ? "" : String.format(Locale.US, "H %.0f° L %.0f°", d.wxHi, d.wxLo))
                     + (Float.isNaN(d.wxWind) ? "" : String.format(Locale.US, " · %.0f M/S", d.wxWind))
-                    + (d.wxRh < 0 ? "" : String.format(Locale.US, " · %d%%", d.wxRh));
+                    + (d.wxRh < 0 ? "" : (" · " + String.valueOf(d.wxRh) + "%"));
             textR(c, decode(sub, dec, seed + 5), xr, 412, COMMENT, 24);
             Calendar u = Calendar.getInstance(); u.setTimeInMillis(d.wxUpd);
             textR(c, String.format(Locale.US, "UPD %02d:%02d%s", u.get(Calendar.HOUR_OF_DAY), u.get(Calendar.MINUTE), d.wxErr ? " · STALE" : ""),
@@ -1336,8 +1339,8 @@ public final class HudRenderer {
             if (i % 3 == 0) {
                 fill(FG); c.drawCircle(x * s, y * s, 5 * s, p);
                 textC(c, String.format(Locale.US, "%.0f°", v), x, y - 14, v <= 0 ? CYAN : FG, 24);
-                Calendar h = Calendar.getInstance(); h.setTimeInMillis(d.hrT[i0 + i]);
-                textC(c, String.format(Locale.US, "%02d", h.get(Calendar.HOUR_OF_DAY)), x, 448, COMMENT, 20);
+                loopCal.setTimeInMillis(d.hrT[i0 + i]); Calendar h = loopCal;
+                textC(c, Metro.d2(h.get(Calendar.HOUR_OF_DAY)), x, 448, COMMENT, 20);
             }
         }
         stroke(BLUE, 3); c.drawPath(path, p);
@@ -1371,7 +1374,7 @@ public final class HudRenderer {
         float my = ry0 + 90;
         float used = d.total > 0 ? 1f - d.free / (float) d.total : 0f;
         text(c, decode("STOR", dec, seed + 11), x0, my, COMMENT, 26);
-        text(c, decode(String.format(Locale.US, "%02d%% FREE · %dG", Math.round((1 - used) * 100), d.total >> 30), dec, seed + 12),
+        text(c, decode((Metro.d2(Math.round((1 - used) * 100)) + "% FREE · " + String.valueOf(d.total >> 30) + "G"), dec, seed + 12),
                 x0 + 90, my, FG, 26);
         bar(c, x0, my + 20, used * dec, used > 0.9f ? RED : MAGENTA);
 
@@ -1392,7 +1395,7 @@ public final class HudRenderer {
         dy = diag(c, "AUDIO", aud, d.dnd || "SILENT".equals(d.ringer) ? MAGENTA : FG, x0, dy, 150, dec, seed + 23);
         if (d.uptimeMs >= 0) {
             long m = d.uptimeMs / 60000;
-            dy = diag(c, "UPTIME", String.format(Locale.US, "%dD %02dH %02dM", m / 1440, (m / 60) % 24, m % 60), FG, x0, dy, 150, dec, seed + 24);
+            dy = diag(c, "UPTIME", (String.valueOf(m / 1440) + "D " + Metro.d2((m / 60) % 24) + "H " + Metro.d2(m % 60) + "M"), FG, x0, dy, 150, dec, seed + 24);
         }
         if (d.os != null) dy = diag(c, "OS", d.os, FG, x0, dy, 150, dec, seed + 25);
         if (d.patch != null) dy = diag(c, "PATCH", d.patch, FG, x0, dy, 150, dec, seed + 26);
@@ -1464,7 +1467,7 @@ public final class HudRenderer {
         long now = d.wallMs, today = dayStart(now);
         Calendar cn = Calendar.getInstance(); cn.setTimeInMillis(now);
         String sub = d.calView == 0 ? String.format(Locale.US, "DAY · %ta %<td %<tb", cn).toUpperCase(Locale.US)
-                : d.calView == 1 ? String.format(Locale.US, "WEEK %02d", cn.get(Calendar.WEEK_OF_YEAR))
+                : d.calView == 1 ? ("WEEK " + Metro.d2(cn.get(Calendar.WEEK_OF_YEAR)))
                 : String.format(Locale.US, "%tB %<tY", cn).toUpperCase(Locale.US);
         fieldset(c, x0, py, xr, py + ph, "cal", sub.toLowerCase(Locale.US), ACCENT);
         float cxr = chipR(c, "+", xr - 24, py + 8, false, A_NEWEVENT, 0) - 14;
@@ -1545,7 +1548,7 @@ public final class HudRenderer {
 
     private static String rel(long ms) {
         long m = Math.max(0, ms / 60000);
-        return m < 60 ? "IN " + m + "M" : m < 24 * 60 ? String.format(Locale.US, "IN %dH %02dM", m / 60, m % 60) : "IN " + (m / 1440) + "D";
+        return m < 60 ? "IN " + m + "M" : m < 24 * 60 ? ("IN " + String.valueOf(m / 60) + "H " + Metro.d2(m % 60) + "M") : "IN " + (m / 1440) + "D";
     }
 
     private void calWeek(Canvas c, Data d, float dec, float x0, float xr, float py, float ph, long now, long today) {
@@ -1558,7 +1561,7 @@ public final class HudRenderer {
         p.setPathEffect(new DashPathEffect(new float[]{4 * s, 8 * s}, 0));
         for (int h = h0; h <= h1; h += 4) { float yy = gy0 + (h - h0) * perH; ln(c, gx0, yy, gx1, yy); }
         p.setPathEffect(null);
-        for (int h = h0 + 1; h < h1; h += 4) textR(c, String.format(Locale.US, "%02d", h + 3), gx0 - 10, gy0 + (h + 3 - h0) * perH + 8, COMMENT, 18);
+        for (int h = h0 + 1; h < h1; h += 4) textR(c, Metro.d2(h + 3), gx0 - 10, gy0 + (h + 3 - h0) * perH + 8, COMMENT, 18);
         textR(c, "ALL", gx0 - 10, ay1 - 6, COMMENT, 16);
         for (int k = 0; k < 7; k++) {
             long d0 = addDays(ws, k), d1 = addDays(ws, k + 1);
@@ -1615,8 +1618,8 @@ public final class HudRenderer {
         for (int k = 0; k < 7; k++) textC(c, WD[k].substring(0, 2), gx0 + k * cw + cw / 2, hy, k >= 5 ? MAGENTA : COMMENT, 20);
         for (int r = 0; r < 6; r++) {
             long rowStart = addDays(gs, r * 7);
-            Calendar wc = Calendar.getInstance(); wc.setTimeInMillis(rowStart);
-            textR(c, String.format(Locale.US, "%02d", wc.get(Calendar.WEEK_OF_YEAR)), gx0 - 14, gy0 + r * rh + 30, LINE, 18);
+            loopCal.setTimeInMillis(rowStart); Calendar wc = loopCal;
+            textR(c, Metro.d2(wc.get(Calendar.WEEK_OF_YEAR)), gx0 - 14, gy0 + r * rh + 30, LINE, 18);
             for (int k = 0; k < 7; k++) {
                 long d0 = addDays(gs, r * 7 + k), d1 = addDays(d0, 1);
                 Calendar dc = Calendar.getInstance(); dc.setTimeInMillis(d0);
@@ -1724,8 +1727,8 @@ public final class HudRenderer {
 
     private static String mmss(long ms) {
         long sec = Math.max(0, ms / 1000);
-        return sec >= 3600 ? String.format(Locale.US, "%d:%02d:%02d", sec / 3600, (sec / 60) % 60, sec % 60)
-                : String.format(Locale.US, "%d:%02d", sec / 60, sec % 60);
+        return sec >= 3600 ? (String.valueOf(sec / 3600) + ":" + Metro.d2((sec / 60) % 60) + ":" + Metro.d2(sec % 60))
+                : (String.valueOf(sec / 60) + ":" + Metro.d2(sec % 60));
     }
 
     private String fit(String t, float size, float maxw) {
@@ -1912,7 +1915,7 @@ public final class HudRenderer {
     private String hm(Data d, long ms) {
         Calendar c = Calendar.getInstance(); c.setTimeInMillis(ms);
         int h = c.get(Calendar.HOUR_OF_DAY), m = c.get(Calendar.MINUTE);
-        return d.h24 ? String.format(Locale.US, "%02d:%02d", h, m) : String.format(Locale.US, "%d:%02d%s", (h + 11) % 12 + 1, m, h < 12 ? "A" : "P");
+        return d.h24 ? (Metro.d2(h) + ":" + Metro.d2(m)) : String.format(Locale.US, "%d:%02d%s", (h + 11) % 12 + 1, m, h < 12 ? "A" : "P");
     }
 
     /** azimuthal sky projection: zenith at centre, horizon at R, north up */
@@ -1992,7 +1995,7 @@ public final class HudRenderer {
         if (ev > 0) {
             long m = (ev - now) / 60000;
             textC(c, lab, cx, cy - 14, COMMENT, 16);
-            textC(c, m >= 60 ? String.format(Locale.US, "%dH %02dM", m / 60, m % 60) : m + "M", cx, cy + 12, d.dialMoon ? CYAN : lab.equals("SUNSET") ? ORANGE : YELLOW, 24);
+            textC(c, m >= 60 ? (String.valueOf(m / 60) + "H " + Metro.d2(m % 60) + "M") : m + "M", cx, cy + 12, d.dialMoon ? CYAN : lab.equals("SUNSET") ? ORANGE : YELLOW, 24);
             textC(c, hm(d, ev), cx, cy + 34, COMMENT, 16);
         } else textC(c, d.dialMoon ? "NO MOON EVENT" : noonAlt > 0 ? "POLAR DAY" : "POLAR NIGHT", cx, cy + 8, COMMENT, 18);
     }

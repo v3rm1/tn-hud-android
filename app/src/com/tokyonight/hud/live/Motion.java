@@ -36,8 +36,15 @@ import android.view.animation.DecelerateInterpolator;
 final class Motion {
     private Motion() { }
 
+    static volatile boolean onC; static volatile long onAt;
+
+    /** motion allowed: read from the settings at most once a second (it is asked on every frame) */
     static boolean on(Context c) {
-        return c != null && SystemClock.uptimeMillis() >= Metro.calmUntil && !Metro.calm(c) && Prefs.of(c).getBoolean("fxMotion", true);
+        if (c == null) return false;
+        long t = SystemClock.uptimeMillis();
+        if (t < Metro.calmUntil) return false;
+        if (t - onAt > 1000) { onAt = t; onC = !Metro.calm(c) && Prefs.of(c).getBoolean("fxMotion", true); }
+        return onC;
     }
 
     static long now() { return SystemClock.uptimeMillis(); }
@@ -182,9 +189,10 @@ final class Motion {
         final float dp = act.getResources().getDisplayMetrics().density;
         final Drawable d = new Drawable() {
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            final RectF o = new RectF(); final Path path = new Path();
             @Override public void draw(Canvas c) {
                 float q = getLevel() / 10000f, e = out(q / 0.6f), grow = (1 - e) * 22 * dp, arm = Math.min(12 * dp, Math.min(r.width(), r.height()) / 3);
-                RectF o = new RectF(r.left - grow - 4 * dp, r.top - grow - 4 * dp, r.right + grow + 4 * dp, r.bottom + grow + 4 * dp);
+                o.set(r.left - grow - 4 * dp, r.top - grow - 4 * dp, r.right + grow + 4 * dp, r.bottom + grow + 4 * dp);
                 if (q > 0.55f) {                                     // the chromatic split, then the lock-on fill
                     float s = (q - 0.55f) / 0.45f, off = (1 - s) * 4 * dp;
                     p.setStyle(Paint.Style.FILL);
@@ -194,7 +202,7 @@ final class Motion {
                 }
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp); p.setStrokeCap(Paint.Cap.SQUARE);
                 p.setColor(Metro.accent(Math.round(255 * Math.min(1, q * 3))));
-                Path path = new Path();
+                path.reset();
                 path.moveTo(o.left, o.top + arm); path.lineTo(o.left, o.top); path.lineTo(o.left + arm, o.top);
                 path.moveTo(o.right - arm, o.top); path.lineTo(o.right, o.top); path.lineTo(o.right, o.top + arm);
                 path.moveTo(o.right, o.bottom - arm); path.lineTo(o.right, o.bottom); path.lineTo(o.right - arm, o.bottom);

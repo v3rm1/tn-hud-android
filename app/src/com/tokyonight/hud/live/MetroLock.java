@@ -89,8 +89,8 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     String hm(HudRenderer.Data d, long ms) {
         Calendar c = Calendar.getInstance(); c.setTimeInMillis(ms);
-        return d.h24 ? String.format(Locale.US, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
-                : String.format(Locale.US, "%d:%02d", (c.get(Calendar.HOUR) + 11) % 12 + 1, c.get(Calendar.MINUTE));
+        return d.h24 ? (Metro.d2(c.get(Calendar.HOUR_OF_DAY)) + ":" + Metro.d2(c.get(Calendar.MINUTE)))
+                : (String.valueOf((c.get(Calendar.HOUR) + 11) % 12 + 1) + ":" + Metro.d2(c.get(Calendar.MINUTE)));
     }
 
     static boolean sameDay(long a, long b) {
@@ -134,7 +134,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         if (d.calN > 0 && d.calT[0] != null) {
             long b = d.calB[0];
-            String when = d.calAll[0] ? (b <= now || sameDay(b, now) ? "today" : sameDay(b, now + 86400000L) ? "tomorrow" : new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(b)).toLowerCase(Locale.getDefault())) + ", all day"
+            String when = d.calAll[0] ? (b <= now || sameDay(b, now) ? "today" : sameDay(b, now + 86400000L) ? "tomorrow" : datef("EEEE").format(new java.util.Date(b)).toLowerCase(Locale.getDefault())) + ", all day"
                     : b <= now ? "now, until " + hm(d, d.calE[0])
                     : (sameDay(b, now) ? "today " : sameDay(b, now + 86400000L) ? "tomorrow " : "") + hm(d, b)
                       + ((b - now) < 3600000L ? " \u00B7 in " + Math.max(1, (b - now) / 60000) + " min"
@@ -245,6 +245,19 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (t >= dur) return 1;
         schedule(16);
         return t <= 0 ? 0 : Motion.out(t / (float) dur);
+    }
+
+    /** a date format, made once per pattern and locale on the drawing thread (the lock draws many times a second) */
+    static final ThreadLocal<java.util.HashMap<String, java.text.SimpleDateFormat>> DATEF = new ThreadLocal<java.util.HashMap<String, java.text.SimpleDateFormat>>() {
+        @Override protected java.util.HashMap<String, java.text.SimpleDateFormat> initialValue() { return new java.util.HashMap<String, java.text.SimpleDateFormat>(); }
+    };
+
+    static java.text.SimpleDateFormat datef(String pattern) {
+        String key = pattern + "|" + Locale.getDefault() + "|" + java.util.TimeZone.getDefault().getID();
+        java.util.HashMap<String, java.text.SimpleDateFormat> m = DATEF.get();
+        java.text.SimpleDateFormat f = m.get(key);
+        if (f == null) { f = new java.text.SimpleDateFormat(pattern, Locale.getDefault()); m.put(key, f); }
+        return f;
     }
 
     static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
@@ -364,7 +377,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 long al = Moments.nextAlarm(ctx);
                 if (al <= now) return none;
                 long m = (al - now) / 60000;
-                return new Object[]{hm(d, al), "ALARM", String.format(Locale.US, "%dh%02d", m / 60, m % 60), "SLEEP IF YOU GO NOW", PURPLE};
+                return new Object[]{hm(d, al), "ALARM", (String.valueOf(m / 60) + "h" + Metro.d2(m % 60)), "SLEEP IF YOU GO NOW", PURPLE};
             }
             case MetroStart.K_TRAIL: {
                 java.util.ArrayList<double[]> r = Tracker.rec;
@@ -453,7 +466,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 String[] nm = {"NEW MOON", "FIRST Q", "FULL MOON", "LAST Q"};
                 if (d.phK < 0) return new Object[]{"--", "MOON", "--", "MOON", 0};
                 long dd = Math.max(0, d.phT - now) / 86400000L;
-                return new Object[]{dd + "d", nm[d.phK], new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(d.phT)).toLowerCase(Locale.getDefault()), nm[d.phK], 0xFFC0CAF5};
+                return new Object[]{dd + "d", nm[d.phK], datef("EEE").format(new java.util.Date(d.phT)).toLowerCase(Locale.getDefault()), nm[d.phK], 0xFFC0CAF5};
             }
             case T_BATT: return new Object[]{d.battery + "%", d.charging ? "CHARGING" : "BATTERY", Float.isNaN(d.tempC) ? "--" : String.format(Locale.US, "%.0f\u00B0", d.tempC), "BATT TEMP", d.charging ? GREEN : d.battery <= 15 ? RED : 0};
             case T_STEPS: return new Object[]{d.steps < 0 ? "--" : String.valueOf(d.steps), "STEPS", String.valueOf(d.unlocks), "UNLOCKS", d.steps < 0 ? 0 : GREEN};
@@ -471,7 +484,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                     return gig == null ? new Object[]{"--", "NO JOBS", "--", "TASKS", 0} : new Object[]{"TASK", "OPEN \u00B7 " + gig.toUpperCase(Locale.getDefault()), "GIG", gig.toUpperCase(Locale.getDefault()), YELLOW};
                 }
                 long b = d.calB[e], m = (b - now) / 60000;
-                String big = b <= now ? "NOW" : m < 60 ? Math.max(1, m) + "m" : m < 600 ? String.format(Locale.US, "%dh%02d", m / 60, m % 60) : hm(d, b);
+                String big = b <= now ? "NOW" : m < 60 ? Math.max(1, m) + "m" : m < 600 ? (String.valueOf(m / 60) + "h" + Metro.d2(m % 60)) : hm(d, b);
                 String what = d.calT[e].isEmpty() ? "(NO TITLE)" : d.calT[e].toUpperCase(Locale.getDefault());
                 String where = d.calLoc[e] == null || d.calLoc[e].isEmpty() ? "NO LOCATION" : d.calLoc[e].toUpperCase(Locale.getDefault());
                 return new Object[]{big, "NEXT JOB \u00B7 " + what, hm(d, b), where, b > now && m < 15 ? RED : ORANGE};
@@ -631,7 +644,7 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     String hmMs(long ms) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(ms);
-        return String.format(Locale.US, "%02d:%02d", k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE));
+        return (Metro.d2(k.get(Calendar.HOUR_OF_DAY)) + ":" + Metro.d2(k.get(Calendar.MINUTE)));
     }
 
     /** the first open gig on the gig board (pref msGigs: done \t deadline \t text per line) */
@@ -788,8 +801,8 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     String clockText(HudRenderer.Data d, long now) {
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
-        return d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
-                : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
+        return d.h24 ? (Metro.d2(cal.get(Calendar.HOUR_OF_DAY)) + ":" + Metro.d2(cal.get(Calendar.MINUTE)))
+                : (String.valueOf((cal.get(Calendar.HOUR) + 11) % 12 + 1) + ":" + Metro.d2(cal.get(Calendar.MINUTE)));
     }
 
     void focus(Canvas c, HudRenderer.Data d, int sm, long now) {
@@ -843,7 +856,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (sm == Situ.TIMER) {                                   // one huge countdown
             long end = Situ.timerEnd(), left = Math.max(0, end - System.currentTimeMillis());
             long sec = (left + 999) / 1000;
-            String big = sec >= 3600 ? String.format(Locale.US, "%d:%02d:%02d", sec / 3600, (sec / 60) % 60, sec % 60) : String.format(Locale.US, "%02d:%02d", sec / 60, sec % 60);
+            String big = sec >= 3600 ? (String.valueOf(sec / 3600) + ":" + Metro.d2((sec / 60) % 60) + ":" + Metro.d2(sec % 60)) : (Metro.d2(sec / 60) + ":" + Metro.d2(sec % 60));
             text(c, clockText(d, now), x, 96, 28, light, SUB, Paint.Align.LEFT, false);
             text(c, "TIMER", x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
             float z = sec >= 3600 ? 96 : 140;
@@ -889,7 +902,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             text(c, clockText(d, now), x, 96, 28, light, SUB, Paint.Align.LEFT, false);
             text(c, run ? "RUNNING" : "WALKING", x + wd, 96, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
             long ds = dur / 1000;
-            text(c, String.format(Locale.US, "%d:%02d", ds / 60, ds % 60), x - 4, 230, 110, light, TEXT, Paint.Align.LEFT, false);
+            text(c, (String.valueOf(ds / 60) + ":" + Metro.d2(ds % 60)), x - 4, 230, 110, light, TEXT, Paint.Align.LEFT, false);
             float cw = (wd - 16) / 3;
             String[][] stats = {{String.valueOf(st0), "STEPS"}, {String.valueOf(cad), "PER MIN"}, {String.format(Locale.US, "%.2f", st0 * stride / 1000f), "KM (EST.)"}};
             for (int i = 0; i < 3; i++) {
@@ -919,7 +932,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         String t = clockText(d, now);
         text(c, t, x - 4, 250, 120 * Metro.clockK(prefs), light, col, Paint.Align.LEFT, false);
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
-        String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
+        String date = datef("EEEE d MMMM").format(cal.getTime()).toLowerCase(Locale.getDefault());
         text(c, date, x, 286, 22, light, alpha(PAPER, 0.55f), Paint.Align.LEFT, false);
         if (d.charging) text(c, "charging \u00B7 " + d.battery + " %", x, 312, 12, mono, alpha(PAPER, 0.45f), Paint.Align.LEFT, false);
         int best = -1; long bw = 0, nowMs = System.currentTimeMillis();
@@ -1093,7 +1106,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         float ck = Metro.clockK(prefs) * 0.8f;                    // Settings \u203a Clock size; the lock screen's a size down (more room under it)
         float base = 104 + 80 * ck;                               // clock baseline: the smaller the clock, the higher the rest
         if (depth) {                                              // the day name behind the clock, drifting with the tilt
-            String dn = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(new java.util.Date(now)).toLowerCase(Locale.getDefault());
+            String dn = datef("EEEE").format(new java.util.Date(now)).toLowerCase(Locale.getDefault());
             text(c, dn, x - 14 + tx * 18, base - 12 + ty * 12, 150, light, alpha(Metro.ACCENT, 0.07f), Paint.Align.LEFT, false);
         }
         float ts = (wd - 3 * 8) / 4f;
@@ -1326,8 +1339,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
-        String time = d.h24 ? String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
-                : String.format(Locale.US, "%d:%02d", (cal.get(Calendar.HOUR) + 11) % 12 + 1, cal.get(Calendar.MINUTE));
+        String time = d.h24 ? (Metro.d2(cal.get(Calendar.HOUR_OF_DAY)) + ":" + Metro.d2(cal.get(Calendar.MINUTE)))
+                : (String.valueOf((cal.get(Calendar.HOUR) + 11) % 12 + 1) + ":" + Metro.d2(cal.get(Calendar.MINUTE)));
         boolean layers = Layers.on(ctx);
         int sunC = layers ? Layers.sunNow(d) : 0;
         if (sunC != 0) {                                          // colour layer: an outline in the sun's colour (its height where you are)
@@ -1356,8 +1369,8 @@ final class MetroLock implements HudRenderer.LockPainter {
                 if (wx != null) text(c, fit(wx, 13, mono, rw), rx, ly, 13, mono, wx == bins ? Metro.ACCENT : layers ? Layers.temp(d.wxTemp, SUB) : SUB, Paint.Align.LEFT, false);
             }
         }
-        String day = new java.text.SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
-        String date = new java.text.SimpleDateFormat("d MMMM", Locale.getDefault()).format(cal.getTime()).toLowerCase(Locale.getDefault());
+        String day = datef("EEEE").format(cal.getTime()).toLowerCase(Locale.getDefault());
+        String date = datef("d MMMM").format(cal.getTime()).toLowerCase(Locale.getDefault());
         text(c, day, x, base + 34, 28, light, layers ? Layers.temp(d.wxTemp, TEXT) : TEXT, Paint.Align.LEFT, false);   // the day name: the temperature
         p.setTypeface(light); p.setTextSize(u(28));
         text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, layers && ctx != null ? Layers.load(ctx, DIM) : DIM, Paint.Align.LEFT, false);   // the date: today's calendar
@@ -1393,7 +1406,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 if (scrubF >= 0) {                                // scrubbing: a head and the time it lands on
                     c.drawRect(u(x + tw * f - 1.5f), u(base + 65), u(x + tw * f + 1.5f), u(base + 77), p);
                     long ms = (long) (scrubF * Link.mDur);
-                    text(c, String.format(Locale.US, "%d:%02d / %d:%02d", ms / 60000, (ms / 1000) % 60, Link.mDur / 60000, (Link.mDur / 1000) % 60), x, base + 88, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
+                    text(c, (String.valueOf(ms / 60000) + ":" + Metro.d2((ms / 1000) % 60) + " / " + String.valueOf(Link.mDur / 60000) + ":" + Metro.d2((Link.mDur / 1000) % 60)), x, base + 88, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
                     schedule(40);
                 }
                 barR = new RectF(u(x), u(base + 63), u(x + tw), u(base + 82));
@@ -1747,7 +1760,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         for (int hh = 0; hh < 24; hh += 6) {                      // 00, 06, 12, 18
             double ang = Math.toRadians(hh * 15 - 90);
-            text(c, String.format(Locale.US, "%02d", hh), cx + (R - 22) * (float) Math.cos(ang), cy + (R - 22) * (float) Math.sin(ang) + 4, 9, mono, DIM, Paint.Align.CENTER, false);
+            text(c, Metro.d2(hh), cx + (R - 22) * (float) Math.cos(ang), cy + (R - 22) * (float) Math.sin(ang) + 4, 9, mono, DIM, Paint.Align.CENTER, false);
         }
         double na = Math.toRadians(nowDeg * wq - 90);             // the hand
         p.setStrokeWidth(u(2)); p.setColor(Metro.ACCENT); p.setStrokeCap(Paint.Cap.ROUND);

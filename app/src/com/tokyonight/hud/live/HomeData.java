@@ -72,10 +72,18 @@ final class HomeData {
         return COMMS.contains(pkg) || i < Link.nConv.length && Link.nConv[i] || i < Link.nReply.length && Link.nReply[i];
     }
 
+    static volatile long[] dayC = {0, 0, 0};                      // today's midnight, the next, when read (asked many times a frame; read again each minute for a zone change)
+
     static long dayStart() {
+        long now = System.currentTimeMillis();
+        long[] dc = dayC;
+        if (now >= dc[0] && now < dc[1] && now - dc[2] < 60000L) return dc[0];
         Calendar k = Calendar.getInstance();
         k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
-        return k.getTimeInMillis();
+        long a = k.getTimeInMillis();
+        k.add(Calendar.DAY_OF_YEAR, 1);
+        dayC = new long[]{a, k.getTimeInMillis(), now};
+        return a;
     }
 
     // ================================================================ the day

@@ -42,7 +42,8 @@ import java.util.Locale;
 final class HomeDial extends HomeView {
     final MetroStart ms;
     final float dp, sd;
-    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);   // a TextPaint, so ellipsizing needs no copy each frame
     final Path path = new Path();
     final RectF r = new RectF();
     HomeViews.Prof prof = new HomeViews.Prof();
@@ -350,11 +351,17 @@ final class HomeDial extends HomeView {
             }
         }
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(reading || moving != null || (scrubAt >= 0 && f.scrub) ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
-        c.drawText(android.text.TextUtils.ellipsize(label.toUpperCase(Locale.getDefault()), new android.text.TextPaint(tp), 100 * dp, android.text.TextUtils.TruncateAt.END).toString(), cx, cy - 24 * dp, tp);
-        tp.setTypeface(MetroShade.light); tp.setTextSize((big.length() > 5 ? 26 : 34) * sd); tp.setColor(Metro.TEXT);
-        c.drawText(scrubAt >= 0 ? big : Motion.decode(big, Motion.boot(120, 520)), cx, cy + 12 * dp, tp);
-        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(Metro.DIM);
-        c.drawText(android.text.TextUtils.ellipsize(sub.toUpperCase(Locale.getDefault()), new android.text.TextPaint(tp), 100 * dp, android.text.TextUtils.TruncateAt.END).toString(), cx, cy + 30 * dp, tp);
+        // the centre's three lines, stacked on the big one's capitals so they stay centred at any text size
+        int labelCol = tp.getColor();
+        tp.setTypeface(MetroShade.light); tp.setTextSize((big.length() > 5 ? 26 : 34) * sd);
+        while (tp.measureText(big) > 104 * dp && tp.getTextSize() > 14 * dp) tp.setTextSize(tp.getTextSize() * 0.9f);   // inside the day ring
+        float capB = tp.getTextSize() * 0.73f, bigBase = cy + capB / 2 - 2 * dp, small = 9 * sd * 0.73f;
+        tp.setColor(Metro.TEXT);
+        c.drawText(scrubAt >= 0 ? big : Motion.decode(big, Motion.boot(120, 520)), cx, bigBase, tp);
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(labelCol);
+        c.drawText(android.text.TextUtils.ellipsize(label.toUpperCase(Locale.getDefault()), tp, 100 * dp, android.text.TextUtils.TruncateAt.END).toString(), cx, bigBase - capB - 8 * dp, tp);
+        tp.setColor(Metro.DIM);
+        c.drawText(android.text.TextUtils.ellipsize(sub.toUpperCase(Locale.getDefault()), tp, 100 * dp, android.text.TextUtils.TruncateAt.END).toString(), cx, bigBase + 8 * dp + small, tp);
         // the five tiles (the one home: the four view chips)
         for (int i = 0; i < n(); i++) {
             boolean on = i == pick;
@@ -372,11 +379,11 @@ final class HomeDial extends HomeView {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, on || pointed ? 2 * dp : dp)); p.setColor(HomeTimeline.withA(edge, on || pointed ? 0xFF : mode == 1 ? 0x55 : 0xAA)); c.drawPath(path, p);
             tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8 * sd); tp.setColor(HomeTimeline.withA(edge, 0xFF));
             if (one && !on && !pointed) tp.setColor(Metro.DIM);
-            c.drawText(one ? HomeViews.NAMES[i] : f.keys[i], r.left + 9 * dp, r.top + 15 * dp, tp);
+            c.drawText(one ? HomeViews.NAMES[i] : f.keys[i], r.left + 9 * dp, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);   // the key's capitals 7 dp from the top
             String val = one ? lens[i] : f.vals[i];
             tp.setTypeface(one ? MetroShade.mono(ms.l) : MetroShade.light); tp.setTextSize((one ? 11 : 14) * sd);
             tp.setColor(one ? (on ? Metro.ACCENT : Metro.SUB) : f.cols[i] == 0 ? Metro.TEXT : f.cols[i]);
-            c.drawText(android.text.TextUtils.ellipsize(val == null ? "--" : Motion.decode(val, Math.min(bq, cq)), new android.text.TextPaint(tp), tw() - 14 * dp, android.text.TextUtils.TruncateAt.END).toString(), r.left + 9 * dp, r.top + 33 * dp, tp);
+            c.drawText(android.text.TextUtils.ellipsize(val == null ? "--" : Motion.decode(val, Math.min(bq, cq)), tp, tw() - 14 * dp, android.text.TextUtils.TruncateAt.END).toString(), r.left + 9 * dp, r.bottom - 8 * dp, tp);   // the value sits 8 dp off the bottom
             c.restoreToCount(tsc);
         }
         if (one) return;
@@ -385,7 +392,7 @@ final class HomeDial extends HomeView {
         int dkc = HomeTimeline.withA(f.edges[pick], 0xFF);
         p.setStyle(Paint.Style.FILL); p.setColor(dkc); c.drawRect(0, y, 3 * dp, y + 18 * dp, p);
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(dkc);
-        c.drawText(f.heads[pick] == null ? "" : f.heads[pick], 12 * dp, y + 13 * dp, tp);
+        c.drawText(f.heads[pick] == null ? "" : f.heads[pick], 12 * dp, Metro.mid(tp, y + 9 * dp), tp);   // centred on the colour bar
         y += 30 * dp;
         lines.clear();
         ArrayList<Object[]> dk = f.decks.get(pick);
@@ -396,7 +403,7 @@ final class HomeDial extends HomeView {
             c.translate((1 - lq) * 18 * dp, 0);
             p.setStyle(Paint.Style.FILL); p.setColor(0xFF12141F); c.drawRect(0, y + 33 * dp, w, y + 34 * dp, p);
             tp.setTextSize(12 * sd); tp.setColor(ln[1] != null ? Metro.TEXT : Metro.SUB);
-            c.drawText(android.text.TextUtils.ellipsize((String) ln[0], new android.text.TextPaint(tp), w - 24 * dp, android.text.TextUtils.TruncateAt.END).toString(), 12 * dp, y + 21 * dp, tp);
+            c.drawText(android.text.TextUtils.ellipsize((String) ln[0], tp, w - 24 * dp, android.text.TextUtils.TruncateAt.END).toString(), 12 * dp, Metro.mid(tp, y + 17 * dp), tp);
             c.restoreToCount(dsc);
             lines.add(new float[]{y, y + 34 * dp, i});
         }
@@ -450,15 +457,20 @@ final class HomeDial extends HomeView {
     static String goneKey(HomeData.Item e) { return (e.at / 60000) + ":" + e.title.replace('|', ' '); }
 
     /** today's dismissed events (pref dialGone: "day|key|key|") */
+    String goneC; long goneDay;                                   // read from the prefs once a day (the centre asks on every frame)
+
     String gone() {
-        String g = Prefs.of(ms.l).getString("dialGone", "");
-        String day = String.valueOf(HomeData.dayStart());
-        return g.startsWith(day + "|") ? g.substring(day.length()) : "|";
+        long a = HomeData.dayStart();
+        if (goneC == null || goneDay != a) {
+            String g = Prefs.of(ms.l).getString("dialGone", ""), day = String.valueOf(a);
+            goneC = g.startsWith(day + "|") ? g.substring(day.length()) : "|"; goneDay = a;
+        }
+        return goneC;
     }
 
     void dismiss(HomeData.Item e) {
-        String day = String.valueOf(HomeData.dayStart());
-        Prefs.of(ms.l).edit().putString("dialGone", day + gone() + goneKey(e) + "|").apply();
+        goneC = gone() + goneKey(e) + "|";
+        Prefs.of(ms.l).edit().putString("dialGone", goneDay + goneC).apply();
     }
 
     /** 0..1: the idle pulse of the hand at now (after 8 s without a touch, motion on, not on battery saver); 0 otherwise */

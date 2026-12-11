@@ -23,7 +23,8 @@ import java.util.Locale;
 final class HomeTimeline extends HomeView {
     final MetroStart ms;
     final float dp, sd;
-    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);   // a TextPaint, so ellipsizing needs no copy each frame
     final Path path = new Path();
     final RectF r = new RectF();
     final android.graphics.DashPathEffect ghost;
@@ -126,7 +127,13 @@ final class HomeTimeline extends HomeView {
         refresh(true);
     }
 
-    float cardH(HomeData.Item it) { return (HomeData.slim(it.kind) ? 40 : 56) * dp; }
+    /** the font scale beyond the default (Android's text size setting): rows grow with it so text never overlaps */
+    float k() { return Math.max(1f, sd / dp); }
+
+    float cardH(HomeData.Item it) { return (HomeData.slim(it.kind) ? 40 : 56) * dp * k(); }
+
+    /** the centre of an item's first line: the marker, the time and the title all sit on it */
+    float lineC(HomeData.Item it, float top) { return top + (HomeData.slim(it.kind) ? 15.5f : 19f) * dp * k(); }
 
     /** positions of every card and the NOW line; the height they need */
     float layout() {
@@ -203,7 +210,7 @@ final class HomeTimeline extends HomeView {
         drawWeek(c, w);
         if (glance != null) {                                                    // the day at a glance
             tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
-            c.drawText(fit(glance, w - 4 * dp), 2 * dp, 14 * dp, tp);
+            c.drawText(fit(glance, w - 4 * dp), 2 * dp, Metro.mid(tp, 11 * dp), tp);
             p.setStyle(Paint.Style.FILL); p.setColor(Metro.RULE); c.drawRect(0, 22 * dp, w, 22 * dp + dp, p);
         }
         p.setStyle(Paint.Style.FILL); p.setColor(Metro.RULE); c.drawRect(ax, stripH(), ax + dp, getHeight(), p);
@@ -220,28 +227,29 @@ final class HomeTimeline extends HomeView {
             if (al < 255) c.saveLayerAlpha(0, top - 6 * dp, w, top + h + 6 * dp, al);
             c.translate((1 - bq) * 28 * dp + Motion.jitter(bq, 3 * dp, i), 0);
             try {
-            // the marker on the axis and the time
+            // the marker on the axis and the time, centred on the first line's centre (lc)
+            float lc = lineC(it, top);
             p.setStyle(Paint.Style.FILL); p.setColor(withA(col, past ? 0x55 : 0xFF));
-            if (it.kind == HomeData.HOUR) c.drawRect(ax - 5 * dp, top + 15 * dp, ax + 6 * dp, top + 16 * dp, p);   // an hour: a tick
-            else if (it.kind == HomeData.HIST || it.kind == HomeData.RHYTHM) c.drawCircle(ax + dp / 2, top + 15.5f * dp, 2.5f * dp, p);
-            else c.drawRect(ax - 3 * dp, top + 12 * dp, ax + 4 * dp, top + 19 * dp, p);
-            tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT);
+            if (it.kind == HomeData.HOUR) c.drawRect(ax - 5 * dp, lc - dp / 2, ax + 6 * dp, lc + dp / 2, p);   // an hour: a tick
+            else if (it.kind == HomeData.HIST || it.kind == HomeData.RHYTHM) c.drawCircle(ax + dp / 2, lc, 2.5f * dp, p);
+            else c.drawRect(ax - 3 * dp, lc - 3.5f * dp, ax + 4 * dp, lc + 3.5f * dp, p);
+            tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT);   // always mono: the times line up in one column
             tp.setColor(withA(past ? Metro.DIM : col, past ? 0x99 : 0xFF));
-            c.drawText(Day.hm(it.at), ax - 10 * dp, top + 19 * dp, tp);
+            c.drawText(Day.hm(it.at), ax - 10 * dp, Metro.mid(tp, lc), tp);
             if (seenKeys != null && !past && it.kind < HomeData.HIST && !seenKeys.isEmpty() && !seenKeys.contains(HomeSeen.flat(HomeSeen.key(it)))) {   // new since you last looked
-                p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawCircle(w - 8 * dp, top + 9 * dp, 3 * dp, p);
+                p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawCircle(w - 8 * dp, lc, 3 * dp, p);
             }
             if (it.kind == HomeData.HOUR) {                                     // an hour: a tick on the axis and its weather, quietly
                 tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(10 * sd); tp.setTypeface(MetroShade.mono(ms.l)); tp.setColor(Metro.DIM);
-                c.drawText(it.title, cl + 4 * dp, top + 19 * dp, tp);
+                c.drawText(fit(it.title, w - cl - 8 * dp), cl + 4 * dp, Metro.mid(tp, lc), tp);
                 continue;
             }
             if (HomeData.slim(it.kind)) {                                       // a slim line: no card
                 boolean quiet = it.kind == HomeData.HIST || it.kind == HomeData.RHYTHM;   // what happened, what you usually do: smaller and fainter
                 tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize((quiet ? 12 : 13) * sd); tp.setTypeface(quiet ? MetroShade.mono(ms.l) : MetroShade.semi);
                 tp.setColor(withA(col, it.kind == HomeData.RHYTHM ? 0xAA : past ? 0x99 : 0xFF));
-                c.drawText(it.title, cl + 4 * dp, top + 19 * dp, tp);
-                if (!it.sub.isEmpty()) { tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM); c.drawText(it.sub, cl + 4 * dp, top + 34 * dp, tp); }
+                c.drawText(fit(it.title, w - cl - 20 * dp), cl + 4 * dp, Metro.mid(tp, lc), tp);
+                if (!it.sub.isEmpty()) { tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM); c.drawText(fit(it.sub, w - cl - 8 * dp), cl + 4 * dp, Metro.mid(tp, lc + 15 * dp * k()), tp); }
                 tp.setTypeface(MetroShade.mono(ms.l));
                 continue;
             }
@@ -255,10 +263,10 @@ final class HomeTimeline extends HomeView {
             tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.semi); tp.setTextSize(14 * sd);
             tp.setColor(withA(it.done || it.kind == HomeData.PLAN ? Metro.SUB : Metro.TEXT, past ? 0x99 : 0xFF));
             tp.setStrikeThruText(it.done);
-            c.drawText(fit(it.title, cr - cl - 24 * dp), cl + 12 * dp, top + 24 * dp, tp);
+            c.drawText(fit(it.title, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc), tp);
             tp.setStrikeThruText(false);
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
-            if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, top + 42 * dp, tp);
+            if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + 18 * dp * k()), tp);
             Long na = HomeData.slim(it.kind) ? null : newAt.get(HomeSeen.key(it));
             if (na != null) {                                                    // new since the last read: an accent pulse round its card
                 float q = (Motion.now() - na) / 1200f;
@@ -277,7 +285,7 @@ final class HomeTimeline extends HomeView {
             p.setStyle(Paint.Style.FILL);
             c.save(); c.rotate(45, ax + dp / 2, my); c.drawRect(ax - 4 * dp, my - 4 * dp, ax + 5 * dp, my + 5 * dp, p); c.restore();
             tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setTypeface(MetroShade.semi); tp.setColor(HomeData.ORANGE);
-            c.drawText(Day.hm(marker), ax - 10 * dp, my + 4 * dp, tp);
+            c.drawText(Day.hm(marker), ax - 10 * dp, Metro.mid(tp, my), tp);
             tp.setTypeface(MetroShade.mono(ms.l));
         }
         // NOW
@@ -285,7 +293,7 @@ final class HomeTimeline extends HomeView {
         c.save(); c.rotate(45, ax + dp / 2, nowY); c.drawRect(ax - 5 * dp, nowY - 5 * dp, ax + 6 * dp, nowY + 6 * dp, p); c.restore();
         p.setColor(withA(Metro.ACCENT, 0x80)); c.drawRect(cl, nowY, cl + (w - cl) * Motion.boot(0, 520), nowY + dp, p);   // the NOW line draws out
         tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setTypeface(MetroShade.semi); tp.setColor(Metro.ACCENT);
-        c.drawText(Day.hm(now), ax - 10 * dp, nowY + 4 * dp, tp);
+        c.drawText(Day.hm(now), ax - 10 * dp, Metro.mid(tp, nowY), tp);
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd);
         c.drawText(dayLabel(), cl + 4 * dp, nowY - 6 * dp, tp);     // the temperature and the cell are the ticker's (or the view's)
         tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);
@@ -309,7 +317,7 @@ final class HomeTimeline extends HomeView {
 
     static int withA(int col, int a) { return (col & 0x00FFFFFF) | (a << 24); }
 
-    String fit(String s, float w) { return android.text.TextUtils.ellipsize(s, new android.text.TextPaint(tp), w, android.text.TextUtils.TruncateAt.END).toString(); }
+    String fit(String s, float w) { return android.text.TextUtils.ellipsize(s, tp, w, android.text.TextUtils.TruncateAt.END).toString(); }
 
     /** a card's outline: a rectangle with two cut corners */
     void cut(RectF q, float k) {

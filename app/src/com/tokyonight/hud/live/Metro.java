@@ -71,6 +71,13 @@ final class Metro {
      */
     static volatile boolean calm;
 
+    /** the baseline that centres a line of text on y: JetBrains Mono's capitals are 0.73 of its size, so the capitals and
+     *  digits sit centred on y whatever the size (markers, rules and text of different sizes line up) */
+    static float mid(android.graphics.Paint p, float y) { return y + p.getTextSize() * 0.365f; }
+
+    /** a number with at least two digits ("07"), as String.format("%02d") without its cost on the draw paths */
+    static String d2(long v) { return v >= 0 && v < 10 ? "0" + v : String.valueOf(v); }
+
     static boolean calm(android.content.Context c) {
         boolean off = false;
         try { off = android.provider.Settings.Global.getFloat(c.getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f; } catch (Throwable ignored) { }
