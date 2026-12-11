@@ -25,9 +25,10 @@ final class HomeData {
     static final int EVENT = 0, TASK = 1, BILL = 2, RAIN = 3, SUN = 4, CHAT = 5, CALL = 6;
     static final int WX = 7, AURORA = 8, PASS = 9, TRANSIT = 10, SEC = 11, LOG = 12, FOCUS = 13;   // the world, ops and focus views' own kinds
     static final int LEAVE = 14, PLAN = 15;                       // DayPlan's: when to leave, a task fitted into a free gap (a ghost card)
+    static final int HIST = 16, RHYTHM = 17, HOUR = 18;           // TimelineFill's: what happened so far, what you usually do, the hours with their weather
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
-    static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE; }
+    static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE || kind == HIST || kind == RHYTHM || kind == HOUR; }
     static final int RED = 0xFFF7768E, ORANGE = 0xFFFF9E64, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, VIOLET = 0xFFBB9AF7;
 
     /** a moment of the day: its time, what it is, and what a tap and a clear do (either may be null) */

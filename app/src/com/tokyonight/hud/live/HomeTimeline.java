@@ -39,7 +39,8 @@ final class HomeTimeline extends HomeView {
     // the FOCUS view's week strip: 7 days by 24 hours, busy (an event), focus (an event called focus, or the focus timer), free
     byte[][] week;                                                // [day][hour]: 0 free, 1 busy, 2 focus, 3 past
     String[][] weekWhat;                                          // what fills a busy hour
-    float stripH() { return week == null ? 0 : (22 + 7 * 12 + 10) * dp; }
+    float stripH() { return (week == null ? 0 : (22 + 7 * 12 + 10) * dp) + (glance == null ? 0 : 30 * dp); }
+    String glance;                                                // the NOW view's day at a glance (TimelineFill), on top
 
     /** the week from the sampler's month grid (HudSampler.calRange: the 6 weeks around this month) */
     void readWeek(HudRenderer.Data d) {
@@ -152,10 +153,17 @@ final class HomeTimeline extends HomeView {
         view = HomeViews.of(ms.l);
         readWeek(d);
         ArrayList<HomeData.Item> L = dayOff == 0 ? HomeViews.items(ms.l, ms, d, view) : HomeData.dayOff(ms.l, dayOff);
+        glance = null;
+        if (dayOff == 0 && view == HomeViews.NOW) {                    // the day so far, your rhythm, the hours, the glance
+            L = new ArrayList<HomeData.Item>(L);
+            glance = TimelineFill.glance(d, L);
+            TimelineFill.add(ms.l, d, L);
+        }
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
         StringBuilder b = new StringBuilder();
         for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.sub).append('|').append(it.done).append(';');
+        b.append(glance);
         b.append(now / 60000).append('#').append(view).append('#').append(dayOff);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
@@ -174,6 +182,11 @@ final class HomeTimeline extends HomeView {
         float w = getWidth(), ax = axisX(), cl = ax + 18 * dp, cr = w - 2 * dp;
         long now = ref();
         drawWeek(c, w);
+        if (glance != null) {                                                    // the day at a glance
+            tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
+            c.drawText(fit(glance, w - 4 * dp), 2 * dp, 14 * dp, tp);
+            p.setStyle(Paint.Style.FILL); p.setColor(Metro.RULE); c.drawRect(0, 22 * dp, w, 22 * dp + dp, p);
+        }
         p.setStyle(Paint.Style.FILL); p.setColor(Metro.RULE); c.drawRect(ax, stripH(), ax + dp, getHeight(), p);
         for (int i = 0; i < items.size(); i++) {
             HomeData.Item it = items.get(i);
@@ -183,16 +196,24 @@ final class HomeTimeline extends HomeView {
             int a = past ? 0x66 : 0xFF;
             // the marker on the axis and the time
             p.setStyle(Paint.Style.FILL); p.setColor(withA(col, past ? 0x55 : 0xFF));
-            c.drawRect(ax - 3 * dp, top + 12 * dp, ax + 4 * dp, top + 19 * dp, p);
+            if (it.kind == HomeData.HOUR) c.drawRect(ax - 5 * dp, top + 15 * dp, ax + 6 * dp, top + 16 * dp, p);   // an hour: a tick
+            else if (it.kind == HomeData.HIST || it.kind == HomeData.RHYTHM) c.drawCircle(ax + dp / 2, top + 15.5f * dp, 2.5f * dp, p);
+            else c.drawRect(ax - 3 * dp, top + 12 * dp, ax + 4 * dp, top + 19 * dp, p);
             tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT);
             tp.setColor(withA(past ? Metro.DIM : col, past ? 0x99 : 0xFF));
             c.drawText(Day.hm(it.at), ax - 10 * dp, top + 19 * dp, tp);
-            if (seenKeys != null && !past && !seenKeys.isEmpty() && !seenKeys.contains(HomeSeen.flat(HomeSeen.key(it)))) {   // new since you last looked
+            if (seenKeys != null && !past && it.kind < HomeData.HIST && !seenKeys.isEmpty() && !seenKeys.contains(HomeSeen.flat(HomeSeen.key(it)))) {   // new since you last looked
                 p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawCircle(w - 8 * dp, top + 9 * dp, 3 * dp, p);
             }
+            if (it.kind == HomeData.HOUR) {                                     // an hour: a tick on the axis and its weather, quietly
+                tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(10 * sd); tp.setTypeface(MetroShade.mono(ms.l)); tp.setColor(Metro.DIM);
+                c.drawText(it.title, cl + 4 * dp, top + 19 * dp, tp);
+                continue;
+            }
             if (HomeData.slim(it.kind)) {                                       // a slim line: no card
-                tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.semi);
-                tp.setColor(withA(col, past ? 0x99 : 0xFF));
+                boolean quiet = it.kind == HomeData.HIST || it.kind == HomeData.RHYTHM;   // what happened, what you usually do: smaller and fainter
+                tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize((quiet ? 12 : 13) * sd); tp.setTypeface(quiet ? MetroShade.mono(ms.l) : MetroShade.semi);
+                tp.setColor(withA(col, it.kind == HomeData.RHYTHM ? 0xAA : past ? 0x99 : 0xFF));
                 c.drawText(it.title, cl + 4 * dp, top + 19 * dp, tp);
                 if (!it.sub.isEmpty()) { tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM); c.drawText(it.sub, cl + 4 * dp, top + 34 * dp, tp); }
                 tp.setTypeface(MetroShade.mono(ms.l));
