@@ -77,7 +77,9 @@ final class Privacy {
     /** "in use", "foreground", "foreground service", "background" */
     static String stateName(String s) { return "top".equals(s) ? "while open" : "fg".equals(s) ? "in the foreground" : "fgsvc".equals(s) ? "from a service" : "in the background"; }
 
-    static boolean background(String s) { return !"top".equals(s) && !"fg".equals(s); }
+    /** in the background and out of sight: not on screen, and not a foreground service (that shows its own notification,
+     *  and the mic or camera dot: a call or a voice note in WhatsApp is no secret) */
+    static boolean background(String s) { return !"top".equals(s) && !"fg".equals(s) && !"fgsvc".equals(s); }
 
     static boolean okBg(String pkg) { for (String p : OK_BG) if (pkg.equals(p) || pkg.startsWith(p)) return true; return false; }
 

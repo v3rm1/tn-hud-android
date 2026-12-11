@@ -651,18 +651,21 @@ public class ShadeService extends AccessibilityService {
         sideStrip = new View(this);
         if (sp.getBoolean("shShow", false)) sideStrip.setBackgroundColor(0x667DCFFF);
         sideStrip.setOnTouchListener(new View.OnTouchListener() {
-            float x0; boolean fired;
+            float x0, y0; long t0; boolean fired;
             public boolean onTouch(View v, MotionEvent e) {
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); fired = false; }
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); fired = false; }
                 else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && !fired) {
-                    float dx = e.getRawX() - x0;
-                    if (side == 2 ? dx > 28 * dp : dx < -28 * dp) { fired = true; v.performHapticFeedback(1); open(); }
+                    // only a quick, clearly sideways swipe in (409): a scroll near the edge that drifts sideways no longer opens it
+                    float dx = e.getRawX() - x0, dy = Math.abs(e.getRawY() - y0);
+                    boolean in = side == 2 ? dx > 56 * dp : dx < -56 * dp;
+                    if (in && Math.abs(dx) > 2.5f * dy && e.getEventTime() - t0 < 350) { fired = true; v.performHapticFeedback(1); open(); }
+                    else if (dy > 24 * dp) fired = true;              // it went up or down: a scroll, not this
                 }
                 return true;
             }
         });
         int h = getResources().getDisplayMetrics().heightPixels;
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(14 * dp), Math.round(h * 0.25f), TYPE_OVERLAY,
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(10 * dp), Math.round(h * 0.25f), TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | (side == 2 ? Gravity.START : Gravity.END);

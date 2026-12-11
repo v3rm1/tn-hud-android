@@ -602,7 +602,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         } }));
         csh.addView(rsh);
         csh.addView(switchItem("Status bar tap", "Tap the status bar in any app to open the HUD panel; swiping down still opens One UI's shade. Needs \u201cTN-HUD pull-down\u201d switched on in accessibility settings; it reads no screen content.", "shOn", true, null));
-        csh.addView(chipItem("Panel side", "Where the HUD panel slides in from, in the launcher and over apps. Left and right also open with a swipe in from that edge, a little above the middle.", "shSide", 0, new int[]{0, 1, 2, 3}, new String[]{"Top", "Bottom", "Left", "Right"}));
+        csh.addView(chipItem("Panel side", "Where the HUD panel slides in from, in the launcher and over apps. Left and right also open with a quick swipe in from that edge, a little above the middle (a scroll near the edge doesn't). On the home, hold the prompt line under the timeline.", "shSide", 0, new int[]{0, 1, 2, 3}, new String[]{"Top", "Bottom", "Left", "Right"}));
         csh.addView(chipItem("Tap area", "Part of the status bar that opens the HUD panel.", "shEdge", 0, new int[]{0, 1, 2}, new String[]{"Left half", "Whole top", "Right half"}));
         csh.addView(switchItem("Show the tap area", "Tints it cyan, to check where it sits.", "shShow", false, null));
         divider(csh);

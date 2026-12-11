@@ -73,7 +73,7 @@ public class MomentsTest {
         ArrayList<Privacy.Access> acc = Privacy.parse(ops);
         check("appops: three sensitive accesses, vibrate ignored", acc.size() == 3, acc.size());
         check("appops: newest first, its state", acc.size() > 0 && acc.get(0).pkg.equals("com.whatsapp") && acc.get(0).state.equals("top"), acc.size() > 0 ? acc.get(0).pkg + " " + acc.get(0).state : null);
-        check("appops: a service access is background", Privacy.background("fgsvc") && !Privacy.background("top"), "");
+        check("appops: a foreground service is not hidden background use (409: it shows a notification and the dot)", !Privacy.background("fgsvc") && !Privacy.background("top") && Privacy.background("bg") && Privacy.background("cch"), "");
 
         // moment kinds: no number used twice
         java.io.File sf = new java.io.File("app/src/com/tokyonight/hud/live/MetroStart.java");   // the android-23 jar has no java.nio.file

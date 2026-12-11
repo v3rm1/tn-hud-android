@@ -869,3 +869,9 @@ Fewer false security issues in OPS:
 - The phone's own services using location in the background aren't flagged.
 In the security row, tap an issue to open where it's fixed. Swipe it left to mark it as known for a week.
 Diagnostics › Copy report now lists the open issues.
+
+409
+Scrolling the timeline no longer opens the panel:
+- On the home, hold the prompt line to open the panel, instead of pulling it down.
+- The side edge for the panel needs a quick swipe straight in. A scroll that drifts sideways doesn't open it, and the edge strip is narrower.
+An app using the mic, camera or location from a foreground service (a WhatsApp call, a voice note) no longer counts as hidden background use. It shows its own notification and the privacy dot.

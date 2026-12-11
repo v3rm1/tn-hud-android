@@ -118,7 +118,10 @@ final class HomeTerminal extends HomeView {
         head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {   // the terminal in place of the timeline, and back
             v.performHapticFeedback(1); t.setTerm(!t.termOn);
         } });
-        // in thumb reach: a sideways swipe on the prompt line steps the view (NOW, WORLD, FOCUS, OPS), a pull down opens the panel
+        head.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {   // the panel: a hold, not a pull (409: a scroll of the timeline above it pulled it open)
+            v.performHapticFeedback(0); ms.l.openPanel(); return true;
+        } });
+        // in thumb reach: a sideways swipe on the prompt line steps the view (NOW, WORLD, FOCUS, OPS), a hold opens the panel
         head.setMinHeight(ms.px(40)); head.setGravity(Gravity.CENTER_VERTICAL);
         head.setOnTouchListener(new View.OnTouchListener() {
             float hx, hy;
@@ -132,7 +135,6 @@ final class HomeTerminal extends HomeView {
                             v.performHapticFeedback(1); ms.setHomeView((cur + (dx < 0 ? 1 : n - 1)) % n);
                             v.setPressed(false); return true;
                         }
-                        if (dy > far && dy > 1.5f * Math.abs(dx)) { v.performHapticFeedback(1); ms.l.openPanel(); v.setPressed(false); return true; }
                         return false;
                     }
                     default: return false;
