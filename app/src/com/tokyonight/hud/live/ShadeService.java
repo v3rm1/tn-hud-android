@@ -413,7 +413,7 @@ public class ShadeService extends AccessibilityService {
         if (lockView != null) { follow(lockView, lockLp, a); return; }
         lockView = new View(this);
         lockView.setOnTouchListener(new View.OnTouchListener() {
-            float x0, y0; boolean longed, seeking;
+            float x0, y0; boolean longed, seeking; int seekSeg = -1;
             final Runnable hold = new Runnable() { public void run() { longed = true; lockView.performHapticFeedback(0); onHold(x0, y0); } };
             public boolean onTouch(View v, MotionEvent e) {
                 if (Senses.inPocket()) return true;                 // in a pocket: touches on the lock screen are ignored
@@ -429,7 +429,9 @@ public class ShadeService extends AccessibilityService {
                         break;
                     }
                     case MotionEvent.ACTION_MOVE:
-                        if (seeking) { float[] rsb = MetroLock.ringScrub; if (rsb != null) { MetroLock.scrubF = ringF(rsb, e.getRawX(), e.getRawY()); MetroLock.kickNow(); } break; }
+                        if (seeking) { float[] rsb = MetroLock.ringScrub; if (rsb != null) { MetroLock.scrubF = ringF(rsb, e.getRawX(), e.getRawY());
+                            int sg0 = (int) (MetroLock.scrubF * 72); if (sg0 != seekSeg) { seekSeg = sg0; MetroFx.cue(ShadeService.this, MetroFx.SEEK); }   // a tick per segment of tape
+                            MetroLock.kickNow(); } break; }
                         if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) hh.removeCallbacks(hold);
                         break;
                     case MotionEvent.ACTION_UP: {
@@ -537,7 +539,7 @@ public class ShadeService extends AccessibilityService {
             Runnable[] ops = MetroLock.homeOpen;
             final Runnable r = hl < ops.length ? ops[hl] : null;
             if (hl < hk.length && hk[hl] == MetroLock.H_NOW) {             // a row's key (music): at once, no unlock
-                if (r != null) { try { r.run(); } catch (Throwable ignored) { } hh.postDelayed(new Runnable() { public void run() { MetroLock.kickNow(); } }, 400); }
+                if (r != null) { MetroFx.cue(this, MetroFx.KEY); try { r.run(); } catch (Throwable ignored) { } hh.postDelayed(new Runnable() { public void run() { MetroLock.kickNow(); } }, 400); }
                 return;
             }
             if (r != null) UnlockAct.run(this, new Runnable() { public void run() { try { r.run(); } catch (Throwable ignored) { } MetroLock.kickNow(); } });

@@ -43,10 +43,72 @@ final class MetroFx {
     /** play one of SOUNDS (settings preview too); never in silent or vibrate mode */
     static void play(Context c, int snd) {
         if (snd <= 0) return;
+        playPcm(c, samples(snd));
+    }
+
+    // ---- the motion cues: sounds made for the one home's animations and keys, each as long as what it goes with.
+    //      They follow Sounds (msSound) and their own switch (msSndMotion, on), and stay quiet in silent and vibrate mode.
+    static final int KEY = 30, SEEK = 31, WIPE = 32, PING = 33, WAKE = 34, FOLD = 35, UNFOLD = 36, TYPE = 37, TAPE = 38;
+    static final String[] CUES = {"Player key", "Seek", "View switch", "Alert ping", "Wake", "Fold", "Unfold", "Typing", "Tape loading"};
+    private static short[][] cuePcm;
+    private static final long[] cueAt = new long[9];
+    private static final long[] CUE_GAP = {60, 35, 300, 500, 1500, 200, 200, 40, 600};   // the least time between two of a kind
+
+    static boolean cuesOn(Context c) { SharedPreferences sp = Prefs.of(c); return sp.getBoolean("msSound", false) && sp.getBoolean("msSndMotion", true); }
+
+    /** a motion cue (KEY .. TAPE), unless one of its kind just played */
+    static void cue(Context c, int ev) {
+        if (c == null || !cuesOn(c)) return;
+        int i = ev - KEY;
+        if (i < 0 || i >= CUES.length) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        synchronized (cueAt) { if (now - cueAt[i] < CUE_GAP[i]) return; cueAt[i] = now; }
+        playPcm(c, cueSamples(i));
+    }
+
+    /** a cue by its index, for the settings' preview (ignores the switches, not the ringer) */
+    static void previewCue(Context c, int i) { playPcm(c, cueSamples(i)); }
+
+    private static synchronized short[] cueSamples(int i) {
+        if (cuePcm == null) {
+            short[] tape = new short[0];
+            for (int k = 0; k < 6; k++) tape = concat(tape, synth(0.012, 1400 + k * 260, 1450 + k * 260, 0.08), gap(0.088));
+            cuePcm = new short[][]{
+                concat(noise(0.005, 0.22, 1.0), mix(synth(0.055, 190, 120, 0.30), synth(0.018, 2300, 2150, 0.06))),   // key: a tape deck's button, a click then a soft clunk
+                synth(0.008, 3400, 3250, 0.07),                                   // seek: a tiny tick for each segment of tape passed
+                mix(noise(0.42, 0.10), synth(0.42, 520, 1700, 0.045)),              // view switch: air rising with the wipe's head, as long as it takes
+                concat(noise(0.003, 0.18, 1.0), mix(synth(0.70, 1480, 1470, 0.11), synth(0.70, 1489, 1479, 0.06))),   // alert ping: a click, then a slow-beating ring as it spreads
+                mix(spring(0.62, 280, 880, 0.12), synth(0.62, 3500, 3600, 0.02)),   // wake: a tone that rises past its note and settles, like the hand
+                mix(synth(0.16, 1500, 480, 0.11), noise(0.16, 0.05)),               // fold: down into the prompt line
+                mix(synth(0.22, 480, 1500, 0.10), noise(0.22, 0.04)),               // unfold: up out of it
+                concat(noise(0.003, 0.14, 1.0), synth(0.006, 2050, 1950, 0.05)),    // typing: one key, light
+                tape,                                                              // tape loading: six ticks climbing, over the 0.6 s count
+            };
+        }
+        return cuePcm[Math.max(0, Math.min(cuePcm.length - 1, i))];
+    }
+
+    private static short[] gap(double sec) { return new short[(int) (sec * RATE)]; }
+
+    /** a glide from f0 that swings past f1 and settles on it (the dial hand's spring), with a soft decay */
+    private static short[] spring(double sec, double f0, double f1, double vol) {
+        int n = (int) (sec * RATE);
+        short[] out = new short[n];
+        double ph = 0;
+        for (int i = 0; i < n; i++) {
+            double t = i / (double) n, q = 1 - Math.exp(-6 * t) * Math.cos(9 * t), f = f0 + (f1 - f0) * q;
+            ph += 2 * Math.PI * f / RATE;
+            double env = Math.min(1, i / (0.004 * RATE)) * Math.exp(-3.2 * t);
+            out[i] = (short) (Math.sin(ph) * env * vol * Short.MAX_VALUE);
+        }
+        return out;
+    }
+
+    static void playPcm(Context c, final short[] s) {
+        if (c == null || s == null || s.length < 2) return;
         AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         if (am == null || am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
         try {
-            final short[] s = samples(snd);
             final AudioTrack t = new AudioTrack.Builder()                 // a UI sound by its use, not the deprecated system stream
                     .setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())

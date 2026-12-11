@@ -841,3 +841,14 @@ New animations, on the home and the lock:
 - The timeline folds into the prompt line and the terminal unfolds out of it, its rows typing in behind a block cursor.
 - A new track's tape counts up to where the track is.
 Reduce motion turns them all off.
+
+405
+New sounds for the animations and keys, each as long as what it goes with:
+- The player's keys clunk like a tape deck's.
+- Seeking ticks for each segment of tape you pass.
+- A view switch rises with the wipe.
+- An alert pings as its ring spreads.
+- Waking rises past its note and settles, like the hand.
+- The terminal folds and unfolds, and its rows type in.
+- A new track's tape counts up.
+They play when Sounds is on, and you can switch them off on their own (Settings › Look › Haptics & sounds › Motion sounds). "Hear the motion sounds" plays each one.

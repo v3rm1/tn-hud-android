@@ -519,10 +519,14 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         String[] sndHelp = {"A tile, row or button press.", "A pull to refresh at the top of start.", "The sys sheet, actions, diagnostics or replay opening."};
         for (int e = 0; e < MetroFx.EVENTS.length; e++)             // each event: its own sound or off; picking one plays it
             feel.addView(pickItem("Sound: " + MetroFx.EVENTS[e].toLowerCase(Locale.getDefault()) + " \u00b7 " + sndHelp[e], "msSnd" + e, MetroFx.DEFAULTS[e], MetroFx.SOUNDS));
+        feel.addView(switchItem("Motion sounds", "With Sounds on: sounds made for the home's animations and keys, each as long as what it goes with. The player's keys clunk like a tape deck's, seeking ticks for each segment of tape, a view switch rises with the wipe, an alert pings as its ring spreads, waking rises past its note and settles like the hand, the terminal folds and unfolds, its rows type in, and a new track's tape counts up.", "msSndMotion", true, null));
+        feel.addView(button("Hear the motion sounds", 1, new View.OnClickListener() { public void onClick(View v) {
+            glass().list("Motion sounds", "HAPTICS & SOUNDS", MetroFx.CUES, -1, new Glass.Pick() { public void on(int w) { MetroFx.previewCue(SetWallpaper.this, w); } }).show();
+        } }));
         if (sndPreview == null) {
             sndPreview = new SharedPreferences.OnSharedPreferenceChangeListener() {
                 public void onSharedPreferenceChanged(SharedPreferences p, String k) {
-                    if (k != null && k.startsWith("msSnd")) MetroFx.play(SetWallpaper.this, p.getInt(k, 0));
+                    if (k != null && k.matches("msSnd\\d+")) MetroFx.play(SetWallpaper.this, p.getInt(k, 0));
                 }
             };
             sp.registerOnSharedPreferenceChangeListener(sndPreview);

@@ -91,6 +91,7 @@ final class HomeDial extends HomeView {
     Stage stage; long stageAt;
     long wipeAt = -1, pingAt = -1, bigAt = -1, tapeAt = -1;       // a view switch's wipe, an alert's ping, the counter's roll, a track's tape loading
     String bigNow = "", bigWas, tapeTitle;
+    int seekSeg = -1; long bootSeen = -1;
     int pingCol;
 
     /** a new alert: one thin ring outward from the centre, and one tick */
@@ -98,6 +99,7 @@ final class HomeDial extends HomeView {
         if (!Motion.on(ms.l)) return;
         pingAt = Motion.now(); pingCol = col;
         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        MetroFx.cue(ms.l, MetroFx.PING);
         invalidate();
     }
 
@@ -221,7 +223,7 @@ final class HomeDial extends HomeView {
         for (int i = 0; i < n(); i++) ch |= chg.see("t" + i, lv[i]);
         chg.done();
         if (ch) Motion.chirp(ms.l);
-        if (view != shownView) { if (shownView >= 0 && Motion.on(ms.l)) wipeAt = Motion.now(); shownView = view; scrubAt = -1; }
+        if (view != shownView) { if (shownView >= 0 && Motion.on(ms.l)) { wipeAt = Motion.now(); MetroFx.cue(ms.l, MetroFx.WIPE); } shownView = view; scrubAt = -1; }
         requestLayout(); invalidate();
     }
 
@@ -260,6 +262,7 @@ final class HomeDial extends HomeView {
         // the rings
         // (the boot: each ring sweeps in from midnight, a little after the one outside it)
         float wq = wipeQ();
+        if (Motion.bootAt >= 0 && Motion.bootAt != bootSeen && Motion.booting()) { bootSeen = Motion.bootAt; MetroFx.cue(ms.l, MetroFx.WAKE); }   // the hand's spring, heard
         long upS = android.os.SystemClock.uptimeMillis();
         if (upS - stageAt > 500) { stageAt = upS; try { stage = Stage.now(ms.l, HudBus.data); } catch (Throwable t) { stage = null; } }
         Stage st = stage;
@@ -533,7 +536,11 @@ final class HomeDial extends HomeView {
     void player(Canvas c, float cx, float cy, Stage st) {
         boolean playing = Link.mState == 3;
         float f = mode == 7 && musicF >= 0 ? musicF : Math.max(0, st.ring);
-        if (Link.mTitle != null && !Link.mTitle.equals(tapeTitle)) { tapeTitle = Link.mTitle; tapeAt = Motion.on(ms.l) ? Motion.now() : -1; }
+        if (Link.mTitle != null && !Link.mTitle.equals(tapeTitle)) {
+            boolean was = tapeTitle != null;
+            tapeTitle = Link.mTitle; tapeAt = Motion.on(ms.l) ? Motion.now() : -1;
+            if (was && tapeAt >= 0) MetroFx.cue(ms.l, MetroFx.TAPE);              // a new track (not the first sight of one)
+        }
         if (tapeAt >= 0 && mode != 7) {                                            // a new track: the tape counts up to where it is
             float lq = Motion.clamp((Motion.now() - tapeAt) / 600f);
             if (lq < 1) { f = f * Motion.out(lq); postInvalidateOnAnimation(); } else tapeAt = -1;
@@ -849,7 +856,12 @@ final class HomeDial extends HomeView {
                 if (Math.hypot(x - x0, y - y0) > slop) { moved = true; removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold); }
                 if (longDone && mode != 6) return true;                         // a hold acted: the rest of the gesture is spent
                 if (mode == 1 && moved && ringHit >= 0) { ringHit = -1; }          // a drag from a ring picks a view as before
-                if (mode == 7) { musicF = angleOf(x, y) / 360f; invalidate(); return true; }
+                if (mode == 7) {
+                    musicF = angleOf(x, y) / 360f;
+                    int sg0 = (int) (musicF * 72);                                    // a tick for each segment of tape passed
+                    if (sg0 != seekSeg) { seekSeg = sg0; MetroFx.cue(ms.l, MetroFx.SEEK); }
+                    invalidate(); return true;
+                }
                 if (mode == 6) {                                                    // moving an event
                     long t = timeAt(angleOf(x, y)), q = zoom ? 300000L : 900000L;      // quarter hours (five minutes zoomed)
                     long len = moving.end - moving.at, nb = moveBegin, ne = moveEnd;
@@ -909,7 +921,7 @@ final class HomeDial extends HomeView {
                 if (m == 6) { busy(false); confirmMove(); return true; }
                 if (m == 8) {
                     busy(false); ms.homeBusy = false;
-                    if (!moved && btnIdx >= 0) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); Stage.media(ms.l, Stage.KEY_CMD[btnIdx]).run(); keyAt = android.os.SystemClock.uptimeMillis(); keyIdx = btnIdx; }
+                    if (!moved && btnIdx >= 0) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.cue(ms.l, MetroFx.KEY); Stage.media(ms.l, Stage.KEY_CMD[btnIdx]).run(); keyAt = android.os.SystemClock.uptimeMillis(); keyIdx = btnIdx; }
                     btnIdx = -1; invalidate(); return true;
                 }
                 if (m == 7) { busy(false); ms.homeBusy = false; Stage.seek(ms.l, musicF); musicF = -1; performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); invalidate(); return true; }

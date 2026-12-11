@@ -516,6 +516,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         int n = HomeViews.NAMES.length;
         lockView = ((cur + dir) % n + n) % n; lockViewAt = android.os.SystemClock.uptimeMillis();
         lockWipeAt = lockViewAt;                                  // the new view wipes in round the dial
+        MetroFx.cue(c, MetroFx.WIPE);
         peekRow = null;
         dataAt = 0;                                               // read again for that view
         kickNow();
@@ -679,7 +680,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         for (HomeData.Row r0 : rowsC) if (!r0.stage) all.add(r0);
         java.util.HashSet<String> al = new java.util.HashSet<String>();
         for (HomeData.Row r0 : all) if (r0.alert) al.add(r0.key);
-        if (lockAlerts != null) for (String k0 : al) if (!lockAlerts.contains(k0)) { lockPingAt = android.os.SystemClock.uptimeMillis(); schedule(16); break; }
+        if (lockAlerts != null) for (String k0 : al) if (!lockAlerts.contains(k0)) { lockPingAt = android.os.SystemClock.uptimeMillis(); schedule(16); MetroFx.cue(ctx, MetroFx.PING); break; }
         lockAlerts = al;
         java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();
         java.util.ArrayList<Integer> kinds = new java.util.ArrayList<Integer>(); java.util.ArrayList<String> keys = new java.util.ArrayList<String>();
@@ -856,7 +857,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             RectF so = new RectF(u(cx - sr), u(cy - sr), u(cx + sr), u(cy + sr));
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(4)); p.setColor(RULE); c.drawOval(so, p);
             float f = sg.kind == Stage.MUSIC && scrubF >= 0 ? scrubF : sg.ring;
-            if (sg.kind == Stage.MUSIC && Link.mTitle != null && !Link.mTitle.equals(tapeTitle)) { tapeTitle = Link.mTitle; tapeAt = upD; }
+            if (sg.kind == Stage.MUSIC && Link.mTitle != null && !Link.mTitle.equals(tapeTitle)) { if (tapeTitle != null && fx()) MetroFx.cue(ctx, MetroFx.TAPE); tapeTitle = Link.mTitle; tapeAt = upD; }
             if (sg.kind == Stage.MUSIC && scrubF < 0 && fx() && upD - tapeAt < 600) { float lq = (upD - tapeAt) / 600f; f = f * (1 - (1 - lq) * (1 - lq) * (1 - lq)); schedule(16); }   // a new track: the tape counts up to where it is
             if (sg.kind == Stage.MUSIC) {                         // the player: a tape lit to the position, a split playhead, keys in its bottom arc
                 p.setStrokeWidth(u(6)); p.setColor(0xFF000000); c.drawOval(so, p);
