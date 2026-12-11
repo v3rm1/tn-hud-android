@@ -75,6 +75,12 @@ public class PrefsTest {
         m = Pattern.compile("getSharedPreferences\\(\"hud\"").matcher(src);
         while (m.find()) raw++;
         check("prefs: reached through Prefs.of only (one in Prefs itself)", raw == 0, raw);
+        // the one home is the only home and lock (396): the old style switches must not come back
+        for (String gone : new String[]{"homeStyle", "lkLayout", "lkLook", "lkNotes", "lkDaemon", "lkOrder"}) {
+            Matcher g = Pattern.compile("\\b(?:get|put)(?:String|Int|Long|Boolean)\\(\"" + gone + "\"").matcher(src);
+            check("one home only: \"" + gone + "\" is not read or written", !g.find(), gone);
+        }
+        check("one home only: no lock tiles (tileR) or home style constants", !src.contains("tileR") && !src.contains("HOME_TERMINAL") && !src.contains("L_TILES"), "");
         System.out.println(fails == 0 ? "all passed" : fails + " failed");
         if (fails > 0) System.exit(1);
     }

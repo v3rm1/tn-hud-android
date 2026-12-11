@@ -25,7 +25,7 @@ final class HomeOne {
     private HomeOne() { }
 
     static View make(final MetroStart ms) {
-        final HomeDial dial = new HomeDial(ms, true);
+        final HomeDial dial = new HomeDial(ms);
         final HomeTimeline tl = new HomeTimeline(ms);
         LinearLayout box = new LinearLayout(ms.l);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -49,7 +49,7 @@ final class HomeOne {
         rlp.topMargin = ms.px(4); rlp.bottomMargin = ms.px(8);
         box.addView(rule, rlp);
 
-        View dock = HomeTerminal.make(ms, true);
+        View dock = HomeTerminal.make(ms);
         final HomeTerminal term = (HomeTerminal) ms.homeView;
         term.tl = tl; term.dl = dial;
         box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

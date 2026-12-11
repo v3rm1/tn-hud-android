@@ -62,8 +62,7 @@ public class HudWallpaper extends WallpaperService {
                 }
             }
             d.alertLeft = Math.max(0, s.alertUntil - now);
-            if (d.metroLock) return d.alertLeft > 0 ? 150 : Math.max(33, Math.min(1000, d.lockFrameMs));   // Metro: live tiles flip now and then
-            return d.saver || (!d.charging && d.battery <= 20) ? 250 : 50;   // HUD lock: 20 fps, 4 fps on low battery
+            return d.alertLeft > 0 ? 150 : Math.max(33, Math.min(1000, d.lockFrameMs));   // the one lock asks for its next frame
         }
 
         Paint redP;
@@ -73,7 +72,7 @@ public class HudWallpaper extends WallpaperService {
             android.content.SharedPreferences rp = Prefs.of(HudWallpaper.this);
             int m = rp.getInt("redMode", 0);
             if (m == 3) return true;
-            if (d.metroLock && (MetroLock.situ == Situ.NIGHT || MetroLock.situ == Situ.AMBIENT)) return true;   // situational lock: the muted night look at night (ambient at home has its own look)
+            if ((MetroLock.situ == Situ.NIGHT || MetroLock.situ == Situ.AMBIENT)) return true;   // situational lock: the muted night look at night (ambient at home has its own look)
             if (m == 0 || Double.isNaN(d.obsLat)) return false;
             double sa = Astro.pos(Astro.SUN, System.currentTimeMillis(), d.obsLat, d.obsLon)[0];
             return m == 1 ? sa < -6 : d.aur == 2 && sa < -12;

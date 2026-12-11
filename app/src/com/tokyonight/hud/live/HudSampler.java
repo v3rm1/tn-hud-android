@@ -925,7 +925,6 @@ final class HudSampler {
             for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[col][m] = sp.getBoolean("mod_" + col + "_" + m, DEF_MODS[col][m]);
         d.calView = Math.max(0, Math.min(2, sp.getInt("calView", 0)));
         for (int v = 0; v < 4; v++) d.order[v] = HudRenderer.cleanOrder(ints(sp.getString("order_" + v, null)), HudRenderer.DEF_ORDER);
-        d.metroLock = true;                                    // the one lock is the only lock
         float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
                 ctx.getResources().getConfiguration().fontScale);
         if (host != null) host.drawPrefs(sp, tsc);

@@ -775,3 +775,10 @@ Dim text is a little brighter, so it reads on tinted tiles; the dial's tiles gro
 396
 The one home is now the only home and the only lock screen: the dial, the timeline and the terminal's dock on one screen.
 The home and lock style choices are gone from Settings, along with the tile lock's settings.
+
+397
+The lock screen no longer shows who wrote or what: the chats row lists only apps and how many are waiting (Settings › Lock screen › Names on the lock turns names back on).
+Parcels: a DHL, DPD, Hermes, UPS, GLS, FedEx or Amazon notification or shipping mail becomes a parcels row, and a delivery window today becomes a card on the timeline. A tap opens the carrier's app or its tracking page.
+Screen time budgets for each kind of app (social, video, games, chat, news and more) under Settings › Home. Once one is 80 % used, the dock shows a screen row with your top apps and a 30-minute focus, and the dial draws an arc inside the day ring.
+OPS has a glances row: how many lock views ended without an unlock, today and over the week.
+The dial's gesture guide shows again: the one home never drew it.

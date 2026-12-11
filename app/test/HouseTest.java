@@ -479,6 +479,20 @@ public class HouseTest {
         java.util.HashSet<String> ids = new java.util.HashSet<String>();
         for (Actions.A x : Actions.ALL) ok(ids.add(x.id), "registry: one id once: " + x.id);
         ok(Ask.clean("Done. The grid will still be there at seven.", "Sleep. The grid will still be there at seven.").equals("Done."), "ask: quip not twice");
+        // Parcels: the carrier, the tracking number and the delivery window from a notification's text
+        ok("dhl".equals(Parcels.carrier("com.dhl.exp.dhlmobile", "anything")), "dhl by package");
+        ok("dpd".equals(Parcels.carrier("com.google.android.gm", "Ihr DPD Paket kommt heute")), "dpd named in a mail");
+        ok(Parcels.carrier("com.google.android.gm", "Lunch on Friday?") == null, "not a shipment");
+        ok(Parcels.carrier("com.google.android.gm", "UPS meeting notes") == null, "a carrier named without a shipment");
+        ok("JJD000390012345678".equals(Parcels.track("Sendung JJD000390012345678 ist unterwegs")), "dhl JJD");
+        ok("1Z999AA10123456784".equals(Parcels.track("Your package 1Z999AA10123456784 shipped")), "ups 1Z");
+        long pbase = new java.util.GregorianCalendar(2026, 11, 11, 8, 0).getTimeInMillis();
+        long[] pw = Parcels.window("Zustellung heute zwischen 10:00 und 12:30", pbase);
+        ok(pw != null && pw[1] - pw[0] == 150 * 60000L && pw[0] - pbase == 2 * 3600000L, "window today");
+        long[] w2 = Parcels.window("Delivery tomorrow 9.30 - 13.30", pbase);
+        ok(w2 != null && w2[0] - pbase == 24 * 3600000L + 90 * 60000L, "window tomorrow");
+        ok(Parcels.window("Order 12345 confirmed", pbase) == null, "no window");
+        ok(Parcels.DONE.matcher("Ihr Paket wurde zugestellt").find(), "delivered (de)");
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

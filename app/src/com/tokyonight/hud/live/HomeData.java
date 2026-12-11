@@ -26,6 +26,7 @@ final class HomeData {
     static final int WX = 7, AURORA = 8, PASS = 9, TRANSIT = 10, SEC = 11, LOG = 12, FOCUS = 13;   // the world, ops and focus views' own kinds
     static final int LEAVE = 14, PLAN = 15;                       // DayPlan's: when to leave, a task fitted into a free gap (a ghost card)
     static final int HIST = 16, RHYTHM = 17, HOUR = 18;           // TimelineFill's: what happened so far, what you usually do, the hours with their weather
+    static final int PARCEL = 20;                                 // a parcel's delivery window today (Parcels)
     static final int MOMENT = 19;                                 // a moment worth it now (the pivots' tiles: film recipe, photo assignment, peaks, skyline, golden hour)
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
@@ -381,6 +382,9 @@ final class HomeData {
         for (String ln : lg) log.detail.add(new Object[]{ln, null});
         R.add(log);
 
+        try { Row pr = Parcels.row(c, ms); if (pr != null) R.add(pr); } catch (Throwable ignored) { }
+        try { Row sc = Budget.row(c, ms); if (sc != null) R.add(sc); } catch (Throwable ignored) { }
+
         if (Link.mediaActive()) {
             Row mu = new Row("music");
             mu.value = (Link.mState == 3 ? "\u25b6 " : "\u2016 ") + Link.mTitle + (Link.mArtist == null ? "" : " \u00b7 " + Link.mArtist);
@@ -389,6 +393,21 @@ final class HomeData {
             R.add(mu);
         }
         return R;
+    }
+
+    /** the lock's chats row without who wrote or what (pref lkNames off): each app and how many are waiting from it */
+    static void hideNames(ArrayList<Row> R) {
+        for (Row x : R) {
+            if (!x.key.equals("chats")) continue;
+            java.util.LinkedHashMap<String, Integer> n = new java.util.LinkedHashMap<String, Integer>();
+            for (int i = 0; i < Link.nKey.length; i++) {
+                if (!feedWorthy(i) || !comms(i)) continue;
+                String app = i < Link.nApp.length && Link.nApp[i] != null && Link.nApp[i].length() > 0 ? Link.nApp[i] : i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "an app";
+                Integer k = n.get(app); n.put(app, k == null ? 1 : k + 1);
+            }
+            x.detail.clear();
+            for (java.util.Map.Entry<String, Integer> e : n.entrySet()) x.detail.add(new Object[]{e.getKey() + "  " + e.getValue() + " waiting", x.open});
+        }
     }
 
     /** the last n samples of a telemetry ring, oldest first */

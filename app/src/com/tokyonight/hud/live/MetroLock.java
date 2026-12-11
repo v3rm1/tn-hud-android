@@ -849,7 +849,9 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         worker.post(new Runnable() { public void run() {
             try {
-                rowsC = HomeViews.rows(c, MetroStart.self, d0, v);
+                java.util.ArrayList<HomeData.Row> rr = HomeViews.rows(c, MetroStart.self, d0, v);
+                if (!Prefs.of(c).getBoolean("lkNames", false)) HomeData.hideNames(rr);   // who wrote and what: not for anyone holding the phone
+                rowsC = rr;
                 itemsC = HomeViews.items(c, MetroStart.self, d0, v);
                 dataView = v;
             } catch (Throwable t) { android.util.Log.w("tnhud", "lock: data failed", t); }
@@ -904,6 +906,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         String[] keys = homeKeys;
         if (i < 0 || i >= keys.length) return;
         peekRow = keys[i].equals(peekRow) ? null : keys[i]; peekRowAt = android.os.SystemClock.uptimeMillis();
+        if (peekRow != null) Glances.peeked = true;
         kickNow();
     }
 

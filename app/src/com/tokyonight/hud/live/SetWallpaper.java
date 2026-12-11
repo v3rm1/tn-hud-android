@@ -434,6 +434,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         home.addView(switchItem("Dial: more on the day ring", "Daylight, the usual focus window, rain bands, your usual sleep, the alarm, leave-by ticks, notification dots, tomorrow morning outside the rings, and the cell's run-out and the steps' usual-by-now marks.", "dlLayers", true, null));
         home.addView(switchItem("Dial: idle pulse", "The hand at now pulses gently while the home is idle (never on battery saver or with motion off).", "dlPulse", true, null));
         home.addView(chipItem("Density", "How much the home packs in: compact shows three rows in the dock and closes up the timeline, roomy shows six and spreads it out.", "hmDensity", 1, new int[]{0, 1, 2}, new String[]{"Compact", "Standard", "Roomy"}));
+        subhead(home, "Screen time budgets");
+        home.addView(text("A daily budget for each kind of app, from the category each app declares to Android (messaging apps count as chat). Once one is 80 % used, the dock shows a screen row with what you used and a 30-minute focus, and the dial draws it as an arc inside the day ring.", 13, onSurfaceVar, false));
+        for (int bi = 0; bi < Budget.CATS.length; bi++)
+            home.addView(chipItem(Character.toUpperCase(Budget.CATS[bi].charAt(0)) + Budget.CATS[bi].substring(1), null, "bgCat_" + Budget.CATS[bi], Budget.DEF[bi],
+                    new int[]{0, 30, 60, 120, 180}, new String[]{"Off", "30 min", "1 h", "2 h", "3 h"}));
         home.addView(button("Show the dial's gestures", 1, new View.OnClickListener() { public void onClick(View v) { HomeDial.showGuide(); finish(); } }));
         home.addView(button("TN-HUD apps", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, AppsAct.class)); } }));
         cm.addView(chipItem("Map style", "Auto: contour on hilly ground, street on flat ground, blueprint when there is no terrain (the default). Contour: height lines. Street: roads and named trails (OpenStreetMap), so a flat city still has a map. Transit: rail, tram and subway lines with their stops. Blueprint: a latitude and longitude graticule with coordinates and a scale bar, nothing downloaded. All in one grey, behind start, on the lock screen and behind the paths.", "mapStyle", 4, new int[]{4, 0, 1, 2, 3}, new String[]{"Auto", "Contour", "Street", "Transit", "Blueprint"}));
@@ -682,6 +687,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         mBox.addView(switchItem("Hike summary", "After a hike (3 km or 100 m climbed today) the status line shows the day's distance, climb and time.", "lkHike", true, null));
         mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
         mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the TN-HUD pull-down service on, TN-HUD keeps it on this long after it wakes, and again after each touch.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
+        mBox.addView(switchItem("Names on the lock", "Off: the chats row on the lock screen says only which apps have messages waiting and how many, not who wrote or what. The home itself still shows them after the unlock.", "lkNames", false, null));
         mBox.addView(text("Playing music adds keys and a bar to scrub.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Touch the lock screen", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock screen takes taps, swipes and holds on the dial, the rows and the music keys; the rest of the lock screen works as before.", "lkTouch", true, null));
         subhead(mBox, "Situations");
@@ -1077,7 +1083,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     /** list row: [text][optional switch][drag handle]; tag = item id */
     View dragRow(String title, String sub, boolean enabled, String switchKey, int id) {
         LinearLayout r;
-        if (switchKey != null) r = (LinearLayout) switchItem(title, sub, switchKey, switchKey.startsWith("lkOn_") ? HudRenderer.LK_ON_DEF[id] : true, null);
+        if (switchKey != null) r = (LinearLayout) switchItem(title, sub, switchKey, true, null);
         else {
             r = new LinearLayout(this);
             r.setOrientation(LinearLayout.HORIZONTAL);
@@ -1214,7 +1220,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[v][m] = sp.getBoolean("mod_" + v + "_" + m, DEF_MODS[v][m]);
                 d.order[v] = HudRenderer.cleanOrder(ints(sp.getString("order_" + v, null)), HudRenderer.DEF_ORDER);
             }
-            d.metroLock = true;                                    // the one lock is the only lock
             float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
                     getResources().getConfiguration().fontScale);
             r.setTextScales(tsc[0], tsc[1]);

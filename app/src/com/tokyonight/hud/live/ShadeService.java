@@ -369,6 +369,14 @@ public class ShadeService extends AccessibilityService {
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
+            try {                                                  // lock views and how they end (Glances)
+                if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) Glances.unlocked(ShadeService.this);
+                else if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) Glances.off(ShadeService.this);
+                else if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
+                    android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+                    if (km != null && km.isKeyguardLocked()) Glances.on(ShadeService.this);
+                }
+            } catch (Throwable ignored) { }
             if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { MetroLock.markSeen(ShadeService.this); MetroLock.lockView = -1; MetroLock.peekRow = null; Incidents.log(ShadeService.this, "UNLOCK", ""); Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; timeTouch(false); Senses.startPocket(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back

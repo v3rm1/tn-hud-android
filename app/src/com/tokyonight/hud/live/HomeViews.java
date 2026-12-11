@@ -26,7 +26,14 @@ final class HomeViews {
 
     static ArrayList<HomeData.Item> items(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
         ArrayList<HomeData.Item> day = HomeData.day(c, ms, d);
-        if (view == NOW) return day;
+        if (view == NOW) {                                        // a parcel's delivery window today joins the day
+            ArrayList<HomeData.Item> pc;
+            try { pc = Parcels.items(c, ms); } catch (Throwable t) { pc = new ArrayList<HomeData.Item>(); }
+            if (pc.isEmpty()) return day;
+            ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(day); L.addAll(pc);
+            java.util.Collections.sort(L, new java.util.Comparator<HomeData.Item>() { public int compare(HomeData.Item x, HomeData.Item y) { return Long.compare(x.at, y.at); } });
+            return L;
+        }
         long now = System.currentTimeMillis(), a = HomeData.dayStart();
         ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>();
         if (view == FOCUS) {
@@ -135,7 +142,7 @@ final class HomeViews {
         }
         long now = System.currentTimeMillis();
         if (view == FOCUS) {
-            for (HomeData.Row x : all) if (x.key.equals("next") || x.key.equals("due") || x.key.equals("chats")) R.add(x);
+            for (HomeData.Row x : all) if (x.key.equals("next") || x.key.equals("due") || x.key.equals("chats") || x.key.equals("screen")) R.add(x);
             HomeData.Row ft = new HomeData.Row("focus");
             boolean on = FocusTimer.running(c);
             ft.value = on ? "until " + Day.hm(FocusTimer.until(c)) : "off"; ft.col = on ? HomeData.VIOLET : Metro.DIM; ft.right = on ? Ops.dur(FocusTimer.until(c) - now) : "";
@@ -153,6 +160,7 @@ final class HomeViews {
                 R.add(1, ap);
             } catch (Throwable ignored) { }
             try { HomeData.Row jb = Jobs.row(c, ms); if (jb != null) R.add(1, jb); } catch (Throwable ignored) { }
+            try { R.add(Glances.row(c)); } catch (Throwable ignored) { }
             R.add(Jobs.speedRow());
             if (d != null && d.total > 0) {
                 HomeData.Row st = new HomeData.Row("storage");
