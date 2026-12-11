@@ -1111,6 +1111,7 @@ final class MetroStart {
             long age = SystemClock.uptimeMillis() - openedAt - (long) (y / Math.max(1, getHeight()) * 900);   // decodes in, top to bottom
             if (age < 520 && Metro.glitch(l)) { s = Metro.scramble(s, age / 520f, SystemClock.uptimeMillis() / 45 + (long) y); postInvalidateOnAnimation(); }
             p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(sp(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
+            tfit.fit(p, s, x, y, a, sp(size), Math.max(9 * dp, sp(size) * 0.75f), true); s = tfit.out;   // never into the text beside it
             if (glow && cyber()) p.setShadowLayer(2.5f * dp, 0, 0, (col & 0xFFFFFF) | 0x55000000);   // a tight halo
             c.drawText(s, x, y, p);
             p.clearShadowLayer(); p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
@@ -1268,9 +1269,12 @@ final class MetroStart {
             p.setColor(0xFF15161E); c.drawRect(x, top + h - 1, x + w, top + h, p);
         }
 
+        final TextFit tfit = new TextFit();
+
         @Override protected void onDraw(Canvas c) {
             removeCallbacks(tick);
             float W = getWidth(), H = getHeight();
+            tfit.begin(4 * dp, W - 4 * dp);
             // header: big light "sys" and a shell prompt
             float top = 64 * dp;
             txt(c, "sys", 18 * dp, top + sp(48), Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);

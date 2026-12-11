@@ -53,8 +53,14 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     float u(float v) { return v * k; }
 
+    /** text never runs into text drawn before it this frame (TextFit): it shrinks into the room left, down to 75 % of
+     *  its size and never under 9 units, then is cut short; faint decoration (the day name behind) neither shrinks nor
+     *  blocks */
+    final TextFit tfit = new TextFit();
+
     void text(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold) {
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(u(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
+        if ((col >>> 24) >= 0x40) { tfit.fit(p, s, u(x), u(y), a, u(size), Math.max(u(9), u(size) * 0.75f), true); s = tfit.out; }
         if (size >= 60 && col == TEXT) p.setShadowLayer(u(3.5f), 0, 0, Metro.accent(0x50));   // neon clock: a tight halo
         c.drawText(s, u(x), u(y), p);
         p.clearShadowLayer();
@@ -164,8 +170,10 @@ final class MetroLock implements HudRenderer.LockPainter {
         float z = 30;
         p.setTypeface(light);
         while (z > 14) { p.setTextSize(u(z)); if (p.measureText(big) <= u(s - 14)) break; z -= 1; }   // shrink to fit
+        tfit.clip(u(x + 4), u(x + s - 6));                          // and never past the tile's edge
         text(c, big, x + 8, y + 34, z, light, fg, Paint.Align.LEFT, false);
         text(c, fit(lab, 10, mono, s - 14), x + 8, y + s - 8, 10, mono, fg, Paint.Align.LEFT, true);
+        tfit.unclip();
     }
 
     long next;                                                    // ms until the next frame this screen wants
@@ -1077,6 +1085,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         lastDraw = up0;
         Metro.loadAccent(prefs);
         size(c.getWidth(), c.getHeight());
+        tfit.begin(u(6), c.getWidth() - u(6));                       // a new frame: no text placed yet
         if (Senses.inPocket()) { c.drawColor(0xFF000000); d.lockFrameMs = 1000; return; }   // in a pocket: nothing to see, nothing drawn
         boolean topo = (prefs == null || prefs.getBoolean("lkTopo", true)) && ctx != null && Topo.drawLock(ctx, c, c.getWidth(), c.getHeight(), Metro.ACCENT);   // the terrain around you
         if (topo) schedule(250);                                   // the pulse where you are (4 frames a second)
@@ -1381,7 +1390,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         float lowTop = base + 40;
         if (!homeLay && (prefs == null || prefs.getBoolean("lkDaemon", true))) {   // tap it: daemons, weather, air and space weather
             String dl = daemonText(d);
-            text(c, fit(dl, 10, mono, wd - 14), x, base + 54, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);
+            text(c, fit(dl, 10, mono, wd - 28), x, base + 54, 10, mono, Metro.ACCENT, Paint.Align.LEFT, true);   // room for "1/3"
             text(c, (daemonMode % 3 + 1) + "/3", x + wd, base + 54, 9, mono, DIM, Paint.Align.RIGHT, false);
             daemonR = new RectF(u(x), u(base + 40), u(x + wd), u(base + 60));
             yo = 16;
