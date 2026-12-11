@@ -403,7 +403,7 @@ final class HomeTimeline extends HomeView {
                     return true;
                 }
                 if (Math.hypot(dx, dy) > slop) return true;
-                if (i >= 0 && items.get(i).open != null) { performHapticFeedback(1); items.get(i).open.run(); }
+                if (i >= 0 && items.get(i).open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); items.get(i).open.run(); }
                 return true;
             }
             default: return true;

@@ -371,7 +371,7 @@ public class ShadeService extends AccessibilityService {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
             try {                                                  // lock views and how they end (Glances)
-                if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Glances.unlocked(ShadeService.this); Vault.sync(ShadeService.this); }   // and the vault: what changed on the Mac
+                if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Glances.unlocked(ShadeService.this); Vault.sync(ShadeService.this); MetroFx.cue(ShadeService.this, MetroFx.UNLOCK); }   // and the vault: what changed on the Mac
                 else if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) Glances.off(ShadeService.this);
                 else if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
                     android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
@@ -421,6 +421,7 @@ public class ShadeService extends AccessibilityService {
                     case MotionEvent.ACTION_OUTSIDE: outside(); break;
                     case MotionEvent.ACTION_DOWN: {
                         x0 = e.getRawX(); y0 = e.getRawY(); longed = false; seeking = false; ownDownAt = android.os.SystemClock.uptimeMillis(); keepAwake();
+                        MetroFx.cue(ShadeService.this, MetroFx.TOUCH);
                         float[] rsb = MetroLock.ringScrub;                // the track's ring around the dial: drag to seek
                         int kh = hit(MetroLock.homeR, x0, y0); int[] kk = MetroLock.homeKind;
                         boolean onKey = kh >= 0 && kh < kk.length && kk[kh] == MetroLock.H_NOW;   // the player's keys sit on the ring: a tap, not a seek
@@ -534,6 +535,7 @@ public class ShadeService extends AccessibilityService {
         if (android.os.SystemClock.uptimeMillis() < MetroLock.cardUntil) { MetroLock.cardUntil = 0; MetroLock.kickNow(); return; }   // owner card: any tap closes it
         int hl = hit(MetroLock.homeR, x, y);                      // the timeline's or the terminal's line: what it opens, after the unlock
         if (hl >= 0) {
+            MetroFx.sound(this, MetroFx.TICK);                     // a row, the centre or a dot on the lock: the tile sound
             int[] hk = MetroLock.homeKind;
             if (hl < hk.length && hk[hl] == MetroLock.H_PEEK) { MetroLock.peek(hl); return; }   // a terminal line: its detail here, no unlock needed
             Runnable[] ops = MetroLock.homeOpen;

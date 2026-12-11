@@ -18,8 +18,8 @@ final class MetroFx {
     static final String[] EVENTS = {"Tap", "Page swipe", "Sheet opens"};
     static final String[] SOUNDS = {"Off", "Click", "Soft tick", "Droplet", "Fall", "Blip", "Whoosh", "Data chirp", "Thud",
             "Glass ping", "Bell", "Laser", "Key clack", "Bubble", "Arpeggio", "Static", "Power up", "Holo shimmer",
-            "Hack confirm", "Sonar", "Heartbeat", "Relay", "Scanner", "Coin", "Drop down"};
-    static final int[] DEFAULTS = {1, 6, 7};                       // click, whoosh, data chirp (the old rising droplet is opt-in)
+            "Hack confirm", "Sonar", "Heartbeat", "Relay", "Scanner", "Coin", "Drop down", "Tile"};
+    static final int[] DEFAULTS = {25, 6, 7};                      // tile (405: made for the one home's chips and rows), whoosh, data chirp
     private static short[][] pcm;
     private static final int RATE = 44100;
 
@@ -48,11 +48,11 @@ final class MetroFx {
 
     // ---- the motion cues: sounds made for the one home's animations and keys, each as long as what it goes with.
     //      They follow Sounds (msSound) and their own switch (msSndMotion, on), and stay quiet in silent and vibrate mode.
-    static final int KEY = 30, SEEK = 31, WIPE = 32, PING = 33, WAKE = 34, FOLD = 35, UNFOLD = 36, TYPE = 37, TAPE = 38;
-    static final String[] CUES = {"Player key", "Seek", "View switch", "Alert ping", "Wake", "Fold", "Unfold", "Typing", "Tape loading"};
+    static final int KEY = 30, SEEK = 31, WIPE = 32, PING = 33, WAKE = 34, FOLD = 35, UNFOLD = 36, TYPE = 37, TAPE = 38, TOUCH = 39, UNLOCK = 40;
+    static final String[] CUES = {"Player key", "Seek", "View switch", "Alert ping", "Wake", "Fold", "Unfold", "Typing", "Tape loading", "Touch", "Unlock"};
     private static short[][] cuePcm;
-    private static final long[] cueAt = new long[9];
-    private static final long[] CUE_GAP = {60, 35, 300, 500, 1500, 200, 200, 40, 600};   // the least time between two of a kind
+    private static final long[] cueAt = new long[11];
+    private static final long[] CUE_GAP = {60, 35, 300, 500, 1500, 200, 200, 40, 600, 70, 1500};   // the least time between two of a kind
 
     static boolean cuesOn(Context c) { SharedPreferences sp = Prefs.of(c); return sp.getBoolean("msSound", false) && sp.getBoolean("msSndMotion", true); }
 
@@ -83,6 +83,8 @@ final class MetroFx {
                 mix(synth(0.22, 480, 1500, 0.10), noise(0.22, 0.04)),               // unfold: up out of it
                 concat(noise(0.003, 0.14, 1.0), synth(0.006, 2050, 1950, 0.05)),    // typing: one key, light
                 tape,                                                              // tape loading: six ticks climbing, over the 0.6 s count
+                mix(noise(0.006, 0.05, 0.5), synth(0.012, 620, 540, 0.045)),        // touch: a finger landing on glass, barely there
+                mix(concat(synth(0.045, 660, 660, 0.09), synth(0.11, 990, 1320, 0.10)), noise(0.16, 0.035)),   // unlock: two tones stepping up, access granted
             };
         }
         return cuePcm[Math.max(0, Math.min(cuePcm.length - 1, i))];
@@ -182,6 +184,7 @@ final class MetroFx {
             concat(synth(0.040, 1800, 2600, 0.12), synth(0.040, 2600, 1800, 0.12), synth(0.040, 1800, 2600, 0.12)),   // scanner: wobble
             concat(synth(0.040, 1975, 1975, 0.14), synth(0.120, 2637, 2637, 0.14)),   // coin: two-note up
             synth(0.090, 1400, 500, 0.18),                           // drop down: short fall
+            concat(noise(0.004, 0.16, 1.0), mix(synth(0.022, 1750, 1650, 0.13), synth(0.030, 3500, 3300, 0.03))),   // tile: a crisp cut-corner click with a glint
         };
         return pcm[Math.max(0, Math.min(pcm.length - 1, snd))];
     }

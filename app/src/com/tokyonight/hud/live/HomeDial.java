@@ -798,7 +798,7 @@ final class HomeDial extends HomeView {
 
     void pick(int i) {
         if (i < 0) return;
-        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); ms.setHomeView(i);   // the whole home takes that view
+        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); ms.setHomeView(i);   // the whole home takes that view
     }
 
     @Override protected void onDetachedFromWindow() { ms.homeBusy = false; super.onDetachedFromWindow(); }

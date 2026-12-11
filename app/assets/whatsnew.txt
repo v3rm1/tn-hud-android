@@ -852,3 +852,9 @@ New sounds for the animations and keys, each as long as what it goes with:
 - The terminal folds and unfolds, and its rows type in.
 - A new track's tape counts up.
 They play when Sounds is on, and you can switch them off on their own (Settings › Look › Haptics & sounds › Motion sounds). "Hear the motion sounds" plays each one.
+
+406
+Three more sounds:
+- A finger touching the home or the lock: barely there.
+- Unlocking: two tones stepping up.
+- A new default tap sound for tiles: a crisp click with a glint. It plays on the view chips, the rows, the timeline's cards and the lock's rows.

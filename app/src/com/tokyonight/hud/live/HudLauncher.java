@@ -351,7 +351,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     /** every tap's side is counted (reach); a held app in the list opens its menu once the finger lifts */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Flow.touch(e.getEventTime());   // tempo
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { Flow.touch(e.getEventTime()); MetroFx.cue(this, MetroFx.TOUCH); }   // tempo; a finger landing, heard
         Senses.touching = e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE;   // the hand's steadiness is measured while touching
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Senses.touch(this, true);
         else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) Senses.touch(this, false);

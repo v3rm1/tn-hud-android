@@ -513,6 +513,7 @@ final class HomeTerminal extends HomeView {
                 if (i >= 0) {
                     HomeData.Row x = shown.get(i);
                     HomeViews.tapped(ms.l, x.key);
+                    MetroFx.sound(ms.l, MetroFx.TICK);                                      // a row tapped: the tile sound
                     if (x.detail.isEmpty()) { if (x.open != null) x.open.run(); }
                     else if (!open.remove(x.key)) open.add(x.key);
                     requestLayout(); invalidate();
