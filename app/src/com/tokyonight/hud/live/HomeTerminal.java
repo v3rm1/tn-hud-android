@@ -492,7 +492,7 @@ final class HomeTerminal extends HomeView {
                 if (longFired) return true;
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 float[] z = lineAt(y0);
-                if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {                // swiped left on a line: clear it
+                if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy) && x0 < getWidth() - 28 * dp) {   // swiped left on a line: clear it (not from the edge: that is Back)
                     if (z != null) {
                         Object[] ln = shown.get((int) z[2]).detail.get((int) z[3]);
                         if (ln.length > 2 && ln[2] != null) { ((Runnable) ln[2]).run(); performHapticFeedback(1); postDelayed(new Runnable() { public void run() { refresh(true); } }, 500); }

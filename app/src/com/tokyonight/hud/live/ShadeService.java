@@ -647,6 +647,11 @@ public class ShadeService extends AccessibilityService {
 
     /** a panel on the left or right also opens with a swipe in from that edge, on a short stretch of it
      *  (22-47% of the height), so Android's back gesture keeps the rest of the edge */
+    /** gesture navigation is on: a swipe in from either side edge is Back, so nothing of TN-HUD's may sit there */
+    boolean gestureNav() {
+        try { return android.provider.Settings.Secure.getInt(getContentResolver(), "navigation_mode", 0) == 2; } catch (Throwable t) { return false; }
+    }
+
     void addSideStrip(final int side) {
         sideStrip = new View(this);
         if (sp.getBoolean("shShow", false)) sideStrip.setBackgroundColor(0x667DCFFF);
@@ -712,7 +717,7 @@ public class ShadeService extends AccessibilityService {
         coverBars(lp);
         try { wm.addView(strip, lp); } catch (Throwable t) { strip = null; }
         int side = sp.getInt("shSide", 0);
-        if (side >= 2) addSideStrip(side);
+        if (side >= 2 && !gestureNav()) addSideStrip(side);   // with gesture navigation the side edges are Back's (410): the panel still slides in from that side, opened from the top
     }
 
     /** lay the window out over the status bar and the camera cutout */

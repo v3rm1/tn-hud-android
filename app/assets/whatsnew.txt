@@ -875,3 +875,6 @@ Scrolling the timeline no longer opens the panel:
 - On the home, hold the prompt line to open the panel, instead of pulling it down.
 - The side edge for the panel needs a quick swipe straight in. A scroll that drifts sideways doesn't open it, and the edge strip is narrower.
 An app using the mic, camera or location from a foreground service (a WhatsApp call, a voice note) no longer counts as hidden background use. It shows its own notification and the privacy dot.
+
+410
+With gesture navigation, TN-HUD leaves the side edges to Back. A side panel no longer listens at the edge: it still slides in from that side, but you open it from the top. Swiping a dock line left to clear it no longer starts at the right edge.
