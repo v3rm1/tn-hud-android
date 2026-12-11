@@ -150,8 +150,8 @@ final class Actions {
         A a = get(id);
         if (a == null) return null;
         try {
-            Intent i = intent(c, a);
-            if (i != null) { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return (a.kind == PAGE ? "Opening " : "") + a.title; }
+            Intent i = intent(c, a);                              // from a page it opens on top of it, so back returns there
+            if (i != null) { c.startActivity(c instanceof android.app.Activity && !(c instanceof HudLauncher) ? i : i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return (a.kind == PAGE ? "Opening " : "") + a.title; }
             final MetroStart ms = MetroStart.self;
             switch (a.id) {
                 case "radio": Radio.now(c); return "TN-HUD FM, on air";
