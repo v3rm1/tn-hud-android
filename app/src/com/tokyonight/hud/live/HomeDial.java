@@ -111,6 +111,7 @@ final class HomeDial extends HomeView {
     long emptyAtC = -1, plugByC = -1; float usualStepsC = -1;    // the cell ring's marks; the steps ring's usual-by-now (of 10,000)
     int heroIdx;                                                  // which of the next three events the centre shows (sideways swipes)
     boolean saverC; long saverAt;
+    boolean layers = true, pulseOn = true;                        // Settings: the day ring's extra layers and marks; the idle pulse
     long[] sunC, focusC; int[] sleepC;                           // the day ring's extras
     final ArrayList<Long> leaveC = new ArrayList<Long>(); long leaveRead;
     final Runnable ringHold = new Runnable() { public void run() {
@@ -191,10 +192,17 @@ final class HomeDial extends HomeView {
         for (HomeData.Item e : E) b.append(e.at / 60000).append(e.title).append(';');
         String[] lv = one ? HomeOne.lensVals(ms.l, ms, d) : lens;
         if (one) { sel = view; for (String x : lv) b.append(x).append('|'); }
+        else if (mode == 0 && Prefs.of(ms.l).getBoolean("hmRank", true) && System.currentTimeMillis() - Prefs.of(ms.l).getLong("dialSelAt", 0) > 30 * 60000L) {
+            int u = -1;                                                // no pick by hand lately: the tile that wants a look (red first, then lit)
+            for (int i = 0; i < 5 && u < 0; i++) if (pr.cols[i] == HomeData.RED) u = i;
+            for (int i = 0; i < 5 && u < 0; i++) if (pr.cols[i] != 0 && pr.cols[i] != Metro.DIM && pr.cols[i] != Metro.TEXT) u = i;
+            if (u >= 0) sel = u;
+        }
         b.append(System.currentTimeMillis() / 60000).append(sel);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; prof = pr; events = E; lens = lv;
+        layers = Prefs.of(ms.l).getBoolean("dlLayers", true); pulseOn = Prefs.of(ms.l).getBoolean("dlPulse", true);
         if (view != shownView) { zoom = false; heroIdx = 0; }
         {                                                              // the cell ring's marks: run-out, plug in by
             long now = System.currentTimeMillis(), e = d == null || d.charging ? -1 : HomeOne.emptyIn(ms.l, d);
@@ -272,22 +280,22 @@ final class HomeDial extends HomeView {
         float sweep = Motion.boot(160, 650) * 360f;
         long nowT = System.currentTimeMillis();
         boolean cellRing = f.ringRead[0] != null && "CELL".equals(f.ringRead[0][0]), stepRing = f.ringRead[1] != null && "STEPS".equals(f.ringRead[1][0]);
-        if (cellRing && emptyAtC > 0) {                                          // the cell ring: when it runs out, when to plug in by
+        if (cellRing && emptyAtC > 0 && layers) {                                          // the cell ring: when it runs out, when to plug in by
             tickT(c, emptyAtC, 94, 106, HomeData.RED, 2.5f, sweep);
             if (plugByC > nowT) tickT(c, plugByC, 94, 106, HomeData.ORANGE, 2.5f, sweep);
         }
-        if (stepRing && usualStepsC > 0) {                                        // the steps ring: where you usually are by now
+        if (stepRing && usualStepsC > 0 && layers) {                                        // the steps ring: where you usually are by now
             float a = Math.min(1f, usualStepsC / 10000f) * 360f;
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, 2 * dp)); p.setColor(Metro.TEXT);
             c.drawLine(px(a, 78 * dp), py(a, 78 * dp), px(a, 90 * dp), py(a, 90 * dp), p);
         }
-        if (f.scrub && !zoom && scrubDay == 0) for (HomeData.Item e : tomorrow) {   // tomorrow morning, faint, outside the rings
+        if (f.scrub && !zoom && scrubDay == 0 && layers) for (HomeData.Item e : tomorrow) {   // tomorrow morning, faint, outside the rings
             if (e.allDay || e.at >= HomeData.dayStart() + 86400000L + 12 * 3600000L) continue;
             float a0 = (e.at - HomeData.dayStart() - 86400000L) / 240000f;
             if (a0 > sweep) continue;
             arc(c, cx, cy, 111, 2, HomeTimeline.withA(HomeData.ORANGE, 0x66), a0, Math.max(3f, (e.end - e.at) / 240000f));
         }
-        if (f.scrub && (scrubDay == 0 || zoom)) dayExtras(c, cx, cy, sweep);
+        if (f.scrub && (scrubDay == 0 || zoom) && layers) dayExtras(c, cx, cy, sweep);
         if (f.scrub) {
             ArrayList<HomeData.Item> shownEv = scrubAt >= 0 || zoom ? ringEvents() : events;
             for (HomeData.Item e : shownEv) {                                      // the events on the day ring (the scrubbed day's), their length
@@ -476,7 +484,7 @@ final class HomeDial extends HomeView {
     /** 0..1: the idle pulse of the hand at now (after 8 s without a touch, motion on, not on battery saver); 0 otherwise */
     float idlePulse() {
         long up = Motion.now();
-        if (!isShown() || up - ms.touchAt < 8000 || !Motion.on(ms.l)) return 0;
+        if (!pulseOn || !isShown() || up - ms.touchAt < 8000 || !Motion.on(ms.l)) return 0;
         if (up - saverAt > 10000) {
             saverAt = up;
             try { saverC = ((android.os.PowerManager) ms.l.getSystemService(android.content.Context.POWER_SERVICE)).isPowerSaveMode(); } catch (Throwable t) { saverC = false; }
@@ -593,7 +601,7 @@ final class HomeDial extends HomeView {
         if (i < 0) return;
         if (one) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); ms.setHomeView(i); return; }   // the whole home takes that view
         sel = i;
-        Prefs.of(ms.l).edit().putInt("dialSel", i).apply();
+        Prefs.of(ms.l).edit().putInt("dialSel", i).putLong("dialSelAt", System.currentTimeMillis()).apply();   // picked by hand: holds for 30 minutes
         performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
         requestLayout(); invalidate();
     }

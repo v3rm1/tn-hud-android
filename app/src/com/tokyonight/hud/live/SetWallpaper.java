@@ -203,6 +203,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout pvc = card("Preview", "Start and the lock screen with the look below, redrawn as you change it.");
         deps.lookPreview = new LookPreview(this);
         pvc.addView(deps.lookPreview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout home = card("Home", "What start shows under the header: the timeline, the terminal, the dial, or all three in one, and how it follows the moment.");
+        LinearLayout motion = card("Motion", "How things move: the boot-in, decoding text, panels drawing their edge.");
+        LinearLayout secu = card("Security", "Flags in the OPS view's security row: settings, Wi-Fi, apps' permissions and special access, USB, and Termux's checks.");
         LinearLayout look = card("Tile look", "Shape, colour and the effects on start's tiles, the panel and the sys sheet.");
         LinearLayout colour = card("Colour", "What the accent and the clocks' colours follow.");
         LinearLayout feel = card("Haptics & sounds", null);
@@ -215,11 +218,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout world = card("Paths & the world around", "What TN-HUD records of where you go, and fetches about it.");
         LinearLayout devs = card("Devices", "The Bluetooth devices you carry (earbuds, watch, car): their batteries, and a check that they're with you.");
         LinearLayout ears = card("Headphones", "What happens when earbuds or headphones are on.");
-        LinearLayout cam = card("Camera & photos", "Your Fujifilm X-T50 and your photos: recipes, the light meter, assignments, firmware, postcards. Its own app: Camera in the app list.");
+        LinearLayout cam = card("Camera & photos", "Your Fujifilm X-T50 and your photos: recipes, the light meter, assignments, firmware, postcards. Its own app: Fuji camera in the app list.");
         LinearLayout wrist = card("Watch", "Your wrist watch: time by touch here; its accuracy log under search \u201cwatch accuracy\u201d.");
         LinearLayout days = card("Days & plans", "Trips, weekends, the week ahead and the mornings.");
         LinearLayout errands = card("Everyday", "Read from notifications and messages by the on-device model (Ask on): shopping, bills, spending, returns and gifts.");
-        LinearLayout hobby = card("Kitchen, music & games", "Pages in search: kitchen, ferments, music library, rewind, game night, backlog roulette.");
+        LinearLayout hobby = card("Kitchen, music & games", "Pages in TN-HUD apps and search: kitchen, ferments, music library, rewind, game night, backlog roulette.");
         hobby.addView(switchItem("Rewind", "Every track that plays for half its length (or 4 minutes) is logged on the phone, never sent: stats under search \u201crewind\u201d, and on Fridays from 18:00 an album you loved and haven't played in 6 months.", "rwOn", true, null));
         hobby.addView(switchItem("In season and markets", "What grows in Germany this month, and the markets and Asian grocers within 5 km of home (OpenStreetMap, asked once with home rounded to about 5 km); near an open one with something on the shopping list, a nudge.", "isOn", true, null));
         hobby.addView(button("Kitchen deck", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, KitchenAct.class)); } }));
@@ -415,7 +418,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             } }).show();
         } }));
 
-        LinearLayout cm = card("Start", "The default look: a start screen with the home (the timeline, the terminal or the dial) over the terrain, the sys sheet a drag to the right, a letter-grid app list and a tile-style panel.");
+        LinearLayout cm = card("Start", "The default look: a start screen with the home (see Home) over the terrain, the sys sheet a drag to the right, a letter-grid app list and a tile-style panel.");
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
@@ -425,16 +428,21 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         wrist.addView(switchItem("Time by touch", "With the screen off, press volume down twice quickly: the phone buzzes the time to the nearest quarter hour, a long pulse for each hour (1\u201312), then a short one per quarter. Needs Shizuku, to read the volume key while the screen is off (key codes only). Music keeps its volume.", "wtTouch", false, null));
         look.addView(chipItem("Accent", "The colour for the glow, the view bar, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
         look.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", true, null));
-        cm.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
-        cm.addView(switchItem("Ticker line", "One line under the header, changing every five seconds: the next event, rain, chats waiting, the charge, the condition, the sky. A tap opens what it shows.", "msTicker", true, null));
-        cm.addView(chipItem("Home", "Timeline: the day on a vertical axis, in time order, with what is behind you above NOW and what is ahead below. Terminal: the phone as one line per thing, with a prompt that filters and asks. Dial: rings for the cell, the steps and the day, the next event in the centre, five sector tiles round it and the picked sector's deck below; circle the dial with one thumb to pick a sector, or its inner ring to scrub time. One: all three on one clock: the dial on top with the four views as corner chips, the timeline in a window under it, the terminal as a dock at the bottom; scrubbing the dial's day ring moves the timeline and the dock's rows to that time, and typing in the dock dims what doesn't match on the timeline. The bar under the header chooses the view (NOW, WORLD, FOCUS, OPS), and each home shows that view its own way. Changing the home restarts the launcher.", "homeStyle", 0, new int[]{0, 1, 3, 4}, new String[]{"Timeline", "Terminal", "Dial", "One"}));
-        cm.addView(switchItem("Views follow the situation", "The home and the lock show FOCUS in a busy calendar block or a focus session, OPS when the phone's condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes; it never changes under your finger.", "homeAuto", true, null));
+        home.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
+        home.addView(switchItem("Ticker line", "One line under the header, changing every five seconds: the next event, rain, chats waiting, the charge, the condition, the sky. A tap opens what it shows.", "msTicker", true, null));
+        home.addView(chipItem("Home", "Timeline: the day on a vertical axis, in time order, with what is behind you above NOW and what is ahead below. Terminal: the phone as one line per thing, with a prompt that filters and asks. Dial: rings for the cell, the steps and the day, the next event in the centre, five sector tiles round it and the picked sector's deck below; circle the dial with one thumb to pick a sector, or its inner ring to scrub time. One: all three on one clock: the dial on top with the four views as corner chips, the timeline in a window under it, the terminal as a dock at the bottom; scrubbing the dial's day ring moves the timeline and the dock's rows to that time, and typing in the dock dims what doesn't match on the timeline. The bar under the header chooses the view (NOW, WORLD, FOCUS, OPS), and each home shows that view its own way. Changing the home restarts the launcher.", "homeStyle", 0, new int[]{0, 1, 3, 4}, new String[]{"Timeline", "Terminal", "Dial", "One"}));
+        home.addView(switchItem("Views follow the situation", "The home and the lock show FOCUS in a busy calendar block or a focus session, OPS when the phone's condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes; it never changes under your finger.", "homeAuto", true, null));
+        home.addView(switchItem("What matters leads", "The terminal's rows (and the one home's dock) put first what needs you now: alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. On the dial home, the tile that wants a look opens by itself unless you picked one in the last 30 minutes.", "hmRank", true, null));
+        home.addView(switchItem("Moments on the timeline", "Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline: what start's tiles used to offer. A tap opens its page.", "hmMoments", true, null));
+        home.addView(switchItem("Dial: more on the day ring", "Daylight, the usual focus window, rain bands, your usual sleep, the alarm, leave-by ticks, notification dots, tomorrow morning outside the rings, and the cell's run-out and the steps' usual-by-now marks.", "dlLayers", true, null));
+        home.addView(switchItem("Dial: idle pulse", "The hand at now pulses gently while the home is idle (never on battery saver or with motion off).", "dlPulse", true, null));
+        home.addView(button("TN-HUD apps", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, AppsAct.class)); } }));
         cm.addView(chipItem("Map style", "Auto: contour on hilly ground, street on flat ground, blueprint when there is no terrain (the default). Contour: height lines. Street: roads and named trails (OpenStreetMap), so a flat city still has a map. Transit: rail, tram and subway lines with their stops. Blueprint: a latitude and longitude graticule with coordinates and a scale bar, nothing downloaded. All in one grey, behind start, on the lock screen and behind the paths.", "mapStyle", 4, new int[]{4, 0, 1, 2, 3}, new String[]{"Auto", "Contour", "Street", "Transit", "Blueprint"}));
         colour.addView(switchItem("Accent from the music", "While something plays, the accent takes the album art's colour (lifted to read on black).", "msArtAcc", true, null));
         colour.addView(switchItem("Accent follows the situation", "Violet in quiet hours at home, amber while saving battery, red on a low battery, teal while you are in another time zone than home's.", "msSituAcc", true, null));
         colour.addView(switchItem("Colour layers", "Colour carries a second reading on what never moves: the clocks' outline is the sun's height (blue night, purple twilight, orange golden hour, cyan day), the date is today's calendar (green free, orange heavy), the lock screen's day name and the clock tile's temperature are the temperature, and the status bar's battery turns yellow when it won't last until your bedtime.", "lyOn", true, null));
         colour.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
-        look.addView(switchItem("Glitch FX", "Changing text decodes through glyphs: the ticker, settings pages, tiles as they arrive.", "msGlitch", true, null));
+        motion.addView(switchItem("Glitch FX", "Changing text decodes through glyphs: the ticker, settings pages, tiles as they arrive.", "msGlitch", true, null));
         cards.addView(switchItem("Notification cards", "New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
         cards.addView(switchItem("Cards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a card over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
         sbar.addView(switchItem("HUD status bar", "TN-HUD's own status bar over One UI's (clock, notification squares in each app's colour, call / DND / ringer / VPN flags, network, battery cells). Takes no touches; hides while an app is fullscreen. Needs the TN-HUD pull-down service.", "sbOn", true, null));
@@ -454,8 +462,24 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                     }
                 } }));
         cards.addView(switchItem("Cards over fullscreen apps", "Off: games and videos that hide the status bar aren't interrupted.", "popFull", false, null));
-        cm.addView(switchItem("Privacy alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
-        cm.addView(switchItem("Security checks in Termux", "Every six hours, when Termux allows TN-HUD to run commands: new devices on your Wi-Fi (nmap), the VPN leaking through your own provider, a pinned site signed by another issuer (openssl), and files that start things in Termux changing (sha256sum). Alerts reach the security row. Install the tools with \"$ sectools\".", "gdTermux", true, null));
+        secu.addView(switchItem("Privacy alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
+        secu.addView(switchItem("Security checks in Termux", "Every six hours, when Termux allows TN-HUD to run commands: new devices on your Wi-Fi (nmap), the VPN leaking through your own provider, a pinned site signed by another issuer (openssl), and files that start things in Termux changing (sha256sum). Alerts reach the security row. Install the tools with \"$ sectools\".", "gdTermux", true, null));
+        secu.addView(body("Also flagged without a switch: a known Wi-Fi name with weaker security than before, an app that gained camera, microphone, location, contacts, SMS, call log, photos or sensors (for three days), apps that can read the screen or every notification or act as device admin (until marked as known), and a USB file-transfer connection."));
+        LinearLayout sr1 = row();
+        sr1.addView(button("Access audit", 1, new View.OnClickListener() { public void onClick(View v) { Guard.audit(SetWallpaper.this); } }));
+        sr1.addView(button("Breached password check", 2, new View.OnClickListener() { public void onClick(View v) { Guard.pwned(SetWallpaper.this); } }));
+        secu.addView(sr1);
+        LinearLayout sr2 = row();
+        sr2.addView(button("Run Termux checks now", 2, new View.OnClickListener() { public void onClick(View v) {
+            if (!Termux.installed(SetWallpaper.this) || !Termux.allowed(SetWallpaper.this)) { Metro.toast(SetWallpaper.this, "Needs Termux, and TN-HUD allowed to run commands"); return; }
+            sp.edit().putLong("gdTxAt", 0).apply();
+            new Thread(new Runnable() { public void run() { Guard.termux(getApplicationContext()); } }, "tnhud-guard-now").start();
+            Metro.toast(SetWallpaper.this, "Running: alerts reach the security row");
+        } }));
+        sr2.addView(button("Install the tools", 2, new View.OnClickListener() { public void onClick(View v) {
+            try { Termux.session(SetWallpaper.this, Guard.TOOLS); } catch (Throwable t) { Metro.toast(SetWallpaper.this, "Termux refused: allow-external-apps"); }
+        } }));
+        secu.addView(sr2);
         cm.addView(switchItem("Level", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
         cards.addView(switchItem("Notification feed", "Notifications in the panel as cards: swipe right to open, left to dismiss.", "msFixer", true, null));
         cards.addView(switchItem("Gig lines", "With the fixer feed and the on-device model on, each card gets a one-line gig in the feed's netrunner voice (\u201ccourier run, package inbound, 14:00 drop\u201d), its facts kept. Secret and lock-hidden notifications are never read.", "askGigs", true, null));
@@ -483,10 +507,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         phone.addView(button("Add someone\u2026", 1, new View.OnClickListener() { public void onClick(View v) {
             try { startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI), RC_PAGER); } catch (Throwable ignored) { }
         } }));
-        look.addView(switchItem("Reduce motion", "No sliding tiles, text decoding, tilt parallax or sliding pages; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
+        motion.addView(switchItem("Reduce motion", "No sliding tiles, text decoding, tilt parallax or sliding pages; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
                 new Runnable() { public void run() { Metro.calm(SetWallpaper.this); } }));
-        look.addView(switchItem("Motion", "Command-centre motion: the home boots in when you come back to it (rings sweep, text decodes, cards and rows arrive in turn), values that change decode, new cards pulse, panels and sheets draw their edge and fold to a line on closing, and brackets close on an app as it opens. The lock does the same as it wakes. Never with reduce motion.", "fxMotion", true, null));
-        look.addView(switchItem("Morning boot", "The first unlock of the day opens start behind a second and a half of boot lines with the day's numbers: sleep, alarm, battery, weather, messages, the first event. A tap skips it; never with reduce motion.", "msBoot", true, null));
+        motion.addView(switchItem("Motion", "Command-centre motion: the home boots in when you come back to it (rings sweep, text decodes, cards and rows arrive in turn), values that change decode, new cards pulse, panels and sheets draw their edge and fold to a line on closing, and brackets close on an app as it opens. The lock does the same as it wakes. Never with reduce motion.", "fxMotion", true, null));
+        motion.addView(switchItem("Morning boot", "The first unlock of the day opens start behind a second and a half of boot lines with the day's numbers: sleep, alarm, battery, weather, messages, the first event. A tap skips it; never with reduce motion.", "msBoot", true, null));
         feel.addView(switchItem("Haptics", "A light tick when you press a tile or row, a firmer one on a pull to refresh.", "msHaptics", true, null));
         feel.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
         String[] sndHelp = {"A tile, row or button press.", "A pull to refresh at the top of start.", "The sys sheet, actions, diagnostics or replay opening."};

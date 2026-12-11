@@ -220,7 +220,7 @@ final class HomeData {
             } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         }
         try { DayPlan.apply(c, d, L); } catch (Throwable ignored) { }   // can't-make-it gaps, leave by, the tasks fitted into free time
-        try { L.addAll(moments(c, ms, d)); } catch (Throwable ignored) { }
+        if (Prefs.of(c).getBoolean("hmMoments", true)) try { L.addAll(moments(c, ms, d)); } catch (Throwable ignored) { }
         Collections.sort(L, new Comparator<Item>() { public int compare(Item x, Item y) { return Long.compare(x.at, y.at); } });
         return L;
     }

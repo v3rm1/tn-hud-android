@@ -249,7 +249,7 @@ final class HomeTerminal extends HomeView {
             L = HomeOne.rowsAt(ms.l, ms, HudBus.data, t, atDay);
             if (headTv != null) { headTv.setText(prompt + "now --at " + (atDay == 0 ? "" : (atDay > 0 ? "+" : "") + atDay + "d ") + Day.hm(t)); headTv.setTextColor(HomeData.ORANGE); }
         } else {
-            L = HomeViews.rows(ms.l, ms, HudBus.data, view);
+            L = HomeViews.rank(ms.l, ms, HudBus.data, HomeViews.rows(ms.l, ms, HudBus.data, view));   // what matters now leads (the dock shows the first four)
             if (headTv != null) {
                 int more = dock && !expanded ? L.size() - DOCK_ROWS : 0;
                 headTv.setText(prompt + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " --live" + (more > 0 ? "  \u00b7 " + more + " more \u25be" : dock && expanded ? "  \u25b4" : ""));
@@ -403,6 +403,7 @@ final class HomeTerminal extends HomeView {
                 int i = rowAt(y0);
                 if (i >= 0) {
                     HomeData.Row x = shown.get(i);
+                    HomeViews.tapped(ms.l, x.key);
                     if (x.detail.isEmpty()) { if (x.open != null) x.open.run(); }
                     else if (!open.remove(x.key)) open.add(x.key);
                     requestLayout(); invalidate();

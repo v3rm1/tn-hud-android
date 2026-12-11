@@ -214,6 +214,52 @@ final class HomeViews {
         return avg[h] + (next - avg[h]) * mi / 60f;
     }
 
+    // ================================================================ relevance: what leads the terminal's rows
+
+    /** each row's moment (Compose's situational rule says how much it matters now) */
+    static int kindOf(String key) {
+        switch (key) {
+            case "sec": return MetroStart.K_SEC; case "chats": return MetroStart.K_UNANS; case "next": return MetroStart.K_CAL;
+            case "rain": return MetroStart.K_RAIN; case "due": return MetroStart.K_REMIND; case "cell": return MetroStart.K_BATT;
+            case "steps": return MetroStart.K_STEPS; case "music": return MetroStart.K_MUSIC;
+            default: return -1;
+        }
+    }
+
+    static final java.util.HashMap<Integer, Float> ruleC = new java.util.HashMap<Integer, Float>(); static long ruleAt;
+
+    /** the rows in order of what matters now (pref hmRank): alerts first, then by the moment's rule now plus how often
+     *  you open that row (learnt, hmTap_<key>), keeping their order where they tie (to a tenth) so rows don't hop */
+    static ArrayList<HomeData.Row> rank(final Context c, MetroStart ms, HudRenderer.Data d, ArrayList<HomeData.Row> R) {
+        final android.content.SharedPreferences sp = Prefs.of(c);
+        if (!sp.getBoolean("hmRank", true) || R.size() < 2) return R;
+        long now = System.currentTimeMillis();
+        synchronized (ruleC) {
+            if (now - ruleAt > 60000L && ms != null) {
+                ruleC.clear(); ruleAt = now;
+                String[] cx = Morph.ctx(c, d); int situ = ms.startSitu(d, now);
+                for (HomeData.Row x : R) { int k = kindOf(x.key); if (k >= 0 && !ruleC.containsKey(k)) { try { ruleC.put(k, Compose.rule(c, k, d, situ, cx)); } catch (Throwable t) { ruleC.put(k, 0f); } } }
+            }
+        }
+        final java.util.HashMap<String, Float> score = new java.util.HashMap<String, Float>();
+        for (HomeData.Row x : R) {
+            Float r; synchronized (ruleC) { r = ruleC.get(kindOf(x.key)); }
+            float use = Math.min(1f, sp.getFloat("hmTap_" + x.key, 0) / 10f);
+            score.put(x.key, Math.round(((x.alert ? 2f : 0f) + (r == null ? 0.2f : r) + 0.3f * use) * 10) / 10f);
+        }
+        ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(R);
+        java.util.Collections.sort(L, new java.util.Comparator<HomeData.Row>() { public int compare(HomeData.Row a, HomeData.Row b) { return Float.compare(score.get(b.key), score.get(a.key)); } });   // stable
+        return L;
+    }
+
+    /** a row opened: counted towards its place (a running count that halves over about two weeks) */
+    static void tapped(Context c, String key) {
+        android.content.SharedPreferences sp = Prefs.of(c);
+        long now = System.currentTimeMillis(), at = sp.getLong("hmTapAt_" + key, now);
+        float v = sp.getFloat("hmTap_" + key, 0) * (float) Math.pow(0.5, (now - at) / (14 * 86400000.0)) + 1;
+        sp.edit().putFloat("hmTap_" + key, v).putLong("hmTapAt_" + key, now).apply();
+    }
+
     static Runnable calendar(final Context c) {
         return new Runnable() { public void run() {
             try { c.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("content://com.android.calendar/time/" + System.currentTimeMillis())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }

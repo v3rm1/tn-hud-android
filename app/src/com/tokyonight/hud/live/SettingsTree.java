@@ -17,7 +17,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * The settings' text-first tree, out of SetWallpaper: the thirteen groups (TREE) and the root list, the
+ * The settings' text-first tree, out of SetWallpaper: the seventeen groups (TREE) and the root list, the
  * search over every row, and the rows' and header's cut rules. Builds into the settings activity (a).
  */
 final class SettingsTree {
@@ -29,11 +29,12 @@ final class SettingsTree {
     /** {title, summary, card titles...}: Samsung-style groups, text first */
     static final String[][] TREE = {
             {"Look", "wallpaper, tile shape, colour, glow, haptics and sounds", "Preview", "Wallpaper", "Tile look", "Colour", "Display", "Haptics & sounds"},
-            {"Start & now", "the home, the moments, gestures", "Start", "Now", "Gestures"},
+            {"Home & start", "the home and its dial, motion, the moments, gestures", "Home", "Start", "Motion", "Now", "Gestures"},
             {"Apps", "home app, app drawer, icons, badges", "Home app", "App drawer"},
             {"Notifications", "cards and pop-ups, busy and quiet, sky alerts", "Cards & pop-ups", "Busy & quiet", "Alerts"},
             {"Status bar & panel", "TN-HUD's status bar, the panel over any app", "Status bar", "Panel everywhere"},
             {"Lock screen", "look, notifications, situations, if it is lost", "Lock screen", "Arrange tiles"},
+            {"Security", "what is flagged, apps with special access, breached passwords, Termux checks", "Security"},
             {"Phone & calls", "dialler, call screen, caller context, speed dial", "Phone & calls"},
             {"Places & weather", "home, work, named places, commute, city and live location", "Places", "Weather & location"},
             {"Days & errands", "trips, weekends, the week ahead, mornings; shopping, bills, spending", "Days & plans", "Everyday"},
