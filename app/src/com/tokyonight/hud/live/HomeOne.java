@@ -55,14 +55,21 @@ final class HomeOne {
         box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // the timeline's window takes what the screen has left, so the dial, the timeline and the dock fit without scrolling
-        final ScrollView win = sv; final LinearLayout.LayoutParams wl = slp; final View dk = dock; final LinearLayout bx = box;
-        box.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-            if (ms.scroll == null || !(bx.getParent() instanceof View)) return;
-            View col = (View) bx.getParent();
-            int used = dial.getHeight() + dk.getHeight() + wl.topMargin + ms.px(4 + 8) + Math.max(1, ms.px(1));
-            int h = Math.max(ms.px(160), ms.scroll.getHeight() - bx.getTop() - col.getPaddingBottom() - used);
-            if (Math.abs(h - wl.height) > ms.px(4)) { wl.height = h; win.post(new Runnable() { public void run() { win.setLayoutParams(wl); } }); }
-        } });
+        final ScrollView win = sv; final LinearLayout.LayoutParams wl = slp;
+        // measured from what the page overflows by (whatever else the page holds above or below), so nothing is left to scroll
+        final boolean[] hooked = {false};
+        final View.OnLayoutChangeListener fit = new View.OnLayoutChangeListener() { public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+            ScrollView page = ms.scroll;
+            if (page == null || page.getChildCount() == 0 || win.getHeight() == 0) return;
+            if (!hooked[0]) { hooked[0] = true; page.addOnLayoutChangeListener(this); }   // the page's own height changes too (the keyboard, the bars)
+            int over = page.getChildAt(0).getHeight() - (page.getHeight() - page.getPaddingTop() - page.getPaddingBottom());
+            int h = Math.max(ms.px(120), win.getHeight() - over);
+            if (h != wl.height && Math.abs(h - win.getHeight()) > 1) {
+                wl.height = h;
+                win.post(new Runnable() { public void run() { win.setLayoutParams(wl); if (ms.scroll != null) ms.scroll.scrollTo(0, 0); } });
+            }
+        } };
+        box.addOnLayoutChangeListener(fit);
         dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); } };
         tl.peers = new HomeView[]{dial, term};
         ms.homeView = tl;

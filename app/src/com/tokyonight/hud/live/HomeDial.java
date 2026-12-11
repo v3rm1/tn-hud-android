@@ -350,8 +350,12 @@ final class HomeDial extends HomeView {
             label = rd[0]; big = rd[1]; sub = rd[2];
         } else if (f.scrub) {                                                  // the next three events (a sideways swipe steps), minus the dismissed
             ArrayList<HomeData.Item> up = upcoming();
-            if (up.isEmpty()) { label = "NOTHING NEXT"; big = "--:--"; sub = ""; }
-            else {
+            long now0 = System.currentTimeMillis();
+            HomeData.Item first = up.isEmpty() ? null : up.get(0);
+            if (heroIdx == 0 && (first == null || first.at - now0 > 30 * 60000L)) {   // nothing in the next half hour: the time now
+                label = "NOW"; big = Day.hm(now0);
+                sub = first == null ? "NOTHING NEXT" : "NEXT " + Day.hm(first.at) + " " + first.title.toUpperCase(Locale.getDefault());
+            } else {
                 HomeData.Item e = up.get(Math.min(heroIdx, up.size() - 1));
                 long now = System.currentTimeMillis();
                 label = e.title; big = Day.hm(e.at);

@@ -100,10 +100,15 @@ final class HomeViews {
 
     // ================================================================ the terminal's rows
 
+    static final java.util.Set<String> OPS_ONLY = new java.util.HashSet<String>(java.util.Arrays.asList("sec", "mem", "net", "log"));
+
     static ArrayList<HomeData.Row> rows(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
         ArrayList<HomeData.Row> all = HomeData.rows(c, ms, d);
-        if (view == NOW) return all;
         ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
+        if (view == NOW) {                                        // what matters now: the phone's own state (security, memory, network, log) is OPS's
+            for (HomeData.Row x : all) if (!OPS_ONLY.contains(x.key)) R.add(x);
+            return R;
+        }
         long now = System.currentTimeMillis();
         if (view == FOCUS) {
             for (HomeData.Row x : all) if (x.key.equals("next") || x.key.equals("due") || x.key.equals("chats")) R.add(x);
