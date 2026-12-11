@@ -35,12 +35,10 @@ public class HudWallpaper extends WallpaperService {
 
         // ---- HudSampler.Host: settings that only matter for drawing, and the HUD's own tab switching
         public void drawPrefs(SharedPreferences sp, float[] tsc) {
-            cmdTap = sp.getBoolean("cmdTap", false);
             r.setTextScales(tsc[0], tsc[1]);
-            vPage = Math.max(0, Math.min(2, sp.getInt("vPage", 0)));
-            updatePaging();
         }
-        public boolean launcherMode() { return launcherMode; }
+        public boolean launcherMode() { return true; }             // TN-HUD's launcher is the home: the HUD dashboard is gone
+        public void autoView() { }                                 // the dashboard's tabs are gone (403)
         final Handler h = new Handler(Looper.getMainLooper());
         final HudRenderer r = new HudRenderer();
         final long t0 = SystemClock.uptimeMillis();
@@ -100,32 +98,6 @@ public class HudWallpaper extends WallpaperService {
             } catch (Throwable ignored) { }
         }
 
-        /** switch the virtual tab by context; a manual tab tap wins until the screen goes off */
-        public void autoView() {
-            if (s.avOverride || !d.splitPages || !d.virtualPages) return;
-            SharedPreferences sp = Prefs.of(HudWallpaper.this);
-            int want = -1;
-            if (want < 0 && sp.getBoolean("avHead", false) && s.headphones()) want = HudRenderer.MOD_MUSIC;
-            if (want < 0 && sp.getBoolean("avCharge", false) && d.charging) want = HudRenderer.MOD_DEV;
-            if (want < 0 && sp.getBoolean("avNight", false) && !Double.isNaN(d.obsLat)
-                    && Astro.pos(Astro.SUN, System.currentTimeMillis(), d.obsLat, d.obsLon)[0] < -6) want = HudRenderer.MOD_SKY;
-            if (want < 0 && sp.getBoolean("avMorning", false)) {
-                int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-                if (hr >= 5 && hr < 10) want = HudRenderer.MOD_CAL;
-            }
-            if (want < 0 || want == s.avLast) return;
-            int[] vt = new int[3]; int nt = d.visibleTabs(vt);
-            for (int i = 0; i < nt; i++) {
-                if (d.mods[1 + vt[i]][want]) {
-                    s.avLast = want;
-                    if (i != vPage) {
-                        vPage = i; sp.edit().putInt("vPage", vPage).apply();
-                        pageAt = SystemClock.uptimeMillis(); updatePaging(); frame();
-                    }
-                    return;
-                }
-            }
-        }
 
         final Runnable tick = new Runnable() { public void run() { frame(); } };
 
@@ -214,29 +186,6 @@ public class HudWallpaper extends WallpaperService {
         @Override public Bundle onCommand(String action, int x, int y, int z, Bundle extras, boolean resultRequested) {
             // Earliest unlock signal where the platform sends it; USER_PRESENT and polling are the fallbacks.
             if (!isPreview() && "android.wallpaper.keyguardgoingaway".equals(action) && mode == HudRenderer.LOCKED) startUnlock();
-            // TN-HUD launcher: it owns the touches and forwards them; while it is in front, raw touches are ignored
-            if ("tnhud.launcher".equals(action)) {
-                launcherMode = z == 1; launcherAt = System.currentTimeMillis(); d.launcherMode = launcherMode;
-                SharedPreferences lsp = Prefs.of(HudWallpaper.this);
-                if (launcherMode) { drawerOpen = false; d.noDock = true; } else d.noDock = lsp.getBoolean("noDock", false);
-                d.widgetLabel = lsp.getInt("wgId", -1) >= 0 ? lsp.getString("wgLabel", "WIDGET") : null;
-                if (visible && mode == HudRenderer.STATIC) frame();
-            }
-            if ("tnhud.drawer".equals(action)) { boolean was = launcherDrawer; launcherDrawer = z == 1; if (was && !launcherDrawer && visible) frame(); }
-            if ("tnhud.covered".equals(action)) { boolean was = launcherCovered; launcherCovered = z == 1; if (was && !launcherCovered && visible) frame(); }
-            if ("tnhud.tap".equals(action) && mode == HudRenderer.STATIC && !launcherDrawer) { launcherAt = System.currentTimeMillis(); onTap(x, y); }
-            if ("tnhud.page".equals(action) && mode == HudRenderer.STATIC && d.virtualPages) {
-                int[] vt = new int[3]; int nt = d.visibleTabs(vt);
-                if (nt > 1) {
-                    vPage = ((vPage + z) % nt + nt) % nt; s.avOverride = true;
-                    Prefs.of(HudWallpaper.this).edit().putInt("vPage", vPage).apply();
-                    pageAt = SystemClock.uptimeMillis(); updatePaging(); haptic(false); frame();
-                }
-            }
-            if ("android.wallpaper.tap".equals(action)) {
-                if (!cmdTap) { cmdTap = true; Prefs.of(HudWallpaper.this).edit().putBoolean("cmdTap", true).apply(); }
-                if (mode == HudRenderer.STATIC) onTap(x, y);
-            }
             return super.onCommand(action, x, y, z, extras, resultRequested);
         }
 
@@ -247,13 +196,6 @@ public class HudWallpaper extends WallpaperService {
         int offPages = 1, offPage, vPage;
         float tdx, tdy; long tdt;
 
-        /** paging source: launcher offsets if it reports more than one page, else tappable tabs */
-        void updatePaging() {
-            int nt = d.visibleTabs(new int[3]);
-            d.pages = Math.max(1, nt);
-            if (offPages > 1) { d.page = Math.min(offPage, d.pages - 1); d.virtualPages = false; }
-            else { d.page = Math.min(vPage, d.pages - 1); d.virtualPages = true; }
-        }
 
         /** raw touches reach the wallpaper on most launchers; used for the tab bar only (icons may sit over other panels) */
         /**
@@ -267,226 +209,15 @@ public class HudWallpaper extends WallpaperService {
         float drawerScroll;                                      // estimated scroll of the vertical app list, px (0 = top)
         float vy; long lastMoveT; float lastMoveY;
 
-        public void onZoomChanged(float z) {                     // no @Override: not in the android-23 compile jar           // API 30+: launchers zoom the wallpaper for drawer / recents
-            zoom = z;
-            if (z < 0.02f && drawerByZoom) { drawerOpen = false; drawerByZoom = false; }
-            else if (z >= 0.02f) { drawerOpen = true; drawerByZoom = true; }
-        }
         boolean drawerByZoom;
 
-        @Override public void onTouchEvent(android.view.MotionEvent e) {
-            if (mode != HudRenderer.STATIC || launcherMode) return;
-            int a = e.getActionMasked();
-            if (a == android.view.MotionEvent.ACTION_DOWN) { tdx = e.getX(); tdy = e.getY(); tdt = e.getEventTime(); vy = 0; lastMoveT = tdt; lastMoveY = tdy; }
-            else if (a == android.view.MotionEvent.ACTION_MOVE) {
-                long t = e.getEventTime();
-                if (t > lastMoveT) { vy = 0.6f * vy + 0.4f * (e.getY() - lastMoveY) * 1000f / (t - lastMoveT); lastMoveT = t; lastMoveY = e.getY(); }
-            }
-            else if (a == android.view.MotionEvent.ACTION_UP) {
-                float dn = getResources().getDisplayMetrics().density, slop = 12 * dn;
-                float dx = e.getX() - tdx, dy = e.getY() - tdy;
-                int sw = getResources().getDisplayMetrics().widthPixels, sh = getResources().getDisplayMetrics().heightPixels;
-                boolean vertical = Math.abs(dy) > 60 * dn && Math.abs(dy) > 1.5f * Math.abs(dx);
-                if (tdy > sh - 48 * dn && dy < -40 * dn) { drawerOpen = false; return; }              // home gesture
-                if ((tdx < 24 * dn || tdx > sw - 24 * dn) && Math.abs(dx) > 40 * dn) { drawerOpen = false; return; }   // back gesture
-                // vertical app drawer: the first swipe up opens it; later swipes scroll the list. Swipe down only closes it
-                // when the list is (estimated to be) at the top: drag distance plus a fling allowance (~0.35 s of release speed)
-                if (vertical) {
-                    float travel = Math.abs(dy) + (Math.signum(vy) == Math.signum(dy) ? Math.abs(vy) * 0.35f : 0);
-                    if (dy < 0) {
-                        if (!drawerOpen) { drawerOpen = true; drawerScroll = 0; }
-                        else drawerScroll += travel;
-                    } else if (drawerOpen && !drawerByZoom) {
-                        if (drawerScroll <= 8 * dn) drawerOpen = false;
-                        else drawerScroll = Math.max(0, drawerScroll - travel);
-                    }
-                    return;
-                }
-                if (drawerOpen || zoom >= 0.02f) return;                                                // taps belong to the drawer
-                if (!Prefs.of(HudWallpaper.this).getBoolean("hudTaps", true)) return;
-                if (e.getEventTime() - tdt < 350 && Math.hypot(dx, dy) < slop) {
-                    int hitId = r.hit(e.getX(), e.getY());
-                    boolean tab = hitId >= HudRenderer.HIT_TAB0 && hitId < HudRenderer.HIT_TAB0 + 3;
-                    // launcher tap signal seen -> raw touches only for tabs (icons may cover other targets);
-                    // never seen (One UI) -> raw touches are the only way in, so use them for everything
-                    if (tab || (!cmdTap && hitId != HudRenderer.HIT_NONE)) onTap((int) e.getX(), (int) e.getY());
-                }
-            }
-        }
 
-        /** taps on empty home-screen areas (launcher sends WallpaperManager.COMMAND_TAP) */
-        void onTap(int x, int y) {
-            if ((drawerOpen && !launcherMode) || zoom >= 0.02f || !Prefs.of(HudWallpaper.this).getBoolean("hudTaps", true)) return;
-            long nowT = SystemClock.uptimeMillis();
-            // the same physical tap can arrive twice (raw touch + launcher command): same place, within 150 ms
-            if (nowT - lastTapUp < 150 && Math.abs(x - lastTapX) < 40 && Math.abs(y - lastTapY) < 40) return;
-            int hitId = r.hit(x, y);
-            if (hitId == HudRenderer.HIT_NONE) return;
-            lastTapUp = nowT; lastTapX = x; lastTapY = y;
-            SharedPreferences sp0 = Prefs.of(HudWallpaper.this);
-            if (HudRenderer.systemAction(hitId)) {               // 0 = off, 1 = single tap, 2 = double tap
-                int mode = sp0.getInt("sysTaps", 2);
-                if (mode == 0) return;
-                if (mode == 2 && !(pendAct == hitId && pendArg == r.hitArg && nowT - pendAt < 600)) {
-                    pendAct = hitId; pendArg = r.hitArg; pendAt = nowT; haptic(false);
-                    d.tapHintUntil = System.currentTimeMillis() + 600; d.tapHintY0 = r.hitY0;
-                    frame();
-                    h.postDelayed(new Runnable() { public void run() { if (visible) frame(); } }, 650);
-                    return;
-                }
-                pendAct = -1; d.tapHintUntil = 0;
-            }
-            if (hitId == HudRenderer.A_WX && !sp0.getBoolean("wxTap", false)) {      // weather app off: tap flips to the 12 h strip
-                boolean show = d.wallMs >= d.wxHourlyUntil;
-                d.wxHourlyUntil = show ? System.currentTimeMillis() + 20000L : 0;
-                haptic(false); frame();
-                if (show) h.postDelayed(new Runnable() { public void run() { if (visible) frame(); } }, 20100);
-                return;
-            }
-            if (hitId == HudRenderer.A_SKYOBJ) {
-                int b = (int) r.hitArg;
-                boolean same = d.skySel == b && System.currentTimeMillis() < d.skySelUntil;
-                d.skySel = same ? -1 : b; d.skySelUntil = same ? 0 : System.currentTimeMillis() + 15000L;
-                haptic(false); frame();
-                if (!same) h.postDelayed(new Runnable() { public void run() { if (visible) frame(); } }, 15100);
-                return;
-            }
-            haptic(hitId != HudRenderer.A_SKYMODE && hitId != HudRenderer.A_UTC && hitId != HudRenderer.HIT_DIAL
-                    && hitId != HudRenderer.A_CALVIEW && hitId != HudRenderer.HIT_MOTION && !(hitId >= HudRenderer.HIT_TAB0 && hitId < HudRenderer.HIT_TAB0 + 3));
-            SharedPreferences sp = Prefs.of(HudWallpaper.this);
-            SharedPreferences.Editor e = sp.edit();
-            if (hitId >= HudRenderer.HIT_TAB0 && hitId < HudRenderer.HIT_TAB0 + 3) {
-                int pg = hitId - HudRenderer.HIT_TAB0;
-                s.avOverride = true;
-                if (d.virtualPages && pg != vPage) { vPage = pg; e.putInt("vPage", vPage); pageAt = nowT; updatePaging(); }
-            }
-            else if (hitId == HudRenderer.A_SKYMODE) { d.skyMode = (int) r.hitArg; e.putInt("skyMode", d.skyMode); }
-            else if (hitId == HudRenderer.A_UTC) { d.clockUtc = !d.clockUtc; e.putBoolean("clockUtc", d.clockUtc); }
-            else if (hitId == HudRenderer.HIT_DIAL) { d.dialMoon = !d.dialMoon; e.putBoolean("dialMoon", d.dialMoon); }
-            else if (hitId == HudRenderer.A_CALVIEW) { d.calView = (int) r.hitArg; e.putInt("calView", d.calView); }
-            else if (hitId == HudRenderer.HIT_MOTION) { d.motionWin = d.motionWin == 15 ? 60 : 15; d.clearMotion(); e.putInt("motionWin", d.motionWin); }
-            else launchFor(hitId, r.hitArg, sp);
-            e.apply();
-            tapAt = SystemClock.uptimeMillis();
-            frame();
-        }
 
-        // ---- widget-style shortcuts
-        boolean launch(Intent i) {
-            if (i == null) return false;
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-            try { startActivity(i); return true; } catch (Throwable t) { return false; }
-        }
 
-        Intent app(String pkg) {
-            try { return pkg == null ? null : getPackageManager().getLaunchIntentForPackage(pkg); } catch (Throwable t) { return null; }
-        }
 
-        void launchFor(int act, long arg, SharedPreferences sp) {
-            switch (act) {
-                case HudRenderer.A_CLOCKAPP:
-                    if (!launch(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))) launch(app("com.sec.android.app.clockpackage"));
-                    break;
-                case HudRenderer.A_WX: {
-                    String pk = sp.getString("wxApp", null);
-                    if (launch(app(pk))) break;
-                    launch(app("com.sec.android.daemonapp"));                                  // Samsung Weather; no web fallback
-                    break;
-                }
-                case HudRenderer.A_BATT: launch(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); break;
-                case HudRenderer.A_STORAGE: launch(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
-                case HudRenderer.A_DEVCARE:
-                    if (!launch(app("com.samsung.android.lool"))) launch(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS));
-                    break;
-                case HudRenderer.A_BT: launch(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
-                case HudRenderer.A_NET:
-                    if (Build.VERSION.SDK_INT < 29 || !launch(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")))
-                        launch(new Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
-                    break;
-                case HudRenderer.A_EVENT: {
-                    int i = (int) arg;
-                    if (i < 0 || i >= d.evN) break;
-                    Intent v = new Intent(Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, d.evId[i]));
-                    v.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, d.evB[i]);
-                    v.putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, d.evE[i]);
-                    launch(v);
-                    break;
-                }
-                case HudRenderer.A_DAY:
-                    launch(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("content://com.android.calendar/time/" + arg)));
-                    break;
-                case HudRenderer.A_NEWEVENT: {
-                    long t = (System.currentTimeMillis() / 3600000L + 1) * 3600000L;      // next full hour
-                    Intent n = new Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI);
-                    n.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, t);
-                    n.putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, t + 3600000L);
-                    launch(n);
-                    break;
-                }
-                case HudRenderer.A_SEARCH:
-                    if (!launch(new Intent("android.search.action.GLOBAL_SEARCH"))) launch(app("com.google.android.googlequicksearchbox"));
-                    break;
-                case HudRenderer.A_VOICE:
-                    if (!launch(new Intent("android.speech.action.WEB_SEARCH"))) launch(new Intent("android.intent.action.VOICE_COMMAND"));
-                    break;
-                case HudRenderer.A_SHORTCUT: {
-                    int i = (int) arg;
-                    if (i < 0 || i >= s.scPkg.length || s.scPkg[i] == null) break;
-                    if (Shortcuts.DIAL.equals(s.scPkg[i])) { if (!launch(new Intent(Intent.ACTION_DIAL))) launch(app("com.samsung.android.dialer")); }
-                    else launch(app(s.scPkg[i]));
-                    break;
-                }
-                case HudRenderer.A_MEMCLEAN:                     // only Device care can actually clear memory (Android 14+)
-                    if (!launch(new Intent("com.samsung.android.sm.ACTION_RAM")) && !launch(app("com.samsung.android.lool")))
-                        launch(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS));
-                    break;
-                case HudRenderer.A_MEDIA_PREV:
-                    if (Link.mediaActive()) Link.send(HudWallpaper.this, "media", "prev", 0); else mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
-                    break;
-                case HudRenderer.A_MEDIA_PLAY:
-                    if (Link.mediaActive()) Link.send(HudWallpaper.this, "media", "toggle", 0); else mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
-                    d.mPlaying = !d.mPlaying; break;
-                case HudRenderer.A_MEDIA_NEXT:
-                    if (Link.mediaActive()) Link.send(HudWallpaper.this, "media", "next", 0); else mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
-                    break;
-                case HudRenderer.A_MUSIC_APP:
-                    if (Link.mPkg != null && Link.live() && launch(app(Link.mPkg))) break;
-                    if (!("SPOTIFY".equals(d.mApp) && launch(app("com.spotify.music")))) launch(app("com.sec.android.app.music"));
-                    break;
-                case HudRenderer.A_NOTE_NEW: shareTo("com.samsung.android.app.notes"); break;
-                case HudRenderer.A_KEEP_NEW: shareTo("com.google.android.keep"); break;
-                case HudRenderer.A_NOTES_APP: launch(app("com.samsung.android.app.notes")); break;
-                case HudRenderer.A_KEEP_APP: launch(app("com.google.android.keep")); break;
-            }
-        }
 
-        /** media keys go to whichever session is active; no permission needed */
-        void mediaKey(int code) {
-            try {
-                AudioManager au = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                au.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
-                au.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
-            } catch (Throwable ignored) { }
-        }
 
-        /** "new note": an empty text share opens the editor in Samsung Notes / Keep */
-        void shareTo(String pkg) {
-            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(pkg).putExtra(Intent.EXTRA_TEXT, "");
-            if (!launch(i)) launch(app(pkg));
-        }
 
-        /** One UI / Launcher3 report the home page through wallpaper offsets; no step = single page or unsupported */
-        @Override public void onOffsetsChanged(float xo, float yo, float xs, float ys, int xp, int yp) {
-            int pages = xs > 0 && xs < 1 ? Math.round(1f / xs) + 1 : 1;
-            int pg = pages > 1 ? Math.round(xo / xs) : 0;
-            if (pages != offPages || pg != offPage) {
-                boolean changed = pages > 1 && offPages > 1 && pg != offPage;
-                offPages = pages; offPage = pg;
-                updatePaging();
-                if (changed) pageAt = SystemClock.uptimeMillis();
-                if (visible && mode == HudRenderer.STATIC) frame();
-            }
-        }
 
         @Override public void onSurfaceChanged(SurfaceHolder sh, int format, int w, int hgt) {
             super.onSurfaceChanged(sh, format, w, hgt);
@@ -508,9 +239,7 @@ public class HudWallpaper extends WallpaperService {
             int m; float u = 0; long delay = -1;
             if (isPreview()) {
                 long k = (now - t0) % 6500;
-                if (k < 2400) { m = HudRenderer.LOCKED; delay = 50; }
-                else if (k < 2400 + HudRenderer.UNLOCK_MS) { m = HudRenderer.UNLOCKING; u = k - 2400; delay = 16; }
-                else { m = HudRenderer.STATIC; s.sample(); delay = Math.min(live(now), 6500 - k); }
+                m = HudRenderer.LOCKED; delay = 50;                // the picker's preview: the lock, as it is
             } else {
                 if (mode == HudRenderer.LOCKED && visible && km != null && !km.isKeyguardLocked()) { mode = HudRenderer.UNLOCKING; unlockAt = now; }
                 if (mode == HudRenderer.UNLOCKING && now - unlockAt >= HudRenderer.UNLOCK_MS) mode = HudRenderer.STATIC;
@@ -528,19 +257,6 @@ public class HudWallpaper extends WallpaperService {
             if (visible && delay >= 0) h.postDelayed(tick, delay);
         }
 
-        /** home-screen live mode: motion at 4 Hz if enabled, otherwise 1 Hz (clock seconds + telemetry). */
-        long live(long now) {
-            s.setSensors(visible && d.motionOn && d.labShown);
-            s.setLab(visible && d.motionOn && d.labShown);
-            s.labCompute();
-            if (s.sensorsOn && now - s.lastMotion >= (d.motionWin == 60 ? 950 : 200)) {
-                d.pushMotion(s.lastA[0], s.lastA[1], s.lastA[2], s.lastG[0], s.lastG[1], s.lastG[2]);
-                s.lastMotion = now;
-            }
-            boolean playing = d.mActive && d.mPlaying;
-            d.mPos = playing && s.mPosAt > 0 ? s.mPosBase + (long) ((SystemClock.elapsedRealtime() - s.mPosAt) * s.mSpeed) : s.mPosBase;
-            return s.sensorsOn ? 250 : 1000;
-        }
 
         /** what the wallpaper shows when it's seen without the lock screen (One UI's app switcher draws it behind the cards,
          *  and the keyguard reveals it while unlocking): the Metro start's own black, with the accent glowing from the top */
@@ -568,10 +284,8 @@ public class HudWallpaper extends WallpaperService {
             try {
                 if (red) c.saveLayer(null, redPaint());
                 if (m == HudRenderer.LOCKED || isPreview()) r.draw(c, m, clock, u, d);
-                else backdrop(c);                                  // unlocked: home is the Metro start; the HUD dashboard is retired
+                else backdrop(c);                                  // unlocked: home is the one home; the HUD dashboard is gone (403)
                 if (red) c.restore();
-                boolean show = m == HudRenderer.STATIC && r.wgShown && launcherMode && !isPreview();
-                HudBus.widget(show ? new int[]{r.wgL, r.wgT, r.wgR, r.wgB} : null);
             }
             finally {
                 s.frameNs += System.nanoTime() - ft; s.frames++;

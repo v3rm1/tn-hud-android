@@ -923,16 +923,10 @@ final class HudSampler {
         d.splitPages = sp.getBoolean("splitPages", true);
         for (int col = 0; col < 4; col++)                         // the old HUD home's modules and order: their settings are gone (402), the defaults stay
             for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[col][m] = DEF_MODS[col][m];
-        d.calView = Math.max(0, Math.min(2, sp.getInt("calView", 0)));
         for (int v = 0; v < 4; v++) d.order[v] = HudRenderer.DEF_ORDER.clone();
         float[] tsc = HudRenderer.textScales(0, -1, sp.getInt("textScaleDream", -1),
                 ctx.getResources().getConfiguration().fontScale);
         if (host != null) host.drawPrefs(sp, tsc);
-        d.skyMode = sp.getInt("skyMode", 0);
-        d.clockUtc = sp.getBoolean("clockUtc", false);
-        d.dialMoon = sp.getBoolean("dialMoon", false);
-        int mw = sp.getInt("motionWin", 15);
-        if (mw != d.motionWin) { d.motionWin = mw; d.clearMotion(); }
         int today = dayKey(System.currentTimeMillis());
         d.unlocks = sp.getInt("unlDay", 0) == today ? sp.getInt("unlCount", 0) : 0;
         d.lastUnlock = sp.getLong("lastUnlock", 0);
