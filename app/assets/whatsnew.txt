@@ -803,3 +803,21 @@ Previous, play/pause and next sit in the bottom of the ring, on the home and the
 The player's keys sit at 9 (previous), 6 (play) and 3 (next) o'clock on the dial.
 The track's row is now lyrics: the line being sung, with the next lines when you open it.
 The home shows the timeline. Tap the prompt line (tn@…) to swap it for the terminal, with its rows and the ask> line, and tap it again for the timeline.
+
+402
+Settings has 12 groups instead of 17:
+- Home
+- Lock screen
+- Look
+- Apps & panel
+- Notifications
+- Ask & learning
+- Days & notes
+- Places & outdoors
+- Devices & calls
+- Security & permissions
+- System
+- Backup & about
+New cards: Header & map, Switcher, and Notes & screen time (Obsidian and the app budgets).
+The Preview card and the old HUD home's text size and module order are gone.
+Trips and packing, and Postcards, each have their own switch now. Before, they turned off Paths and climbing, and Clean paths, as well.

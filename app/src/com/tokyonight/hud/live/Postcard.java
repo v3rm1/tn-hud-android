@@ -33,7 +33,7 @@ final class Postcard {
     static final int NOTE_ID = 4800;
     static final String GALLERY = "com.sec.android.gallery3d";
 
-    static boolean on(Context c) { return Prefs.of(c).getBoolean("pcOn", true); }
+    static boolean on(Context c) { return Prefs.of(c).getBoolean("pgOn", true); }   // its own switch (it shared Clean paths' until 402)
 
     // ---------------------------------------------------------------- the trip a photo belongs to
 

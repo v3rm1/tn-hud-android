@@ -17,7 +17,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * The settings' text-first tree, out of SetWallpaper: the seventeen groups (TREE) and the root list, the
+ * The settings' text-first tree, out of SetWallpaper: the twelve groups (TREE) and the root list, the
  * search over every row, and the rows' and header's cut rules. Builds into the settings activity (a).
  */
 final class SettingsTree {
@@ -28,22 +28,17 @@ final class SettingsTree {
     // ------------------------------------------------------------------ the settings tree (v157)
     /** {title, summary, card titles...}: Samsung-style groups, text first */
     static final String[][] TREE = {
-            {"Look", "wallpaper, tile shape, colour, glow, haptics and sounds", "Preview", "Wallpaper", "Tile look", "Colour", "Display", "Haptics & sounds"},
-            {"Home & start", "the home and its dial, motion, the moments, gestures", "Home", "Start", "Motion", "Now", "Gestures"},
-            {"Apps", "home app, app drawer, icons, badges", "Home app", "App drawer"},
+            {"Home", "the dial, the timeline and the terminal, the header and map, motion, gestures", "Home", "Header & map", "Now", "Motion", "Gestures"},
+            {"Lock screen", "the one lock, situations, if it is lost", "Lock screen", "Layout"},
+            {"Look", "accent and colour, tile shape, wallpaper, haptics and sounds", "Colour", "Tile look", "Wallpaper", "Display", "Haptics & sounds"},
+            {"Apps & panel", "home app, the app list, the switcher, the status bar, the panel over any app", "Home app", "App drawer", "Switcher", "Status bar", "Panel everywhere"},
             {"Notifications", "cards and pop-ups, busy and quiet, sky alerts", "Cards & pop-ups", "Busy & quiet", "Alerts"},
-            {"Status bar & panel", "TN-HUD's status bar, the panel over any app", "Status bar", "Panel everywhere"},
-            {"Lock screen", "layout, situations, if it is lost", "Lock screen", "Layout"},
-            {"Security", "what is flagged, apps with special access, breached passwords, Termux checks", "Security"},
-            {"Phone & calls", "dialler, call screen, caller context, speed dial", "Phone & calls"},
-            {"Places & weather", "home, work, named places, commute, city and live location", "Places", "Weather & location"},
-            {"Days & errands", "trips, weekends, the week ahead, mornings; shopping, bills, spending", "Days & plans", "Everyday"},
-            {"Kitchen, music & games", "recipes and timers, ferments, in season; your music library and what you play; board and Steam games", "Kitchen, music & games"},
-            {"Devices", "Bluetooth devices, headphones, camera and photos, watch, the phone's sensors", "Devices", "Headphones", "Camera & photos", "Watch", "Sensors"},
-            {"Learning & model", "what it learnt, the on-device model, paths and the world around", "Learning", "On-device model", "Paths & the world around"},
-            {"Screen saver", "a nightstand at night, a desk deck by day, while charging", "TN-HUD screen saver"},
-            {"System", "One UI takeovers and debloat, through Shizuku", "One UI takeovers", "Debloat"},
-            {"Permissions", "notification link, location, data on this phone", "Notification link", "Location", "Notifications", "Data on this phone", "Always granted"},
+            {"Ask & learning", "the on-device model, what TN-HUD learnt", "On-device model", "Learning"},
+            {"Days & notes", "plans, errands and money, notes in Obsidian, screen time, kitchen, music and games", "Days & plans", "Everyday", "Notes & screen time", "Kitchen, music & games"},
+            {"Places & outdoors", "home, work and named places, weather, paths and the world around, camera and photos", "Places", "Weather & location", "Paths & the world around", "Camera & photos"},
+            {"Devices & calls", "Bluetooth devices, headphones, watch, the phone's sensors, dialler and calls", "Devices", "Headphones", "Watch", "Sensors", "Phone & calls"},
+            {"Security & permissions", "what is flagged, access audit, breached passwords, notification link, location, data", "Security", "Notification link", "Location", "Notifications", "Data on this phone", "Always granted"},
+            {"System", "One UI takeovers and debloat through Shizuku, the screen saver", "One UI takeovers", "Debloat", "TN-HUD screen saver"},
             {"Backup & about", "updates, backup, diagnostics, privacy and credits", "Updates", "Backup", "Diagnostics", "About & privacy"},
     };
     final ArrayList<TextView> groupState = new ArrayList<TextView>();

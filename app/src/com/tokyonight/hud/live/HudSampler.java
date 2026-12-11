@@ -921,11 +921,11 @@ final class HudSampler {
         d.widgetLabel = sp.getInt("wgId", -1) >= 0 ? sp.getString("wgLabel", "WIDGET") : null;
         loadShortcuts(sp);
         d.splitPages = sp.getBoolean("splitPages", true);
-        for (int col = 0; col < 4; col++)
-            for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[col][m] = sp.getBoolean("mod_" + col + "_" + m, DEF_MODS[col][m]);
+        for (int col = 0; col < 4; col++)                         // the old HUD home's modules and order: their settings are gone (402), the defaults stay
+            for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[col][m] = DEF_MODS[col][m];
         d.calView = Math.max(0, Math.min(2, sp.getInt("calView", 0)));
-        for (int v = 0; v < 4; v++) d.order[v] = HudRenderer.cleanOrder(ints(sp.getString("order_" + v, null)), HudRenderer.DEF_ORDER);
-        float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
+        for (int v = 0; v < 4; v++) d.order[v] = HudRenderer.DEF_ORDER.clone();
+        float[] tsc = HudRenderer.textScales(0, -1, sp.getInt("textScaleDream", -1),
                 ctx.getResources().getConfiguration().fontScale);
         if (host != null) host.drawPrefs(sp, tsc);
         d.skyMode = sp.getInt("skyMode", 0);

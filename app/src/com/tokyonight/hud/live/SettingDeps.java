@@ -38,7 +38,6 @@ final class SettingDeps {
             {"alQuietFrom", "alQuiet:1", "Needs Quiet hours"}, {"alQuietTo", "alQuiet:1", "Needs Quiet hours"},
             {"cmOn", "trOn:1", "Needs Paths and climbing (Learning & model)"},
     };
-    LookPreview lookPreview;
     final java.util.HashMap<String, View[]> rowOf = new java.util.HashMap<String, View[]>();   // key -> {row, its text column}
     final java.util.HashMap<String, TextView> needOf = new java.util.HashMap<String, TextView>();
     final java.util.HashSet<String> depKeys = new java.util.HashSet<String>();

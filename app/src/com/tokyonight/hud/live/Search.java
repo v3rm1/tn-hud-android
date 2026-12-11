@@ -264,7 +264,7 @@ final class Search {
             case "askdump": l.startActivity(AskAct.open(l, "dump", null)); break;
             case "askhelp": l.startActivity(AskAct.open(l, "text", "what can you do")); break;
             case "askfind": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("ask", a.substring(8)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); break;
-            case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Learning & model").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
+            case "askset": l.startActivity(new Intent(l, SetWallpaper.class).putExtra("group", "Ask & learning").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "card": l.startActivity(new Intent(l, CardAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "scan": l.startActivity(new Intent(l, ScanAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case "winddown": l.startActivity(new Intent(l, WindDownAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;

@@ -296,13 +296,13 @@ public class InsightAct extends Activity {
                 {"Contacts and call log", "starred contacts, missed calls, the dialler", has("android.permission.READ_CONTACTS") && has("android.permission.READ_CALL_LOG"), app()},
                 {"Photos", "duplicate photos and screenshots", has("android.permission.READ_MEDIA_IMAGES"), app()},
                 {"Physical activity", "steps, gait", has("android.permission.ACTIVITY_RECOGNITION"), app()},
-                {"Health Connect", "sleep, steps and climbing from Samsung Health", Health.granted(this), new android.content.Intent(this, SetWallpaper.class).putExtra("group", "Learning & model")},
+                {"Health Connect", "sleep, steps and climbing from Samsung Health", Health.granted(this), new android.content.Intent(this, SetWallpaper.class).putExtra("group", "Ask & learning")},
                 {"Do Not Disturb access", "focus and silent without Shizuku", ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).isNotificationPolicyAccessGranted(),
                         new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)},
                 {"Modify system settings", "auto-rotate and brightness without Shizuku", android.provider.Settings.System.canWrite(this),
                         new android.content.Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))},
                 {"Home known", "departures, leave-by, place profiles, the commute and the carry check", placesKnown,
-                        new android.content.Intent(this, SetWallpaper.class).putExtra("group", "Places & weather")},
+                        new android.content.Intent(this, SetWallpaper.class).putExtra("group", "Places & outdoors")},
         };
         int okN = 0; for (Object[] r : L) if ((Boolean) r[2]) okN++;
         int score = Math.round(100f * okN / L.length);                 // the setup's health: what is ready out of what could be

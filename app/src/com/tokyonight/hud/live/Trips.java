@@ -31,7 +31,7 @@ final class Trips {
     static final int NOTE_ID = 4795;
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
-    static boolean on(Context c) { return sp(c).getBoolean("trOn", true); }
+    static boolean on(Context c) { return sp(c).getBoolean("tpOn", true); }   // its own switch (it shared Paths and climbing's until 402)
 
     static final class Trip { String id, dest, cc, tz; int start, end; double lat = Double.NaN, lon = Double.NaN; boolean work; }
 

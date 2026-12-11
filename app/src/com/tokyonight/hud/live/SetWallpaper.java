@@ -106,25 +106,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         outline = dark ? 0xFF9AA0B8 : 0xFF5C5F68; outlineVar = dark ? 0xFF2A2C38 : 0xFFCCCCCC;
     }
 
-    /** Material You: map system tonal palettes to M3 roles (Android 12+) */
-    boolean dynamic() {
-        try {
-            if (dark) {
-                primary = sys("accent1_200"); onPrimary = sys("accent1_800"); primaryC = sys("accent1_700"); onPrimaryC = sys("accent1_100");
-                secC = sys("accent2_700"); onSecC = sys("accent2_100"); surface = sys("neutral1_900"); onSurface = sys("neutral1_100");
-                onSurfaceVar = sys("neutral2_200"); surfLow = blend(sys("neutral1_900"), sys("neutral1_800"), 0.25f);
-                surf = blend(sys("neutral1_900"), sys("neutral1_800"), 0.5f); surfHigh = sys("neutral1_800");
-                surfHighest = blend(sys("neutral1_800"), sys("neutral1_700"), 0.4f); outline = sys("neutral2_400"); outlineVar = sys("neutral2_700");
-                error = 0xFFF2B8B5;
-            } else {
-                primary = sys("accent1_600"); onPrimary = sys("accent1_0"); primaryC = sys("accent1_100"); onPrimaryC = sys("accent1_900");
-                secC = sys("accent2_100"); onSecC = sys("accent2_900"); surface = sys("neutral1_10"); onSurface = sys("neutral1_900");
-                onSurfaceVar = sys("neutral2_700"); surfLow = sys("neutral1_10"); surf = sys("neutral1_50"); surfHigh = blend(sys("neutral1_50"), sys("neutral1_100"), 0.5f);
-                surfHighest = sys("neutral1_100"); outline = sys("neutral2_500"); outlineVar = sys("neutral2_200"); error = 0xFFB3261E;
-            }
-            return true;
-        } catch (Exception e) { return false; }
-    }
 
     int sys(String n) throws Exception {
         int id = getResources().getIdentifier("system_" + n, "color", "android");
@@ -198,10 +179,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         // ================================================================ launcher
         page(host, "Launcher", "Tile start, home app, app drawer, panel and gestures");
         // ---- the cards the launcher's switches are grouped into (TREE places them; the rows below pick their card)
-        LinearLayout pvc = card("Preview", "Start and the lock screen with the look below, redrawn as you change it.");
-        deps.lookPreview = new LookPreview(this);
-        pvc.addView(deps.lookPreview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout home = card("Home", "What start shows under the header: the timeline, the terminal, the dial, or all three in one, and how it follows the moment.");
+        LinearLayout home = card("Home", "The one home: the dial on top, the timeline under it (or the terminal, a tap on the prompt line away), and how it follows the moment.");
+        LinearLayout notes = card("Notes & screen time", "Phone notes into your Obsidian vault, and a daily budget for each kind of app.");
         LinearLayout motion = card("Motion", "How things move: the boot-in, decoding text, panels drawing their edge.");
         LinearLayout secu = card("Security", "Flags in the OPS view's security row: settings, Wi-Fi, apps' permissions and special access, USB, and Termux's checks.");
         LinearLayout look = card("Tile look", "Shape, colour and the effects on start's tiles, the panel and the sys sheet.");
@@ -416,7 +395,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             } }).show();
         } }));
 
-        LinearLayout cm = card("Start", "The default look: a start screen with the home (see Home) over the terrain, the sys sheet a drag to the right, a letter-grid app list and a tile-style panel.");
+        LinearLayout cm = card("Header & map", "What sits around the dial: the level bar and the ticker under the header, and the map behind it all.");
+        LinearLayout swc = card("Switcher", "The app switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture.");
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
@@ -426,20 +406,20 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         wrist.addView(switchItem("Time by touch", "With the screen off, press volume down twice quickly: the phone buzzes the time to the nearest quarter hour, a long pulse for each hour (1\u201312), then a short one per quarter. Needs Shizuku, to read the volume key while the screen is off (key codes only). Music keeps its volume.", "wtTouch", false, null));
         look.addView(chipItem("Accent", "The colour for the glow, the view bar, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
         look.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", true, null));
-        home.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
-        home.addView(switchItem("Ticker line", "One line under the header, changing every five seconds: the next event, rain, chats waiting, the charge, the condition, the sky. A tap opens what it shows.", "msTicker", true, null));
+        cm.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
+        cm.addView(switchItem("Ticker line", "One line under the header, changing every five seconds: the next event, rain, chats waiting, the charge, the condition, the sky. A tap opens what it shows.", "msTicker", true, null));
         home.addView(switchItem("Views follow the situation", "The home and the lock show FOCUS in a busy calendar block or a focus session, OPS when the phone's condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes; it never changes under your finger.", "homeAuto", true, null));
-        home.addView(switchItem("What matters leads", "The terminal's rows (and the one home's dock) put first what needs you now: alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. On the dial home, the tile that wants a look opens by itself unless you picked one in the last 30 minutes.", "hmRank", true, null));
-        home.addView(switchItem("Moments on the timeline", "Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline: what start's tiles used to offer. A tap opens its page.", "hmMoments", true, null));
+        home.addView(switchItem("What matters leads", "The terminal's rows put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row.", "hmRank", true, null));
+        home.addView(switchItem("Moments on the timeline", "Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline. A tap opens its page.", "hmMoments", true, null));
         home.addView(switchItem("Dial: more on the day ring", "Daylight, the usual focus window, rain bands, your usual sleep, the alarm, leave-by ticks, notification dots, tomorrow morning outside the rings, and the cell's run-out and the steps' usual-by-now marks.", "dlLayers", true, null));
         home.addView(switchItem("Dial: idle pulse", "The hand at now pulses gently while the home is idle (never on battery saver or with motion off).", "dlPulse", true, null));
         home.addView(chipItem("Density", "How much the timeline packs in: compact closes it up, roomy spreads it out.", "hmDensity", 1, new int[]{0, 1, 2}, new String[]{"Compact", "Standard", "Roomy"}));
-        subhead(home, "Obsidian");
-        home.addView(switchItem("Phone notes in Obsidian", "Through Termux, into the vault's phone folder (Documents/obsidian-dashboard/phone): note, todo and buy in the dock, a brain dump as said and sorted, and its notes and to-dos. The vault syncs with GitHub after each change and each unlock; its open to-dos show under due, and OPS shows the sync.", "vtOn", true, null));
-        subhead(home, "Screen time budgets");
-        home.addView(text("A daily budget for each kind of app, from the category each app declares to Android (messaging apps count as chat). Once one is 80 % used, the dock shows a screen row with what you used and a 30-minute focus, and the dial draws it as an arc inside the day ring.", 13, onSurfaceVar, false));
+        subhead(notes, "Obsidian");
+        notes.addView(switchItem("Phone notes in Obsidian", "Through Termux, into the vault's phone folder (Documents/obsidian-dashboard/phone): note, todo and buy in the dock, a brain dump as said and sorted, and its notes and to-dos. The vault syncs with GitHub after each change and each unlock; its open to-dos show under due, and OPS shows the sync.", "vtOn", true, null));
+        subhead(notes, "Screen time budgets");
+        notes.addView(text("A daily budget for each kind of app, from the category each app declares to Android (messaging apps count as chat). Once one is 80 % used, the dock shows a screen row with what you used and a 30-minute focus, and the dial draws it as an arc inside the day ring.", 13, onSurfaceVar, false));
         for (int bi = 0; bi < Budget.CATS.length; bi++)
-            home.addView(chipItem(Character.toUpperCase(Budget.CATS[bi].charAt(0)) + Budget.CATS[bi].substring(1), null, "bgCat_" + Budget.CATS[bi], Budget.DEF[bi],
+            notes.addView(chipItem(Character.toUpperCase(Budget.CATS[bi].charAt(0)) + Budget.CATS[bi].substring(1), null, "bgCat_" + Budget.CATS[bi], Budget.DEF[bi],
                     new int[]{0, 30, 60, 120, 180}, new String[]{"Off", "30 min", "1 h", "2 h", "3 h"}));
         home.addView(button("Show the dial's gestures", 1, new View.OnClickListener() { public void onClick(View v) { HomeDial.showGuide(); finish(); } }));
         home.addView(button("TN-HUD apps", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, AppsAct.class)); } }));
@@ -457,9 +437,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         now.addView(switchItem("Learn what you open", "TN-HUD counts which apps and moments you open at which time, place and with which devices, to rank the moments and fill the app list\u2019s \u201cfor now\u201d row. Kept on the phone.", "msMorph", true, null));
         now.addView(switchItem("Morning briefing", "After the first unlock of the day, when it is before noon, for 90 minutes or until tapped: the day's temperature range, the first event, when to leave and the messages that came in overnight.", "dyBrief", true, null));
         now.addView(switchItem("Evening shutdown", "At home from 20:30 until tapped: tomorrow's first event, the to-dos still open, whether an alarm is set and the battery.", "dyShut", true, null));
-        cm.addView(text("App switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture. Alarms and timers are Samsung Clock's: tap the clock tile for its alarms, or use the Timer tile.", 13, onSurfaceVar, false));
-        cm.addView(chipItem("Switcher tile sizes", "By use: the app you used most today is the large tile, the rest smaller and dimmer. Recent: the same by when you last used it. Same: every app one wide tile.", "swSize", 0, new int[]{0, 1, 2}, new String[]{"By use", "Recent", "Same"}));
-        cm.addView(switchItem("Switcher pairs", "Two open apps you hop between six times a day become one wide tile that opens them side by side.", "swPairs", true, null));
+        swc.addView(chipItem("Switcher tile sizes", "By use: the app you used most today is the large tile, the rest smaller and dimmer. Recent: the same by when you last used it. Same: every app one wide tile.", "swSize", 0, new int[]{0, 1, 2}, new String[]{"By use", "Recent", "Same"}));
+        swc.addView(switchItem("Switcher pairs", "Two open apps you hop between six times a day become one wide tile that opens them side by side.", "swPairs", true, null));
         phone.addView(switchItem("TN-HUD as the phone app", "Dialler (keypad with contact suggestions, recent calls, contacts) and the full call screen in the holo look: hold to accept or reject, mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off. Spam and scam blocking stays with Samsung's Phone (it keeps the call-screening role, so calls it blocks never reach TN-HUD; set its spam protection to block rather than only label). Call recording and Bixby text call stay with Samsung's Phone. Off: Android asks which app; pick Phone to go back.", "tnDialer", false,
                 new Runnable() { public void run() {
                     if (sp.getBoolean("tnDialer", false) && !DialerAct.isDefault(SetWallpaper.this)) { try { startActivityForResult(DialerAct.roleIntent(SetWallpaper.this), 44); } catch (Throwable ignored) { } }
@@ -742,8 +721,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             devs.addView(br);
         }
         days.addView(switchItem("Side quests", "Every Saturday a named place within 1.5 km you've never been to (a caf\u00e9, park, viewpoint, museum, artwork, bookshop\u2026) becomes your quest; get within 60 m and it's unlocked on your map (search \u201cside quests\u201d). To find places, OpenStreetMap is asked once a week with your position rounded to about 100 m.", "sqOn", true, null));
-        days.addView(switchItem("Trips and packing", "Your next trip in the calendar (multi-day events, flights, trains, hotels, \u201cto Oslo\u201d) gets a packing list from the nights, the forecast there, the plug and your past trips, and a brief from Wikivoyage told by the on-device model (search \u201ctrip\u201d). The day before, a nudge. Only the city's name and coordinates leave the phone (Open-Meteo, Wikivoyage, Nager.Date).", "trOn", true, null));
-        cam.addView(switchItem("Postcards", "The day after a trip, its photos: pick one and the on-device model writes a few lines from the trip; send it as a postcard (the photo on card, a stamp and a postmark, saved to Pictures/TN-HUD) or as the photo with the text, with WhatsApp, Signal or anything else. Also Share \u203a Postcard in Samsung Gallery, or search \u201cpostcard\u201d.", "pcOn", true, null));
+        days.addView(switchItem("Trips and packing", "Your next trip in the calendar (multi-day events, flights, trains, hotels, \u201cto Oslo\u201d) gets a packing list from the nights, the forecast there, the plug and your past trips, and a brief from Wikivoyage told by the on-device model (search \u201ctrip\u201d). The day before, a nudge. Only the city's name and coordinates leave the phone (Open-Meteo, Wikivoyage, Nager.Date).", "tpOn", true, null));
+        cam.addView(switchItem("Postcards", "The day after a trip, its photos: pick one and the on-device model writes a few lines from the trip; send it as a postcard (the photo on card, a stamp and a postmark, saved to Pictures/TN-HUD) or as the photo with the text, with WhatsApp, Signal or anything else. Also Share \u203a Postcard in Samsung Gallery, or search \u201cpostcard\u201d.", "pgOn", true, null));
         cam.addView(switchItem("Fujifilm camera", "A film-simulation recipe for the light outside now and a light meter (search \u201cfilm recipe\u201d, \u201clight meter\u201d), a weekly photo assignment with the side quest, a note when Fujifilm puts out new X-T50 firmware, and the camera kit on trip packing lists when you've shot with it in the last 60 days.", "fjOn", true, null));
         cam.addView(switchItem("Where each photo was taken", "The camera has no GPS: when its JPEGs (DSCF\u2026) reach the phone, TN-HUD finds where you were at each shutter time from your paths and a light log of the phone's position (kept 60 days, on the phone only) and, after Android asks you once per batch, writes it into the photos, so Samsung Gallery shows them on its map. Photos that already have a position are left alone.", "gtOn", true, null));
         cam.addView(switchItem("Stars tonight", "On the Camera page: tonight's dark, moonless and clear hours, when the Milky Way's core is up, and the longest exposure before stars trail (NPF rule for the X-T50); a note from 15:00 when an hour or more is clear.", "fjAstro", true, null));
@@ -1017,17 +996,13 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         if (prefL != null) sp.unregisterOnSharedPreferenceChangeListener(prefL);
         prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
             public void onSharedPreferenceChanged(SharedPreferences p, String k) {
-                if (homePrev != null) homePrev.reload();
-                if (lockPrev != null) lockPrev.reload();
-                if (k != null && k.startsWith("mod_") && homeListV != null) fillHomeList(homeListV);
                 if (k != null && deps.depKeys.contains(k)) deps.applyDeps();
-                if (deps.lookPreview != null && k != null && (k.startsWith("ms") || k.startsWith("lk") || k.equals("redMode"))) deps.lookPreview.refresh();
             }
         };
         sp.registerOnSharedPreferenceChangeListener(prefL);
         sectionBars();
         setContentView(root);
-        if (sp.getInt("uiTabV", 0) < 3) sp.edit().putInt("uiTab", 0).putInt("uiTabV", 3).apply();   // v157: the tree's root first
+        if (sp.getInt("uiTabV", 0) < 4) sp.edit().putInt("uiTab", 0).putInt("uiTabV", 4).apply();   // the groups changed (402): the root first
         String want = getIntent() == null ? null : getIntent().getStringExtra("group");   // a deep link: open this group's page
         if (want != null && tree0.group(want) > 0) sp.edit().putInt("uiTab", tree0.group(want)).apply();
         select(Math.max(0, Math.min(pageViews.size() - 1, sp.getInt("uiTab", 0))));
@@ -1037,21 +1012,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     // ------------------------------------------------------------------ arrange (v22)
-    PreviewView homePrev, lockPrev;
-    LinearLayout homeListV;
     int editView;
     SharedPreferences.OnSharedPreferenceChangeListener prefL;
     static final String[] CMOD_SUB = {"", "", "Battery, RAM, storage, diagnostics", "Star map, Moon, planets", "24 h dial, sensor lab",
             "Day / week / month", "Google search bar", "", "Samsung Notes and Keep shortcuts", "Media controls", "Hosted app widget (launcher only)"};
 
-    void paintViewChips(TextView[] c) {
-        for (int v = 0; v < 4; v++) {
-            boolean on = v == editView;
-            c[v].setText(on ? "✓ " + (v == 0 ? "Single" : "Tab " + v) : (v == 0 ? "Single" : "Tab " + v));
-            c[v].setTextColor(on ? onSecC : onSurfaceVar);
-            c[v].setBackground(ripple(shape(on ? secC : Color.TRANSPARENT, 0, outlineVar, on ? 0 : 1), 0, onSurface));
-        }
-    }
 
     static int[] ints(String csv) {
         if (csv == null || csv.isEmpty()) return null;
@@ -1067,21 +1032,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         return b.toString();
     }
 
-    void fillHomeList(final LinearLayout list) {
-        list.removeAllViews();
-        final int v = editView;
-        int[] ord = HudRenderer.cleanOrder(ints(sp.getString("order_" + v, null)), HudRenderer.DEF_ORDER);
-        for (final int m : ord) {
-            boolean on = sp.getBoolean("mod_" + v + "_" + m, DEF_MODS[v][m]);
-            View r = dragRow(MOD_NAME[m], on ? CMOD_SUB[m] : "Off in this view · turn on under Layout", on, null, m);
-            list.addView(r);
-        }
-        reorderable(list, new Runnable() { public void run() {
-            int[] o = new int[list.getChildCount()];
-            for (int i = 0; i < o.length; i++) o[i] = (Integer) list.getChildAt(i).getTag();
-            sp.edit().putString("order_" + v, csv(o)).apply();
-        } });
-    }
 
     /** list row: [text][optional switch][drag handle]; tag = item id */
     View dragRow(String title, String sub, boolean enabled, String switchKey, int id) {
@@ -1179,86 +1129,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         else if (ys > p.getHeight() - edge) p.scrollBy(0, px(12));
     }
 
-    View previewFrame(PreviewView pv) {
-        FrameLayout f = new FrameLayout(this);
-        f.setPadding(0, px(8), 0, px(12));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(200), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL);
-        pv.setBackground(shape(0xFF000000, 16, outlineVar, 1));
-        pv.setClipToOutline(true);
-        f.addView(pv, lp);
-        return f;
-    }
 
-    /** the real renderer drawing a scaled home or lock screen from the saved settings (sample data) */
-    final class PreviewView extends View {
-        final boolean lock;
-        final HudRenderer r = new HudRenderer();
-        final HudRenderer.Data d = new HudRenderer.Data();
-        final float ratio;
-        PreviewView(Context c, boolean lock) {
-            super(c);
-            this.lock = lock;
-            android.util.DisplayMetrics m = new android.util.DisplayMetrics();
-            getWindowManager().getDefaultDisplay().getRealMetrics(m);
-            ratio = Math.max(m.heightPixels, m.widthPixels) / (float) Math.min(m.heightPixels, m.widthPixels);
-            try { r.setClockTypeface(Typeface.createFromAsset(c.getAssets(), "JetBrainsMono-Regular.ttf")); } catch (Exception ignored) { }
-            r.lockPainter = MetroLock.create(c);
-            try {
-                InputStream in = c.getAssets().open("stars.bin");
-                ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192]; int n;
-                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-                in.close(); r.setStars(bo.toByteArray());
-            } catch (Exception ignored) { }
-            setContentDescription(lock ? "Lock screen preview" : "Home screen preview");
-            reload();
-        }
-        @Override protected void onMeasure(int ws, int hs) {
-            int w = MeasureSpec.getSize(ws);
-            setMeasuredDimension(w, Math.round(w * ratio));
-        }
-        @Override protected void onSizeChanged(int w, int h, int ow, int oh) { if (w > 0 && h > 0) r.setSize(w, h); }
-        void reload() {
-            for (int v = 0; v < 4; v++) {
-                for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[v][m] = sp.getBoolean("mod_" + v + "_" + m, DEF_MODS[v][m]);
-                d.order[v] = HudRenderer.cleanOrder(ints(sp.getString("order_" + v, null)), HudRenderer.DEF_ORDER);
-            }
-            float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
-                    getResources().getConfiguration().fontScale);
-            r.setTextScales(tsc[0], tsc[1]);
-            d.calView = sp.getInt("calView", 0); d.skyMode = sp.getInt("skyMode", 0);
-            d.virtualPages = true; d.noDock = sp.getBoolean("noDock", false);
-            String[][] sc = Shortcuts.load(sp);
-            d.scOn = sp.getBoolean("scOn", true); d.scN = sc.length;
-            for (int i = 0; i < HudRenderer.Data.SCMAX; i++) { d.scLabel[i] = i < sc.length ? sc[i][1] : null; d.scOk[i] = i < sc.length; } d.h24 = android.text.format.DateFormat.is24HourFormat(getContext());
-            d.wxCity = sp.getString("city", null);
-            try { d.obsLat = Double.parseDouble(sp.getString("lat", "")); d.obsLon = Double.parseDouble(sp.getString("lon", "")); } catch (Exception e) { d.obsLat = Double.NaN; d.obsLon = Double.NaN; }
-            d.swUpd = sp.getLong("swUpd", 0); d.kp = sp.getFloat("kp", Float.NaN); d.bz = sp.getFloat("bz", Float.NaN);
-            d.swSpeed = sp.getFloat("swV", Float.NaN); d.xrFlux = sp.getFloat("xr", Float.NaN);
-            d.scR = sp.getInt("scR", -1); d.scS = sp.getInt("scS", -1); d.scG = sp.getInt("scG", -1);
-            if (!lock) {
-                boolean split = sp.getBoolean("splitPages", true);
-                if (editView == 0) { d.splitPages = false; d.page = 0; }
-                else {
-                    d.splitPages = split;
-                    int[] vt = new int[3]; int nt = d.visibleTabs(vt), pg = 0;
-                    for (int i = 0; i < nt; i++) if (vt[i] == editView - 1) pg = i;
-                    d.page = pg; d.pages = Math.max(1, nt);
-                }
-            }
-            invalidate();
-        }
-        @Override protected void onDraw(Canvas c) {
-            if (getWidth() == 0) return;
-            d.wallMs = System.currentTimeMillis();
-            try { r.draw(c, lock ? HudRenderer.LOCKED : HudRenderer.STATIC, 4000, 0, d); } catch (Throwable ignored) { }
-            if (!lock && editView > 0 && !sp.getBoolean("splitPages", true)) {
-                Paint pa = new Paint(Paint.ANTI_ALIAS_FLAG); pa.setColor(0xCC000000); c.drawRect(0, 0, getWidth(), getHeight(), pa);
-                pa.setColor(0xFFC0CAF5); pa.setTextSize(12 * dp); pa.setTextAlign(Paint.Align.CENTER);
-                c.drawText("Tabbed views are off", getWidth() / 2f, getHeight() / 2f, pa);
-            }
-        }
-    }
 
     // ------------------------------------------------------------------ pages + navigation bar
     final ArrayList<View> pageViews = new ArrayList<View>();
@@ -1458,60 +1329,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
 
-    /** hand-drawn 24 dp icons (outlined when inactive, filled when active, as M3 does): home, lock, dream, permissions, about, launcher */
-    static final class NavIcon extends View {
-        final int kind; int col, hole; boolean filled;
-        final Paint pa = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final android.graphics.Path pt = new android.graphics.Path();
-        NavIcon(Context c, int kind) { super(c); this.kind = kind; }
-        void set(int col, boolean filled, int hole) { this.col = col; this.filled = filled; this.hole = hole; invalidate(); }
-        @Override protected void onDraw(Canvas c) {
-            float u = getWidth() / 24f;
-            c.save(); c.scale(u, u);
-            pa.setColor(col); pa.setStrokeWidth(2f); pa.setStrokeJoin(Paint.Join.ROUND); pa.setStrokeCap(Paint.Cap.ROUND);
-            pa.setStyle(filled ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
-            pt.reset();
-            if (kind == 0) {                                             // home
-                pt.moveTo(4, 10.5f); pt.lineTo(12, 4); pt.lineTo(20, 10.5f); pt.lineTo(20, 20); pt.lineTo(14.5f, 20);
-                pt.lineTo(14.5f, 14.5f); pt.lineTo(9.5f, 14.5f); pt.lineTo(9.5f, 20); pt.lineTo(4, 20); pt.close();
-                c.drawPath(pt, pa);
-            } else if (kind == 1) {                                      // lock
-                pa.setStyle(Paint.Style.STROKE);
-                pt.moveTo(8, 10.5f); pt.lineTo(8, 8); pt.arcTo(new RectF(8, 4, 16, 12), 180, 180); pt.lineTo(16, 10.5f);
-                c.drawPath(pt, pa);
-                pa.setStyle(filled ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
-                c.drawRoundRect(new RectF(5.5f, 10.5f, 18.5f, 20.5f), 2, 2, pa);
-                if (!filled) { pa.setStyle(Paint.Style.FILL); c.drawCircle(12, 15.5f, 1.4f, pa); }
-            } else if (kind == 2) {                                      // dream: crescent
-                android.graphics.Path a = new android.graphics.Path(), b = new android.graphics.Path();
-                a.addCircle(12, 12, 8, android.graphics.Path.Direction.CW);
-                b.addCircle(16.5f, 8.5f, 7, android.graphics.Path.Direction.CW);
-                a.op(b, android.graphics.Path.Op.DIFFERENCE);
-                c.drawPath(a, pa);
-            } else if (kind == 3) {                                      // permissions: shield with check
-                pt.moveTo(12, 3); pt.lineTo(19.5f, 6); pt.lineTo(19.5f, 11.5f);
-                pt.cubicTo(19.5f, 16.5f, 16, 19.8f, 12, 21); pt.cubicTo(8, 19.8f, 4.5f, 16.5f, 4.5f, 11.5f); pt.lineTo(4.5f, 6); pt.close();
-                c.drawPath(pt, pa);
-                pa.setColor(filled ? hole : col); pa.setStyle(Paint.Style.STROKE);
-                android.graphics.Path ck = new android.graphics.Path();
-                ck.moveTo(8.8f, 12); ck.lineTo(11.2f, 14.4f); ck.lineTo(15.4f, 9.8f);
-                c.drawPath(ck, pa);
-            } else if (kind == 5) {                                      // launcher: 2x2 app grid
-                c.drawRoundRect(new RectF(4, 4, 10.5f, 10.5f), 1.5f, 1.5f, pa);
-                c.drawRoundRect(new RectF(13.5f, 4, 20, 10.5f), 1.5f, 1.5f, pa);
-                c.drawRoundRect(new RectF(4, 13.5f, 10.5f, 20), 1.5f, 1.5f, pa);
-                c.drawRoundRect(new RectF(13.5f, 13.5f, 20, 20), 1.5f, 1.5f, pa);
-            } else {                                                     // about: info
-                c.drawCircle(12, 12, 9, pa);
-                pa.setColor(filled ? hole : col);
-                pa.setStyle(Paint.Style.STROKE);
-                c.drawLine(12, 11, 12, 16.5f, pa);
-                pa.setStyle(Paint.Style.FILL);
-                c.drawCircle(12, 7.8f, 1.3f, pa);
-            }
-            c.restore();
-        }
-    }
 
 
     // ------------------------------------------------------------------ shortcuts (v30)
@@ -1699,51 +1516,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         return box;
     }
 
-    /** "Text size" list item with single-select chips; val 0 = Android's font size, -1 = same as the home screen */
-    View textSizeItem(final String key, final int def, final int[] val, final String firstLabel) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, px(10), 0, px(6));
-        box.addView(text("Text size", 16, onSurface, false));
-        final TextView note = text("", 14, onSurfaceVar, false);
-        box.addView(note);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        final TextView[] ch = new TextView[val.length];
-        final Runnable paint = new Runnable() { public void run() {
-            int cur = sp.getInt(key, def);
-            for (int i = 0; i < ch.length; i++) {
-                boolean on = val[i] == cur;
-                String l = i == 0 ? firstLabel : val[i] + "%";
-                ch[i].setText((on ? "\u25A0 " : "") + l.toUpperCase(Locale.getDefault()));
-                ch[i].setTextColor(on ? onPrimary : onSurfaceVar);
-                ch[i].setBackground(ripple(new Glass.Cut(on ? primary : Color.TRANSPARENT, on ? 0 : outlineVar, px(6), Math.max(1, px(1)), 0, 0, 0), 0, onSurface));
-                ch[i].setContentDescription("Text size " + l + (on ? ", selected" : ""));
-            }
-            float sys = getResources().getConfiguration().fontScale;
-            float[] t = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1), sys);
-            int eff = Math.round(100 * (key.equals("textScale") ? t[0] : key.equals("textScaleLock") ? t[1] : t[2]));
-            note.setText(cur == 0 ? "Follows Android's font size: " + eff + "%" + (sys > 1.25f || sys < 0.85f ? " (HUD limited to 85–125%)" : "")
-                    : cur < 0 ? "Same as the home screen: " + eff + "%" : "Fixed at " + eff + "%");
-        } };
-        for (int i = 0; i < val.length; i++) {
-            final int v = val[i];
-            ch[i] = text("", 12, onSurfaceVar, false);
-            ch[i].setTypeface(MetroShade.mono(this)); ch[i].setLetterSpacing(0.06f);
-            ch[i].setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(32), i == 0 ? 1.4f : 1f);
-            lp.rightMargin = px(6); lp.topMargin = px(8); lp.bottomMargin = px(4);
-            row.addView(ch[i], lp);
-            ch[i].setOnClickListener(new View.OnClickListener() { public void onClick(View x) { sp.edit().putInt(key, v).apply(); paint.run(); } });
-        }
-        box.addView(row);
-        paint.run();
-        onResumeHooks.add(paint);                          // the home size can change on another tab
-        TextView hint = text("Small text only (tiles, labels, readouts); the big numerals keep their size.", 12, onSurfaceVar, false);
-        hint.setPadding(0, px(4), 0, 0);
-        box.addView(hint);
-        return box;
-    }
 
     // ------------------------------------------------------------------ backup + diagnostics (v31)
     static final int RC_EXPORT = 9101, RC_IMPORT = 9102, RC_EXPORT_ENC = 9103, RC_PAGER = 9104;
