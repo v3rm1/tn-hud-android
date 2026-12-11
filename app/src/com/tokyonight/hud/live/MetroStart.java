@@ -97,6 +97,18 @@ final class MetroStart {
      *  against autoView */
     void setHomeView(int v) { viewManualAt = System.currentTimeMillis(); showView(v); }
 
+    /** the home boots in (Motion): rings sweep, text decodes, cards and rows arrive in turn; scan: a scan line passes too */
+    void bootFx(boolean scan) {
+        if (homeBox == null || view.getVisibility() != View.VISIBLE) return;
+        Motion.boot(l, scan ? view : null);
+        redraw(homeBox);
+    }
+
+    static void redraw(View v) {
+        v.invalidate();
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) redraw(((ViewGroup) v).getChildAt(i));
+    }
+
     long viewManualAt, touchAt;
 
     /** the home shows another view: NOW, WORLD, FOCUS or OPS (pref homeSector) */
@@ -105,6 +117,7 @@ final class MetroStart {
         sp.edit().putInt("homeSector", v).apply();
         scroll.scrollTo(0, 0);
         homeView.refresh(true);
+        bootFx(false);                                            // the new view boots in
         if (sector != null) sector.invalidate();
         if (cond != null) hud(HudBus.data);                       // the header follows the view: the condition, and the ticker's items
         if (ticker != null && !tickerOff) { view.removeCallbacks(tickerRun); view.post(tickerRun); }
@@ -1062,7 +1075,10 @@ final class MetroStart {
         if (fresh && sysLayer.getVisibility() != View.VISIBLE) sysProgress(0);
         sysOpen = true;
         HudBus.fastSample = true;                                   // the wallpaper samples every second while it's open
-        if (fresh) { MetroFx.both(view, MetroFx.SHEET); sysWrap.scrollTo(0, 0); sysSheet.openedAt = SystemClock.uptimeMillis(); }
+        if (fresh) {
+            MetroFx.both(view, MetroFx.SHEET); sysWrap.scrollTo(0, 0); sysSheet.openedAt = SystemClock.uptimeMillis();
+            if (Motion.on(l)) sysLayer.postDelayed(new Runnable() { public void run() { if (sysOpen) Motion.scan(sysLayer); } }, 120);   // a scan line passes as it opens
+        }
         animSys(1, Math.max(140, Math.round(300 * (1 - sysFrac))));
         sysSheet.invalidate();
     }

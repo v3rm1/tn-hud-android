@@ -53,8 +53,10 @@ final class HomeTerminal extends HomeView {
     boolean longFired;
     boolean dock, expanded;                                       // the one home's dock: four rows unless expanded
     long atT = -1; int atDay;                                     // the dial scrubbed to this time of the day (ms), or -1
-    HomeTimeline tl; HomeDial dl;                                 // what the dock's filter dims as well
+    HomeTimeline tl; HomeDial dl;
+    long rowsAt = -1;                                             // the rows were swapped (scrub): they type in from here                                 // what the dock's filter dims as well
     static final int DOCK_ROWS = 4;
+    final Motion.Changes chg = new Motion.Changes();             // a value that changed decodes, with an accent bar by it
     final Runnable longPress = new Runnable() { public void run() {
         longFired = true;
         int i = rowAt(y0);
@@ -144,6 +146,7 @@ final class HomeTerminal extends HomeView {
     /** the dial scrubbed to a time of a day (one home), or back to now (dayMs < 0) */
     void at(long dayMs, int day) {
         if (dayMs == atT && day == atDay) return;
+        if ((dayMs < 0) != (atT < 0)) { rowsAt = Motion.now(); invalidate(); }   // into or out of the scrub: the rows type in again
         atT = dayMs; atDay = day;
         refresh(true);
     }
@@ -241,6 +244,8 @@ final class HomeTerminal extends HomeView {
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; all = L;
+        for (HomeData.Row x : L) chg.see(x.key, x.value);
+        chg.done();
         applyFilter();
         requestLayout(); invalidate();
     }
@@ -258,9 +263,17 @@ final class HomeTerminal extends HomeView {
         float w = getWidth();
         lines.clear();
         java.util.HashMap<String, String> was = HomeSeen.rows(ms.l, HomeViews.of(ms.l));   // since you last looked
+        boolean typing = rowsAt >= 0 && Motion.now() - rowsAt < 700 && Motion.on(ms.l);
+        if (Motion.booting() || chg.live() || typing) postInvalidateOnAnimation();
         for (int i = 0; i < shown.size(); i++) {
             HomeData.Row x = shown.get(i);
             float top = tops[i], h = hs[i];
+            // the boot (or a swap of rows): each row types in after the one above, its value decoding; a changed value decodes too
+            float bq = typing ? Motion.out((Motion.now() - rowsAt - i * 45L) / 260f) : Motion.boot(140 + i * 45L, 260), cq = chg.q(x.key, 500);
+            if (bq <= 0) continue;
+            int rsc = bq < 1 ? c.saveLayerAlpha(0, top, w, top + h, Math.round(255 * bq)) : c.save();
+            c.translate(-(1 - bq) * 14 * dp + Motion.jitter(bq, 3 * dp, i), 0);
+            if (cq < 1) { p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, Math.round(255 * (1 - cq)))); c.drawRect(0, top + 8 * dp, 2 * dp, top + 32 * dp, p); }
             boolean exp = open.contains(x.key) && !x.detail.isEmpty();
             if (exp) {
                 r.set(0, top + 2 * dp, w, top + h - 2 * dp);
@@ -278,7 +291,7 @@ final class HomeTerminal extends HomeView {
             c.drawText(x.key, px0 + 16 * dp, base, tp);
             float reserve = (x.spark != null ? 76 * dp : 0) + (x.right.isEmpty() ? 0 : 56 * dp) + 4 * dp;
             tp.setColor(x.col);
-            c.drawText(android.text.TextUtils.ellipsize(x.value, new android.text.TextPaint(tp), w - (px0 + 86 * dp) - reserve, android.text.TextUtils.TruncateAt.END).toString(), px0 + 86 * dp, base, tp);
+            c.drawText(android.text.TextUtils.ellipsize(Motion.decode(x.value, Math.min(bq, cq)), new android.text.TextPaint(tp), w - (px0 + 86 * dp) - reserve, android.text.TextUtils.TruncateAt.END).toString(), px0 + 86 * dp, base, tp);
             float rx = w - 4 * dp - (exp ? 8 * dp : 0);
             String dl = was.isEmpty() ? null : MetroLock.delta(was.get(HomeSeen.flat(x.key)), HomeSeen.flat(x.value));
             if (!x.right.isEmpty()) {
@@ -305,6 +318,7 @@ final class HomeTerminal extends HomeView {
                 c.drawText(android.text.TextUtils.ellipsize((String) x.detail.get(k)[0], new android.text.TextPaint(tp), w - 40 * dp, android.text.TextUtils.TruncateAt.END).toString(), 28 * dp, ly + 14 * dp, tp);
                 lines.add(new float[]{ly, ly + 26 * dp, i, k});
             }
+            c.restoreToCount(rsc);
         }
     }
 

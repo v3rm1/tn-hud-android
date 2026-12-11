@@ -226,6 +226,39 @@ final class MetroLock implements HudRenderer.LockPainter {
     }
     android.content.SharedPreferences prefs;
 
+    // ---- motion on the lock's home layouts (Motion): after waking, the dial sweeps in and its hand turns to now, the
+    //      next thing and the terminal's values decode, rows arrive one after another, a scan line passes; a value that
+    //      changed decodes. Motion's switch (calm, fxMotion) is read at most every 2 s.
+    static volatile boolean fxOn; static volatile long fxAt;
+    static final Motion.Changes lockChg = new Motion.Changes();
+
+    boolean fx() {
+        long t = android.os.SystemClock.uptimeMillis();
+        if (t - fxAt > 2000) { fxAt = t; fxOn = ctx != null && Motion.on(ctx); }
+        return fxOn;
+    }
+
+    /** 0..1 (eased) for an element starting delay ms after waking and taking dur ms; asks for frames until done */
+    float wakeQ(long delay, long dur) {
+        if (!fx()) return 1;
+        long t = android.os.SystemClock.uptimeMillis() - wakeAt - delay;
+        if (t >= dur) return 1;
+        schedule(16);
+        return t <= 0 ? 0 : Motion.out(t / (float) dur);
+    }
+
+    /** the scan line over the home layout after waking */
+    void scanLine(Canvas c, float x, float wd, float top, float bottom) {
+        float q = wakeQ(0, 750);
+        if (q >= 1 || q <= 0) return;
+        float y = top + (bottom - top) * q;
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new android.graphics.LinearGradient(0, u(y - 30), 0, u(y), 0x00000000, Metro.accent(0x2A), android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(u(x - 8), u(y - 30), u(x + wd + 8), u(y), p);
+        p.setShader(null); p.setColor(Metro.accent(0xB0));
+        c.drawRect(u(x - 8), u(y - 1), u(x + wd + 8), u(y), p);
+    }
+
     static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
             T_MOON = 9, T_BATT = 10, T_STEPS = 11, T_EVENT = 12, T_XRAY = 13, T_JOB = 14;
 
@@ -1143,6 +1176,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             data(d, layout);
             float bottom = layout == L_TIMELINE ? timeline(c, d, x, wd, tilesTop, now) : layout == L_TERMINAL ? terminal(c, d, x, wd, tilesTop)
                     : layout == L_ONE ? one(c, d, x, wd, tilesTop, now) : dial(c, d, x, wd, tilesTop, now);
+            scanLine(c, x, wd, tilesTop, bottom);
             c.restoreToCount(lay);
             areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(bottom));
             deckTop = bottom;
@@ -1633,8 +1667,10 @@ final class MetroLock implements HudRenderer.LockPainter {
             y += 22;
         }
         boolean cells = d.charging || (d.battery >= 0 && d.battery <= 15);
+        int ri = 0;
         for (HomeData.Row r : all) {
             if (y + 22 > limit) break;
+            lockChg.see(r.key, r.value);
             // the weather is beside the clock, the charge in the cells under this, and the log's newest line is your own unlock
             // and the playing track is in the deck under it
             if (r.key.equals("rain") || r.key.equals("log") || r.key.equals("music") || (cells && r.key.equals("cell"))) continue;
@@ -1643,7 +1679,9 @@ final class MetroLock implements HudRenderer.LockPainter {
             String right = (dl != null ? dl + (r.right.isEmpty() ? "" : "  ") : "") + r.right;
             p.setTypeface(mono); p.setTextSize(u(10));
             float rw = right.isEmpty() ? 0 : Math.min(p.measureText(right) / k, wd * 0.34f) + 8;
-            text(c, fit(r.value, 13, mono, wd - kw - rw), x + kw, y, 13, mono, r.alert ? RED : r.col, Paint.Align.LEFT, false);
+            float wq = wakeQ(120 + ri++ * 45L, 260), cq = lockChg.q(r.key, 500);   // arriving after the wake; changed just now
+            if (cq < 1) schedule(16);
+            text(c, Motion.decode(fit(r.value, 13, mono, wd - kw - rw), Math.min(wq, cq)), x + kw - (1 - wq) * 12, y, 13, mono, r.alert ? RED : cq < 1 ? Metro.ACCENT : r.col, Paint.Align.LEFT, false);
             if (rw > 0) {
                 if (dl != null && !r.right.isEmpty()) {
                     text(c, fit(r.right, 10, mono, rw - 8), x + wd, y, 10, mono, SUB, Paint.Align.RIGHT, false);
@@ -1665,6 +1703,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 schedule(30000);
             }
         }
+        lockChg.done();
         if (all.isEmpty()) { text(c, building ? "reading\u2026" : "nothing to report", x + kw, y, 12, mono, DIM, Paint.Align.LEFT, false); y += 22; }
         // the prompt: a tap unlocks and Ask listens (Ask on), the cursor after it (still: the lock redraws once a second)
         boolean ask = Ask.on(ctx);
@@ -1697,12 +1736,14 @@ final class MetroLock implements HudRenderer.LockPainter {
         RectF ring = new RectF(u(cx - R), u(cy - R), u(cx + R), u(cy + R));
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
         p.setStrokeWidth(u(10)); p.setColor(RULE); c.drawOval(ring, p);   // the day
+        float wq = wakeQ(0, 650);                                 // after waking the day sweeps in and the hand turns to now
         float nowDeg = (now - a) / 86400000f * 360f;
-        p.setColor(alpha(LINE, 0.8f)); c.drawArc(ring, -90, nowDeg, false, p);   // behind you
+        p.setColor(alpha(LINE, 0.8f)); c.drawArc(ring, -90, nowDeg * wq, false, p);   // behind you
         HomeData.Item next = null;
         for (HomeData.Item it : all) {
             float s0 = (it.at - a) / 86400000f * 360f;
-            if (it.kind == HomeData.EVENT && !it.allDay && it.end > it.at) {   // an event: its arc
+            if (s0 > 360 * wq) { /* not swept in yet */ }
+            else if (it.kind == HomeData.EVENT && !it.allDay && it.end > it.at) {   // an event: its arc
                 float sw = Math.max(2f, (it.end - it.at) / 86400000f * 360f);
                 p.setStrokeWidth(u(10)); p.setColor(it.end < now ? alpha(it.col, 0.4f) : it.col);
                 if (it.due) p.setColor(RED);
@@ -1719,7 +1760,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             double ang = Math.toRadians(hh * 15 - 90);
             text(c, String.format(Locale.US, "%02d", hh), cx + (R - 22) * (float) Math.cos(ang), cy + (R - 22) * (float) Math.sin(ang) + 4, 9, mono, DIM, Paint.Align.CENTER, false);
         }
-        double na = Math.toRadians(nowDeg - 90);                  // the hand
+        double na = Math.toRadians(nowDeg * wq - 90);             // the hand
         p.setStrokeWidth(u(2)); p.setColor(Metro.ACCENT); p.setStrokeCap(Paint.Cap.ROUND);
         c.drawLine(u(cx + (R - 34) * (float) Math.cos(na)), u(cy + (R - 34) * (float) Math.sin(na)), u(cx + (R + 12) * (float) Math.cos(na)), u(cy + (R + 12) * (float) Math.sin(na)), p);
         p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
@@ -1728,7 +1769,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             float fs = small ? 13 : 17, ls = small ? 15 : 20;
             text(c, "IN " + Ops.dur(in).toUpperCase(Locale.ROOT), cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, next.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
             ArrayList<String> L = wrap(next.title, fs, light, small ? 2 * (R - 34) : 150, 2);
-            for (int i = 0; i < L.size(); i++) text(c, L.get(i), cx, cy + 2 + i * ls, fs, light, TEXT, Paint.Align.CENTER, false);
+            float dq = wakeQ(150, 500);
+            for (int i = 0; i < L.size(); i++) text(c, Motion.decode(L.get(i), dq), cx, cy + 2 + i * ls, fs, light, TEXT, Paint.Align.CENTER, false);
             text(c, hm(d, next.at), cx, cy + 4 + L.size() * ls, small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
         } else text(c, building ? "reading\u2026" : "nothing ahead", cx, cy + 4, 13, mono, DIM, Paint.Align.CENTER, false);
         java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();

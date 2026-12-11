@@ -38,7 +38,10 @@ final class HomeTimeline extends HomeView {
     HomeView[] peers;
     String filter = "";
     long marker = -1;                                             // the time the dial is scrubbed to (ms), drawn as a dashed line
-    int scrubbedDay;                                              // the day the scrub moved the timeline to (back to today on lifting)
+    int scrubbedDay;
+    // motion: what appeared since the last read pulses for a moment (not on a change of view or day)
+    java.util.HashSet<String> prevKeys; String prevWhere = "";
+    final java.util.HashMap<String, Long> newAt = new java.util.HashMap<String, Long>();                                              // the day the scrub moved the timeline to (back to today on lifting)
     boolean onNow;                                                // the thumb went down on the NOW line: a sideways swipe steps the day
     int dayOff;                                                   // the day shown: 0 today, 1 tomorrow, -1 yesterday (up to a week either way)
     java.util.HashSet<String> seenKeys;                           // what the timeline showed when you last looked (HomeSeen)
@@ -176,6 +179,11 @@ final class HomeTimeline extends HomeView {
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; items = L;
+        java.util.HashSet<String> keys = new java.util.HashSet<String>();
+        for (HomeData.Item it : L) keys.add(HomeSeen.key(it));
+        String where = view + "#" + dayOff;
+        if (prevKeys != null && where.equals(prevWhere)) for (String k : keys) if (!prevKeys.contains(k)) newAt.put(k, Motion.now());
+        prevKeys = keys; prevWhere = where;
         requestLayout(); invalidate();
     }
 
@@ -189,6 +197,9 @@ final class HomeTimeline extends HomeView {
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), ax = axisX(), cl = ax + 18 * dp, cr = w - 2 * dp;
         long now = ref();
+        if (Motion.booting() || !newAt.isEmpty()) postInvalidateOnAnimation();
+        int nowIdx = items.size();
+        for (int i = 0; i < items.size(); i++) if (items.get(i).at >= now) { nowIdx = i; break; }
         drawWeek(c, w);
         if (glance != null) {                                                    // the day at a glance
             tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
@@ -203,7 +214,11 @@ final class HomeTimeline extends HomeView {
             int col = it.col;
             int a = past ? 0x66 : 0xFF;
             boolean dim = !filter.isEmpty() && !(it.title + " " + it.sub).toLowerCase(Locale.getDefault()).contains(filter);
-            int sc = dim ? c.saveLayerAlpha(0, top - 6 * dp, w, top + h + 6 * dp, 0x38) : -1;   // the dock's filter leaves it out
+            float bq = Motion.boot(60 + Math.min(12, Math.abs(i - nowIdx)) * 40L, 320);   // the boot: cards slide in outwards from NOW
+            int al = Math.round((dim ? 0x38 : 0xFF) * bq);                     // (the dock's filter leaves it dim)
+            int sc = c.save();
+            if (al < 255) c.saveLayerAlpha(0, top - 6 * dp, w, top + h + 6 * dp, al);
+            c.translate((1 - bq) * 28 * dp + Motion.jitter(bq, 3 * dp, i), 0);
             try {
             // the marker on the axis and the time
             p.setStyle(Paint.Style.FILL); p.setColor(withA(col, past ? 0x55 : 0xFF));
@@ -244,7 +259,16 @@ final class HomeTimeline extends HomeView {
             tp.setStrikeThruText(false);
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
             if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, top + 42 * dp, tp);
-            } finally { if (sc >= 0) c.restoreToCount(sc); }
+            Long na = HomeData.slim(it.kind) ? null : newAt.get(HomeSeen.key(it));
+            if (na != null) {                                                    // new since the last read: an accent pulse round its card
+                float q = (Motion.now() - na) / 1200f;
+                if (q >= 1) newAt.remove(HomeSeen.key(it));
+                else {
+                    r.set(cl, top, cr, top + h); r.inset(-(1 - q) * 4 * dp, -(1 - q) * 4 * dp); cut(r, 9 * dp);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 2 * dp)); p.setColor(withA(Metro.ACCENT, Math.round(255 * (1 - q)))); c.drawPath(path, p);
+                }
+            }
+            } finally { c.restoreToCount(sc); }
         }
         if (marker >= 0) {                                                      // the dial's hand, scrubbed: a dashed line at that time
             float my = yAt(marker);
@@ -259,7 +283,7 @@ final class HomeTimeline extends HomeView {
         // NOW
         p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT);
         c.save(); c.rotate(45, ax + dp / 2, nowY); c.drawRect(ax - 5 * dp, nowY - 5 * dp, ax + 6 * dp, nowY + 6 * dp, p); c.restore();
-        p.setColor(withA(Metro.ACCENT, 0x80)); c.drawRect(cl, nowY, w, nowY + dp, p);
+        p.setColor(withA(Metro.ACCENT, 0x80)); c.drawRect(cl, nowY, cl + (w - cl) * Motion.boot(0, 520), nowY + dp, p);   // the NOW line draws out
         tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setTypeface(MetroShade.semi); tp.setColor(Metro.ACCENT);
         c.drawText(Day.hm(now), ax - 10 * dp, nowY + 4 * dp, tp);
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd);

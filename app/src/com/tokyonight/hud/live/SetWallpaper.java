@@ -484,6 +484,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         } }));
         look.addView(switchItem("Reduce motion", "No sliding tiles, text decoding, tilt parallax or sliding pages; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
                 new Runnable() { public void run() { Metro.calm(SetWallpaper.this); } }));
+        look.addView(switchItem("Motion", "Command-centre motion: the home boots in when you come back to it (rings sweep, text decodes, cards and rows arrive in turn, a scan line passes), values that change decode, new cards pulse, panels and sheets draw their edge and fold to a line on closing, and brackets close on an app as it opens. The lock does the same as it wakes. Never with reduce motion.", "fxMotion", true, null));
         look.addView(switchItem("Morning boot", "The first unlock of the day opens start behind a second and a half of boot lines with the day's numbers: sleep, alarm, battery, weather, messages, the first event. A tap skips it; never with reduce motion.", "msBoot", true, null));
         feel.addView(switchItem("Haptics", "A light tick when you press a tile or row, a firmer one on a pull to refresh.", "msHaptics", true, null));
         feel.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));

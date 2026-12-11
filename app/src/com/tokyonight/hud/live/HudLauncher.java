@@ -342,6 +342,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         command("tnhud.launcher", 0, 0, 1);
         applyLook();
         if (start != null && start.view.getVisibility() == View.VISIBLE) Boot.maybe(this, root);   // the first unlock of the day: the morning boot
+        if (start != null) start.view.post(new Runnable() { public void run() { if (start != null) start.bootFx(true); } });   // the home boots in
         h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); sendCovered(); } }, 400);   // window token may not exist yet
     }
 
@@ -1041,7 +1042,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             return;
         }
         if (gated(a)) { gate(a, v, r); return; }
-        launch0(a, v, r);
+        Motion.target(this, v, new Runnable() { public void run() { launch0(a, v, r); } });   // brackets close on it, then the app
     }
 
     /** two apps side by side: the first full screen, then the second next to it (FLAG_ACTIVITY_LAUNCH_ADJACENT) */

@@ -227,6 +227,10 @@ final class Glass {
         }
 
         d.setContentView(box);
+        box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {   // the sheet's contents arrive in turn (Motion)
+            public void onViewAttachedToWindow(View v) { Motion.frameIn(v, 40); }
+            public void onViewDetachedFromWindow(View v) { }
+        });
         Window win = d.getWindow();
         if (win != null) {
             win.setBackgroundDrawable(new Cut(fill, rim, px(18), Math.max(1, px(1)), accent, px(16), px(22)));

@@ -60,6 +60,8 @@ final class HomeDial extends HomeView {
     String filter = "";                                          // the dock's filter (one home): events not matching are dimmed
     interface Scrub { void at(long dayMs, int day); }            // the time scrubbed to (ms of the day, the day from today), or -1 on lifting
     Scrub scrubL;
+    final Motion.Ease[] ringE = {new Motion.Ease(600), new Motion.Ease(600), new Motion.Ease(600)};   // the rings ease to new values
+    final Motion.Changes chg = new Motion.Changes();             // a tile's value that changed decodes and flashes
     boolean centreLong;
     final Runnable centreHold = new Runnable() { public void run() {
         if (mode != 4 || moved) return;
@@ -120,6 +122,8 @@ final class HomeDial extends HomeView {
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; prof = pr; events = E; lens = lv;
+        for (int i = 0; i < n(); i++) chg.see("t" + i, one ? lv[i] : pr.vals[i]);
+        chg.done();
         if (view != shownView) { shownView = view; scrubAt = -1; }
         requestLayout(); invalidate();
     }
@@ -153,6 +157,7 @@ final class HomeDial extends HomeView {
 
     @Override protected void onDraw(Canvas c) {
         place();
+        if (Motion.booting() || chg.live() || ringE[0].moving() || ringE[1].moving() || ringE[2].moving()) postInvalidateOnAnimation();
         float cx = cx(), cy = cy(), w = getWidth();
         int pick = shownSector();
         HomeViews.Prof f = prof;
@@ -165,12 +170,15 @@ final class HomeDial extends HomeView {
             c.drawLine(px(a, 104 * dp), py(a, 104 * dp), i == 0 ? tcx : (i % 2 == 1 ? tx[i] + tw() : tx[i]), i == 0 ? ty[i] + th() : tcy, p);
         }
         // the rings
-        ring(c, 100 * dp, Metro.RULE, f.ringCol[0], 360 * f.ring[0], 8 * dp);
-        ring(c, 84 * dp, Metro.RULE, f.ringCol[1], 360 * f.ring[1], 8 * dp);
-        ring(c, 68 * dp, Metro.RULE, f.ringCol[2], 360 * f.ring[2], 8 * dp);
+        // (the boot: each ring sweeps in from midnight, a little after the one outside it)
+        ring(c, 100 * dp, Metro.RULE, f.ringCol[0], 360 * ringE[0].get(f.ring[0]) * Motion.boot(0, 650), 8 * dp);
+        ring(c, 84 * dp, Metro.RULE, f.ringCol[1], 360 * ringE[1].get(f.ring[1]) * Motion.boot(80, 650), 8 * dp);
+        ring(c, 68 * dp, Metro.RULE, f.ringCol[2], 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650), 8 * dp);
+        float sweep = Motion.boot(160, 650) * 360f;
         if (f.scrub) {
             for (HomeData.Item e : scrubAt >= 0 ? ringEvents() : events) {    // the events on the day ring (the scrubbed day's)
                 float a = dayMinutes(e.at) / 1440f * 360f;
+                if (a > sweep) continue;                                           // not swept in yet
                 r.set(cx - 68 * dp, cy - 68 * dp, cx + 68 * dp, cy + 68 * dp);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(8 * dp); p.setColor(HomeData.ORANGE);
                 if (!filter.isEmpty() && !(e.title + " " + e.sub).toLowerCase(Locale.getDefault()).contains(filter)) p.setColor(HomeTimeline.withA(HomeData.ORANGE, 0x40));   // the dock's filter
@@ -199,13 +207,18 @@ final class HomeDial extends HomeView {
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(scrubAt >= 0 && f.scrub ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
         c.drawText(android.text.TextUtils.ellipsize(label.toUpperCase(Locale.getDefault()), new android.text.TextPaint(tp), 100 * dp, android.text.TextUtils.TruncateAt.END).toString(), cx, cy - 24 * dp, tp);
         tp.setTypeface(MetroShade.light); tp.setTextSize((big.length() > 5 ? 26 : 34) * sd); tp.setColor(Metro.TEXT);
-        c.drawText(big, cx, cy + 12 * dp, tp);
+        c.drawText(scrubAt >= 0 ? big : Motion.decode(big, Motion.boot(120, 520)), cx, cy + 12 * dp, tp);
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(Metro.DIM);
         c.drawText(android.text.TextUtils.ellipsize(sub.toUpperCase(Locale.getDefault()), new android.text.TextPaint(tp), 100 * dp, android.text.TextUtils.TruncateAt.END).toString(), cx, cy + 30 * dp, tp);
         // the five tiles (the one home: the four view chips)
         for (int i = 0; i < n(); i++) {
             boolean on = i == pick;
             boolean pointed = mode == 1 && i == point && !cancelled;
+            float bq = Motion.boot(220 + i * 70, 300), cq = chg.q("t" + i, 450);   // arriving; its value just changed
+            if (bq <= 0) continue;
+            int tsc = bq < 1 ? c.saveLayerAlpha(tx[i] - 8 * dp, ty[i] - 8 * dp, tx[i] + tw() + 8 * dp, ty[i] + th() + 8 * dp, Math.round(255 * bq)) : c.save();
+            c.translate(Motion.jitter(bq, 4 * dp, i), 0);
+            if (cq < 1) pointed = true;                                             // a change flashes the tile
             r.set(tx[i], ty[i], tx[i] + tw(), ty[i] + th());
             if (pointed) r.inset(-3 * dp, -3 * dp);
             cut(r, 8 * dp);
@@ -218,7 +231,8 @@ final class HomeDial extends HomeView {
             String val = one ? lens[i] : f.vals[i];
             tp.setTypeface(one ? MetroShade.mono(ms.l) : MetroShade.light); tp.setTextSize((one ? 11 : 14) * sd);
             tp.setColor(one ? (on ? Metro.ACCENT : Metro.SUB) : f.cols[i] == 0 ? Metro.TEXT : f.cols[i]);
-            c.drawText(android.text.TextUtils.ellipsize(val == null ? "--" : val, new android.text.TextPaint(tp), tw() - 14 * dp, android.text.TextUtils.TruncateAt.END).toString(), r.left + 9 * dp, r.top + 33 * dp, tp);
+            c.drawText(android.text.TextUtils.ellipsize(val == null ? "--" : Motion.decode(val, Math.min(bq, cq)), new android.text.TextPaint(tp), tw() - 14 * dp, android.text.TextUtils.TruncateAt.END).toString(), r.left + 9 * dp, r.top + 33 * dp, tp);
+            c.restoreToCount(tsc);
         }
         if (one) return;
         // the deck of the tile selected (or pointed at)
@@ -232,9 +246,13 @@ final class HomeDial extends HomeView {
         ArrayList<Object[]> dk = f.decks.get(pick);
         for (int i = 0; i < dk.size() && i < 6; i++, y += 34 * dp) {
             Object[] ln = dk.get(i);
+            float lq = Motion.boot(380 + i * 50, 260);                              // the deck's lines slide in, one after another
+            int dsc = c.saveLayerAlpha(0, y, w, y + 34 * dp, Math.round(255 * lq));
+            c.translate((1 - lq) * 18 * dp, 0);
             p.setStyle(Paint.Style.FILL); p.setColor(0xFF12141F); c.drawRect(0, y + 33 * dp, w, y + 34 * dp, p);
             tp.setTextSize(12 * sd); tp.setColor(ln[1] != null ? Metro.TEXT : Metro.SUB);
             c.drawText(android.text.TextUtils.ellipsize((String) ln[0], new android.text.TextPaint(tp), w - 24 * dp, android.text.TextUtils.TruncateAt.END).toString(), 12 * dp, y + 21 * dp, tp);
+            c.restoreToCount(dsc);
             lines.add(new float[]{y, y + 34 * dp, i});
         }
     }

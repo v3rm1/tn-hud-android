@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -29,6 +28,9 @@ import java.util.Map;
  * The notification panel in the launcher's Metro look (pref lnLook = 1), built by Shade in place of its own view,
  * so the launcher and ShadeService show the same thing: big clock + uptime, a matrix of quick-action cells
  * (Wi-Fi, BT, DND, red mode), a flat brightness bar and notifications grouped by app.
+ * Drawn in the one home's style: a small dial beside the clock (the cell, the steps and the day with its events and a
+ * hand at now, sweeping in as the panel opens), section heads with a hairline under them, cut-corner cells, and each
+ * app's notifications in a cut-corner frame edged in its colour.
  */
 final class MetroShade {
     static final int FG = Metro.TEXT, DIM = Metro.DIM, SUB = Metro.SUB, LINE = Metro.LINE, RED = Metro.RED;
@@ -48,6 +50,8 @@ final class MetroShade {
     final LinearLayout view, notes;
     final QuickGrid quick;
     final TextView clock, date, bat1, bat2, barVal;
+    TextView nCount;                                              // how many notifications, beside the section head
+    Hero hero;
     final Metro.Bar bar;
     final HashSet<String> expanded = new HashSet<String>();
 
@@ -76,10 +80,13 @@ final class MetroShade {
 
         // ---- clock, date and uptime (left), battery (right)
         LinearLayout top = new LinearLayout(c);
-        top.setGravity(Gravity.BOTTOM);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        hero = new Hero(c, dp);                                    // the small dial
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(px(84), px(84)); hl.rightMargin = px(12);
+        top.addView(hero, hl);
         LinearLayout left = new LinearLayout(c);
         left.setOrientation(LinearLayout.VERTICAL);
-        clock = ctv("", 54 * Metro.clockK(Prefs.of(c)), FG, light);
+        clock = ctv("", 34, FG, light);
         left.addView(clock);
         date = tv("", 11, DIM);
         date.setPadding(0, px(4), 0, 0);
@@ -99,8 +106,9 @@ final class MetroShade {
         // ---- QUICK ACTIONS .......... SYSTEM / ALL SETTINGS
         LinearLayout qh = new LinearLayout(c);
         qh.setGravity(Gravity.CENTER_VERTICAL);
-        TextView ql = bold("QUICK ACTIONS", 11, SUB);
-        ql.setLetterSpacing(0.08f);
+        TextView ql = bold("// QUICK ACTIONS", 11, HomeData.ORANGE);
+        ql.setLetterSpacing(0.14f);
+        section(qh);
         qh.addView(ql, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView sys = bold("SYSTEM \u25be", 11, DIM);
         sys.setPadding(px(8), px(10), px(8), px(10));
@@ -137,7 +145,14 @@ final class MetroShade {
         // ---- notifications ............ CLEAR ALL
         LinearLayout nh = new LinearLayout(c);
         nh.setGravity(Gravity.BOTTOM);
-        nh.addView(ctv("notifications", 30, FG, light), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        nh.setGravity(Gravity.CENTER_VERTICAL);
+        TextView nl = bold("// NOTIFICATIONS", 11, HomeData.ORANGE);
+        nl.setLetterSpacing(0.14f);
+        nh.addView(nl);
+        nCount = tv("", 11, DIM);
+        nCount.setPadding(px(8), 0, 0, 0);
+        nh.addView(nCount, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        section(nh);
         TextView clear = bold("CLEAR ALL", 11, RED);
         clear.setPadding(px(10), px(6), 0, px(2));
         clear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Link.send(c, "clear", null, 0); } });
@@ -177,6 +192,63 @@ final class MetroShade {
             public void onViewAttachedToWindow(View v) { view.removeCallbacks(tick); view.postDelayed(tick, 20000); }
             public void onViewDetachedFromWindow(View v) { view.removeCallbacks(tick); }
         });
+    }
+
+    /** a section's head: a hairline under it and a little room */
+    void section(LinearLayout row) {
+        row.setBackground(new Motion.Rule(LINE, Math.max(1, px(1))));
+        row.setPadding(row.getPaddingLeft(), row.getPaddingTop(), row.getPaddingRight(), px(2));
+    }
+
+    /** The small dial in the panel's head: the cell (outer), the steps, the day with its events as arcs and a hand at now,
+     *  the hours behind you dim; the rings sweep in each time the panel opens and ease to new values. */
+    static final class Hero extends View {
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.RectF r = new android.graphics.RectF();
+        final float dp;
+        final Motion.Ease bE = new Motion.Ease(600), sE = new Motion.Ease(600);
+        long shownAt;
+        ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>(); long evAt;
+        Hero(Context c, float dp) { super(c); this.dp = dp; }
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); shownAt = Motion.now(); }
+        @Override protected void onVisibilityChanged(View v, int vis) { super.onVisibilityChanged(v, vis); if (vis == VISIBLE && isShown()) shownAt = Motion.now(); }
+        float q(long delay) {
+            if (!Motion.on(getContext())) return 1;
+            float q = Motion.out((Motion.now() - shownAt - delay) / 600f);
+            if (q < 1) postInvalidateOnAnimation();
+            return q;
+        }
+        void ring(android.graphics.Canvas c, float rad, int col, float frac, float w) {
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            r.set(cx - rad, cy - rad, cx + rad, cy + rad);
+            p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(w); p.setColor(Metro.RULE); c.drawOval(r, p);
+            if (frac > 0) { p.setColor(col); c.drawArc(r, -90, 360 * frac, false, p); }
+        }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            HudRenderer.Data d = HudBus.data;
+            long now = System.currentTimeMillis(), a = HomeData.dayStart();
+            if (now - evAt > 60000) { evAt = now; try { ev = HomeData.events(getContext()); } catch (Throwable t) { ev = new ArrayList<HomeData.Item>(); } }
+            float R = Math.min(getWidth(), getHeight()) / 2f - 3 * dp, cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float bat = d == null ? 0 : Math.max(0, Math.min(1, d.battery / 100f)), st = d == null || d.steps < 0 ? 0 : Math.min(1, d.steps / 10000f);
+            ring(c, R, d != null && d.battery <= 15 && !d.charging ? RED : HomeData.GREEN, bE.get(bat) * q(0), 4 * dp);
+            ring(c, R - 7 * dp, HomeData.BLUE, sE.get(st) * q(70), 4 * dp);
+            float dq = q(140), day = (now - a) / 86400000f;
+            ring(c, R - 15 * dp, Metro.LINE, day * dq, 6 * dp);           // the day so far
+            r.set(cx - (R - 15 * dp), cy - (R - 15 * dp), cx + (R - 15 * dp), cy + (R - 15 * dp));
+            for (HomeData.Item e : ev) {
+                if (e.allDay || e.end <= e.at) continue;
+                float s0 = (e.at - a) / 86400000f * 360f;
+                if (s0 > 360 * dq) continue;
+                p.setColor(e.end < now ? HomeTimeline.withA(HomeData.ORANGE, 0x66) : HomeData.ORANGE);
+                c.drawArc(r, s0 - 90, Math.max(3f, (e.end - e.at) / 86400000f * 360f), false, p);
+            }
+            double na = Math.toRadians(day * dq * 360 - 90);                 // the hand
+            p.setStrokeWidth(Math.max(1.5f, 1.5f * dp)); p.setColor(Metro.ACCENT); p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            float r0 = R - 26 * dp, r1 = R - 10 * dp;
+            c.drawLine(cx + r0 * (float) Math.cos(na), cy + r0 * (float) Math.sin(na), cx + r1 * (float) Math.cos(na), cy + r1 * (float) Math.sin(na), p);
+            p.setStrokeCap(android.graphics.Paint.Cap.BUTT);
+            if (bE.moving() || sE.moving()) postInvalidateOnAnimation();
+        }
     }
 
     /** a notification button that marks the message read ("Mark as read", "Als gelesen markieren", "Merk som lest", "Read") */
@@ -244,6 +316,7 @@ final class MetroShade {
                 sb.setSpan(new android.text.style.ForegroundColorSpan(plugged ? Metro.GREEN : Metro.ORANGE), st, sb.length(), 0);
             }
             bat1.setText(sb);
+            if (hero != null) hero.invalidate();
             bat2.setText(plugged ? "charging" : "on battery");
         } catch (Throwable ignored) { }
     }
@@ -338,9 +411,9 @@ final class MetroShade {
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(LinearLayout.VERTICAL);
         q.setPadding(px(8), px(6), px(8), px(6));
-        if (on && ol) q.setBackground(new Metro.Cut(Metro.ACCENT, px(8), Math.max(1, px(1))));
-        else if (on) q.setBackground(new Metro.Cut(Metro.ACCENT, px(8), 0));
-        else { GradientDrawable g = new GradientDrawable(); g.setColor(Metro.TILE_BG); g.setStroke(Math.max(1, px(1)), kind == Metro.I_RED ? RED : LINE); q.setBackground(g); }
+        if (on && ol) q.setBackground(new Motion.Frame(0, Metro.ACCENT, Math.max(1, px(1)), px(8), 0));   // cut corners, as the home's cards
+        else if (on) q.setBackground(new Motion.Frame(Metro.ACCENT, 0, 0, px(8), 0));
+        else q.setBackground(new Motion.Frame(Metro.TILE_BG, kind == Metro.I_RED ? RED : LINE, Math.max(1, px(1)), px(8), 0));
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
         int is = px(16);
@@ -605,6 +678,7 @@ final class MetroShade {
             return;
         }
         int n = Link.nKey.length;
+        if (nCount != null) nCount.setText(n == 0 ? "" : "\u00b7 " + n);
         if (n == 0) { TextView m = ctv("all clear", 22, DIM, light); m.setPadding(0, px(16), 0, 0); notes.addView(m); return; }
         LinkedHashMap<String, ArrayList<Integer>> groups = new LinkedHashMap<String, ArrayList<Integer>>();   // newest app first
         final ArrayList<Integer> noise = new ArrayList<Integer>();   // likely noise (its words): folded at the bottom
@@ -654,7 +728,7 @@ final class MetroShade {
             LinearLayout g = new LinearLayout(c);
             TextView tile = bold(Metro.sym(app), 11, MetroIcons.on(col));
             tile.setGravity(Gravity.CENTER);
-            tile.setBackgroundColor(col);
+            tile.setBackground(new Motion.Frame(col, 0, 0, px(6), 0));
             g.addView(tile, new LinearLayout.LayoutParams(px(30), px(30)));
             LinearLayout body = new LinearLayout(c);
             body.setOrientation(LinearLayout.VERTICAL);
@@ -673,7 +747,9 @@ final class MetroShade {
             }
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); bl.leftMargin = px(10);
             g.addView(body, bl);
-            notes.addView(g, lp(14));
+            g.setBackground(new Motion.Frame(0xFF07080C, HomeTimeline.withA(head, 0x66), Math.max(1, px(1)), px(10), px(6)));   // the app's frame, in its colour
+            g.setPadding(px(10), px(10), px(10), px(8));
+            notes.addView(g, lp(10));
         }
         if (!noise.isEmpty()) {
             final boolean open = expanded.contains("\u0000noise");
