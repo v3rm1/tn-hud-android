@@ -139,6 +139,7 @@ final class HomeViews {
         ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
         if (view == NOW) {                                        // what matters now: the phone's own state (security, memory, network, log) is OPS's
             for (HomeData.Row x : all) if (!OPS_ONLY.contains(x.key)) R.add(x);
+            try { HomeData.Row vr = Vault.row(c); if (vr != null && vr.alert) R.add(vr); } catch (Throwable ignored) { }   // the vault in NOW only when its sync stopped
             return R;
         }
         long now = System.currentTimeMillis();

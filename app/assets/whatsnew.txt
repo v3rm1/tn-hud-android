@@ -821,3 +821,13 @@ Settings has 12 groups instead of 17:
 New cards: Header & map, Switcher, and Notes & screen time (Obsidian and the app budgets).
 The Preview card and the old HUD home's text size and module order are gone.
 Trips and packing, and Postcards, each have their own switch now. Before, they turned off Paths and climbing, and Clean paths, as well.
+
+403
+A paused track keeps its place on the dial instead of showing 0:00.
+TalkBack can reach each part of the dial: the view chips, the centre, the rings and the player's keys.
+The music reel turns only while the home is on screen, and stops on battery saver.
+Parcels need the carrier's name near a tracking number, so order and phone numbers in mails no longer count. A parcel can be marked received.
+The Obsidian vault row shows a note edited on both devices. It appears in NOW when the sync stops. Settings › Notes & screen time shows the last sync and has "Sync the vault now".
+The glances row shows the week as bars, one line per day.
+The panel has no dial, and its clock is smaller.
+The old HUD wallpaper home is gone; the wallpaper now draws only the lock.

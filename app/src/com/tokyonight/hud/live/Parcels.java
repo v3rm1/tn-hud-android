@@ -57,8 +57,19 @@ final class Parcels {
         return null;
     }
 
-    static String track(String text) {
-        for (Pattern p : TRACK) { Matcher m = p.matcher(text); if (m.find()) return m.group(1); }
+    /** the tracking number: a carrier's own form anywhere (JJD…, 1Z…, 00 + 18 digits, a postal code), or a plain run of 11
+     *  to 20 digits only within 80 characters of the carrier's name (else an order or phone number in a mail would do) */
+    static String track(String text) { return track(text, null); }
+
+    static String track(String text, String carrier) {
+        for (int k = 0; k < TRACK.length - 1; k++) { Matcher m = TRACK[k].matcher(text); if (m.find()) return m.group(1); }
+        Matcher m = TRACK[TRACK.length - 1].matcher(text);
+        String low = text.toLowerCase(Locale.ROOT);
+        while (m.find()) {
+            if (carrier == null) return m.group(1);
+            int at = low.indexOf(carrier);
+            while (at >= 0) { if (Math.abs(at - m.start()) <= 80) return m.group(1); at = low.indexOf(carrier, at + 1); }
+        }
         return null;
     }
 
@@ -106,6 +117,7 @@ final class Parcels {
         SharedPreferences sp = Prefs.of(c);
         ArrayList<P> L = load(sp);
         long now = System.currentTimeMillis();
+        java.util.HashSet<String> gone = gone(sp, now);
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < Link.nKey.length; i++) s.append(Link.nKey[i]).append(i < Link.nText.length ? Link.nText[i] : "").append('|');
         boolean changed = false;
@@ -117,9 +129,10 @@ final class Parcels {
                 String all = title + " " + text;
                 String car = carrier(pkg, all);
                 if (car == null) continue;
-                String id = track(all);
+                String id = track(all, car);
                 if (id == null && !SHIP.matcher(all).find()) continue;   // the carrier's app, but an offer or a survey
                 if (id == null) id = "#" + Integer.toHexString(title.hashCode());   // no number given: one parcel per subject
+                if (gone.contains(car + ":" + id)) continue;           // marked received by hand
                 P p = null;
                 for (P q : L) if (q.carrier.equals(car) && q.id.equals(id)) p = q;
                 if (p == null) { p = new P(); p.carrier = car; p.id = id; L.add(p); }
@@ -140,6 +153,31 @@ final class Parcels {
         }
         if (changed) save(sp, L);
         return L;
+    }
+
+    /** parcels marked received by hand (pref prGone: "carrier:id\tat" lines, kept two weeks), so their notification doesn't bring them back */
+    static java.util.HashSet<String> gone(SharedPreferences sp, long now) {
+        java.util.HashSet<String> g = new java.util.HashSet<String>();
+        for (String ln : sp.getString("prGone", "").split("\n")) {
+            String[] f = ln.split("\t");
+            try { if (f.length == 2 && now - Long.parseLong(f[1]) < 14 * 86400000L) g.add(f[0]); } catch (NumberFormatException ignored) { }
+        }
+        return g;
+    }
+
+    /** "mark received": off the list now, and not brought back by its notification or mail */
+    static synchronized void received(Context c, P p) {
+        SharedPreferences sp = Prefs.of(c);
+        ArrayList<P> L = load(sp);
+        for (int i = L.size() - 1; i >= 0; i--) if (L.get(i).key().equals(p.key())) L.remove(i);
+        save(sp, L);
+        StringBuilder b = new StringBuilder(p.key()).append('\t').append(System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        for (String ln : sp.getString("prGone", "").split("\n")) {
+            String[] f = ln.split("\t");
+            try { if (f.length == 2 && now - Long.parseLong(f[1]) < 14 * 86400000L && !f[0].equals(p.key())) b.append('\n').append(ln); } catch (NumberFormatException ignored) { }
+        }
+        sp.edit().putString("prGone", b.toString()).apply();
     }
 
     /** what a tap on a parcel opens: the carrier's app when it is installed, else its tracking page */
@@ -177,7 +215,12 @@ final class Parcels {
             r.right = soon.from > now ? Ops.dur(soon.from - now) : "now"; r.col = HomeData.ORANGE;
         } else if (open > 0) { r.value = open + (open == 1 ? " parcel" : " parcels") + " on the way"; r.col = Metro.TEXT; }
         else { r.value = L.size() == 1 ? L.get(0).carrier + " delivered" : L.size() + " delivered"; r.col = HomeData.GREEN; }
-        for (final P p : L) r.detail.add(new Object[]{line(p), new Runnable() { public void run() { Intent i = open(c, p); if (i != null && ms != null) ms.startIntent(i); } }});
+        for (final P p : L) {
+            r.detail.add(new Object[]{line(p), new Runnable() { public void run() { Intent i = open(c, p); if (i != null && ms != null) ms.startIntent(i); } },
+                    new Runnable() { public void run() { received(c, p); } }});   // swipe the line left: received
+            r.detail.add(new Object[]{"  mark " + p.carrier + (p.id.startsWith("#") ? "" : " " + p.id) + " received", new Runnable() { public void run() {
+                received(c, p); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }});
+        }
         final P first = soon != null ? soon : L.get(0);
         r.open = new Runnable() { public void run() { Intent i = open(c, first); if (i != null && ms != null) ms.startIntent(i); } };
         return r;

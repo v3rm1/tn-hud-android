@@ -86,6 +86,7 @@ final class Vault {
     }
 
     static volatile String status; static volatile long statusAt;
+    static volatile String kept;                                  // the last "edited on both" copy obsync kept, from its log
     static volatile ArrayList<String> todos; static volatile long todosAt;
 
     /** the open to-dos in Todos.md, read through Termux at most every 5 minutes (null until read) */
@@ -93,7 +94,7 @@ final class Vault {
         if (!on(c)) return null;
         if (System.currentTimeMillis() - todosAt > 300000L) {
             todosAt = System.currentTimeMillis();
-            try { Termux.run(c, "grep -h '^[[:space:]]*- \\[ \\]' " + q(DIR + "Todos.md") + " 2>/dev/null | head -n 30; echo; cat ~/.obsync/status 2>/dev/null", new Termux.Result() { public void on(String out, String err, int exit, String e) {
+            try { Termux.run(c, "grep -h '^[[:space:]]*- \\[ \\]' " + q(DIR + "Todos.md") + " 2>/dev/null | head -n 30; echo; cat ~/.obsync/status 2>/dev/null; grep 'conflict kept' ~/.obsync/log 2>/dev/null | tail -n 1", new Termux.Result() { public void on(String out, String err, int exit, String e) {
                 if (out == null) return;
                 ArrayList<String> L = new ArrayList<String>();
                 String st = null;
@@ -101,6 +102,7 @@ final class Vault {
                     String t = ln.trim();
                     if (t.startsWith("- [ ]")) L.add(t.substring(5).replaceAll("\\s*\u2795\\s*\\d{4}-\\d{2}-\\d{2}", "").trim());
                     else if (t.matches("(ok|conflict|error) .*")) st = t;
+                    else if (t.contains("conflict kept:")) kept = t;        // "2026-12-11 18:04:00 conflict kept: a (phone ...).md"
                 }
                 todos = L;
                 if (st != null) { status = st; statusAt = System.currentTimeMillis(); }
@@ -131,8 +133,29 @@ final class Vault {
             r.value = ok ? "synced " + (f.length > 2 ? f[2].substring(0, Math.min(5, f[2].length())) : "") : f[0] + (f.length > 3 ? ": " + f[3] : "");
             r.col = ok ? Metro.TEXT : HomeData.RED; r.alert = !ok;
         }
+        String kp = kept;
+        if (kp != null && kp.length() > 19) {                     // a note edited on both: the phone's copy is beside it, for a day
+            try {
+                long at = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).parse(kp.substring(0, 19)).getTime();
+                if (System.currentTimeMillis() - at < 86400000L) {
+                    String f = kp.substring(kp.indexOf("conflict kept:") + 14).trim();
+                    if (r.col != HomeData.RED) { r.col = HomeData.ORANGE; r.right = "kept a copy"; }
+                    r.detail.add(0, new Object[]{"edited on both: the phone's copy is " + f, null});
+                }
+            } catch (Exception ignored) { }
+        }
         r.detail.add(new Object[]{"sync now", new Runnable() { public void run() { syncAt = 0; sync(c0(c)); } }});
         return r;
+    }
+
+    /** a line for Settings: when it last synced, or what stopped it */
+    static String statusLine(Context c) {
+        if (!on(c)) return "Needs Termux, with TN-HUD allowed to run commands.";
+        todos(c);
+        String st = status;
+        if (st == null) return "Not synced yet (it reads the status every few minutes).";
+        String[] f = st.split(" ", 4);
+        return f[0].equals("ok") ? "Last synced " + (f.length > 2 ? f[1] + " " + f[2] : "") : "Stopped: " + f[0] + (f.length > 3 ? ", " + f[3] : "");
     }
 
     static Context c0(Context c) { return c.getApplicationContext(); }

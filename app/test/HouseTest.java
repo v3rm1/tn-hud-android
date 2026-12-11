@@ -498,6 +498,8 @@ public class HouseTest {
         long[] w2 = Parcels.window("Delivery tomorrow 9.30 - 13.30", pbase);
         ok(w2 != null && w2[0] - pbase == 24 * 3600000L + 90 * 60000L, "window tomorrow");
         ok(Parcels.window("Order 12345 confirmed", pbase) == null, "no window");
+        ok(Parcels.track("Your DHL parcel 123456789012 is on its way", "dhl") != null, "digits near the carrier");
+        ok(Parcels.track("Order 98765432109876 confirmed. Questions? Call us.  Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua, ut enim ad minim veniam. Shipping with DHL", "dhl") == null, "digits far from the carrier");
         ok(Parcels.DONE.matcher("Ihr Paket wurde zugestellt").find(), "delivered (de)");
         // Vault: the shell that TN-HUD hands Termux appends text as data (quotes, $, backticks stay text) and ticks a to-do
         try {

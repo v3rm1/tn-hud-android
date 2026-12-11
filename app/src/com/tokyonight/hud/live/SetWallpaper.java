@@ -416,6 +416,15 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         home.addView(chipItem("Density", "How much the timeline packs in: compact closes it up, roomy spreads it out.", "hmDensity", 1, new int[]{0, 1, 2}, new String[]{"Compact", "Standard", "Roomy"}));
         subhead(notes, "Obsidian");
         notes.addView(switchItem("Phone notes in Obsidian", "Through Termux, into the vault's phone folder (Documents/obsidian-dashboard/phone): note, todo and buy in the dock, a brain dump as said and sorted, and its notes and to-dos. The vault syncs with GitHub after each change and each unlock; its open to-dos show under due, and OPS shows the sync.", "vtOn", true, null));
+        final TextView vst = text(Vault.statusLine(this), 13, onSurfaceVar, false);
+        vst.setPadding(px(16), px(4), px(16), px(4));
+        notes.addView(vst);
+        onResumeHooks.add(new Runnable() { public void run() { vst.setText(Vault.statusLine(SetWallpaper.this)); } });
+        notes.addView(button("Sync the vault now", 1, new View.OnClickListener() { public void onClick(View v) {
+            if (!Vault.on(SetWallpaper.this)) { Metro.toast(SetWallpaper.this, "Needs Termux, with TN-HUD allowed to run commands"); return; }
+            Vault.syncAt = 0; Vault.sync(SetWallpaper.this); Metro.toast(SetWallpaper.this, "Syncing");
+            vst.postDelayed(new Runnable() { public void run() { vst.setText(Vault.statusLine(SetWallpaper.this)); } }, 8000);
+        } }));
         subhead(notes, "Screen time budgets");
         notes.addView(text("A daily budget for each kind of app, from the category each app declares to Android (messaging apps count as chat). Once one is 80 % used, the dock shows a screen row with what you used and a 30-minute focus, and the dial draws it as an arc inside the day ring.", 13, onSurfaceVar, false));
         for (int bi = 0; bi < Budget.CATS.length; bi++)

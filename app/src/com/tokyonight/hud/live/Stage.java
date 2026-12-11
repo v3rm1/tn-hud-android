@@ -37,7 +37,18 @@ final class Stage {
     static final float[] KEY_DEG = {270, 180, 90};                   // where on the ring (degrees clockwise from the top): 9, 6 and 3 o'clock
 
     /** the stage now, or null for none */
+    static volatile Stage cached; static volatile long cachedAt;
+
+    /** the stage now (read at most twice a second: the lock asks every frame, the home and the rows often), or null */
     static Stage now(Context c, HudRenderer.Data d) {
+        long up = android.os.SystemClock.uptimeMillis();
+        if (up - cachedAt < 500) return cached;
+        Stage s = compute(c, d);
+        cached = s; cachedAt = up;
+        return s;
+    }
+
+    static Stage compute(Context c, HudRenderer.Data d) {
         if (c == null || d == null) return null;
         SharedPreferences p = Prefs.of(c);
         long now = System.currentTimeMillis();
@@ -104,8 +115,16 @@ final class Stage {
 
     static Context c0(Context c) { return c.getApplicationContext(); }
 
+    static volatile String posTitle; static volatile long posLast;   // where the track was while it played
+
+    /** where the track is: from the player while it plays; paused, some players report 0, so where it was when it stopped */
     static long position() {
-        return Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
+        long p = Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
+        String t = Link.mTitle;
+        if (Link.mState == 3) { posTitle = t; posLast = p; return p; }
+        if (p <= 0 && t != null && t.equals(posTitle)) return posLast;
+        if (p > 0) { posTitle = t; posLast = p; }
+        return p;
     }
 
     static String mmss(long ms) { long s = Math.max(0, ms) / 1000; return s / 60 + ":" + Metro.d2(s % 60); }

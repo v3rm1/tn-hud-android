@@ -355,6 +355,7 @@ final class HomeDial extends HomeView {
         if (staged) {                                                          // what the phone is doing takes the centre
             label = st.label; big = st.kind == Stage.MUSIC && mode == 7 && musicF >= 0 ? Stage.mmss((long) (musicF * Link.mDur)) : st.big; sub = st.sub;
         } else if (f.scrub && scrubAt < 0 && moving == null && !reading && "NOTHING NEXT".equals(sub) && HomeData.topMoment != null) sub = HomeData.topMoment;   // the moment that fits now
+        heard = (label + ". " + big + ". " + sub).toLowerCase(Locale.getDefault());   // what TalkBack reads for the centre
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(staged ? st.col : reading || moving != null || (scrubAt >= 0 && f.scrub) ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
         // the centre's three lines, stacked on the big one's capitals so they stay centred at any text size
         int labelCol = tp.getColor();
@@ -502,10 +503,11 @@ final class HomeDial extends HomeView {
         // the reel: twelve dashes on the middle ring, turning while it plays (still on Reduce motion)
         r.set(cx - 84 * dp, cy - 84 * dp, cx + 84 * dp, cy + 84 * dp);
         p.setStrokeWidth(11 * dp); p.setColor(0xFF000000); c.drawArc(r, 0, 360, false, p);
-        float rot = playing && !Metro.calm ? (android.os.SystemClock.uptimeMillis() % 30000L) / 30000f * 360f : 0;
+        float rot = playing && !Metro.calm && (HudBus.data == null || !HudBus.data.saver) ? (android.os.SystemClock.uptimeMillis() % 30000L) / 30000f * 360f : 0;
         p.setStrokeWidth(6 * dp); p.setColor(HomeTimeline.withA(st.col, playing ? 0x88 : 0x44));
         for (int i = 0; i < 12; i++) c.drawArc(r, rot + i * 30 - 90, 18, false, p);
-        if (playing && !Metro.calm) postInvalidateDelayed(80);
+        HudRenderer.Data bd = HudBus.data;                                         // the reel turns at 8 frames a second, only on screen and not on battery saver
+        if (playing && !Metro.calm && isShown() && hasWindowFocus() && (bd == null || !bd.saver)) postInvalidateDelayed(125);
         // the keys, set into the tape's bottom arc
         RectF[] bs = new RectF[3];
         float ks = 26 * dp;
@@ -896,4 +898,141 @@ final class HomeDial extends HomeView {
             default: return true;
         }
     }
+
+    // ================================================================ TalkBack
+    // The dial is one canvas, so TalkBack gets its parts as virtual views: the four view chips, the centre, the three
+    // rings, and the player's keys while the dial is the player. Each says what it shows and acts on a double tap as a
+    // tap would (a chip switches the view, the centre opens what it shows, a ring reads out, a key plays or skips).
+    String heard = "";
+    static final int A_CHIP = 0, A_CENTRE = 10, A_RING = 20, A_KEY = 30;
+    int a11yFocus = -1;
+
+    android.graphics.Rect vBounds(int id) {
+        float cx = cx(), cy = cy();
+        RectF q = null;
+        if (id >= A_CHIP && id < A_CHIP + 4) q = new RectF(tx[id], ty[id], tx[id] + tw(), ty[id] + th());
+        else if (id == A_CENTRE) q = new RectF(cx - 52 * dp, cy - 52 * dp, cx + 52 * dp, cy + 52 * dp);
+        else if (id >= A_RING && id < A_RING + 3) { float rr = (id == A_RING ? 100 : id == A_RING + 1 ? 84 : 68) * dp + 6 * dp; q = new RectF(cx - rr, cy - rr, cx + rr, cy + rr); }
+        else if (id >= A_KEY && id < A_KEY + 3 && musicBtn != null) q = musicBtn[id - A_KEY];
+        if (q == null) return null;
+        return new android.graphics.Rect(Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom));
+    }
+
+    String vText(int id) {
+        if (id >= A_CHIP && id < A_CHIP + 4) return HomeViews.NAMES[id].toLowerCase(Locale.ROOT) + " view, " + (lens[id] == null ? "" : lens[id]) + (id == HomeViews.of(ms.l) ? ", showing" : "");
+        if (id == A_CENTRE) return heard;
+        if (id >= A_RING && id < A_RING + 3) { String[] rd = prof == null ? null : prof.ringRead[id - A_RING]; return rd == null ? "ring" : (rd[0] + " " + rd[1] + " " + rd[2]).toLowerCase(Locale.getDefault()); }
+        if (id >= A_KEY && id < A_KEY + 3) return id == A_KEY ? "previous track" : id == A_KEY + 2 ? "next track" : Link.mState == 3 ? "pause" : "play";
+        return "";
+    }
+
+    int[] vIds() {
+        java.util.ArrayList<Integer> L = new java.util.ArrayList<Integer>();
+        for (int i = 0; i < 4; i++) L.add(A_CHIP + i);
+        L.add(A_CENTRE);
+        for (int i = 0; i < 3; i++) L.add(A_RING + i);
+        if (musicBtn != null) for (int i = 0; i < 3; i++) L.add(A_KEY + i);
+        int[] o = new int[L.size()]; for (int i = 0; i < o.length; i++) o[i] = L.get(i); return o;
+    }
+
+    boolean vClick(int id) {
+        if (id >= A_CHIP && id < A_CHIP + 4) { pick(id - A_CHIP); return true; }
+        if (id >= A_RING && id < A_RING + 3) { readout(id - A_RING); return true; }
+        if (id >= A_KEY && id < A_KEY + 3) { Stage.media(ms.l, Stage.KEY_CMD[id - A_KEY]).run(); return true; }
+        if (id == A_CENTRE) {
+            Stage st0 = stage;
+            if (st0 != null && st0.open != null) { st0.open.run(); return true; }
+            Runnable op = prof == null ? null : prof.open;
+            if (prof != null && prof.scrub) { ArrayList<HomeData.Item> up = upcoming(); op = up.isEmpty() ? null : up.get(Math.min(heroIdx, up.size() - 1)).open; }
+            if (op != null) { op.run(); return true; }
+        }
+        return false;
+    }
+
+    /** the part under a point, for explore by touch (keys first: they sit on the ring) */
+    int vAt(float x, float y) {
+        int[] ids = vIds();
+        for (int k = ids.length - 1; k >= 0; k--) {
+            int id = ids[k];
+            if (id >= A_RING && id < A_RING + 3) continue;
+            android.graphics.Rect b = vBounds(id);
+            if (b != null && b.contains(Math.round(x), Math.round(y))) return id;
+        }
+        float rad = (float) Math.hypot(x - cx(), y - cy());
+        if (rad >= 92 * dp && rad <= 108 * dp) return A_RING;
+        if (rad >= 76 * dp && rad < 92 * dp) return A_RING + 1;
+        if (rad >= 60 * dp && rad < 76 * dp) return A_RING + 2;
+        return -1;
+    }
+
+    void vEvent(int id, int type) {
+        if (getParent() == null) return;
+        android.view.accessibility.AccessibilityEvent e = android.view.accessibility.AccessibilityEvent.obtain(type);
+        e.setPackageName(getContext().getPackageName()); e.setClassName("android.widget.Button");
+        e.setSource(this, id); e.setContentDescription(vText(id)); e.setEnabled(true);
+        getParent().requestSendAccessibilityEvent(this, e);
+    }
+
+    int hoverId = -1;
+
+    @Override public boolean dispatchHoverEvent(MotionEvent e) {
+        android.view.accessibility.AccessibilityManager am = (android.view.accessibility.AccessibilityManager) getContext().getSystemService(android.content.Context.ACCESSIBILITY_SERVICE);
+        if (am == null || !am.isTouchExplorationEnabled()) return super.dispatchHoverEvent(e);
+        int id = e.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT ? -1 : vAt(e.getX(), e.getY());
+        if (id != hoverId) {
+            if (id >= 0) vEvent(id, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_HOVER_ENTER);
+            if (hoverId >= 0) vEvent(hoverId, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_HOVER_EXIT);
+            hoverId = id;
+        }
+        return id >= 0 || super.dispatchHoverEvent(e);
+    }
+
+    @Override public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider() {
+        return new android.view.accessibility.AccessibilityNodeProvider() {
+            @Override public android.view.accessibility.AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
+                android.view.accessibility.AccessibilityNodeInfo n;
+                if (id == android.view.accessibility.AccessibilityNodeProvider.HOST_VIEW_ID) {
+                    n = android.view.accessibility.AccessibilityNodeInfo.obtain(HomeDial.this);
+                    onInitializeAccessibilityNodeInfo(n);
+                    for (int v : vIds()) n.addChild(HomeDial.this, v);
+                    n.setContentDescription("dial");
+                    return n;
+                }
+                android.graphics.Rect b = vBounds(id);
+                if (b == null) return null;
+                n = android.view.accessibility.AccessibilityNodeInfo.obtain(HomeDial.this, id);
+                n.setParent(HomeDial.this);
+                n.setPackageName(getContext().getPackageName());
+                n.setClassName("android.widget.Button");
+                n.setContentDescription(vText(id));
+                n.setBoundsInParent(b);
+                int[] loc = new int[2]; getLocationOnScreen(loc);
+                n.setBoundsInScreen(new android.graphics.Rect(b.left + loc[0], b.top + loc[1], b.right + loc[0], b.bottom + loc[1]));
+                n.setEnabled(true); n.setVisibleToUser(true); n.setClickable(true); n.setFocusable(true);
+                n.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+                n.addAction(a11yFocus == id ? android.view.accessibility.AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS : android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+                n.setAccessibilityFocused(a11yFocus == id);
+                return n;
+            }
+
+            @Override public boolean performAction(int id, int action, android.os.Bundle args) {
+                if (id == android.view.accessibility.AccessibilityNodeProvider.HOST_VIEW_ID) return performAccessibilityAction(action, args);
+                switch (action) {
+                    case android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK: {
+                        boolean ok = vClick(id);
+                        if (ok) vEvent(id, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED);
+                        invalidate(); return ok;
+                    }
+                    case android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS:
+                        if (a11yFocus == id) return false;
+                        a11yFocus = id; invalidate(); vEvent(id, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED); return true;
+                    case android.view.accessibility.AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS:
+                        if (a11yFocus != id) return false;
+                        a11yFocus = -1; invalidate(); vEvent(id, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED); return true;
+                    default: return false;
+                }
+            }
+        };
+    }
+
 }

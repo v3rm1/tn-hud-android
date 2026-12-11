@@ -79,8 +79,26 @@ final class Glances {
         r.col = Metro.TEXT;
         r.detail.add(new Object[]{"today  " + v + " lock views, " + u + " unlocks, " + o + " glances", null});
         r.detail.add(new Object[]{"lock rows opened to their detail  " + pk, null});
-        if (past.length() > 0) r.detail.add(new Object[]{past.toString(), null});
-        r.detail.add(new Object[]{String.format(Locale.ROOT, "a higher share means the lock answers more without an unlock"), null});
+        // the week as bars: each day's share of lock views that ended without an unlock, oldest first, today last
+        java.util.ArrayList<int[]> week = new java.util.ArrayList<int[]>();   // {day, views, only}
+        for (String ln : sp.getString("glHist", "").split("\n")) {
+            String[] f = ln.trim().split(" ");
+            try { if (f.length >= 4) week.add(0, new int[]{Integer.parseInt(f[0]), Integer.parseInt(f[1]), Integer.parseInt(f[3])}); } catch (NumberFormatException ignored) { }
+        }
+        week.add(new int[]{sp.getInt("glDay", 0), v, o});
+        float[] bars = new float[week.size()];
+        for (int i = 0; i < bars.length; i++) bars[i] = week.get(i)[1] <= 0 ? 0.01f : Math.max(0.01f, week.get(i)[2] / (float) week.get(i)[1]);
+        if (bars.length > 1) r.spark = bars;
+        java.text.SimpleDateFormat wd = new java.text.SimpleDateFormat("EEE", Locale.getDefault());
+        for (int i = week.size() - 1; i >= 0; i--) {
+            int[] dd = week.get(i);
+            int n = dd[1] <= 0 ? 0 : Math.round(10f * dd[2] / dd[1]);
+            StringBuilder bar = new StringBuilder();
+            for (int k = 0; k < 10; k++) bar.append(k < n ? '\u2588' : '\u2591');
+            String name = i == week.size() - 1 ? "today" : wd.format(new java.util.Date(Days.start(dd[0])));
+            r.detail.add(new Object[]{String.format(Locale.ROOT, "%-5s %s %s  %d of %d", name, bar, pct(dd[2], dd[1]), dd[2], dd[1]), null});
+        }
+        r.detail.add(new Object[]{"a higher share means the lock answers more without an unlock", null});
         return r;
     }
 }
