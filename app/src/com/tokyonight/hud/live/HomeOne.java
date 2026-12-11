@@ -54,6 +54,15 @@ final class HomeOne {
         term.tl = tl; term.dl = dial;
         box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // the timeline's window takes what the screen has left, so the dial, the timeline and the dock fit without scrolling
+        final ScrollView win = sv; final LinearLayout.LayoutParams wl = slp; final View dk = dock; final LinearLayout bx = box;
+        box.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+            if (ms.scroll == null || !(bx.getParent() instanceof View)) return;
+            View col = (View) bx.getParent();
+            int used = dial.getHeight() + dk.getHeight() + wl.topMargin + ms.px(4 + 8) + Math.max(1, ms.px(1));
+            int h = Math.max(ms.px(160), ms.scroll.getHeight() - bx.getTop() - col.getPaddingBottom() - used);
+            if (Math.abs(h - wl.height) > ms.px(4)) { wl.height = h; win.post(new Runnable() { public void run() { win.setLayoutParams(wl); } }); }
+        } });
         dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); } };
         tl.peers = new HomeView[]{dial, term};
         ms.homeView = tl;

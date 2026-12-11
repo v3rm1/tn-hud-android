@@ -86,6 +86,8 @@ final class Topo {
 
     // ================================================================ render
     static final class Map0 {
+        final java.util.ArrayList<Object[]> labels = new java.util.ArrayList<Object[]>();   // the height labels {text, x, y} in the bitmap's pixels, drawn only on the map shown in full
+        float labSize;
         Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, style, setting; boolean noTerrain;   // noTerrain: offline, the heights are zero (street, transit and blueprint still draw)
         boolean shown() { return style != CONTOUR || relief >= 15; }
         float[] E; int gw, gh, ridgeW;                            // the heights, for the ridgelines
@@ -181,8 +183,7 @@ final class Topo {
                     String t = String.valueOf(Math.round(lvl));
                     float labX = place(taken, lab, t, x + 2, ly0 - 2, w, h);
                     if (!Float.isNaN(labX)) {
-                        lab.setColor((col & 0x00FFFFFF) | 0xA0000000);
-                        cv.drawText(t, labX, ly0 - 2, lab);
+                        m.labels.add(new Object[]{t, labX, ly0 - 2}); m.labSize = lab.getTextSize();   // not into the bitmap: they sat behind the home's text
                         labels++; lastLx = x; lastLy = y;
                     }
                 }
@@ -678,6 +679,12 @@ final class Topo {
             p.setAlpha(Math.round(255 * a));
             cv.drawBitmap(still, 0, 0, p);
             overlay(c, cv, m, W, H, Metro.ACCENT, a, false, true);   // the walk going on now, and you
+            if (reveal > 0.05f && !m.labels.isEmpty() && m.bmp != null) {   // the height labels, only while the map is shown in full
+                float sx = W / (float) m.bmp.getWidth(), sy = H / (float) m.bmp.getHeight();
+                Paint lp = new Paint(Paint.ANTI_ALIAS_FLAG); lp.setTypeface(MetroShade.mono(c)); lp.setTextSize(m.labSize * sx);
+                lp.setColor((Metro.ACCENT & 0x00FFFFFF) | (Math.round(0xA0 * reveal) << 24));
+                for (Object[] lb : m.labels) cv.drawText((String) lb[0], (Float) lb[1] * sx, (Float) lb[2] * sy, lp);
+            }
             cv.restoreToCount(sv);
         }
         @Override public void setAlpha(int a) { }

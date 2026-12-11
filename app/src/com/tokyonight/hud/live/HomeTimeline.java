@@ -130,7 +130,30 @@ final class HomeTimeline extends HomeView {
     /** the font scale beyond the default (Android's text size setting): rows grow with it so text never overlaps */
     float k() { return Math.max(1f, sd / dp); }
 
-    float cardH(HomeData.Item it) { return (HomeData.slim(it.kind) ? 40 : 56) * dp * k(); }
+    float mw;                                                     // the width being laid out (for titles that need two lines)
+
+    float cardH(HomeData.Item it) { return ((HomeData.slim(it.kind) ? 40 : 56) + (twoLines(it) ? 18 : 0)) * dp * k(); }
+
+    /** the room a card's title has */
+    float titleW() { return (mw > 0 ? mw : getWidth()) - (axisX() + 18 * dp) - 2 * dp - 24 * dp; }
+
+    /** a card title too long even at its smallest size gets a second line, not an ellipsis */
+    boolean twoLines(HomeData.Item it) {
+        if (HomeData.slim(it.kind) || it.title == null) return false;
+        tp.setTypeface(MetroShade.semi); tp.setTextSize(14 * sd);
+        return tp.measureText(it.title) * 0.75f > titleW();
+    }
+
+    /** the title in two lines, broken at a word; the second shrinks or is cut short if it must */
+    String[] wrap2(String s, float room) {
+        String[] w = s.split(" ");
+        StringBuilder a = new StringBuilder();
+        int i = 0;
+        for (; i < w.length; i++) { String t = a.length() == 0 ? w[i] : a + " " + w[i]; if (a.length() > 0 && tp.measureText(t) > room) break; a.setLength(0); a.append(t); }
+        StringBuilder b = new StringBuilder();
+        for (; i < w.length; i++) b.append(b.length() == 0 ? "" : " ").append(w[i]);
+        return new String[]{a.toString(), b.toString()};
+    }
 
     /** the centre of an item's first line: the marker, the time and the title all sit on it */
     float lineC(HomeData.Item it, float top) { return top + (HomeData.slim(it.kind) ? 15.5f : 19f) * dp * k(); }
@@ -195,6 +218,7 @@ final class HomeTimeline extends HomeView {
     }
 
     @Override protected void onMeasure(int ws, int hs0) {
+        mw = MeasureSpec.getSize(ws);
         total = layout();
         setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(total, 120 * dp)));
     }
@@ -263,10 +287,16 @@ final class HomeTimeline extends HomeView {
             tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.semi); tp.setTextSize(14 * sd);
             tp.setColor(withA(it.done || it.kind == HomeData.PLAN ? Metro.SUB : Metro.TEXT, past ? 0x99 : 0xFF));
             tp.setStrikeThruText(it.done);
-            c.drawText(fit(it.title, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc), tp);
+            boolean two = twoLines(it);
+            tp.setTypeface(MetroShade.semi); tp.setTextSize(14 * sd);
+            if (two) {                                                           // two lines rather than cut short
+                String[] tt = wrap2(it.title, cr - cl - 24 * dp);
+                c.drawText(tt[0], cl + 12 * dp, Metro.mid(tp, lc), tp);
+                c.drawText(fit(tt[1], cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + 18 * dp * k()), tp);
+            } else c.drawText(fit(it.title, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc), tp);
             tp.setStrikeThruText(false);
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
-            if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + 18 * dp * k()), tp);
+            if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + (two ? 36 : 18) * dp * k()), tp);
             Long na = HomeData.slim(it.kind) ? null : newAt.get(HomeSeen.key(it));
             if (na != null) {                                                    // new since the last read: an accent pulse round its card
                 float q = (Motion.now() - na) / 1200f;

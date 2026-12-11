@@ -40,9 +40,10 @@ final class Guard {
         long now = System.currentTimeMillis();
         String acc = sp(c).getString("gdAccess", "");
         HashSet<String> known = set(sp(c).getString("gdKnown", ""));
+        HashSet<String> store = set(sp(c).getString("gdStore", ""));            // installed from the Play or Galaxy Store: listed in the audit, not flagged
         for (String ln : acc.split("\n")) {                                   // {pkg|kind|label}
             String[] f = ln.split("\\|", 3);
-            if (f.length < 3 || "overlay".equals(f[1])) continue;
+            if (f.length < 3 || "overlay".equals(f[1]) || store.contains(f[0])) continue;
             if (!known.contains(f[0] + "|" + f[1])) s.issues.add(f[2].toUpperCase(Locale.ROOT) + " " + what(f[1]));
         }
         for (String ln : sp(c).getString("gdEvents", "").split("\n")) {       // {time|text}: gained permissions, Termux alerts
@@ -183,7 +184,14 @@ final class Guard {
             if (ad != null) for (android.content.ComponentName cn : ad) if (!cn.getPackageName().equals(me) && !system(pm, cn.getPackageName()))
                 access.append(cn.getPackageName()).append("|admin|").append(labelOf(pm, cn.getPackageName())).append('\n');
         } catch (Throwable ignored) { }
-        sp(c).edit().putString("gdPerm", snap.toString()).putString("gdAccess", access.toString()).putLong("gdScanAt", System.currentTimeMillis()).apply();
+        StringBuilder store = new StringBuilder();                            // which of those came from a store (stalkerware is sideloaded)
+        for (String ln : access.toString().split("\n")) {
+            int b = ln.indexOf('|'); if (b <= 0) continue;
+            String pkg = ln.substring(0, b), by = null;
+            try { by = android.os.Build.VERSION.SDK_INT >= 30 ? pm.getInstallSourceInfo(pkg).getInstallingPackageName() : pm.getInstallerPackageName(pkg); } catch (Throwable ignored) { }
+            if ("com.android.vending".equals(by) || "com.sec.android.app.samsungapps".equals(by)) store.append(pkg).append('\n');
+        }
+        sp(c).edit().putString("gdStore", store.toString()).putString("gdPerm", snap.toString()).putString("gdAccess", access.toString()).putLong("gdScanAt", System.currentTimeMillis()).apply();
         Ops.sec = null;
     }
 

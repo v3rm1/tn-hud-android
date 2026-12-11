@@ -383,7 +383,8 @@ final class HomeDial extends HomeView {
             if (pointed) r.inset(-3 * dp, -3 * dp);
             cut(r, 8 * dp);
             int edge = one ? (on || pointed ? Metro.ACCENT : Metro.LINE) : f.edges[i];
-            p.setStyle(Paint.Style.FILL); p.setColor(on || pointed ? HomeTimeline.withA(edge, 0x22) : 0xFF000000); c.drawPath(path, p);
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);   // solid: the map never shows through a tile's text
+            if (on || pointed) { p.setColor(HomeTimeline.withA(edge, 0x22)); c.drawPath(path, p); }
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, on || pointed ? 2 * dp : dp)); p.setColor(HomeTimeline.withA(edge, on || pointed ? 0xFF : mode == 1 ? 0x55 : 0xAA)); c.drawPath(path, p);
             tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8 * sd); tp.setColor(HomeTimeline.withA(edge, 0xFF));
             if (one && !on && !pointed) tp.setColor(Metro.DIM);
