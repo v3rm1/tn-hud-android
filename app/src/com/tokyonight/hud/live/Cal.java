@@ -14,6 +14,33 @@ final class Cal {
 
     static boolean can(Context c) { return c.checkSelfPermission("android.permission.WRITE_CALENDAR") == 0; }
 
+    /** move an event to begin..end; null when done, else why not (no permission: the event opens to be moved there;
+     *  a repeating event or one you can't edit isn't changed here) */
+    static String move(Context c, long id, long begin, long end) {
+        android.net.Uri u = android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id);
+        if (!can(c)) {
+            try {
+                c.startActivity(new android.content.Intent(android.content.Intent.ACTION_EDIT, u)
+                        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                return "opened in the calendar to move";
+            } catch (Throwable t) { return "no calendar app"; }
+        }
+        android.database.Cursor q = null;
+        try {
+            q = c.getContentResolver().query(u, new String[]{CalendarContract.Events.RRULE, CalendarContract.Events.ORIGINAL_ID, CalendarContract.Events.CALENDAR_ACCESS_LEVEL}, null, null, null);
+            if (q == null || !q.moveToFirst()) return "event not found";
+            String rr = q.getString(0);
+            if ((rr != null && !rr.isEmpty()) || !q.isNull(1)) return "a repeating event: open it to move this one";
+            if (q.getInt(2) < CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) return "that calendar is read-only";
+        } catch (Throwable t) { return "couldn't read the event"; } finally { if (q != null) q.close(); }
+        try {
+            ContentValues v = new ContentValues();
+            v.put(CalendarContract.Events.DTSTART, begin); v.put(CalendarContract.Events.DTEND, end);
+            return c.getContentResolver().update(u, v, null, null) == 1 ? null : "the calendar didn't take it";
+        } catch (Throwable t) { return "the calendar didn't take it"; }
+    }
+
     /** the calendar to write to, or -1 */
     static long target(Context c) {
         android.database.Cursor k = null;

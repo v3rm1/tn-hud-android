@@ -169,9 +169,37 @@ final class HomeViews {
         Runnable open;
         final String[] keys = new String[5], vals = new String[5], heads = new String[5];
         final int[] cols = new int[5], edges = new int[5];
+        final String[][] ringRead = new String[3][];                 // a tap on a ring: {label, big, sub} for the centre
+        final Runnable[] ringOpen = new Runnable[3];                 // a hold on a ring: its page
+        void read(int i, String label, String big, String sub, Runnable open) { ringRead[i] = new String[]{label, big, sub}; ringOpen[i] = open; }
         final ArrayList<ArrayList<Object[]>> decks = new ArrayList<ArrayList<Object[]>>();
         Prof() { for (int i = 0; i < 5; i++) decks.add(new ArrayList<Object[]>()); }
         void add(int i, String text, Runnable open, Runnable clear) { decks.get(i).add(new Object[]{text, open, clear}); }
+    }
+
+    /** the cell ring's readout: the level, and when it is full or how long the charge lasts at the power drawn now */
+    static void cellRead(Prof p, int i, final Context c, final MetroStart ms, HudRenderer.Data d) {
+        String sub = "";
+        if (d != null) {
+            if (d.charging) sub = d.fullInMs > 0 ? "FULL IN " + Ops.dur(d.fullInMs).toUpperCase(Locale.ROOT) : "CHARGING";
+            else { long e = HomeOne.emptyIn(c, d); sub = e > 0 ? "~" + Ops.dur(e).toUpperCase(Locale.ROOT) + " LEFT" : "ON BATTERY"; }
+        }
+        p.read(i, "CELL", d == null ? "--" : d.battery + "%", sub, new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } });
+    }
+
+    static Runnable calendar(final Context c) {
+        return new Runnable() { public void run() {
+            try { c.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("content://com.android.calendar/time/" + System.currentTimeMillis())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (Throwable t) { Metro.toast(c, "No calendar app"); }
+        } };
+    }
+
+    static Runnable app(final Context c, final String pkg) {
+        return new Runnable() { public void run() {
+            Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) { Metro.toast(c, "Not installed"); return; }
+            c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } };
     }
 
     static HomeData.Row row(ArrayList<HomeData.Row> R, String key) { for (HomeData.Row x : R) if (x.key.equals(key)) return x; return null; }
@@ -188,6 +216,20 @@ final class HomeViews {
         p.ring[0] = d == null ? 0 : Math.max(0, Math.min(1, d.battery / 100f)); p.ringCol[0] = HomeData.CYAN;
         p.ring[1] = d == null || d.steps < 0 ? 0 : Math.max(0, Math.min(1, d.steps / 10000f)); p.ringCol[1] = HomeData.GREEN;
         p.ring[2] = HomeDial.dayMinutes(now) / 1440f; p.ringCol[2] = 0xFF565F89;
+        cellRead(p, 0, c, ms, d);
+        if (d != null && d.steps >= 0) {                              // steps against the goal, and the pace (7:00 to 22:00)
+            float span = Math.max(0, Math.min(1, (HomeDial.dayMinutes(now) - 420) / 900f));
+            int byNow = Math.round(10000 * span), diff = d.steps - byNow;
+            p.read(1, "STEPS", String.valueOf(d.steps), "OF 10000 \u00b7 " + (span <= 0 ? "DAY NOT STARTED" : diff >= 0 ? "AHEAD " + diff : "BEHIND " + (-diff)),
+                    new Runnable() { public void run() { Actions.run(c, "paths"); } });
+        } else p.read(1, "STEPS", "--", "NO STEP COUNT", null);
+        {
+            ArrayList<HomeData.Item> timed = new ArrayList<HomeData.Item>(); int left = 0;
+            for (HomeData.Item e : E) if (!e.allDay) { timed.add(e); if (e.at > now) left++; }
+            long free = 0, end = HomeData.dayStart() + 22 * 3600000L;
+            if (now < end) for (long[] g : DayPlan.gaps(timed, now, end)) free += g[1] - g[0];
+            p.read(2, "TODAY", Ops.dur(free).toUpperCase(Locale.ROOT), "FREE \u00b7 " + left + (left == 1 ? " EVENT" : " EVENTS") + " LEFT", calendar(c));
+        }
         HomeData.Item hero = null;
         for (HomeData.Item e : E) if (e.at >= now) { hero = e; break; }
         p.label = hero == null ? "NOTHING NEXT" : hero.title.toUpperCase(Locale.getDefault()); p.big = hero == null ? "--:--" : Day.hm(hero.at); p.sub = hero == null ? "" : "IN " + Ops.dur(hero.at - now).toUpperCase(Locale.ROOT);
@@ -234,6 +276,10 @@ final class HomeViews {
         p.ring[1] = d == null || Double.isNaN(d.cloud) ? 0 : (float) Math.max(0, Math.min(1, d.cloud / 100.0)); p.ringCol[1] = HomeData.BLUE;
         long[] sn = Ops.sun(d);
         p.ring[2] = sn == null || now < sn[0] || now > sn[1] ? 0 : (float) (now - sn[0]) / Math.max(1, sn[1] - sn[0]); p.ringCol[2] = HomeData.YELLOW;
+        p.read(0, "TEMPERATURE", Float.isNaN(t) ? "--" : Math.round(t) + "\u00b0", Float.isNaN(hi) ? "" : "TODAY " + Math.round(lo) + "\u00b0 TO " + Math.round(hi) + "\u00b0", null);
+        p.read(1, "CLOUD", d == null || Double.isNaN(d.cloud) ? "--" : Math.round(d.cloud) + "%", d == null || d.wxRh < 0 ? "" : "HUMIDITY " + d.wxRh + "%", null);
+        p.read(2, "DAYLIGHT", sn == null ? "--" : now < sn[0] ? Day.hm(sn[0]) : now < sn[1] ? Ops.dur(sn[1] - now).toUpperCase(Locale.ROOT) : "SET",
+                sn == null ? "NO POSITION YET" : now < sn[0] ? "SUNRISE" : now < sn[1] ? "LEFT \u00b7 SUNSET " + Day.hm(sn[1]) : "SUNRISE " + Day.hm(sn[0] + 86400000L), null);
         p.label = d == null ? "" : HudRenderer.wmo(d.wxCode); p.big = Float.isNaN(t) ? "--" : Math.round(t) + "°";
         p.sub = Float.isNaN(hi) ? "" : String.format(Locale.US, "H %.0f° L %.0f°", hi, lo);
         p.keys[0] = "RAIN"; p.keys[1] = "WIND"; p.keys[2] = "SUN"; p.keys[3] = "AURORA"; p.keys[4] = "TRANSIT";
@@ -275,6 +321,8 @@ final class HomeViews {
         int ev = 0; for (HomeData.Item e : E) if (e.at + 3600000L < now) ev++;
         p.ring[0] = G.isEmpty() ? 0 : done / (float) G.size(); p.ringCol[0] = HomeData.CYAN;
         p.ring[1] = E.isEmpty() ? 0 : ev / (float) E.size(); p.ringCol[1] = HomeData.GREEN;
+        p.read(0, "TASKS", done + "/" + G.size(), (G.size() - done) + " OPEN", app(c, "com.google.android.apps.tasks"));
+        p.read(1, "EVENTS", ev + "/" + E.size(), "DONE TODAY", calendar(c));
         p.keys[0] = "EVENTS"; p.keys[1] = "TASKS"; p.keys[2] = "BILLS"; p.keys[3] = "FOCUS"; p.keys[4] = "CHATS";
         p.edges[0] = HomeData.ORANGE; p.edges[1] = HomeData.CYAN; p.edges[2] = HomeData.RED; p.edges[3] = HomeData.VIOLET; p.edges[4] = HomeData.GREEN;
         for (HomeData.Item e : E) p.add(0, Day.hm(e.at) + "  " + e.title, e.open, null);
@@ -309,6 +357,11 @@ final class HomeViews {
         p.ring[0] = d == null ? 0 : Math.max(0, Math.min(1, d.battery / 100f)); p.ringCol[0] = HomeData.CYAN;
         p.ring[1] = d == null ? 0 : Math.max(0, Math.min(1, d.ramPct / 100f)); p.ringCol[1] = d != null && d.ramPct > 85 ? HomeData.RED : HomeData.BLUE;
         p.ring[2] = d == null || d.total <= 0 ? 0 : Math.max(0, Math.min(1, 1f - d.free / (float) d.total)); p.ringCol[2] = HomeData.VIOLET;
+        cellRead(p, 0, c, ms, d);
+        p.read(1, "MEMORY", d == null ? "--" : String.format(Locale.US, "%.0f%%", d.ramPct), d == null || d.ramAvail < 0 ? "" : String.format(Locale.US, "%.1f G FREE", d.ramAvail / 1073741824.0),
+                new Runnable() { public void run() { if (ms != null) ms.openSys(); } });
+        p.read(2, "STORAGE", d == null || d.total <= 0 ? "--" : Math.round(100 * (1 - d.free / (double) d.total)) + "%", d == null || d.total <= 0 ? "" : String.format(Locale.US, "%.1f G FREE", d.free / 1073741824.0),
+                new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); } });
         Condition.State s = Condition.of(c, d);
         p.label = "CONDITION"; p.big = String.valueOf(s.level); p.sub = Condition.WORD[s.level];
         p.open = new Runnable() { public void run() { if (ms != null) ms.showCondition(); } };

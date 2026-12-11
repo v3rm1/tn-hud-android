@@ -35,6 +35,7 @@ final class HomeData {
     static final class Item {
         long at; int kind; String title = "", sub = ""; int col; boolean done, due;
         long end, deadline; String loc; boolean allDay;           // an event's end, place and all-day flag; a task's deadline (0: none)
+        long id;                                                  // an event's calendar id (0: not an event)
         Runnable open, clear;
     }
 
@@ -82,6 +83,9 @@ final class HomeData {
     private static ArrayList<Item> evC = new ArrayList<Item>();
     private static long evAt;
 
+    /** read the calendar again on the next call (an event was moved here) */
+    static synchronized void eventsChanged() { evAt = 0; }
+
     /** today's calendar events (the provider asked at most once a minute) */
     static synchronized ArrayList<Item> events(final Context c) {
         long now = System.currentTimeMillis();
@@ -110,7 +114,7 @@ final class HomeData {
                     it.at = q.getLong(2);
                     long en = q.getLong(3); boolean all = q.getInt(4) == 1;
                     String loc = q.getString(5);
-                    it.end = en; it.loc = loc; it.allDay = all;
+                    it.end = en; it.loc = loc; it.allDay = all; it.id = id;
                     if (all) it.at = a + 7 * 3600000L;                  // an all-day event: a marker early in the morning
                     it.sub = (all ? "all day" : Day.hm(it.at) + "-" + Day.hm(en)) + (loc == null || loc.isEmpty() ? "" : " \u00b7 " + loc.replace('\n', ' '));
                     it.open = new Runnable() { public void run() {
