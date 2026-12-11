@@ -883,3 +883,6 @@ With gesture navigation, TN-HUD leaves the side edges to Back. A side panel no l
 The sys sheet and the panel are now one panel, and it always comes in from the left, on the home and over any app. It holds the clock and battery, SYS (the readouts, folded to one line until you tap it), quick actions and your notifications.
 A swipe right on the home, the memory row and anything else that opened the sys sheet now opens the panel with SYS unfolded.
 The panel slides in and out without the extra animations. Settings › Status bar & panel › Panel size picks half, wide or full.
+
+412
+The panel's SYS section is now terminal rows, one line each: batt, power, mem, disk, net, bt, up, sec, log, diag, replay and today's top three apps. Each row still does what it did when tapped.

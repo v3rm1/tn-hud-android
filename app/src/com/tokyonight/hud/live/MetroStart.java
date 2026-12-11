@@ -997,30 +997,6 @@ final class MetroStart {
         final java.util.HashMap<Integer, float[]> meters = new java.util.HashMap<Integer, float[]>();   // kind -> {shown, target, pulseAt}
         boolean moving;
 
-        void meter(Canvas c, float x, float y, float w, float frac, int col, int key) {
-            frac = Math.max(0, Math.min(1, frac));
-            long up = SystemClock.uptimeMillis();
-            float[] m = meters.get(key);
-            if (m == null) { m = new float[]{0, frac, up}; meters.put(key, m); }
-            if (Math.abs(m[1] - frac) > 0.002f) { m[1] = frac; m[2] = up; }
-            m[0] += (m[1] - m[0]) * 0.16f;
-            if (Math.abs(m[1] - m[0]) > 0.003f) moving = true; else m[0] = m[1];
-            int n = 18;
-            float g = 2 * dp, tw = (w - (n - 1) * g) / n, lit = m[0] * n;
-            float sweep = (up - m[2]) / 700f;                        // 0..1 while the sweep runs
-            if (sweep < 1) moving = true;
-            for (int i = 0; i < n; i++) {
-                float on = Math.max(0, Math.min(1, lit - i));        // the last tick fills partly
-                int base = 0xFF1F2335;
-                int cc = on <= 0 ? base : mix(base, col, on);
-                if (sweep < 1 && on > 0) {                           // the sweep brightens the ticks it passes
-                    float dist = Math.abs(i / (float) n - sweep * Math.max(0.05f, m[0]));
-                    if (dist < 0.12f) cc = mix(cc, 0xFFFFFFFF, (0.12f - dist) / 0.12f * 0.55f);
-                }
-                p.setColor(cc);
-                c.drawRect(x + i * (tw + g), y, x + i * (tw + g) + tw, y + 10 * dp, p);
-            }
-        }
 
         int mix(int a, int b, float t) {
             int ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255, br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
@@ -1067,18 +1043,6 @@ final class MetroStart {
             } catch (Throwable ignored) { }
         }
 
-        void spark(Canvas c, float x, float y, float w, float h, float[] a, int len, int head, int col) {
-            if (len < 2) return;
-            float mx = 1;
-            for (int i = 0; i < len; i++) mx = Math.max(mx, a[(head - len + i + a.length) % a.length]);
-            android.graphics.Path path = new android.graphics.Path();
-            for (int i = 0; i < len; i++) {
-                float v = a[(head - len + i + a.length) % a.length];
-                float px = x + w * i / (len - 1), py = y + h - v / mx * h;
-                if (i == 0) path.moveTo(px, py); else path.lineTo(px, py);
-            }
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(col); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
-        }
 
         String logLast = ""; int logN; long logAt; boolean logBusy;
 
@@ -1131,111 +1095,59 @@ final class MetroStart {
             return sz;
         }
 
-        void row(Canvas c, float top, int kind, String label, String value, String sub, float frac, int col, float[] spk) {
-            float x = 20 * dp, w = getWidth() - 40 * dp, h = 66 * dp;
-            rowY.add(new float[]{top, top + h, kind});
-            txt(c, label, x, top + 16 * dp, 10, l.mono, Metro.DIM, Paint.Align.LEFT, true, false);
-            txt(c, dec(value), x, top + 16 * dp + sp(26), fit(value, 24, frac >= 0 ? w * 0.52f - 10 * dp : w), MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
-            if (sub != null && sub.length() > 0) txt(c, sub, x + w, top + 16 * dp, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
-            float mx = x + w * 0.52f, mw = w * 0.48f;
-            if (frac >= 0) meter(c, mx, top + 32 * dp, mw, frac, col, kind);
-            p.setColor(0xFF15161E); c.drawRect(x, top + h - 1, x + w, top + h, p);
-        }
 
         final TextFit tfit = new TextFit();
+
+        /** one terminal row: the key dim at the left, the value, a note at the right; 30 dp; returns the next row's top */
+        float line(Canvas c, float y, int kind, String key, String value, String right, int col) {
+            float W = getWidth(), base = y + 19 * dp, kw = 64 * dp;
+            if (!key.isEmpty()) txt(c, "\u203a " + key, 4 * dp, base, 12, l.mono, Metro.DIM, Paint.Align.LEFT, false, false);
+            p.setTypeface(l.mono); p.setTextSize(sp(10));
+            float rw = right == null || right.isEmpty() ? 0 : Math.min(p.measureText(right), W * 0.36f) + 10 * dp;
+            if (rw > 0) txt(c, right, W - 4 * dp, base, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
+            p.setTextSize(sp(12));
+            String v = value; while (v.length() > 1 && p.measureText(v) > W - kw - rw - 8 * dp) v = v.substring(0, v.length() - 2) + "\u2026";
+            txt(c, v, kw, base, 12, l.mono, col, Paint.Align.LEFT, false, false);
+            p.setColor(0xFF12141F); c.drawRect(0, y + 30 * dp - 1, W, y + 30 * dp, p);
+            rowY.add(new float[]{y, y + 30 * dp, kind});
+            return y + 30 * dp;
+        }
 
         @Override protected void onDraw(Canvas c) {
             removeCallbacks(tick);
             float W = getWidth(), H = getHeight();
             tfit.begin(4 * dp, W - 4 * dp);
-            // header: big light "sys" and a shell prompt
-            float top = 64 * dp;
-            txt(c, "sys", 18 * dp, top + sp(48), Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
-            String model = Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
-            txt(c, "tn@" + model + ":~$ sys --live", 20 * dp, top + sp(48) + 24 * dp, 11, l.mono, Metro.ACCENT, Paint.Align.LEFT, false, false);
-            if ((SystemClock.uptimeMillis() / 530) % 2 == 0) {        // blinking block cursor
-                p.setTypeface(l.mono); p.setTextSize(sp(11));
-                float cx = 20 * dp + p.measureText("tn@" + model + ":~$ sys --live ");
-                p.setColor(Metro.ACCENT); c.drawRect(cx, top + sp(48) + 14 * dp, cx + 7 * dp, top + sp(48) + 26 * dp, p);
-            }
+            // terminal rows (412): one line each, key, value and a note at the right, like the dock; a tap does what the sheet's row did
             rowY.clear();
             HudRenderer.Data d = HudBus.data;
-            float y = top + sp(48) + 44 * dp;
-            if (d == null) txt(c, "waiting for the HUD\u2026", 20 * dp, y + 20 * dp, 14, l.mono, Metro.DIM, Paint.Align.LEFT, false, false);
+            float y = 6 * dp;
+            if (d == null) { txt(c, "waiting for the HUD\u2026", 4 * dp, y + 20 * dp, 12, l.mono, Metro.DIM, Paint.Align.LEFT, false, false); y += 30 * dp; }
             else {
-                int bc = d.charging ? Metro.GREEN : d.battery <= 15 ? Metro.RED : d.battery <= 30 ? Metro.ORANGE : Metro.GREEN;
-                row(c, y, K_BATT, "BATTERY", d.battery + "%" + (d.charging ? " +" : ""), (d.voltMv > 0 ? String.format(Locale.US, "%.2f V", d.voltMv / 1000f) : "")
-                        + (Float.isNaN(d.tempC) ? "" : String.format(Locale.US, " \u00B7 %.0f\u00B0", d.tempC)), d.battery / 100f, bc, null); y += 66 * dp;
-                row(c, y, K_POWER, "POWER", Float.isNaN(d.pwrW) ? "--" : String.format(Locale.US, "%.1f W", d.pwrW), d.pwrIn ? "in" : "out",
-                        Float.isNaN(d.pwrW) ? 0 : d.pwrW / 12f, Metro.ACCENT, null); y += 66 * dp;
-                row(c, y, K_RAM, "MEMORY", d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) : "--", d.ramAvail >= 0 ? gb(d.ramAvail) + " free \u00b7 tap: clear" : "",
-                        d.ramPct / 100f, d.ramPct > 85 ? Metro.RED : 0xFF7AA2F7, null); y += 66 * dp;
-                row(c, y, K_DISK, "STORAGE", gb(d.free) + " free", "of " + gb(d.total), d.total > 0 ? 1f - d.free / (float) d.total : 0, Metro.PURPLE, null); y += 66 * dp;
-                // network: sparkline of download speed
-                String net = d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT) + (d.carrier != null ? " \u00B7 " + d.carrier.toLowerCase(Locale.getDefault()) : "") + (d.vpn ? " \u00B7 vpn" : "");
-                rowY.add(new float[]{y, y + 66 * dp, K_NET});
-                txt(c, "NETWORK", 20 * dp, y + 16 * dp, 10, l.mono, Metro.DIM, Paint.Align.LEFT, true, false);
-                long[] nt = Ops.netToday(l);                         // and the data used today
-                txt(c, "\u2193 " + rate(d.rxBps) + "  \u2191 " + rate(d.txBps) + (nt == null ? "" : " \u00b7 today " + Ops.bytes(nt[0] + nt[1]).toLowerCase(Locale.ROOT)), getWidth() - 20 * dp, y + 16 * dp, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
-                txt(c, dec(net), 20 * dp, y + 16 * dp + sp(26), fit(net, 20, (getWidth() - 40 * dp) * 0.52f - 10 * dp), MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, true);
-                spark(c, 20 * dp + (getWidth() - 40 * dp) * 0.52f, y + 26 * dp, (getWidth() - 40 * dp) * 0.48f, 22 * dp, d.hRx, d.hLen, d.hHead, Metro.ACCENT);
-                p.setColor(0xFF15161E); c.drawRect(20 * dp, y + 66 * dp - 1, getWidth() - 20 * dp, y + 66 * dp, p);
-                y += 66 * dp;
-                String bt = d.btN > 0 ? d.btN + (d.btN == 1 ? " device" : " devices") : (d.btState != null && d.btState.toLowerCase(Locale.ROOT).contains("off") ? "off" : "none");
-                String btSub = d.btN > 0 && d.btName[0] != null ? d.btName[0].toLowerCase(Locale.getDefault()) + (d.btLvl[0] >= 0 ? " " + d.btLvl[0] + "%" : "") : "";
-                row(c, y, K_BT, "BLUETOOTH", bt, btSub, d.btN > 0 && d.btLvl[0] >= 0 ? d.btLvl[0] / 100f : -1, 0xFF7AA2F7, null); y += 66 * dp;
-                row(c, y, K_UP, "UPTIME", d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", d.unlocks + " unlocks \u00B7 " + (d.steps < 0 ? "--" : d.steps) + " steps", -1, 0, null); y += 66 * dp;
-                String os = d.os == null ? "--" : d.os.toLowerCase(Locale.ROOT).replace("android ", "android ");
-                row(c, y, K_OS, "SYSTEM", os, d.patch != null ? "patch " + d.patch : "", -1, 0, null); y += 66 * dp;
-                // security posture (Ops): the open issues, or secure and what is in force; tap: the phone's security page
+                int bc = d.charging ? Metro.GREEN : d.battery <= 15 ? Metro.RED : d.battery <= 30 ? Metro.ORANGE : Metro.TEXT;
+                y = line(c, y, K_BATT, "batt", d.battery + "%" + (d.charging ? " charging" : ""), (Float.isNaN(d.tempC) ? "" : String.format(Locale.US, "%.0f\u00B0", d.tempC)) + (d.voltMv > 0 ? String.format(Locale.US, " \u00b7 %.2f V", d.voltMv / 1000f) : ""), bc);
+                y = line(c, y, K_POWER, "power", Float.isNaN(d.pwrW) ? "--" : String.format(Locale.US, "%.1f W %s", d.pwrW, d.pwrIn ? "in" : "out"), "", Metro.TEXT);
+                y = line(c, y, K_RAM, "mem", d.ramTotal > 0 ? String.format(Locale.US, "%.0f%%", d.ramPct) + (d.ramAvail >= 0 ? " \u00b7 " + gb(d.ramAvail) + " free" : "") : "--", "tap: clear", d.ramPct > 85 ? Metro.RED : Metro.TEXT);
+                y = line(c, y, K_DISK, "disk", gb(d.free) + " free", "of " + gb(d.total), d.total > 0 && d.free < d.total * 0.1 ? Metro.RED : Metro.TEXT);
+                long[] nt = Ops.netToday(l);
+                y = line(c, y, K_NET, "net", (d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT)) + (d.vpn ? " \u00b7 vpn" : ""), "\u2193 " + rate(d.rxBps) + (nt == null ? "" : " \u00b7 " + Ops.bytes(nt[0] + nt[1]).toLowerCase(Locale.ROOT)), "OFFLINE".equals(d.net) ? Metro.RED : Metro.TEXT);
+                y = line(c, y, K_BT, "bt", d.btN > 0 && d.btName[0] != null ? d.btName[0].toLowerCase(Locale.getDefault()) + (d.btN > 1 ? " +" + (d.btN - 1) : "") : (d.btState != null && d.btState.toLowerCase(Locale.ROOT).contains("off") ? "off" : "none"), d.btN > 0 && d.btLvl[0] >= 0 ? d.btLvl[0] + "%" : "", Metro.TEXT);
+                y = line(c, y, K_UP, "up", d.uptimeMs > 0 ? dur(d.uptimeMs) : "--", d.unlocks + " unlocks", Metro.TEXT);
                 Ops.Sec sec = Ops.security(l, d);
                 int ni = sec.issues.size();
-                row(c, y, K_SEC, "SECURITY", ni == 0 ? "secure" : ni + (ni == 1 ? " open issue" : " open issues"),
-                        (ni == 0 ? android.text.TextUtils.join(" \u00b7 ", sec.fine) : sec.issues.get(0) + (ni > 1 ? " +" + (ni - 1) : "")).toLowerCase(Locale.ROOT),
-                        -1, 0, null); y += 66 * dp;
+                y = line(c, y, K_SEC, "sec", ni == 0 ? "secure" : ni + (ni == 1 ? " issue" : " issues"), ni == 0 ? "" : sec.issues.get(0).toLowerCase(Locale.ROOT), ni == 0 ? Metro.DIM : Metro.RED);
                 logRefresh();
-                row(c, y, K_LOG, "LOG", logLast.isEmpty() ? "--" : logLast, logN + " today", -1, 0, null); y += 66 * dp;
-                if (Ask.on(l)) {                                     // Ask's cost: loaded or not, and what the last answer took
-                    String sp = Ask.speed();
-                    row(c, y, K_ASKSYS, "ASK", Ask.conn != null ? "loaded" : "asleep", sp == null ? "no answer yet" : sp.toLowerCase(Locale.ROOT), -1, 0, null); y += 66 * dp;
-                }
-            }
-            // ---- deeper views: hardware health and the 24 h replay (the readouts above are the live state)
-            y += 14 * dp;
-            String[][] deep = {{"diagnostics \u203A", "battery wear \u00b7 cameras \u00b7 sensors \u00b7 display"}, {"replay \u203A", "the last 24 h"}};
-            for (int k = 0; k < 2; k++) {
-                rowY.add(new float[]{y - 22 * dp, y + 22 * dp, k == 0 ? K_DOC : K_BD});
-                txt(c, deep[k][0], 20 * dp, y, 20, MetroShade.light, Metro.TEXT, Paint.Align.LEFT, false, false);
-                txt(c, deep[k][1], 20 * dp, y + 17 * dp, 11, l.mono, Metro.SUB, Paint.Align.LEFT, false, false);
-                y += 52 * dp;
-            }
-            // ---- ps-style list of today's busiest apps
-            loadTop();
-            y += 18 * dp;
-            txt(c, "$ top -d today", 20 * dp, y, 11, l.mono, Metro.ACCENT, Paint.Align.LEFT, false, false);
-            y += 22 * dp;
-            if (!usageOk) {
-                rowY.add(new float[]{y - 16 * dp, y + 14 * dp, -1});
-                txt(c, "grant usage access \u203A", 20 * dp, y, 13, l.mono, Metro.SUB, Paint.Align.LEFT, false, false);
-                y += 30 * dp;
-            } else {
-                txt(c, "UID     APP                 TIME", 20 * dp, y, 10, l.mono, Metro.DIM, Paint.Align.LEFT, true, false);
-                y += 20 * dp;
-                long mx = topApps.isEmpty() ? 1 : Math.max(1, (Long) topApps.get(0)[2]);
-                for (int i = 0; i < topApps.size(); i++) {
+                y = line(c, y, K_LOG, "log", logLast.isEmpty() ? "--" : logLast, logN + " today", Metro.DIM);
+                if (Ask.on(l)) { String sp0 = Ask.speed(); y = line(c, y, K_ASKSYS, "ask", Ask.conn != null ? "loaded" : "asleep", sp0 == null ? "" : sp0.toLowerCase(Locale.ROOT), Metro.DIM); }
+                y = line(c, y, K_DOC, "diag", "battery wear, cameras, sensors \u203a", "", Metro.SUB);
+                y = line(c, y, K_BD, "replay", "the last 24 h \u203a", "", Metro.SUB);
+                loadTop();                                           // today's busiest apps, three
+                if (!usageOk) y = line(c, y, -1, "top", "grant usage access \u203a", "", Metro.SUB);
+                else for (int i = 0; i < topApps.size() && i < 3; i++) {
                     Object[] a = topApps.get(i);
-                    rowY.add(new float[]{y - 16 * dp, y + 10 * dp, -100 - i});
-                    String lab = (String) a[0];
-                    if (lab.length() > 16) lab = lab.substring(0, 15) + "\u2026";
-                    txt(c, String.format(Locale.US, "%-7d %-18s", (Integer) a[1], lab), 20 * dp, y, 12, l.mono, Metro.TEXT, Paint.Align.LEFT, false, false);
-                    txt(c, dur((Long) a[2]), getWidth() - 20 * dp, y, 12, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
-                    p.setColor(Metro.accent(0x99));
-                    c.drawRect(20 * dp, y + 5 * dp, 20 * dp + (getWidth() - 40 * dp) * (Long) a[2] / (float) mx, y + 7 * dp, p);
-                    y += 28 * dp;
+                    y = line(c, y, -100 - i, i == 0 ? "top" : "", ((String) a[0]).toLowerCase(Locale.getDefault()), dur((Long) a[2]), Metro.TEXT);
                 }
-                if (topApps.isEmpty()) { txt(c, "nothing over a minute yet", 20 * dp, y, 12, l.mono, Metro.DIM, Paint.Align.LEFT, false, false); y += 28 * dp; }
             }
-            int want = Math.round(y + 40 * dp);
+            int want = Math.round(y + 8 * dp);
             if (Math.abs(want - contentH) > 4 * dp) { contentH = want; requestLayout(); }
             long since = SystemClock.uptimeMillis() - openedAt;
             boolean anim = moving; moving = false;
