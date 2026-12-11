@@ -98,4 +98,13 @@ final class Jank {
     }
 
     static synchronized void reset() { seen.clear(); }
+
+    /** the home's frames ("start: <view>" screens together): {frames, slow, worst ms} */
+    static synchronized long[] home() {
+        long[] h = new long[3];
+        for (Map.Entry<String, Screen> e : seen.entrySet()) if (e.getKey().startsWith("start")) {
+            h[0] += e.getValue().frames; h[1] += e.getValue().slow; h[2] = Math.max(h[2], e.getValue().worstMs);
+        }
+        return h;
+    }
 }

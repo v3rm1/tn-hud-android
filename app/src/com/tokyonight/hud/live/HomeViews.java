@@ -128,6 +128,8 @@ final class HomeViews {
                 for (Privacy.Access a : sn) ap.detail.add(new Object[]{a.pkg + "  " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null});
                 R.add(1, ap);
             } catch (Throwable ignored) { }
+            try { HomeData.Row jb = Jobs.row(c, ms); if (jb != null) R.add(1, jb); } catch (Throwable ignored) { }
+            R.add(Jobs.speedRow());
             if (d != null && d.total > 0) {
                 HomeData.Row st = new HomeData.Row("storage");
                 st.value = String.format(Locale.US, "%.1f G free of %.0f", d.free / 1073741824.0, d.total / 1073741824.0); st.col = d.free < d.total * 0.1 ? HomeData.RED : Metro.TEXT; st.alert = d.free < d.total * 0.1;
@@ -255,6 +257,22 @@ final class HomeViews {
         ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(R);
         java.util.Collections.sort(L, new java.util.Comparator<HomeData.Row>() { public int compare(HomeData.Row a, HomeData.Row b) { return Float.compare(score.get(b.key), score.get(a.key)); } });   // stable
         return L;
+    }
+
+    /** why a row is where it is, in a few words: pinned, an alert, the moment's rule now, how often you open it */
+    static String why(Context c, MetroStart ms, HudRenderer.Data d, HomeData.Row x) {
+        android.content.SharedPreferences sp = Prefs.of(c);
+        ArrayList<String> w = new ArrayList<String>();
+        if (HomeMenu.set(sp, "hmPin_" + of(c)).contains(x.key)) w.add("pinned by you");
+        if (x.alert) w.add("needs a look");
+        Float r; synchronized (ruleC) { r = ruleC.get(kindOf(x.key)); }
+        if (r != null && r >= 0.5f) w.add("fits the moment (" + Math.round(r * 100) + " %)");
+        float use = sp.getFloat("hmTap_" + x.key, 0);
+        if (use >= 1) w.add("opened about " + Math.round(use) + " times lately");
+        if (w.isEmpty()) w.add(sp.getBoolean("hmRank", true) ? "a standing row, nothing pushes it up" : "a standing row");
+        StringBuilder b = new StringBuilder();
+        for (String s : w) { if (b.length() > 0) b.append(", "); b.append(s); }
+        return b.toString();
     }
 
     /** a row opened: counted towards its place (a running count that halves over about two weeks) */

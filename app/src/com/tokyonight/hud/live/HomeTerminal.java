@@ -62,7 +62,7 @@ final class HomeTerminal extends HomeView {
     final Runnable longPress = new Runnable() { public void run() {
         longFired = true;
         int i = rowAt(y0);
-        if (i >= 0 && shown.get(i).open != null) { performHapticFeedback(0); shown.get(i).open.run(); }
+        if (i >= 0) { performHapticFeedback(0); HomeMenu.row(ms, HomeTerminal.this, shown.get(i), HomeViews.of(ms.l)); }   // why it is here, pin, hide, snooze
     } };
 
     HomeTerminal(MetroStart ms) {
@@ -249,7 +249,7 @@ final class HomeTerminal extends HomeView {
             L = HomeOne.rowsAt(ms.l, ms, HudBus.data, t, atDay);
             if (headTv != null) { headTv.setText(prompt + "now --at " + (atDay == 0 ? "" : (atDay > 0 ? "+" : "") + atDay + "d ") + Day.hm(t)); headTv.setTextColor(HomeData.ORANGE); }
         } else {
-            L = HomeViews.rank(ms.l, ms, HudBus.data, HomeViews.rows(ms.l, ms, HudBus.data, view));   // what matters now leads (the dock shows the first four)
+            L = HomeMenu.arrange(ms.l, view, HomeViews.rank(ms.l, ms, HudBus.data, HomeViews.rows(ms.l, ms, HudBus.data, view)));   // what matters now leads (the dock shows the first four)
             if (headTv != null) {
                 int more = dock && !expanded ? L.size() - DOCK_ROWS : 0;
                 headTv.setText(prompt + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " --live" + (more > 0 ? "  \u00b7 " + more + " more \u25be" : dock && expanded ? "  \u25b4" : ""));

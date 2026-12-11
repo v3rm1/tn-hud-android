@@ -193,7 +193,7 @@ final class HomeTimeline extends HomeView {
         HudRenderer.Data d = HudBus.data;
         view = HomeViews.of(ms.l);
         readWeek(d);
-        ArrayList<HomeData.Item> L = dayOff == 0 ? HomeViews.items(ms.l, ms, d, view) : HomeData.dayOff(ms.l, dayOff);
+        ArrayList<HomeData.Item> L = dayOff == 0 ? HomeMenu.arrangeItems(ms.l, HomeViews.items(ms.l, ms, d, view)) : HomeData.dayOff(ms.l, dayOff);
         glance = null;
         if (dayOff == 0 && view == HomeViews.NOW) {                    // the day so far, your rhythm, the hours, the glance
             L = new ArrayList<HomeData.Item>(L);
@@ -361,15 +361,30 @@ final class HomeTimeline extends HomeView {
         return -1;
     }
 
+    boolean held;
+    /** a hold on a card: why it is there, and snooze it */
+    final Runnable hold = new Runnable() { public void run() {
+        int i = hit(y0);
+        if (i < 0 || i >= items.size()) return;
+        held = true; performHapticFeedback(0);
+        HomeMenu.card(ms, HomeTimeline.this, items.get(i));
+    } };
+
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                x0 = e.getX(); y0 = e.getY();
+                x0 = e.getX(); y0 = e.getY(); held = false;
                 onNow = Math.abs(y0 - nowY) < 22 * dp;
+                if (!onNow) postDelayed(hold, ViewConfiguration.getLongPressTimeout());
                 if (onNow) { ms.homeBusy = true; if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true); }   // the page leaves this swipe alone
                 return true;
-            case MotionEvent.ACTION_CANCEL: onNow = false; ms.homeBusy = false; return true;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(hold);
+                return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); onNow = false; ms.homeBusy = false; return true;
             case MotionEvent.ACTION_UP: {
+                removeCallbacks(hold);
+                if (held) return true;
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (!onNow && Math.hypot(dx, dy) <= slop && tapWeek(x0, y0)) return true;   // the FOCUS view's week strip
                 if (onNow) {                                                              // the NOW line: a swipe steps the day, a tap comes back to now

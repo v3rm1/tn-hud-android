@@ -226,7 +226,9 @@ final class Guard {
             if (w == L.size()) {
                 StringBuilder b = new StringBuilder();
                 for (String[] f : L) b.append(f[0]).append('|').append(f[1]).append('\n');
-                sp(a).edit().putString("gdKnown", b.toString()).apply(); Ops.sec = null; Metro.toast(a, "Marked as known");
+                final String was = sp(a).getString("gdKnown", "");
+                sp(a).edit().putString("gdKnown", b.toString()).apply(); Ops.sec = null;
+                Undo.offer(a, L.size() + " apps marked as known", new Runnable() { public void run() { sp(a).edit().putString("gdKnown", was).apply(); Ops.sec = null; } });
             } else if (w >= 0) {
                 try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", L.get(w)[0], null))); } catch (Throwable ignored) { }
             }

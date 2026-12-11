@@ -1,0 +1,144 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Locale;
+
+/**
+ * What you decide about a home row or card yourself, on top of the home's own ranking: holding a terminal row or a
+ * timeline card opens a menu with why it is there (an alert, the moment's rule now, how often you open it), and lets
+ * you pin it to the top of this view, hide it from this view, or snooze it until a time (in an hour, tonight,
+ * tomorrow morning) or until its value changes. Pins and hides are per view (hmPin_<view>, hmHide_<view>: keys,
+ * comma-separated); a snooze is per key (hmSnz_<key>: until when, or -1 with hmSnzV_<key> the value it had).
+ */
+final class HomeMenu {
+    private HomeMenu() { }
+
+    static final String[] SNOOZE = {"in an hour", "until tonight (18:00)", "until tomorrow morning (07:00)", "until it changes"};
+
+    static java.util.Set<String> set(SharedPreferences sp, String k) {
+        java.util.LinkedHashSet<String> s = new java.util.LinkedHashSet<String>();
+        for (String x : sp.getString(k, "").split(",")) if (!x.isEmpty()) s.add(x);
+        return s;
+    }
+
+    static void put(SharedPreferences sp, String k, java.util.Set<String> s) {
+        StringBuilder b = new StringBuilder();
+        for (String x : s) { if (b.length() > 0) b.append(','); b.append(x); }
+        sp.edit().putString(k, b.toString()).apply();
+    }
+
+    /** snoozed now: a time not yet passed, or a value that hasn't changed (a changed one wakes it and clears it) */
+    static boolean snoozed(SharedPreferences sp, String key, String value) {
+        long u = sp.getLong("hmSnz_" + key, 0);
+        if (u == 0) return false;
+        if (u > 0) { if (System.currentTimeMillis() < u) return true; }
+        else if (value != null && value.equals(sp.getString("hmSnzV_" + key, null))) return true;
+        sp.edit().remove("hmSnz_" + key).remove("hmSnzV_" + key).apply();
+        return false;
+    }
+
+    /** the rows after your own say: hidden and snoozed ones out, pinned ones first (in the order pinned) */
+    static ArrayList<HomeData.Row> arrange(Context c, int view, ArrayList<HomeData.Row> R) {
+        SharedPreferences sp = Prefs.of(c);
+        java.util.Set<String> pin = set(sp, "hmPin_" + view), hide = set(sp, "hmHide_" + view);
+        ArrayList<HomeData.Row> top = new ArrayList<HomeData.Row>(), rest = new ArrayList<HomeData.Row>();
+        for (HomeData.Row x : R) {
+            if (hide.contains(x.key) || (!x.alert && snoozed(sp, x.key, x.value))) continue;   // an alert breaks through a snooze
+            (pin.contains(x.key) ? top : rest).add(x);
+        }
+        if (top.size() > 1) {
+            final ArrayList<String> order = new ArrayList<String>(pin);
+            java.util.Collections.sort(top, new java.util.Comparator<HomeData.Row>() { public int compare(HomeData.Row a, HomeData.Row b) { return order.indexOf(a.key) - order.indexOf(b.key); } });
+        }
+        top.addAll(rest);
+        return top;
+    }
+
+    /** timeline cards snoozed by hand are left out */
+    static ArrayList<HomeData.Item> arrangeItems(Context c, ArrayList<HomeData.Item> L) {
+        SharedPreferences sp = Prefs.of(c);
+        ArrayList<HomeData.Item> out = null;
+        for (int i = 0; i < L.size(); i++) {
+            HomeData.Item it = L.get(i);
+            boolean gone = snoozed(sp, "it:" + HomeSeen.key(it), it.sub);
+            if (gone && out == null) { out = new ArrayList<HomeData.Item>(L.subList(0, i)); }
+            else if (!gone && out != null) out.add(it);
+        }
+        return out == null ? L : out;
+    }
+
+    static long until(int which) {
+        Calendar k = Calendar.getInstance();
+        switch (which) {
+            case 0: return System.currentTimeMillis() + 3600000L;
+            case 1: k.set(Calendar.HOUR_OF_DAY, 18); k.set(Calendar.MINUTE, 0); if (k.getTimeInMillis() <= System.currentTimeMillis()) k.add(Calendar.DAY_OF_MONTH, 1); return k.getTimeInMillis();
+            case 2: k.add(Calendar.DAY_OF_MONTH, 1); k.set(Calendar.HOUR_OF_DAY, 7); k.set(Calendar.MINUTE, 0); return k.getTimeInMillis();
+            default: return -1;
+        }
+    }
+
+    static void snooze(SharedPreferences sp, String key, String value, int which) {
+        long u = until(which);
+        SharedPreferences.Editor e = sp.edit().putLong("hmSnz_" + key, u);
+        if (u < 0) e.putString("hmSnzV_" + key, value == null ? "" : value);
+        e.apply();
+    }
+
+    /** hold on a terminal row */
+    static void row(final MetroStart ms, final HomeView owner, final HomeData.Row x, final int view) {
+        final SharedPreferences sp = Prefs.of(ms.l);
+        final java.util.Set<String> pin = set(sp, "hmPin_" + view), hide = set(sp, "hmHide_" + view);
+        final boolean pinned = pin.contains(x.key);
+        String[] items = {
+            (x.open != null ? "open" : "open (nothing to open)"),
+            pinned ? "unpin from the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) : "pin to the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
+            "hide from " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
+            "snooze…",
+        };
+        ms.l.glass().list(x.key + " · " + HomeViews.why(ms.l, ms, HudBus.data, x), "WHY IT IS HERE", items, -1, new Glass.Pick() { public void on(int w) {
+            switch (w) {
+                case 0: if (x.open != null) x.open.run(); return;
+                case 1: {
+                    if (pinned) pin.remove(x.key); else pin.add(x.key);
+                    put(sp, "hmPin_" + view, pin);
+                    Undo.offer(ms, pinned ? x.key + " unpinned" : x.key + " pinned", new Runnable() { public void run() {
+                        java.util.Set<String> p = set(sp, "hmPin_" + view); if (pinned) p.add(x.key); else p.remove(x.key); put(sp, "hmPin_" + view, p); owner.refresh(true); } });
+                    break;
+                }
+                case 2: {
+                    hide.add(x.key); put(sp, "hmHide_" + view, hide);
+                    Undo.offer(ms, x.key + " hidden from " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT), new Runnable() { public void run() {
+                        java.util.Set<String> h = set(sp, "hmHide_" + view); h.remove(x.key); put(sp, "hmHide_" + view, h); owner.refresh(true); } });
+                    break;
+                }
+                case 3: snoozeMenu(ms, owner, x.key, x.value, x.key); return;
+            }
+            owner.refresh(true);
+        } }).show();
+    }
+
+    /** hold on a timeline card */
+    static void card(final MetroStart ms, final HomeView owner, final HomeData.Item it) {
+        String why = it.kind == HomeData.MOMENT ? (it.sub.isEmpty() ? "a moment worth it now" : it.sub)
+                : it.id != 0 ? "on your calendar" : it.due || it.deadline > 0 ? "a task that is due" : "part of your day";
+        String[] items = {it.open != null ? "open" : "open (nothing to open)", "snooze…"};
+        ms.l.glass().list(it.title + " · " + why, "WHY IT IS HERE", items, -1, new Glass.Pick() { public void on(int w) {
+            if (w == 0) { if (it.open != null) it.open.run(); }
+            else snoozeMenu(ms, owner, "it:" + HomeSeen.key(it), it.sub, it.title);
+        } }).show();
+    }
+
+    static void snoozeMenu(final MetroStart ms, final HomeView owner, final String key, final String value, final String name) {
+        final SharedPreferences sp = Prefs.of(ms.l);
+        ms.l.glass().list("snooze " + name, "SNOOZE", SNOOZE, -1, new Glass.Pick() { public void on(int w) {
+            snooze(sp, key, value, w);
+            owner.refresh(true);
+            Undo.offer(ms, name + " snoozed " + SNOOZE[w].replace(" (18:00)", "").replace(" (07:00)", ""), new Runnable() { public void run() {
+                sp.edit().remove("hmSnz_" + key).remove("hmSnzV_" + key).apply(); owner.refresh(true); } });
+        } }).show();
+    }
+}

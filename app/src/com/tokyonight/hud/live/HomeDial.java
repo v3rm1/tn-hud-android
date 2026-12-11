@@ -149,6 +149,7 @@ final class HomeDial extends HomeView {
         super(ms.l);
         this.ms = ms;
         this.one = one;
+        last = new java.lang.ref.WeakReference<HomeDial>(this);
         dp = ms.dp; sd = ms.sd;
         tp.setTypeface(MetroShade.mono(ms.l));
         sel = Math.max(0, Math.min(4, Prefs.of(ms.l).getInt("dialSel", 1)));
@@ -420,6 +421,51 @@ final class HomeDial extends HomeView {
             c.restoreToCount(dsc);
             lines.add(new float[]{y, y + 34 * dp, i});
         }
+        guide(c, cx, cy);
+    }
+
+    // ================================================================ the gesture guide
+
+    /** until when the guide shows (uptime); shown once on first use, again with "help" in the terminal or from Settings */
+    static long guideUntil;
+    static final String[][] GUIDE = {
+        {"centre", "hold: Ask  \u00b7  swipe: what's next"},
+        {"day ring", "tap: open  \u00b7  hold: move it"},
+        {"", "hold an end: stretch  \u00b7  hold a gap: plan"},
+        {"", "two fingers: zoom the day"},
+        {"rings", "tap: reading  \u00b7  hold: open"},
+        {"outer", "drag round: scrub the day"},
+        {"tiles", "tap: switch"},
+    };
+
+    static java.lang.ref.WeakReference<HomeDial> last;
+    static void showGuide() {
+        guideUntil = android.os.SystemClock.uptimeMillis() + 9000;
+        HomeDial d = last == null ? null : last.get();
+        if (d != null) d.postInvalidate();
+    }
+
+    void guide(Canvas c, float cx, float cy) {
+        long up = android.os.SystemClock.uptimeMillis();
+        if (guideUntil == 0 && !Prefs.of(ms.l).getBoolean("dlGuide", false)) { Prefs.of(ms.l).edit().putBoolean("dlGuide", true).apply(); showGuide(); }
+        if (up >= guideUntil) return;
+        postInvalidateDelayed(guideUntil - up);
+        float h = (GUIDE.length * 20 + 44) * dp, top = cy - h / 2, l = 14 * dp, r = getWidth() - 14 * dp;
+        p.setStyle(Paint.Style.FILL); p.setColor(0xF0000000);
+        c.drawRect(l, top, r, top + h, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT);
+        c.drawRect(l, top, r, top + h, p);
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.LEFT);
+        tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
+        c.drawText("// GESTURES  \u00b7  TAP TO CLOSE", l + 12 * dp, top + 22 * dp, tp);
+        float kx = l + 12 * dp, vx = l + 84 * dp;
+        for (int i = 0; i < GUIDE.length; i++) {
+            float y = top + (44 + i * 20) * dp;
+            tp.setTextSize(11 * sd); tp.setColor(HomeData.ORANGE);
+            c.drawText(GUIDE[i][0], kx, y, tp);
+            tp.setColor(Metro.TEXT);
+            c.drawText(Metro.shrink(tp, GUIDE[i][1], r - vx - 8 * dp), vx, y, tp);
+        }
     }
 
     static float dayMinutes(long ms) {
@@ -481,9 +527,15 @@ final class HomeDial extends HomeView {
         return goneC;
     }
 
-    void dismiss(HomeData.Item e) {
-        goneC = gone() + goneKey(e) + "|";
+    void dismiss(final HomeData.Item e) {
+        final String was = gone();
+        goneC = was + goneKey(e) + "|";
         Prefs.of(ms.l).edit().putString("dialGone", goneDay + goneC).apply();
+        Undo.offer(ms, e.title + " dismissed", new Runnable() { public void run() {
+            goneC = gone().replace("|" + goneKey(e) + "|", "|");
+            Prefs.of(ms.l).edit().putString("dialGone", goneDay + goneC).apply();
+            invalidate();
+        } });
     }
 
     /** 0..1: the idle pulse of the hand at now (after 8 s without a touch, motion on, not on battery saver); 0 otherwise */
@@ -563,10 +615,17 @@ final class HomeDial extends HomeView {
         final android.content.Context c = ms.l;
         new Glass(c, true, null).list((ne - nb == e.end - e.at ? "Move " : "Change ") + e.title, "MOVE", new String[]{"To " + Day.hm(nb) + "-" + Day.hm(ne), "Leave it at " + Day.hm(e.at)}, -1, new Glass.Pick() { public void on(int w) {
             if (w != 0) return;
+            final long ob = e.at, oe = e.end;
             String why = Cal.move(c, e.id, nb, ne);
-            Metro.toast(c, why == null ? "Moved to " + Day.hm(nb) : why);
             HomeData.eventsChanged();
             if (ms.homeView != null) ms.homeView.refresh(true);
+            if (why != null) { Metro.toast(c, why); return; }
+            Undo.offer(ms, e.title + " moved to " + Day.hm(nb), new Runnable() { public void run() {   // put it back where it was
+                String w2 = Cal.move(c, e.id, ob, oe);
+                if (w2 != null) Metro.toast(c, w2);
+                HomeData.eventsChanged();
+                if (ms.homeView != null) ms.homeView.refresh(true);
+            } });
         } }).show();
     }
 
@@ -638,6 +697,7 @@ final class HomeDial extends HomeView {
         }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
+                if (android.os.SystemClock.uptimeMillis() < guideUntil) { guideUntil = 0; longDone = true; mode = 0; invalidate(); return true; }   // a tap closes the guide; the rest of the gesture is spent
                 x0 = x; y0 = y; moved = false; cancelled = false; point = -1; scrubAt = -1; lastTick = -1; longDone = false; ringHit = -1;
                 float rad = (float) Math.hypot(x - cx(), y - cy());
                 if (y < dialH() && rad <= 128 * dp) ms.homeBusy = true;          // a second finger here zooms the dial, not the map

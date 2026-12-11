@@ -102,6 +102,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     // ------------------------------------------------------------------ lifecycle
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Jobs.created(this);
         Jank.install(getApplication());                          // slow frames by screen, for Diagnostics
         sp = Prefs.of(this);
         la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);

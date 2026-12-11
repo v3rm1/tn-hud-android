@@ -264,7 +264,12 @@ final class HomeOne {
         ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>();
         for (HomeData.Item e : HomeData.events(c)) if (!e.allDay) ev.add(e);
         StringBuilder b = new StringBuilder();
-        if (w.equals("free")) {
+        if (w.equals("help") || w.equals("?")) {
+            HomeDial.showGuide();
+            if (ms.homeView != null) ms.homeView.invalidate();
+            for (String[] g : HomeDial.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
+            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  mix <mood>  help");
+        } else if (w.equals("free")) {
             long sum = 0;
             if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) { b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n'); sum += g[1] - g[0]; }
             b.append(sum == 0 ? "no free time left before 22:00" : "# " + Ops.dur(sum) + " free until 22:00");

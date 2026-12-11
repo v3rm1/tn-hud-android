@@ -465,6 +465,15 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         secu.addView(switchItem("Privacy alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
         secu.addView(switchItem("Security checks in Termux", "Every six hours, when Termux allows TN-HUD to run commands: new devices on your Wi-Fi (nmap), the VPN leaking through your own provider, a pinned site signed by another issuer (openssl), and files that start things in Termux changing (sha256sum). Alerts reach the security row. Install the tools with \"$ sectools\".", "gdTermux", true, null));
         secu.addView(body("Also flagged without a switch: a known Wi-Fi name with weaker security than before, an app that gained camera, microphone, location, contacts, SMS, call log, photos or sensors (for three days), apps that can read the screen or every notification or act as device admin (until marked as known), and a USB file-transfer connection."));
+        LinearLayout sr0 = row();
+        sr0.addView(button("Background jobs", 1, new View.OnClickListener() { public void onClick(View v) {
+            final boolean ex = Jobs.exempt(SetWallpaper.this);
+            java.util.ArrayList<String> L = Jobs.lines(SetWallpaper.this);
+            if (!ex) L.add("Exempt TN-HUD from battery optimisation");
+            final int ask = ex ? -1 : L.size() - 1;
+            glass().list("Background jobs", "SECURITY", L.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { if (w == ask) Jobs.askExempt(SetWallpaper.this); } }).show();
+        } }));
+        secu.addView(sr0);
         LinearLayout sr1 = row();
         sr1.addView(button("Access audit", 1, new View.OnClickListener() { public void onClick(View v) { Guard.audit(SetWallpaper.this); } }));
         sr1.addView(button("Breached password check", 2, new View.OnClickListener() { public void onClick(View v) { Guard.pwned(SetWallpaper.this); } }));
@@ -1861,6 +1870,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         b.append("Alerts     ").append(al ? "on" : "off");
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) b.append(" (notifications not allowed)");
         b.append('\n');
+        b.append(Jobs.cold()).append('\n');
+        for (String j : Jobs.lines(this)) b.append("Background ").append(j).append('\n');
         b.append(Jank.report()).append('\n');
         try { b.append("Version    ").append(getPackageManager().getPackageInfo(getPackageName(), 0).versionName).append(" · Android ").append(Build.VERSION.RELEASE); }
         catch (Exception ignored) { }
