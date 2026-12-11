@@ -266,7 +266,9 @@ final class HomeData {
         try {
             Ops.Sec s = Ops.security(c, d);
             if (s.issues.isEmpty()) { sec.value = "secure"; sec.col = Metro.DIM; }
-            else { sec.value = s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"); sec.col = RED; sec.alert = true; for (String x : s.issues) sec.detail.add(new Object[]{x, null}); }
+            else { sec.value = s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"); sec.col = RED; sec.alert = true; for (final String x : s.issues) sec.detail.add(new Object[]{x,       // a tap opens where it is fixed; a swipe left marks it known for a week
+                    new Runnable() { public void run() { if (ms != null) ms.startIntent(Ops.fixFor(c, x)); } },
+                    new Runnable() { public void run() { Ops.ack(c, x); } }}); }
         } catch (Throwable t) { sec.value = "--"; sec.col = Metro.DIM; }
         sec.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } };
         R.add(sec);

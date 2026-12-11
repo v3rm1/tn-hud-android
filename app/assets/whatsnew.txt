@@ -861,3 +861,11 @@ Three more sounds:
 
 407
 Unlocking with your fingerprint no longer opens Ask. The lock's ask> line sat over the sensor, so it's gone. The lock's rows and its touch area now stop above the bottom 30 % of the screen.
+
+408
+Fewer false security issues in OPS:
+- Apps installed by the phone's own apps (Galaxy Wearable's watch plugin, the Buds manager's plugin) no longer count as sideloaded.
+- Updated system apps count as the phone's own.
+- The phone's own services using location in the background aren't flagged.
+In the security row, tap an issue to open where it's fixed. Swipe it left to mark it as known for a week.
+Diagnostics › Copy report now lists the open issues.

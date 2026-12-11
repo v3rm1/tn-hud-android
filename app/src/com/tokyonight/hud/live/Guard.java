@@ -51,7 +51,7 @@ final class Guard {
             if (b <= 0) continue;
             try { if (now - Long.parseLong(ln.substring(0, b)) < 3 * 86400000L) s.issues.add(ln.substring(b + 1).toUpperCase(Locale.ROOT)); } catch (NumberFormatException ignored) { }
         }
-        if (now - sp(c).getLong("gdScanAt", 0) > 6 * 3600000L) kick(c);
+        if (now - sp(c).getLong("gdScanAt", 0) > 6 * 3600000L || sp(c).getInt("gdScanV", 0) < 408) { sp(c).edit().putInt("gdScanV", 408).apply(); kick(c); }   // and once after 408's trust rules
     }
 
     static String what(String kind) {
@@ -189,15 +189,26 @@ final class Guard {
             int b = ln.indexOf('|'); if (b <= 0) continue;
             String pkg = ln.substring(0, b), by = null;
             try { by = android.os.Build.VERSION.SDK_INT >= 30 ? pm.getInstallSourceInfo(pkg).getInstallingPackageName() : pm.getInstallerPackageName(pkg); } catch (Throwable ignored) { }
-            if ("com.android.vending".equals(by) || "com.sec.android.app.samsungapps".equals(by)) store.append(pkg).append('\n');
+            if (trustedInstaller(pm, by)) store.append(pkg).append('\n');   // a store, or the phone's own app (Galaxy Wearable installing its watch plugin)
         }
         sp(c).edit().putString("gdStore", store.toString()).putString("gdPerm", snap.toString()).putString("gdAccess", access.toString()).putLong("gdScanAt", System.currentTimeMillis()).apply();
         Ops.sec = null;
     }
 
+    /** the phone's own app: shipped in the system image (an update from a store keeps it the phone's own) */
     static boolean system(PackageManager pm, String pkg) {
-        try { ApplicationInfo ai = pm.getApplicationInfo(pkg, 0); return (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0; }
+        try { ApplicationInfo ai = pm.getApplicationInfo(pkg, 0); return (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0; }
         catch (Throwable t) { return false; }                                  // hidden from the package list: not the phone's own
+    }
+
+    /** who installed an app makes it trusted: the Play Store, the Galaxy Store, or one of the phone's own apps (Galaxy
+     *  Wearable and the Buds manager install their plugins). Not the package installer or the shell: that is a sideload,
+     *  which is how stalkerware arrives (408). */
+    static boolean trustedInstaller(PackageManager pm, String by) {
+        if (by == null || by.isEmpty()) return false;
+        if ("com.android.vending".equals(by) || "com.sec.android.app.samsungapps".equals(by)) return true;
+        if (by.equals("com.google.android.packageinstaller") || by.equals("com.android.packageinstaller") || by.equals("com.android.shell")) return false;
+        return system(pm, by);
     }
 
     static String labelOf(PackageManager pm, String pkg) {

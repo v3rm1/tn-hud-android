@@ -1595,6 +1595,14 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     String diagText() {
         long now = System.currentTimeMillis();
         StringBuilder b = new StringBuilder();
+        try {                                                     // the open security issues, as OPS counts them (408)
+            Ops.sec = null;
+            Ops.Sec s0 = Ops.security(this, HudBus.data);
+            b.append("Security   ").append(s0.issues.size()).append(s0.issues.size() == 1 ? " issue" : " issues").append('\n');
+            for (String x : s0.issues) b.append("  - ").append(x).append('\n');
+            for (String x : s0.fine) if (x.startsWith("KNOWN")) b.append("  ").append(x.toLowerCase(Locale.ROOT)).append('\n');
+            b.append('\n');
+        } catch (Throwable ignored) { }
         String[][] src = {{"wx", "Weather    "}, {"sw", "NOAA SWPC  "}, {"tle", "CelesTrak  "}};
         for (String[] s0 : src) {
             long ok = sp.getLong("dg_" + s0[0] + "_ok", 0), tr = sp.getLong("dg_" + s0[0] + "_try", 0);

@@ -59,8 +59,47 @@ final class Ops {
             if (days > 90) s.issues.add("PATCH " + days + " DAYS OLD"); else s.fine.add("PATCH " + p.substring(0, 7));
         } catch (Throwable ignored) { }
         Guard.into(c, s);                                         // Wi-Fi trust, USB, apps' access and new permissions, Termux's alerts
+        java.util.HashSet<String> ack = acks(c, now);              // what you marked as known from the OPS row: out of the count for a week
+        for (int i = s.issues.size() - 1; i >= 0; i--) if (ack.contains(s.issues.get(i))) { s.fine.add("KNOWN: " + s.issues.get(i)); s.issues.remove(i); }
         sec = s; secAt = now;
         return s;
+    }
+
+    /** issues marked as known (pref secAck: "time|text" lines), for a week */
+    static java.util.HashSet<String> acks(Context c, long now) {
+        java.util.HashSet<String> h = new java.util.HashSet<String>();
+        for (String ln : Prefs.of(c).getString("secAck", "").split("\n")) {
+            int b = ln.indexOf('|');
+            try { if (b > 0 && now - Long.parseLong(ln.substring(0, b)) < 7 * 86400000L) h.add(ln.substring(b + 1)); } catch (NumberFormatException ignored) { }
+        }
+        return h;
+    }
+
+    static synchronized void ack(Context c, String issue) {
+        long now = System.currentTimeMillis();
+        StringBuilder b = new StringBuilder();
+        for (String ln : Prefs.of(c).getString("secAck", "").split("\n")) {
+            int i = ln.indexOf('|');
+            try { if (i > 0 && now - Long.parseLong(ln.substring(0, i)) < 7 * 86400000L && !ln.substring(i + 1).equals(issue)) b.append(ln).append('\n'); } catch (NumberFormatException ignored) { }
+        }
+        b.append(now).append('|').append(issue).append('\n');
+        Prefs.of(c).edit().putString("secAck", b.toString()).apply();
+        sec = null;
+    }
+
+    /** where an issue is fixed: the settings screen for it, or the access audit */
+    static android.content.Intent fixFor(Context c, String issue) {
+        String u = issue.toUpperCase(Locale.ROOT);
+        if (u.contains("DEBUGGING")) return new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
+        if (u.contains("PRIVATE DNS") || u.contains("WI-FI") || u.contains("VPN")) return new android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS);
+        if (u.contains("SCREEN LOCK")) return new android.content.Intent(android.app.admin.DevicePolicyManager.ACTION_SET_NEW_PASSWORD);
+        if (u.startsWith("PATCH")) return new android.content.Intent("android.settings.SYSTEM_UPDATE_SETTINGS");
+        if (u.contains("SENSING")) return new android.content.Intent("android.settings.PRIVACY_SETTINGS");
+        if (u.contains("NOTIFICATION")) return new android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
+        if (u.contains("SCREEN")) return new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        if (u.contains("ADMIN")) return new android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS);
+        if (u.contains("GAINED")) return new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_SETTINGS);
+        return new android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS);
     }
 
     // ---------------------------------------------------------------- conversations waiting

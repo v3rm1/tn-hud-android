@@ -90,7 +90,8 @@ final class Privacy {
             if (now - a.at > 86400000L || !background(a.state) || okBg(a.pkg)) continue;
             boolean sens = false; for (String s : SENSITIVE) if (s.equals(a.op)) sens = true;
             if (!sens || !seen.add(a.pkg + a.op)) continue;
-            if (a.pkg.equals(c.getPackageName())) continue;
+            if (a.pkg.equals(c.getPackageName()) || a.pkg.equals(Link.PKG)) continue;
+            if (Guard.system(c.getPackageManager(), a.pkg)) continue;   // the phone's own services (location, the watch link, Samsung's): expected (408)
             out.add(a);
         }
         return out;
