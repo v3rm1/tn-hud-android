@@ -182,9 +182,36 @@ final class HomeViews {
         String sub = "";
         if (d != null) {
             if (d.charging) sub = d.fullInMs > 0 ? "FULL IN " + Ops.dur(d.fullInMs).toUpperCase(Locale.ROOT) : "CHARGING";
-            else { long e = HomeOne.emptyIn(c, d); sub = e > 0 ? "~" + Ops.dur(e).toUpperCase(Locale.ROOT) + " LEFT" : "ON BATTERY"; }
+            else {
+                long e = HomeOne.emptyIn(c, d), now = System.currentTimeMillis();
+                sub = e > 0 ? "~" + Ops.dur(e).toUpperCase(Locale.ROOT) + " LEFT" : "ON BATTERY";
+                if (e > 0 && now + e < TimelineFill.bedtime(c, HomeData.dayStart())) sub = "PLUG IN BY " + Day.hm(now + e - 30 * 60000L);   // runs out before your usual bedtime
+            }
         }
         p.read(i, "CELL", d == null ? "--" : d.battery + "%", sub, new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } });
+    }
+
+    /** where your steps usually are by now (learnt per hour: pref stHr, 24 running averages of the count at each hour,
+     *  stHrN how many days each has; the count is taken once an hour), between this hour's and the next's; -1 before
+     *  five days of it */
+    static float usualSteps(Context c, HudRenderer.Data d) {
+        android.content.SharedPreferences sp = Prefs.of(c);
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        int h = k.get(java.util.Calendar.HOUR_OF_DAY), mi = k.get(java.util.Calendar.MINUTE);
+        float[] avg = new float[25]; int[] n = new int[25];
+        String[] a = sp.getString("stHr", "").split(","), b = sp.getString("stHrN", "").split(",");
+        for (int i = 0; i < 24; i++) { try { avg[i] = Float.parseFloat(a[i]); n[i] = Integer.parseInt(b[i]); } catch (Throwable ignored) { } }
+        long mark = Days.day(System.currentTimeMillis()) * 24L + h;
+        if (d != null && d.steps >= 0 && sp.getLong("stHrAt", -1) != mark && mi < 20) {   // this hour's count, early in the hour
+            avg[h] = n[h] == 0 ? d.steps : avg[h] + (d.steps - avg[h]) / Math.min(n[h] + 1, 14);
+            n[h]++;
+            StringBuilder x = new StringBuilder(), y = new StringBuilder();
+            for (int i = 0; i < 24; i++) { x.append(i > 0 ? "," : "").append(Math.round(avg[i])); y.append(i > 0 ? "," : "").append(n[i]); }
+            sp.edit().putString("stHr", x.toString()).putString("stHrN", y.toString()).putLong("stHrAt", mark).apply();
+        }
+        if (n[h] < 5) return -1;
+        float next = h < 23 && n[h + 1] >= 5 ? avg[h + 1] : avg[h];
+        return avg[h] + (next - avg[h]) * mi / 60f;
     }
 
     static Runnable calendar(final Context c) {
@@ -220,7 +247,8 @@ final class HomeViews {
         if (d != null && d.steps >= 0) {                              // steps against the goal, and the pace (7:00 to 22:00)
             float span = Math.max(0, Math.min(1, (HomeDial.dayMinutes(now) - 420) / 900f));
             int byNow = Math.round(10000 * span), diff = d.steps - byNow;
-            p.read(1, "STEPS", String.valueOf(d.steps), "OF 10000 \u00b7 " + (span <= 0 ? "DAY NOT STARTED" : diff >= 0 ? "AHEAD " + diff : "BEHIND " + (-diff)),
+            float usual = usualSteps(c, d);
+            p.read(1, "STEPS", String.valueOf(d.steps), usual > 0 ? "USUALLY " + Math.round(usual) + " BY NOW" : "OF 10000 \u00b7 " + (span <= 0 ? "DAY NOT STARTED" : diff >= 0 ? "AHEAD " + diff : "BEHIND " + (-diff)),
                     new Runnable() { public void run() { Actions.run(c, "paths"); } });
         } else p.read(1, "STEPS", "--", "NO STEP COUNT", null);
         {

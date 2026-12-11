@@ -183,11 +183,8 @@ public class ScanAct extends Activity {
                 y += 18 * dp;
             }
             float bottom = y;
-            if (reveal < 1f) {                                        // the scan line sweeps down over what was found
-                float line = top + (bottom - top) * reveal;
-                q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawRect(0, line, W, bottom + 2 * dp, q);
-                q.setColor(acc); c.drawRect(m, line, W - m, line + 2 * dp, q);
-                q.setColor((acc & 0xFFFFFF) | 0x22000000); c.drawRect(m, line - 24 * dp, W - m, line, q);
+            if (reveal < 1f) {                                        // what was found fades in (no scan line)
+                q.setStyle(Paint.Style.FILL); q.setColor(Math.round(255 * (1 - reveal)) << 24); c.drawRect(0, top, W, bottom + 2 * dp, q);
                 postInvalidateOnAnimation();
             }
             q.setTypeface(MetroShade.regular); q.setTextSize(11 * dp);

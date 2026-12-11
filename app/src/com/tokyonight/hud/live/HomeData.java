@@ -187,7 +187,10 @@ final class HomeData {
             it.title = who != null ? who : i < Link.nTitle.length ? Link.nTitle[i] : "";
             it.sub = i < Link.nText.length ? Link.nText[i] : "";
             final boolean clearable = i < Link.nClear.length && Link.nClear[i];
-            it.open = new Runnable() { public void run() { if (ms == null) return; for (int j = 0; j < Link.nKey.length; j++) if (Link.nKey[j].equals(key)) { ms.openNote(j); break; } } };
+            it.open = new Runnable() { public void run() {                // a tap: reply chips when it takes a reply, else it opens
+                if (ms == null) return;
+                for (int j = 0; j < Link.nKey.length; j++) if (Link.nKey[j].equals(key)) { if (j < Link.nReply.length && Link.nReply[j]) HomeOne.replySheet(ms, j); else ms.openNote(j); break; }
+            } };
             it.clear = clearable ? new Runnable() { public void run() { Link.send(c, "dismiss", key, 0); } } : null;
             L.add(it);
         }

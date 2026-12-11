@@ -227,7 +227,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     android.content.SharedPreferences prefs;
 
     // ---- motion on the lock's home layouts (Motion): after waking, the dial sweeps in and its hand turns to now, the
-    //      next thing and the terminal's values decode, rows arrive one after another, a scan line passes; a value that
+    //      next thing and the terminal's values decode, rows arrive one after another; a value that
     //      changed decodes. Motion's switch (calm, fxMotion) is read at most every 2 s.
     static volatile boolean fxOn; static volatile long fxAt;
     static final Motion.Changes lockChg = new Motion.Changes();
@@ -245,18 +245,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (t >= dur) return 1;
         schedule(16);
         return t <= 0 ? 0 : Motion.out(t / (float) dur);
-    }
-
-    /** the scan line over the home layout after waking */
-    void scanLine(Canvas c, float x, float wd, float top, float bottom) {
-        float q = wakeQ(0, 750);
-        if (q >= 1 || q <= 0) return;
-        float y = top + (bottom - top) * q;
-        p.setStyle(Paint.Style.FILL);
-        p.setShader(new android.graphics.LinearGradient(0, u(y - 30), 0, u(y), 0x00000000, Metro.accent(0x2A), android.graphics.Shader.TileMode.CLAMP));
-        c.drawRect(u(x - 8), u(y - 30), u(x + wd + 8), u(y), p);
-        p.setShader(null); p.setColor(Metro.accent(0xB0));
-        c.drawRect(u(x - 8), u(y - 1), u(x + wd + 8), u(y), p);
     }
 
     static final int T_AUTO = 0, T_WX = 1, T_CLOUD = 2, T_WIND = 3, T_AURORA = 4, T_BZ = 5, T_DARK = 6, T_ISS = 7, T_CSS = 8,
@@ -1176,7 +1164,6 @@ final class MetroLock implements HudRenderer.LockPainter {
             data(d, layout);
             float bottom = layout == L_TIMELINE ? timeline(c, d, x, wd, tilesTop, now) : layout == L_TERMINAL ? terminal(c, d, x, wd, tilesTop)
                     : layout == L_ONE ? one(c, d, x, wd, tilesTop, now) : dial(c, d, x, wd, tilesTop, now);
-            scanLine(c, x, wd, tilesTop, bottom);
             c.restoreToCount(lay);
             areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(bottom));
             deckTop = bottom;
@@ -1722,8 +1709,10 @@ final class MetroLock implements HudRenderer.LockPainter {
     }
 
     /** The dial on the lock: the day as a 24-hour ring (midnight at the top), the timed events as arcs in their colour, the
-     *  other moments as ticks (sun, rain, tasks, when to leave), the hours behind you dim, a hand at NOW, and in the middle
-     *  the next thing and how long until it. A tap on the ring opens the next thing. Returns its bottom. */
+     *  other moments as ticks (sun, rain, tasks, when to leave), the hours behind you dim, a hand at NOW, the
+     *  notifications as dots where they came in, and in the middle the next thing and how long until it. A tap in the
+     *  middle opens the next thing (after the unlock); a tap on the ring shows the day's reading there (free time, events
+     *  left, the cell) for five seconds; a tap on a dot reads that notification there. Returns its bottom. */
     float dial(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now) { return dial(c, d, x, wd, top, now, 118, "DIAL"); }
 
     float dial(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now, float R, String style) {
@@ -1764,18 +1753,51 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setStrokeWidth(u(2)); p.setColor(Metro.ACCENT); p.setStrokeCap(Paint.Cap.ROUND);
         c.drawLine(u(cx + (R - 34) * (float) Math.cos(na)), u(cy + (R - 34) * (float) Math.sin(na)), u(cx + (R + 12) * (float) Math.cos(na)), u(cy + (R + 12) * (float) Math.sin(na)), p);
         p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
-        if (next != null) {
+        // the notifications as dots inside the ring, where they came in; a tap reads one here
+        java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();
+        java.util.ArrayList<Integer> ks = new java.util.ArrayList<Integer>(); java.util.ArrayList<String> ky = new java.util.ArrayList<String>();
+        String pk = peekRow;
+        if (pk != null && android.os.SystemClock.uptimeMillis() - peekRowAt > (pk.equals("ring") ? 5000 : 30000)) { peekRow = pk = null; }
+        else if (pk != null) schedule(1000);
+        for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length && i < 30; i++) {
+            if (Link.nWhen[i] < a || Link.nWhen[i] >= a + 86400000L || !HomeData.feedWorthy(i)) continue;
+            double ang = Math.toRadians((Link.nWhen[i] - a) / 86400000f * 360f * wq - 90);
+            float dx = cx + (R - 13) * (float) Math.cos(ang), dy = cy + (R - 13) * (float) Math.sin(ang);
+            boolean on = ("n:" + Link.nKey[i]).equals(pk);
+            p.setColor(on ? TEXT : Metro.ACCENT); c.drawCircle(u(dx), u(dy), u(on ? 3.2f : 2.2f), p);
+            rs.add(new RectF(u(dx - 11), u(dy - 11), u(dx + 11), u(dy + 11))); op.add(null); ks.add(H_PEEK); ky.add("n:" + Link.nKey[i]);
+        }
+        int nj = -1;
+        if (pk != null && pk.startsWith("n:")) for (int i = 0; i < Link.nKey.length; i++) if (pk.equals("n:" + Link.nKey[i])) { nj = i; break; }
+        float ls = small ? 15 : 20;
+        if (nj >= 0) {                                            // a notification read on the lock
+            String who = People.msgSender(nj);
+            String head = (nj < Link.nApp.length && Link.nApp[nj].length() > 0 ? Link.nApp[nj] : "") + (who != null ? " \u00b7 " + who : "");
+            text(c, fit(head.toUpperCase(Locale.ROOT), 9, mono, 2 * (R - 30)), cx, cy - (small ? 22 : 34), 9, mono, Metro.ACCENT, Paint.Align.CENTER, true);
+            String body = (nj < Link.nTitle.length && who == null ? Link.nTitle[nj] + ": " : "") + (nj < Link.nText.length ? Link.nText[nj] : "");
+            ArrayList<String> L = wrap(body, small ? 11 : 13, light, small ? 2 * (R - 30) : 170, small ? 3 : 4);
+            for (int i = 0; i < L.size(); i++) text(c, L.get(i), cx, cy - (small ? 6 : 12) + i * (small ? 13 : 17), small ? 11 : 13, light, TEXT, Paint.Align.CENTER, false);
+        } else if ("ring".equals(pk)) {                           // the ring tapped: the day's reading
+            long free = 0, end = a + 22 * 3600000L; int left = 0;
+            java.util.ArrayList<HomeData.Item> timed = new java.util.ArrayList<HomeData.Item>();
+            for (HomeData.Item it : all) if (it.kind == HomeData.EVENT && !it.allDay) { timed.add(it); if (it.at > now) left++; }
+            if (now < end) for (long[] g : DayPlan.gaps(timed, now, end)) free += g[1] - g[0];
+            text(c, "TODAY", cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, Metro.ACCENT, Paint.Align.CENTER, true);
+            text(c, Ops.dur(free) + " free", cx, cy + 4, small ? 15 : 19, light, TEXT, Paint.Align.CENTER, false);
+            text(c, left + (left == 1 ? " event" : " events") + " left \u00b7 cell " + d.battery + "%", cx, cy + (small ? 20 : 26), small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
+        } else if (next != null) {
             long in = next.at - now;
-            float fs = small ? 13 : 17, ls = small ? 15 : 20;
+            float fs = small ? 13 : 17;
             text(c, "IN " + Ops.dur(in).toUpperCase(Locale.ROOT), cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, next.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
             ArrayList<String> L = wrap(next.title, fs, light, small ? 2 * (R - 34) : 150, 2);
             float dq = wakeQ(150, 500);
             for (int i = 0; i < L.size(); i++) text(c, Motion.decode(L.get(i), dq), cx, cy + 2 + i * ls, fs, light, TEXT, Paint.Align.CENTER, false);
             text(c, hm(d, next.at), cx, cy + 4 + L.size() * ls, small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
         } else text(c, building ? "reading\u2026" : "nothing ahead", cx, cy + 4, 13, mono, DIM, Paint.Align.CENTER, false);
-        java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();
-        if (next != null) { rs.add(new RectF(u(cx - R - 20), u(cy - R - 20), u(cx + R + 20), u(cy + R + 20))); op.add(next.open); }
-        setHome(rs, op, null, null);
+        float cr = R - 26;                                        // the centre opens the next thing; the ring reads the day
+        if (next != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(next.open); ks.add(H_OPEN); ky.add(""); }
+        rs.add(new RectF(u(cx - R - 20), u(cy - R - 20), u(cx + R + 20), u(cy + R + 20))); op.add(null); ks.add(H_PEEK); ky.add("ring");
+        setHome(rs, op, ks, ky);
         schedule(60000 - now % 60000);
         return cy + R + (small ? 20 : 26);
     }

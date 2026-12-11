@@ -24,7 +24,7 @@ import android.view.animation.DecelerateInterpolator;
  * (Metro.calm: pref msCalm, or Android's animations removed) or while you are in a hurry (Metro.calmUntil), and with
  * pref fxMotion off.
  *   boot      a shared clock the home's views read as they draw: rings sweep in, text decodes, cards and rows slide in
- *             one after another, and a scan line passes over the screen (boot(view)). Started when the home is shown
+ *             one after another (boot()). Started when the home is shown
  *             and when its view changes.
  *   Ease      a value that eases to its new target (the dial's rings).
  *   changed   a value that changed decodes and flashes for a moment (since(), q()).
@@ -52,11 +52,9 @@ final class Motion {
     static volatile long bootAt = -1;
     static final long BOOT = 1100;                                 // the longest any element waits plus takes
 
-    /** start the boot: the views read boot() while they draw; the scan line passes over v (null: none) */
-    static void boot(Context c, View scanOver) {
-        if (!on(c)) { bootAt = -1; return; }
-        bootAt = now();
-        if (scanOver != null) scan(scanOver);
+    /** start the boot: the views read boot() while they draw (never a scan line: the user ruled them out) */
+    static void boot(Context c) {
+        bootAt = on(c) ? now() : -1;
     }
 
     /** 0..1, eased: how far an element that starts `delay` ms into the boot and takes `dur` ms has come; 1 when no boot */
@@ -85,9 +83,11 @@ final class Motion {
         final java.util.HashMap<String, String> was = new java.util.HashMap<String, String>();
         final java.util.HashMap<String, Long> at = new java.util.HashMap<String, Long>();
         boolean seeded;
-        void see(String key, String value) {
+        /** true when it changed (a decode and a flash follow) */
+        boolean see(String key, String value) {
             String w = was.put(key, value);
-            if (seeded && w != null && !w.equals(value)) at.put(key, now());
+            if (seeded && w != null && !w.equals(value)) { at.put(key, now()); return true; }
+            return false;
         }
         void done() { seeded = true; }
         /** 0..1 since the change over dur ms; 1 when none (or long ago) */
@@ -99,6 +99,17 @@ final class Motion {
             return Math.max(0, q);
         }
         boolean live() { return !at.isEmpty(); }
+    }
+
+    // ================================================================ sound (MetroFx, by its own settings: off unless Sound is on)
+
+    static long chirpAt;
+
+    /** a quiet tick for values that changed, at most every three seconds */
+    static void chirp(Context c) {
+        if (!on(c) || now() - chirpAt < 3000) return;
+        chirpAt = now();
+        MetroFx.sound(c, MetroFx.TICK);
     }
 
     // ================================================================ easing a value
@@ -158,42 +169,12 @@ final class Motion {
         } }).start();
     }
 
-    // ================================================================ the scan line
-
-    /** one bright line with a glow passing down over v */
-    static void scan(final View v) {
-        if (v.getWidth() == 0 || v.getHeight() == 0) return;
-        final float dp = v.getResources().getDisplayMetrics().density;
-        final Drawable d = new Drawable() {
-            final Paint p = new Paint();
-            float y;
-            @Override public void draw(Canvas c) {
-                Rect b = getBounds();
-                p.setStyle(Paint.Style.FILL);
-                p.setShader(new android.graphics.LinearGradient(0, y - 46 * dp, 0, y, 0x00000000, Metro.accent(0x2A), android.graphics.Shader.TileMode.CLAMP));
-                c.drawRect(b.left, y - 46 * dp, b.right, y, p);
-                p.setShader(null); p.setColor(Metro.accent(0xB0));
-                c.drawRect(b.left, y - Math.max(1, dp), b.right, y, p);
-            }
-            @Override public void setAlpha(int a) { p.setAlpha(a); }
-            @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
-            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-            @Override protected boolean onLevelChange(int level) { y = level / 10000f * getBounds().height(); return true; }
-        };
-        d.setBounds(0, 0, v.getWidth(), v.getHeight());
-        v.getOverlay().add(d);
-        ValueAnimator a = ValueAnimator.ofInt(0, 10000);
-        a.setDuration(700); a.setInterpolator(new DecelerateInterpolator(1.3f));
-        a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(ValueAnimator x) { d.setLevel((Integer) x.getAnimatedValue()); v.invalidate(); } });
-        a.addListener(new AnimatorListenerAdapter() { @Override public void onAnimationEnd(Animator x) { v.getOverlay().remove(d); v.invalidate(); } });
-        a.start();
-    }
-
     // ================================================================ an app's launch
 
     /** brackets close on v, a chromatic split, then go runs (about 150 ms in); off, go runs at once */
     static void target(Activity act, View v, final Runnable go) {
         if (act == null || v == null || !v.isAttachedToWindow() || !on(act)) { go.run(); return; }
+        MetroFx.sound(act, MetroFx.TICK);                              // the lock-on click
         final ViewGroup root = (ViewGroup) act.getWindow().getDecorView();
         int[] a = new int[2], b = new int[2];
         v.getLocationInWindow(a); root.getLocationInWindow(b);

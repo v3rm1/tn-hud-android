@@ -191,4 +191,87 @@ final class HomeOne {
             return Math.round(wh / d.pwrW * 3600000.0);
         } catch (Throwable t) { return -1; }
     }
+
+    // ================================================================ replies from the timeline
+
+    /** a chat card tapped: the suggested replies (as the pull-down's chips), type one, or open it */
+    static void replySheet(final MetroStart ms, final int j) {
+        final Context c = ms.l;
+        if (j >= Link.nKey.length) return;
+        final String key = Link.nKey[j];
+        String who = People.msgSender(j);
+        if (who == null) who = j < Link.nTitle.length ? Link.nTitle[j] : "reply";
+        final String name = who;
+        String[] sug0 = null;
+        try { sug0 = Moments.replies(c, Prefs.of(c), j, null); } catch (Throwable ignored) { }
+        final String[] sug = sug0 == null ? new String[0] : sug0;
+        String[] items = new String[sug.length + 2];
+        System.arraycopy(sug, 0, items, 0, sug.length);
+        items[sug.length] = "Type a reply\u2026"; items[sug.length + 1] = "Open it";
+        new Glass(c, true, null).list(name, "REPLY", items, -1, new Glass.Pick() { public void on(int w) {
+            if (w < 0) return;
+            if (w < sug.length) send(c, key, sug[w]);
+            else if (w == sug.length) type(c, key, name);
+            else for (int k = 0; k < Link.nKey.length; k++) if (Link.nKey[k].equals(key)) { ms.openNote(k); break; }
+        } }).show();
+    }
+
+    static void send(Context c, String key, String text) {
+        Link.reply(c, key, text);
+        MetroFx.pattern(c, MetroFx.SENT);
+        Metro.toast(c, "Sent");
+    }
+
+    static void type(final Context c, final String key, String name) {
+        final android.widget.EditText et = new android.widget.EditText(c);
+        et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM); et.setHint("reply");
+        et.setTypeface(MetroShade.mono(c)); et.setTextSize(15);
+        et.setPadding(Math.round(18 * c.getResources().getDisplayMetrics().density), 0, Math.round(18 * c.getResources().getDisplayMetrics().density), 0);
+        et.setBackground(null);
+        android.app.Dialog d = new Glass(c, true, null).sheet("Reply to " + name, et, new String[]{"Send", "Cancel"}, new Glass.Pick() { public void on(int w) {
+            String t = et.getText().toString().trim();
+            if (w == 0 && !t.isEmpty()) send(c, key, t);
+        } });
+        if (d.getWindow() != null) d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        d.show();
+        et.requestFocus();
+    }
+
+    // ================================================================ the dock's own commands
+
+    /** free, next, leave, cell: answered at once from the phone's own figures, no model; null when q isn't one
+     *  (mix <mood> is handled by the dock, as it takes a while) */
+    static String command(MetroStart ms, String q) {
+        Context c = ms.l;
+        String w = q.trim().toLowerCase(java.util.Locale.ROOT);
+        long now = System.currentTimeMillis(), a = HomeData.dayStart(), end = a + 22 * 3600000L;
+        ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>();
+        for (HomeData.Item e : HomeData.events(c)) if (!e.allDay) ev.add(e);
+        StringBuilder b = new StringBuilder();
+        if (w.equals("free")) {
+            long sum = 0;
+            if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) { b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n'); sum += g[1] - g[0]; }
+            b.append(sum == 0 ? "no free time left before 22:00" : "# " + Ops.dur(sum) + " free until 22:00");
+        } else if (w.equals("next")) {
+            int n = 0;
+            for (HomeData.Item e : ev) if (e.end > now && n < 3) { b.append(Day.hm(e.at)).append("  ").append(e.title).append(e.at > now ? "  in " + Ops.dur(e.at - now) : "  on now").append('\n'); n++; }
+            if (n == 0) b.append("nothing more today");
+        } else if (w.equals("leave")) {
+            try { for (HomeData.Item it : HomeData.day(c, ms, HudBus.data)) if (it.kind == HomeData.LEAVE && it.at > now - 600000L) b.append(Day.hm(it.at)).append("  ").append(it.title).append(it.sub.isEmpty() ? "" : "  " + it.sub).append('\n'); } catch (Throwable ignored) { }
+            if (b.length() == 0) b.append("nowhere to be: no event with a place to leave for");
+        } else if (w.equals("cell")) {
+            HudRenderer.Data d = HudBus.data;
+            if (d == null) return "no reading yet";
+            b.append(d.battery).append('%').append(d.charging ? " charging" : "");
+            if (d.charging && d.fullInMs > 0) b.append("\nfull in ").append(Ops.dur(d.fullInMs)).append(" (").append(Day.hm(now + d.fullInMs)).append(')');
+            else if (!d.charging) {
+                long e = emptyIn(c, d);
+                if (e > 0) {
+                    b.append("\n~").append(Ops.dur(e)).append(" left at ").append(String.format(java.util.Locale.US, "%.1f W", d.pwrW)).append(" (flat around ").append(Day.hm(now + e)).append(')');
+                    if (now + e < TimelineFill.bedtime(c, a)) b.append("\nplug in by ").append(Day.hm(now + e - 30 * 60000L)).append(": it won't last to your usual bedtime");
+                }
+            }
+        } else return null;
+        return b.toString().trim();
+    }
 }

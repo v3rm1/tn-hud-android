@@ -97,10 +97,11 @@ final class MetroStart {
      *  against autoView */
     void setHomeView(int v) { viewManualAt = System.currentTimeMillis(); showView(v); }
 
-    /** the home boots in (Motion): rings sweep, text decodes, cards and rows arrive in turn; scan: a scan line passes too */
-    void bootFx(boolean scan) {
+    /** the home boots in (Motion): rings sweep, text decodes, cards and rows arrive in turn */
+    void bootFx() {
         if (homeBox == null || view.getVisibility() != View.VISIBLE) return;
-        Motion.boot(l, scan ? view : null);
+        Motion.boot(l);
+        if (Motion.booting()) MetroFx.sound(l, MetroFx.SWEEP);   // the rings sweep in
         redraw(homeBox);
     }
 
@@ -117,7 +118,7 @@ final class MetroStart {
         sp.edit().putInt("homeSector", v).apply();
         scroll.scrollTo(0, 0);
         homeView.refresh(true);
-        bootFx(false);                                            // the new view boots in
+        bootFx();                                                 // the new view boots in
         if (sector != null) sector.invalidate();
         if (cond != null) hud(HudBus.data);                       // the header follows the view: the condition, and the ticker's items
         if (ticker != null && !tickerOff) { view.removeCallbacks(tickerRun); view.post(tickerRun); }
@@ -1077,7 +1078,6 @@ final class MetroStart {
         HudBus.fastSample = true;                                   // the wallpaper samples every second while it's open
         if (fresh) {
             MetroFx.both(view, MetroFx.SHEET); sysWrap.scrollTo(0, 0); sysSheet.openedAt = SystemClock.uptimeMillis();
-            if (Motion.on(l)) sysLayer.postDelayed(new Runnable() { public void run() { if (sysOpen) Motion.scan(sysLayer); } }, 120);   // a scan line passes as it opens
         }
         animSys(1, Math.max(140, Math.round(300 * (1 - sysFrac))));
         sysSheet.invalidate();

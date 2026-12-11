@@ -266,7 +266,7 @@ public class DossierAct extends Activity {
                 }
                 y += 12 * dp;
             }
-            // ---- the readout, revealed by a sweeping scan line
+            // ---- the readout, fading in
             float top = y;
             for (String[] r : x.rows) {
                 boolean hot = "1".equals(r[2]);
@@ -348,11 +348,8 @@ public class DossierAct extends Activity {
             }
             hits.add(new Object[]{new RectF(0, g0, W, y), new Runnable() { public void run() { editTable(); } }});
             float bottom = y;
-            if (reveal < 1f) {                                        // the scan: what is below the line is still hidden
-                float line = top + (bottom - top) * reveal;
-                q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawRect(0, line, W, bottom + 2 * dp, q);
-                q.setColor(acc); c.drawRect(m, line, W - m, line + 2 * dp, q);
-                q.setColor((acc & 0xFFFFFF) | 0x22000000); c.drawRect(m, line - 24 * dp, W - m, line, q);
+            if (reveal < 1f) {                                        // what was found fades in (no scan line)
+                q.setStyle(Paint.Style.FILL); q.setColor(Math.round(255 * (1 - reveal)) << 24); c.drawRect(0, top, W, bottom + 2 * dp, q);
                 postInvalidateOnAnimation();
             }
             // ---- the pager buzz

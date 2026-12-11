@@ -29,7 +29,8 @@ import java.util.Locale;
  * a notification); hold a row to open what it is about. The prompt above the rows filters them as you type; Enter opens
  * the first match, or, when nothing matches or it reads as a question, asks it: the answer streams in here as terminal
  * output under the prompt (a question, a question about your own figures, "what can you do", opening a TN-HUD page or
- * action); anything that needs a DO IT goes to Ask. Tap the output to close it, hold it to carry on in Ask.
+ * action); anything that needs a DO IT goes to Ask. Tap the output to close it, hold it to carry on in Ask. free, next,
+ * leave and cell are answered at once from the phone's own figures; mix <mood> makes a mix from your music.
  * Values that moved since you last looked carry the change in the accent colour (HomeSeen).
  *
  * In the one home (HomeOne) it is the dock under the timeline: four rows until its prompt line is tapped (then all of
@@ -154,10 +155,29 @@ final class HomeTerminal extends HomeView {
     /** Enter: open the first match; a question, or no match, goes to Ask. True when the line was used. */
     boolean submit(String q) {
         if (q.isEmpty()) return false;
+        if (outTv != null) {                                                     // the dock's own commands: free, next, leave, cell, mix <mood>
+            String w = q.toLowerCase(Locale.ROOT);
+            if (w.startsWith("mix ") && w.length() > 4) { mix(q.substring(4).trim()); return true; }
+            String ans = HomeOne.command(ms, q);
+            if (ans != null) { outTv.setTag(q); show(++asking, prompt + q + "\n" + ans + "\n\n# tap: close"); return true; }
+        }
         if (!shown.isEmpty() && q.indexOf(' ') < 0) { open.add(shown.get(0).key); requestLayout(); invalidate(); return false; }
         if (outTv == null || !Ask.on(ms.l) || AskAct.steps(q) != null) { ms.l.startActivity(AskAct.open(ms.l, "text", q)); return true; }
         ask(q);
         return true;
+    }
+
+    /** mix <mood>: a mix from your own music (Mix), made off the main thread */
+    void mix(final String mood) {
+        final int me = ++asking;
+        final String head = prompt + "mix " + mood + "\n";
+        outTv.setTag("make a mix for " + mood);
+        show(me, head + "mixing\u2026");
+        new Thread(new Runnable() { public void run() {
+            String r;
+            try { r = Mix.make(ms.l, mood); } catch (Throwable t) { r = null; }
+            show(me, head + (r == null ? "no mix: it needs your music library and the model running (Ask)" : "\u2192 " + r) + "\n\n# tap: close");
+        } }, "tnhud-dock-mix").start();
     }
 
     /** the answer streamed into the output block; what needs a DO IT goes to Ask */
@@ -244,8 +264,10 @@ final class HomeTerminal extends HomeView {
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; all = L;
-        for (HomeData.Row x : L) chg.see(x.key, x.value);
+        boolean ch = false;
+        for (HomeData.Row x : L) ch |= chg.see(x.key, x.value);
         chg.done();
+        if (ch) Motion.chirp(ms.l);
         applyFilter();
         requestLayout(); invalidate();
     }
