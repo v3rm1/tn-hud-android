@@ -12,6 +12,12 @@ public class HouseTest {
         for (int i = k; i < a.length; i++) { int t = a[k]; a[k] = a[i]; a[i] = t; permute(a, k + 1, out); t = a[k]; a[k] = a[i]; a[i] = t; }
     }
 
+    static int sh(String cmd) throws Exception {
+        Process p = new ProcessBuilder("bash", "-c", cmd).redirectErrorStream(true).start();
+        java.io.InputStream in = p.getInputStream(); byte[] buf = new byte[4096]; while (in.read(buf) > 0) { }
+        return p.waitFor();
+    }
+
     public static void main(String[] a) {
         String ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261208\r\nSUMMARY:Leerung: Wertstoff\r\nEND:VEVENT\r\n"
                 + "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261210\r\nSUMMARY:Leerung: Papier\r\nEND:VEVENT\r\n"
@@ -493,6 +499,19 @@ public class HouseTest {
         ok(w2 != null && w2[0] - pbase == 24 * 3600000L + 90 * 60000L, "window tomorrow");
         ok(Parcels.window("Order 12345 confirmed", pbase) == null, "no window");
         ok(Parcels.DONE.matcher("Ihr Paket wurde zugestellt").find(), "delivered (de)");
+        // Vault: the shell that TN-HUD hands Termux appends text as data (quotes, $, backticks stay text) and ticks a to-do
+        try {
+            java.io.File root = java.nio.file.Files.createTempDirectory("vault").toFile();
+            String nasty = "it's $HOME `id` \"q\" \\ done";
+            sh(Vault.appendCmd(root.getPath(), "Notes.md", "- " + nasty));
+            sh(Vault.appendCmd(root.getPath(), "Todos.md", "- [ ] buy milk \u2795 2026-12-11\n- [ ] call Ann \u2795 2026-12-11"));
+            sh(Vault.doneCmd(root.getPath(), "call Ann", "2026-12-12"));
+            String notes = new String(java.nio.file.Files.readAllBytes(new java.io.File(root, "phone/Notes.md").toPath()), "UTF-8");
+            String todos = new String(java.nio.file.Files.readAllBytes(new java.io.File(root, "phone/Todos.md").toPath()), "UTF-8");
+            ok(notes.equals("- " + nasty + "\n"), "note kept as text: " + notes);
+            ok(todos.equals("- [ ] buy milk \u2795 2026-12-11\n- [x] call Ann \u2795 2026-12-11 \u2705 2026-12-12\n"), "todo ticked: " + todos);
+            ok(sh(Vault.appendCmd(root.getPath() + "/missing", "Notes.md", "x")) == 2, "no vault: exit 2");
+        } catch (Exception e) { ok(false, "vault shell: " + e); }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

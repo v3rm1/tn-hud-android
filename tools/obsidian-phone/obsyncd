@@ -1,0 +1,27 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# obsyncd: keeps the vault in sync when either side changes it.
+#   here:   a file written, made, moved or deleted in the vault (inotify), then 20 s of quiet, then obsync;
+#           every 10 minutes a check for edits inotify missed (git status), in case Android hid an event
+#   GitHub: every 5 minutes the branch's head is asked for (one small request); when it moved, obsync
+# TN-HUD also runs obsync when the phone is unlocked (at most every 2 minutes).
+V=/storage/emulated/0/Documents/obsidian-dashboard
+D=~/.obsync; mkdir -p "$D"
+exec 8>"$D/daemon.lock"; flock -n 8 || exit 0
+echo $$ > "$D/daemon.pid"
+$HOME/bin/obsync
+(
+  n=0
+  while sleep 300; do
+    n=$((n + 1))
+    here=$(git -C "$V" rev-parse '@{u}' 2>/dev/null)
+    there=$(timeout 30 git -C "$V" ls-remote origin -h "refs/heads/$(git -C "$V" rev-parse --abbrev-ref HEAD)" 2>/dev/null | cut -f1)
+    if [ -n "$there" ] && [ "$there" != "$here" ]; then "$HOME/bin/obsync"
+    elif [ $((n % 2)) = 0 ] && [ -n "$(git -C "$V" status --porcelain 2>/dev/null | head -1)" ]; then "$HOME/bin/obsync"; fi
+  done
+) &
+inotifywait -m -r -q -e close_write,create,delete,moved_to,moved_from \
+    --exclude '/\.git(/|$)|/\.trash(/|$)|/\.obsidian/workspace' "$V" 2>>"$D/log" |
+while read -r _; do
+  while read -r -t 20 _; do :; done      # wait for 20 s without a change: one commit for a burst of edits
+  "$HOME/bin/obsync"
+done

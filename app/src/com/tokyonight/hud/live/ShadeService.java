@@ -370,7 +370,7 @@ public class ShadeService extends AccessibilityService {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
             try {                                                  // lock views and how they end (Glances)
-                if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) Glances.unlocked(ShadeService.this);
+                if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Glances.unlocked(ShadeService.this); Vault.sync(ShadeService.this); }   // and the vault: what changed on the Mac
                 else if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) Glances.off(ShadeService.this);
                 else if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
                     android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);

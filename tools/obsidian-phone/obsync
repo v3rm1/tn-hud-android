@@ -1,0 +1,77 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# obsync: sync the Obsidian vault on this phone with GitHub.
+# Commits what changed here, fetches what changed elsewhere, puts this phone's commits on top (rebase), pushes.
+# One run at a time. Status: ~/.obsync/status ("ok <time>", "conflict <time> <files>", "error <time> <what>");
+# log: ~/.obsync/log. A conflict or error also posts a Termux notification.
+V=/storage/emulated/0/Documents/obsidian-dashboard
+D=~/.obsync; mkdir -p "$D"
+exec 9>"$D/lock"; flock -n 9 || exit 0
+cd "$V" || { echo "error $(date '+%F %T') no vault" > "$D/status"; exit 1; }
+ts=$(date '+%Y-%m-%d %H:%M')
+log() { echo "$(date '+%F %T') $*" >> "$D/log"; tail -n 400 "$D/log" > "$D/log.tmp" && mv "$D/log.tmp" "$D/log"; }
+fail() {
+  echo "$1 $(date '+%F %T') $2" > "$D/status"; log "$1: $2"
+  command -v termux-notification >/dev/null && termux-notification --id obsync --title "Obsidian sync: $1" --content "$2" >/dev/null 2>&1
+  exit 1
+}
+
+git add -A
+if ! git diff --cached --quiet; then
+  n=$(git diff --cached --name-only | wc -l | tr -d " ")
+  git commit -q -m "phone: $ts ($n file$([ "$n" = 1 ] || echo s))" || fail error "commit failed"
+  log "committed $n"
+fi
+
+git fetch -q 2>"$D/fetch.err" || fail error "fetch: $(tail -1 "$D/fetch.err")"
+
+# Android's shared storage refuses some characters in file names (: * ? " < > | and backslash). Such files stay out
+# of the phone's checkout (sparse-checkout), so a note named "a:b.md" on the Mac doesn't stop the sync.
+bad=$(git -c core.quotepath=off ls-tree -r --name-only '@{u}' | grep -E '[:*?"<>|\\]')
+want='/*'
+if [ -n "$bad" ]; then
+  while IFS= read -r f; do
+    esc=$(printf '%s' "$f" | sed 's/[][*?\\]/\\&/g')
+    want="$want
+!/$esc"
+  done <<< "$bad"
+fi
+if [ "$want" != "$(cat .git/info/sparse-checkout 2>/dev/null)" ]; then
+  git config core.sparseCheckout true
+  printf '%s\n' "$want" > .git/info/sparse-checkout
+  git read-tree -mu HEAD >/dev/null 2>&1
+  log "left out of the phone: $(printf '%s' "$bad" | tr '\n' ' ')"
+fi
+
+if ! out=$(git rebase --autostash -q '@{u}' 2>&1); then
+  git rebase --abort >/dev/null 2>&1
+  # the same note edited here and elsewhere: the other side's version wins where the two clash, and this phone's
+  # whole version is kept next to it as "<name> (phone <time>).md", so nothing is lost and the sync goes on
+  mb=$(git merge-base HEAD '@{u}')
+  both=$(comm -12 <(git -c core.quotepath=off diff --name-only "$mb" HEAD | sort) <(git -c core.quotepath=off diff --name-only "$mb" '@{u}' | sort))
+  keep=$(mktemp -d)
+  while IFS= read -r f; do [ -n "$f" ] && [ -f "$f" ] && mkdir -p "$keep/$(dirname "$f")" && cp "$f" "$keep/$f"; done <<< "$both"
+  if ! out=$(git rebase --autostash -q -X ours '@{u}' 2>&1); then
+    git rebase --abort >/dev/null 2>&1; rm -rf "$keep"; fail error "rebase: $(echo "$out" | tail -1)"
+  fi
+  kept=""
+  while IFS= read -r f; do
+    [ -n "$f" ] && [ -f "$keep/$f" ] || continue
+    if ! cmp -s "$keep/$f" "$f"; then
+      c="${f%.*} (phone $(date '+%Y-%m-%d %H%M')).${f##*.}"; cp "$keep/$f" "$c"; kept="$kept $c"
+    fi
+  done <<< "$both"
+  rm -rf "$keep"
+  if [ -n "$kept" ]; then
+    git add -A; git commit -q -m "phone: $ts (kept the phone's version of a note edited on both)"
+    log "conflict kept:$kept"
+    command -v termux-notification >/dev/null && termux-notification --id obsync-conflict --title "Obsidian: edited on both" --content "The phone's version is kept beside it:$kept" >/dev/null 2>&1
+  fi
+fi
+
+if [ "$(git rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)" -gt 0 ]; then
+  out=$(git push -q 2>&1) || fail error "push: $(echo "$out" | tail -1)"
+  log "pushed"
+fi
+echo "ok $(date '+%F %T')" > "$D/status"
+command -v termux-notification-remove >/dev/null && termux-notification-remove obsync >/dev/null 2>&1
+exit 0

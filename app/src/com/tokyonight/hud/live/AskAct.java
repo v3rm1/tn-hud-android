@@ -277,6 +277,9 @@ public class AskAct extends Activity {
                 org.json.JSONObject o = a.optJSONObject(i);
                 if (o != null) { Object[] x = dumpItem(o); if (x != null) t.items.add(x); }
             }
+            ArrayList<String> sorted = new ArrayList<String>();
+            for (Object[] x : t.items) sorted.add((String) x[1]);
+            if (Vault.on(AskAct.this)) Vault.dump(AskAct.this, said, sorted);   // the dump as said and as sorted, in phone/Braindump.md
             if (t.items.isEmpty()) { t.a = "Nothing to sort in that."; t.items = null; return; }
             t.a = t.items.size() + (t.items.size() == 1 ? " thing" : " things") + ". Untick what's wrong:";
             t.label = "DO THE TICKED";
@@ -294,7 +297,10 @@ public class AskAct extends Activity {
         final String k = o.optString("kind"), text = o.optString("text", "").trim(), who = o.optString("person", "").trim();
         if (text.isEmpty()) return null;
         if (k.equals("shop")) return new Object[]{k, "BUY \u00b7 " + text, new Runnable() { public void run() { Shopping.add(c, text, ""); } }, true};
-        if (k.equals("task")) return new Object[]{k, "TO-DO \u00b7 " + text + (Assist.installed(c, Assist.TASKS) ? " (Google Tasks)" : ""), new Runnable() { public void run() { handoff(Assist.task(c, text)); } }, true};
+        if (k.equals("task")) {
+            if (Vault.on(c)) return new Object[]{k, "TO-DO \u00b7 " + text + " (phone/Todos.md)", new Runnable() { public void run() { Vault.todo(c, text, null); } }, true};
+            return new Object[]{k, "TO-DO \u00b7 " + text + (Assist.installed(c, Assist.TASKS) ? " (Google Tasks)" : ""), new Runnable() { public void run() { handoff(Assist.task(c, text)); } }, true};
+        }
         if (k.equals("event")) {
             final long st = iso(o.optString("start", ""));
             final int min = o.optInt("minutes", 60) > 0 ? Math.min(600, o.optInt("minutes", 60)) : 60;
@@ -304,7 +310,7 @@ public class AskAct extends Activity {
         }
         if (k.equals("tell")) {
             final String[] p = People.person(c, who);
-            if (p == null) return new Object[]{"note", "NOTE \u00b7 " + (who.isEmpty() ? "" : who + ": ") + text, new Runnable() { public void run() { handoff(Assist.note(c, (who.isEmpty() ? "" : who + ": ") + text)); } }, true};
+            if (p == null) return new Object[]{"note", "NOTE \u00b7 " + (who.isEmpty() ? "" : who + ": ") + text, new Runnable() { public void run() { keep(c, (who.isEmpty() ? "" : who + ": ") + text); } }, true};
             return new Object[]{k, "TELL " + p[1].toUpperCase(Locale.getDefault()) + " \u00b7 " + text, new Runnable() { public void run() { Bonds.remind(c, p[0], p[1], text); } }, true};
         }
         if (k.equals("bill")) {
@@ -314,8 +320,11 @@ public class AskAct extends Activity {
                 if (day > 0) Bills.add(c, day, text, amt); else handoff(Assist.task(c, "Pay " + text + (amt.isEmpty() ? "" : " " + amt)));
             } }, true};
         }
-        return new Object[]{"note", "NOTE \u00b7 " + text, new Runnable() { public void run() { handoff(Assist.note(c, text)); } }, true};
+        return new Object[]{"note", "NOTE \u00b7 " + text + (Vault.on(c) ? " (phone/Notes.md)" : ""), new Runnable() { public void run() { keep(c, text); } }, true};
     }
+
+    /** a note: into the vault's phone/Notes.md when Termux is set up, else to a notes app */
+    void keep(Context c, String text) { if (Vault.on(c)) Vault.note(c, text, null); else handoff(Assist.note(c, text)); }
 
     // ---------------------------------------------------------------- the model
 
@@ -886,8 +895,10 @@ public class AskAct extends Activity {
             }
             case "note": {
                 if (text.isEmpty()) return false;
-                t.a = "Note: " + text; t.label = "KEEP IT";
-                t.act = new Runnable() { public void run() { try { startActivity(Assist.note(c, text)); } catch (Throwable e) { Metro.toast(c, "No notes app"); } } };
+                t.a = "Note: " + text; t.label = Vault.on(c) ? "SAVE TO PHONE NOTES" : "KEEP IT";
+                t.act = new Runnable() { public void run() {
+                    if (Vault.on(c)) { Vault.note(c, text, null); Metro.toast(c, "Saved to phone/Notes.md"); return; }
+                    try { startActivity(Assist.note(c, text)); } catch (Throwable e) { Metro.toast(c, "No notes app"); } } };
                 return true;
             }
             case "read": {

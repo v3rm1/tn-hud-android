@@ -341,6 +341,8 @@ final class HomeData {
         }
         int today = Days.day(now);
         for (String[] b : Bills.list(c)) { try { if (Integer.parseInt(b[0]) == today) { open++; if (first == null) first = "pay " + b[1]; due.detail.add(new Object[]{"pay " + b[1] + " " + b[2], null}); } } catch (NumberFormatException ignored) { } }
+        ArrayList<String> vt = Vault.todos(c);                  // the open to-dos in the vault's phone/Todos.md (ticked there on a tap)
+        if (vt != null) for (final String v : vt) { open++; if (first == null) first = v; due.detail.add(new Object[]{"[ ] " + v + "  \u00b7 vault", new Runnable() { public void run() { Vault.done(c, v); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }}); }
         due.value = open == 0 ? "nothing due" : first + (open > 1 ? "  +" + (open - 1) : ""); due.col = open == 0 ? Metro.DIM : RED; due.alert = open > 0;
         R.add(due);
 

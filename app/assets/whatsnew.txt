@@ -782,3 +782,7 @@ Parcels: a DHL, DPD, Hermes, UPS, GLS, FedEx or Amazon notification or shipping 
 Screen time budgets for each kind of app (social, video, games, chat, news and more) under Settings › Home. Once one is 80 % used, the dock shows a screen row with your top apps and a 30-minute focus, and the dial draws an arc inside the day ring.
 OPS has a glances row: how many lock views ended without an unlock, today and over the week.
 The dial's gesture guide shows again: the one home never drew it.
+
+398
+Notes go to your Obsidian vault's phone folder: type note, todo or buy in the dock, or use a brain dump. Notes, to-dos, shopping and every brain dump land as Markdown in phone/.
+The vault syncs with GitHub through Termux after each change and each unlock. Its open to-dos show under due, where a tap ticks them, and OPS shows when it last synced.

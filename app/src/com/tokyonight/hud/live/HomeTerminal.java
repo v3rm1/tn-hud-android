@@ -191,6 +191,19 @@ final class HomeTerminal extends HomeView {
         if (outTv != null) {                                                     // the dock's own commands: free, next, leave, cell, mix <mood>
             String w = q.toLowerCase(Locale.ROOT);
             if (w.startsWith("mix ") && w.length() > 4) { mix(q.substring(4).trim()); return true; }
+            if ((w.startsWith("note ") || w.startsWith("todo ") || w.startsWith("buy ")) && q.trim().indexOf(' ') > 0) {   // into the vault's phone folder
+                final String kind = w.substring(0, w.indexOf(' ')), text = q.substring(q.indexOf(' ') + 1).trim();
+                final int my = ++asking;
+                final String file = kind.equals("note") ? "Notes.md" : kind.equals("todo") ? "Todos.md" : "Shopping.md";
+                if (kind.equals("buy")) Shopping.add(ms.l, text, "");
+                Vault.Done d = new Vault.Done() { public void on(final String err) { ms.view.post(new Runnable() { public void run() {
+                    show(my, prompt + q + "\n" + (err == null ? "saved to phone/" + file : (kind.equals("buy") ? "on the shopping list; not in the vault: " : "not saved: ") + err) + "\n\n# tap: close");
+                    if (err == null && kind.equals("todo")) refresh(true);
+                } }); } };
+                if (kind.equals("note")) Vault.note(ms.l, text, d); else if (kind.equals("todo")) Vault.todo(ms.l, text, d); else Vault.buy(ms.l, text, d);
+                show(my, prompt + q + "\n" + "saving\u2026");
+                return true;
+            }
             String ans = HomeOne.command(ms, q);
             if (ans != null) { outTv.setTag(q); show(++asking, prompt + q + "\n" + ans + "\n\n# tap: close"); return true; }
         }

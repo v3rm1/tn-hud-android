@@ -434,6 +434,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         home.addView(switchItem("Dial: more on the day ring", "Daylight, the usual focus window, rain bands, your usual sleep, the alarm, leave-by ticks, notification dots, tomorrow morning outside the rings, and the cell's run-out and the steps' usual-by-now marks.", "dlLayers", true, null));
         home.addView(switchItem("Dial: idle pulse", "The hand at now pulses gently while the home is idle (never on battery saver or with motion off).", "dlPulse", true, null));
         home.addView(chipItem("Density", "How much the home packs in: compact shows three rows in the dock and closes up the timeline, roomy shows six and spreads it out.", "hmDensity", 1, new int[]{0, 1, 2}, new String[]{"Compact", "Standard", "Roomy"}));
+        subhead(home, "Obsidian");
+        home.addView(switchItem("Phone notes in Obsidian", "Through Termux, into the vault's phone folder (Documents/obsidian-dashboard/phone): note, todo and buy in the dock, a brain dump as said and sorted, and its notes and to-dos. The vault syncs with GitHub after each change and each unlock; its open to-dos show under due, and OPS shows the sync.", "vtOn", true, null));
         subhead(home, "Screen time budgets");
         home.addView(text("A daily budget for each kind of app, from the category each app declares to Android (messaging apps count as chat). Once one is 80 % used, the dock shows a screen row with what you used and a 30-minute focus, and the dial draws it as an arc inside the day ring.", 13, onSurfaceVar, false));
         for (int bi = 0; bi < Budget.CATS.length; bi++)

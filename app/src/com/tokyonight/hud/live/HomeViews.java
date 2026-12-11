@@ -161,6 +161,7 @@ final class HomeViews {
             } catch (Throwable ignored) { }
             try { HomeData.Row jb = Jobs.row(c, ms); if (jb != null) R.add(1, jb); } catch (Throwable ignored) { }
             try { R.add(Glances.row(c)); } catch (Throwable ignored) { }
+            try { HomeData.Row vr = Vault.row(c); if (vr != null) R.add(vr); } catch (Throwable ignored) { }
             R.add(Jobs.speedRow());
             if (d != null && d.total > 0) {
                 HomeData.Row st = new HomeData.Row("storage");
