@@ -445,7 +445,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         data(d);
         float bottom = one(c, d, x, wd, tilesTop, now);
         c.restoreToCount(lay);
-        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(bottom));
+        areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), Math.min(u(bottom), h * LOCK_BOTTOM));   // the touch layer never reaches the sensor
         // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
         String time = d.h24 ? (Metro.d2(cal.get(Calendar.HOUR_OF_DAY)) + ":" + Metro.d2(cal.get(Calendar.MINUTE)))
@@ -497,6 +497,9 @@ final class MetroLock implements HudRenderer.LockPainter {
     // ---- the lock's layout: the one home's dial and rows, drawn here
     static final int H_OPEN = 0, H_PEEK = 1, H_NOW = 2;            // H_NOW: acts at once, no unlock (a row's music keys)
     static volatile Stage stageNow;
+    /** nothing on the lock (and none of its touch layer) below this share of the height: the under-display fingerprint
+     *  sensor sits at about 80 % on a Galaxy S24 Ultra, and a finger resting there must not tap a row (407) */
+    static final float LOCK_BOTTOM = 0.70f;
     static volatile long lockWipeAt, lockPingAt = -100000, tapeAt, bigAt; static volatile String tapeTitle, bigNow = "", bigWas;
     static java.util.HashSet<String> lockAlerts;                  // the rows that needed you last frame: a new one pings                               // what the phone is doing (Stage), read each frame
     static volatile float[] ringScrub;                            // the stage ring a drag seeks on (music): {cx, cy, inner, outer} px                      // what a line does when tapped: open (after the unlock), or show its detail here
@@ -756,16 +759,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         lockChg.done();
         if (all.isEmpty()) { text(c, building ? "reading\u2026" : "nothing to report", x + kw, y, 12, mono, DIM, Paint.Align.LEFT, false); y += 22; }
         // the prompt: a tap unlocks and Ask listens (Ask on), the cursor after it (still: the lock redraws once a second)
-        boolean ask = Ask.on(ctx);
+        // no ask> line on the lock (407): it sat over the fingerprint sensor, so an unlock landed in Ask; the cursor stays, inert
         float cx0 = x;
-        if (ask) {
-            text(c, "ask>", x, y, 12, mono, Metro.ACCENT, Paint.Align.LEFT, false);
-            p.setTypeface(mono); p.setTextSize(u(12)); cx0 = x + p.measureText("ask> ") / k;
-            text(c, "tap to speak", cx0 + 12, y, 10, mono, DIM, Paint.Align.LEFT, false);
-            final android.content.Context cc = ctx;
-            rs.add(new RectF(u(x), u(y - 18), u(x + wd), u(y + 8))); kinds.add(H_OPEN); keys.add("");
-            op.add(new Runnable() { public void run() { cc.startActivity(AskAct.open(cc, "listen", null)); } });
-        }
         p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(u(cx0), u(y - 11), u(cx0 + 7), u(y + 1), p);
         setHome(rs, op, kinds, keys);
         return y + 4;
@@ -942,7 +937,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (ctx == null) return top;
         float y = dial(c, d, x, wd, top, now, 84, "ONE");
         RectF[] r0 = homeR; Runnable[] o0 = homeOpen; int[] k0 = homeKind; String[] s0 = homeKeys;
-        float bottom = terminal(c, d, x, wd, y, Math.max(176, h / k * 0.80f - y), false);   // the rows take what the lower deck had
+        float bottom = terminal(c, d, x, wd, y, Math.max(110, h / k * LOCK_BOTTOM - y), false);   // the rows stop well above the fingerprint sensor
         int n0 = r0.length, n1 = homeR.length;                   // the dial's tap areas, then the terminal's
         RectF[] rs = new RectF[n0 + n1]; Runnable[] op = new Runnable[n0 + n1]; int[] ks = new int[n0 + n1]; String[] ky = new String[n0 + n1];
         System.arraycopy(r0, 0, rs, 0, n0); System.arraycopy(homeR, 0, rs, n0, n1);

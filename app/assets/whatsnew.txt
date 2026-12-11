@@ -858,3 +858,6 @@ Three more sounds:
 - A finger touching the home or the lock: barely there.
 - Unlocking: two tones stepping up.
 - A new default tap sound for tiles: a crisp click with a glint. It plays on the view chips, the rows, the timeline's cards and the lock's rows.
+
+407
+Unlocking with your fingerprint no longer opens Ask. The lock's ask> line sat over the sensor, so it's gone. The lock's rows and its touch area now stop above the bottom 30 % of the screen.
