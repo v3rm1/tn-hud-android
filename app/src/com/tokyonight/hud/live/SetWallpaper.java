@@ -80,8 +80,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
     // ------------------------------------------------------------------ colour scheme
     SharedPreferences.OnSharedPreferenceChangeListener sndPreview;
-    SharedPreferences.OnSharedPreferenceChangeListener lookPrefs;   // lock look chip: swap the Tiles / HUD option sets
-    Runnable lookVisNow;   // plays a sound when it is picked
 
     void scheme() {
         dark = true;                                               // TN-HUD is black everywhere, whatever the system theme
@@ -430,7 +428,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", true, null));
         home.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
         home.addView(switchItem("Ticker line", "One line under the header, changing every five seconds: the next event, rain, chats waiting, the charge, the condition, the sky. A tap opens what it shows.", "msTicker", true, null));
-        home.addView(chipItem("Home", "Timeline: the day on a vertical axis, in time order, with what is behind you above NOW and what is ahead below. Terminal: the phone as one line per thing, with a prompt that filters and asks. Dial: rings for the cell, the steps and the day, the next event in the centre, five sector tiles round it and the picked sector's deck below; circle the dial with one thumb to pick a sector, or its inner ring to scrub time. One: all three on one clock: the dial on top with the four views as corner chips, the timeline in a window under it, the terminal as a dock at the bottom; scrubbing the dial's day ring moves the timeline and the dock's rows to that time, and typing in the dock dims what doesn't match on the timeline. The bar under the header chooses the view (NOW, WORLD, FOCUS, OPS), and each home shows that view its own way. Changing the home restarts the launcher.", "homeStyle", 0, new int[]{0, 1, 3, 4}, new String[]{"Timeline", "Terminal", "Dial", "One"}));
         home.addView(switchItem("Views follow the situation", "The home and the lock show FOCUS in a busy calendar block or a focus session, OPS when the phone's condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes; it never changes under your finger.", "homeAuto", true, null));
         home.addView(switchItem("What matters leads", "The terminal's rows (and the one home's dock) put first what needs you now: alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. On the dial home, the tile that wants a look opens by itself unless you picked one in the last 30 minutes.", "hmRank", true, null));
         home.addView(switchItem("Moments on the timeline", "Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline: what start's tiles used to offer. A tap opens its page.", "hmMoments", true, null));
@@ -677,39 +674,16 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         cl.addView(dataStatus);
         onResumeHooks.add(new Runnable() { public void run() { dataStatus.setText(dataStatusText()); } });
 
-        LinearLayout ct = card("Arrange tiles", "What the lock screen shows; the options follow the look you pick.");
-        ct.addView(chipItem("Lock screen look", "Tiles: live tiles that change with the time of day (weather and sun by day, aurora, darkness and passes at night), the newest notifications flipping through a wide tile, unread squares per app and a big light clock. HUD: the animated ring and the options below.", "lkLook", 1, new int[]{1, 0}, new String[]{"Tiles", "HUD"}));
-        final LinearLayout mBox = new LinearLayout(this), hBox = new LinearLayout(this);   // Tiles-look and HUD-look options; only the chosen look's show
-        mBox.setOrientation(LinearLayout.VERTICAL); hBox.setOrientation(LinearLayout.VERTICAL);
-        ct.addView(mBox); ct.addView(hBox);
-        final Runnable lookVis = new Runnable() { public void run() { boolean m = sp.getInt("lkLook", 1) == 1; mBox.setVisibility(m ? View.VISIBLE : View.GONE); hBox.setVisibility(m ? View.GONE : View.VISIBLE); } };
-        lookVis.run();
-        if (lookPrefs == null) { lookPrefs = new SharedPreferences.OnSharedPreferenceChangeListener() { public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("lkLook".equals(k) && lookVisNow != null) lookVisNow.run(); } }; sp.registerOnSharedPreferenceChangeListener(lookPrefs); }
-        lookVisNow = lookVis;
-        mBox.addView(chipItem("Layout", "Under the clock and the status line. Tiles: four live tiles and the notification card. Timeline: the home's view on an axis, NOW on it, what is next below. Terminal: one line per thing, with how each moved since you last unlocked; tap a line to read its detail here. Dial: the day as a 24-hour ring, events as arcs, the next thing in the middle. One: a smaller dial over the terminal's lines, for the notifications and the rest. Same as home: the home's own style. Swipe sideways on it to see another view (on the lock only); a tap on a line opens it after the unlock.",
-                "lkLayout", 0, new int[]{0, 1, 2, 3, 4, 5}, new String[]{"Same as home", "Tiles", "Timeline", "Terminal", "Dial", "One"}));
-        subhead(mBox, "Notifications");
-        mBox.addView(switchItem("Notification tile", "The newest notifications slide through a wide tile in each app's colour. Swipe it to step through, tap to open after unlocking, hold to dismiss.", "lkNotes", true, null));
-        mBox.addView(switchItem("Show titles", "Off: the app name only, no sender, subject or message on the lock screen.", "lkNoteTitle", true, null));
-        mBox.addView(switchItem("Show message text", "Two lines of the message under the sender. Anyone holding the phone can read them.", "lkNoteText", true, null));
-        mBox.addView(switchItem("Messages only", "Only notifications you can reply to (chats, SMS).", "lkNoteMsgs", false, null));
-        mBox.addView(chipItem("How many", null, "lkNoteN", 4, new int[]{1, 3, 4, 6}, new String[]{"1", "3", "4", "6"}));
-        mBox.addView(switchItem("Quick replies", "The replies Android suggests for a message (the app's own and Android's smart replies) as chips; a tap asks for the unlock, then sends it through TN-HUD Link.", "lkReply", true, null));
-        mBox.addView(switchItem("Notification cards", "A notification that comes in while the lock screen is up drops in as a card, types itself out, then settles into the notification tile.", "lkShard", true, null));
-        mBox.addView(switchItem("Notification stack", "Every notification in one card stack: the newest important one on top; swipe sideways for the next or the last (it wraps round), the count shows where you are. The quiet ones are also summed up in one line on the right above your devices (tap it for the panel). Off: the card steps through them by itself.", "lkStack", true, null));
+        LinearLayout ct = card("Layout", "The lock screen shows the one home: a smaller dial over the terminal's rows, in the view the home is in (a sideways swipe steps the view for two minutes). A tap on a row shows its detail here, or opens it after the unlock.");
+        final LinearLayout mBox = ct;
         mBox.addView(switchItem("Lyrics", "Under the playing track: the line being sung, typing itself out, and the next one, from LRCLIB (the track's title, artist, album and length are sent once per track).", "lkLyrics", true, null));
-        mBox.addView(switchItem("Digest", "Every notification gets its own tile while there is room; notifications you can't reply to and that aren't urgent that don't fit share one card (\u201c6 from Shop, News\u201d) after the rest; tap it for the panel.", "lkDigest", true, null));
-        mBox.addView(switchItem("Raise to peek", "Picking the phone up drops the newest notification in again for three seconds (Samsung's pick-up sensor).", "lkPeek", true, null));
-        subhead(mBox, "Tiles and the status line");
         mBox.addView(switchItem("What to wear", "Mornings, the weather beside the clock says what to wear for the rest of your day (the coldest it gets with the wind, rain and from when).", "lkWear", true, null));
         mBox.addView(binItem());
-        mBox.addView(switchItem("Status line", "Focus tab, Do Not Disturb and scheduled Termux jobs, in one line under the date; tap it for weather, then air quality and space weather. No alarm: Samsung Clock reports its bedtime reminder as the next alarm.", "lkDaemon", true, null));
-        mBox.addView(text("Playing music adds keys and a bar to scrub; swipe a notification up to dismiss it, down to snooze it for an hour.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Hike summary", "After a hike (3 km or 100 m climbed today) the status line shows the day's distance, climb and time.", "lkHike", true, null));
         mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
-        mBox.addView(switchItem("Tap a moment to open it", "A moment on the lock screen (departures, leave by, a dry window\u2026) opens its app or page after the unlock, as on now.", "lkTapOpen", true, null));
-        mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the tile lock screen (and the TN-HUD pull-down service on), TN-HUD keeps it on this long after it wakes, and again after each touch on the tiles.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
-        mBox.addView(switchItem("Touch the tiles", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock tiles takes taps, swipes and holds; the rest of the lock screen works as before.", "lkTouch", true, null));
+        mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the TN-HUD pull-down service on, TN-HUD keeps it on this long after it wakes, and again after each touch.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
+        mBox.addView(text("Playing music adds keys and a bar to scrub.", 13, onSurfaceVar, false));
+        mBox.addView(switchItem("Touch the lock screen", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock screen takes taps, swipes and holds on the dial, the rows and the music keys; the rest of the lock screen works as before.", "lkTouch", true, null));
         subhead(mBox, "Situations");
         mBox.addView(switchItem("Situational lock", "The lock screen becomes what the phone is doing: navigating (the next turn, full screen), driving (a car's Bluetooth: the track and the next event, no message text), listening on headphones (three huge bands for previous, play / pause and next, drag for volume), a meeting on now (its time left), late at home (a quiet clock and the one message that matters), and a dim, muted slate at night elsewhere. Nothing changes the ringer by itself.", "lkSitu", true, null));
         mBox.addView(multiItem("Situations", "Which moments change the lock screen.", new String[]{"Timer: big countdown", "At a stop: departures (EFA / Entur)", "Walking or running", "Listening: transport bands", "Late at home: ambient", "Night (23\u201306): dim, muted"}, new String[]{"lkSituTimer", "lkSituTransit", "lkSituMove", "lkSituListen", "lkSituAmbient", "lkSituNight"}, null, null));
@@ -837,22 +811,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             plc.addView(switchItem("Commute", "TN-HUD learns the stop you leave from and when, per weekday. On those mornings the lock screen shows its next departures before you leave, and a notification warns when they run late.", "cmOn", true, null));
             plc.addView(cm0);
         }
-        lockPrev = new PreviewView(this, true);
-        hBox.addView(previewFrame(lockPrev));
-        final LinearLayout lockList = new LinearLayout(this);
-        lockList.setOrientation(LinearLayout.VERTICAL);
-        hBox.addView(lockList);
-        fillLockList(lockList);
-        LinearLayout rt = row();
-        rt.addView(button("Reset tiles", 2, new View.OnClickListener() { public void onClick(View x) {
-            SharedPreferences.Editor e = sp.edit().remove("lkOrder");
-            for (int i = 0; i < HudRenderer.LK_DEF.length; i++) e.remove("lkOn_" + i);
-            e.apply(); fillLockList(lockList); } }));
-        hBox.addView(rt);
-        divider(hBox);
-        hBox.addView(multiItem("Panels", "What the HUD look shows on the lock screen.", new String[]{"Clock & weather header", "Tonight timeline", "Kp trace", "Solar wind panel", "Time scales", "Charging row"}, new String[]{"lkClock", "lkNight", "lkKp", "lkWind", "lkTime", "lkCharge"}, null, null));
-        divider(hBox);
-        hBox.addView(textSizeItem("textScaleLock", -1, new int[]{-1, 85, 100, 115, 125}, "Home"));
 
         // ---- alerts
         LinearLayout cal = card("Alerts", "Notifications, checked every 15 minutes in the background (needs a connection). Satellite alerts arrive about 10 minutes before the visible part of the pass; Android may delay them a few minutes to save battery.");
@@ -1116,17 +1074,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         } });
     }
 
-    void fillLockList(final LinearLayout list) {
-        list.removeAllViews();
-        int[] ord = HudRenderer.cleanOrder(ints(sp.getString("lkOrder", null)), HudRenderer.LK_DEF);
-        for (final int id : ord) list.addView(dragRow(HudRenderer.LK_NAME[id], null, true, "lkOn_" + id, id));
-        reorderable(list, new Runnable() { public void run() {
-            int[] o = new int[list.getChildCount()];
-            for (int i = 0; i < o.length; i++) o[i] = (Integer) list.getChildAt(i).getTag();
-            sp.edit().putString("lkOrder", csv(o)).apply();
-        } });
-    }
-
     /** list row: [text][optional switch][drag handle]; tag = item id */
     View dragRow(String title, String sub, boolean enabled, String switchKey, int id) {
         LinearLayout r;
@@ -1267,15 +1214,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[v][m] = sp.getBoolean("mod_" + v + "_" + m, DEF_MODS[v][m]);
                 d.order[v] = HudRenderer.cleanOrder(ints(sp.getString("order_" + v, null)), HudRenderer.DEF_ORDER);
             }
-            d.lkOrder = HudRenderer.cleanOrder(ints(sp.getString("lkOrder", null)), HudRenderer.LK_DEF);
-            for (int i = 0; i < d.lkOn.length; i++) d.lkOn[i] = sp.getBoolean("lkOn_" + i, HudRenderer.LK_ON_DEF[i]);
-            d.lkClock = sp.getBoolean("lkClock", true); d.lkNight = sp.getBoolean("lkNight", true);
-            d.metroLock = sp.getInt("lkLook", 1) == 1;
+            d.metroLock = true;                                    // the one lock is the only lock
             float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
                     getResources().getConfiguration().fontScale);
             r.setTextScales(tsc[0], tsc[1]);
-            d.lkKp = sp.getBoolean("lkKp", true); d.lkWind = sp.getBoolean("lkWind", true);
-            d.lkTime = sp.getBoolean("lkTime", true); d.lkCharge = sp.getBoolean("lkCharge", true);
             d.calView = sp.getInt("calView", 0); d.skyMode = sp.getInt("skyMode", 0);
             d.virtualPages = true; d.noDock = sp.getBoolean("noDock", false);
             String[][] sc = Shortcuts.load(sp);
@@ -2192,8 +2134,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         final Object[][] rows = {
                 {"Ringer", "Ringer", Spots.RINGER, new String[]{"leave as is", "learn what I choose here", "sound", "vibrate", "silent"}},
                 {"Dnd", "Do Not Disturb", Spots.DND, new String[]{"leave as is", "on", "off"}},
-                {"View", "Home shows", Spots.VIEW, new String[]{"leave as is", "NOW", "WORLD", "FOCUS", "OPS"}},
-                {"Look", "Lock screen look", Spots.LOOK, new String[]{"leave as is", "tiles", "HUD"}}};
+                {"View", "Home shows", Spots.VIEW, new String[]{"leave as is", "NOW", "WORLD", "FOCUS", "OPS"}}};
         for (final Object[] r : rows) {
             final TextView t = text("", 15, onSurface, false);
             t.setPadding(0, px(12), 0, px(12));

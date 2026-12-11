@@ -772,3 +772,6 @@ Diagnostics › Save debug bundle: report, log, setting names and a picture of t
 The half-typed terminal line and the dock's state come back after Android closed TN-HUD.
 Dim text is a little brighter, so it reads on tinted tiles; the dial's tiles grow at large font sizes.
 
+396
+The one home is now the only home and the only lock screen: the dial, the timeline and the terminal's dock on one screen.
+The home and lock style choices are gone from Settings, along with the tile lock's settings.

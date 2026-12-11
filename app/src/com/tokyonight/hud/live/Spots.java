@@ -84,7 +84,7 @@ final class Spots {
     }
 
     // ================================================================ profiles
-    static final String[] RINGER = {"", "learn", "sound", "vibrate", "silent"}, DND = {"", "on", "off"}, LOOK = {"", "tiles", "hud"},
+    static final String[] RINGER = {"", "learn", "sound", "vibrate", "silent"}, DND = {"", "on", "off"},
             VIEW = {"", "now", "world", "focus", "ops"};                // the home's views (HomeViews.NAMES); "" leaves it
     static volatile long applyingUntil;                           // our own ringer change isn't a choice to learn
 
@@ -93,11 +93,10 @@ final class Spots {
     /** one line for settings: what the place's profile does */
     static String describe(Context c, String place) {
         StringBuilder b = new StringBuilder();
-        String r = get(c, "Ringer", place), d = get(c, "Dnd", place), pv = get(c, "View", place), lk = get(c, "Look", place);
+        String r = get(c, "Ringer", place), d = get(c, "Dnd", place), pv = get(c, "View", place);
         if (!r.isEmpty()) b.append("ringer ").append(r.equals("learn") ? "learnt" + (sp(c).contains("pfLearnt_" + place) ? " (" + ringerName(sp(c).getInt("pfLearnt_" + place, 2)) + ")" : "") : r);
         if (!d.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("do not disturb ").append(d);
         if (!pv.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("home shows ").append(pv);
-        if (!lk.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("lock ").append(lk);
         return b.length() == 0 ? "nothing changes here" : b.toString();
     }
 
@@ -121,11 +120,6 @@ final class Spots {
             boolean now = dndOn(c);
             if (now != "on".equals(d)) { e.putBoolean("pfWasDnd", now); dnd(c, "on".equals(d)); } else e.remove("pfWasDnd");
         } else e.remove("pfWasDnd");
-        String lk = get(c, "Look", place);
-        if (!lk.isEmpty()) {
-            int was = p.getInt("lkLook", 1), w = "hud".equals(lk) ? 0 : 1;
-            if (was != w) { e.putInt("pfWasLook", was); e.putInt("lkLook", w); } else e.remove("pfWasLook");
-        } else e.remove("pfWasLook");
         e.apply();
         final int v = java.util.Arrays.asList(VIEW).indexOf(get(c, "View", place)) - 1;
         final MetroStart ms = MetroStart.self;
@@ -143,7 +137,7 @@ final class Spots {
             e.remove("pfWasRinger");
         }
         if (p.contains("pfWasDnd")) { dnd(c, p.getBoolean("pfWasDnd", false)); e.remove("pfWasDnd"); }
-        if (p.contains("pfWasLook")) { e.putInt("lkLook", p.getInt("pfWasLook", 1)); e.remove("pfWasLook"); }
+        e.remove("pfWasLook").remove("lkLook");                     // the lock's look is gone: only the one lock
         e.apply();
     }
 

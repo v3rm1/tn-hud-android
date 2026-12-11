@@ -9,7 +9,7 @@ import android.widget.ScrollView;
 import java.util.ArrayList;
 
 /**
- * The one home (pref homeStyle 4): the dial's hero on top, the timeline in a window under it, the terminal as a dock at
+ * The one home, the only home and the only lock: the dial's hero on top, the timeline in a window under it, the terminal as a dock at
  * the bottom, all on one clock.
  *   dial      the rings and the next thing (HomeDial, one mode), the four views as corner chips with one live number
  *             each; a chip, or dragging round the outer rings, switches the whole home's view; holding the centre starts

@@ -33,7 +33,7 @@ final class SettingsTree {
             {"Apps", "home app, app drawer, icons, badges", "Home app", "App drawer"},
             {"Notifications", "cards and pop-ups, busy and quiet, sky alerts", "Cards & pop-ups", "Busy & quiet", "Alerts"},
             {"Status bar & panel", "TN-HUD's status bar, the panel over any app", "Status bar", "Panel everywhere"},
-            {"Lock screen", "look, notifications, situations, if it is lost", "Lock screen", "Arrange tiles"},
+            {"Lock screen", "layout, situations, if it is lost", "Lock screen", "Layout"},
             {"Security", "what is flagged, apps with special access, breached passwords, Termux checks", "Security"},
             {"Phone & calls", "dialler, call screen, caller context, speed dial", "Phone & calls"},
             {"Places & weather", "home, work, named places, commute, city and live location", "Places", "Weather & location"},

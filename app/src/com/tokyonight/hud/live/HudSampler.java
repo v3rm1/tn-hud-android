@@ -925,14 +925,9 @@ final class HudSampler {
             for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[col][m] = sp.getBoolean("mod_" + col + "_" + m, DEF_MODS[col][m]);
         d.calView = Math.max(0, Math.min(2, sp.getInt("calView", 0)));
         for (int v = 0; v < 4; v++) d.order[v] = HudRenderer.cleanOrder(ints(sp.getString("order_" + v, null)), HudRenderer.DEF_ORDER);
-        d.lkOrder = HudRenderer.cleanOrder(ints(sp.getString("lkOrder", null)), HudRenderer.LK_DEF);
-        for (int i = 0; i < d.lkOn.length; i++) d.lkOn[i] = sp.getBoolean("lkOn_" + i, HudRenderer.LK_ON_DEF[i]);
-        d.lkClock = sp.getBoolean("lkClock", true); d.lkNight = sp.getBoolean("lkNight", true);
-        d.metroLock = sp.getInt("lkLook", 1) == 1;
+        d.metroLock = true;                                    // the one lock is the only lock
         float[] tsc = HudRenderer.textScales(sp.getInt("textScale", 0), sp.getInt("textScaleLock", -1), sp.getInt("textScaleDream", -1),
                 ctx.getResources().getConfiguration().fontScale);
-        d.lkKp = sp.getBoolean("lkKp", true); d.lkWind = sp.getBoolean("lkWind", true);
-        d.lkTime = sp.getBoolean("lkTime", true); d.lkCharge = sp.getBoolean("lkCharge", true);
         if (host != null) host.drawPrefs(sp, tsc);
         d.skyMode = sp.getInt("skyMode", 0);
         d.clockUtc = sp.getBoolean("clockUtc", false);

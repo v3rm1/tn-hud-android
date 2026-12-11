@@ -84,19 +84,6 @@ final class LookPreview extends View {
         c.drawText("21:40", l + 10 * dp, t + 74 * dp, p);
         p.setTypeface(MetroShade.mono(getContext())); p.setTextSize(9 * dp); p.setColor(sub);
         c.drawText("WEDNESDAY 2 DEC", l + 12 * dp, t + 90 * dp, p);
-        boolean notes = sp.getBoolean("lkNotes", true);
-        if (notes) {
-            float y0 = t + 104 * dp, y1 = Math.min(b - 10 * dp, y0 + 52 * dp);
-            int col = SAMPLE[2];
-            p.setStyle(Paint.Style.FILL); p.setColor(red ? 0xFF14161F : (col & 0xFFFFFF) | 0x33000000); c.drawRect(l + 10 * dp, y0, rr - 10 * dp, y1, p);
-            p.setColor(red ? acc : col); c.drawRect(l + 10 * dp, y0, l + 13 * dp, y1, p);
-            p.setColor(text); p.setTypeface(MetroShade.semi); p.setTextSize(11 * dp);
-            c.drawText(sp.getBoolean("lkNoteTitle", true) ? "Anna" : "Messages", l + 20 * dp, y0 + 18 * dp, p);
-            if (sp.getBoolean("lkNoteTitle", true) && sp.getBoolean("lkNoteText", true)) {
-                p.setTypeface(MetroShade.regular); p.setTextSize(10 * dp); p.setColor(sub);
-                c.drawText("on my way, 10 min", l + 20 * dp, y0 + 34 * dp, p);
-            }
-        }
         p.setColor(acc); p.setStyle(Paint.Style.FILL);
         c.drawRect(l + 10 * dp, b - 16 * dp, l + 40 * dp, b - 13 * dp, p);
     }
