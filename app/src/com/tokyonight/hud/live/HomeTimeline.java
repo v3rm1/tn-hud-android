@@ -32,6 +32,13 @@ final class HomeTimeline extends HomeView {
     float nowY, total;
     String sig = "";
     float x0, y0;
+    // the one home (HomeOne): the timeline scrolls in its own window, follows the dial's scrub and dims what the dock's
+    // filter leaves out; its refresh refreshes the dial and the dock too
+    android.widget.ScrollView own;
+    HomeView[] peers;
+    String filter = "";
+    long marker = -1;                                             // the time the dial is scrubbed to (ms), drawn as a dashed line
+    int scrubbedDay;                                              // the day the scrub moved the timeline to (back to today on lifting)
     boolean onNow;                                                // the thumb went down on the NOW line: a sideways swipe steps the day
     int dayOff;                                                   // the day shown: 0 today, 1 tomorrow, -1 yesterday (up to a week either way)
     java.util.HashSet<String> seenKeys;                           // what the timeline showed when you last looked (HomeSeen)
@@ -149,6 +156,7 @@ final class HomeTimeline extends HomeView {
 
     /** read the day again; the view relays out only when something changed */
     void refresh(boolean force) {
+        if (peers != null) for (HomeView v : peers) v.refresh(force);
         HudRenderer.Data d = HudBus.data;
         view = HomeViews.of(ms.l);
         readWeek(d);
@@ -194,6 +202,9 @@ final class HomeTimeline extends HomeView {
             float top = tops[i], h = hs[i];
             int col = it.col;
             int a = past ? 0x66 : 0xFF;
+            boolean dim = !filter.isEmpty() && !(it.title + " " + it.sub).toLowerCase(Locale.getDefault()).contains(filter);
+            int sc = dim ? c.saveLayerAlpha(0, top - 6 * dp, w, top + h + 6 * dp, 0x38) : -1;   // the dock's filter leaves it out
+            try {
             // the marker on the axis and the time
             p.setStyle(Paint.Style.FILL); p.setColor(withA(col, past ? 0x55 : 0xFF));
             if (it.kind == HomeData.HOUR) c.drawRect(ax - 5 * dp, top + 15 * dp, ax + 6 * dp, top + 16 * dp, p);   // an hour: a tick
@@ -233,6 +244,17 @@ final class HomeTimeline extends HomeView {
             tp.setStrikeThruText(false);
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
             if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, top + 42 * dp, tp);
+            } finally { if (sc >= 0) c.restoreToCount(sc); }
+        }
+        if (marker >= 0) {                                                      // the dial's hand, scrubbed: a dashed line at that time
+            float my = yAt(marker);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeData.ORANGE); p.setPathEffect(ghost);
+            c.drawLine(cl, my, w, my, p); p.setPathEffect(null);
+            p.setStyle(Paint.Style.FILL);
+            c.save(); c.rotate(45, ax + dp / 2, my); c.drawRect(ax - 4 * dp, my - 4 * dp, ax + 5 * dp, my + 5 * dp, p); c.restore();
+            tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setTypeface(MetroShade.semi); tp.setColor(HomeData.ORANGE);
+            c.drawText(Day.hm(marker), ax - 10 * dp, my + 4 * dp, tp);
+            tp.setTypeface(MetroShade.mono(ms.l));
         }
         // NOW
         p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT);
@@ -309,8 +331,39 @@ final class HomeTimeline extends HomeView {
 
     @Override boolean emptyAt(float x, float y) { return y >= stripH() && hit(y) < 0 && Math.abs(y - nowY) > 22 * dp; }
 
+    /** where a time falls on the axis: between the cards either side of it, in proportion */
+    float yAt(long t) {
+        int n = items.size();
+        float prevY = 10 * dp + stripH(); long prevT = n > 0 ? Math.min(items.get(0).at, t) : t;
+        for (int i = 0; i < n; i++) {
+            HomeData.Item it = items.get(i);
+            if (it.at >= t) {
+                float span = it.at - prevT;
+                return span <= 0 ? tops[i] : prevY + (tops[i] - prevY) * ((t - prevT) / span);
+            }
+            prevY = tops[i] + hs[i]; prevT = it.at;
+        }
+        return Math.min(total - 20 * dp, prevY + 14 * dp);
+    }
+
+    /** the dial's scrub (one home): to that day and time, the line drawn there and scrolled into view; t < 0 lets go */
+    void scrubTo(long dayMs, int day) {
+        if (dayMs < 0) {
+            marker = -1;
+            if (scrubbedDay != 0 && dayOff == scrubbedDay) { dayOff = 0; scrubbedDay = 0; refresh(true); }
+            scrubbedDay = 0;
+            invalidate(); scrollToNow();
+            return;
+        }
+        if (day != dayOff) { dayOff = day; scrubbedDay = day; refresh(true); total = layout(); }   // the positions now, for the scroll below
+        marker = HomeData.dayStart() + day * 86400000L + dayMs;
+        invalidate();
+        if (own != null) own.smoothScrollTo(0, Math.max(0, Math.round(yAt(marker) - own.getHeight() * 0.35f)));
+    }
+
     /** the start page scrolls so that NOW sits a third of the way down */
     @Override void scrollToNow() {
+        if (own != null) { own.smoothScrollTo(0, Math.max(0, Math.round(nowY - own.getHeight() * 0.28f))); return; }
         if (ms.scroll == null) return;
         int y = Math.max(0, Math.round(getTop() + nowY - ms.scroll.getHeight() * 0.28f));
         ms.scroll.smoothScrollTo(0, y);

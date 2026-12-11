@@ -16,7 +16,8 @@ import java.util.Locale;
  * a row of live mini tiles (weather, aurora, next ISS pass, battery), unread squares per app (TN-HUD Link),
  * the playing track, and a big light clock with the date at the bottom left. Mostly static, so the wallpaper
  * redraws it once a second instead of 20 times. Sizes are in units of a 390-wide phone (the design boards).
- * In place of the tiles and the notification card it can show the home's timeline, terminal or dial (pref lkLayout).
+ * In place of the tiles and the notification card it can show the home's timeline, terminal or dial (pref lkLayout), or,
+ * for the one home, a smaller dial over the terminal's rows (the notifications and the rest).
  */
 final class MetroLock implements HudRenderer.LockPainter {
     static final int TEXT = 0xFFC0CAF5, DIM = 0xFF737AA2, SUB = 0xFFA9B1D6, LINE = 0xFF3B4261, RULE = 0xFF1F2335,
@@ -1140,7 +1141,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             noteR = null; noteShown = -1; noteList = new java.util.ArrayList<Integer>(); digestN = 0; replyR = new RectF[0];
             lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop + 40, clockY), Canvas.ALL_SAVE_FLAG);
             data(d, layout);
-            float bottom = layout == L_TIMELINE ? timeline(c, d, x, wd, tilesTop, now) : layout == L_TERMINAL ? terminal(c, d, x, wd, tilesTop) : dial(c, d, x, wd, tilesTop, now);
+            float bottom = layout == L_TIMELINE ? timeline(c, d, x, wd, tilesTop, now) : layout == L_TERMINAL ? terminal(c, d, x, wd, tilesTop)
+                    : layout == L_ONE ? one(c, d, x, wd, tilesTop, now) : dial(c, d, x, wd, tilesTop, now);
             c.restoreToCount(lay);
             areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), u(bottom));
             deckTop = bottom;
@@ -1424,7 +1426,7 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     // ---- the lock's layout (pref lkLayout): the tiles, or the home's timeline, terminal or dial drawn here; 0 follows
     //      the home (Settings > Look > Home)
-    static final int L_HOME = 0, L_TILES = 1, L_TIMELINE = 2, L_TERMINAL = 3, L_DIAL = 4;
+    static final int L_HOME = 0, L_TILES = 1, L_TIMELINE = 2, L_TERMINAL = 3, L_DIAL = 4, L_ONE = 5;
     static final int H_OPEN = 0, H_PEEK = 1;                      // what a line does when tapped: open (after the unlock), or show its detail here
     static volatile RectF[] homeR = new RectF[0];                 // the timeline's, terminal's or dial's tap areas, what each does, and its Runnable
     static volatile int[] homeKind = new int[0];
@@ -1435,7 +1437,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         int l = prefs == null ? L_HOME : prefs.getInt("lkLayout", L_HOME);
         if (l != L_HOME) return l;
         int hs = prefs == null ? MetroStart.HOME_TIMELINE : prefs.getInt("homeStyle", MetroStart.HOME_TIMELINE);
-        return hs == MetroStart.HOME_TERMINAL ? L_TERMINAL : hs == MetroStart.HOME_DIAL ? L_DIAL : L_TIMELINE;
+        return hs == MetroStart.HOME_TERMINAL ? L_TERMINAL : hs == MetroStart.HOME_DIAL ? L_DIAL : hs == MetroStart.HOME_ONE ? L_ONE : L_TIMELINE;
     }
 
     // ---- the view on the lock: the home's, until a sideways swipe on the lock steps through them (for two minutes)
@@ -1473,8 +1475,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         worker.post(new Runnable() { public void run() {
             try {
-                if (layout == L_TERMINAL) rowsC = HomeViews.rows(c, MetroStart.self, d0, v);
-                else itemsC = HomeViews.items(c, MetroStart.self, d0, v);
+                if (layout == L_TERMINAL || layout == L_ONE) rowsC = HomeViews.rows(c, MetroStart.self, d0, v);
+                if (layout != L_TERMINAL) itemsC = HomeViews.items(c, MetroStart.self, d0, v);
                 dataView = v; dataLayout = layout;
             } catch (Throwable t) { android.util.Log.w("tnhud", "lock: data failed", t); }
             building = false;
@@ -1613,18 +1615,23 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     /** The terminal on the lock: a prompt, then one line per thing (key, value, a note on the right and how it moved since
      *  you last looked), alerts in red. A tapped line shows its detail lines under it. Returns its bottom. */
-    float terminal(Canvas c, HudRenderer.Data d, float x, float wd, float top) {
+    float terminal(Canvas c, HudRenderer.Data d, float x, float wd, float top) { return terminal(c, d, x, wd, top, 300, true); }
+
+    /** rowsH: the height the rows may take; head: the prompt line on top (the one layout has the dial's head instead) */
+    float terminal(Canvas c, HudRenderer.Data d, float x, float wd, float top, float rowsH, boolean head) {
         if (ctx == null) return top;
         java.util.ArrayList<HomeData.Row> all = rowsC;
         java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();
         java.util.ArrayList<Integer> kinds = new java.util.ArrayList<Integer>(); java.util.ArrayList<String> keys = new java.util.ArrayList<String>();
         java.util.HashMap<String, String> was = seen();
         if (peekRow != null && android.os.SystemClock.uptimeMillis() - peekRowAt > 30000) peekRow = null;   // a peek closes by itself
-        float y = top + 14, kw = 64, limit = top + 300;
-        String model = android.os.Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
-        text(c, fit("tn@" + model + ":~$ " + HomeViews.NAMES[lockViewNow()].toLowerCase(Locale.ROOT) + " --live", 11, mono, wd - 60), x, y, 11, mono, Metro.ACCENT, Paint.Align.LEFT, false);
-        viewDots(c, x + wd, y);
-        y += 22;
+        float y = top + 14, kw = 64, limit = top + rowsH;
+        if (head) {
+            String model = android.os.Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-');
+            text(c, fit("tn@" + model + ":~$ " + HomeViews.NAMES[lockViewNow()].toLowerCase(Locale.ROOT) + " --live", 11, mono, wd - 60), x, y, 11, mono, Metro.ACCENT, Paint.Align.LEFT, false);
+            viewDots(c, x + wd, y);
+            y += 22;
+        }
         boolean cells = d.charging || (d.battery >= 0 && d.battery <= 15);
         for (HomeData.Row r : all) {
             if (y + 22 > limit) break;
@@ -1678,11 +1685,14 @@ final class MetroLock implements HudRenderer.LockPainter {
     /** The dial on the lock: the day as a 24-hour ring (midnight at the top), the timed events as arcs in their colour, the
      *  other moments as ticks (sun, rain, tasks, when to leave), the hours behind you dim, a hand at NOW, and in the middle
      *  the next thing and how long until it. A tap on the ring opens the next thing. Returns its bottom. */
-    float dial(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now) {
+    float dial(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now) { return dial(c, d, x, wd, top, now, 118, "DIAL"); }
+
+    float dial(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now, float R, String style) {
         if (ctx == null) return top;
         java.util.ArrayList<HomeData.Item> all = itemsC;
-        viewHead(c, x, wd, top + 14, "DIAL");
-        float R = 118, cx = x + wd / 2, cy = top + 30 + R + 8;
+        viewHead(c, x, wd, top + 14, style);
+        boolean small = R < 100;
+        float cx = x + wd / 2, cy = top + 30 + R + 8;
         long a = HomeData.dayStart();
         RectF ring = new RectF(u(cx - R), u(cy - R), u(cx + R), u(cy + R));
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
@@ -1715,16 +1725,34 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
         if (next != null) {
             long in = next.at - now;
-            text(c, "IN " + Ops.dur(in).toUpperCase(Locale.ROOT), cx, cy - 22, 10, mono, next.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
-            ArrayList<String> L = wrap(next.title, 17, light, 150, 2);
-            for (int i = 0; i < L.size(); i++) text(c, L.get(i), cx, cy + 2 + i * 20, 17, light, TEXT, Paint.Align.CENTER, false);
-            text(c, hm(d, next.at), cx, cy + 6 + L.size() * 20, 10, mono, SUB, Paint.Align.CENTER, false);
+            float fs = small ? 13 : 17, ls = small ? 15 : 20;
+            text(c, "IN " + Ops.dur(in).toUpperCase(Locale.ROOT), cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, next.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
+            ArrayList<String> L = wrap(next.title, fs, light, small ? 2 * (R - 34) : 150, 2);
+            for (int i = 0; i < L.size(); i++) text(c, L.get(i), cx, cy + 2 + i * ls, fs, light, TEXT, Paint.Align.CENTER, false);
+            text(c, hm(d, next.at), cx, cy + 4 + L.size() * ls, small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
         } else text(c, building ? "reading\u2026" : "nothing ahead", cx, cy + 4, 13, mono, DIM, Paint.Align.CENTER, false);
         java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();
         if (next != null) { rs.add(new RectF(u(cx - R - 20), u(cy - R - 20), u(cx + R + 20), u(cy + R + 20))); op.add(next.open); }
         setHome(rs, op, null, null);
         schedule(60000 - now % 60000);
-        return cy + R + 26;
+        return cy + R + (small ? 20 : 26);
+    }
+
+    /** The one layout: a smaller dial (the day, its events, the hand and the next thing) over the terminal's rows, which
+     *  carry the notifications, the chats and the rest, then the ask> prompt. Both keep their taps. Returns its bottom. */
+    float one(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now) {
+        if (ctx == null) return top;
+        float y = dial(c, d, x, wd, top, now, 74, "ONE");
+        RectF[] r0 = homeR; Runnable[] o0 = homeOpen; int[] k0 = homeKind; String[] s0 = homeKeys;
+        float bottom = terminal(c, d, x, wd, y, 176, false);
+        int n0 = r0.length, n1 = homeR.length;                   // the dial's tap areas, then the terminal's
+        RectF[] rs = new RectF[n0 + n1]; Runnable[] op = new Runnable[n0 + n1]; int[] ks = new int[n0 + n1]; String[] ky = new String[n0 + n1];
+        System.arraycopy(r0, 0, rs, 0, n0); System.arraycopy(homeR, 0, rs, n0, n1);
+        System.arraycopy(o0, 0, op, 0, n0); System.arraycopy(homeOpen, 0, op, n0, n1);
+        System.arraycopy(k0, 0, ks, 0, n0); System.arraycopy(homeKind, 0, ks, n0, n1);
+        System.arraycopy(s0, 0, ky, 0, n0); System.arraycopy(homeKeys, 0, ky, n0, n1);
+        homeR = rs; homeOpen = op; homeKind = ks; homeKeys = ky;
+        return bottom;
     }
 
     /** an app's label from the package manager (cached), else the last part of its package name */

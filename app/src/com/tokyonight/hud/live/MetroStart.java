@@ -25,7 +25,7 @@ import java.util.Calendar;
 import java.util.Locale;
 
 /**
- * The launcher's start screen (pref lnLook = 1): the home (pref homeStyle: the timeline, the terminal or the dial, each
+ * The launcher's start screen (pref lnLook = 1): the home (pref homeStyle: the timeline, the terminal, the dial or all three in one, each
  * showing the view picked in the numbered bar, pref homeSector) over the terrain map, with the header's readout, the
  * condition and the ticker, the footer's tray, the sys sheet and the notification shards. Data comes from the wallpaper
  * engine (HudBus.data) and from TN-HUD Link, both in this process.
@@ -87,7 +87,7 @@ final class MetroStart {
     final TextView sub;
     TextView cond, ticker;                                        // the header's condition (right of the readout) and the ticker line under it
     SectorBar sector;                                             // the views, numbered, each with how many things want a look
-    static final int HOME_TIMELINE = 0, HOME_TERMINAL = 1, HOME_DIAL = 3;   // pref homeStyle: the day on an axis, the phone as rows, the dial (2 was the pivots)
+    static final int HOME_TIMELINE = 0, HOME_TERMINAL = 1, HOME_DIAL = 3, HOME_ONE = 4;   // pref homeStyle: the day on an axis, the phone as rows, the dial, all three in one (2 was the pivots)
     HomeView homeView;                                            // the home's content (null only if it failed to build)
     View homeBox;                                                 // what start's column holds for it
     boolean homeBusy;                                             // a thumb is circling the dial: the page leaves its touches alone
@@ -226,7 +226,7 @@ final class MetroStart {
         sector = new SectorBar(l);
         col.addView(sector, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(26)));
         int hs = sp.getInt("homeStyle", HOME_TIMELINE);
-        try { homeBox = hs == HOME_TERMINAL ? HomeTerminal.make(this) : hs == HOME_DIAL ? (homeView = new HomeDial(this)) : (homeView = new HomeTimeline(this)); }
+        try { homeBox = hs == HOME_TERMINAL ? HomeTerminal.make(this) : hs == HOME_DIAL ? (homeView = new HomeDial(this)) : hs == HOME_ONE ? HomeOne.make(this) : (homeView = new HomeTimeline(this)); }
         catch (Throwable t) { homeBox = homeView = new HomeTimeline(this); }   // the terminal or the dial failed to build: the timeline
         col.addView(homeBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         homeL = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() { public void onSharedPreferenceChanged(android.content.SharedPreferences s, String k) {
@@ -1417,7 +1417,7 @@ final class MetroStart {
             Condition.State s = Condition.of(l, d);
             String ct = "COND " + s.level + " \u00b7 " + Condition.WORD[s.level];
             if (!ct.contentEquals(cond.getText())) { cond.setText(ct); cond.setTextColor(Condition.colour(s.level)); }    // a setText relays out the row: only when it changed
-            int cv = HomeViews.of(l) == HomeViews.OPS && sp.getInt("homeStyle", HOME_TIMELINE) == HOME_DIAL ? View.INVISIBLE : View.VISIBLE;   // the OPS dial's hero is the condition
+            int cv = HomeViews.of(l) == HomeViews.OPS && dialHome() ? View.INVISIBLE : View.VISIBLE;   // the OPS dial's hero is the condition
             if (cond.getVisibility() != cv) cond.setVisibility(cv);
         }
         if (ticker != null && tickerOff && sp.getBoolean("msTicker", true)) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
@@ -1468,15 +1468,18 @@ final class MetroStart {
 
     /** whether the home's view on show already says ticker item k (0 next event, 1 rain, 2 chats, 3 the cell, 5 the sky):
      *  the ticker carries only what is outside the view */
+    /** the home has the dial: the dial home, or the one home's hero */
+    boolean dialHome() { int hs = sp.getInt("homeStyle", HOME_TIMELINE); return hs == HOME_DIAL || hs == HOME_ONE; }
+
     boolean inView(int k) {
         int v = HomeViews.of(l), hs = sp.getInt("homeStyle", HOME_TIMELINE);
-        boolean tl = hs != HOME_TERMINAL && hs != HOME_DIAL;
+        boolean tl = hs != HOME_TERMINAL && hs != HOME_DIAL && hs != HOME_ONE;   // the one home has the terminal's rows in its dock
         switch (k) {
             case 0: return v == HomeViews.NOW || v == HomeViews.FOCUS;
             case 1: return v == HomeViews.NOW || v == HomeViews.WORLD;
             case 2: return v == HomeViews.NOW || v == HomeViews.OPS || (v == HomeViews.FOCUS && !tl);
             case 3: return v == HomeViews.OPS || (v == HomeViews.NOW && !tl);
-            case 5: return v == HomeViews.WORLD || (v == HomeViews.NOW && hs == HOME_DIAL);
+            case 5: return v == HomeViews.WORLD || (v == HomeViews.NOW && dialHome());
             default: return false;
         }
     }

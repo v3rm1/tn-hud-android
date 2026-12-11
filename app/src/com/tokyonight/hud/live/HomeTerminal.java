@@ -31,6 +31,10 @@ import java.util.Locale;
  * output under the prompt (a question, a question about your own figures, "what can you do", opening a TN-HUD page or
  * action); anything that needs a DO IT goes to Ask. Tap the output to close it, hold it to carry on in Ask.
  * Values that moved since you last looked carry the change in the accent colour (HomeSeen).
+ *
+ * In the one home (HomeOne) it is the dock under the timeline: four rows until its prompt line is tapped (then all of
+ * them), the filter dimming the timeline and the dial's events too, and while the dial is scrubbed the rows are that
+ * time's (HomeOne.rowsAt: the weather then, the cell by then, what is on or next, when to leave, the free gap).
  */
 final class HomeTerminal extends HomeView {
     final MetroStart ms;
@@ -47,6 +51,10 @@ final class HomeTerminal extends HomeView {
     final ArrayList<float[]> lines = new ArrayList<float[]>();         // detail lines: {top, bottom, row, line}
     float x0, y0;
     boolean longFired;
+    boolean dock, expanded;                                       // the one home's dock: four rows unless expanded
+    long atT = -1; int atDay;                                     // the dial scrubbed to this time of the day (ms), or -1
+    HomeTimeline tl; HomeDial dl;                                 // what the dock's filter dims as well
+    static final int DOCK_ROWS = 4;
     final Runnable longPress = new Runnable() { public void run() {
         longFired = true;
         int i = rowAt(y0);
@@ -63,8 +71,11 @@ final class HomeTerminal extends HomeView {
     }
 
     /** the prompt and the rows, one column; ms.homeView is the rows */
-    static View make(final MetroStart ms) {
+    static View make(final MetroStart ms) { return make(ms, false); }
+
+    static View make(final MetroStart ms, boolean dock) {
         final HomeTerminal t = new HomeTerminal(ms);
+        t.dock = dock;
         ms.homeView = t;
         LinearLayout box = new LinearLayout(ms.l);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -73,6 +84,9 @@ final class HomeTerminal extends HomeView {
         TextView head = ms.l.tv(t.prompt + HomeViews.NAMES[HomeViews.of(ms.l)].toLowerCase(Locale.ROOT) + " --live", 12, Metro.ACCENT);
         t.headTv = head;
         head.setPadding(0, ms.px(2), 0, ms.px(8));
+        if (dock) head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            v.performHapticFeedback(1); t.expanded = !t.expanded; t.refresh(true);
+        } });
         box.addView(head);
         final EditText f = new EditText(ms.l);
         f.setHint("ask> filter, or ask anything");
@@ -115,11 +129,23 @@ final class HomeTerminal extends HomeView {
         return box;
     }
 
-    void setFilter(String q) { filter = q.toLowerCase(Locale.getDefault()); applyFilter(); requestLayout(); invalidate(); }
+    void setFilter(String q) {
+        filter = q.toLowerCase(Locale.getDefault()); applyFilter(); requestLayout(); invalidate();
+        if (tl != null) { tl.filter = filter; tl.invalidate(); }
+        if (dl != null) { dl.filter = filter; dl.invalidate(); }
+    }
 
     void applyFilter() {
         shown = new ArrayList<HomeData.Row>();
         for (HomeData.Row x : all) if (filter.isEmpty() || x.key.contains(filter) || x.value.toLowerCase(Locale.getDefault()).contains(filter)) shown.add(x);
+        if (dock && filter.isEmpty() && !expanded && atT < 0) while (shown.size() > DOCK_ROWS) shown.remove(shown.size() - 1);
+    }
+
+    /** the dial scrubbed to a time of a day (one home), or back to now (dayMs < 0) */
+    void at(long dayMs, int day) {
+        if (dayMs == atT && day == atDay) return;
+        atT = dayMs; atDay = day;
+        refresh(true);
     }
 
     /** Enter: open the first match; a question, or no match, goes to Ask. True when the line was used. */
@@ -193,13 +219,25 @@ final class HomeTerminal extends HomeView {
 
     @Override void refresh(boolean force) {
         int view = HomeViews.of(ms.l);
-        if (headTv != null) headTv.setText(prompt + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " --live");
-        ArrayList<HomeData.Row> L = HomeViews.rows(ms.l, ms, HudBus.data, view);
+        ArrayList<HomeData.Row> L;
+        if (atT >= 0) {                                                           // the dial is scrubbed: that time's rows
+            long t = HomeData.dayStart() + atDay * 86400000L + atT;
+            L = HomeOne.rowsAt(ms.l, ms, HudBus.data, t, atDay);
+            if (headTv != null) { headTv.setText(prompt + "now --at " + (atDay == 0 ? "" : (atDay > 0 ? "+" : "") + atDay + "d ") + Day.hm(t)); headTv.setTextColor(HomeData.ORANGE); }
+        } else {
+            L = HomeViews.rows(ms.l, ms, HudBus.data, view);
+            if (headTv != null) {
+                int more = dock && !expanded ? L.size() - DOCK_ROWS : 0;
+                headTv.setText(prompt + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " --live" + (more > 0 ? "  \u00b7 " + more + " more \u25be" : dock && expanded ? "  \u25b4" : ""));
+                headTv.setTextColor(Metro.ACCENT);
+            }
+        }
         StringBuilder b = new StringBuilder();
         for (HomeData.Row x : L) {
             b.append(x.key).append('|').append(x.value).append('|').append(x.right).append('|').append(x.detail.size()).append(';');
             if (x.spark != null && x.spark.length > 0) b.append(Math.round(x.spark[x.spark.length - 1] * 10));
         }
+        b.append(expanded).append(atT);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; all = L;
