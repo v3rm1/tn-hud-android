@@ -89,7 +89,9 @@ final class HomeDial extends HomeView {
     final float[] tx = new float[5], ty = new float[5];
     String[] lens = new String[4];                               // the chips' live numbers (one home)
     Stage stage; long stageAt;                                   // what the phone is doing (Stage), read at most twice a second
-    float musicF = -1;                                           // dragging the outer ring while a track plays: where it seeks to
+    float musicF = -1;
+    RectF[] musicBtn;                                            // the player's keys on the ring (null when the dial isn't the player)
+    int btnIdx = -1, keyIdx = -1; long keyAt;                    // the key under the finger; the last pressed (it flashes)                                           // dragging the outer ring while a track plays: where it seeks to
     java.util.ArrayList<long[]> darkC = new java.util.ArrayList<long[]>(); long darkAt;   // WORLD: tonight's dark (sun below -18 degrees)
     String filter = "";                                          // the dock's filter (one home): events not matching are dimmed
     interface Scrub { void at(long dayMs, int day); }            // the time scrubbed to (ms of the day, the day from today), or -1 on lifting
@@ -252,10 +254,13 @@ final class HomeDial extends HomeView {
         else ring(c, 100 * dp, Metro.RULE, f.ringCol[0], 360 * ringE[0].get(f.ring[0]) * Motion.boot(0, 650), 8 * dp);
         ring(c, 84 * dp, Metro.RULE, f.ringCol[1], 360 * ringE[1].get(f.ring[1]) * Motion.boot(80, 650), 8 * dp);
         ring(c, 68 * dp, Metro.RULE, f.ringCol[2], zoom ? 0 : 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650), 8 * dp);
+        musicBtn = null;
+        if (st != null && st.kind == Stage.MUSIC) player(c, cx, cy, st);   // the dial is the player
         float sweep = Motion.boot(160, 650) * 360f;
         long nowT = System.currentTimeMillis();
         boolean cellRing = f.ringRead[0] != null && "CELL".equals(f.ringRead[0][0]), stepRing = f.ringRead[1] != null && "STEPS".equals(f.ringRead[1][0]);
         if (st != null && st.ring >= 0) cellRing = false;                     // the outer ring is the stage's
+        if (st != null && st.kind == Stage.MUSIC) stepRing = false;           // the middle ring is the player's reel
         if (cellRing && emptyAtC > 0 && layers) {                                          // the cell ring: when it runs out, when to plug in by
             tickT(c, emptyAtC, 94, 106, HomeData.RED, 2.5f, sweep);
             if (plugByC > nowT) tickT(c, plugByC, 94, 106, HomeData.ORANGE, 2.5f, sweep);
@@ -353,7 +358,8 @@ final class HomeDial extends HomeView {
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(staged ? st.col : reading || moving != null || (scrubAt >= 0 && f.scrub) ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
         // the centre's three lines, stacked on the big one's capitals so they stay centred at any text size
         int labelCol = tp.getColor();
-        tp.setTypeface(MetroShade.light); tp.setTextSize((big.length() > 5 ? 26 : 34) * sd);
+        boolean deck = staged && st.kind == Stage.MUSIC;                         // the player's time: mono, a counter
+        tp.setTypeface(deck ? MetroShade.mono(ms.l) : MetroShade.light); tp.setTextSize((deck ? 24 : big.length() > 5 ? 26 : 34) * sd);
         while (tp.measureText(big) > 104 * dp && tp.getTextSize() > 14 * dp) tp.setTextSize(tp.getTextSize() * 0.9f);   // inside the day ring
         float capB = tp.getTextSize() * 0.73f, bigBase = cy + capB / 2 - 2 * dp, small = 9 * sd * 0.73f;
         tp.setColor(Metro.TEXT);
@@ -468,6 +474,67 @@ final class HomeDial extends HomeView {
             if (ps == null || ps.visStart <= 0 || ps.visStart < a || ps.visStart >= a + 86400000L) continue;
             tickT(c, ps.peak > 0 ? ps.peak : ps.visStart, 106, 120, HomeData.CYAN, 2.5f, sweep);
         }
+    }
+
+    /** The player: the outer ring as a tape of 72 segments lit up to the position, a playhead with a split red and cyan
+     *  copy either side of it, the middle ring as a reel of dashes turning while it plays, and previous, play/pause and
+     *  next as chamfered keys set into the bottom of the tape (a tap acts; a drag elsewhere on the tape seeks). */
+    void player(Canvas c, float cx, float cy, Stage st) {
+        boolean playing = Link.mState == 3;
+        float f = mode == 7 && musicF >= 0 ? musicF : Math.max(0, st.ring);
+        float sw = Motion.boot(0, 650);
+        r.set(cx - 100 * dp, cy - 100 * dp, cx + 100 * dp, cy + 100 * dp);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
+        p.setStrokeWidth(11 * dp); p.setColor(0xFF000000); c.drawArc(r, 0, 360, false, p);   // the tape replaces the ring
+        p.setStrokeWidth(8 * dp);
+        for (int i = 0; i < 72; i++) {
+            float a = i * 5;
+            if (a > 360 * sw) break;
+            boolean lit = a / 360f < f;
+            p.setColor(lit ? HomeTimeline.withA(st.col, i % 6 == 0 ? 0xFF : 0xCC) : Metro.RULE);
+            c.drawArc(r, a - 90 + 0.8f, 3.4f, false, p);
+        }
+        float ha = f * 360;                                                       // the playhead, a split copy either side
+        p.setStrokeWidth(Math.max(1.5f, 2 * dp));
+        p.setColor(HomeTimeline.withA(HomeData.RED, 0x99)); c.drawLine(px(ha - 1.4f, 92 * dp), py(ha - 1.4f, 92 * dp), px(ha - 1.4f, 108 * dp), py(ha - 1.4f, 108 * dp), p);
+        p.setColor(HomeTimeline.withA(HomeData.CYAN, 0x99)); c.drawLine(px(ha + 1.4f, 92 * dp), py(ha + 1.4f, 92 * dp), px(ha + 1.4f, 108 * dp), py(ha + 1.4f, 108 * dp), p);
+        p.setColor(Metro.TEXT); c.drawLine(px(ha, 90 * dp), py(ha, 90 * dp), px(ha, 110 * dp), py(ha, 110 * dp), p);
+        // the reel: twelve dashes on the middle ring, turning while it plays (still on Reduce motion)
+        r.set(cx - 84 * dp, cy - 84 * dp, cx + 84 * dp, cy + 84 * dp);
+        p.setStrokeWidth(11 * dp); p.setColor(0xFF000000); c.drawArc(r, 0, 360, false, p);
+        float rot = playing && !Metro.calm ? (android.os.SystemClock.uptimeMillis() % 30000L) / 30000f * 360f : 0;
+        p.setStrokeWidth(6 * dp); p.setColor(HomeTimeline.withA(st.col, playing ? 0x88 : 0x44));
+        for (int i = 0; i < 12; i++) c.drawArc(r, rot + i * 30 - 90, 18, false, p);
+        if (playing && !Metro.calm) postInvalidateDelayed(80);
+        // the keys, set into the tape's bottom arc
+        RectF[] bs = new RectF[3];
+        float ks = 26 * dp;
+        boolean flash = android.os.SystemClock.uptimeMillis() - keyAt < 250;
+        if (flash) postInvalidateDelayed(260);
+        for (int k = 0; k < 3; k++) {
+            float a = Stage.KEY_DEG[k], kx = px(a, 100 * dp), ky = py(a, 100 * dp);
+            RectF q = new RectF(kx - ks / 2, ky - ks / 2, kx + ks / 2, ky + ks / 2);
+            bs[k] = q;
+            boolean hot = (mode == 8 && btnIdx == k) || (flash && keyIdx == k);
+            cut(q, 6 * dp);
+            p.setStyle(Paint.Style.FILL); p.setColor(hot ? HomeTimeline.withA(st.col, 0x55) : 0xFF000000); c.drawPath(path, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, (k == 1 || hot ? 1.6f : 1f) * dp)); p.setColor(k == 1 || hot ? st.col : Metro.LINE); c.drawPath(path, p);
+            glyph(c, k, kx, ky, 6 * dp, playing, k == 1 ? st.col : Metro.TEXT);
+        }
+        musicBtn = bs;
+        p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    /** a transport glyph centred on (x, y), g its half height: 0 previous, 1 play or pause, 2 next */
+    void glyph(Canvas c, int kind, float x, float y, float g, boolean playing, int col) {
+        p.setStyle(Paint.Style.FILL); p.setColor(col);
+        Path t = new Path();
+        if (kind == 1 && playing) { c.drawRect(x - g * 0.8f, y - g, x - g * 0.25f, y + g, p); c.drawRect(x + g * 0.25f, y - g, x + g * 0.8f, y + g, p); return; }
+        if (kind == 1) { t.moveTo(x - g * 0.6f, y - g); t.lineTo(x + g, y); t.lineTo(x - g * 0.6f, y + g); t.close(); c.drawPath(t, p); return; }
+        float dir = kind == 2 ? 1 : -1;
+        t.moveTo(x - dir * g * 0.7f, y - g); t.lineTo(x + dir * g * 0.45f, y); t.lineTo(x - dir * g * 0.7f, y + g); t.close(); c.drawPath(t, p);
+        float bx = x + dir * g * 0.55f;
+        c.drawRect(Math.min(bx, bx + dir * g * 0.3f), y - g, Math.max(bx, bx + dir * g * 0.3f), y + g, p);
     }
 
     /** the moon tonight as a small disc, lit as much as it is */
@@ -703,6 +770,10 @@ final class HomeDial extends HomeView {
                 if (y < dialH() && rad <= 128 * dp) ms.homeBusy = true;          // a second finger here zooms the dial, not the map
                 int ti = y < dialH() ? tileAt(x, y) : -1;
                 Stage sg = stage;
+                RectF[] mb = musicBtn;
+                if (ti < 0 && mb != null) for (int k = 0; k < mb.length; k++) if (mb[k] != null && x >= mb[k].left - 6 * dp && x <= mb[k].right + 6 * dp && y >= mb[k].top - 6 * dp && y <= mb[k].bottom + 6 * dp) {
+                    mode = 8; btnIdx = k; busy(true); invalidate(); return true;   // previous, play/pause, next
+                }
                 if (ti < 0 && sg != null && sg.kind == Stage.MUSIC && Link.mDur > 0 && rad >= 90 * dp && rad <= 112 * dp) {   // the track's ring: drag to seek
                     mode = 7; musicF = angleOf(x, y) / 360f; busy(true); performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); invalidate(); return true;
                 }
@@ -769,7 +840,7 @@ final class HomeDial extends HomeView {
                 removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold);
                 ms.homeBusy = false;
                 if (mode == 6) { moving = null; moveBegin = -1; }
-                musicF = -1;
+                musicF = -1; btnIdx = -1;
                 if (mode == 2 && scrubL != null) scrubL.at(-1, 0);
                 mode = 0; point = -1; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; busy(false); invalidate();
                 return true;
@@ -779,6 +850,11 @@ final class HomeDial extends HomeView {
                 mode = 0;
                 removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold);
                 if (m == 6) { busy(false); confirmMove(); return true; }
+                if (m == 8) {
+                    busy(false); ms.homeBusy = false;
+                    if (!moved && btnIdx >= 0) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); Stage.media(ms.l, Stage.KEY_CMD[btnIdx]).run(); keyAt = android.os.SystemClock.uptimeMillis(); keyIdx = btnIdx; }
+                    btnIdx = -1; invalidate(); return true;
+                }
                 if (m == 7) { busy(false); ms.homeBusy = false; Stage.seek(ms.l, musicF); musicF = -1; performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); invalidate(); return true; }
                 if (longDone) { busy(false); if (m == 2) { scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; } invalidate(); return true; }
                 float dx = x - x0, dy = y - y0;

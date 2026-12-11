@@ -422,7 +422,9 @@ public class ShadeService extends AccessibilityService {
                     case MotionEvent.ACTION_DOWN: {
                         x0 = e.getRawX(); y0 = e.getRawY(); longed = false; seeking = false; ownDownAt = android.os.SystemClock.uptimeMillis(); keepAwake();
                         float[] rsb = MetroLock.ringScrub;                // the track's ring around the dial: drag to seek
-                        if (rsb != null) { float rad = (float) Math.hypot(x0 - rsb[0], y0 - rsb[1]); if (rad >= rsb[2] && rad <= rsb[3]) { seeking = true; MetroLock.scrubF = ringF(rsb, x0, y0); v.performHapticFeedback(1); MetroLock.kickNow(); break; } }
+                        int kh = hit(MetroLock.homeR, x0, y0); int[] kk = MetroLock.homeKind;
+                        boolean onKey = kh >= 0 && kh < kk.length && kk[kh] == MetroLock.H_NOW;   // the player's keys sit on the ring: a tap, not a seek
+                        if (rsb != null && !onKey) { float rad = (float) Math.hypot(x0 - rsb[0], y0 - rsb[1]); if (rad >= rsb[2] && rad <= rsb[3]) { seeking = true; MetroLock.scrubF = ringF(rsb, x0, y0); v.performHapticFeedback(1); MetroLock.kickNow(); break; } }
                         hh.postDelayed(hold, 550);
                         break;
                     }

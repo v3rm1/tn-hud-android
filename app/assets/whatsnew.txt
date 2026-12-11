@@ -794,3 +794,7 @@ A notification that just came in types itself into the first row on the lock, an
 New NOW rows: a to-do for where you are, departures nearby, a dry window, bedtime, a trail being recorded, how far you have walked, a photo walk, what to wear, the bins, today's hike and your devices.
 WORLD's dial marks tonight's darkness and the visible ISS and Tiangong passes, and shows the moon's phase. Its chip turns red with the Kp index or a flare during a storm.
 Do Not Disturb, focus, VPN and the next alarm show by the date on the lock and the home. The lock's dial is a little larger, and its rows take the room the bottom of the lock used to.
+
+400
+The dial is the music player whenever a track is playing, and for 10 minutes after you pause it. The outer ring is a tape of segments lit up to where the track is, with a red and cyan playhead. Drag it to seek. The middle ring turns like a reel while the track plays.
+Previous, play/pause and next sit in the bottom of the ring, on the home and the lock. On the lock they work without unlocking.

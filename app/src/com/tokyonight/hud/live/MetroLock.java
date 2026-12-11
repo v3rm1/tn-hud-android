@@ -835,7 +835,33 @@ final class MetroLock implements HudRenderer.LockPainter {
             RectF so = new RectF(u(cx - sr), u(cy - sr), u(cx + sr), u(cy + sr));
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(4)); p.setColor(RULE); c.drawOval(so, p);
             float f = sg.kind == Stage.MUSIC && scrubF >= 0 ? scrubF : sg.ring;
-            if (f >= 0) { p.setColor(sg.col); c.drawArc(so, -90, 360 * f * wq, false, p); }
+            if (sg.kind == Stage.MUSIC) {                         // the player: a tape lit to the position, a split playhead, keys in its bottom arc
+                p.setStrokeWidth(u(6)); p.setColor(0xFF000000); c.drawOval(so, p);
+                for (int i = 0; i < 72; i++) {
+                    float a0 = i * 5;
+                    if (a0 > 360 * wq) break;
+                    p.setColor(a0 / 360f < Math.max(0, f) ? alpha(sg.col, i % 6 == 0 ? 1f : 0.8f) : RULE);
+                    c.drawArc(so, a0 - 90 + 0.8f, 3.4f, false, p);
+                }
+                if (f >= 0) {
+                    double ha = Math.toRadians(f * 360 - 90), hr = Math.toRadians(f * 360 - 90 - 1.4), hc = Math.toRadians(f * 360 - 90 + 1.4);
+                    p.setStrokeWidth(u(1.6f));
+                    p.setColor(alpha(RED, 0.6f)); c.drawLine(u(cx + (sr - 7) * (float) Math.cos(hr)), u(cy + (sr - 7) * (float) Math.sin(hr)), u(cx + (sr + 7) * (float) Math.cos(hr)), u(cy + (sr + 7) * (float) Math.sin(hr)), p);
+                    p.setColor(alpha(HomeData.CYAN, 0.6f)); c.drawLine(u(cx + (sr - 7) * (float) Math.cos(hc)), u(cy + (sr - 7) * (float) Math.sin(hc)), u(cx + (sr + 7) * (float) Math.cos(hc)), u(cy + (sr + 7) * (float) Math.sin(hc)), p);
+                    p.setColor(TEXT); c.drawLine(u(cx + (sr - 8) * (float) Math.cos(ha)), u(cy + (sr - 8) * (float) Math.sin(ha)), u(cx + (sr + 8) * (float) Math.cos(ha)), u(cy + (sr + 8) * (float) Math.sin(ha)), p);
+                }
+                boolean playing = Link.mState == 3;
+                for (int q = 0; q < 3; q++) {                    // previous, play/pause, next: at once, no unlock
+                    double ka = Math.toRadians(Stage.KEY_DEG[q] - 90);
+                    float kx = cx + sr * (float) Math.cos(ka), kyy = cy + sr * (float) Math.sin(ka), kz = 24;
+                    Metro.ncShape(path, u(kx - kz / 2), u(kyy - kz / 2), u(kx + kz / 2), u(kyy + kz / 2), u(5), u(2), u(7));
+                    p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(q == 1 ? 1.5f : 1f))); p.setColor(q == 1 ? sg.col : LINE); c.drawPath(path, p);
+                    keyGlyph(c, q, kx, kyy, 5.5f, playing, q == 1 ? sg.col : TEXT);
+                    rs.add(new RectF(u(kx - kz / 2 - 5), u(kyy - kz / 2 - 5), u(kx + kz / 2 + 5), u(kyy + kz / 2 + 5))); op.add(Stage.media(ctx, Stage.KEY_CMD[q])); ks.add(H_NOW); ky.add("");
+                    p.setStyle(Paint.Style.STROKE);
+                }
+            } else if (f >= 0) { p.setColor(sg.col); c.drawArc(so, -90, 360 * f * wq, false, p); }
             p.setStyle(Paint.Style.FILL);
             if (sg.kind == Stage.MUSIC && Link.mDur > 0) ringScrub = new float[]{u(cx), u(cy), u(sr - 14), u(sr + 16)};   // drag it to seek
             schedule(sg.kind == Stage.TIMER || sg.kind == Stage.MUSIC || sg.kind == Stage.MOVING ? (scrubF >= 0 ? 40 : 1000) : 5000);
@@ -876,7 +902,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         rs.add(new RectF(u(cx - R - 20), u(cy - R - 20), u(cx + R + 20), u(cy + R + 20))); op.add(null); ks.add(H_PEEK); ky.add("ring");
         setHome(rs, op, ks, ky);
         schedule(60000 - now % 60000);
-        return cy + R + (sg != null ? 32 : small ? 20 : 26);
+        return cy + R + (sg != null ? (sg.kind == Stage.MUSIC ? 44 : 32) : small ? 20 : 26);   // the player's keys hang below the ring
     }
 
     /** The one layout: a smaller dial (the day, its events, the hand and the next thing) over the terminal's rows, which
@@ -894,6 +920,18 @@ final class MetroLock implements HudRenderer.LockPainter {
         System.arraycopy(s0, 0, ky, 0, n0); System.arraycopy(homeKeys, 0, ky, n0, n1);
         homeR = rs; homeOpen = op; homeKind = ks; homeKeys = ky;
         return bottom;
+    }
+
+    /** a transport glyph centred on (x, y) in design units, g its half height: 0 previous, 1 play or pause, 2 next */
+    void keyGlyph(Canvas c, int kind, float x, float y, float g, boolean playing, int col) {
+        p.setStyle(Paint.Style.FILL); p.setColor(col);
+        Path t = new Path();
+        if (kind == 1 && playing) { c.drawRect(u(x - g * 0.8f), u(y - g), u(x - g * 0.25f), u(y + g), p); c.drawRect(u(x + g * 0.25f), u(y - g), u(x + g * 0.8f), u(y + g), p); return; }
+        if (kind == 1) { t.moveTo(u(x - g * 0.6f), u(y - g)); t.lineTo(u(x + g), u(y)); t.lineTo(u(x - g * 0.6f), u(y + g)); t.close(); c.drawPath(t, p); return; }
+        float dir = kind == 2 ? 1 : -1;
+        t.moveTo(u(x - dir * g * 0.7f), u(y - g)); t.lineTo(u(x + dir * g * 0.45f), u(y)); t.lineTo(u(x - dir * g * 0.7f), u(y + g)); t.close(); c.drawPath(t, p);
+        float bx = x + dir * g * 0.55f;
+        c.drawRect(u(Math.min(bx, bx + dir * g * 0.3f)), u(y - g), u(Math.max(bx, bx + dir * g * 0.3f)), u(y + g), p);
     }
 
     /** an app's label from the package manager (cached), else the last part of its package name */

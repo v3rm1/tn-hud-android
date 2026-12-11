@@ -15,7 +15,9 @@ import java.util.Locale;
  *   TRANSIT  standing at a stop: the next line's minutes big, the ring counting down the next quarter hour; a row per departure
  *   MOVING   walking briskly or running: the session time big, the ring filling with the session's steps (of 2,000); rows
  *            for the steps, the pace and the distance
- *   MUSIC    a track playing: the title as the label, the position big, the ring the position (drag it to seek)
+ *   MUSIC    a track playing (or paused under 10 minutes): the dial becomes the player. The title as the label, the
+ *            position big, the outer ring a tape of segments lit to the position with a split-colour playhead (drag it to
+ *            seek), the middle ring a reel turning while it plays, and previous, play/pause and next set into its bottom arc
  * Situations follow Situ (and its switches under Settings › Lock screen › Situations). Music keeps its keys whenever a
  * player is active: the "music" row has previous, play/pause and next, which act at once, also on the lock.
  */
@@ -29,6 +31,10 @@ final class Stage {
     Runnable open;                                                  // a tap on the centre
 
     static volatile long timerEndSeen, timerFirstSeen;              // a timer's full length: from when it was first seen
+    static volatile long playedAt;                                  // when a track last played: the player stays on the dial 10 minutes after a pause
+    static final String[] KEYS = {"\u23ee", "\u23ef", "\u23ed"};      // previous, play/pause, next: set into the player's ring
+    static final String[] KEY_CMD = {"prev", "toggle", "next"};
+    static final float[] KEY_DEG = {150, 180, 210};                  // where on the ring (degrees clockwise from the top): its bottom arc
 
     /** the stage now, or null for none */
     static Stage now(Context c, HudRenderer.Data d) {
@@ -83,11 +89,12 @@ final class Stage {
             s.sub = st + " STEPS · " + cad + " A MIN"; s.ring = Math.min(1f, st / 2000f); s.col = HomeData.GREEN;
             return s;
         }
-        if (Link.mediaActive() && Link.mState == 3 && Link.mTitle != null) {
+        if (Link.mediaActive() && Link.mState == 3) playedAt = now;
+        if (Link.mediaActive() && Link.mTitle != null && (Link.mState == 3 || now - playedAt < 600000L)) {   // playing, or paused for under 10 minutes
             s.kind = MUSIC; s.label = Link.mTitle; s.col = HomeData.VIOLET;
             long pos = position();
-            s.big = Link.mDur > 0 ? mmss(pos) : "▶";
-            s.sub = Link.mArtist == null ? (Link.mDur > 0 ? "OF " + mmss(Link.mDur) : "") : Link.mArtist;
+            s.big = Link.mDur > 0 ? mmss(pos) : Link.mState == 3 ? "▶" : "⏸";
+            s.sub = (Link.mArtist == null ? "" : Link.mArtist + (Link.mDur > 0 ? " · " : "")) + (Link.mDur > 0 ? mmss(Link.mDur) : "");
             s.ring = Link.mDur > 0 ? Math.max(0, Math.min(1, pos / (float) Link.mDur)) : -1;
             s.open = new Runnable() { public void run() { openPkg(c0(c), Link.mPkg); } };
             return s;
@@ -151,9 +158,11 @@ final class Stage {
         }
         if (Link.mediaActive() && Link.mTitle != null) {
             boolean playing = Link.mState == 3;
-            HomeData.Row m = row("music", "music", Link.mTitle + (Link.mArtist == null ? "" : " · " + Link.mArtist), "", HomeData.VIOLET);
-            m.keys = new String[]{"⏮", playing ? "⏸" : "▶", "⏭"};
-            m.keyRun = new Runnable[]{media(c, "prev"), media(c, "toggle"), media(c, "next")};
+            HomeData.Row m = row("music", "music", Link.mTitle + (Link.mArtist == null ? "" : " · " + Link.mArtist), playing ? "playing" : "paused", HomeData.VIOLET);
+            if (s == null || s.kind != MUSIC) {                     // the dial isn't the player (paused a while, or another stage leads): keys here
+                m.keys = new String[]{"\u23ee", playing ? "\u23f8" : "\u25b6", "\u23ed"};
+                m.keyRun = new Runnable[]{media(c, "prev"), media(c, "toggle"), media(c, "next")};
+            }
             final String pkg = Link.mPkg;
             final Context cc = c0(c);
             m.open = new Runnable() { public void run() { openPkg(cc, pkg); } };
