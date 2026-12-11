@@ -1418,7 +1418,8 @@ final class MetroStart {
     /** the home's refresh: the date under the title, the header's condition and ticker, and the content itself */
     void homeRefresh(HudRenderer.Data d) {
         String ds = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date()).toUpperCase(Locale.UK);
-        sub.setText(ds + (d == null || d.wxCity == null ? "" : " \u00b7 " + d.wxCity.replace(" \u00B7 LIVE", "").toUpperCase(Locale.getDefault())));
+        String gl = Glyphs.line(l, d);                            // do not disturb, focus, VPN, the alarm
+        sub.setText(ds + (d == null || d.wxCity == null ? "" : " \u00b7 " + d.wxCity.replace(" \u00B7 LIVE", "").toUpperCase(Locale.getDefault())) + (gl.isEmpty() ? "" : " \u00b7 " + gl));
         fillTray();
         hud(d);
         if (homeView != null) homeView.refresh(false);

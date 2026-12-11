@@ -71,6 +71,7 @@ public class ShadeService extends AccessibilityService {
         Care.installCrashLog(this);                               // a crash is kept for Diagnostics
         Senses.startPocket(this);
         Senses.startPickup(this, new Runnable() { public void run() {   // picked up: now and the app list's guesses get ready before the unlock
+            if (sp.getBoolean("lkPeek", true)) { MetroLock.peekNewUntil = android.os.SystemClock.uptimeMillis() + 5000; MetroLock.kickNow(); }   // the newest notification types in again
             final MetroStart ms = MetroStart.self;
             if (ms != null) ms.view.post(new Runnable() { public void run() { try { ms.refresh(); } catch (Throwable ignored) { } } });
         } });
@@ -409,31 +410,32 @@ public class ShadeService extends AccessibilityService {
         android.graphics.RectF a = MetroLock.areaR;
         if (a == null) { hh.postDelayed(retry, 500); return; }    // the lock screen hasn't been drawn yet
         hh.removeCallbacks(retry); hh.postDelayed(retry, 1000);   // keep checking: gone with the lock screen
-        lowLayer();
         if (lockView != null) { follow(lockView, lockLp, a); return; }
         lockView = new View(this);
         lockView.setOnTouchListener(new View.OnTouchListener() {
-            float x0, y0; boolean longed;
+            float x0, y0; boolean longed, seeking;
             final Runnable hold = new Runnable() { public void run() { longed = true; lockView.performHapticFeedback(0); onHold(x0, y0); } };
             public boolean onTouch(View v, MotionEvent e) {
                 if (Senses.inPocket()) return true;                 // in a pocket: touches on the lock screen are ignored
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_OUTSIDE: outside(); break;
-                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); longed = false; ownDownAt = android.os.SystemClock.uptimeMillis(); hh.postDelayed(hold, 550); keepAwake(); break;
-                    case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) hh.removeCallbacks(hold); break;
+                    case MotionEvent.ACTION_DOWN: {
+                        x0 = e.getRawX(); y0 = e.getRawY(); longed = false; seeking = false; ownDownAt = android.os.SystemClock.uptimeMillis(); keepAwake();
+                        float[] rsb = MetroLock.ringScrub;                // the track's ring around the dial: drag to seek
+                        if (rsb != null) { float rad = (float) Math.hypot(x0 - rsb[0], y0 - rsb[1]); if (rad >= rsb[2] && rad <= rsb[3]) { seeking = true; MetroLock.scrubF = ringF(rsb, x0, y0); v.performHapticFeedback(1); MetroLock.kickNow(); break; } }
+                        hh.postDelayed(hold, 550);
+                        break;
+                    }
+                    case MotionEvent.ACTION_MOVE:
+                        if (seeking) { float[] rsb = MetroLock.ringScrub; if (rsb != null) { MetroLock.scrubF = ringF(rsb, e.getRawX(), e.getRawY()); MetroLock.kickNow(); } break; }
+                        if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) hh.removeCallbacks(hold);
+                        break;
                     case MotionEvent.ACTION_UP: {
                         hh.removeCallbacks(hold);
+                        if (seeking) { seeking = false; if (MetroLock.scrubF >= 0) Stage.seek(ShadeService.this, MetroLock.scrubF); MetroLock.scrubF = -1; v.performHapticFeedback(1); MetroLock.kickNow(); break; }
                         if (longed) break;
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                         if (dy < -90 * dp && Math.abs(dy) > 1.5f * Math.abs(dx) && !inNote(x0, y0)) { unlockSwipe(); break; }   // a swipe up anywhere on the layers: unlock
-                        if (MetroLock.situ == Situ.LISTENING && MetroLock.focusR != null && MetroLock.focusR.contains(x0, y0)) { listenTouch(x0, y0, dx, dy); break; }
-                        if (MetroLock.situ == Situ.MOVING && MetroLock.keysR != null && MetroLock.keysR.contains(x0, y0) && Math.hypot(dx, dy) < 16 * dp) {
-                            android.graphics.RectF kr = MetroLock.keysR;
-                            int key = Math.max(0, Math.min(2, (int) ((x0 - kr.left) / (kr.width() / 3))));
-                            v.performHapticFeedback(key == 1 ? 0 : 1);
-                            Link.send(ShadeService.this, "media", key == 0 ? "prev" : key == 1 ? "toggle" : "next", 0);
-                            break;
-                        }
                         if (Math.abs(dx) > 48 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {
                             if (MetroLock.homeLayout) { v.performHapticFeedback(1); MetroLock.stepView(ShadeService.this, dx < 0 ? 1 : -1); }   // the timeline, terminal or dial: the next view, on the lock only
                         }
@@ -441,7 +443,7 @@ public class ShadeService extends AccessibilityService {
                         else if (Math.hypot(dx, dy) < 16 * dp) { v.performHapticFeedback(1); onTap(x0, y0); }
                         break;
                     }
-                    case MotionEvent.ACTION_CANCEL: hh.removeCallbacks(hold); break;
+                    case MotionEvent.ACTION_CANCEL: hh.removeCallbacks(hold); if (seeking) { seeking = false; MetroLock.scrubF = -1; MetroLock.kickNow(); } break;
                     default: break;
                 }
                 return true;
@@ -484,8 +486,6 @@ public class ShadeService extends AccessibilityService {
         hh.removeCallbacks(sleepOk);
         if (lockView != null) try { wm.removeView(lockView); } catch (Throwable ignored) { }
         lockView = null;
-        if (lowView != null) try { wm.removeView(lowView); } catch (Throwable ignored) { }
-        lowView = null;
         MetroLock.scrubF = -1;
     }
 
@@ -513,64 +513,13 @@ public class ShadeService extends AccessibilityService {
 
     // ---- the lower deck: the status line (tap: next readout) and the media deck (keys, drag the
     //      bar to scrub). No toggles down here: the fingerprint sensor is right below, so stray touches stay harmless
-    View lowView;
-    WindowManager.LayoutParams lowLp;
 
-    void lowLayer() {
-        android.graphics.RectF a = MetroLock.lowR;
-        if (a == null) { if (lowView != null) { try { wm.removeView(lowView); } catch (Throwable ignored) { } lowView = null; } return; }
-        if (lowView != null) { follow(lowView, lowLp, a); return; }
-        lowView = new View(this);
-        lowView.setOnTouchListener(new View.OnTouchListener() {
-            float x0, y0; int btn = -1;
-            public boolean onTouch(View v, MotionEvent e) {
-                float x = e.getRawX(), y = e.getRawY();
-                switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_OUTSIDE: outside(); break;
-                    case MotionEvent.ACTION_DOWN: {
-                        x0 = x; y0 = y; btn = -1; ownDownAt = android.os.SystemClock.uptimeMillis(); keepAwake();
-                        android.graphics.RectF b = MetroLock.barR;
-                        if (b != null && b.contains(x, y) && Link.mDur > 0) { MetroLock.scrubF = frac(b, x); MetroLock.kickNow(); break; }
-                        btn = hit(MetroLock.deckBtnR, x, y);
-                        break;
-                    }
-                    case MotionEvent.ACTION_MOVE:
-                        if (MetroLock.scrubF >= 0) { android.graphics.RectF b = MetroLock.barR; if (b != null) { MetroLock.scrubF = frac(b, x); MetroLock.kickNow(); } }
-                        break;
-                    case MotionEvent.ACTION_UP: {
-                        if (MetroLock.scrubF >= 0) { Link.send(ShadeService.this, "media", "seek:" + (long) (MetroLock.scrubF * Link.mDur), 0); MetroLock.scrubF = -1; MetroLock.kickNow(); break; }
-                        if (Math.hypot(x - x0, y - y0) > 16 * dp) break;
-                        if (btn >= 0 && btn == hit(MetroLock.deckBtnR, x, y)) {
-                            v.performHapticFeedback(1);
-                            Link.send(ShadeService.this, "media", btn == 0 ? "prev" : btn == 1 ? "toggle" : "next", 0);
-                            hh.postDelayed(new Runnable() { public void run() { MetroLock.kickNow(); } }, 400);
-                        }
-                        break;
-                    }
-                    case MotionEvent.ACTION_CANCEL:
-                        MetroLock.scrubF = -1; MetroLock.kickNow(); break;
-                    default: break;
-                }
-                return true;
-            }
-        });
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(a.width()), Math.round(a.height()), TYPE_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
-        lp.flags |= WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
-        lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = Math.round(a.left); lp.y = Math.round(a.top);
-        coverBars(lp);
-        lowLp = lp;
-        try { wm.addView(lowView, lp); } catch (Throwable t) { lowView = null; }
-    }
 
     static int hit(android.graphics.RectF[] rs, float x, float y) {
         for (int i = 0; i < rs.length; i++) { android.graphics.RectF r = rs[i]; if (r != null && r.contains(x, y)) return i; }
         return -1;
     }
 
-    static float frac(android.graphics.RectF b, float x) { return Math.max(0, Math.min(1, (x - b.left) / b.width())); }
 
     boolean inNote(float x, float y) {
         android.graphics.RectF r = MetroLock.noteR;
@@ -585,6 +534,10 @@ public class ShadeService extends AccessibilityService {
             if (hl < hk.length && hk[hl] == MetroLock.H_PEEK) { MetroLock.peek(hl); return; }   // a terminal line: its detail here, no unlock needed
             Runnable[] ops = MetroLock.homeOpen;
             final Runnable r = hl < ops.length ? ops[hl] : null;
+            if (hl < hk.length && hk[hl] == MetroLock.H_NOW) {             // a row's key (music): at once, no unlock
+                if (r != null) { try { r.run(); } catch (Throwable ignored) { } hh.postDelayed(new Runnable() { public void run() { MetroLock.kickNow(); } }, 400); }
+                return;
+            }
             if (r != null) UnlockAct.run(this, new Runnable() { public void run() { try { r.run(); } catch (Throwable ignored) { } MetroLock.kickNow(); } });
             return;
         }
@@ -630,17 +583,17 @@ public class ShadeService extends AccessibilityService {
         UnlockAct.run(this, new Runnable() { public void run() { } });   // One UI shows its PIN pad, or unlocks with the face or fingerprint
     }
 
-    /** LISTENING: a tap on a band is previous / play-pause / next (volume: the phone's own keys) */
-    void listenTouch(float x, float y, float dx, float dy) {
-        if (Math.hypot(dx, dy) > 16 * dp) return;
-        int band = MetroLock.bandH > 0 ? (int) ((y - MetroLock.bandTop) / MetroLock.bandH) : 1;
-        band = Math.max(0, Math.min(2, band));
-        lockView.performHapticFeedback(band == 1 ? 0 : 1);
-        Link.send(this, "media", band == 0 ? "prev" : band == 1 ? "toggle" : "next", 0);
-        hh.postDelayed(new Runnable() { public void run() { MetroLock.kickNow(); } }, 400);
+
+    /** where on the track's ring a finger is: 0 at the top, clockwise */
+    static float ringF(float[] rsb, float x, float y) {
+        double a = Math.toDegrees(Math.atan2(x - rsb[0], -(y - rsb[1])));
+        return (float) ((a + 360) % 360 / 360);
     }
 
     void onHold(float x, float y) {
+        int hl = hit(MetroLock.homeR, x, y);                      // the new notification's row: mute, snooze, mark read
+        String[] hk = MetroLock.homeKeys;
+        if (hl >= 0 && hl < hk.length && "new".equals(hk[hl])) { MetroLock.hackUntil = android.os.SystemClock.uptimeMillis() + 8000; MetroLock.kickNow(); return; }
         android.graphics.RectF st = MetroLock.statusR;
         if (st != null && st.contains(x, y)) {                     // hold the status line: the owner card for 20 s
             MetroLock.cardUntil = android.os.SystemClock.uptimeMillis() + 20000;

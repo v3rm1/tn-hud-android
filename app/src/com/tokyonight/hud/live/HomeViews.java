@@ -113,6 +113,7 @@ final class HomeViews {
     static ArrayList<HomeData.Row> rows(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
         ArrayList<HomeData.Row> R = rows0(c, ms, d, view);
         try { stale(c, R); } catch (Throwable ignored) { }
+        try { R.addAll(0, Stage.rows(c, d)); } catch (Throwable ignored) { }   // what the phone is doing now leads, in every view
         return R;
     }
 
@@ -285,7 +286,7 @@ final class HomeViews {
         for (HomeData.Row x : R) {
             Float r; synchronized (ruleC) { r = ruleC.get(kindOf(x.key)); }
             float use = Math.min(1f, sp.getFloat("hmTap_" + x.key, 0) / 10f);
-            score.put(x.key, Math.round(((x.alert ? 2f : 0f) + (r == null ? 0.2f : r) + 0.3f * use) * 10) / 10f);
+            score.put(x.key, Math.round(((x.stage ? 10f : 0f) + (x.alert ? 2f : 0f) + (r == null ? 0.2f : r) + 0.3f * use) * 10) / 10f);
         }
         ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(R);
         java.util.Collections.sort(L, new java.util.Comparator<HomeData.Row>() { public int compare(HomeData.Row a, HomeData.Row b) { return Float.compare(score.get(b.key), score.get(a.key)); } });   // stable

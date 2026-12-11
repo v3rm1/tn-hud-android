@@ -79,8 +79,11 @@ final class HomeOne {
     // ================================================================ the chips' numbers
 
     /** one live number per view: events left today, the weather now, open tasks, what is waiting */
+    static volatile boolean[] lensAlert = new boolean[4];         // a chip's value in red: a geomagnetic storm or a flare (WORLD)
+
     static String[] lensVals(Context c, MetroStart ms, HudRenderer.Data d) {
         String[] v = new String[4];
+        boolean[] al = new boolean[4];
         long now = System.currentTimeMillis();
         try {
             int left = 0;
@@ -91,6 +94,11 @@ final class HomeOne {
             int pop = popAt(d, now);
             v[HomeViews.WORLD] = Math.round(d.wxTemp) + "°" + (pop >= 20 ? " · rain " + pop + "%" : "");
         } else v[HomeViews.WORLD] = "--";
+        if (d != null) {                                          // the sky beats the weather when it's doing something
+            if (!Double.isNaN(d.xrFlux) && d.xrFlux >= 1e-5) { v[HomeViews.WORLD] = (d.xrFlux >= 1e-4 ? "X" : "M") + String.format(java.util.Locale.US, "%.1f", d.xrFlux / (d.xrFlux >= 1e-4 ? 1e-4 : 1e-5)) + " flare"; al[HomeViews.WORLD] = true; }
+            else if (!Double.isNaN(d.kp) && !Double.isNaN(d.kpNeed) && d.kp >= d.kpNeed) { v[HomeViews.WORLD] = "kp " + Math.round(d.kp) + (Double.isNaN(d.bz) ? "" : String.format(java.util.Locale.US, " bz %.0f", d.bz)); al[HomeViews.WORLD] = true; }
+        }
+        lensAlert = al;
         try {
             int open = 0;
             for (String[] g : Tasks.all(c)) if (!"1".equals(g[0])) open++;

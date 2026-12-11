@@ -46,7 +46,11 @@ final class HomeData {
         String key, value = "", right = ""; int col = Metro.TEXT; boolean alert; float[] spark;
         final ArrayList<Object[]> detail = new ArrayList<Object[]>();
         Runnable open;
+        String shown;                                             // the key as shown, when it differs (a departure's line)
+        boolean stage;                                            // what the phone is doing now (Stage): leads the dock
+        String[] keys; Runnable[] keyRun;                         // buttons at the row's right (music): they act at once, also on the lock
         Row(String key) { this.key = key; }
+        String label() { return shown != null ? shown : key; }
     }
 
 
@@ -387,14 +391,9 @@ final class HomeData {
         try { Row pr = Parcels.row(c, ms); if (pr != null) R.add(pr); } catch (Throwable ignored) { }
         try { Row sc = Budget.row(c, ms); if (sc != null) R.add(sc); } catch (Throwable ignored) { }
 
-        if (Link.mediaActive()) {
-            Row mu = new Row("music");
-            mu.value = (Link.mState == 3 ? "\u25b6 " : "\u2016 ") + Link.mTitle + (Link.mArtist == null ? "" : " \u00b7 " + Link.mArtist);
-            mu.col = VIOLET;
-            mu.open = new Runnable() { public void run() { if (ms != null && Link.mPkg != null) ms.openPkg(Link.mPkg); } };
-            R.add(mu);
-        }
-        return R;
+        try { everyday(c, d, R); } catch (Throwable ignored) { }
+        try { R.addAll(momentRows(c, ms, d)); } catch (Throwable ignored) { }
+        return R;                                                 // the music row (with its keys) comes from Stage, ahead of these
     }
 
     /** the lock's chats row without who wrote or what (pref lkNames off): each app and how many are waiting from it */
@@ -409,6 +408,128 @@ final class HomeData {
             }
             x.detail.clear();
             for (java.util.Map.Entry<String, Integer> e : n.entrySet()) x.detail.add(new Object[]{e.getKey() + "  " + e.getValue() + " waiting", x.open});
+        }
+    }
+
+    /** what the lock's lower deck and the side of its clock used to carry, as rows: what to wear (mornings), the bins
+     *  (evenings), the day's hike, and the devices with you (a usual one missing first) */
+    static void everyday(Context c, HudRenderer.Data d, ArrayList<Row> R) {
+        android.content.SharedPreferences sp = Prefs.of(c);
+        if (d != null && sp.getBoolean("lkWear", true) && Wear.morning()) {
+            String w = Wear.line(d);
+            if (w != null && !w.isEmpty()) { Row r = new Row("wear"); r.value = w; r.col = BLUE; R.add(r); }
+        }
+        String bins = Bins.tonight(c);
+        if (bins != null) { Row r = new Row("bins"); r.value = bins; r.col = ORANGE; r.alert = true; R.add(r); }
+        if (sp.getBoolean("lkHike", true)) {
+            float[] hk = Topo.hikeToday(c);
+            if (hk != null) { int mn = Math.round(hk[2] / 60000f); Row r = new Row("hike"); r.value = String.format(Locale.US, "%.1f km \u00b7 \u2191 %d m", hk[0], Math.round(hk[1])); r.right = mn / 60 + ":" + (mn % 60 < 10 ? "0" : "") + mn % 60; r.col = GREEN; R.add(r); }
+        }
+        if (Devices.on(c)) {
+            ArrayList<Devices.D> miss = Devices.missingNow(), con = Devices.connected();
+            if (!miss.isEmpty() || !con.isEmpty()) {
+                Row r = new Row("devices");
+                if (!miss.isEmpty()) { r.value = "not with you: " + Devices.shortName(miss.get(0).name); r.col = RED; r.alert = true; }
+                else {
+                    StringBuilder b = new StringBuilder();
+                    for (int i = 0; i < con.size() && i < 3; i++) { Devices.D dv = con.get(i); if (b.length() > 0) b.append("  "); b.append(Devices.shortName(dv.name)).append(dv.battery >= 0 ? " " + dv.battery + "%" : ""); }
+                    r.value = b.toString(); r.col = Metro.TEXT;
+                    for (Devices.D dv : con) if (dv.battery >= 0 && dv.battery <= 15) { r.col = RED; break; }
+                }
+                for (Devices.D dv : miss) r.detail.add(new Object[]{"not with you: " + dv.name + " \u00b7 seen " + Devices.ago(dv.lastSeen) + (Devices.away(dv).isEmpty() ? "" : " \u00b7 " + Devices.away(dv)), null});
+                for (Devices.D dv : con) r.detail.add(new Object[]{dv.name + (dv.battery >= 0 ? "  " + dv.battery + "%" : ""), null});
+                R.add(r);
+            }
+        }
+    }
+
+    /** the moments the tiles used to show and the timeline doesn't, as rows ranked by their rules (Compose), best first:
+     *  a to-do that belongs where you are, departures near you (not yet at the stop), a dry window, bedtime, a trail
+     *  being recorded, what you have walked, a photo walk */
+    static final int[] MOMENT_ROWS = {MetroStart.K_REMIND, MetroStart.K_DEPART, MetroStart.K_WINDOW, MetroStart.K_BED, MetroStart.K_TRAIL, MetroStart.K_WALKED, MetroStart.K_DRIFT};
+    static volatile ArrayList<Row> momRowsC = new ArrayList<Row>(); static volatile long momRowsAt;
+    static volatile String topMoment;                             // the best one, for the dial's sub line
+
+    static synchronized ArrayList<Row> momentRows(Context c, final MetroStart ms, HudRenderer.Data d) {
+        long now = System.currentTimeMillis();
+        if (now - momRowsAt < 60000L) return momRowsC;
+        momRowsAt = now;
+        ArrayList<Object[]> got = new ArrayList<Object[]>();
+        if (ms != null && d != null && Compose.offset == 0) {
+            String[] cx = Morph.ctx(c, d);
+            int situ = ms.startSitu(d, now);
+            for (final int k : MOMENT_ROWS) {
+                if (k == MetroStart.K_DEPART && Situ.mode(Prefs.of(c), d, now) == Situ.TRANSIT) continue;   // at the stop: the stage has them
+                float v;
+                try { v = Compose.rule(c, k, d, situ, cx); } catch (Throwable t) { continue; }
+                if (v < 0.3f) continue;
+                Row r = moment(c, ms, d, k, now);
+                if (r != null) got.add(new Object[]{v, r});
+            }
+        }
+        java.util.Collections.sort(got, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) { return Float.compare((Float) b[0], (Float) a[0]); } });
+        ArrayList<Row> L = new ArrayList<Row>();
+        for (Object[] o : got) L.add((Row) o[1]);
+        topMoment = L.isEmpty() ? null : (L.get(0).label() + " " + L.get(0).value).toUpperCase(Locale.getDefault());
+        momRowsC = L;
+        return L;
+    }
+
+    static Row moment(Context c, final MetroStart ms, HudRenderer.Data d, final int k, long now) {
+        Row r = new Row(MetroStart.kindName(k).toLowerCase(Locale.getDefault()).replace(' ', '-'));
+        r.open = new Runnable() { public void run() { if (ms != null) ms.tap(k, null); } };
+        switch (k) {
+            case MetroStart.K_REMIND: {
+                ArrayList<String> T = Flow.arrived(c, Tasks.open(c));
+                if (T == null || T.isEmpty()) return null;
+                r.shown = "here"; r.value = T.get(0).replaceAll("\\s*@\\S+", "").trim(); r.right = T.size() > 1 ? "+" + (T.size() - 1) : ""; r.col = YELLOW; r.alert = true;
+                for (String t : T) r.detail.add(new Object[]{t, null});
+                return r;
+            }
+            case MetroStart.K_DEPART: {
+                ArrayList<Transit.Dep> D = Transit.deps; String st = Transit.stop;
+                ArrayList<Transit.Dep> cm = Commute.now(c);
+                if (cm != null && !cm.isEmpty() && (st == null || D == null || D.isEmpty() || Transit.stopM > 300)) { D = cm; st = Commute.stop; }
+                if (st == null || D == null || D.isEmpty()) return null;
+                Transit.Dep a = D.get(0);
+                r.shown = a.line; r.value = a.dest + " from " + st; r.right = Math.max(0, (a.at - now) / 60000) + " min" + (a.live ? " \u00b7 live" : ""); r.col = a.delay > 0 ? RED : BLUE;
+                for (int i = 1; i < D.size() && i < 5; i++) r.detail.add(new Object[]{D.get(i).line + " " + D.get(i).dest + "  " + Math.max(0, (D.get(i).at - now) / 60000) + " min", null});
+                return r;
+            }
+            case MetroStart.K_WINDOW: {
+                if (Sky.rainLine() != null) return null;
+                Outside.Win w = Outside.window(c, d);
+                if (w == null) return null;
+                r.shown = "dry"; r.value = "until " + Day.hm(w.to); r.right = (w.to - w.from) / 60000 + " min"; r.col = GREEN;
+                return r;
+            }
+            case MetroStart.K_BED: {
+                long al = Moments.nextAlarm(c);
+                if (al <= now) return null;
+                long m = (al - now) / 60000;
+                r.shown = "sleep"; r.value = "alarm " + Day.hm(al); r.right = m / 60 + "h" + (m % 60 < 10 ? "0" : "") + m % 60 + " if now"; r.col = VIOLET;
+                return r;
+            }
+            case MetroStart.K_TRAIL: {
+                ArrayList<double[]> rec = Tracker.rec;
+                if (rec == null) return null;
+                r.shown = "trail"; r.value = String.format(Locale.US, "%.1f km recording", Tracker.length(new ArrayList<double[]>(rec))); r.right = Math.max(0, (now - Tracker.recStart) / 60000) + " min"; r.col = GREEN;
+                return r;
+            }
+            case MetroStart.K_WALKED: {
+                float km = Outside.walked(c);
+                if (km <= 0) return null;
+                Outside.Mark nx = Outside.next(c, km);
+                r.shown = "walked"; r.value = String.format(Locale.US, km >= 100 ? "%.0f km on foot" : "%.1f km on foot", km); r.right = nx == null ? "" : Outside.pct(km, nx) + " " + nx.name; r.col = GREEN;
+                return r;
+            }
+            case MetroStart.K_DRIFT: {
+                ArrayList<Photo.Spot> W = Photo.walk(c);
+                if (W == null || W.isEmpty()) return null;
+                r.shown = "photo-walk"; r.value = String.format(Locale.US, "%.1f km", Photo.walkKm); r.right = W.size() + " spots"; r.col = ORANGE;
+                return r;
+            }
+            default: return null;
         }
     }
 

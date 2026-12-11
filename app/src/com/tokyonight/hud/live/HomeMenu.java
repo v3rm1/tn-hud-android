@@ -45,8 +45,9 @@ final class HomeMenu {
     static ArrayList<HomeData.Row> arrange(Context c, int view, ArrayList<HomeData.Row> R) {
         SharedPreferences sp = Prefs.of(c);
         java.util.Set<String> pin = set(sp, "hmPin_" + view), hide = set(sp, "hmHide_" + view);
-        ArrayList<HomeData.Row> top = new ArrayList<HomeData.Row>(), rest = new ArrayList<HomeData.Row>();
+        ArrayList<HomeData.Row> top = new ArrayList<HomeData.Row>(), rest = new ArrayList<HomeData.Row>(), stage = new ArrayList<HomeData.Row>();
         for (HomeData.Row x : R) {
+            if (x.stage) { stage.add(x); continue; }                                       // what the phone is doing now: always first
             if (hide.contains(x.key) || (!x.alert && snoozed(sp, x.key, x.value))) continue;   // an alert breaks through a snooze
             (pin.contains(x.key) ? top : rest).add(x);
         }
@@ -55,7 +56,8 @@ final class HomeMenu {
             java.util.Collections.sort(top, new java.util.Comparator<HomeData.Row>() { public int compare(HomeData.Row a, HomeData.Row b) { return order.indexOf(a.key) - order.indexOf(b.key); } });
         }
         top.addAll(rest);
-        return top;
+        stage.addAll(top);
+        return stage;
     }
 
     /** timeline cards snoozed by hand are left out */

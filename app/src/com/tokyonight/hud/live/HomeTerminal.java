@@ -304,6 +304,7 @@ final class HomeTerminal extends HomeView {
         StringBuilder b = new StringBuilder();
         for (HomeData.Row x : L) {
             b.append(x.key).append('|').append(x.value).append('|').append(x.right).append('|').append(x.detail.size()).append(';');
+            if (x.keys != null) for (String g : x.keys) b.append(g);
             if (x.spark != null && x.spark.length > 0) b.append(Math.round(x.spark[x.spark.length - 1] * 10));
         }
         b.append(expanded).append(atT);
@@ -326,7 +327,7 @@ final class HomeTerminal extends HomeView {
     /** the key column's width: the widest key shown, so every value starts in one column */
     float keyW() {
         tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.mono(ms.l));
-        float m = 0; for (HomeData.Row x : shown) m = Math.max(m, tp.measureText(x.key));
+        float m = 0; for (HomeData.Row x : shown) m = Math.max(m, tp.measureText(x.label()));
         return Math.max(86 * dp, m + 30 * dp);                             // the chevron, the key, a gap
     }
 
@@ -337,9 +338,17 @@ final class HomeTerminal extends HomeView {
         setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(y + 12 * dp));
     }
 
+    final ArrayList<float[]> keyR = new ArrayList<float[]>();               // the rows' buttons: {l, t, r, b, row, key}
+
+    void cut(RectF q, float k) {
+        path.reset();
+        path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
+        path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
+    }
+
     @Override protected void onDraw(Canvas c) {
         float w = getWidth();
-        lines.clear();
+        lines.clear(); keyR.clear();
         java.util.HashMap<String, String> was = HomeSeen.rows(ms.l, HomeViews.of(ms.l));   // since you last looked
         float kw = keyW(), K = k();
         boolean typing = rowsAt >= 0 && Motion.now() - rowsAt < 700 && Motion.on(ms.l);
@@ -368,14 +377,25 @@ final class HomeTerminal extends HomeView {
             tp.setColor(x.alert ? HomeData.RED : x.col == Metro.TEXT ? Metro.DIM : x.col);
             c.drawText(exp ? "▾" : x.alert ? "!" : "›", px0, base, tp);
             tp.setColor(x.alert ? HomeData.RED : exp ? Metro.ACCENT : Metro.DIM);
-            c.drawText(x.key, px0 + 16 * dp, base, tp);
+            c.drawText(x.label(), px0 + 16 * dp, base, tp);
             String dl = was.isEmpty() ? null : MetroLock.delta(was.get(HomeSeen.flat(x.key)), HomeSeen.flat(x.value));
             tp.setTextSize(10 * sd);
             float rightW = x.right.isEmpty() ? 0 : Math.min(tp.measureText(x.right), w * 0.3f) + 8 * dp, dlW = dl == null ? 0 : tp.measureText(dl) + 8 * dp;
-            float reserve = (x.spark != null ? 76 * dp : 0) + rightW + dlW + 4 * dp;   // measured, so the right-hand notes never overlap the value
+            float reserve = (x.spark != null ? 76 * dp : 0) + rightW + dlW + 4 * dp + (x.keys != null ? x.keys.length * 38 * dp * K : 0);   // measured, so the right-hand notes never overlap the value
             tp.setTextSize(13 * sd); tp.setColor(x.col);
             c.drawText(Metro.shrink(tp, Motion.decode(x.value, Math.min(bq, cq)), w - (px0 + kw) - reserve), px0 + kw, base, tp);
             float rx = w - 4 * dp - (exp ? 8 * dp : 0);
+            if (x.keys != null) {                                                // buttons (music): square, with room for a thumb
+                float ks = 32 * dp * K, kg = 6 * dp;
+                for (int k = x.keys.length - 1; k >= 0; k--) {
+                    r.set(rx - ks, top + 4 * dp * K, rx, top + 4 * dp * K + ks); cut(r, 6 * dp);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(k == 1 ? HomeTimeline.withA(x.col, 0xFF) : Metro.LINE); c.drawPath(path, p);
+                    tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(14 * sd); tp.setColor(k == 1 ? x.col : Metro.TEXT);
+                    c.drawText(x.keys[k], r.centerX(), Metro.mid(tp, r.centerY()), tp);
+                    keyR.add(new float[]{r.left, r.top, r.right, r.bottom, i, k});
+                    rx -= ks + kg;
+                }
+            }
             if (!x.right.isEmpty()) {
                 tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
                 c.drawText(Metro.shrink(tp, x.right, w * 0.3f), rx, base, tp); rx -= rightW;
@@ -439,6 +459,11 @@ final class HomeTerminal extends HomeView {
                     return true;
                 }
                 if (Math.hypot(dx, dy) > slop) return true;
+                for (float[] kz : keyR) if (x0 >= kz[0] - 4 * dp && x0 < kz[2] + 4 * dp && y0 >= kz[1] - 4 * dp && y0 < kz[3] + 4 * dp) {   // a row's button: at once
+                    HomeData.Row kr = shown.get((int) kz[4]);
+                    if (kr.keyRun != null && (int) kz[5] < kr.keyRun.length) { MetroFx.both(this, MetroFx.TICK); kr.keyRun[(int) kz[5]].run(); postDelayed(new Runnable() { public void run() { refresh(true); } }, 500); }
+                    return true;
+                }
                 performHapticFeedback(1);
                 if (z != null) {                                                             // a detail line
                     Object[] ln = shown.get((int) z[2]).detail.get((int) z[3]);

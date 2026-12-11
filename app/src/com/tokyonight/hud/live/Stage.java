@@ -1,0 +1,171 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * What the phone is doing right now, as a mode of the one home's dial and dock instead of a screen of its own. The same
+ * stage shows on the home and on the lock: the dial's centre takes its three lines (label, big, sub), the dial's outer
+ * ring its progress, and its rows lead the dock.
+ *   NAV      a navigation app's guidance: the distance big, the step under it; rows: the step, the arrival
+ *   TIMER    a running timer: the countdown big, the ring emptying; a row with when it rings
+ *   TRANSIT  standing at a stop: the next line's minutes big, the ring counting down the next quarter hour; a row per departure
+ *   MOVING   walking briskly or running: the session time big, the ring filling with the session's steps (of 2,000); rows
+ *            for the steps, the pace and the distance
+ *   MUSIC    a track playing: the title as the label, the position big, the ring the position (drag it to seek)
+ * Situations follow Situ (and its switches under Settings › Lock screen › Situations). Music keeps its keys whenever a
+ * player is active: the "music" row has previous, play/pause and next, which act at once, also on the lock.
+ */
+final class Stage {
+    static final int NONE = 0, NAV = 1, TIMER = 2, TRANSIT = 3, MOVING = 4, MUSIC = 5;
+
+    int kind;
+    String label = "", big = "", sub = "";
+    float ring = -1;                                                // 0..1 on the outer ring, -1 none
+    int col = Metro.ACCENT;
+    Runnable open;                                                  // a tap on the centre
+
+    static volatile long timerEndSeen, timerFirstSeen;              // a timer's full length: from when it was first seen
+
+    /** the stage now, or null for none */
+    static Stage now(Context c, HudRenderer.Data d) {
+        if (c == null || d == null) return null;
+        SharedPreferences p = Prefs.of(c);
+        long now = System.currentTimeMillis();
+        int sm;
+        try { sm = Situ.mode(p, d, now); } catch (Throwable t) { sm = Situ.NORMAL; }
+        Stage s = new Stage();
+        if (sm == Situ.NAVIGATING) {
+            final int ni = Situ.nav();
+            if (ni >= 0) {
+                String title = Link.lockTitle(c, ni), body = ni < Link.nText.length && Link.lockText(c, ni) != null ? Link.lockText(c, ni) : "";
+                String all = title + " " + body, dist = Situ.distance(all);
+                String step = dist.isEmpty() ? title : title.contains(dist) ? body : title;
+                if (step.isEmpty()) step = body;
+                s.kind = NAV; s.big = dist.isEmpty() ? "→" : dist; s.label = step; s.col = Metro.ACCENT;
+                long[] eta = Moments.navEta();
+                s.sub = eta != null ? "ARRIVE " + Day.hm(eta[0]) + " · " + eta[1] + " MIN" : "NAVIGATING";
+                s.open = openNote(c, ni);
+                return s;
+            }
+        }
+        if (sm == Situ.TIMER) {
+            long end = Situ.timerEnd(), left = Math.max(0, end - now);
+            if (end != timerEndSeen) { timerEndSeen = end; timerFirstSeen = now; }
+            long sec = (left + 999) / 1000;
+            s.kind = TIMER; s.label = "TIMER";
+            s.big = sec >= 3600 ? sec / 3600 + ":" + Metro.d2((sec / 60) % 60) + ":" + Metro.d2(sec % 60) : Metro.d2(sec / 60) + ":" + Metro.d2(sec % 60);
+            s.sub = "RINGS AT " + Day.hm(end);
+            long total = Math.max(1000, end - timerFirstSeen);
+            s.ring = Math.max(0, Math.min(1, left / (float) total)); s.col = sec <= 10 ? HomeData.RED : HomeData.ORANGE;
+            s.open = Situ.timerNote >= 0 ? openNote(c, Situ.timerNote) : null;
+            return s;
+        }
+        if (sm == Situ.TRANSIT) {
+            ArrayList<Transit.Dep> L = Transit.deps;
+            if (L != null && !L.isEmpty()) {
+                Transit.Dep a = L.get(0);
+                long m = Math.max(0, (a.at - now) / 60000);
+                s.kind = TRANSIT; s.big = m == 0 ? "now" : m + " min"; s.label = (a.line + " " + a.dest).trim();
+                s.sub = (Transit.stop == null ? "" : Transit.stop.toUpperCase(Locale.getDefault()) + " · ") + (a.live ? "LIVE" : "PLANNED") + (a.delay > 0 ? " · +" + a.delay + " MIN" : "");
+                s.ring = Math.max(0, Math.min(1, (a.at - now) / 900000f)); s.col = a.delay > 0 ? HomeData.RED : HomeData.BLUE;
+                return s;
+            }
+        }
+        if (sm == Situ.MOVING) {
+            int cad = Situ.cadence();
+            long ds = Situ.moveSince > 0 ? (android.os.SystemClock.elapsedRealtime() - Situ.moveSince) / 1000 : 0;
+            int st = (int) Math.max(0, Situ.lastCount - Situ.moveSteps0);
+            s.kind = MOVING; s.label = cad >= 140 ? "RUNNING" : "WALKING"; s.big = ds / 60 + ":" + Metro.d2(ds % 60);
+            s.sub = st + " STEPS · " + cad + " A MIN"; s.ring = Math.min(1f, st / 2000f); s.col = HomeData.GREEN;
+            return s;
+        }
+        if (Link.mediaActive() && Link.mState == 3 && Link.mTitle != null) {
+            s.kind = MUSIC; s.label = Link.mTitle; s.col = HomeData.VIOLET;
+            long pos = position();
+            s.big = Link.mDur > 0 ? mmss(pos) : "▶";
+            s.sub = Link.mArtist == null ? (Link.mDur > 0 ? "OF " + mmss(Link.mDur) : "") : Link.mArtist;
+            s.ring = Link.mDur > 0 ? Math.max(0, Math.min(1, pos / (float) Link.mDur)) : -1;
+            s.open = new Runnable() { public void run() { openPkg(c0(c), Link.mPkg); } };
+            return s;
+        }
+        return null;
+    }
+
+    static Context c0(Context c) { return c.getApplicationContext(); }
+
+    static long position() {
+        return Link.mPos + (Link.mState == 3 && Link.mPosAt > 0 ? (long) ((android.os.SystemClock.elapsedRealtime() - Link.mPosAt) * Link.mSpeed) : 0);
+    }
+
+    static String mmss(long ms) { long s = Math.max(0, ms) / 1000; return s / 60 + ":" + Metro.d2(s % 60); }
+
+    static Runnable openNote(final Context c, final int i) {
+        return new Runnable() { public void run() {
+            try { if (i < Link.nIntent.length && Link.nIntent[i] != null) Shade.open(c, Shade.pkg(i), Shade.clear(i), Link.nIntent[i]); else openPkg(c, Link.nPkg[i]); } catch (Throwable ignored) { }
+        } };
+    }
+
+    static void openPkg(Context c, String pkg) {
+        try { android.content.Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg); if (i != null) c.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+    }
+
+    /** seek the playing track to a share of its length */
+    static void seek(Context c, float f) { if (Link.mDur > 0) Link.send(c, "media", "seek:" + (long) (Math.max(0, Math.min(1, f)) * Link.mDur), 0); }
+
+    static Runnable media(final Context c, final String what) { return new Runnable() { public void run() { Link.send(c0(c), "media", what, 0); } }; }
+
+    static HomeData.Row row(String key, String shown, String value, String right, int col) {
+        HomeData.Row r = new HomeData.Row(key); r.shown = shown; r.value = value; r.right = right == null ? "" : right; r.col = col; r.stage = true;
+        return r;
+    }
+
+    /** the stage's rows for the dock, and the music row with its keys whenever a player is active */
+    static ArrayList<HomeData.Row> rows(Context c, HudRenderer.Data d) {
+        ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
+        if (c == null) return R;
+        Stage s = now(c, d);
+        long now = System.currentTimeMillis();
+        if (s != null && s.kind == NAV) {
+            HomeData.Row r = row("turn", "turn", s.label, s.big, Metro.ACCENT); r.open = s.open; R.add(r);
+            long[] eta = Moments.navEta();
+            if (eta != null) R.add(row("arrive", "arrive", Day.hm(eta[0]), eta[1] + " min", Metro.TEXT));
+        } else if (s != null && s.kind == TIMER) {
+            HomeData.Row r = row("timer", "timer", "rings at " + Day.hm(Situ.timerEnd()), s.big, HomeData.ORANGE); r.open = s.open; R.add(r);
+        } else if (s != null && s.kind == TRANSIT) {
+            ArrayList<Transit.Dep> L = Transit.deps;
+            for (int i = 0; L != null && i < L.size() && i < 4; i++) {
+                Transit.Dep a = L.get(i);
+                long m = Math.max(0, (a.at - now) / 60000);
+                R.add(row("dep" + i, a.line, a.dest, (m == 0 ? "now" : m + " min") + (a.live ? " · live" : "") + (a.delay > 0 ? " +" + a.delay : ""), i == 0 ? HomeData.BLUE : Metro.TEXT));
+            }
+        } else if (s != null && s.kind == MOVING) {
+            int cad = Situ.cadence();
+            int st = (int) Math.max(0, Situ.lastCount - Situ.moveSteps0);
+            float stride = cad >= 140 ? 1.05f : 0.75f;
+            R.add(row("session", s.label.toLowerCase(Locale.ROOT), s.big + "  " + st + " steps", String.format(Locale.US, "%.2f km", st * stride / 1000f), HomeData.GREEN));
+            R.add(row("pace", "pace", cad + " steps a minute", d != null && d.steps >= 0 ? "today " + d.steps : "", Metro.TEXT));
+        }
+        if (Link.mediaActive() && Link.mTitle != null) {
+            boolean playing = Link.mState == 3;
+            HomeData.Row m = row("music", "music", Link.mTitle + (Link.mArtist == null ? "" : " · " + Link.mArtist), "", HomeData.VIOLET);
+            m.keys = new String[]{"⏮", playing ? "⏸" : "▶", "⏭"};
+            m.keyRun = new Runnable[]{media(c, "prev"), media(c, "toggle"), media(c, "next")};
+            final String pkg = Link.mPkg;
+            final Context cc = c0(c);
+            m.open = new Runnable() { public void run() { openPkg(cc, pkg); } };
+            R.add(m);
+            Lyrics.Lrc ly = null;
+            try { ly = Lyrics.now(c); } catch (Throwable ignored) { }
+            if (ly != null && playing) {
+                int i = Lyrics.index(ly, position());
+                String cur = i >= 0 && i < ly.line.length ? ly.line[i] : "";
+                if (!cur.isEmpty()) R.add(row("lyric", "♪", cur, "", Metro.SUB));
+            }
+        }
+        return R;
+    }
+}
