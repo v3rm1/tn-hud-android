@@ -831,3 +831,13 @@ The Obsidian vault row shows a note edited on both devices. It appears in NOW wh
 The glances row shows the week as bars, one line per day.
 The panel has no dial, and its clock is smaller.
 The old HUD wallpaper home is gone; the wallpaper now draws only the lock.
+
+404
+New animations, on the home and the lock:
+- A counter's digits roll into place: the timer, the track's time, a walk.
+- Switching views sends a bright arc round the dial, and the new values fill in behind it.
+- A new alert sends one ring outward from the centre, with a tick.
+- On waking, the hand swings past now and settles, and the hours light up one after another.
+- The timeline folds into the prompt line and the terminal unfolds out of it, its rows typing in behind a block cursor.
+- A new track's tape counts up to where the track is.
+Reduce motion turns them all off.

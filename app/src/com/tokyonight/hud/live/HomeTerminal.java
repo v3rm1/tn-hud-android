@@ -53,14 +53,30 @@ final class HomeTerminal extends HomeView {
     final ArrayList<float[]> lines = new ArrayList<float[]>();         // detail lines: {top, bottom, row, line}
     float x0, y0;
     boolean longFired;
+    java.util.HashSet<String> alerts;                            // the rows that needed you at the last refresh
     boolean termOn;                                               // the rows in place of the timeline (a tap on the prompt line switches; pref hmTerm)
     EditText inputV; View termWin, timeWin;                      // the ask> line (terminal only); the rows' window and the timeline's
     /** show the terminal (its rows where the timeline was, and the ask> line), or the timeline again */
     void setTerm(boolean on) {
+        boolean anim = termWin != null && timeWin != null && termOn != on && Motion.on(ms.l) && isAttachedToWindow();
         termOn = on;
         Prefs.of(ms.l).edit().putBoolean("hmTerm", on).apply();
-        if (termWin != null) termWin.setVisibility(on ? View.VISIBLE : View.GONE);
-        if (timeWin != null) timeWin.setVisibility(on ? View.GONE : View.VISIBLE);
+        if (anim) {                                                   // the one going folds down into the prompt line, the other unfolds out of it
+            final View out = on ? timeWin : termWin, in = on ? termWin : timeWin;
+            out.setPivotY(out.getHeight()); out.animate().cancel();
+            out.animate().scaleY(0f).alpha(0f).setDuration(160).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() { public void run() {
+                out.setVisibility(View.GONE); out.setScaleY(1f); out.setAlpha(1f);
+                in.setVisibility(View.VISIBLE); in.setScaleY(0f); in.setAlpha(0f);
+                in.post(new Runnable() { public void run() {
+                    in.setPivotY(in.getHeight());
+                    in.animate().scaleY(1f).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                } });
+                if (termOn) { rowsAt = Motion.now(); invalidate(); }       // the rows type in, a block cursor leading
+            } }).start();
+        } else {
+            if (termWin != null) termWin.setVisibility(on ? View.VISIBLE : View.GONE);
+            if (timeWin != null) timeWin.setVisibility(on ? View.GONE : View.VISIBLE);
+        }
         if (inputV != null) { inputV.setVisibility(on ? View.VISIBLE : View.GONE); if (!on && inputV.getText().length() > 0) inputV.setText(""); }
         if (!on && outTv != null) { asking++; outTv.setVisibility(View.GONE); }
         refresh(true);
@@ -316,6 +332,10 @@ final class HomeTerminal extends HomeView {
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; all = L;
+        java.util.HashSet<String> al = new java.util.HashSet<String>();      // a row that newly needs you: the dial pings
+        for (HomeData.Row x : L) if (x.alert) al.add(x.key);
+        if (alerts != null && dl != null) for (String k : al) if (!alerts.contains(k)) { dl.ping(HomeData.RED); break; }
+        if (atT < 0) alerts = al;
         boolean ch = false;
         for (HomeData.Row x : L) ch |= chg.see(x.key, x.value);
         chg.done();
@@ -392,7 +412,13 @@ final class HomeTerminal extends HomeView {
             float rightW = x.right.isEmpty() ? 0 : Math.min(tp.measureText(x.right), w * 0.3f) + 8 * dp, dlW = dl == null ? 0 : tp.measureText(dl) + 8 * dp;
             float reserve = (x.spark != null ? 76 * dp : 0) + rightW + dlW + 4 * dp + (x.keys != null ? x.keys.length * 38 * dp * K : 0);   // measured, so the right-hand notes never overlap the value
             tp.setTextSize(13 * sd); tp.setColor(x.col);
-            c.drawText(Metro.shrink(tp, Motion.decode(x.value, Math.min(bq, cq)), w - (px0 + kw) - reserve), px0 + kw, base, tp);
+            String shownV = Metro.shrink(tp, Motion.decode(x.value, Math.min(bq, cq)), w - (px0 + kw) - reserve);
+            if (typing && bq < 1) shownV = shownV.substring(0, Math.max(0, Math.min(shownV.length(), Math.round(shownV.length() * bq))));   // typed in
+            c.drawText(shownV, px0 + kw, base, tp);
+            if (typing && bq < 1) {                                                // the block cursor leading the typing
+                float bx = px0 + kw + tp.measureText(shownV) + 2 * dp;
+                p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(bx, base - 11 * dp * K, bx + 7 * dp * K, base + 2 * dp, p);
+            }
             float rx = w - 4 * dp - (exp ? 8 * dp : 0);
             if (x.keys != null) {                                                // buttons (music): square, with room for a thumb
                 float ks = 32 * dp * K, kg = 6 * dp;

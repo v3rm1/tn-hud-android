@@ -73,6 +73,46 @@ final class Motion {
 
     static boolean booting() { long b = bootAt; return b >= 0 && now() - b < BOOT; }
 
+    /** 0..1, linear: like boot() but not eased (for a spring) */
+    static float bootRaw(long delay, long dur) {
+        long b = bootAt;
+        if (b < 0) return 1;
+        return clamp((now() - b - delay) / (float) dur);
+    }
+
+    /** a damped spring: past 1 by a few percent, then settling on it */
+    static float spring(float q) { q = clamp(q); return q >= 1 ? 1 : (float) (1 - Math.exp(-6 * q) * Math.cos(9 * q)); }
+
+    /**
+     * An odometer: the text centred on x at baseline y, each digit that differs from the one in `was` (aligned from the
+     * right, as counters change) rolling up into place as q goes 0 to 1. Other characters just change.
+     */
+    static void odometer(android.graphics.Canvas c, android.graphics.Paint tp, String now, String was, float q, float x, float y) {
+        android.graphics.Paint.Align al = tp.getTextAlign();
+        tp.setTextAlign(android.graphics.Paint.Align.LEFT);
+        float w = tp.measureText(now), lx = x - (al == android.graphics.Paint.Align.CENTER ? w / 2 : al == android.graphics.Paint.Align.RIGHT ? w : 0);
+        float lh = tp.getTextSize() * 1.05f;
+        android.graphics.Paint.FontMetrics fm = tp.getFontMetrics();
+        int off = was == null ? 0 : now.length() - was.length();
+        q = out(q);
+        for (int i = 0; i < now.length(); i++) {
+            String ch = now.substring(i, i + 1);
+            float cw = tp.measureText(ch);
+            int pi = i - off;
+            String pc = was != null && pi >= 0 && pi < was.length() ? was.substring(pi, pi + 1) : null;
+            if (q >= 1 || pc == null || pc.equals(ch) || !Character.isDigit(ch.charAt(0))) c.drawText(ch, lx, y, tp);
+            else {
+                int sc = c.save();
+                c.clipRect(lx - 1, y + fm.ascent, lx + cw + 1, y + fm.descent);
+                c.drawText(pc, lx, y - q * lh, tp);                  // the old digit rolls up and out
+                c.drawText(ch, lx, y + (1 - q) * lh, tp);            // the new one rolls up into place
+                c.restoreToCount(sc);
+            }
+            lx += cw;
+        }
+        tp.setTextAlign(al);
+    }
+
     /** a glitch offset in px while q < 0.7: a few hard jumps, then still */
     static float jitter(float q, float px, int salt) {
         if (q >= 0.7f || q <= 0) return 0;

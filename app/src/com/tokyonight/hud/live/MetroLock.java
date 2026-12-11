@@ -496,7 +496,9 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     // ---- the lock's layout: the one home's dial and rows, drawn here
     static final int H_OPEN = 0, H_PEEK = 1, H_NOW = 2;            // H_NOW: acts at once, no unlock (a row's music keys)
-    static volatile Stage stageNow;                               // what the phone is doing (Stage), read each frame
+    static volatile Stage stageNow;
+    static volatile long lockWipeAt, lockPingAt = -100000, tapeAt, bigAt; static volatile String tapeTitle, bigNow = "", bigWas;
+    static java.util.HashSet<String> lockAlerts;                  // the rows that needed you last frame: a new one pings                               // what the phone is doing (Stage), read each frame
     static volatile float[] ringScrub;                            // the stage ring a drag seeks on (music): {cx, cy, inner, outer} px                      // what a line does when tapped: open (after the unlock), or show its detail here
     static volatile RectF[] homeR = new RectF[0];                 // the timeline's, terminal's or dial's tap areas, what each does, and its Runnable
     static volatile int[] homeKind = new int[0];
@@ -513,6 +515,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         int cur = lockView >= 0 && android.os.SystemClock.uptimeMillis() - lockViewAt < 120000 ? lockView : HomeViews.of(c);
         int n = HomeViews.NAMES.length;
         lockView = ((cur + dir) % n + n) % n; lockViewAt = android.os.SystemClock.uptimeMillis();
+        lockWipeAt = lockViewAt;                                  // the new view wipes in round the dial
         peekRow = null;
         dataAt = 0;                                               // read again for that view
         kickNow();
@@ -674,6 +677,10 @@ final class MetroLock implements HudRenderer.LockPainter {
         HomeData.Row nw = newRow(d);                               // a notification that just came in types itself in on top
         if (nw != null) all.add(0, nw);
         for (HomeData.Row r0 : rowsC) if (!r0.stage) all.add(r0);
+        java.util.HashSet<String> al = new java.util.HashSet<String>();
+        for (HomeData.Row r0 : all) if (r0.alert) al.add(r0.key);
+        if (lockAlerts != null) for (String k0 : al) if (!lockAlerts.contains(k0)) { lockPingAt = android.os.SystemClock.uptimeMillis(); schedule(16); break; }
+        lockAlerts = al;
         java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();
         java.util.ArrayList<Integer> kinds = new java.util.ArrayList<Integer>(); java.util.ArrayList<String> keys = new java.util.ArrayList<String>();
         java.util.HashMap<String, String> was = seen();
@@ -781,7 +788,17 @@ final class MetroLock implements HudRenderer.LockPainter {
         p.setStrokeWidth(u(10)); p.setColor(RULE); c.drawOval(ring, p);   // the day
         float wq = wakeQ(0, 650);                                 // after waking the day sweeps in and the hand turns to now
         float nowDeg = (now - a) / 86400000f * 360f;
-        p.setColor(alpha(LINE, 0.8f)); c.drawArc(ring, -90, nowDeg * wq, false, p);   // behind you
+        long upD = android.os.SystemClock.uptimeMillis();
+        float wq2 = fx() ? Math.max(0, Math.min(1, (upD - lockWipeAt) / 450f)) : 1;   // a view switch: the day fills in behind a bright head
+        if (wq2 < 1) schedule(16);
+        p.setColor(alpha(LINE, 0.8f)); c.drawArc(ring, -90, nowDeg * Math.min(wq, wq2), false, p);   // behind you
+        if (wq2 < 1) for (int k = 0; k < 4; k++) { p.setColor(alpha(Metro.ACCENT, 1f - k * 0.25f)); c.drawArc(ring, wq2 * 360 - 90 - k * 6, 6, false, p); }
+        if (upD - lockPingAt < 700 && fx()) {                     // a new alert: one ring outward
+            float pq = (upD - lockPingAt) / 700f, pe = 1 - (1 - pq) * (1 - pq) * (1 - pq);
+            p.setStrokeWidth(u(1.5f)); p.setColor(alpha(RED, 1 - pq));
+            c.drawCircle(u(cx), u(cy), u(16 + (R + 14) * pe), p);
+            p.setStrokeWidth(u(10)); schedule(16);
+        }
         HomeData.Item next = null;
         for (HomeData.Item it : all) {
             float s0 = (it.at - a) / 86400000f * 360f;
@@ -801,9 +818,13 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         for (int hh = 0; hh < 24; hh += 6) {                      // 00, 06, 12, 18
             double ang = Math.toRadians(hh * 15 - 90);
-            text(c, Metro.d2(hh), cx + (R - 22) * (float) Math.cos(ang), cy + (R - 22) * (float) Math.sin(ang) + 4, 9, mono, DIM, Paint.Align.CENTER, false);
+            float hq = wakeQ(150 + hh / 6 * 90L, 200);            // waking: the hours light up one after another
+            if (hq <= 0) continue;
+            text(c, Metro.d2(hh), cx + (R - 22) * (float) Math.cos(ang), cy + (R - 22) * (float) Math.sin(ang) + 4, 9, mono, hq < 1 ? alpha(Metro.ACCENT, hq) : DIM, Paint.Align.CENTER, false);
         }
-        double na = Math.toRadians(nowDeg * wq - 90);             // the hand
+        float hsp = fx() ? Math.max(0, Math.min(1, (upD - wakeAt) / 900f)) : 1;   // waking: the hand swings past now and settles
+        if (hsp < 1) schedule(16);
+        double na = Math.toRadians(nowDeg * Motion.spring(hsp) - 90);   // the hand
         p.setStrokeWidth(u(2)); p.setColor(Metro.ACCENT); p.setStrokeCap(Paint.Cap.ROUND);
         c.drawLine(u(cx + (R - 34) * (float) Math.cos(na)), u(cy + (R - 34) * (float) Math.sin(na)), u(cx + (R + 12) * (float) Math.cos(na)), u(cy + (R + 12) * (float) Math.sin(na)), p);
         p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
@@ -835,6 +856,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             RectF so = new RectF(u(cx - sr), u(cy - sr), u(cx + sr), u(cy + sr));
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(4)); p.setColor(RULE); c.drawOval(so, p);
             float f = sg.kind == Stage.MUSIC && scrubF >= 0 ? scrubF : sg.ring;
+            if (sg.kind == Stage.MUSIC && Link.mTitle != null && !Link.mTitle.equals(tapeTitle)) { tapeTitle = Link.mTitle; tapeAt = upD; }
+            if (sg.kind == Stage.MUSIC && scrubF < 0 && fx() && upD - tapeAt < 600) { float lq = (upD - tapeAt) / 600f; f = f * (1 - (1 - lq) * (1 - lq) * (1 - lq)); schedule(16); }   // a new track: the tape counts up to where it is
             if (sg.kind == Stage.MUSIC) {                         // the player: a tape lit to the position, a split playhead, keys in its bottom arc
                 p.setStrokeWidth(u(6)); p.setColor(0xFF000000); c.drawOval(so, p);
                 for (int i = 0; i < 72; i++) {
@@ -870,7 +893,14 @@ final class MetroLock implements HudRenderer.LockPainter {
             String bg = sg.kind == Stage.MUSIC && scrubF >= 0 ? Stage.mmss((long) (scrubF * Link.mDur)) : sg.big;
             text(c, fit(sg.label.toUpperCase(Locale.getDefault()), small ? 9 : 10, mono, 2 * (R - 26)), cx, cy - (small ? 18 : 24), small ? 9 : 10, mono, sg.col, Paint.Align.CENTER, true);
             float bs = bg.length() > 6 ? (small ? 24 : 30) : (small ? 30 : 38);
-            text(c, fit(bg, bs, light, 2 * (R - 22)), cx, cy + bs * 0.36f, bs, light, TEXT, Paint.Align.CENTER, false);
+            String fb = fit(bg, bs, light, 2 * (R - 22));
+            if (!fb.equals(bigNow)) { bigWas = bigNow; bigNow = fb; bigAt = upD; }
+            float oq = fx() ? Math.min(1, (upD - bigAt) / 260f) : 1;
+            if (oq < 1) {                                         // a counter's digits roll into place
+                p.setStyle(Paint.Style.FILL); p.setTypeface(light); p.setTextSize(u(bs)); p.setColor(TEXT); p.setTextAlign(Paint.Align.CENTER);
+                Motion.odometer(c, p, fb, bigWas, oq, u(cx), u(cy + bs * 0.36f));
+                schedule(16);
+            } else text(c, fb, cx, cy + bs * 0.36f, bs, light, TEXT, Paint.Align.CENTER, false);
             text(c, fit(sg.sub.toUpperCase(Locale.getDefault()), 9, mono, 2 * (R - 24)), cx, cy + bs * 0.36f + 16, 9, mono, SUB, Paint.Align.CENTER, false);
         } else if (nj >= 0) {                                     // a notification read on the lock
             String who = People.msgSender(nj);

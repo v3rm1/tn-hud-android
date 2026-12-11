@@ -88,7 +88,21 @@ final class HomeDial extends HomeView {
     String sig = "";
     final float[] tx = new float[5], ty = new float[5];
     String[] lens = new String[4];                               // the chips' live numbers (one home)
-    Stage stage; long stageAt;                                   // what the phone is doing (Stage), read at most twice a second
+    Stage stage; long stageAt;
+    long wipeAt = -1, pingAt = -1, bigAt = -1, tapeAt = -1;       // a view switch's wipe, an alert's ping, the counter's roll, a track's tape loading
+    String bigNow = "", bigWas, tapeTitle;
+    int pingCol;
+
+    /** a new alert: one thin ring outward from the centre, and one tick */
+    void ping(int col) {
+        if (!Motion.on(ms.l)) return;
+        pingAt = Motion.now(); pingCol = col;
+        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        invalidate();
+    }
+
+    /** how far a view switch's wipe has come round the dial (1 when none is running) */
+    float wipeQ() { if (wipeAt < 0) return 1; float q = Motion.clamp((Motion.now() - wipeAt) / 450f); if (q < 1) postInvalidateOnAnimation(); return q; }                                   // what the phone is doing (Stage), read at most twice a second
     float musicF = -1;
     RectF[] musicBtn;                                            // the player's keys on the ring (null when the dial isn't the player)
     int btnIdx = -1, keyIdx = -1; long keyAt;                    // the key under the finger; the last pressed (it flashes)                                           // dragging the outer ring while a track plays: where it seeks to
@@ -207,7 +221,7 @@ final class HomeDial extends HomeView {
         for (int i = 0; i < n(); i++) ch |= chg.see("t" + i, lv[i]);
         chg.done();
         if (ch) Motion.chirp(ms.l);
-        if (view != shownView) { shownView = view; scrubAt = -1; }
+        if (view != shownView) { if (shownView >= 0 && Motion.on(ms.l)) wipeAt = Motion.now(); shownView = view; scrubAt = -1; }
         requestLayout(); invalidate();
     }
 
@@ -245,15 +259,30 @@ final class HomeDial extends HomeView {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp * 0.8f));
         // the rings
         // (the boot: each ring sweeps in from midnight, a little after the one outside it)
+        float wq = wipeQ();
         long upS = android.os.SystemClock.uptimeMillis();
         if (upS - stageAt > 500) { stageAt = upS; try { stage = Stage.now(ms.l, HudBus.data); } catch (Throwable t) { stage = null; } }
         Stage st = stage;
         if (st != null) postInvalidateDelayed(st.kind == Stage.TIMER || st.kind == Stage.MUSIC || st.kind == Stage.MOVING ? 1000 : 5000);
         if (st != null && (st.ring >= 0 || mode == 7))                          // the stage's progress on the outer ring
             ring(c, 100 * dp, Metro.RULE, st.col, 360 * (mode == 7 && musicF >= 0 ? musicF : st.ring) * Motion.boot(0, 650), 8 * dp);
-        else ring(c, 100 * dp, Metro.RULE, f.ringCol[0], 360 * ringE[0].get(f.ring[0]) * Motion.boot(0, 650), 8 * dp);
-        ring(c, 84 * dp, Metro.RULE, f.ringCol[1], 360 * ringE[1].get(f.ring[1]) * Motion.boot(80, 650), 8 * dp);
-        ring(c, 68 * dp, Metro.RULE, f.ringCol[2], zoom ? 0 : 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650), 8 * dp);
+        else ring(c, 100 * dp, Metro.RULE, f.ringCol[0], Math.min(360 * wq, 360 * ringE[0].get(f.ring[0]) * Motion.boot(0, 650)), 8 * dp);
+        ring(c, 84 * dp, Metro.RULE, f.ringCol[1], Math.min(360 * wq, 360 * ringE[1].get(f.ring[1]) * Motion.boot(80, 650)), 8 * dp);
+        ring(c, 68 * dp, Metro.RULE, f.ringCol[2], zoom ? 0 : Math.min(360 * wq, 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650)), 8 * dp);
+        if (wq < 1) {                                                              // the wipe's head: a bright arc running round, the new values filling in behind it
+            r.set(cx - 100 * dp, cy - 100 * dp, cx + 100 * dp, cy + 100 * dp);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(10 * dp);
+            for (int k = 0; k < 4; k++) { p.setColor(HomeTimeline.withA(Metro.ACCENT, 0xFF - k * 0x40)); c.drawArc(r, wq * 360 - 90 - k * 6, 6, false, p); }
+        }
+        if (pingAt >= 0) {                                                         // a new alert: one ring outward
+            float pq = Motion.clamp((Motion.now() - pingAt) / 700f);
+            if (pq >= 1) pingAt = -1;
+            else {
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.5f * dp)); p.setColor(HomeTimeline.withA(pingCol, Math.round(255 * (1 - pq))));
+                c.drawCircle(cx, cy, (20 + 112 * Motion.out(pq)) * dp, p);
+                postInvalidateOnAnimation();
+            }
+        }
         musicBtn = null;
         if (st != null && st.kind == Stage.MUSIC) player(c, cx, cy, st);   // the dial is the player
         float sweep = Motion.boot(160, 650) * 360f;
@@ -297,7 +326,23 @@ final class HomeDial extends HomeView {
             if (scrubAt >= 0) tickT(c, HomeData.dayStart() + scrubDay * 86400000L + scrubAt, 60, 76, Metro.TEXT, 2, 360);   // the scrubbed time
             else if (moving == null) {                                               // the hand at now; it pulses gently while the home is idle
                 float pulse = idlePulse();
-                tickT(c, zoom ? zoomFrom : nowT, 58, 78, HomeTimeline.withA(Metro.ACCENT, Math.round(255 * (0.55f + 0.45f * pulse))), 2 + pulse, sweep);
+                float hq = Motion.bootRaw(160, 900);
+                if (hq < 1 && !zoom) {                                               // waking: the hand swings past now and settles on it
+                    float ha = degAt(nowT) * Motion.spring(hq);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp); p.setColor(Metro.ACCENT);
+                    c.drawLine(px(ha, 58 * dp), py(ha, 58 * dp), px(ha, 78 * dp), py(ha, 78 * dp), p);
+                    postInvalidateOnAnimation();
+                } else tickT(c, zoom ? zoomFrom : nowT, 58, 78, HomeTimeline.withA(Metro.ACCENT, Math.round(255 * (0.55f + 0.45f * pulse))), 2 + pulse, sweep);
+            }
+            if (!zoom && scrubAt < 0) {                                              // the hours: faint ticks that light up one after another on waking
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp));
+                for (int hh = 0; hh < 24; hh++) {
+                    float tq = Motion.boot(200 + hh * 28L, 160);
+                    if (tq <= 0) continue;
+                    float a0 = hh * 15;
+                    p.setColor(tq < 1 ? HomeTimeline.withA(Metro.ACCENT, Math.round(255 * tq)) : HomeTimeline.withA(Metro.DIM, hh % 6 == 0 ? 0x88 : 0x44));
+                    c.drawLine(px(a0, 73 * dp), py(a0, 73 * dp), px(a0, (hh % 6 == 0 ? 78 : 76) * dp), py(a0, (hh % 6 == 0 ? 78 : 76) * dp), p);
+                }
             }
             if (zoom) {                                                              // the zoomed ring's hours
                 tp.setTextAlign(Paint.Align.CENTER); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
@@ -364,7 +409,12 @@ final class HomeDial extends HomeView {
         while (tp.measureText(big) > 104 * dp && tp.getTextSize() > 14 * dp) tp.setTextSize(tp.getTextSize() * 0.9f);   // inside the day ring
         float capB = tp.getTextSize() * 0.73f, bigBase = cy + capB / 2 - 2 * dp, small = 9 * sd * 0.73f;
         tp.setColor(Metro.TEXT);
-        c.drawText(scrubAt >= 0 ? big : Motion.decode(big, Motion.boot(120, 520)), cx, bigBase, tp);
+        if (staged && Motion.on(ms.l)) {                                         // a counter (a timer, the track, a walk): its digits roll
+            if (!big.equals(bigNow)) { bigWas = bigNow; bigNow = big; bigAt = Motion.now(); }
+            float oq = Motion.clamp((Motion.now() - bigAt) / 260f);
+            if (oq < 1) postInvalidateOnAnimation();
+            Motion.odometer(c, tp, big, bigWas, oq, cx, bigBase);
+        } else c.drawText(scrubAt >= 0 ? big : Motion.decode(big, Motion.boot(120, 520)), cx, bigBase, tp);
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(labelCol);
         c.drawText(Metro.shrink(tp, label.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase - capB - 8 * dp, tp);
         tp.setColor(Metro.DIM); tp.setTextSize(9 * sd);             // the label may have shrunk the paint
@@ -483,6 +533,11 @@ final class HomeDial extends HomeView {
     void player(Canvas c, float cx, float cy, Stage st) {
         boolean playing = Link.mState == 3;
         float f = mode == 7 && musicF >= 0 ? musicF : Math.max(0, st.ring);
+        if (Link.mTitle != null && !Link.mTitle.equals(tapeTitle)) { tapeTitle = Link.mTitle; tapeAt = Motion.on(ms.l) ? Motion.now() : -1; }
+        if (tapeAt >= 0 && mode != 7) {                                            // a new track: the tape counts up to where it is
+            float lq = Motion.clamp((Motion.now() - tapeAt) / 600f);
+            if (lq < 1) { f = f * Motion.out(lq); postInvalidateOnAnimation(); } else tapeAt = -1;
+        }
         float sw = Motion.boot(0, 650);
         r.set(cx - 100 * dp, cy - 100 * dp, cx + 100 * dp, cy + 100 * dp);
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
