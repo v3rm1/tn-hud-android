@@ -61,7 +61,7 @@ public class AskAct extends Activity {
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         field = g.field("");
         field.setHint("ask or tell…");
-        field.setSingleLine(true);
+        field.setSingleLine(true); Metro.shrinkable(field);
         field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
         field.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
             public boolean onEditorAction(android.widget.TextView t, int id, android.view.KeyEvent e) {

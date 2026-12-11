@@ -86,7 +86,7 @@ final class Rofi {
         in.setTypeface(l.mono); in.setTextColor(g.fg); in.setHintTextColor(g.dim);
         in.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         in.setHint("run · > for commands");
-        in.setSingleLine(true);
+        in.setSingleLine(true); Metro.shrinkable(in);
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);
         in.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         in.setBackground(null);
@@ -247,7 +247,7 @@ final class Rofi {
         for (int i = 0; i < rows.size(); i++) {
             final Object o = rows.get(i);
             TextView t = g.text(label(o, i == 0), 16, i == 0 ? g.accent : g.fg);
-            t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END);
             t.setPadding(g.px(14), g.px(11), g.px(14), g.px(11));
             t.setMinHeight(g.px(44)); t.setGravity(Gravity.CENTER_VERTICAL);
             t.setBackground(i == 0 ? g.selBg() : g.pressBg(0));

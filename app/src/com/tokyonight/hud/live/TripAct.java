@@ -55,7 +55,7 @@ public class TripAct extends Activity {
         final Trips.Trip t = Trips.next(this);
         if (t == null) return;
         final android.widget.EditText e = new android.widget.EditText(this);
-        e.setSingleLine(true); e.setHint("camera, book…");
+        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("camera, book…");
         android.widget.FrameLayout f = new android.widget.FrameLayout(this);
         int pad = Math.round(20 * getResources().getDisplayMetrics().density);
         f.setPadding(pad, pad / 2, pad, 0); f.addView(e);

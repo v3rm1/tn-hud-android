@@ -317,7 +317,7 @@ final class HomeTimeline extends HomeView {
 
     static int withA(int col, int a) { return (col & 0x00FFFFFF) | (a << 24); }
 
-    String fit(String s, float w) { return android.text.TextUtils.ellipsize(s, tp, w, android.text.TextUtils.TruncateAt.END).toString(); }
+    String fit(String s, float w) { return Metro.shrink(tp, s, w); }
 
     /** a card's outline: a rectangle with two cut corners */
     void cut(RectF q, float k) {

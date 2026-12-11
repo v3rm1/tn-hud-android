@@ -233,7 +233,7 @@ final class MetroStart {
         subRow.addView(cond);
         col.addView(subRow);
         ticker = l.tv("", 11, Metro.SUB);                          // one line cycling through what is next (the ticker)
-        ticker.setSingleLine(true); ticker.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        ticker.setSingleLine(true); Metro.shrinkable(ticker); ticker.setEllipsize(android.text.TextUtils.TruncateAt.END);
         ticker.setPadding(0, 0, 0, px(4));
         ticker.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tickerOpen(); } });
         col.addView(ticker);

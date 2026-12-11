@@ -427,12 +427,12 @@ final class MetroShade {
             top.addView(g, new LinearLayout.LayoutParams(is + px(2), ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         TextView sv = ctv(state.toUpperCase(Locale.getDefault()), 8, on ? fg : DIM, mono);
-        sv.setSingleLine(true); sv.setEllipsize(TextUtils.TruncateAt.END); sv.setGravity(Gravity.END); sv.setIncludeFontPadding(false);
+        sv.setSingleLine(true); Metro.shrinkable(sv); sv.setEllipsize(TextUtils.TruncateAt.END); sv.setGravity(Gravity.END); sv.setIncludeFontPadding(false);
         top.addView(sv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         q.addView(top);
         q.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
         TextView t = bold(label, 10, labelFg);
-        t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false);
+        t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false);
         q.addView(t);
         q.setContentDescription(label + ", " + state);
         q.setOnClickListener(l);
@@ -471,7 +471,7 @@ final class MetroShade {
             final boolean type = k == sug.length;
             final String t = type ? null : sug[k];
             TextView b = ctv(type ? (key.equals(replyKey) ? "\u2715 CLOSE" : "\u270e TYPE") : t, type ? 10 : 13, type ? DIM : Metro.TEXT, type ? mono : regular);
-            b.setSingleLine(true); b.setEllipsize(TextUtils.TruncateAt.END);
+            b.setSingleLine(true); Metro.shrinkable(b); b.setEllipsize(TextUtils.TruncateAt.END);
             b.setGravity(Gravity.CENTER);
             b.setPadding(px(10), px(6), px(12), px(6));
             b.setBackground(new Glass.Cut(0, type ? LINE : Metro.ACCENT, px(6), Math.max(1, px(1)), 0, 0, 0));
@@ -735,7 +735,7 @@ final class MetroShade {
             TextView hd = bold(app.toUpperCase(Locale.getDefault()) + (idx.size() > 1 ? " \u00b7 " + idx.size() : "")
                     + (latest > 0 ? " \u00b7 " + tf.format(new java.util.Date(latest)) : ""), 10, head);
             hd.setLetterSpacing(0.06f);
-            hd.setSingleLine(true); hd.setEllipsize(TextUtils.TruncateAt.END);
+            hd.setSingleLine(true); Metro.shrinkable(hd); hd.setEllipsize(TextUtils.TruncateAt.END);
             body.addView(hd);
             int shown = expanded.contains(pkg) ? idx.size() : Math.min(3, idx.size());
             for (int k = 0; k < shown; k++) body.addView(item(idx.get(k)));
@@ -764,7 +764,7 @@ final class MetroShade {
 
     TextView chip(String label, final Runnable r) {
         TextView b = ctv(label, 10, Metro.ACCENT, mono);
-        b.setLetterSpacing(0.08f); b.setSingleLine(true); b.setGravity(Gravity.CENTER);
+        b.setLetterSpacing(0.08f); b.setSingleLine(true); Metro.shrinkable(b); b.setGravity(Gravity.CENTER);
         b.setPadding(px(10), px(7), px(12), px(7));
         b.setBackground(new Glass.Cut(0, LINE, px(6), Math.max(1, px(1)), 0, 0, 0));
         b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); r.run(); } });
@@ -822,13 +822,13 @@ final class MetroShade {
             String gl = Mind.gig(c, i);                            // the on-device model's gig line for it, when it says more than the card
             if (gl != null && !echoes(gl, i)) {
                 TextView g2 = ctv("// " + gl, 11, Metro.ACCENT, mono);
-                g2.setSingleLine(true); g2.setEllipsize(TextUtils.TruncateAt.END); g2.setAlpha(0.8f);
+                g2.setSingleLine(true); Metro.shrinkable(g2); g2.setEllipsize(TextUtils.TruncateAt.END); g2.setAlpha(0.8f);
                 item.addView(g2);
             }
         }
         if (i < Link.nTitle.length && Link.nTitle[i].length() > 0) {
             TextView tt = ctv(Link.nTitle[i], 17, FG, semi);
-            tt.setSingleLine(true); tt.setEllipsize(TextUtils.TruncateAt.END);
+            tt.setSingleLine(true); Metro.shrinkable(tt); tt.setEllipsize(TextUtils.TruncateAt.END);
             tt.setPadding(0, px(2), 0, px(1));
             item.addView(tt);
         }
@@ -888,7 +888,7 @@ final class MetroShade {
                 final String rkey = i < Link.nKey.length ? Link.nKey[i] : null;
                 TextView b = ctv(Link.nActT[i][k].toUpperCase(Locale.getDefault()), 10, Metro.ACCENT, mono);
                 b.setLetterSpacing(0.08f);
-                b.setSingleLine(true); b.setEllipsize(TextUtils.TruncateAt.END);
+                b.setSingleLine(true); Metro.shrinkable(b); b.setEllipsize(TextUtils.TruncateAt.END);
                 b.setGravity(Gravity.CENTER);
                 b.setPadding(px(10), px(7), px(12), px(7));
                 b.setBackground(new Glass.Cut(0, LINE, px(6), Math.max(1, px(1)), 0, 0, 0));

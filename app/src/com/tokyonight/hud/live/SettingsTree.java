@@ -81,7 +81,7 @@ final class SettingsTree {
         a.sections.clear(); a.sections.addAll(moved);
         // the root: search, then one row per group
         search = new EditText(a);
-        search.setSingleLine(true);
+        search.setSingleLine(true); Metro.shrinkable(search);
         search.setHint("SEARCH SETTINGS");
         search.setHintTextColor(a.onSurfaceVar);
         search.setTextColor(a.onSurface);

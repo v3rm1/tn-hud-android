@@ -128,7 +128,7 @@ abstract class PageView extends View {
 
     static void ask(android.app.Activity a, String title, String hint, String now, int type, final Got done) {
         final android.widget.EditText e = new android.widget.EditText(a);
-        e.setSingleLine(true); e.setHint(hint); if (now != null) e.setText(now);
+        e.setSingleLine(true); Metro.shrinkable(e); e.setHint(hint); if (now != null) e.setText(now);
         e.setInputType(type);
         android.widget.FrameLayout f = new android.widget.FrameLayout(a);
         int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);

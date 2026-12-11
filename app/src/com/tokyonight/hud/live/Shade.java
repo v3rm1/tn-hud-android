@@ -159,7 +159,7 @@ final class Shade {
     TextView button(String label, int col, int border) {
         TextView t = tv(label, 12, col);
         t.setGravity(Gravity.CENTER);
-        t.setSingleLine(true);
+        t.setSingleLine(true); Metro.shrinkable(t);
         t.setBackground(box(border, 0));
         return t;
     }
@@ -396,9 +396,9 @@ final class Shade {
         card.addView(tv("/dev/audio \u00B7 " + (Link.mApp == null ? "media" : Link.mApp) + (Link.mState == 3 ? "" : " \u00B7 paused"), 10, ACCENT));
         TextView t = tv(Link.mTitle == null ? "" : Link.mTitle, 15, FG);
         t.setTypeface(mono, Typeface.BOLD);
-        t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END);
         card.addView(t);
-        if (Link.mArtist != null) { TextView a = tv(Link.mArtist, 12, COMMENT); a.setSingleLine(true); a.setEllipsize(TextUtils.TruncateAt.END); card.addView(a); }
+        if (Link.mArtist != null) { TextView a = tv(Link.mArtist, 12, COMMENT); a.setSingleLine(true); Metro.shrinkable(a); a.setEllipsize(TextUtils.TruncateAt.END); card.addView(a); }
         LinearLayout ctl = new LinearLayout(c);
         ctl.setGravity(Gravity.END);
         ctl.setPadding(0, px(8), 0, 0);

@@ -75,6 +75,29 @@ final class Metro {
      *  digits sit centred on y whatever the size (markers, rules and text of different sizes line up) */
     static float mid(android.graphics.Paint p, float y) { return y + p.getTextSize() * 0.365f; }
 
+    /** s fitted into maxW px: the paint's size shrinks to fit, down to 75 % of it and never under 9 sp, and only then
+     *  is the text cut short with an ellipsis; the paint keeps the size it settled on, for the drawText that follows */
+    static String shrink(android.text.TextPaint p, String s, float maxW) {
+        if (s == null || s.isEmpty() || maxW <= 0) return s == null ? "" : s;
+        float size = p.getTextSize(), w = p.measureText(s);
+        if (w <= maxW) return s;
+        float min = Math.max(size * 0.75f, 9 * android.content.res.Resources.getSystem().getDisplayMetrics().scaledDensity);
+        if (min < size) { p.setTextSize(Math.max(min, size * maxW / w)); if (p.measureText(s) <= maxW) return s; }
+        return android.text.TextUtils.ellipsize(s, p, maxW, android.text.TextUtils.TruncateAt.END).toString();
+    }
+
+    /** a one-line TextView shrinks its text to fit (Android's autosize), down to 75 % of its size and never under 9 sp,
+     *  before it ellipsizes; set once its size is final (posted), as autosize then owns the size. Not for fields. */
+    static void shrinkable(final android.widget.TextView t) {
+        if (t == null || t instanceof android.widget.EditText) return;
+        t.post(new Runnable() { public void run() {
+            float sd = t.getResources().getDisplayMetrics().scaledDensity, sp = t.getTextSize() / sd;
+            int max = Math.round(sp), min = Math.max(9, Math.round(sp * 0.75f));
+            if (min >= max || t.getLayoutParams() == null || t.getLayoutParams().width == android.view.ViewGroup.LayoutParams.WRAP_CONTENT) return;   // autosize needs a width to fit
+            try { t.setAutoSizeTextTypeUniformWithConfiguration(min, max, 1, android.util.TypedValue.COMPLEX_UNIT_SP); } catch (Throwable ignored) { }
+        } });
+    }
+
     /** a number with at least two digits ("07"), as String.format("%02d") without its cost on the draw paths */
     static String d2(long v) { return v >= 0 && v < 10 ? "0" + v : String.valueOf(v); }
 

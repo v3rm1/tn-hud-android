@@ -96,7 +96,7 @@ final class HomeTerminal extends HomeView {
         f.setHint("ask> filter, or ask anything");
         f.setHintTextColor(Metro.DIM); f.setTextColor(Metro.ACCENT);
         f.setTypeface(MetroShade.mono(ms.l)); f.setTextSize(13);
-        f.setSingleLine(true);
+        f.setSingleLine(true); Metro.shrinkable(f);
         f.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         f.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable bg = new GradientDrawable(); bg.setColor(0xFF000000); bg.setStroke(Math.max(1, ms.px(1)), Metro.LINE);
@@ -329,11 +329,11 @@ final class HomeTerminal extends HomeView {
             float rightW = x.right.isEmpty() ? 0 : Math.min(tp.measureText(x.right), w * 0.3f) + 8 * dp, dlW = dl == null ? 0 : tp.measureText(dl) + 8 * dp;
             float reserve = (x.spark != null ? 76 * dp : 0) + rightW + dlW + 4 * dp;   // measured, so the right-hand notes never overlap the value
             tp.setTextSize(13 * sd); tp.setColor(x.col);
-            c.drawText(android.text.TextUtils.ellipsize(Motion.decode(x.value, Math.min(bq, cq)), tp, w - (px0 + kw) - reserve, android.text.TextUtils.TruncateAt.END).toString(), px0 + kw, base, tp);
+            c.drawText(Metro.shrink(tp, Motion.decode(x.value, Math.min(bq, cq)), w - (px0 + kw) - reserve), px0 + kw, base, tp);
             float rx = w - 4 * dp - (exp ? 8 * dp : 0);
             if (!x.right.isEmpty()) {
                 tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
-                c.drawText(android.text.TextUtils.ellipsize(x.right, tp, w * 0.3f, android.text.TextUtils.TruncateAt.END).toString(), rx, base, tp); rx -= rightW;
+                c.drawText(Metro.shrink(tp, x.right, w * 0.3f), rx, base, tp); rx -= rightW;
             }
             if (dl != null) {                                                    // moved since you last looked
                 tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
@@ -352,7 +352,7 @@ final class HomeTerminal extends HomeView {
             if (exp) for (int k = 0; k < x.detail.size(); k++) {
                 float ly = top + (40 + 26 * k) * dp * K;
                 tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(12 * sd); tp.setColor(x.detail.get(k).length > 1 && x.detail.get(k)[1] != null ? Metro.TEXT : Metro.SUB);
-                c.drawText(android.text.TextUtils.ellipsize((String) x.detail.get(k)[0], tp, w - (px0 + kw) - 8 * dp, android.text.TextUtils.TruncateAt.END).toString(), px0 + kw, Metro.mid(tp, ly + 13 * dp * K), tp);   // under the value column
+                c.drawText(Metro.shrink(tp, (String) x.detail.get(k)[0], w - (px0 + kw) - 8 * dp), px0 + kw, Metro.mid(tp, ly + 13 * dp * K), tp);   // under the value column
                 lines.add(new float[]{ly, ly + 26 * dp * K, i, k});
             }
             c.restoreToCount(rsc);

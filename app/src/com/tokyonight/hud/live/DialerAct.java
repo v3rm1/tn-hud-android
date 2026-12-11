@@ -105,7 +105,7 @@ public class DialerAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         root.setPadding(px(16), px(44), px(16), px(30));        // under the status bar, above the gesture bar
         head = new LinearLayout(this);                               // one title: the page you're on (swipe for the others)
-        title = tv("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true);
+        title = tv("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true); Metro.shrinkable(title);
         title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % 3, 1); } });
         head.addView(title);
         root.addView(head);
@@ -249,7 +249,7 @@ public class DialerAct extends Activity {
         number.setGravity(Gravity.CENTER);
         number.setHint("enter a number");
         number.setHintTextColor(Metro.LINE);
-        number.setSingleLine(true);
+        number.setSingleLine(true); Metro.shrinkable(number);
         number.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
@@ -367,13 +367,13 @@ public class DialerAct extends Activity {
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.setPadding(px(12), 0, 0, 0);
         TextView nm = tv("", 22, Metro.TEXT, MetroShade.light);
-        nm.setSingleLine(true); nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nm.setSingleLine(true); Metro.shrinkable(nm); nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
         String low = name.toLowerCase(Locale.getDefault());
         if (android.os.SystemClock.uptimeMillis() - openedAt < 600 && decN < 14) Metro.decode(nm, low, decN++ * 30L); else nm.setText(low);
         tx.addView(nm);
         TextView s = tv(sub, 10, subCol, MetroShade.mono(this));
         s.setPadding(0, px(4), 0, 0);
-        s.setSingleLine(true); s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        s.setSingleLine(true); Metro.shrinkable(s); s.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tx.addView(s);
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final String nm0 = name;
@@ -574,7 +574,7 @@ public class DialerAct extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         final EditText f = new EditText(this);
         boolean ol = Metro.outline(this);                           // outline look: black box with a line edge, like the app list
-        f.setHint("search contacts"); f.setTextColor(ol ? Metro.TEXT : 0xFF000000); f.setHintTextColor(ol ? Metro.DIM : 0xFF565F89); f.setSingleLine(true);
+        f.setHint("search contacts"); f.setTextColor(ol ? Metro.TEXT : 0xFF000000); f.setHintTextColor(ol ? Metro.DIM : 0xFF565F89); f.setSingleLine(true); Metro.shrinkable(f);
         f.setTypeface(MetroShade.regular); f.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         GradientDrawable bg = new GradientDrawable(); bg.setColor(ol ? 0xFF000000 : Metro.TEXT); if (ol) bg.setStroke(Math.max(1, px(1)), Metro.LINE);
         f.setBackground(bg); f.setPadding(px(12), px(10), px(12), px(10));

@@ -367,9 +367,9 @@ final class HomeDial extends HomeView {
         tp.setColor(Metro.TEXT);
         c.drawText(scrubAt >= 0 ? big : Motion.decode(big, Motion.boot(120, 520)), cx, bigBase, tp);
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(labelCol);
-        c.drawText(android.text.TextUtils.ellipsize(label.toUpperCase(Locale.getDefault()), tp, 100 * dp, android.text.TextUtils.TruncateAt.END).toString(), cx, bigBase - capB - 8 * dp, tp);
-        tp.setColor(Metro.DIM);
-        c.drawText(android.text.TextUtils.ellipsize(sub.toUpperCase(Locale.getDefault()), tp, 100 * dp, android.text.TextUtils.TruncateAt.END).toString(), cx, bigBase + 8 * dp + small, tp);
+        c.drawText(Metro.shrink(tp, label.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase - capB - 8 * dp, tp);
+        tp.setColor(Metro.DIM); tp.setTextSize(9 * sd);             // the label may have shrunk the paint
+        c.drawText(Metro.shrink(tp, sub.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase + 8 * dp + small, tp);
         // the five tiles (the one home: the four view chips)
         for (int i = 0; i < n(); i++) {
             boolean on = i == pick;
@@ -391,7 +391,7 @@ final class HomeDial extends HomeView {
             String val = one ? lens[i] : f.vals[i];
             tp.setTypeface(one ? MetroShade.mono(ms.l) : MetroShade.light); tp.setTextSize((one ? 11 : 14) * sd);
             tp.setColor(one ? (on ? Metro.ACCENT : Metro.SUB) : f.cols[i] == 0 ? Metro.TEXT : f.cols[i]);
-            c.drawText(android.text.TextUtils.ellipsize(val == null ? "--" : Motion.decode(val, Math.min(bq, cq)), tp, tw() - 14 * dp, android.text.TextUtils.TruncateAt.END).toString(), r.left + 9 * dp, r.bottom - 8 * dp, tp);   // the value sits 8 dp off the bottom
+            c.drawText(Metro.shrink(tp, val == null ? "--" : Motion.decode(val, Math.min(bq, cq)), tw() - 14 * dp), r.left + 9 * dp, r.bottom - 8 * dp, tp);   // the value sits 8 dp off the bottom
             c.restoreToCount(tsc);
         }
         if (one) return;
@@ -411,7 +411,7 @@ final class HomeDial extends HomeView {
             c.translate((1 - lq) * 18 * dp, 0);
             p.setStyle(Paint.Style.FILL); p.setColor(0xFF12141F); c.drawRect(0, y + 33 * dp, w, y + 34 * dp, p);
             tp.setTextSize(12 * sd); tp.setColor(ln[1] != null ? Metro.TEXT : Metro.SUB);
-            c.drawText(android.text.TextUtils.ellipsize((String) ln[0], tp, w - 24 * dp, android.text.TextUtils.TruncateAt.END).toString(), 12 * dp, Metro.mid(tp, y + 17 * dp), tp);
+            c.drawText(Metro.shrink(tp, (String) ln[0], w - 24 * dp), 12 * dp, Metro.mid(tp, y + 17 * dp), tp);
             c.restoreToCount(dsc);
             lines.add(new float[]{y, y + 34 * dp, i});
         }

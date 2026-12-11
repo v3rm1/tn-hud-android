@@ -1071,7 +1071,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     void gate(final App a, final View v, final Rect r) {
         final Glass g = glass();
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(g.px(18), g.px(8), g.px(18), g.px(8));
-        final TextView big = g.text(a.label.toUpperCase(Locale.getDefault()), 30, g.accent); big.setSingleLine(true);
+        final TextView big = g.text(a.label.toUpperCase(Locale.getDefault()), 30, g.accent); big.setSingleLine(true); Metro.shrinkable(big);
         final int n = gateCount(a);
         final TextView sub = g.text("", 13, g.dim);
         box.addView(big); box.addView(sub);
@@ -1203,7 +1203,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     void rename(final App a) {
         Glass g = glass();
         final EditText e = g.field(a.label);
-        e.setSelectAllOnFocus(true); e.setSingleLine(true);
+        e.setSelectAllOnFocus(true); e.setSingleLine(true); Metro.shrinkable(e);
         android.app.Dialog d = g.sheet("Rename", g.padded(e), new String[]{"Original", "Cancel", "Save"}, new Glass.Pick() {
             public void on(int w) {
                 if (w == 1) return;
@@ -1557,7 +1557,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             span(b, (i + 1) + " ", COMMENT); span(b, (String) L.get(i)[0], FG);
             TextView t = tv("", 12, FG);
             t.setText(b);
-            t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END);
             t.setPadding(0, px(8), px(14), px(8));
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startShortcut(info); } });
             r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1601,7 +1601,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             if (o instanceof Rofi.Row) {                           // contacts, events, conversions, pages, settings
                 Rofi.Row r = (Rofi.Row) o;
                 TextView t = (TextView) v;
-                if (t == null) { t = tv("", 19, FG); t.setMinHeight(px(52)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(4), 0, px(8), 0); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); }
+                if (t == null) { t = tv("", 19, FG); t.setMinHeight(px(52)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(4), 0, px(8), 0); t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END); }
                 String head = (r.kind == Rofi.Row.SETTING ? "\u2699 " : r.kind == Rofi.Row.CONTACT ? "@ " : r.kind == Rofi.Row.EVENT ? "\u25F7 " : r.kind == Rofi.Row.ACTION ? "\u25B6 " : r.kind == Rofi.Row.PAGE ? "\u25C6 " : "") + r.label;
                 android.text.SpannableString ss = new android.text.SpannableString(head + (r.sub == null ? "" : "   " + r.sub));
                 ss.setSpan(new android.text.style.ForegroundColorSpan(COMMENT), head.length(), ss.length(), 0);
@@ -1653,7 +1653,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 box.addView(bd, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(15), Gravity.TOP | Gravity.END));
                 cell.addView(box, new LinearLayout.LayoutParams(px(is + 12), px(is + 6)));
                 TextView t = tv("", cols >= 6 ? 10 : 11, FG);
-                t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
+                t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END);
                 t.setGravity(Gravity.CENTER);
                 t.setPadding(0, px(4), 0, 0);
                 t.setVisibility(labels ? View.VISIBLE : View.GONE);
@@ -1767,7 +1767,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         top.addView(title);
         count = ctv("", Metro.TITLE, LINE, MetroShade.light);
         count.setLetterSpacing(-0.02f);
-        count.setSingleLine(true); count.setEllipsize(TextUtils.TruncateAt.END);
+        count.setSingleLine(true); Metro.shrinkable(count); count.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView set = tv("\u2699", 22, COMMENT);
         set.setContentDescription("HUD settings");
@@ -1778,7 +1778,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         drawer.addView(top);
 
         search = new EditText(this);
-        search.setSingleLine(true);
+        search.setSingleLine(true); Metro.shrinkable(search);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);
         search.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setTypeface(MetroShade.regular);
@@ -1838,10 +1838,10 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             TextView name = ctv("", compact ? 18 : 22, FG, MetroShade.light);
-            name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
+            name.setSingleLine(true); Metro.shrinkable(name); name.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(name);
             TextView sub = tv("", 11, COMMENT);
-            sub.setSingleLine(true); sub.setEllipsize(TextUtils.TruncateAt.END);
+            sub.setSingleLine(true); Metro.shrinkable(sub); sub.setEllipsize(TextUtils.TruncateAt.END);
             sub.setPadding(0, px(2), 0, 0);
             col.addView(sub);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); lp.leftMargin = px(12);
@@ -1953,7 +1953,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             int ts = sp.getBoolean("msCompact", true) ? 44 : 54;
             cell.addView(tile, new LinearLayout.LayoutParams(px(ts), px(ts)));
             TextView nm = tv(a.label, 10, FG);
-            nm.setSingleLine(true); nm.setEllipsize(TextUtils.TruncateAt.END);
+            nm.setSingleLine(true); Metro.shrinkable(nm); nm.setEllipsize(TextUtils.TruncateAt.END);
             nm.setGravity(Gravity.CENTER);
             nm.setPadding(px(2), px(4), px(2), 0);
             cell.addView(nm, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

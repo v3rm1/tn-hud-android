@@ -107,7 +107,7 @@ public class QuestAct extends Activity {
 
     void askMood() {
         final android.widget.EditText e = new android.widget.EditText(this);
-        e.setSingleLine(true); e.setHint("sushi with Anna, somewhere to read…");
+        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("sushi with Anna, somewhere to read…");
         android.widget.FrameLayout f = new android.widget.FrameLayout(this);
         int pad = Math.round(20 * getResources().getDisplayMetrics().density);
         f.setPadding(pad, pad / 2, pad, 0); f.addView(e);

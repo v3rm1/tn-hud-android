@@ -55,7 +55,7 @@ public class AppsAct extends Activity {
         final EditText q = new EditText(this);
         q.setHint("find: fuji, peaks, recipe, password…");
         q.setHintTextColor(Metro.DIM); q.setTextColor(Metro.ACCENT); q.setTypeface(MetroShade.mono(this)); q.setTextSize(14);
-        q.setSingleLine(true);
+        q.setSingleLine(true); Metro.shrinkable(q);
         q.setBackground(new Motion.Frame(0xFF000000, Metro.LINE, Math.max(1, px(1)), px(8), 0));
         q.setPadding(px(12), px(10), px(12), px(10));
         q.setContentDescription("Search TN-HUD apps");

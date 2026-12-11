@@ -1590,7 +1590,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         final Glass g = glass();
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
         final EditText lab = g.field(slot >= 0 && slot < cur.length ? cur[slot][1] : "");
-        lab.setHint("LABEL (OPTIONAL, MAX 12)"); lab.setSingleLine(true);
+        lab.setHint("LABEL (OPTIONAL, MAX 12)"); lab.setSingleLine(true); Metro.shrinkable(lab);
         lab.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12), new android.text.InputFilter.AllCaps()});
         box.addView(g.padded(lab));
         Intent q = new Intent(Intent.ACTION_MAIN); q.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -2151,7 +2151,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     /** name the place you're at (its fix, and its Wi-Fi when on one) */
     void placeHere(final Runnable after) {
         final android.widget.EditText e = new android.widget.EditText(this);
-        e.setSingleLine(true); e.setHint("gym, cabin, mum's\u2026");
+        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("gym, cabin, mum's\u2026");
         e.setPadding(px(20), px(12), px(20), px(12));
         new android.app.AlertDialog.Builder(this).setTitle("Name this place").setView(e).setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int b) {
@@ -2206,7 +2206,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     /** home or work from a typed address (Android's geocoder) */
     void placeAddress(final String which, final Runnable after) {
         final android.widget.EditText e = new android.widget.EditText(this);
-        e.setSingleLine(true); e.setHint("street, town");
+        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("street, town");
         e.setPadding(px(20), px(12), px(20), px(12));
         new android.app.AlertDialog.Builder(this).setTitle(which.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + which.substring(1) + " address").setView(e)
                 .setNegativeButton("Cancel", null)
@@ -2351,7 +2351,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         FrameLayout f = new FrameLayout(this);
         f.setPadding(0, px(8), 0, 0);
         final EditText e = new EditText(this);
-        e.setText(value); e.setSingleLine(true);
+        e.setText(value); e.setSingleLine(true); Metro.shrinkable(e);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         e.setImeOptions(EditorInfo.IME_ACTION_DONE);
         e.setTextColor(onSurface); e.setHintTextColor(onSurfaceVar);
@@ -2490,8 +2490,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         final Glass g = glass();
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
         final EditText st = g.field(""), hn = g.field("");
-        st.setHint("STREET (MANNHEIM: E.G. \u201cA 3\u201d OR \u201cSECKENHEIMER STR.\u201d)"); st.setSingleLine(true);
-        hn.setHint("HOUSE NUMBER"); hn.setSingleLine(true);
+        st.setHint("STREET (MANNHEIM: E.G. \u201cA 3\u201d OR \u201cSECKENHEIMER STR.\u201d)"); st.setSingleLine(true); Metro.shrinkable(st);
+        hn.setHint("HOUSE NUMBER"); hn.setSingleLine(true); Metro.shrinkable(hn);
         box.addView(g.padded(st)); box.addView(g.padded(hn));
         g.sheet("Bin days \u00b7 " + Bins.CITIES[city][0], box, new String[]{"Cancel", "Find"}, new Glass.Pick() { public void on(int w) {
             if (w != 1) return;
