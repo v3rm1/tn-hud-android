@@ -17,9 +17,9 @@ import java.util.Locale;
  *            for the steps, the pace and the distance
  *   MUSIC    a track playing (or paused under 10 minutes): the dial becomes the player. The title as the label, the
  *            position big, the outer ring a tape of segments lit to the position with a split-colour playhead (drag it to
- *            seek), the middle ring a reel turning while it plays, and previous, play/pause and next set into its bottom arc
+ *            seek), the middle ring a reel turning while it plays, and previous, play/pause and next set into it at 9, 6 and 3 o'clock
  * Situations follow Situ (and its switches under Settings › Lock screen › Situations). Music keeps its keys whenever a
- * player is active: the "music" row has previous, play/pause and next, which act at once, also on the lock.
+ * player is active: the "lyrics" row has previous, play/pause and next, which act at once, also on the lock.
  */
 final class Stage {
     static final int NONE = 0, NAV = 1, TIMER = 2, TRANSIT = 3, MOVING = 4, MUSIC = 5;
@@ -34,7 +34,7 @@ final class Stage {
     static volatile long playedAt;                                  // when a track last played: the player stays on the dial 10 minutes after a pause
     static final String[] KEYS = {"\u23ee", "\u23ef", "\u23ed"};      // previous, play/pause, next: set into the player's ring
     static final String[] KEY_CMD = {"prev", "toggle", "next"};
-    static final float[] KEY_DEG = {150, 180, 210};                  // where on the ring (degrees clockwise from the top): its bottom arc
+    static final float[] KEY_DEG = {270, 180, 90};                   // where on the ring (degrees clockwise from the top): 9, 6 and 3 o'clock
 
     /** the stage now, or null for none */
     static Stage now(Context c, HudRenderer.Data d) {
@@ -156,9 +156,16 @@ final class Stage {
             R.add(row("session", s.label.toLowerCase(Locale.ROOT), s.big + "  " + st + " steps", String.format(Locale.US, "%.2f km", st * stride / 1000f), HomeData.GREEN));
             R.add(row("pace", "pace", cad + " steps a minute", d != null && d.steps >= 0 ? "today " + d.steps : "", Metro.TEXT));
         }
-        if (Link.mediaActive() && Link.mTitle != null) {
+        if (Link.mediaActive() && Link.mTitle != null) {         // the track's row: the line being sung (else the title), the next lines inside it
             boolean playing = Link.mState == 3;
-            HomeData.Row m = row("music", "music", Link.mTitle + (Link.mArtist == null ? "" : " · " + Link.mArtist), playing ? "playing" : "paused", HomeData.VIOLET);
+            String track = Link.mTitle + (Link.mArtist == null ? "" : " \u00b7 " + Link.mArtist);
+            Lyrics.Lrc ly = null;
+            try { ly = Lyrics.now(c); } catch (Throwable ignored) { }
+            int li = ly == null ? -1 : Lyrics.index(ly, position());
+            String cur = ly != null && li >= 0 && li < ly.line.length ? ly.line[li].trim() : "";
+            HomeData.Row m = row("lyrics", "lyrics", cur.isEmpty() ? (ly != null && playing ? "\u266a  " + track : track) : cur, playing ? "playing" : "paused", HomeData.VIOLET);
+            if (!cur.isEmpty()) m.detail.add(new Object[]{track, null});
+            if (ly != null) for (int k = li + 1, n = 0; k < ly.line.length && n < 4; k++) if (!ly.line[k].trim().isEmpty()) { m.detail.add(new Object[]{ly.line[k].trim(), null}); n++; }
             if (s == null || s.kind != MUSIC) {                     // the dial isn't the player (paused a while, or another stage leads): keys here
                 m.keys = new String[]{"\u23ee", playing ? "\u23f8" : "\u25b6", "\u23ed"};
                 m.keyRun = new Runnable[]{media(c, "prev"), media(c, "toggle"), media(c, "next")};
@@ -167,13 +174,6 @@ final class Stage {
             final Context cc = c0(c);
             m.open = new Runnable() { public void run() { openPkg(cc, pkg); } };
             R.add(m);
-            Lyrics.Lrc ly = null;
-            try { ly = Lyrics.now(c); } catch (Throwable ignored) { }
-            if (ly != null && playing) {
-                int i = Lyrics.index(ly, position());
-                String cur = i >= 0 && i < ly.line.length ? ly.line[i] : "";
-                if (!cur.isEmpty()) R.add(row("lyric", "♪", cur, "", Metro.SUB));
-            }
         }
         return R;
     }

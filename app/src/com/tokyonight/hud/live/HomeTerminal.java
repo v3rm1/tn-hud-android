@@ -53,13 +53,21 @@ final class HomeTerminal extends HomeView {
     final ArrayList<float[]> lines = new ArrayList<float[]>();         // detail lines: {top, bottom, row, line}
     float x0, y0;
     boolean longFired;
-    boolean expanded;                                             // the one home's dock: its first rows unless expanded
+    boolean termOn;                                               // the rows in place of the timeline (a tap on the prompt line switches; pref hmTerm)
+    EditText inputV; View termWin, timeWin;                      // the ask> line (terminal only); the rows' window and the timeline's
+    /** show the terminal (its rows where the timeline was, and the ask> line), or the timeline again */
+    void setTerm(boolean on) {
+        termOn = on;
+        Prefs.of(ms.l).edit().putBoolean("hmTerm", on).apply();
+        if (termWin != null) termWin.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (timeWin != null) timeWin.setVisibility(on ? View.GONE : View.VISIBLE);
+        if (inputV != null) { inputV.setVisibility(on ? View.VISIBLE : View.GONE); if (!on && inputV.getText().length() > 0) inputV.setText(""); }
+        if (!on && outTv != null) { asking++; outTv.setVisibility(View.GONE); }
+        refresh(true);
+    }
     long atT = -1; int atDay;                                     // the dial scrubbed to this time of the day (ms), or -1
     HomeTimeline tl; HomeDial dl;
     long rowsAt = -1;                                             // the rows were swapped (scrub): they type in from here                                 // what the dock's filter dims as well
-    static final int DOCK_ROWS = 4;
-    /** the dock's rows by the density setting (hmDensity: 0 compact, 1 standard, 2 roomy): 3, 4 or 6 */
-    int dockRows() { int d = Prefs.of(ms.l).getInt("hmDensity", 1); return d == 0 ? 3 : d == 2 ? 6 : DOCK_ROWS; }
     final Motion.Changes chg = new Motion.Changes();             // a value that changed decodes, with an accent bar by it
     final Runnable longPress = new Runnable() { public void run() {
         longFired = true;
@@ -88,9 +96,8 @@ final class HomeTerminal extends HomeView {
         TextView head = ms.l.tv(t.prompt + HomeViews.NAMES[HomeViews.of(ms.l)].toLowerCase(Locale.ROOT) + " --live", 12, Metro.ACCENT);
         t.headTv = head;
         head.setPadding(0, ms.px(2), 0, ms.px(8));
-        head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            v.performHapticFeedback(1); t.expanded = !t.expanded; t.refresh(true);
-            Prefs.of(ms.l).edit().putBoolean("hmExp", t.expanded).putLong("hmStateAt", System.currentTimeMillis()).apply();
+        head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {   // the terminal in place of the timeline, and back
+            v.performHapticFeedback(1); t.setTerm(!t.termOn);
         } });
         // in thumb reach: a sideways swipe on the prompt line steps the view (NOW, WORLD, FOCUS, OPS), a pull down opens the panel
         head.setMinHeight(ms.px(40)); head.setGravity(Gravity.CENTER_VERTICAL);
@@ -135,7 +142,6 @@ final class HomeTerminal extends HomeView {
         // after Android closed TN-HUD in the background: the half-typed line and the dock's state as they were (30 min)
         android.content.SharedPreferences st = Prefs.of(ms.l);
         if (System.currentTimeMillis() - st.getLong("hmStateAt", 0) < 30 * 60000L) {
-            t.expanded = st.getBoolean("hmExp", false);
             String q0 = st.getString("hmQ", "");
             if (!q0.isEmpty()) { f.setText(q0); f.setSelection(q0.length()); }
         }
@@ -144,6 +150,7 @@ final class HomeTerminal extends HomeView {
             return true;
         } });
         box.addView(f, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        t.inputV = f;
         final TextView out = new TextView(ms.l);                           // Ask's answer, as terminal output
         out.setTypeface(MetroShade.mono(ms.l)); out.setTextSize(12); out.setTextColor(Metro.TEXT);
         out.setPadding(ms.px(12), ms.px(10), ms.px(12), ms.px(10));
@@ -174,7 +181,6 @@ final class HomeTerminal extends HomeView {
     void applyFilter() {
         shown = new ArrayList<HomeData.Row>();
         for (HomeData.Row x : all) if (filter.isEmpty() || x.key.contains(filter) || x.value.toLowerCase(Locale.getDefault()).contains(filter)) shown.add(x);
-        if (filter.isEmpty() && !expanded && atT < 0) while (shown.size() > dockRows()) shown.remove(shown.size() - 1);
     }
 
     /** the dial scrubbed to a time of a day (one home), or back to now (dayMs < 0) */
@@ -296,8 +302,7 @@ final class HomeTerminal extends HomeView {
         } else {
             L = HomeMenu.arrange(ms.l, view, HomeViews.rank(ms.l, ms, HudBus.data, HomeViews.rows(ms.l, ms, HudBus.data, view)));   // what matters now leads (the dock shows the first four)
             if (headTv != null) {
-                int more = !expanded ? L.size() - dockRows() : 0;
-                headTv.setText(prompt + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " --live" + (more > 0 ? "  \u00b7 " + more + " more \u25be" : expanded ? "  \u25b4" : ""));
+                headTv.setText(prompt + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " --live" + (termOn ? "  \u25b4 timeline" : "  \u00b7 " + L.size() + " rows \u25be"));
                 headTv.setTextColor(Metro.ACCENT);
             }
         }
@@ -307,7 +312,7 @@ final class HomeTerminal extends HomeView {
             if (x.keys != null) for (String g : x.keys) b.append(g);
             if (x.spark != null && x.spark.length > 0) b.append(Math.round(x.spark[x.spark.length - 1] * 10));
         }
-        b.append(expanded).append(atT);
+        b.append(termOn).append(atT);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; all = L;
@@ -346,9 +351,13 @@ final class HomeTerminal extends HomeView {
         path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
     }
 
+    final Runnable lyricTick = new Runnable() { public void run() { refresh(false); } };   // the lyrics row follows the song
+
     @Override protected void onDraw(Canvas c) {
         float w = getWidth();
         lines.clear(); keyR.clear();
+        removeCallbacks(lyricTick);
+        if (termOn && Link.mState == 3) for (HomeData.Row x : shown) if (x.key.equals("lyrics")) { postDelayed(lyricTick, 1000); break; }
         java.util.HashMap<String, String> was = HomeSeen.rows(ms.l, HomeViews.of(ms.l));   // since you last looked
         float kw = keyW(), K = k();
         boolean typing = rowsAt >= 0 && Motion.now() - rowsAt < 700 && Motion.on(ms.l);

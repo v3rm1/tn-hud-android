@@ -52,21 +52,32 @@ final class HomeOne {
         View dock = HomeTerminal.make(ms);
         final HomeTerminal term = (HomeTerminal) ms.homeView;
         term.tl = tl; term.dl = dial;
+        ((ViewGroup) term.getParent()).removeView(term);           // the terminal's rows live where the timeline is, in a window of their own
+        final ScrollView tsv = new ScrollView(ms.l);
+        tsv.setVerticalScrollBarEnabled(false); tsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        tsv.setNestedScrollingEnabled(true); tsv.setVerticalFadingEdgeEnabled(true); tsv.setFadingEdgeLength(ms.px(28));
+        tsv.addView(term, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, slp.height);
+        tlp.topMargin = ms.px(6);
+        box.addView(tsv, 2, tlp);
+        term.termWin = tsv; term.timeWin = sv;
         box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        term.setTerm(Prefs.of(ms.l).getBoolean("hmTerm", false));   // the timeline first, until the terminal is asked for
 
-        // the timeline's window takes what the screen has left, so the dial, the timeline and the dock fit without scrolling
-        final ScrollView win = sv; final LinearLayout.LayoutParams wl = slp;
+        // the window (the timeline's, or the terminal's) takes what the screen has left, so everything fits without scrolling
+        final LinearLayout.LayoutParams wl = slp;
         // measured from what the page overflows by (whatever else the page holds above or below), so nothing is left to scroll
         final boolean[] hooked = {false};
         final View.OnLayoutChangeListener fit = new View.OnLayoutChangeListener() { public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
             ScrollView page = ms.scroll;
+            final ScrollView win = term.termOn ? tsv : sv;
             if (page == null || page.getChildCount() == 0 || win.getHeight() == 0) return;
             if (!hooked[0]) { hooked[0] = true; page.addOnLayoutChangeListener(this); }   // the page's own height changes too (the keyboard, the bars)
             int over = page.getChildAt(0).getHeight() - (page.getHeight() - page.getPaddingTop() - page.getPaddingBottom());
             int h = Math.max(ms.px(120), win.getHeight() - over);
-            if (h != wl.height && Math.abs(h - win.getHeight()) > 1) {
-                wl.height = h;
-                win.post(new Runnable() { public void run() { win.setLayoutParams(wl); if (ms.scroll != null) ms.scroll.scrollTo(0, 0); } });
+            if (Math.abs(h - win.getHeight()) > 1) {
+                wl.height = h; tlp.height = h;                     // both windows keep one height, so switching doesn't jump
+                win.post(new Runnable() { public void run() { sv.setLayoutParams(wl); tsv.setLayoutParams(tlp); if (ms.scroll != null) ms.scroll.scrollTo(0, 0); } });
             }
         } };
         box.addOnLayoutChangeListener(fit);

@@ -798,3 +798,8 @@ Do Not Disturb, focus, VPN and the next alarm show by the date on the lock and t
 400
 The dial is the music player whenever a track is playing, and for 10 minutes after you pause it. The outer ring is a tape of segments lit up to where the track is, with a red and cyan playhead. Drag it to seek. The middle ring turns like a reel while the track plays.
 Previous, play/pause and next sit in the bottom of the ring, on the home and the lock. On the lock they work without unlocking.
+
+401
+The player's keys sit at 9 (previous), 6 (play) and 3 (next) o'clock on the dial.
+The track's row is now lyrics: the line being sung, with the next lines when you open it.
+The home shows the timeline. Tap the prompt line (tn@…) to swap it for the terminal, with its rows and the ask> line, and tap it again for the timeline.

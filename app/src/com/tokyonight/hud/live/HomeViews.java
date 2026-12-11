@@ -262,7 +262,7 @@ final class HomeViews {
         switch (key) {
             case "sec": return MetroStart.K_SEC; case "chats": return MetroStart.K_UNANS; case "next": return MetroStart.K_CAL;
             case "rain": return MetroStart.K_RAIN; case "due": return MetroStart.K_REMIND; case "cell": return MetroStart.K_BATT;
-            case "steps": return MetroStart.K_STEPS; case "music": return MetroStart.K_MUSIC;
+            case "steps": return MetroStart.K_STEPS; case "music": case "lyrics": return MetroStart.K_MUSIC;
             default: return -1;
         }
     }
