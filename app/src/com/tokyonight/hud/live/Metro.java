@@ -20,7 +20,7 @@ import java.util.Locale;
  * the small stroke icons and the flat brightness bar. The activity logic stays in HudLauncher.
  */
 final class Metro {
-    static final int TEXT = 0xFFC0CAF5, DIM = 0xFF737AA2, SUB = 0xFFA9B1D6, LINE = 0xFF3B4261, RULE = 0xFF1F2335,
+    static final int TEXT = 0xFFC0CAF5, DIM = 0xFF7A82AA, SUB = 0xFFA9B1D6, LINE = 0xFF3B4261, RULE = 0xFF1F2335,
             RED = 0xFFF7768E, GREEN = 0xFF9ECE6A, PURPLE = 0xFFBB9AF7, ORANGE = 0xFFE0AF68,
             TILE_BG = 0xFF000000, EMPTY_BG = 0xFF000000, BG = 0xF5000000;
 

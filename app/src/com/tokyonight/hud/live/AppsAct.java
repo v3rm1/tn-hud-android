@@ -74,7 +74,7 @@ public class AppsAct extends Activity {
             public void afterTextChanged(Editable e) { fill(e.toString()); }
         });
         q.setOnEditorActionListener(new TextView.OnEditorActionListener() { public boolean onEditorAction(TextView v, int act, android.view.KeyEvent ev) {
-            java.util.ArrayList<Actions.A> hit = Actions.search(q.getText().toString(), 1);
+            java.util.ArrayList<Actions.A> hit = Actions.search(AppsAct.this, q.getText().toString(), 1);
             if (!hit.isEmpty()) open(hit.get(0));
             return true;
         } });
@@ -96,12 +96,14 @@ public class AppsAct extends Activity {
         list.removeAllViews();
         String n = query.trim();
         if (n.length() >= 2) {
-            java.util.ArrayList<Actions.A> hit = Actions.search(n, 40);
+            java.util.ArrayList<Actions.A> hit = Actions.search(this, n, 40);
             if (hit.isEmpty()) { TextView none = tv("nothing called that: try a word from what it does", 12, Metro.DIM); none.setPadding(0, px(12), 0, 0); list.addView(none); }
             for (Actions.A a : hit) list.addView(row(a));
             return;
         }
         java.util.HashSet<String> shown = new java.util.HashSet<String>();
+        java.util.ArrayList<Actions.A> rec = Actions.recent(this, 5);     // what you opened last, above the groups
+        if (!rec.isEmpty()) { head("RECENT"); for (Actions.A a : rec) list.addView(row(a)); }
         for (String[] g : GROUPS) {
             head(g[0]);
             for (String id : g[1].split(" ")) { Actions.A a = Actions.get(id); if (a != null) { list.addView(row(a)); shown.add(id); } }

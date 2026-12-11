@@ -115,6 +115,41 @@ final class Actions {
         return out;
     }
 
+    /** the same, with your usual picks first within each tier of match (apUse_<id>, a count halving over a month) */
+    static ArrayList<A> search(Context c, String q, int max) {
+        ArrayList<A> all = search(q, ALL.length);
+        if (c == null || all.size() < 2) return new ArrayList<A>(all.subList(0, Math.min(max, all.size())));
+        final String n = q.toLowerCase(Locale.ROOT).trim();
+        final android.content.SharedPreferences sp = Prefs.of(c);
+        java.util.Collections.sort(all, new java.util.Comparator<A>() { public int compare(A x, A y) {
+            int t = score(y, n) - score(x, n);
+            return t != 0 ? t : Float.compare(use(sp, y.id), use(sp, x.id));
+        } });
+        return new ArrayList<A>(all.subList(0, Math.min(max, all.size())));
+    }
+
+    static float use(android.content.SharedPreferences sp, String id) {
+        long at = sp.getLong("apUseAt_" + id, 0);
+        return at == 0 ? 0 : sp.getFloat("apUse_" + id, 0) * (float) Math.pow(0.5, (System.currentTimeMillis() - at) / (30 * 86400000.0));
+    }
+
+    /** the last entries opened, newest first (apRecent) */
+    static ArrayList<A> recent(Context c, int max) {
+        ArrayList<A> out = new ArrayList<A>();
+        for (String id : Prefs.of(c).getString("apRecent", "").split(",")) { A a = get(id); if (a != null && out.size() < max) out.add(a); }
+        return out;
+    }
+
+    /** an entry was opened: into the recents and its use count, and the launcher icon's shortcuts follow the most used */
+    static void used(Context c, String id) {
+        android.content.SharedPreferences sp = Prefs.of(c);
+        StringBuilder b = new StringBuilder(id);
+        int n = 1;
+        for (String x : sp.getString("apRecent", "").split(",")) if (!x.isEmpty() && !x.equals(id) && n < 8) { b.append(',').append(x); n++; }
+        sp.edit().putString("apRecent", b.toString()).putFloat("apUse_" + id, use(sp, id) + 1).putLong("apUseAt_" + id, System.currentTimeMillis()).apply();
+        IconShortcuts.update(c);
+    }
+
     /** the screen an entry opens, or null for one that does something instead */
     static Intent intent(Context c, A a) {
         Class<?> k;
@@ -150,6 +185,7 @@ final class Actions {
         A a = get(id);
         if (a == null) return null;
         try {
+            used(c, a.id);
             Intent i = intent(c, a);                              // from a page it opens on top of it, so back returns there
             if (i != null) { c.startActivity(c instanceof android.app.Activity && !(c instanceof HudLauncher) ? i : i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return (a.kind == PAGE ? "Opening " : "") + a.title; }
             final MetroStart ms = MetroStart.self;

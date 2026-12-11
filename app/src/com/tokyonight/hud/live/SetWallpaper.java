@@ -436,6 +436,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         home.addView(switchItem("Moments on the timeline", "Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline: what start's tiles used to offer. A tap opens its page.", "hmMoments", true, null));
         home.addView(switchItem("Dial: more on the day ring", "Daylight, the usual focus window, rain bands, your usual sleep, the alarm, leave-by ticks, notification dots, tomorrow morning outside the rings, and the cell's run-out and the steps' usual-by-now marks.", "dlLayers", true, null));
         home.addView(switchItem("Dial: idle pulse", "The hand at now pulses gently while the home is idle (never on battery saver or with motion off).", "dlPulse", true, null));
+        home.addView(chipItem("Density", "How much the home packs in: compact shows three rows in the dock and closes up the timeline, roomy shows six and spreads it out.", "hmDensity", 1, new int[]{0, 1, 2}, new String[]{"Compact", "Standard", "Roomy"}));
+        home.addView(button("Show the dial's gestures", 1, new View.OnClickListener() { public void onClick(View v) { HomeDial.showGuide(); finish(); } }));
         home.addView(button("TN-HUD apps", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, AppsAct.class)); } }));
         cm.addView(chipItem("Map style", "Auto: contour on hilly ground, street on flat ground, blueprint when there is no terrain (the default). Contour: height lines. Street: roads and named trails (OpenStreetMap), so a flat city still has a map. Transit: rail, tram and subway lines with their stops. Blueprint: a latitude and longitude graticule with coordinates and a scale bar, nothing downloaded. All in one grey, behind start, on the lock screen and behind the paths.", "mapStyle", 4, new int[]{4, 0, 1, 2, 3}, new String[]{"Auto", "Contour", "Street", "Transit", "Blueprint"}));
         colour.addView(switchItem("Accent from the music", "While something plays, the accent takes the album art's colour (lifted to read on black).", "msArtAcc", true, null));
@@ -1023,6 +1025,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             dg.setText(diagText() + "\n\nCopied.");
         } }));
         cdg.addView(rdg);
+        LinearLayout rdg2 = row();
+        rdg2.addView(button("Save debug bundle", 2, new View.OnClickListener() { public void onClick(View v) { DebugBundle.save(SetWallpaper.this, diagText()); } }));
+        cdg.addView(rdg2);
+        cdg.addView(body("A zip in Downloads for reporting a fault: this report, TN-HUD's own log, every setting's name (text only as its length) and a picture of the home as drawn now. The picture shows what your home shows; look at it before sending it on."));
 
         // ---- about
         LinearLayout c7 = card("About & privacy", null);

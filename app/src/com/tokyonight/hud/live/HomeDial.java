@@ -160,7 +160,7 @@ final class HomeDial extends HomeView {
     float cx() { return getWidth() / 2f; }
     float cy() { return (one ? 128 : 160) * dp; }
     float tw() { return (one ? 88 : 84) * dp; }
-    float th() { return 40 * dp; }
+    float th() { return Math.max(40, 22 + 19 * 0.73f * sd / dp) * dp; }   // 40 dp, taller at large font sizes: the key and the value stack
     float dialH() { return (one ? 256 : 284) * dp; }
     int n() { return one ? 4 : 5; }
 
@@ -458,7 +458,9 @@ final class HomeDial extends HomeView {
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.LEFT);
         tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
         c.drawText("// GESTURES  \u00b7  TAP TO CLOSE", l + 12 * dp, top + 22 * dp, tp);
-        float kx = l + 12 * dp, vx = l + 84 * dp;
+        tp.setTextSize(11 * sd);
+        float kw = 0; for (String[] g : GUIDE) kw = Math.max(kw, tp.measureText(g[0]));   // the key column as wide as its longest key
+        float kx = l + 12 * dp, vx = kx + kw + 10 * dp;
         for (int i = 0; i < GUIDE.length; i++) {
             float y = top + (44 + i * 20) * dp;
             tp.setTextSize(11 * sd); tp.setColor(HomeData.ORANGE);

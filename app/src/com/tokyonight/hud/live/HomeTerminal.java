@@ -58,6 +58,8 @@ final class HomeTerminal extends HomeView {
     HomeTimeline tl; HomeDial dl;
     long rowsAt = -1;                                             // the rows were swapped (scrub): they type in from here                                 // what the dock's filter dims as well
     static final int DOCK_ROWS = 4;
+    /** the dock's rows by the density setting (hmDensity: 0 compact, 1 standard, 2 roomy): 3, 4 or 6 */
+    int dockRows() { int d = Prefs.of(ms.l).getInt("hmDensity", 1); return d == 0 ? 3 : d == 2 ? 6 : DOCK_ROWS; }
     final Motion.Changes chg = new Motion.Changes();             // a value that changed decodes, with an accent bar by it
     final Runnable longPress = new Runnable() { public void run() {
         longFired = true;
@@ -90,7 +92,29 @@ final class HomeTerminal extends HomeView {
         head.setPadding(0, ms.px(2), 0, ms.px(8));
         if (dock) head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             v.performHapticFeedback(1); t.expanded = !t.expanded; t.refresh(true);
+            Prefs.of(ms.l).edit().putBoolean("hmExp", t.expanded).putLong("hmStateAt", System.currentTimeMillis()).apply();
         } });
+        // in thumb reach: a sideways swipe on the prompt line steps the view (NOW, WORLD, FOCUS, OPS), a pull down opens the panel
+        head.setMinHeight(ms.px(40)); head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setOnTouchListener(new View.OnTouchListener() {
+            float hx, hy;
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: hx = e.getRawX(); hy = e.getRawY(); v.getParent().requestDisallowInterceptTouchEvent(true); return false;
+                    case MotionEvent.ACTION_UP: {
+                        float dx = e.getRawX() - hx, dy = e.getRawY() - hy, far = 48 * ms.dp;
+                        if (Math.abs(dx) > far && Math.abs(dx) > 1.5f * Math.abs(dy)) {
+                            int n = HomeViews.NAMES.length, cur = HomeViews.of(ms.l);
+                            v.performHapticFeedback(1); ms.setHomeView((cur + (dx < 0 ? 1 : n - 1)) % n);
+                            v.setPressed(false); return true;
+                        }
+                        if (dy > far && dy > 1.5f * Math.abs(dx)) { v.performHapticFeedback(1); ms.l.openPanel(); v.setPressed(false); return true; }
+                        return false;
+                    }
+                    default: return false;
+                }
+            }
+        });
         box.addView(head);
         final EditText f = new EditText(ms.l);
         f.setHint("ask> filter, or ask anything");
@@ -105,8 +129,18 @@ final class HomeTerminal extends HomeView {
         f.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(Editable e) { t.setFilter(e.toString().trim()); }
+            public void afterTextChanged(Editable e) {
+                t.setFilter(e.toString().trim());
+                Prefs.of(ms.l).edit().putString("hmQ", e.toString()).putLong("hmStateAt", System.currentTimeMillis()).apply();
+            }
         });
+        // after Android closed TN-HUD in the background: the half-typed line and the dock's state as they were (30 min)
+        android.content.SharedPreferences st = Prefs.of(ms.l);
+        if (System.currentTimeMillis() - st.getLong("hmStateAt", 0) < 30 * 60000L) {
+            t.expanded = st.getBoolean("hmExp", false);
+            String q0 = st.getString("hmQ", "");
+            if (!q0.isEmpty()) { f.setText(q0); f.setSelection(q0.length()); }
+        }
         f.setOnEditorActionListener(new TextView.OnEditorActionListener() { public boolean onEditorAction(TextView v, int action, android.view.KeyEvent ev) {
             if (t.submit(f.getText().toString().trim())) f.setText("");
             return true;
@@ -142,7 +176,7 @@ final class HomeTerminal extends HomeView {
     void applyFilter() {
         shown = new ArrayList<HomeData.Row>();
         for (HomeData.Row x : all) if (filter.isEmpty() || x.key.contains(filter) || x.value.toLowerCase(Locale.getDefault()).contains(filter)) shown.add(x);
-        if (dock && filter.isEmpty() && !expanded && atT < 0) while (shown.size() > DOCK_ROWS) shown.remove(shown.size() - 1);
+        if (dock && filter.isEmpty() && !expanded && atT < 0) while (shown.size() > dockRows()) shown.remove(shown.size() - 1);
     }
 
     /** the dial scrubbed to a time of a day (one home), or back to now (dayMs < 0) */
@@ -251,7 +285,7 @@ final class HomeTerminal extends HomeView {
         } else {
             L = HomeMenu.arrange(ms.l, view, HomeViews.rank(ms.l, ms, HudBus.data, HomeViews.rows(ms.l, ms, HudBus.data, view)));   // what matters now leads (the dock shows the first four)
             if (headTv != null) {
-                int more = dock && !expanded ? L.size() - DOCK_ROWS : 0;
+                int more = dock && !expanded ? L.size() - dockRows() : 0;
                 headTv.setText(prompt + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " --live" + (more > 0 ? "  \u00b7 " + more + " more \u25be" : dock && expanded ? "  \u25b4" : ""));
                 headTv.setTextColor(Metro.ACCENT);
             }

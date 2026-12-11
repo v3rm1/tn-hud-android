@@ -268,8 +268,34 @@ final class HomeData {
 
         Row chats = new Row("chats");
         int w = 0;
+        // an app with three or more waiting is one line (its count and who), so one busy chat doesn't fill the detail
+        java.util.LinkedHashMap<String, ArrayList<Integer>> byApp = new java.util.LinkedHashMap<String, ArrayList<Integer>>();
         for (int i = 0; i < Link.nKey.length; i++) {
             if (!feedWorthy(i) || !comms(i)) continue;
+            String app = i < Link.nApp.length && Link.nApp[i] != null && Link.nApp[i].length() > 0 ? Link.nApp[i] : i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
+            ArrayList<Integer> g = byApp.get(app); if (g == null) { g = new ArrayList<Integer>(); byApp.put(app, g); } g.add(i);
+        }
+        java.util.HashSet<Integer> grouped = new java.util.HashSet<Integer>();
+        for (java.util.Map.Entry<String, ArrayList<Integer>> e : byApp.entrySet()) {
+            final ArrayList<Integer> g = e.getValue();
+            if (g.size() < 3 || e.getKey().isEmpty()) continue;
+            grouped.addAll(g); w += g.size();
+            java.util.LinkedHashSet<String> who = new java.util.LinkedHashSet<String>();
+            final ArrayList<String> keys = new ArrayList<String>();
+            for (int i : g) {
+                String p = People.msgSender(i); if (p == null && i < Link.nTitle.length) p = Link.nTitle[i];
+                if (p != null && !p.isEmpty()) who.add(p);
+                if (i < Link.nClear.length && Link.nClear[i]) keys.add(Link.nKey[i]);
+            }
+            StringBuilder names = new StringBuilder(); int k = 0;
+            for (String p : who) { if (k == 3) { names.append(", \u2026"); break; } if (k > 0) names.append(", "); names.append(p); k++; }
+            final String first = Link.nKey[g.get(0)];
+            chats.detail.add(new Object[]{e.getKey() + " \u00b7 " + g.size() + "  " + names,
+                    new Runnable() { public void run() { if (ms == null) return; for (int j = 0; j < Link.nKey.length; j++) if (Link.nKey[j].equals(first)) { ms.openNote(j); break; } } },
+                    keys.isEmpty() ? null : new Runnable() { public void run() { for (String key : keys) Link.send(c, "dismiss", key, 0); } }});
+        }
+        for (int i = 0; i < Link.nKey.length; i++) {
+            if (!feedWorthy(i) || !comms(i) || grouped.contains(i)) continue;
             w++;
             final String key = Link.nKey[i];
             final boolean clearable = i < Link.nClear.length && Link.nClear[i];

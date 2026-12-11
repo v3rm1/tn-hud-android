@@ -158,19 +158,23 @@ final class HomeTimeline extends HomeView {
     /** the centre of an item's first line: the marker, the time and the title all sit on it */
     float lineC(HomeData.Item it, float top) { return top + (HomeData.slim(it.kind) ? 15.5f : 19f) * dp * k(); }
 
+    float dens = 1f;
+
     /** positions of every card and the NOW line; the height they need */
     float layout() {
         int n = items.size();
         tops = new float[n]; hs = new float[n];
         long now = ref();
         float y = 10 * dp + stripH();
+        int dn = Prefs.of(ms.l).getInt("hmDensity", 1);
+        dens = dn == 0 ? 0.6f : dn == 2 ? 1.5f : 1f;               // the density setting: the space between cards
         boolean placed = false;
         for (int i = 0; i < n; i++) {
             HomeData.Item it = items.get(i);
             if (!placed && it.at >= now) { nowY = y + 14 * dp; y += 40 * dp; placed = true; }
             tops[i] = y; hs[i] = cardH(it);
             y += hs[i];
-            if (i + 1 < n) y += gap(it.at, items.get(i + 1).at, now);
+            if (i + 1 < n) y += gap(it.at, items.get(i + 1).at, now) * dens;
         }
         if (!placed) { nowY = y + 14 * dp; y += 40 * dp; }
         return y + 28 * dp;

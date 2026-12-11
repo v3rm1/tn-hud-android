@@ -102,7 +102,31 @@ final class HomeViews {
 
     static final java.util.Set<String> OPS_ONLY = new java.util.HashSet<String>(java.util.Arrays.asList("sec", "mem", "net", "log"));
 
+    /** the terminal's rows for a view, with the age of what came from a fetch that has since failed or stopped */
     static ArrayList<HomeData.Row> rows(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
+        ArrayList<HomeData.Row> R = rows0(c, ms, d, view);
+        try { stale(c, R); } catch (Throwable ignored) { }
+        return R;
+    }
+
+    static final String[][] FROM = {{"wx", "rain", "sky", "wind", "cloud"}, {"sw", "aurora"}};
+
+    /** "45 min old" on a row whose source last fetched over 30 minutes ago (Diagnostics' dg_<src>_ok) */
+    static void stale(Context c, ArrayList<HomeData.Row> R) {
+        android.content.SharedPreferences sp = Prefs.of(c);
+        long now = System.currentTimeMillis();
+        for (String[] f : FROM) {
+            long ok = sp.getLong("dg_" + f[0] + "_ok", 0);
+            if (ok == 0 || now - ok < 30 * 60000L) continue;
+            String age = Ops.dur(now - ok) + " old";
+            for (HomeData.Row x : R) for (int i = 1; i < f.length; i++) if (x.key.equals(f[i])) {
+                x.right = x.right == null || x.right.isEmpty() ? age : x.right + " \u00b7 " + age;
+                x.detail.add(0, new Object[]{"last fetched " + Day.hm(ok) + (sp.getString("dg_" + f[0] + "_err", null) == null ? "" : ": " + sp.getString("dg_" + f[0] + "_err", "")), null});
+            }
+        }
+    }
+
+    static ArrayList<HomeData.Row> rows0(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
         ArrayList<HomeData.Row> all = HomeData.rows(c, ms, d);
         ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
         if (view == NOW) {                                        // what matters now: the phone's own state (security, memory, network, log) is OPS's

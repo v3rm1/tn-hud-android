@@ -71,7 +71,7 @@ import java.util.Locale;
  * Because the wallpaper is told a launcher is in front ("tnhud.launcher"), it ignores its own raw touches.
  */
 public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
-    static final int FG = 0xFFC0CAF5, COMMENT = 0xFF737AA2, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, LINE = 0xFF3B4261, BG = 0xF5000000,
+    static final int FG = 0xFFC0CAF5, COMMENT = 0xFF7A82AA, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, LINE = 0xFF3B4261, BG = 0xF5000000,
             ACCENT = 0xFFBB9AF7, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, RED = 0xFFF7768E, INK = 0xFF000000, TEXT2 = 0xFFA9B1D6;
 
     SharedPreferences sp;

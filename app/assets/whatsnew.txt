@@ -620,3 +620,155 @@ The calendar tile writes time to go like the rest ("in 19h33").
 
 348
 State colours keep a clear outline on every tile (the quiet edge was too faint to see over the map).
+
+349
+No app tiles on the pivots; the feed shows the messaging apps and grows with its cards; the contour lines read on home.
+
+350
+Outline icons back in the app list: 344 moved the tile colours from Outline (msTileMode 1) to State (3) once, and HudLauncher.iconTint gave line art only for mode 1; it now gives it for 1 and 3, a quiet state tile…
+
+351
+Lock screen: no day/night dimming.
+
+352
+Quiet hours no longer dim the tiles: tileAlpha is 0.7 and gridAlpha 1 at all hours (they were 0.55 and 0.8 at night at home); the quiet hours' smaller set of tiles is unchanged; versionCode 352.
+
+353
+Sys sheet: tap MEMORY to clear memory.
+
+354
+Map: fewer colours.
+
+355
+Pixel grid: roads.
+
+356
+One map surface: contours, roads and trails in one grey at 2 dp.
+
+357
+Map: no clouds, no pulse, 0.8 dp lines, a triangle for home and work.
+
+358
+Map style (pref mapStyle, Settings > Look): Contour, Street, Transit, Blueprint.
+
+359
+Per-sub-app badges, dossier navigation and groups, and the wrong birthday.
+
+360
+Six features: apps with news, badge tap, sys taps, group tile, feed filters and swipe, contact sorting.
+
+361
+Six more: auto map style, overdue nudge, mute from the news list, clear all news, uptime and Bluetooth taps, group swipe to message.
+
+362
+Command-centre look: condition, ticker, sectors, incident log, objectives.
+
+363
+Refactor and tune for memory, battery and hardware use.
+
+364
+Home: the timeline and the terminal as alternatives to the pivots.
+
+365
+Home: the dial.
+
+366
+New homes: three fixes.
+
+367
+Home views: NOW, WORLD, FOCUS and OPS, each home showing the view its own way.
+
+368
+Pivots removed; the lock shows the timeline, terminal or dial; the day planned.
+
+369
+No repeated data.
+
+370
+Glyphs removed.
+
+371
+Ask on the NPU: LiteRT-LM and Gemma 3 1B in place of llama.cpp and Qwen in Termux.
+
+372
+Ask's Hugging Face token from a file: hf_token.txt pushed into TN-HUD's app folder (Android/data/com.tokyonight.hud.live/files, e.g. over adb) is read once by the setup, kept in Settings and deleted; an empty token…
+
+373
+Ask: the NPU libraries are read-only.
+
+374
+Ask on the graphics chip: Gemma 4 E2B in place of Gemma 3 1B on the NPU.
+
+375
+Systems check and cleanup.
+
+376
+GHOST, sharper; Ask's cost visible; reused reading.
+
+377
+Calendar published on the main thread; a mix from your own music.
+
+378
+One action registry; Ask on TN-HUD's own plan and photos; chained commands.
+
+379
+Home: since you last looked, other days, the FOCUS week strip, Ask in the terminal.
+
+380
+Ask: shopping lists, the thread kept, JSON read reliably.
+
+381
+The timeline home, filled in.
+
+382
+The one home: the dial, the timeline and the terminal on one clock; the lock's One layout.
+
+383
+Motion throughout, and the pull-down in the one home's style.
+
+384
+The dial's rings do more.
+
+385
+No scan lines anywhere; the dial, dock, timeline and lock do more.
+
+386
+Text lined up and the draw paths lighter.
+
+387
+Security checks (Guard), one place to find TN-HUD's pages, and the pivot launcher's moments back on the timeline.
+
+388
+Settings brought up to date; the home ranks what matters, as the pivot start did.
+
+389
+Text that never overlaps on the lock screen and the sys sheet.
+
+390
+Text shrinks before it is cut short everywhere, not only on the lock and the sys sheet.
+
+391
+Fixes from the one home on the phone.
+
+392
+Back on every TN-HUD page, and each page in its own task.
+
+393
+The dial shows the time when nothing is near, the one home no longer scrolls, and NOW leaves the phone's own state to OPS.
+
+394
+Your say over the home's rows, undo, the dial's gesture guide, background job health and a speed row.
+
+395
+TN-HUD apps lists what you opened last at the top, and search puts your usual picks first.
+Holding TN-HUD's icon offers shortcuts to the pages you open most.
+Rows show how old their data is when a fetch has failed (weather, space weather).
+On the lock, a second tap on a notification you read opens it after the unlock.
+An app with three or more chats waiting is one line in the chats row.
+Settings › Home: Density (compact, standard, roomy) and the dial's gestures.
+A sideways swipe on the dock's prompt line steps the view; a pull down opens the panel.
+Every page's bar has find: type to jump to the text on the page.
+Diagnostics › Save debug bundle: report, log, setting names and a picture of the home, in Downloads.
+The half-typed terminal line and the dock's state come back after Android closed TN-HUD.
+Dim text is a little brighter, so it reads on tinted tiles; the dial's tiles grow at large font sizes.
+

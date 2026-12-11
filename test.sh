@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 if grep -nE '\\\\[bB][?*+{]' app/src/com/tokyonight/hud/live/*.java; then echo "FAIL: quantified \\b or \\B in a regex (ICU rejects it)"; exit 1; fi
 rm -rf build/test && mkdir -p build/test
 S=app/src/com/tokyonight/hud/live
-javac -nowarn -d build/test $S/Sgp4.java $S/Sat.java $S/Astro.java $S/SpaceWx.java $(ls app/test/*.java | grep -v 'MomentsTest\|LayoutTest\|PeopleTest\|DayTest\|PrefsTest\|AskRouteTest\|WatchTest\|HouseTest')
+javac -nowarn -d build/test $S/Sgp4.java $S/Sat.java $S/Astro.java $S/SpaceWx.java $(ls app/test/*.java | grep -v 'MomentsTest\|LayoutTest\|PeopleTest\|DayTest\|PrefsTest\|AskRouteTest\|WatchTest\|HouseTest\|LegibilityTest')
 for t in SatTest AstroV20 SwTest FcTest; do echo "== $t"; java -cp build/test $t; done
 # the text parsers (flights, parcels, navigation, app-ops) and tile kinds: compiled against the platform jar (API 37.2),
 # run on plain Java (only Java code runs); skipped when no SDK is found
@@ -15,7 +15,7 @@ AJ=${ANDROID_JAR:-${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}
 if [ -f "$AJ" ]; then
   rm -rf build/mtest && mkdir -p build/mtest
   scripts/deps.sh build/deps
-  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -classpath build/deps/classes -d build/mtest $(find app/src -name '*.java') app/test/MomentsTest.java app/test/LayoutTest.java app/test/PeopleTest.java app/test/DayTest.java app/test/PrefsTest.java app/test/AskRouteTest.java app/test/WatchTest.java app/test/HouseTest.java
+  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -classpath build/deps/classes -d build/mtest $(find app/src -name '*.java') app/test/MomentsTest.java app/test/LayoutTest.java app/test/PeopleTest.java app/test/DayTest.java app/test/PrefsTest.java app/test/AskRouteTest.java app/test/WatchTest.java app/test/HouseTest.java app/test/LegibilityTest.java
   echo "== MomentsTest"; java -cp "build/mtest:build/deps/classes:$AJ" com.tokyonight.hud.live.MomentsTest
-  for t in LayoutTest PeopleTest DayTest PrefsTest AskRouteTest WatchTest HouseTest; do echo "== $t"; java -cp "build/mtest:build/deps/classes:$AJ" com.tokyonight.hud.live.$t; done
+  for t in LayoutTest PeopleTest DayTest PrefsTest AskRouteTest WatchTest HouseTest LegibilityTest; do echo "== $t"; java -cp "build/mtest:build/deps/classes:$AJ" com.tokyonight.hud.live.$t; done
 else echo "== MomentsTest skipped (no android-37.2 jar: set ANDROID_JAR)"; fi
