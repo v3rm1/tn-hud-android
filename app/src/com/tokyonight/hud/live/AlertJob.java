@@ -23,6 +23,8 @@ public class AlertJob extends JobService {
             try { WeekAhead.sunday(getApplicationContext()); } catch (Throwable ignored) { }
             try { SmartAlarm.tick(getApplicationContext()); } catch (Throwable ignored) { }
             try { Ask.keepUp(getApplicationContext()); } catch (Throwable ignored) { }
+            try { if (System.currentTimeMillis() - Prefs.of(getApplicationContext()).getLong("gdScanAt", 0) > 6 * 3600000L) Guard.scan(getApplicationContext()); } catch (Throwable ignored) { }
+            try { Guard.termux(getApplicationContext()); } catch (Throwable ignored) { }
             try { Postcard.afterTrip(getApplicationContext()); } catch (Throwable ignored) { }
             try { Fuji.firmware(getApplicationContext()); } catch (Throwable ignored) { }
             try { Fuji.astroNote(getApplicationContext()); } catch (Throwable ignored) { }

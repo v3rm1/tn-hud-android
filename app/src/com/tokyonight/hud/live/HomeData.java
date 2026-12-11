@@ -26,9 +26,10 @@ final class HomeData {
     static final int WX = 7, AURORA = 8, PASS = 9, TRANSIT = 10, SEC = 11, LOG = 12, FOCUS = 13;   // the world, ops and focus views' own kinds
     static final int LEAVE = 14, PLAN = 15;                       // DayPlan's: when to leave, a task fitted into a free gap (a ghost card)
     static final int HIST = 16, RHYTHM = 17, HOUR = 18;           // TimelineFill's: what happened so far, what you usually do, the hours with their weather
+    static final int MOMENT = 19;                                 // a moment worth it now (the pivots' tiles: film recipe, photo assignment, peaks, skyline, golden hour)
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
-    static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE || kind == HIST || kind == RHYTHM || kind == HOUR; }
+    static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE || kind == HIST || kind == RHYTHM || kind == HOUR || kind == MOMENT; }
     static final int RED = 0xFFF7768E, ORANGE = 0xFFFF9E64, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, VIOLET = 0xFFBB9AF7;
 
     /** a moment of the day: its time, what it is, and what a tap and a clear do (either may be null) */
@@ -219,7 +220,34 @@ final class HomeData {
             } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         }
         try { DayPlan.apply(c, d, L); } catch (Throwable ignored) { }   // can't-make-it gaps, leave by, the tasks fitted into free time
+        try { L.addAll(moments(c, ms, d)); } catch (Throwable ignored) { }
         Collections.sort(L, new Comparator<Item>() { public int compare(Item x, Item y) { return Long.compare(x.at, y.at); } });
+        return L;
+    }
+
+    // the moments the pivot launcher showed as tiles, now just below NOW when their rule says they matter (Compose)
+    static final int[] MOMENT_KINDS = {MetroStart.K_RECIPE, MetroStart.K_ASSIGN, MetroStart.K_GOLDEN, MetroStart.K_PEAKS, MetroStart.K_SKYLINE};
+    static ArrayList<Item> momC = new ArrayList<Item>(); static long momAt;
+
+    static synchronized ArrayList<Item> moments(Context c, final MetroStart ms, HudRenderer.Data d) {
+        long now = System.currentTimeMillis();
+        if (now - momAt < 120000L) { for (Item it : momC) it.at = now + 60000L; return momC; }   // asked on every refresh: read every two minutes
+        ArrayList<Item> L = new ArrayList<Item>();
+        if (ms != null && Compose.offset == 0) {
+            String[] cx = Morph.ctx(c, d);
+            int situ = ms.startSitu(d, now);
+            for (final int k : MOMENT_KINDS) {
+                float v;
+                try { v = Compose.rule(c, k, d, situ, cx); } catch (Throwable t) { continue; }
+                if (v < 0.3f) continue;
+                Item it = new Item(); it.kind = MOMENT; it.at = now + 60000L; it.col = k == MetroStart.K_PEAKS || k == MetroStart.K_SKYLINE ? GREEN : YELLOW;
+                it.title = MetroStart.kindName(k).toLowerCase(Locale.getDefault());
+                it.sub = Compose.reason == null ? "" : Compose.reason;
+                it.open = new Runnable() { public void run() { ms.tap(k, null); } };
+                L.add(it);
+            }
+        }
+        momC = L; momAt = now;
         return L;
     }
 

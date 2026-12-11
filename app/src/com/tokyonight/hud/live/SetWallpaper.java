@@ -455,6 +455,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 } }));
         cards.addView(switchItem("Cards over fullscreen apps", "Off: games and videos that hide the status bar aren't interrupted.", "popFull", false, null));
         cm.addView(switchItem("Privacy alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
+        cm.addView(switchItem("Security checks in Termux", "Every six hours, when Termux allows TN-HUD to run commands: new devices on your Wi-Fi (nmap), the VPN leaking through your own provider, a pinned site signed by another issuer (openssl), and files that start things in Termux changing (sha256sum). Alerts reach the security row. Install the tools with \"$ sectools\".", "gdTermux", true, null));
         cm.addView(switchItem("Level", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
         cards.addView(switchItem("Notification feed", "Notifications in the panel as cards: swipe right to open, left to dismiss.", "msFixer", true, null));
         cards.addView(switchItem("Gig lines", "With the fixer feed and the on-device model on, each card gets a one-line gig in the feed's netrunner voice (\u201ccourier run, package inbound, 14:00 drop\u201d), its facts kept. Secret and lock-hidden notifications are never read.", "askGigs", true, null));

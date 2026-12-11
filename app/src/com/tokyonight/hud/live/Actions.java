@@ -26,7 +26,7 @@ final class Actions {
             // pages: TN-HUD's own screens
             new A(PAGE, "insights", "Insights", "where your time and battery go, privacy, habits", "screen time battery privacy habits"),
             new A(PAGE, "paths", "Paths", "where you walked, ran and rode", "walks runs rides tracks"),
-            new A(PAGE, "peak", "Peak finder", "name the hills you look at", "mountains hills peaks"),
+            new A(PAGE, "peak", "Peak finder", "name the hills you look at", "mountains hills peaks peakfinder skyline view"),
             new A(PAGE, "settings", "TN-HUD settings", "look, tiles, lock screen, permissions", "preferences options"),
             new A(PAGE, "watch", "Watch accuracy", "time your wrist watch against network time, s/day", "wristwatch timegrapher"),
             new A(PAGE, "shop", "Shopping list", "what to get; from your messages, and at the shop", "groceries buy"),
@@ -35,7 +35,7 @@ final class Actions {
             new A(PAGE, "weekend", "Weekend plan", "a walk in the dry hours, dinner, someone to ask; from the forecast and your free time", "saturday sunday"),
             new A(PAGE, "weekahead", "Week ahead", "each day's events and weather, bins, bills, birthdays, trips; join buttons for online meetings", "week calendar"),
             new A(PAGE, "postcard", "Postcard", "a photo from your trip and a few lines, sent to someone", "send photo"),
-            new A(PAGE, "fuji", "Film recipe", "a Fujifilm film-simulation recipe for the light outside now; the week's photo assignment; firmware", "fujifilm camera x-t50 recipe"),
+            new A(PAGE, "fuji", "Film recipe", "a Fujifilm film-simulation recipe for the light outside now; the week's photo assignment; firmware", "fuji fujifilm camera x-t50 recipe film simulation"),
             new A(PAGE, "meter", "Light meter", "the phone's light sensor as an incident meter: shutter for your aperture, ISO and ND filter", "exposure"),
             new A(PAGE, "stars", "Stars tonight", "the dark, moonless, clear hours tonight, the Milky Way's core, exposure for the X-T50", "astro milky way night sky"),
             new A(PAGE, "buzzhome", "Buzz me home", "walk home with the phone in your pocket: two short buzzes left, one long right", "walk home haptic"),
@@ -76,6 +76,8 @@ final class Actions {
             new A(DO, "scene_bed", "Scene: Bedside", "Do Not Disturb until the alarm, night mode; again: off", "bed sleep nfc"),
             new A(DO, "scene_door", "Scene: Front door", "what you usually carry that isn't with you, when to leave, open to-dos", "door leaving nfc"),
             new A(DO, "scene_desk", "Scene: Desk", "focus for 90 minutes and the FOCUS view; again: off", "desk focus nfc"),
+            new A(DO, "access", "Access audit", "apps that can read your screen or notifications, act as device admin or draw over apps", "security spyware stalkerware accessibility admin"),
+            new A(DO, "pwned", "Breached password check", "is a password in a known breach? Only five characters of its hash leave the phone", "password breach pwned security hibp"),
     };
 
     static A get(String id) { if (id != null) for (A a : ALL) if (a.id.equals(id)) return a; return null; }
@@ -92,12 +94,15 @@ final class Actions {
         return bs >= 2 ? best : null;
     }
 
-    /** 4 the title, 3 the title starts with it, 2 a word of the title or its words starts with it, 0 otherwise */
+    /** 4 the title, 3 the title starts with it (spaces or not: "peakfinder"), 2 a word of the title, its words or what
+     *  it does starts with it, 1 loosely (letters in order, initials, a typo; for search only), 0 otherwise */
     static int score(A a, String n) {
         String t = a.title.toLowerCase(Locale.ROOT);
         if (t.equals(n) || a.id.equals(n)) return 4;
-        if (t.startsWith(n) || (n.length() >= 4 && t.contains(n))) return 3;
-        if (n.length() >= 3) for (String w : (t + " " + a.words).split("[\\s:&,]+")) if (w.length() >= 3 && (w.startsWith(n) || n.equals(w))) return 2;
+        String tc = t.replace(" ", ""), nc = n.replace(" ", "");
+        if (t.startsWith(n) || tc.startsWith(nc) || (n.length() >= 4 && t.contains(n))) return 3;
+        if (n.length() >= 3) for (String w : (t + " " + a.words + " " + a.sub.toLowerCase(Locale.ROOT)).split("[^a-z0-9\\-]+")) if (w.length() >= 3 && (w.startsWith(n) || n.equals(w))) return 2;
+        if (n.length() >= 3 && (HudLauncher.score(a.title, n) >= 1 || HudLauncher.score(a.words, n) >= 2)) return 1;
         return 0;
     }
 
@@ -106,7 +111,7 @@ final class Actions {
         String n = q == null ? "" : q.toLowerCase(Locale.ROOT).trim();
         ArrayList<A> out = new ArrayList<A>();
         if (n.length() < 2) return out;
-        for (int want = 4; want >= 2; want--) for (A a : ALL) if (out.size() < max && score(a, n) == want) out.add(a);
+        for (int want = 4; want >= 1; want--) for (A a : ALL) if (out.size() < max && score(a, n) == want) out.add(a);   // loose matches last
         return out;
     }
 
@@ -161,6 +166,12 @@ final class Actions {
                 case "scene_bed": return Scenes.run(c, "bed");
                 case "scene_door": return Scenes.run(c, "door");
                 case "scene_desk": return Scenes.run(c, "desk");
+                case "access": case "pwned": {                       // sheets: they need a screen to show on
+                    final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
+                    if (act == null) return null;
+                    act.runOnUiThread(new Runnable() { public void run() { if (a.id.equals("access")) Guard.audit(act); else Guard.pwned(act); } });
+                    return a.title;
+                }
                 default: return null;
             }
         } catch (Throwable t) { return null; }

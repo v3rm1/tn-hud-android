@@ -58,6 +58,7 @@ final class Ops {
             long days = (now - pd.getTime()) / 86400000L;
             if (days > 90) s.issues.add("PATCH " + days + " DAYS OLD"); else s.fine.add("PATCH " + p.substring(0, 7));
         } catch (Throwable ignored) { }
+        Guard.into(c, s);                                         // Wi-Fi trust, USB, apps' access and new permissions, Termux's alerts
         sec = s; secAt = now;
         return s;
     }

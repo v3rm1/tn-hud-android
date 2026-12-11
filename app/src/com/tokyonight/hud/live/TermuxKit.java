@@ -39,6 +39,14 @@ final class TermuxKit {
         {"htop", "processes, live", "command -v htop >/dev/null && htop || top", "session"},
         {"toolkit", "install curl, fortune, cowsay, figlet, cmatrix, htop, fastfetch", "pkg update -y && pkg install -y curl fortune cowsay figlet cmatrix htop fastfetch; echo; read -n1 -p 'done, any key' _", "session"},
         {"scripts", "install TN-HUD scripts into ~/.shortcuts", "", "bg"},
+        // security checks (Guard; they also run every six hours and their alerts reach the security row)
+        {"lan", "devices on your Wi-Fi; new ones flagged (nmap)", Guard.LAN, "bg"},
+        {"leak", "your public address, and whether the VPN leaks through your provider", Guard.LEAK, "bg"},
+        {"certs", "sites signed by the issuer they were pinned to (openssl; ~/.tnhud/sec/hosts.txt)", Guard.CERTS, "bg"},
+        {"tamper", "files that start things in Termux, changed or removed (sha256sum)", Guard.TAMPER, "bg"},
+        {"vault", "encrypt the shared Vault folder with age and remove the plain copy", Guard.VAULT, "session"},
+        {"unvault", "open Vault.tar.age back into the Vault folder", Guard.UNVAULT, "session"},
+        {"sectools", "install nmap, openssl and age", Guard.TOOLS, "session"},
     };
 
     /** the starter scripts "install TN-HUD scripts" writes (name, body) */
@@ -66,6 +74,7 @@ final class TermuxKit {
     /** run a snippet: output into done (bg), or a session in front */
     static void run(Context c, String[] s, Termux.Result done) {
         String cmd = "scripts".equals(s[0]) ? installScripts() : s[2];
+        if ("lan".equals(s[0]) || "leak".equals(s[0])) cmd = Guard.env(c) + cmd;   // the Wi-Fi subnet and whether a VPN is on
         if ("breach".equals(s[0])) MetroFx.pattern(c, MetroFx.BREACH);
         if ("session".equals(s[3])) Termux.session(c, cmd);
         else Termux.run(c, cmd, done);

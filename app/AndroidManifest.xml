@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="386" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="387" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -40,6 +40,8 @@
   <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>  <!-- focus tabs and the do-not-disturb quickhack -->
   <!-- Metro sys sheet: today's busiest apps (Settings > Usage access; nothing is shown without it) -->
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+  <!-- Guard: every installed app's permissions and special access, to flag new grants and stalkerware-style access (apps without an icon too) -->
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
   <!-- Metro Photos tile: the newest pictures in the gallery (asked for when the tile is tapped) -->
   <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
@@ -182,7 +184,11 @@
       <intent-filter android:label="Postcard"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="image/*"/></intent-filter>
     </activity>
     <!-- Camera: its own app in the list (film recipe, light meter, assignment, firmware, postcards) -->
-    <activity android:name=".FujiAct" android:exported="true" android:label="Camera" android:icon="@drawable/ic_app_camera"
+    <activity android:name=".AppsAct" android:exported="true" android:label="TN-HUD apps" android:icon="@drawable/ic_live" android:screenOrientation="portrait"
+        android:theme="@android:style/Theme.Material.NoActionBar" android:windowSoftInputMode="stateHidden">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <activity android:name=".FujiAct" android:exported="true" android:label="Fuji camera" android:icon="@drawable/ic_app_camera"
         android:taskAffinity="com.tokyonight.hud.live.camera" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
