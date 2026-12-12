@@ -952,3 +952,6 @@ Keyboard: type =12*7 and the strip offers 84; type 5 km in miles, 180 c to f, 2 
 
 423
 Keyboard: the number row is off by default (Settings, Keyboard, "Number row" turns it back on). The top row of letters gives its digit on a long press, shown as the small figure in the key's corner, and ?123 has all of them.
+
+424
+Build fix only: the notes search keeps no Android class in its tested word list (the CI tests run on the plain JDK with the platform stubs).

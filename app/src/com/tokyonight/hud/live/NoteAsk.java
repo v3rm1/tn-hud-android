@@ -26,7 +26,9 @@ final class NoteAsk {
     static String pattern(String q) {
         ArrayList<String> w = new ArrayList<String>();
         for (String x : q.toLowerCase(Locale.getDefault()).split("[^\\p{L}\\p{N}]+")) if (x.length() >= 3 && !STOP.contains(x) && !w.contains(x)) w.add(x);
-        return android.text.TextUtils.join("|", w.subList(0, Math.min(6, w.size())));
+        StringBuilder b = new StringBuilder();                      // (no android.text.TextUtils: the tests run on the plain JDK)
+        for (int i = 0; i < w.size() && i < 6; i++) b.append(i > 0 ? "|" : "").append(w.get(i));
+        return b.toString();
     }
 
     static String shell(String pat) {
