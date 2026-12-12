@@ -949,3 +949,6 @@ Keyboard: hold the ASK chip for more than a rewrite: translate to German or Engl
 Keyboard: type =12*7 and the strip offers 84; type 5 km in miles, 180 c to f, 2 cups in ml or 250 g to oz and it offers the answer (cups and spoons are the kitchen's 240, 15 and 5 ml).
 "self test" (to Ask) checks what works on this phone, one line each: Shizuku and its commands, the network cut, display modes, the crash log, silent updates, the keyboard and its autofill strip, usage and notification access, the model, Termux, and the headphone EQ's audio effect. It only reads; nothing is changed.
 "what did I write about the sourdough starter" or "search my notes for dentist" searches the Obsidian vault through Termux and answers from the matching notes, on the phone, naming the notes.
+
+423
+Keyboard: the number row is off by default (Settings, Keyboard, "Number row" turns it back on). The top row of letters gives its digit on a long press, shown as the small figure in the key's corner, and ?123 has all of them.

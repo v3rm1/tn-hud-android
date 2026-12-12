@@ -628,7 +628,7 @@ public class TnKeyboard extends InputMethodService {
 
         void build() {
             rows.clear();
-            boolean nr = sp.getBoolean("kbNumRow", true);
+            boolean nr = sp.getBoolean("kbNumRow", false);
             if (termux && layer != 3) {                                       // Termux: the keys a terminal needs
                 ArrayList<Key> tr = new ArrayList<Key>();
                 String[][] t = {{"esc", "" + KeyEvent.KEYCODE_ESCAPE}, {"tab", "" + KeyEvent.KEYCODE_TAB}};
@@ -654,7 +654,9 @@ public class TnKeyboard extends InputMethodService {
             }
             if (layer == 0) {
                 if (nr) { ArrayList<Key> nrow = chars("1234567890", 1); for (Key k : nrow) k.small = true; rows.add(nrow); }
-                rows.add(chars(german ? "qwertzuiop" : "qwertyuiop", 1));
+                ArrayList<Key> top = chars(german ? "qwertzuiop" : "qwertyuiop", 1);
+                if (!nr) for (int i = 0; i < top.size(); i++) top.get(i).alt = "1234567890".charAt(i) + top.get(i).alt;   // no number row: the digit is the first of the long press
+                rows.add(top);
                 ArrayList<Key> r2 = chars("asdfghjkl", 1);
                 rows.add(r2);
                 ArrayList<Key> r3 = new ArrayList<Key>();

@@ -943,7 +943,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout ckb = card("Keyboard", "TN-HUD's own keyboard: English and German, accents on a long press, your own words in the strip, a rewrite with the model on the phone, and Google Password Manager's logins in the strip as in Gboard. It learns nothing in password fields and sends nothing anywhere. Gboard stays installed: the key left of the comma, or the keys line in SYS, switches back.");
         final TextView kbState = body("Keyboard in use: " + TnKeyboard.name(TnKeyboard.current(this)));
         ckb.addView(kbState);
-        ckb.addView(switchItem("Number row", "A row of digits above the letters.", "kbNumRow", true, null));
+        ckb.addView(switchItem("Number row", "A row of digits above the letters. Off by default: the top row of letters gives its digit on a long press (the small figure in the corner), and ?123 has them all.", "kbNumRow", false, null));
         ckb.addView(switchItem("Two spaces make a full stop", "A second space after a word becomes \". \" and the next letter is capital.", "kbDotSpace", true, null));
         LinearLayout rkb = row();
         rkb.addView(button("Use TN-HUD keyboard", 1, new View.OnClickListener() { public void onClick(View v) {
