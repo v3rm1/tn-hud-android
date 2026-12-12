@@ -802,6 +802,34 @@ public class AskAct extends Activity {
                 t.a = Actions.summary();
                 return true;
             }
+            case "keylib": {                                          // key and tempo of the music library, and what mixes (KeyLib)
+                String how = r.optString("how");
+                if (how.equals("start")) t.a = KeyLib.start(c);
+                else if (how.equals("stop")) { KeyLib.stop = true; t.a = KeyLib.running ? "Stopping after this track." : "Nothing is running."; }
+                else if (how.equals("mix")) t.a = KeyLib.mixWith(c);
+                else t.a = KeyLib.report(c);
+                return true;
+            }
+            case "heq": {                                             // the headphones' correction curve (HeadEq)
+                String how = r.optString("how");
+                if (how.equals("on")) {
+                    Prefs.of(c).edit().putBoolean("heqOn", true).apply();
+                    t.a = "Headphone EQ on. It looks up AutoEq's curve for your headphones when Bluetooth audio connects (their name is matched against AutoEq's public list on GitHub; nothing else is sent).";
+                } else if (how.equals("off")) { HeadEq.off(c); t.a = "Headphone EQ off."; }
+                else t.a = HeadEq.status(c);
+                return true;
+            }
+            case "trigger": {                                         // when / then rules (Trigger)
+                String how = r.optString("how");
+                if (how.equals("list")) t.a = Trigger.list(c);
+                else if (how.equals("clear")) { Trigger.clear(c); t.a = "All triggers removed."; }
+                else if (how.equals("remove")) t.a = Trigger.remove(c, r.optInt("n")) ? "Removed trigger " + r.optInt("n") + "." : "There is no trigger " + r.optInt("n") + ".";
+                else {
+                    String why = Trigger.add(c, r.optString("event"), r.optString("act"));
+                    t.a = why.isEmpty() ? "Done: when " + Trigger.say(r.optString("event")) + ", " + Actions.match(r.optString("act")).title + "." : why;
+                }
+                return true;
+            }
             case "show": {                                            // the home's dial scrubbed to a day (Show)
                 int day = r.optInt("day", 0); long at = 12 * 3600000L; String extra = null;
                 if ("most".equals(r.optString("how"))) {

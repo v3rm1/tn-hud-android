@@ -102,6 +102,16 @@ final class Brain {
         m = java.util.regex.Pattern.compile("^(?:what do i need|ingredients) (?:for|to make|to cook) (?:a |an |some )?(.{2,60}) (?:on|to) (?:the |my )?shopping(?: list)?$").matcher(l);
         if (m.find()) return new Object[]{"intent", "shop", "dish", m.group(1)};
         if (l.matches("^(?:what'?s|what is|show|read)(?: me)? (?:on )?(?:the |my )?shopping list\\??$")) return new Object[]{"intent", "data"};
+        {
+            java.util.regex.Matcher hm = java.util.regex.Pattern.compile("^(?:turn )?(?:headphones?|earbuds?|buds) eq (on|off|status)$|^eq (on|off|status)$").matcher(l);
+            if (hm.find()) return new Object[]{"intent", "heq", "how", hm.group(1) != null ? hm.group(1) : hm.group(2)};
+        }
+        if (l.matches("^(?:analy[sz]e|scan) (?:my |the )?(?:music|library|songs|tracks)(?: for (?:keys?|tempo|bpm))?$")) return new Object[]{"intent", "keylib", "how", "start"};
+        if (l.matches("^(?:analysis|music analysis|key analysis) status$|^how far is the (?:music )?analysis$")) return new Object[]{"intent", "keylib", "how", "status"};
+        if (l.matches("^stop analy[sz]ing(?: (?:my )?music)?$")) return new Object[]{"intent", "keylib", "how", "stop"};
+        if (l.matches("^(?:what|which songs?|which tracks?|what songs?|what tracks?) (?:mix|mixes|goes|go|fits?|matches) (?:well )?(?:with|after) (?:this|it|that|the (?:current|playing) (?:song|track))\\??$|^(?:mix|mixes) with (?:this|it)$|^find (?:a )?(?:mix|mixes) (?:for|with) this$")) return new Object[]{"intent", "keylib", "how", "mix"};
+        Object[] tr = Trigger.parse(l);                           // "when I plug in, wind down"; "triggers"
+        if (tr != null) return tr;
         Object[] sh = Show.parse(l);                              // "show yesterday", "show the day I walked most": the dial scrubs there
         if (sh != null) return sh;
         m = java.util.regex.Pattern.compile("^(?:open|launch|start) (?:the )?(.{2,40}?)(?: app| page)?$").matcher(l);

@@ -182,12 +182,16 @@ final class Devices {
                 d.connected = true; d.lastSeen = now;
                 int b = batteryOf(bd); if (b >= 0) d.battery = b;
                 ArrayList<D> m = new ArrayList<D>(missing); if (m.remove(d)) missing = m;   // turned up
+                Trigger.fire(c, "bt:" + (d.name == null ? "" : d.name));
+                try { android.bluetooth.BluetoothClass bq = bd.getBluetoothClass(); if (bq != null && bq.getMajorDeviceClass() == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO) HeadEq.connected(c, d.name); } catch (Throwable ignored) { }
                 try {                                                  // headphones in the morning: the radio briefing
                     android.bluetooth.BluetoothClass bc = bd.getBluetoothClass();
                     if (bc != null && bc.getMajorDeviceClass() == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO) Radio.connected(c);
                 } catch (Throwable ignored) { }
             } else if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(a)) {
                 d.connected = false; d.lastSeen = now;
+                Trigger.fire(c, "btoff:" + (d.name == null ? "" : d.name));
+                HeadEq.disconnected(c);
                 HudRenderer.Data hd = HudBus.data;                 // where it was last with the phone
                 if (hd != null && !Double.isNaN(hd.obsLat)) { d.lat = hd.obsLat; d.lon = hd.obsLon; }
             } else if ("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED".equals(a)) {

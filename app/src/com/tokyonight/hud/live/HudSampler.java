@@ -1257,7 +1257,9 @@ final class HudSampler {
         int pl = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
         d.plug = pl == BatteryManager.BATTERY_PLUGGED_AC ? "AC" : pl == BatteryManager.BATTERY_PLUGGED_USB ? "USB"
                 : pl == BatteryManager.BATTERY_PLUGGED_WIRELESS ? "WIRELESS" : null;
+        boolean was = d.charging, seen = d.battery > 0;
         d.battery = pct; d.charging = chg;
+        if (seen && chg != was && !preview) Trigger.fire(ctx, chg ? "plugged" : "unplugged");        // a rule on the charger (Trigger)
         return changed;
     }
 

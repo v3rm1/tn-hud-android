@@ -394,10 +394,12 @@ final class HomeData {
         for (String ln : lg) log.detail.add(new Object[]{ln, null});
         R.add(log);
 
+        try { Row nxt = Learn.nextRow(c, ms); if (nxt != null) R.add(nxt); } catch (Throwable ignored) { }
         try { Row pr = Parcels.row(c, ms); if (pr != null) R.add(pr); } catch (Throwable ignored) { }
         try { Row sc = Budget.row(c, ms); if (sc != null) R.add(sc); } catch (Throwable ignored) { }
 
         try { everyday(c, d, R); } catch (Throwable ignored) { }
+        try { Row nt = Digest.row(c, ms); if (nt != null) R.add(nt); } catch (Throwable ignored) { }   // the night's messages, one line a person, in the morning
         try { R.addAll(momentRows(c, ms, d)); } catch (Throwable ignored) { }
         return R;                                                 // the music row (with its keys) comes from Stage, ahead of these
     }

@@ -52,6 +52,38 @@ public class HouseTest {
         java.util.Calendar k = java.util.Calendar.getInstance(); k.set(2026, 11, 6, 15, 0);   // a Sunday
         java.util.Calendar w = java.util.Calendar.getInstance(); w.setTimeInMillis(Spend.weekStart(k.getTimeInMillis()));
         ok(w.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.MONDAY && w.get(java.util.Calendar.DAY_OF_MONTH) == 30, "week from Monday 30 Nov " + w.getTime());
+        {   // Analyse: a C major chord, an A minor chord, a click track at 120 and at 90 beats a minute
+            int sr = 11025; short[] cm = new short[sr * 8], am = new short[sr * 8], ck = new short[sr * 20], ck2 = new short[sr * 20];
+            double[] cf = {261.63, 329.63, 392.0}, af = {220.0, 261.63, 329.63};
+            for (int i = 0; i < cm.length; i++) { double t = i / (double) sr, v = 0, wv = 0; for (double f : cf) v += Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(4 * Math.PI * f * t); for (double f : af) wv += Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(4 * Math.PI * f * t); cm[i] = (short) (v * 3000); am[i] = (short) (wv * 3000); }
+            for (int i = 0; i < ck.length; i++) {
+                double t = i / (double) sr, p1 = t % 0.5, p2 = t % (60 / 90.0);
+                ck[i] = (short) (Math.sin(2 * Math.PI * 1500 * t) * Math.exp(-p1 * 60) * 12000 + (Math.random() - 0.5) * 300);
+                ck2[i] = (short) (Math.sin(2 * Math.PI * 1500 * t) * Math.exp(-p2 * 60) * 12000 + (Math.random() - 0.5) * 300);
+            }
+            Analyse.Result r1 = Analyse.of(cm, sr), r2 = Analyse.of(am, sr);
+            ok(r1.tonic == 0 && r1.major, "key of a C major chord: " + Analyse.name(r1.tonic, r1.major));
+            ok(r2.tonic == 9 && !r2.major, "key of an A minor chord: " + Analyse.name(r2.tonic, r2.major));
+            double b1 = Analyse.tempo(ck, sr), b2 = Analyse.tempo(ck2, sr);
+            ok(Math.abs(b1 - 120) < 3, "tempo of 120: " + b1);
+            ok(Math.abs(b2 - 90) < 3, "tempo of 90: " + b2);
+            ok(Analyse.camelot(0, true).equals("8B") && Analyse.camelot(9, false).equals("8A") && Analyse.camelot(0, false).equals("5A"), "camelot");
+            ok(Analyse.compatible("8B", "9B") && Analyse.compatible("8B", "7B") && Analyse.compatible("8B", "8A") && !Analyse.compatible("8B", "10B") && Analyse.compatible("1A", "12A") && !Analyse.compatible("8B", "9A"), "wheel");
+            ok(Analyse.tempoNear(120, 125) && Analyse.tempoNear(120, 61) && !Analyse.tempoNear(120, 100), "tempo near");
+        }
+        java.util.ArrayList<double[]> geq = HeadEq.parseGraphic("GraphicEQ: 20 -3.0; 100 2.0; 1000 0.0; 10000 6.0; 20000 -20.0");
+        float[] hg = HeadEq.gains(geq);
+        ok(geq.size() == 5 && hg.length == HeadEq.BANDS.length + 1, "graphic eq parse");
+        ok(Math.abs(hg[6] - 2f) < 0.01f && Math.abs(hg[16]) < 0.01f && hg[hg.length - 2] < 6f && hg[hg.length - 2] > -12.01f, "eq bands " + java.util.Arrays.toString(hg));
+        ok(hg[hg.length - 1] <= -5.9f && hg[hg.length - 1] >= -6.1f, "preamp takes the loudest boost off " + hg[hg.length - 1]);
+        String idx = "- [Sony WH-1000XM4](./oratory1990/over-ear/Sony%20WH-1000XM4) by oratory1990 on over-ear\n- [Samsung Galaxy Buds2 Pro](./crinacle/711%20in-ear/Samsung%20Galaxy%20Buds2%20Pro) by crinacle on 711 in-ear\n- [Samsung Galaxy Buds2](./Rtings/in-ear/Samsung%20Galaxy%20Buds2) by Rtings on in-ear\n";
+        String[] mh = HeadEq.match(idx, "Galaxy Buds2 Pro");
+        ok(mh != null && mh[0].equals("Samsung Galaxy Buds2 Pro"), mh == null ? "no match" : mh[0]);
+        ok(HeadEq.match(idx, "JBL Flip 6") == null, "no profile for an unrelated speaker");
+        ok(HeadEq.url("crinacle/711%20in-ear/1Custom%20SA02").endsWith("/1Custom%20SA02/1Custom%20SA02%20GraphicEQ.txt"), HeadEq.url("crinacle/711%20in-ear/1Custom%20SA02"));
+        ok(Trigger.matches("bt:buds", "bt:galaxy buds2 pro") && !Trigger.matches("bt:buds", "btoff:galaxy buds2 pro") && Trigger.matches("plugged", "plugged") && !Trigger.matches("plugged", "unplugged"), "trigger match");
+        ok(Trigger.event("i plug in").equals("plugged") && Trigger.event("my buds disconnect").equals("btoff:buds") && Trigger.event("i get back to home").equals("arrive:home"), "trigger events");
+        ok(Digest.first("  hello \n  world  ").equals("hello world"), "digest first");
         java.util.HashMap<String, Long>[] spSh = Spend.newShops(); long[] by = new long[7];
         by[1] = 2300; Spend.addShop(spSh[1], "REWE", 1800); Spend.addShop(spSh[1], "dm", 500); Spend.addShop(spSh[1], "REWE", 0);
         by[3] = 450; Spend.addShop(spSh[3], "Bakery", 450);

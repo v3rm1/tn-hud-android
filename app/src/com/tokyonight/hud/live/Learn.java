@@ -62,6 +62,61 @@ final class Learn {
 
     static String[] shownSet = new String[0]; static long shownAt;
 
+    // ---- the "next" row: the three apps most likely to be opened next, shown on the dock and in SYS; its own hit rate (a launch within half an
+    //      hour of the row's last build counts a hit when the app was one of the three)
+    static volatile ArrayList<HudLauncher.App> nextApps = new ArrayList<HudLauncher.App>(); static volatile long nextAt;
+    static String[] nextSet = new String[0]; static long nextSetAt;
+
+    /** the three most likely next apps, from predict() over the visible apps (cached 30 s); empty before the home is up */
+    static ArrayList<HudLauncher.App> next(Context c, HudLauncher l) {
+        long now = System.currentTimeMillis();
+        if (l == null || now - nextAt < 30000L) return nextApps;
+        nextAt = now;
+        ArrayList<String> keys = new ArrayList<String>();
+        for (HudLauncher.App a : l.apps) if (!l.hidden(a) && !a.cn.getPackageName().startsWith("com.tokyonight.hud")) keys.add(a.key);
+        ArrayList<HudLauncher.App> out = new ArrayList<HudLauncher.App>();
+        try { for (String k : predict(c, keys, 3)) for (HudLauncher.App a : l.apps) if (a.key.equals(k)) { out.add(a); break; } } catch (Throwable ignored) { }
+        nextApps = out;
+        String[] set = new String[out.size()];
+        for (int i = 0; i < set.length; i++) set[i] = out.get(i).key;
+        if (!java.util.Arrays.equals(set, nextSet)) { nextSet = set; nextSetAt = now; }       // the clock runs from when this guess first showed
+        return out;
+    }
+
+    /** the share of launches the three on the row had right, or -1 before twenty launches */
+    static float nextAccuracy(Context c) {
+        float h = sp(c).getFloat("lnNxH", 0), n = sp(c).getFloat("lnNxN", 0);
+        return n < 20 ? -1 : h / n;
+    }
+
+    static void nextScore(Context c, String key) {
+        if (nextSet.length == 0 || System.currentTimeMillis() - nextSetAt > 30 * 60000L) return;
+        boolean hit = false; for (String k : nextSet) if (k.equals(key)) hit = true;
+        SharedPreferences p = sp(c);
+        float h = p.getFloat("lnNxH", 0) * 0.98f + (hit ? 1 : 0), n = p.getFloat("lnNxN", 0) * 0.98f + 1;
+        p.edit().putFloat("lnNxH", h).putFloat("lnNxN", n).apply();
+    }
+
+    /** the dock's "next" row: the likeliest app, its two runners-up as lines (a tap opens it), and how often the three held */
+    static HomeData.Row nextRow(final Context c, final MetroStart ms) {
+        if (ms == null) return null;
+        final ArrayList<HudLauncher.App> L = next(c, ms.l);
+        if (L.isEmpty()) return null;
+        HomeData.Row r = new HomeData.Row("next");
+        r.value = L.get(0).label.toLowerCase(Locale.getDefault());
+        float acc = nextAccuracy(c);
+        r.right = acc < 0 ? "learning" : Math.round(acc * 100) + " % held";
+        r.col = Metro.TEXT;
+        final HudLauncher.App first = L.get(0);
+        r.open = new Runnable() { public void run() { ms.l.launch(first); } };
+        for (int i = 0; i < L.size(); i++) {
+            final HudLauncher.App a = L.get(i);
+            r.detail.add(new Object[]{(i + 1) + "  " + a.label.toLowerCase(Locale.getDefault()), new Runnable() { public void run() { ms.l.launch(a); } }});
+        }
+        r.detail.add(new Object[]{acc < 0 ? "the three are scored against your next twenty launches" : "one of these three was the next app " + Math.round(acc * 100) + " % of the last fifty launches", null});
+        return r;
+    }
+
     /** the grid the app list opened with, to score the next launch against */
     static void shown(ArrayList<String> keys) { shownSet = keys.toArray(new String[0]); shownAt = System.currentTimeMillis(); }
 
@@ -77,6 +132,7 @@ final class Learn {
             p.edit().putFloat("lnAccH", h).putFloat("lnAccN", n).apply();
             shownSet = new String[0];
         }
+        nextScore(c, key);
         if (HudBus.data != null && HudBus.data.charging) { Morph.load(p); synchronized (Morph.class) { Morph.bump("Fchg", "a:" + key, Morph.today()); } Morph.save(p); }
         if (query != null && !query.isEmpty() && query.length() <= 4) remember(c, query, key);
     }

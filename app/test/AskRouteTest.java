@@ -42,6 +42,16 @@ public class AskRouteTest {
         eq("show the day i walked the most", "[intent, show, how, most]");
         eq("show my longest walk this week", "[intent, show, how, most]");
         eq("open yesterday", "[intent, show, day, -1]");
+        eq("when i plug in, wind down", "[intent, trigger, how, add, event, plugged, act, wind down]");
+        eq("when my buds connect: morning radio", "[intent, trigger, how, add, event, bt:buds, act, morning radio]");
+        eq("whenever i arrive at home, bedside", "[intent, trigger, how, add, event, arrive:home, act, bedside]");
+        eq("when i leave work then show the map", "[intent, trigger, how, add, event, leave:work, act, the map]");
+        eq("triggers", "[intent, trigger, how, list]");
+        eq("remove trigger 2", "[intent, trigger, how, remove, n, 2]");
+        eq("analyse my music", "[intent, keylib, how, start]");
+        eq("what mixes with this?", "[intent, keylib, how, mix]");
+        eq("headphone eq on", "[intent, heq, how, on]");
+        eq("eq status", "[intent, heq, how, status]");
         eq("open peak finder", "[intent, open, app, peak finder]");
         eq("make a shopping list for lasagne", "[intent, shop, dish, lasagne]");
         eq("what's on my shopping list", "[intent, data]");

@@ -81,6 +81,8 @@ final class Places {
             Spots.log(c, at);                                     // the timeline, for Insights by place
             if (!was.isEmpty()) Spots.left(c, was);               // what the last place's profile changed goes back
             if (at != null) Spots.arrived(c, at);                 // this place's profile
+            if (at != null) Trigger.fire(c, "arrive:" + at);
+            if (!was.isEmpty()) Trigger.fire(c, "leave:" + was);
             if (at != null) Later.arrived(c, at);                 // notifications snoozed to this place
             if (at != null) { arrivedAt = System.currentTimeMillis(); arrived = at; Learn.arrived(c, at); }
             if ("home".equals(was)) Commute.leftHome(c);              // the commute's leaving minute, per weekday
