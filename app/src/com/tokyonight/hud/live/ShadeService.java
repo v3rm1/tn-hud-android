@@ -53,6 +53,13 @@ public class ShadeService extends AccessibilityService {
         }
     };
 
+    /** adb shell dumpsys activity service com.tokyonight.hud.live/.ShadeService: what OPS flags and why (Ops.dump). Only the
+     *  shell and the system may call it (the DUMP permission), so nothing here is open to other apps. */
+    @Override protected void dump(java.io.FileDescriptor fd, java.io.PrintWriter pw, String[] args) {
+        try { Ops.dump(this, pw); } catch (Throwable t) { pw.println("ops dump failed: " + t); }
+        pw.flush();
+    }
+
     @Override protected void onServiceConnected() {
         Devices.start(this);                                       // device batteries, last seen, carry check
         Fences.arm(this);                                          // arrivals and departures as they happen

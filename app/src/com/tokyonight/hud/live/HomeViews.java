@@ -154,13 +154,6 @@ final class HomeViews {
         }
         if (view == OPS) {
             for (HomeData.Row x : all) if (x.key.equals("sec") || x.key.equals("chats") || x.key.equals("cell") || x.key.equals("mem") || x.key.equals("net") || x.key.equals("log")) R.add(x);
-            try {
-                java.util.ArrayList<Privacy.Access> sn = Privacy.snooping(c);
-                HomeData.Row ap = new HomeData.Row("apps");
-                ap.value = sn.isEmpty() ? "none sensing" : sn.size() + " sensing in the background"; ap.col = sn.isEmpty() ? Metro.DIM : HomeData.RED; ap.alert = !sn.isEmpty();
-                for (Privacy.Access a : sn) ap.detail.add(new Object[]{a.pkg + "  " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null});
-                R.add(1, ap);
-            } catch (Throwable ignored) { }
             try { HomeData.Row jb = Jobs.row(c, ms); if (jb != null) R.add(1, jb); } catch (Throwable ignored) { }
             try { R.add(Glances.row(c)); } catch (Throwable ignored) { }
             try { HomeData.Row vr = Vault.row(c); if (vr != null) R.add(vr); } catch (Throwable ignored) { }
@@ -285,7 +278,7 @@ final class HomeViews {
         }
         final java.util.HashMap<String, Float> score = new java.util.HashMap<String, Float>();
         for (HomeData.Row x : R) {
-            Float r; synchronized (ruleC) { r = ruleC.get(kindOf(x.key)); }
+            Float r; synchronized (ruleC) { r = x.score >= 0 ? Float.valueOf(x.score) : ruleC.get(kindOf(x.key)); }   // a moment carries its own score
             float use = Math.min(1f, sp.getFloat("hmTap_" + x.key, 0) / 10f);
             score.put(x.key, Math.round(((x.stage ? 10f : 0f) + (x.alert ? 2f : 0f) + (r == null ? 0.2f : r) + 0.3f * use) * 10) / 10f);
         }
@@ -300,7 +293,7 @@ final class HomeViews {
         ArrayList<String> w = new ArrayList<String>();
         if (HomeMenu.set(sp, "hmPin_" + of(c)).contains(x.key)) w.add("pinned by you");
         if (x.alert) w.add("needs a look");
-        Float r; synchronized (ruleC) { r = ruleC.get(kindOf(x.key)); }
+        Float r; synchronized (ruleC) { r = x.score >= 0 ? Float.valueOf(x.score) : ruleC.get(kindOf(x.key)); }
         if (r != null && r >= 0.5f) w.add("fits the moment (" + Math.round(r * 100) + " %)");
         float use = sp.getFloat("hmTap_" + x.key, 0);
         if (use >= 1) w.add("opened about " + Math.round(use) + " times lately");
@@ -500,10 +493,15 @@ final class HomeViews {
         p.keys[0] = "SEC"; p.keys[1] = "NET"; p.keys[2] = "MEM"; p.keys[3] = "CELL"; p.keys[4] = "LOG";
         p.edges[0] = HomeData.RED; p.edges[1] = HomeData.CYAN; p.edges[2] = HomeData.BLUE; p.edges[3] = HomeData.GREEN; p.edges[4] = Metro.DIM;
         int issues = 0;
-        try { Ops.Sec sec = Ops.security(c, d); issues = sec.issues.size(); for (String x : sec.issues) p.add(0, x, new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } }, null); for (String x : sec.fine) p.add(0, "ok: " + x, null, null); } catch (Throwable ignored) { }
-        int sn = 0;
-        try { for (Privacy.Access a : Privacy.snooping(c)) { sn++; p.add(0, a.pkg + " " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null, null); } } catch (Throwable ignored) { }
-        p.vals[0] = issues + sn == 0 ? "secure" : (issues + sn) + " open"; p.cols[0] = issues + sn == 0 ? Metro.DIM : HomeData.RED; p.heads[0] = "SECURITY · " + (issues + sn == 0 ? "SECURE" : (issues + sn) + " OPEN");
+        try {                                                     // the issues as the dock's sec row has them: a tap opens where it is fixed, a swipe left marks it known for a week
+            Ops.Sec sec = Ops.security(c, d); issues = sec.issues.size();
+            for (final String x : sec.issues) {
+                p.add(0, x, new Runnable() { public void run() { if (ms != null) ms.startIntent(Ops.fixFor(c, x)); } }, new Runnable() { public void run() { Ops.ack(c, x); } });
+                if (x.contains("SENSING IN BACKGROUND")) try { for (Privacy.Access a : Privacy.snooping(c)) p.add(0, "  " + a.pkg + " " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null, null); } catch (Throwable ignored) { }   // which apps, under their one issue
+            }
+            if (!sec.fine.isEmpty()) p.add(0, "ok: " + android.text.TextUtils.join(" · ", sec.fine).toLowerCase(Locale.ROOT), null, null);   // what is in force, one line
+        } catch (Throwable ignored) { }
+        p.vals[0] = issues == 0 ? "secure" : issues + " open"; p.cols[0] = issues == 0 ? Metro.DIM : HomeData.RED; p.heads[0] = "SECURITY · " + (issues == 0 ? "SECURE" : issues + " OPEN");
         if (d != null) {
             p.vals[1] = d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT); p.cols[1] = "OFFLINE".equals(d.net) ? HomeData.RED : Metro.TEXT;
             p.add(1, (d.net == null ? "--" : d.net.toLowerCase(Locale.ROOT)) + (d.vpn ? "  vpn on" : "  vpn off"), null, null);
@@ -538,7 +536,7 @@ final class HomeViews {
                 for (String[] b : Bills.list(c)) { try { if (Integer.parseInt(b[0]) == today) n++; } catch (NumberFormatException ignored) { } }
                 return n;
             }
-            return Ops.security(c, d).issues.size() + Privacy.snooping(c).size();
+            return Ops.security(c, d).issues.size();              // background sensing is already one of the issues
         } catch (Throwable t) { return 0; }
     }
 }

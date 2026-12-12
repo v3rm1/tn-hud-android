@@ -48,6 +48,7 @@ final class HomeData {
         Runnable open;
         String shown;                                             // the key as shown, when it differs (a departure's line)
         boolean stage;                                            // what the phone is doing now (Stage): leads the dock
+        float score = -1;                                         // a moment's rule (Compose) when it was made, for the ranking; -1 for a standing row
         String[] keys; Runnable[] keyRun;                         // buttons at the row's right (music): they act at once, also on the lock
         Row(String key) { this.key = key; }
         String label() { return shown != null ? shown : key; }
@@ -266,9 +267,11 @@ final class HomeData {
         try {
             Ops.Sec s = Ops.security(c, d);
             if (s.issues.isEmpty()) { sec.value = "secure"; sec.col = Metro.DIM; }
-            else { sec.value = s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"); sec.col = RED; sec.alert = true; for (final String x : s.issues) sec.detail.add(new Object[]{x,       // a tap opens where it is fixed; a swipe left marks it known for a week
+            else { sec.value = s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"); sec.col = RED; sec.alert = true; for (final String x : s.issues) { sec.detail.add(new Object[]{x,       // a tap opens where it is fixed; a swipe left marks it known for a week
                     new Runnable() { public void run() { if (ms != null) ms.startIntent(Ops.fixFor(c, x)); } },
-                    new Runnable() { public void run() { Ops.ack(c, x); } }}); }
+                    new Runnable() { public void run() { Ops.ack(c, x); } }});
+                if (x.contains("SENSING IN BACKGROUND")) try { for (Privacy.Access a : Privacy.snooping(c)) sec.detail.add(new Object[]{"  " + a.pkg + "  " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null}); } catch (Throwable ignored) { }   // which apps, under their one issue
+            } }
         } catch (Throwable t) { sec.value = "--"; sec.col = Metro.DIM; }
         sec.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } };
         R.add(sec);
@@ -447,8 +450,29 @@ final class HomeData {
 
     /** the moments the tiles used to show and the timeline doesn't, as rows ranked by their rules (Compose), best first:
      *  a to-do that belongs where you are, departures near you (not yet at the stop), a dry window, bedtime, a trail
-     *  being recorded, what you have walked, a photo walk */
-    static final int[] MOMENT_ROWS = {MetroStart.K_REMIND, MetroStart.K_DEPART, MetroStart.K_WINDOW, MetroStart.K_BED, MetroStart.K_TRAIL, MetroStart.K_WALKED, MetroStart.K_DRIFT};
+     *  being recorded, what you have walked, a photo walk; and since 413 the pivots' other moments, which had no place on
+     *  the one home: a sign-in code, the train, when to leave, a flight, a late connection, back after a while, the
+     *  morning briefing, signal ahead, a parcel, the charge, a starred contact waiting, the parked car, the usual time to
+     *  go, another time zone, the evening shut-down, a heavy day, a renewal, an update's permissions, teach mode, the
+     *  week in review and ahead, who you're overdue with, a holiday, a busy week with people, this date in other years,
+     *  the energy curve, the week's paths, quick checks, a shifted habit, gigs, aurora and silencing for an event; a trip
+     *  far from home, an app used far more than usual, a focus or busy block, rain and when it stops, the floor you're on,
+     *  new ground explored, a fog sea, the light meter and the evening's words to learn */
+    static final int[] MOMENT_ROWS = {MetroStart.K_REMIND, MetroStart.K_DEPART, MetroStart.K_WINDOW, MetroStart.K_BED, MetroStart.K_TRAIL, MetroStart.K_WALKED, MetroStart.K_DRIFT,
+            MetroStart.K_CODE, MetroStart.K_RAIL, MetroStart.K_LEAVE, MetroStart.K_FLIGHT, MetroStart.K_DELAY, MetroStart.K_AWAY, MetroStart.K_BRIEF, MetroStart.K_DEAD,
+            MetroStart.K_PARCEL, MetroStart.K_CHARGE, MetroStart.K_UNANS, MetroStart.K_PARK, MetroStart.K_GO, MetroStart.K_TRAVEL,
+            MetroStart.K_SHUT, MetroStart.K_LOAD, MetroStart.K_SUBS, MetroStart.K_UPDATES, MetroStart.K_ASK, MetroStart.K_REPORT, MetroStart.K_WEEK, MetroStart.K_RECON,
+            MetroStart.K_HOLIDAY, MetroStart.K_SOCIAL, MetroStart.K_YEAR, MetroStart.K_ENERGY, MetroStart.K_PATHS, MetroStart.K_LOOPS, MetroStart.K_SHIFT, MetroStart.K_GIG,
+            MetroStart.K_AURORA, MetroStart.K_RINGER,
+            MetroStart.K_TRIP, MetroStart.K_UNUSUAL, MetroStart.K_FOCUS, MetroStart.K_DRY, MetroStart.K_FLOOR, MetroStart.K_EXPLORE, MetroStart.K_SEASON, MetroStart.K_METER, MetroStart.K_VOCAB};
+
+    /** the score a moment needs to be a row: 0.3, more where a rule's low scores are only a standing reason (silencing at
+     *  night, the week's paths on any day), less where the rule never scores higher (new ground, the light meter) */
+    static float momentMin(int k) {
+        return k == MetroStart.K_RINGER ? 0.7f : k == MetroStart.K_PATHS ? 0.5f
+                : k == MetroStart.K_EXPLORE ? 0.2f : k == MetroStart.K_METER ? 0.1f   // their rules top out at 0.25 and 0.1: ranked low, below what is pressing
+                : 0.3f;
+    }
     static volatile ArrayList<Row> momRowsC = new ArrayList<Row>(); static volatile long momRowsAt;
     static volatile String topMoment;                             // the best one, for the dial's sub line
 
@@ -463,10 +487,12 @@ final class HomeData {
             for (final int k : MOMENT_ROWS) {
                 if (k == MetroStart.K_DEPART && Situ.mode(Prefs.of(c), d, now) == Situ.TRANSIT) continue;   // at the stop: the stage has them
                 float v;
-                try { v = Compose.rule(c, k, d, situ, cx); } catch (Throwable t) { continue; }
-                if (v < 0.3f) continue;
-                Row r = moment(c, ms, d, k, now);
-                if (r != null) got.add(new Object[]{v, r});
+                String why;
+                try { v = Compose.rule(c, k, d, situ, cx); why = Compose.reason; } catch (Throwable t) { continue; }
+                if (v < momentMin(k)) continue;
+                Row r;
+                try { r = moment(c, ms, d, k, now, v, why); } catch (Throwable t) { r = null; }
+                if (r != null) { r.score = v; got.add(new Object[]{v, r}); }
             }
         }
         java.util.Collections.sort(got, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) { return Float.compare((Float) b[0], (Float) a[0]); } });
@@ -477,7 +503,7 @@ final class HomeData {
         return L;
     }
 
-    static Row moment(Context c, final MetroStart ms, HudRenderer.Data d, final int k, long now) {
+    static Row moment(Context c, final MetroStart ms, HudRenderer.Data d, final int k, long now, float v, String why) {
         Row r = new Row(MetroStart.kindName(k).toLowerCase(Locale.getDefault()).replace(' ', '-'));
         r.open = new Runnable() { public void run() { if (ms != null) ms.tap(k, null); } };
         switch (k) {
@@ -531,8 +557,25 @@ final class HomeData {
                 r.shown = "photo-walk"; r.value = String.format(Locale.US, "%.1f km", Photo.walkKm); r.right = W.size() + " spots"; r.col = ORANGE;
                 return r;
             }
-            default: return null;
+            case MetroStart.K_CODE: {                                     // never the code itself: the dock shows on the lock too
+                if (Moments.code() == null) return null;
+                r.shown = "code"; r.value = "sign-in code: tap to copy"; r.col = ORANGE; r.alert = true;
+                return r;
+            }
+            case MetroStart.K_PARCEL:                                     // the parcels row has the newer reading
+                try { if (Parcels.row(c, ms) != null) return null; } catch (Throwable ignored) { }
+                return plain(r, k, v, why);
+            default: return plain(r, k, v, why);
         }
+    }
+
+    /** a moment without a row of its own: its name, and the rule's reason as the value; an alert from 0.85 */
+    static Row plain(Row r, int k, float v, String why) {
+        if (why == null || why.trim().isEmpty()) return null;
+        r.shown = MetroStart.kindName(k).toLowerCase(Locale.getDefault());
+        r.value = why;
+        r.alert = v >= 0.85f; r.col = v >= 0.85f ? ORANGE : v >= 0.6f ? YELLOW : Metro.SUB;
+        return r;
     }
 
     /** the last n samples of a telemetry ring, oldest first */

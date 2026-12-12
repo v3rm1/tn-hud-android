@@ -86,13 +86,6 @@ final class Compose {
         int rain = rainIn(d);
         String ext = extreme(d);
         switch (kind) {
-            case MetroStart.K_CLOCK: return r(0.5f, "always near the top");
-            case MetroStart.K_WX:
-                if (rain >= 0 && rain <= 30 && !home) return r(0.95f, rain == 0 ? "raining now" : "rain in " + rain + " min");
-                if (Habits.mode() == Habits.M_BIKE) return r(0.9f, "cycling: the weather");
-                if (ext != null) return r(0.9f, ext);
-                if (leaving != null) return r(0.85f, "you usually leave " + leaving + " about now");
-                return morning ? r(0.8f, "morning") : out ? r(0.6f, "you're out") : evening && !weekend ? r(0.45f, "evening") : r(0.35f, "now and then");
             case MetroStart.K_CAL:
                 if (nextEv >= 0 && nextEv <= 60) return r(0.95f, "next event in " + nextEv + " min");
                 if ("work".equals(arr)) return r(0.9f, "just arrived at work");
@@ -110,27 +103,10 @@ final class Compose {
                 if (Commute.now(c) != null) return r(0.97f, "your commute: leave soon");
                 if (leaving != null) return r(0.95f, "you usually leave " + leaving + " about now");   // departures shown even at home then
                 return out && !car ? r(0.6f, "you're out") : r(0f, "at home or work");
-            case MetroStart.K_DEVS: {
-                if (!Devices.missingNow().isEmpty()) return r(1f, "something isn't with you");
-                for (Devices.D dv : Devices.connected()) if (dv.battery >= 0 && dv.battery <= 20) return r(0.85f, Devices.shortName(dv.name) + " battery low");
-                if ("home".equals(arr)) return r(0.6f, "just home");
-                return phones ? r(0.45f, "headphones on") : r(0.1f, "now and then");
-            }
-            case MetroStart.K_FEED:
-                if (Moments.focusing(c)) return r(0f, "focus: feeds hidden");
-                if ("work".equals(arr)) return r(0.8f, "just arrived at work");
-                return notes >= 3 ? r(Math.min(0.85f, 0.4f + 0.05f * notes), notes + " notifications") : r(0.15f, "few notifications");
             case MetroStart.K_BATT: return d != null && !d.charging && d.battery >= 0 && d.battery <= 20 ? r(0.92f, "battery " + d.battery + " %") : d != null && d.charging ? r(0.3f, "charging") : r(0.1f, "battery fine");
             case MetroStart.K_STEPS: return situ == Situ.MOVING ? r(0.9f, "you're walking") : evening ? r(0.4f, "the day's steps") : r(0.2f, "now and then");
             case MetroStart.K_AURORA: return dark && d != null && d.aur == 2 ? r(0.95f, "aurora likely") : dark && d != null && d.aur == 1 ? r(0.6f, "aurora possible") : r(0.02f, "no aurora");
-            case MetroStart.K_ISS: return dark ? r(0.4f, "dark: passes visible") : r(0.05f, "daylight");
-            case MetroStart.K_MOON: return dark && night ? r(0.3f, "night") : r(0.02f, "day");
-            case MetroStart.K_DARK: return evening && !home ? r(0.2f, "evening out") : r(0.02f, "");
-            case MetroStart.K_TIMER: return "home".equals(arr) ? r(0.5f, "just home") : evening && home ? r(0.35f, "evening at home") : r(0.12f, "now and then");
-            case MetroStart.K_MAP: return car || Habits.mode() == Habits.M_CAR ? r(0.6f, "driving") : out && situ == Situ.MOVING ? r(0.5f, "walking out") : r(0.05f, "");
-            case MetroStart.K_PHOTOS: return weekend ? r(0.3f, "weekend") : r(0.08f, "");
             case MetroStart.K_RINGER: return nextEv >= 0 && nextEv <= 15 ? r(0.7f, "event in " + nextEv + " min: silence?") : night ? r(0.4f, "night") : r(0.08f, "");
-            case MetroStart.K_NETW: return out ? r(0.15f, "you're out") : r(0.05f, "");
             case MetroStart.K_BED: {
                 long al = Moments.nextAlarm(c);
                 if (al <= 0 || al - now > 14 * 3600000L || Day.shutTonight(c)) return r(0f, "");   // the shutdown carries it
@@ -274,7 +250,7 @@ final class Compose {
             }
             case MetroStart.K_SHIFT: return Body.shift(c) != null ? r(0.3f, "a habit has shifted") : r(0f, "");
             case MetroStart.K_FLOOR: return offset == 0 && Body.floorAt != null && Body.floor != 0 ? r(0.3f, "upstairs") : r(0f, "");
-            case MetroStart.K_SPEND: return (evening && weekend || k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) && !Money.week(c).isEmpty() ? r(0.35f, "the week's spending") : r(0f, "");
+            case MetroStart.K_SPEND: return (evening && weekend || k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) && Spend.dial(c) != null ? r(0.35f, "the week's spending") : r(0f, "");
             case MetroStart.K_SUBS: return Money.soon(c) != null ? r(0.6f, "a subscription renews soon") : r(0f, "");
             case MetroStart.K_PLANE: return offset == 0 && Sky.planeLine() != null ? r(0.35f, "a plane overhead") : r(0f, "");
             case MetroStart.K_TRAIL: {
@@ -295,7 +271,6 @@ final class Compose {
                 return fw != null && fw[0] - now < 45 * 60000L && fw[0] - now > 0 && !quiet ? r(0.55f, "a stretch that is usually quiet starts soon") : r(0f, "");
             }
             case MetroStart.K_SNOOP: return offset == 0 && !Privacy.snooping(c).isEmpty() ? r(0.85f, "an app used the camera, microphone or location in the background") : r(0f, "");
-            case MetroStart.K_DAYLINE: return offset == 0 ? r(0.5f, "the day at a glance") : r(0f, "");   // a standing tile on now
             case MetroStart.K_SEC: {                                  // an open security issue other than a sensing app (the privacy tile has those)
                 if (offset != 0) return r(0f, "");
                 Ops.Sec sc = Ops.security(c, HudBus.data);

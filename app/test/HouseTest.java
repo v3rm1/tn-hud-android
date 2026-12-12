@@ -514,6 +514,40 @@ public class HouseTest {
             ok(todos.equals("- [ ] buy milk \u2795 2026-12-11\n- [x] call Ann \u2795 2026-12-11 \u2705 2026-12-12\n"), "todo ticked: " + todos);
             ok(sh(Vault.appendCmd(root.getPath() + "/missing", "Notes.md", "x")) == 2, "no vault: exit 2");
         } catch (Exception e) { ok(false, "vault shell: " + e); }
+        // Guard: Termux's per-file and per-device alerts are one issue each; a repeated text counts once; old ones drop (413)
+        {
+            long gNow = System.currentTimeMillis(), old = gNow - 4 * 86400000L;
+            String gEv = gNow + "|changed in Termux: /data/data/com.termux/files/home/.ssh/config\n" + gNow + "|changed in Termux: /data/data/com.termux/files/home/.bashrc\n"
+                    + gNow + "|removed in Termux: /data/data/com.termux/files/home/.termux/boot/obsyncd\n" + gNow + "|changed in Termux: /data/data/com.termux/files/home/.ssh/id\n"
+                    + gNow + "|new device on your Wi-Fi: 192.168.0.9\n" + gNow + "|new devices on your Wi-Fi: pixel-7, 192.168.0.9\n"
+                    + gNow + "|Maps gained location\n" + gNow + "|Maps gained location\n" + old + "|github.com is signed by X now (was Y)\n";
+            java.util.ArrayList<String> g = Guard.grouped(gEv, gNow);
+            ok(g.size() == 3, "grouped into 3: " + g);
+            ok(g.contains("MAPS GAINED LOCATION"), "single kept: " + g);
+            ok(g.contains("FILES CHANGED IN TERMUX: ~/.ssh/config, ~/.bashrc, ~/.termux/boot/obsyncd +1"), "files grouped: " + g);
+            ok(g.contains("NEW DEVICES ON YOUR WI-FI: 192.168.0.9, PIXEL-7"), "devices grouped: " + g);
+        }
+        {                                                         // the moments wired as dock rows (413): one key each, a plain row from the rule's reason
+            java.util.HashSet<String> keys = new java.util.HashSet<String>();
+            for (int momK : HomeData.MOMENT_ROWS) ok(keys.add(MetroStart.kindName(momK).toLowerCase(java.util.Locale.ROOT).replace(' ', '-')), "moment key unique: " + MetroStart.kindName(momK));
+            ok(HomeData.plain(new HomeData.Row("x"), MetroStart.K_SUBS, 0.6f, "") == null, "no reason: no row");
+            HomeData.Row pr = HomeData.plain(new HomeData.Row("x"), MetroStart.K_DELAY, 0.95f, "your connection is running late");
+            ok(pr != null && pr.alert && "delay".equals(pr.label()) && pr.value.startsWith("your connection"), "plain row: " + (pr == null ? null : pr.label() + " " + pr.value));
+            ok(HomeData.momentMin(MetroStart.K_RINGER) > 0.4f, "silencing at night alone isn't a row");
+        }
+        try {                                                     // Guard.TAMPER: known_hosts, histories and TN-HUD's own files aren't watched
+            java.io.File home = java.nio.file.Files.createTempDirectory("tx").toFile();
+            String env = "export HOME='" + home.getPath() + "' PREFIX='" + home.getPath() + "/usr'; mkdir -p ~/.ssh ~/.termux/boot; echo a > ~/.bashrc; echo k > ~/.ssh/known_hosts; echo m > ~/.termux/boot/tnhud-model.sh; ";
+            String out = home.getPath() + "/out.txt";
+            ok(sh(env + "(" + Guard.TAMPER + ") > " + out) == 0, "tamper baseline runs");
+            sh(env.replace("echo a > ~/.bashrc; ", "") + "echo k2 >> ~/.ssh/known_hosts; echo m2 > ~/.termux/boot/tnhud-model.sh; echo h > ~/.bash_history; (" + Guard.TAMPER + ") > " + out);
+            String o1 = new String(java.nio.file.Files.readAllBytes(new java.io.File(out).toPath()), "UTF-8");
+            ok(!o1.contains("ALERT"), "self-changing files not flagged: " + o1);
+            sh(env.replace("echo a > ~/.bashrc; ", "") + "echo evil >> ~/.bashrc; (" + Guard.TAMPER + ") > " + out);
+            String o2 = new String(java.nio.file.Files.readAllBytes(new java.io.File(out).toPath()), "UTF-8");
+            ok(o2.contains("ALERT: changed in Termux: " + home.getPath() + "/.bashrc") && o2.split("ALERT").length == 2, "a real change flagged once: " + o2);
+            ok(sh("bash -n -c \"$(cat <<'EOF'\n" + Guard.LAN + "\nEOF\n)\" && bash -n -c \"$(cat <<'EOF'\n" + Guard.CERTS + "\nEOF\n)\"") == 0, "LAN and CERTS parse");
+        } catch (Exception e) { ok(false, "tamper shell: " + e); }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

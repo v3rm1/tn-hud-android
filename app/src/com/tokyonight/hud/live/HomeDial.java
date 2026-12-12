@@ -19,7 +19,8 @@ import java.util.Locale;
  * switches the whole home to that view; drag into the centre before lifting to cancel. Where the view has a day ring
  * (NOW, FOCUS) the inner ring scrubs time instead, and the timeline and the dock (scrub) follow the hand; lifting returns
  * to now. A tap on the centre opens the hero, holding it starts Ask listening. The dock's filter dims the events on the
- * ring that don't match. The fullest screen-time budget (Budget.worst) is a thin arc inside the day ring.
+ * ring that don't match. The fullest screen-time budget (Budget.worst) is a thin arc inside the day ring. Left of the
+ * rings, between the two left chips, the spending tracker (Spend.dial): this week, today and the week's days as bars.
  *
  * The rings do more: a tap on a ring shows its reading in the centre for a few seconds (the cell and how long it lasts,
  * the steps and the pace, the free time left; each view its own), a hold opens its page. On the day ring a tap on an
@@ -42,7 +43,7 @@ final class HomeDial extends HomeView {
     final RectF r = new RectF();
     HomeViews.Prof prof = new HomeViews.Prof();
     ArrayList<HomeData.Item> events = new ArrayList<HomeData.Item>();
-    int sel, point = -1, mode;                                    // selected tile, the one pointed at, the gesture (0 none, 1 select, 2 scrub, 3 tile, 4 centre, 5 deck)
+    int sel, point = -1, mode;                                    // selected tile, the one pointed at, the gesture (0 none, 1 select, 2 scrub, 3 tile, 4 centre, 5 deck, 9 the spend box)
     int shownView = -1;
     float ptr, x0, y0;
     long scrubAt = -1;                                           // the time scrubbed to (ms of the day), or -1 for now
@@ -88,6 +89,8 @@ final class HomeDial extends HomeView {
     String sig = "";
     final float[] tx = new float[5], ty = new float[5];
     String[] lens = new String[4];                               // the chips' live numbers (one home)
+    Object[] spend;                                              // the spend box left of the rings (Spend.dial), or null
+    final RectF spBox = new RectF();                             // where it was drawn; empty when it wasn't
     Stage stage; long stageAt;
     long wipeAt = -1, pingAt = -1, bigAt = -1, tapeAt = -1;       // a view switch's wipe, an alert's ping, the counter's roll, a track's tape loading
     String bigNow = "", bigWas, tapeTitle;
@@ -194,10 +197,13 @@ final class HomeDial extends HomeView {
         for (HomeData.Item e : E) b.append(e.at / 60000).append(e.title).append(';');
         String[] lv = HomeOne.lensVals(ms.l, ms, d);
         sel = view; for (String x : lv) b.append(x).append('|');
+        Object[] spN = null;
+        try { spN = Spend.dial(ms.l); } catch (Throwable t) { spN = null; }
+        if (spN != null) b.append(spN[0]).append('/').append(spN[1]);
         b.append(System.currentTimeMillis() / 60000).append(sel);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
-        sig = s; prof = pr; events = E; lens = lv;
+        sig = s; prof = pr; events = E; lens = lv; spend = spN;
         layers = Prefs.of(ms.l).getBoolean("dlLayers", true); pulseOn = Prefs.of(ms.l).getBoolean("dlPulse", true);
         if (view != shownView) { zoom = false; heroIdx = 0; }
         {                                                              // the cell ring's marks: run-out, plug in by
@@ -448,7 +454,48 @@ final class HomeDial extends HomeView {
             c.drawText(Metro.shrink(tp, val == null ? "--" : Motion.decode(val, Math.min(bq, cq)), tw() - 14 * dp), r.left + 9 * dp, r.bottom - 8 * dp, tp);   // the value sits 8 dp off the bottom
             c.restoreToCount(tsc);
         }
+        spendBox(c, cx, cy);
         guide(c, cx, cy);
+    }
+
+    /** the spending tracker, left of the rings between the two left chips: this week, today, and the week as seven bars
+     *  from Monday (today at full strength); a tap opens the week by shop and each payment (MetroStart.K_SPEND) */
+    void spendBox(Canvas c, float cx, float cy) {
+        spBox.setEmpty();
+        Object[] sp = spend;
+        float bw = Math.min(tw(), cx - 114 * dp), bh = 66 * dp;      // clear of the outer ring and its marks
+        if (sp == null || bw < 60 * dp) return;
+        float bq = Motion.boot(500, 300);
+        if (bq <= 0) return;
+        int sc = bq < 1 ? c.saveLayerAlpha(0, cy - bh / 2 - 4 * dp, bw + 4 * dp, cy + bh / 2 + 4 * dp, Math.round(255 * bq)) : c.save();
+        r.set(0, cy - bh / 2, bw, cy + bh / 2);
+        spBox.set(r);
+        boolean down = mode == 9 && !moved;
+        if (down) r.inset(-3 * dp, -3 * dp);
+        cut(r, 8 * dp);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+        if (down) { p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x22)); c.drawPath(path, p); }
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, down ? 2 * dp : dp)); p.setColor(HomeTimeline.withA(down ? Metro.ACCENT : Metro.LINE, down ? 0xFF : 0xAA)); c.drawPath(path, p);
+        float lx = r.left + 9 * dp, inner = r.width() - 14 * dp;
+        tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l));
+        tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+        c.drawText("SPENT", lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
+        tp.setTextSize(11 * sd); tp.setColor(Metro.SUB);
+        float vy = r.top + 7 * dp + 8 * sd * 0.73f + 6 * dp + 11 * sd * 0.73f;
+        c.drawText(Metro.shrink(tp, (String) sp[0], inner), lx, vy, tp);
+        tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+        c.drawText(Metro.shrink(tp, ("today " + sp[1]).toUpperCase(Locale.getDefault()), inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
+        long[] by = (long[]) sp[2];
+        long max = 1; for (long v : by) max = Math.max(max, v);
+        int today = (int) ((Spend.dayStart(System.currentTimeMillis()) - Spend.weekStart(System.currentTimeMillis())) / 86400000L);
+        float top = vy + 9 * dp + 8 * sd * 0.73f, bot = r.bottom - 7 * dp, gap = 2 * dp, w1 = (inner - 6 * gap) / 7f;
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < 7 && bot - top >= 4 * dp; i++) {           // no room at the largest font sizes: no bars
+            float h = Math.max(dp, (bot - top) * by[i] / (float) max), x = lx + i * (w1 + gap);
+            p.setColor(i == today ? HomeData.ORANGE : HomeTimeline.withA(i < today ? Metro.SUB : Metro.RULE, i < today ? 0x99 : 0xFF));
+            c.drawRect(x, bot - h, x + w1, bot, p);
+        }
+        c.restoreToCount(sc);
     }
 
     // ================================================================ the gesture guide
@@ -770,7 +817,7 @@ final class HomeDial extends HomeView {
     @Override boolean emptyAt(float x, float y) {
         if (y < 0) return false;
         place();
-        if (y < dialH()) return tileAt(x, y) < 0 && Math.hypot(x - cx(), y - cy()) > 128 * dp;
+        if (y < dialH()) return tileAt(x, y) < 0 && !spBox.contains(x, y) && Math.hypot(x - cx(), y - cy()) > 128 * dp;
         return true;
     }
 
@@ -833,6 +880,7 @@ final class HomeDial extends HomeView {
                 float rad = (float) Math.hypot(x - cx(), y - cy());
                 if (y < dialH() && rad <= 128 * dp) ms.homeBusy = true;          // a second finger here zooms the dial, not the map
                 int ti = y < dialH() ? tileAt(x, y) : -1;
+                if (ti < 0 && !spBox.isEmpty() && spBox.contains(x, y)) { mode = 9; invalidate(); return true; }   // the spend box
                 Stage sg = stage;
                 RectF[] mb = musicBtn;
                 if (ti < 0 && mb != null) for (int k = 0; k < mb.length; k++) if (mb[k] != null && x >= mb[k].left - 6 * dp && x <= mb[k].right + 6 * dp && y >= mb[k].top - 6 * dp && y <= mb[k].bottom + 6 * dp) {
@@ -944,6 +992,9 @@ final class HomeDial extends HomeView {
                     if (scrubL != null) scrubL.at(-1, 0);
                 } else if (m == 3 && !moved) {
                     pick(tileAt(x0, y0));
+                } else if (m == 9) {
+                    if (!moved) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); ms.tap(MetroStart.K_SPEND, null); }
+                    invalidate();
                 } else if (m == 4 && moved && prof.scrub && !centreLong && Math.abs(dx) > 48 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {   // sideways: the next or previous event
                     int n = upcoming().size();
                     int ni = Math.max(0, Math.min(Math.max(0, n - 1), heroIdx + (dx < 0 ? 1 : -1)));
@@ -968,10 +1019,10 @@ final class HomeDial extends HomeView {
 
     // ================================================================ TalkBack
     // The dial is one canvas, so TalkBack gets its parts as virtual views: the four view chips, the centre, the three
-    // rings, and the player's keys while the dial is the player. Each says what it shows and acts on a double tap as a
+    // rings, the spend box, and the player's keys while the dial is the player. Each says what it shows and acts on a double tap as a
     // tap would (a chip switches the view, the centre opens what it shows, a ring reads out, a key plays or skips).
     String heard = "";
-    static final int A_CHIP = 0, A_CENTRE = 10, A_RING = 20, A_KEY = 30;
+    static final int A_CHIP = 0, A_CENTRE = 10, A_RING = 20, A_KEY = 30, A_SPEND = 40;
     int a11yFocus = -1;
 
     android.graphics.Rect vBounds(int id) {
@@ -981,6 +1032,7 @@ final class HomeDial extends HomeView {
         else if (id == A_CENTRE) q = new RectF(cx - 52 * dp, cy - 52 * dp, cx + 52 * dp, cy + 52 * dp);
         else if (id >= A_RING && id < A_RING + 3) { float rr = (id == A_RING ? 100 : id == A_RING + 1 ? 84 : 68) * dp + 6 * dp; q = new RectF(cx - rr, cy - rr, cx + rr, cy + rr); }
         else if (id >= A_KEY && id < A_KEY + 3 && musicBtn != null) q = musicBtn[id - A_KEY];
+        else if (id == A_SPEND && !spBox.isEmpty()) q = spBox;
         if (q == null) return null;
         return new android.graphics.Rect(Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom));
     }
@@ -989,6 +1041,7 @@ final class HomeDial extends HomeView {
         if (id >= A_CHIP && id < A_CHIP + 4) return HomeViews.NAMES[id].toLowerCase(Locale.ROOT) + " view, " + (lens[id] == null ? "" : lens[id]) + (id == HomeViews.of(ms.l) ? ", showing" : "");
         if (id == A_CENTRE) return heard;
         if (id >= A_RING && id < A_RING + 3) { String[] rd = prof == null ? null : prof.ringRead[id - A_RING]; return rd == null ? "ring" : (rd[0] + " " + rd[1] + " " + rd[2]).toLowerCase(Locale.getDefault()); }
+        if (id == A_SPEND) { Object[] sp = spend; return sp == null ? "" : "spent this week " + sp[0] + ", today " + sp[1]; }
         if (id >= A_KEY && id < A_KEY + 3) return id == A_KEY ? "previous track" : id == A_KEY + 2 ? "next track" : Link.mState == 3 ? "pause" : "play";
         return "";
     }
@@ -998,6 +1051,7 @@ final class HomeDial extends HomeView {
         for (int i = 0; i < 4; i++) L.add(A_CHIP + i);
         L.add(A_CENTRE);
         for (int i = 0; i < 3; i++) L.add(A_RING + i);
+        if (spend != null && !spBox.isEmpty()) L.add(A_SPEND);
         if (musicBtn != null) for (int i = 0; i < 3; i++) L.add(A_KEY + i);
         int[] o = new int[L.size()]; for (int i = 0; i < o.length; i++) o[i] = L.get(i); return o;
     }
@@ -1006,6 +1060,7 @@ final class HomeDial extends HomeView {
         if (id >= A_CHIP && id < A_CHIP + 4) { pick(id - A_CHIP); return true; }
         if (id >= A_RING && id < A_RING + 3) { readout(id - A_RING); return true; }
         if (id >= A_KEY && id < A_KEY + 3) { Stage.media(ms.l, Stage.KEY_CMD[id - A_KEY]).run(); return true; }
+        if (id == A_SPEND) { ms.tap(MetroStart.K_SPEND, null); return true; }
         if (id == A_CENTRE) {
             Stage st0 = stage;
             if (st0 != null && st0.open != null) { st0.open.run(); return true; }

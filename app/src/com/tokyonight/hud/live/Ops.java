@@ -65,6 +65,36 @@ final class Ops {
         return s;
     }
 
+    /** OPS's state for adb (ShadeService.dump): the open issues, what is fine, the acks, Guard's raw events and access
+     *  list, and the apps sensing in the background */
+    static void dump(Context c, java.io.PrintWriter pw) {
+        long now = System.currentTimeMillis();
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT);
+        sec = null;
+        Sec s = security(c, HudBus.data);
+        pw.println("OPS " + f.format(new java.util.Date(now)) + "  " + s.issues.size() + " open");
+        for (String x : s.issues) pw.println("  issue  " + x);
+        for (String x : s.fine) pw.println("  fine   " + x);
+        pw.println("acks (secAck, a week each):");
+        for (String ln : Prefs.of(c).getString("secAck", "").split("\n")) dumpLine(pw, f, ln);
+        pw.println("guard events (gdEvents, flagged 3 days, kept 7):");
+        for (String ln : Prefs.of(c).getString("gdEvents", "").split("\n")) dumpLine(pw, f, ln);
+        pw.println("access (gdAccess pkg|kind|label; store-installed: not flagged):");
+        java.util.HashSet<String> store = Guard.set(Prefs.of(c).getString("gdStore", ""));
+        for (String ln : Prefs.of(c).getString("gdAccess", "").split("\n")) if (!ln.isEmpty()) pw.println("  " + ln + (store.contains(ln.split("\\|")[0]) ? "  [store]" : ""));
+        pw.println("known (gdKnown): " + Prefs.of(c).getString("gdKnown", "").replace('\n', ' '));
+        long scan = Prefs.of(c).getLong("gdScanAt", 0), tx = Prefs.of(c).getLong("gdTxAt", 0);
+        pw.println("last app scan " + (scan == 0 ? "never" : f.format(new java.util.Date(scan))) + ", last Termux checks " + (tx == 0 ? "never" : f.format(new java.util.Date(tx))));
+        pw.println("sensing in the background:");
+        try { for (Privacy.Access a : Privacy.snooping(c)) pw.println("  " + a.pkg + " " + a.op + " " + a.state + " " + f.format(new java.util.Date(a.at))); } catch (Throwable t) { pw.println("  (unreadable: " + t + ")"); }
+    }
+
+    private static void dumpLine(java.io.PrintWriter pw, java.text.SimpleDateFormat f, String ln) {
+        int b = ln.indexOf('|');
+        if (b <= 0) return;
+        try { pw.println("  " + f.format(new java.util.Date(Long.parseLong(ln.substring(0, b)))) + "  " + ln.substring(b + 1)); } catch (NumberFormatException e) { pw.println("  " + ln); }
+    }
+
     /** issues marked as known (pref secAck: "time|text" lines), for a week */
     static java.util.HashSet<String> acks(Context c, long now) {
         java.util.HashSet<String> h = new java.util.HashSet<String>();
@@ -90,6 +120,7 @@ final class Ops {
     /** where an issue is fixed: the settings screen for it, or the access audit */
     static android.content.Intent fixFor(Context c, String issue) {
         String u = issue.toUpperCase(Locale.ROOT);
+        if (u.contains("TERMUX")) { android.content.Intent t = c.getPackageManager().getLaunchIntentForPackage("com.termux"); if (t != null) return t; }   // its files: look in Termux
         if (u.contains("DEBUGGING")) return new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
         if (u.contains("PRIVATE DNS") || u.contains("WI-FI") || u.contains("VPN")) return new android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS);
         if (u.contains("SCREEN LOCK")) return new android.content.Intent(android.app.admin.DevicePolicyManager.ACTION_SET_NEW_PASSWORD);

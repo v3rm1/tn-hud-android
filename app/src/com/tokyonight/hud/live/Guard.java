@@ -46,12 +46,8 @@ final class Guard {
             if (f.length < 3 || "overlay".equals(f[1]) || store.contains(f[0])) continue;
             if (!known.contains(f[0] + "|" + f[1])) s.issues.add(f[2].toUpperCase(Locale.ROOT) + " " + what(f[1]));
         }
-        for (String ln : sp(c).getString("gdEvents", "").split("\n")) {       // {time|text}: gained permissions, Termux alerts
-            int b = ln.indexOf('|');
-            if (b <= 0) continue;
-            try { if (now - Long.parseLong(ln.substring(0, b)) < 3 * 86400000L) s.issues.add(ln.substring(b + 1).toUpperCase(Locale.ROOT)); } catch (NumberFormatException ignored) { }
-        }
-        if (now - sp(c).getLong("gdScanAt", 0) > 6 * 3600000L || sp(c).getInt("gdScanV", 0) < 408) { sp(c).edit().putInt("gdScanV", 408).apply(); kick(c); }   // and once after 408's trust rules
+        for (String x : grouped(sp(c).getString("gdEvents", ""), now)) s.issues.add(x);   // gained permissions, Termux alerts
+        if (now - sp(c).getLong("gdScanAt", 0) > 6 * 3600000L || sp(c).getInt("gdScanV", 0) < 413) { sp(c).edit().putInt("gdScanV", 413).apply(); kick(c); }   // and once after 408's and 413's trust rules
     }
 
     static String what(String kind) {
@@ -60,12 +56,40 @@ final class Guard {
 
     static HashSet<String> set(String s) { HashSet<String> h = new HashSet<String>(); for (String x : s.split("\n")) if (!x.isEmpty()) h.add(x); return h; }
 
+    /** the events of the last three days ({time|text} lines) as issues: each text once, and the Termux checks' per-file and
+     *  per-device lines as one issue each ("FILES CHANGED IN TERMUX: ~/.ssh/config, ~/.bashrc +2"), so one Termux run or
+     *  one evening of setting Termux up is one issue, not one per file */
+    static ArrayList<String> grouped(String events, long now) {
+        java.util.LinkedHashSet<String> one = new java.util.LinkedHashSet<String>(), files = new java.util.LinkedHashSet<String>(), devs = new java.util.LinkedHashSet<String>();
+        for (String ln : events.split("\n")) {
+            int b = ln.indexOf('|');
+            if (b <= 0) continue;
+            try { if (now - Long.parseLong(ln.substring(0, b)) >= 3 * 86400000L) continue; } catch (NumberFormatException e) { continue; }
+            String t = ln.substring(b + 1).trim();
+            if (t.startsWith("changed in Termux: ") || t.startsWith("removed in Termux: ")) files.add(t.substring(t.indexOf(':') + 2).replaceFirst("^/data/data/com\\.termux/files/home/", "~/"));
+            else if (t.startsWith("new device on your Wi-Fi: ")) devs.add(t.substring(t.indexOf(':') + 2));
+            else if (t.startsWith("new devices on your Wi-Fi: ")) for (String d : t.substring(t.indexOf(':') + 2).split(", ")) devs.add(d);
+            else one.add(t.toUpperCase(Locale.ROOT));
+        }
+        ArrayList<String> out = new ArrayList<String>(one);
+        if (!files.isEmpty()) out.add(("FILES CHANGED IN TERMUX: " + few(files)));
+        if (!devs.isEmpty()) out.add(("NEW " + (devs.size() == 1 ? "DEVICE" : "DEVICES") + " ON YOUR WI-FI: " + few(devs)).toUpperCase(Locale.ROOT));
+        return out;
+    }
+
+    static String few(java.util.Collection<String> L) {
+        StringBuilder b = new StringBuilder(); int n = 0;
+        for (String x : L) { if (n == 3) break; if (n++ > 0) b.append(", "); b.append(x); }
+        return L.size() > 3 ? b + " +" + (L.size() - 3) : b.toString();
+    }
+
     static synchronized void event(Context c, String text) {
         long now = System.currentTimeMillis();
+        text = text.replace('\n', ' ');
         StringBuilder b = new StringBuilder();
-        for (String ln : sp(c).getString("gdEvents", "").split("\n")) {
+        for (String ln : sp(c).getString("gdEvents", "").split("\n")) {     // the same text again: kept once, at its new time
             int i = ln.indexOf('|');
-            try { if (i > 0 && now - Long.parseLong(ln.substring(0, i)) < 7 * 86400000L) b.append(ln).append('\n'); } catch (NumberFormatException ignored) { }
+            try { if (i > 0 && now - Long.parseLong(ln.substring(0, i)) < 7 * 86400000L && !ln.substring(i + 1).equals(text)) b.append(ln).append('\n'); } catch (NumberFormatException ignored) { }
         }
         b.append(now).append('|').append(text.replace('\n', ' ')).append('\n');
         sp(c).edit().putString("gdEvents", b.toString()).apply();
@@ -162,9 +186,14 @@ final class Guard {
                 HashSet<String> before = new HashSet<String>(java.util.Arrays.asList(w.split(",")));
                 ArrayList<String> gained = new ArrayList<String>();
                 for (String p : e.getValue().split(",")) if (!p.isEmpty() && !before.contains(p)) gained.add(nice(p));
-                if (!gained.isEmpty()) event(c, label.get(e.getKey()) + " gained " + android.text.TextUtils.join(", ", gained));
+                if (gained.isEmpty()) continue;
+                String msg = label.get(e.getKey()) + " gained " + android.text.TextUtils.join(", ", gained);
+                String by = null;                                                // a store app gaining one is you answering its prompt: logged, not flagged
+                try { by = android.os.Build.VERSION.SDK_INT >= 30 ? pm.getInstallSourceInfo(e.getKey()).getInstallingPackageName() : pm.getInstallerPackageName(e.getKey()); } catch (Throwable ignored) { }
+                if (trustedInstaller(pm, by)) Incidents.log(c, "sec", msg); else event(c, msg);
             }
         }
+        pruneGained(c, pm, label);
         StringBuilder snap = new StringBuilder();
         for (java.util.Map.Entry<String, String> e : now.entrySet()) snap.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
         // screen readers, notification readers, device admins
@@ -193,6 +222,28 @@ final class Guard {
         }
         sp(c).edit().putString("gdStore", store.toString()).putString("gdPerm", snap.toString()).putString("gdAccess", access.toString()).putLong("gdScanAt", System.currentTimeMillis()).apply();
         Ops.sec = null;
+    }
+
+    /** drops flags for store apps' gained permissions (flagged before 413, when every gain was) */
+    static synchronized void pruneGained(Context c, PackageManager pm, HashMap<String, String> label) {
+        HashSet<String> trusted = new HashSet<String>();
+        String ev = sp(c).getString("gdEvents", "");
+        if (!ev.contains(" gained ")) return;
+        for (java.util.Map.Entry<String, String> e : label.entrySet()) {
+            if (!ev.contains(e.getValue() + " gained ")) continue;
+            String by = null;
+            try { by = android.os.Build.VERSION.SDK_INT >= 30 ? pm.getInstallSourceInfo(e.getKey()).getInstallingPackageName() : pm.getInstallerPackageName(e.getKey()); } catch (Throwable ignored) { }
+            if (trustedInstaller(pm, by)) trusted.add(e.getValue() + " gained ");
+        }
+        if (trusted.isEmpty()) return;
+        StringBuilder b = new StringBuilder();
+        for (String ln : ev.split("\n")) {
+            int i = ln.indexOf('|');
+            boolean drop = false;
+            if (i > 0) for (String t : trusted) if (ln.startsWith(t, i + 1)) { drop = true; break; }
+            if (!drop && !ln.isEmpty()) b.append(ln).append('\n');
+        }
+        sp(c).edit().putString("gdEvents", b.toString()).apply();
     }
 
     /** the phone's own app: shipped in the system image (an update from a store keeps it the phone's own) */
@@ -287,22 +338,31 @@ final class Guard {
 
     // ================================================================ Termux checks
 
+    // a device is its name when the router gives one, else its address; without root nmap can't see MACs, so an address alone
+    // changes with every DHCP lease: an unnamed device is flagged only when more devices are up than ever before (413)
     static final String LAN = "d=~/.tnhud/sec; mkdir -p $d; command -v nmap >/dev/null || { echo 'needs nmap: run $ sectools'; exit 0; };"
             + " [ -z \"$NET\" ] && { echo 'not on Wi-Fi'; exit 0; }; f=$d/lan-${NETKEY:-x}.txt; touch $f;"
             + " nmap -sn -T4 \"$NET\" -oG - 2>/dev/null | awk '/Status: Up/{n=$3; gsub(/[()]/,\"\",n); print (n==\"\"?$2:n)}' | sort -u > $d/lan.now;"
-            + " c=$(wc -l < $d/lan.now); if [ ! -s $f ]; then cp $d/lan.now $f; echo \"baseline: $c devices on this network\"; exit 0; fi;"
-            + " while read k; do grep -qxF \"$k\" $f || { echo \"ALERT: new device on your Wi-Fi: $k\"; echo \"$k\" >> $f; }; done < $d/lan.now; echo \"$c devices up\"";
+            + " c=$(($(wc -l < $d/lan.now))); m=$(cat $f.max 2>/dev/null || echo 0); if [ ! -s $f ]; then cp $d/lan.now $f; echo $c > $f.max; echo \"baseline: $c devices on this network\"; exit 0; fi;"
+            + " new=''; ips=0; while read k; do grep -qxF \"$k\" $f && continue; echo \"$k\" >> $f; case \"$k\" in *[a-zA-Z]*) new=\"$new${new:+, }$k\";; *) ips=$((ips+1));; esac; done < $d/lan.now;"
+            + " if [ \"$c\" -gt \"$m\" ]; then echo $c > $f.max; [ $ips -gt 0 ] && new=\"$new${new:+, }$ips unnamed ($c up, $m before)\"; fi;"
+            + " [ -n \"$new\" ] && echo \"ALERT: new devices on your Wi-Fi: $new\"; echo \"$c devices up\"";
     static final String LEAK = "d=~/.tnhud/sec; mkdir -p $d; j=$(curl -s --max-time 12 https://ifconfig.co/json) || { echo 'no answer'; exit 0; };"
             + " g(){ echo \"$j\" | grep -o \"\\\"$1\\\": *\\\"[^\\\"]*\\\"\" | head -1 | cut -d'\"' -f4; }; ip=$(g ip); co=$(g country); org=$(g asn_org);"
             + " echo \"$ip · $co · $org\"; if [ \"$VPN\" = 1 ]; then [ -s $d/isp ] && [ -n \"$org\" ] && [ \"$org\" = \"$(cat $d/isp)\" ] && echo \"ALERT: the VPN is on but traffic leaves through your own provider ($org)\";"
             + " else [ -n \"$org\" ] && echo \"$org\" > $d/isp; fi";
+    // a host may be served by several public CAs (Wikimedia alternates Let's Encrypt and DigiCert; sites change CA on renewal):
+    // a new issuer that is a public CA is learnt, and only an unknown issuer, the kind an interception proxy brings, is flagged (413)
     static final String CERTS = "d=~/.tnhud/sec; mkdir -p $d; command -v openssl >/dev/null || { echo 'needs openssl: run $ sectools'; exit 0; };"
             + " [ -s $d/hosts.txt ] || printf '%s\\n' www.google.com github.com en.wikipedia.org > $d/hosts.txt; touch $d/issuers.txt;"
+            + " pub='Let.s Encrypt|Internet Security Research Group|Google Trust Services|DigiCert|Sectigo|COMODO|Comodo|GlobalSign|Amazon|Microsoft|Entrust|IdenTrust|GoDaddy|Starfield|Cloudflare|SSL Corporation|Buypass|Certum|Unizeto|Asseco|HARICA|QuoVadis|ZeroSSL|Actalis|Apple|Baltimore|Telia|SwissSign|T-Systems|Deutsche Telekom|D-Trust|Certainly';"
             + " for h in $(cat $d/hosts.txt); do o=$(echo | timeout 12 openssl s_client -connect \"$h:443\" -servername \"$h\" 2>/dev/null | openssl x509 -noout -issuer 2>/dev/null | sed -n 's/.*O *= *\\([^,]*\\).*/\\1/p');"
-            + " [ -z \"$o\" ] && { echo \"$h: no answer\"; continue; }; w=$(grep \"^$h|\" $d/issuers.txt | cut -d'|' -f2);"
-            + " if [ -z \"$w\" ]; then echo \"$h|$o\" >> $d/issuers.txt; echo \"$h: pinned to $o\"; elif [ \"$w\" != \"$o\" ]; then echo \"ALERT: $h is signed by $o now (was $w): someone may be reading your traffic\"; else echo \"$h: ok ($o)\"; fi; done";
+            + " [ -z \"$o\" ] && { echo \"$h: no answer\"; continue; }; w=$(grep \"^$h|\" $d/issuers.txt | cut -d'|' -f2 | paste -sd/ -);"
+            + " if grep -qxF \"$h|$o\" $d/issuers.txt; then echo \"$h: ok ($o)\"; elif [ -z \"$w\" ] || echo \"$o\" | grep -qE \"$pub\"; then echo \"$h|$o\" >> $d/issuers.txt; echo \"$h: learnt $o\";"
+            + " else echo \"ALERT: $h is signed by $o now (was $w): someone may be reading your traffic\"; fi; done";
     static final String TAMPER = "d=~/.tnhud/sec; mkdir -p $d; [ -s $d/watch.txt ] || printf '%s\\n' ~/.shortcuts ~/.termux ~/.bashrc ~/.profile ~/.ssh $PREFIX/etc/bash.bashrc > $d/watch.txt;"
-            + " : > $d/sums.now; while read p; do [ -e \"$p\" ] && find \"$p\" -type f -exec sha256sum {} + 2>/dev/null >> $d/sums.now; done < $d/watch.txt; sort -o $d/sums.now $d/sums.now;"
+            + " : > $d/sums.now; while read p; do [ -e \"$p\" ] && find \"$p\" -type f -exec sha256sum {} + 2>/dev/null >> $d/sums.now; done < $d/watch.txt; x='(/known_hosts(\\.old)?|_history|\\.log|/tnhud-[^/]*)$';"
+            + " for q in sums.now sums.txt; do [ -f $d/$q ] && { grep -vE \"$x\" $d/$q | sort > $d/$q.f; mv $d/$q.f $d/$q; }; done;"   // what changes by itself (known_hosts, histories, logs) and TN-HUD's own files aren't watched (413)
             + " if [ ! -s $d/sums.txt ]; then mv $d/sums.now $d/sums.txt; echo \"baseline: $(wc -l < $d/sums.txt) files\"; exit 0; fi;"
             + " comm -13 $d/sums.txt $d/sums.now | while read h p; do echo \"ALERT: changed in Termux: $p\"; done;"
             + " comm -23 <(cut -c67- $d/sums.txt | sort) <(cut -c67- $d/sums.now | sort) | while read p; do echo \"ALERT: removed in Termux: $p\"; done;"

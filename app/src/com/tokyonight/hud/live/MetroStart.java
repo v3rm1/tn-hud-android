@@ -592,38 +592,13 @@ final class MetroStart {
         if (kind != K_SITU) { Morph.record(l, Morph.key(kind, key)); Learn.tileYes(l, Morph.key(kind, key), 1); Flow.saved(l, kind == K_APP ? 2 : 1); }
         switch (kind) {
             case K_APP: { HudLauncher.App a = app(key); if (a != null) l.launch(a); break; }
-            case K_CLOCK: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;   // the clock app's alarms (Samsung Clock)
             case K_AURORA: setHomeView(HomeViews.WORLD); break;  // the world view has the sky
             case K_WX: openWeather(); break;
-            case K_PHOTOS: {
-                Intent g = l.getPackageManager().getLaunchIntentForPackage(Postcard.GALLERY);   // Samsung Gallery, else the phone's gallery app
-                startIntent(g != null ? g : Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY));
-                break;
-            }
-            case K_CAL: startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); break;
-            case K_MUSIC:
-                if (Link.mediaActive()) Link.send(l, "media", "toggle", 0);
-                else startIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC));
-                break;
-            case K_SYS: case K_BATT: case K_POWER: case K_TEMP: startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); break;
+            case K_BATT: case K_POWER: case K_TEMP: startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); break;
             case K_NET: startIntent(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")); break;
             case K_BT: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
             case K_DISK: startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
             case K_RAM: case K_UP: case K_OS: startIntent(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)); break;
-            case K_THREAT: openSys(); break;                       // the details are in the sys sheet
-            case K_MAP: {
-                HudRenderer.Data d = HudBus.data;
-                if (d != null && !Double.isNaN(d.obsLat)) startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?z=17", d.obsLat, d.obsLon))));
-                else openPkg("com.google.android.apps.maps");
-                break;
-            }
-            case K_FTIMER: {                                      // focus for the minutes set, or end it now
-                if (FocusTimer.running(l)) { FocusTimer.finish(l, false); Metro.toast(l, "Focus off"); }
-                else if (FocusTimer.start(l, FocusTimer.minutes(key))) Metro.toast(l, "Focus until " + Day.hm(FocusTimer.until(l)));
-                else { Metro.toast(l, "Allow Do Not Disturb access for TN-HUD"); startIntent(new Intent("android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS")); }
-                refresh();
-                break;
-            }
             case K_SITU: situTap(); break;
             case K_BED: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
             case K_CODE: {
@@ -669,7 +644,6 @@ final class MetroStart {
             case K_GOLDEN: startIntent(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); break;
             case K_NAV: openPkg(Situ.nav() >= 0 ? Link.nPkg[Situ.nav()] : "com.google.android.apps.maps"); break;
             case K_PATHS: if (sysOpen()) closeSys(); startIntent(new Intent(l, TracksAct.class)); break;
-            case K_INSIGHT: if (sysOpen()) closeSys(); startIntent(new Intent(l, InsightAct.class).putExtra("page", 0)); break;
             case K_PEAKS: case K_SKYLINE: startIntent(new Intent(l, PeakAct.class)); break;
             case K_STORY: { Stories.Story st = Stories.story; if (st != null) startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(st.url))); break; }
             case K_EXPLORE: {
@@ -791,8 +765,6 @@ final class MetroStart {
             case K_PARK: { double[] pk = Life.parked(); if (pk != null) startIntent(Moments.navigate("car", new double[]{pk[0], pk[1]}, "walk")); break; }
             case K_SNOOP: startIntent(new Intent(l, InsightAct.class).putExtra("page", 1)); break;
             case K_SEC: startIntent(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); break;   // the phone's security page
-            case K_VITALS: openSys(); break;                       // the sys sheet has the detail
-            case K_DAYLINE: startIntent(new Intent(Intent.ACTION_VIEW, android.provider.CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(String.valueOf(System.currentTimeMillis())).build())); break;
             case K_UPDATES: case K_LOOPS: startIntent(new Intent(l, InsightAct.class).putExtra("page", kind == K_UPDATES ? 3 : 4)); break;
             case K_TRIP: case K_LOAD: case K_FOCUSWIN: startIntent(new Intent(l, InsightAct.class).putExtra("page", kind == K_TRIP ? 2 : 4)); break;
             case K_DEAD: Metro.toast(l, "Signal usually drops just ahead: load what you need now"); break;
@@ -841,10 +813,7 @@ final class MetroStart {
             case K_RAIL: { Moments.Rail rl = Moments.rail(); if (rl != null) openNote(rl.note); break; }
             case K_DRY: { HudRenderer.Data dd = HudBus.data; if (dd != null && dd.lkRain != null) Metro.toast(l, dd.lkRain.toLowerCase(Locale.getDefault())); break; }
             case K_TRAVEL: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
-            case K_JOIN: { String u = dec(key).split("\\|", 2)[0]; startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))); break; }
-            case K_CHAT: { for (int i = 0; i < Link.nKey.length; i++) if (Link.nKey[i].equals(key)) { openNote(i); break; } break; }
             case K_DEPART: { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); MetroFx.both(view, MetroFx.SWEEP); } break; }
-            case K_DEVS: startIntent(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); break;
             case K_DOC: if (sysOpen()) closeSys(); Cyber.ripperdoc(this); break;
             case K_BD: if (sysOpen()) closeSys(); Cyber.braindance(this); break;
             default: if (kind >= K_WIND && kind < K_BATT) skyText(kind); break;   // the sky's kinds: the old text HUD readout

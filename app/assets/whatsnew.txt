@@ -886,3 +886,12 @@ The panel slides in and out without the extra animations. Settings › Status ba
 
 412
 The panel's SYS section is now terminal rows, one line each: batt, power, mem, disk, net, bt, up, sec, log, diag, replay and today's top three apps. Each row still does what it did when tapped.
+
+413
+The spending tracker is back on the home, left of the dial between the NOW and FOCUS chips: this week, today and the week's days as bars. Tap it for the week by shop and each payment.
+OPS shows fewer warnings: background sensing counts once (the apps are listed under it), what is in force is one line, and a store app gaining a permission you just granted is logged instead of flagged.
+In OPS's security list a tap opens where an issue is fixed and a swipe left marks it known for a week, as in the dock.
+Termux's security checks raise one issue per run instead of one per file or device. Files that change by themselves (known_hosts, shell histories, logs) and TN-HUD's own Termux files are no longer watched. A device with only an address is flagged only when more devices are up than ever before, since its address changes with every lease. A site served by another public certificate authority is learnt instead of flagged.
+For checking OPS over adb: adb shell dumpsys activity service com.tokyonight.hud.live/.ShadeService
+The dock shows 40 moments again that the old start screen had and the new home had dropped, each only while it matters: a sign-in code (tap to copy), your train, when to leave, a flight, a late connection, what came in while you were away, the morning briefing, signal ahead, a parcel, the charge, a starred contact waiting, the parked car, the usual time to go, another time zone, the evening shut-down, a heavy meeting day, a renewal, an update's new permissions, teach mode, the week in review and ahead, who you're overdue with, a holiday, a busy week with people, this date in other years, alertness, the week's paths, quick checks, a shifted habit, gigs, aurora, silencing for an event, a trip far from home, an app used far more than usual, a focus or busy block, rain and when it stops, the floor you're on, new ground explored, a fog sea, the light meter and the evening's words to learn.
+TalkBack reads the spend box.

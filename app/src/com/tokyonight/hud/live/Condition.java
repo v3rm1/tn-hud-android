@@ -33,7 +33,6 @@ final class Condition {
         }
         if (Link.nKey.length >= 10) s.why.add(Link.nKey.length + " UNREAD");
         try { Ops.Sec sec = Ops.security(c, d); if (!sec.issues.isEmpty()) s.why.add("SECURITY " + sec.issues.get(0).toUpperCase(Locale.ROOT)); } catch (Throwable ignored) { }
-        try { int n = Privacy.snooping(c).size(); if (n > 0) s.why.add(n + (n == 1 ? " APP SENSING" : " APPS SENSING")); } catch (Throwable ignored) { }
         try {
             java.util.ArrayList<Object[]> W = Sky.warns;
             if (W != null && !W.isEmpty()) { s.why.add("WEATHER WARNING"); s.points += (Integer) W.get(0)[2] >= 3 ? 1 : 0; }

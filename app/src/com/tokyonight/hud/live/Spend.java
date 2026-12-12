@@ -122,6 +122,35 @@ final class Spend {
         return tileVal;
     }
 
+    /** the dial's spend box: {this week, today} as money and the week's spending per day from Monday (any unit), or
+     *  null with nothing this week. Spend's payments; Money's older pattern reading when Spend has nothing. */
+    static Object[] dial(Context c) {
+        if (!sp(c).getBoolean("mindSpend", true)) return null;
+        long t = System.currentTimeMillis(), wk = weekStart(t), day = dayStart(t);
+        long[] by = new long[7];
+        ArrayList<String[]> L = log(c);
+        String cur = usual(L, wk);
+        if (cur != null) {
+            for (String[] f : L) {
+                long at = Long.parseLong(f[0]);
+                int i = (int) ((dayStart(at) - wk) / 86400000L);
+                if (at >= wk && f[2].equals(cur) && i >= 0 && i < 7) by[i] += Long.parseLong(f[1]);
+            }
+            return new Object[]{money(sum(L, cur, wk), cur), money(sum(L, cur, day), cur), by};
+        }
+        float week = 0, today = 0;
+        ArrayList<Money.Pay> P = Money.week(c);
+        if (P.isEmpty()) return null;
+        for (Money.Pay p : P) {
+            if (p.at < wk) continue;
+            int i = (int) ((dayStart(p.at) - wk) / 86400000L);
+            if (i >= 0 && i < 7) by[i] += Math.round(p.eur * 100);
+            week += p.eur; if (p.at >= day) today += p.eur;
+        }
+        if (week <= 0) return null;
+        return new Object[]{money(Math.round(week * 100), "EUR"), money(Math.round(today * 100), "EUR"), by};
+    }
+
     /** {currency, today, week, month (from the 1st)} in cents, or null with nothing this month */
     static Object[] totals(Context c) {
         ArrayList<String[]> L = log(c);
