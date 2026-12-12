@@ -47,7 +47,7 @@ final class Guard {
             if (!known.contains(f[0] + "|" + f[1])) s.issues.add(f[2].toUpperCase(Locale.ROOT) + " " + what(f[1]));
         }
         for (String x : grouped(sp(c).getString("gdEvents", ""), now)) s.issues.add(x);   // gained permissions, Termux alerts
-        if (now - sp(c).getLong("gdScanAt", 0) > 6 * 3600000L || sp(c).getInt("gdScanV", 0) < 413) { sp(c).edit().putInt("gdScanV", 413).apply(); kick(c); }   // and once after 408's and 413's trust rules
+        if (now - sp(c).getLong("gdScanAt", 0) > 6 * 3600000L || sp(c).getInt("gdScanV", 0) < 414) { sp(c).edit().putInt("gdScanV", 414).apply(); kick(c); }   // and once after 408's, 413's and 414's trust rules
     }
 
     static String what(String kind) {
@@ -66,6 +66,7 @@ final class Guard {
             if (b <= 0) continue;
             try { if (now - Long.parseLong(ln.substring(0, b)) >= 3 * 86400000L) continue; } catch (NumberFormatException e) { continue; }
             String t = ln.substring(b + 1).trim();
+            if ((t.startsWith("changed in Termux: ") || t.startsWith("removed in Termux: ")) && SELF_CHANGING.matcher(t).find()) continue;   // flagged before 413 skipped them
             if (t.startsWith("changed in Termux: ") || t.startsWith("removed in Termux: ")) files.add(t.substring(t.indexOf(':') + 2).replaceFirst("^/data/data/com\\.termux/files/home/", "~/"));
             else if (t.startsWith("new device on your Wi-Fi: ")) devs.add(t.substring(t.indexOf(':') + 2));
             else if (t.startsWith("new devices on your Wi-Fi: ")) for (String d : t.substring(t.indexOf(':') + 2).split(", ")) devs.add(d);
@@ -76,6 +77,9 @@ final class Guard {
         if (!devs.isEmpty()) out.add(("NEW " + (devs.size() == 1 ? "DEVICE" : "DEVICES") + " ON YOUR WI-FI: " + few(devs)).toUpperCase(Locale.ROOT));
         return out;
     }
+
+    /** files that change by themselves or are TN-HUD's own: TAMPER leaves them out (keep the two in step) */
+    static final java.util.regex.Pattern SELF_CHANGING = java.util.regex.Pattern.compile("(/known_hosts(\\.old)?|_history|\\.log|/tnhud-[^/]*)$");
 
     static String few(java.util.Collection<String> L) {
         StringBuilder b = new StringBuilder(); int n = 0;
@@ -259,7 +263,26 @@ final class Guard {
         if (by == null || by.isEmpty()) return false;
         if ("com.android.vending".equals(by) || "com.sec.android.app.samsungapps".equals(by)) return true;
         if (by.equals("com.google.android.packageinstaller") || by.equals("com.android.packageinstaller") || by.equals("com.android.shell")) return false;
-        return system(pm, by);
+        return system(pm, by) || vendorSigned(pm, by);
+    }
+
+    static final HashMap<String, Boolean> vendorC = new HashMap<String, Boolean>();
+
+    /** signed with the same key as one of the phone's own apps: Galaxy Wearable updates itself outside the store, so it isn't
+     *  a system app any more, but it carries Samsung's key like its system stub (seen over adb: watchmanager,
+     *  watchmanagerstub and the Watch6 plugin share one certificate), which a sideloaded app can't (414) */
+    static synchronized boolean vendorSigned(PackageManager pm, String pkg) {
+        Boolean v = vendorC.get(pkg);
+        if (v != null) return v;
+        boolean m = false;
+        try {
+            for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+                if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0 || (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0 || ai.packageName.equals(pkg)) continue;
+                if (pm.checkSignatures(pkg, ai.packageName) == PackageManager.SIGNATURE_MATCH) { m = true; break; }
+            }
+        } catch (Throwable ignored) { }
+        vendorC.put(pkg, m);
+        return m;
     }
 
     static String labelOf(PackageManager pm, String pkg) {

@@ -519,7 +519,7 @@ public class HouseTest {
             long gNow = System.currentTimeMillis(), old = gNow - 4 * 86400000L;
             String gEv = gNow + "|changed in Termux: /data/data/com.termux/files/home/.ssh/config\n" + gNow + "|changed in Termux: /data/data/com.termux/files/home/.bashrc\n"
                     + gNow + "|removed in Termux: /data/data/com.termux/files/home/.termux/boot/obsyncd\n" + gNow + "|changed in Termux: /data/data/com.termux/files/home/.ssh/id\n"
-                    + gNow + "|new device on your Wi-Fi: 192.168.0.9\n" + gNow + "|new devices on your Wi-Fi: pixel-7, 192.168.0.9\n"
+                    + gNow + "|changed in Termux: /data/data/com.termux/files/home/.ssh/known_hosts.old\n" + gNow + "|new device on your Wi-Fi: 192.168.0.9\n" + gNow + "|new devices on your Wi-Fi: pixel-7, 192.168.0.9\n"
                     + gNow + "|Maps gained location\n" + gNow + "|Maps gained location\n" + old + "|github.com is signed by X now (was Y)\n";
             java.util.ArrayList<String> g = Guard.grouped(gEv, gNow);
             ok(g.size() == 3, "grouped into 3: " + g);
