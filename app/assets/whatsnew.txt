@@ -937,3 +937,6 @@ The Keyboard and Feel and history settings cards are listed under Backup & about
 
 420
 TN-HUD is in the share sheet with three more entries beside Ask: "TN-HUD shopping list" (each line of the shared text is an item, up to 50 characters), "TN-HUD task" (one new task) and "TN-HUD Obsidian note" (a line in the vault's Notes.md through Termux). Each says what it did and closes at once.
+
+421
+The keyboard's bottom row (the space bar, comma, full stop and enter) no longer sits under the navigation bar: the keys are lifted by the bar's height, so the space bar and the bar's own hide-keyboard button can be reached.

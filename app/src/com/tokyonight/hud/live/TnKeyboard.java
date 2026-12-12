@@ -17,6 +17,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestion;
@@ -186,6 +187,14 @@ public class TnKeyboard extends InputMethodService {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
+        // the keyboard draws behind the navigation bar (Android 15 and later put every window edge to edge): its bottom row, the space bar and the
+        // bar's own hide-keyboard button must not sit under it, so the bar's height is padding under the keys
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public WindowInsets onApplyWindowInsets(View v, WindowInsets ins) {
+            int bottom = android.os.Build.VERSION.SDK_INT >= 30 ? ins.getInsets(WindowInsets.Type.navigationBars() | WindowInsets.Type.tappableElement()).bottom : ins.getSystemWindowInsetBottom();
+            v.setPadding(0, 0, 0, bottom);
+            return ins;
+        } });
+        try { getWindow().getWindow().setNavigationBarColor(0xFF000000); } catch (Throwable ignored) { }
         stripScroll = new HorizontalScrollView(this);
         stripScroll.setHorizontalScrollBarEnabled(false);
         stripScroll.setFillViewport(true);
