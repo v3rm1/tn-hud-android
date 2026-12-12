@@ -37,6 +37,12 @@ final class Trigger {
 
     /** adds a rule; returns "" when it is in, else why not */
     static synchronized String add(Context c, String event, String actionName) {
+        if (event.startsWith("app?:") || event.startsWith("appoff?:")) {            // an app in front: its package, found now
+            boolean off = event.startsWith("appoff?:");
+            String[] ap = NetCut.app(c, event.substring(event.indexOf(':') + 1));
+            if (ap == null) return "No app called \u201c" + event.substring(event.indexOf(':') + 1) + "\u201d.";
+            event = (off ? "appoff:" : "app:") + ap[0].toLowerCase(Locale.ROOT);
+        }
         java.util.regex.Matcher nm = Pattern.compile("^(block|cut off|cut|unblock|allow)(?: the)? (.{2,30}?)(?:'s)?(?: network| internet| data)?$").matcher(actionName.trim());
         if (nm.find()) {                                           // an app's network off or on (NetCut)
             String[] ap = NetCut.app(c, nm.group(2));
@@ -105,6 +111,49 @@ final class Trigger {
         return (rule.startsWith("bt:") && seen.startsWith("bt:") || rule.startsWith("btoff:") && seen.startsWith("btoff:")) && seen.contains(rule.substring(rule.indexOf(':') + 1));
     }
 
+    // ---- the app in front, for "when I open Kindle, big text": the newest foreground event of Android's usage log, looked at every three
+    //      seconds while the screen is on and while a rule needs it (needs usage access)
+    static volatile String fg = ""; static boolean watching;
+    static android.os.Handler wh;
+
+    static boolean wantsApps(Context c) {
+        for (String[] f : rules(c)) if (f[0].startsWith("app:") || f[0].startsWith("appoff:")) return true;
+        return false;
+    }
+
+    static synchronized void ensureWatch(final Context c0) {
+        if (watching || !wantsApps(c0)) return;
+        watching = true;
+        final Context c = c0.getApplicationContext();
+        if (wh == null) { android.os.HandlerThread t = new android.os.HandlerThread("tnhud-appwatch", android.os.Process.THREAD_PRIORITY_BACKGROUND); t.start(); wh = new android.os.Handler(t.getLooper()); }
+        wh.post(new Runnable() { public void run() {
+            if (!wantsApps(c)) { watching = false; return; }
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                if (pm != null && pm.isInteractive()) {
+                    android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+                    long now = System.currentTimeMillis();
+                    android.app.usage.UsageEvents ev = um.queryEvents(now - 20000L, now);
+                    android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
+                    String top = null;
+                    while (ev.hasNextEvent()) {
+                        ev.getNextEvent(e);
+                        if (e.getEventType() != 1) continue;                  // MOVE_TO_FOREGROUND
+                        String pk = e.getPackageName();
+                        if (pk.equals(c.getPackageName()) || pk.contains("launcher") || pk.contains("systemui") || pk.contains("inputmethod") || pk.contains("honeyboard") || pk.equals("android")) continue;
+                        top = pk;
+                    }
+                    if (top != null && !top.equals(fg)) {
+                        String was = fg; fg = top;
+                        if (!was.isEmpty()) fire(c, "appoff:" + was);
+                        fire(c, "app:" + top);
+                    }
+                }
+            } catch (Throwable ignored) { }
+            wh.postDelayed(this, 3000);
+        } });
+    }
+
     static synchronized void note(Context c, long at, String event, String id, String did) {
         StringBuilder b = new StringBuilder();
         b.append(at).append('\t').append(say(event)).append(" › ").append(did == null ? "did not run: " + id : did).append('\n');
@@ -120,6 +169,7 @@ final class Trigger {
         int i = ev.indexOf(':');
         if (i < 0) return ev;
         String k = ev.substring(0, i), v = ev.substring(i + 1);
+        if (k.equals("app") || k.equals("appoff")) return (k.equals("app") ? "open " : "close ") + v;
         return k.equals("bt") ? v + " connects" : k.equals("btoff") ? v + " disconnects" : k.equals("arrive") ? "arrive at " + v : k.equals("leave") ? "leave " + v : ev;
     }
 
@@ -172,6 +222,8 @@ final class Trigger {
         w = w.replaceAll("^(?:the |my )", "").trim();
         if (w.matches("^(?:i )?(?:plug in|plug it in|plug the phone in|start charging|the charger is (?:connected|plugged in)|charging starts|charger connects)$")) return "plugged";
         if (w.matches("^(?:i )?(?:unplug|unplug it|stop charging|the charger is (?:disconnected|unplugged)|charging stops|charger disconnects)$")) return "unplugged";
+        Matcher am = Pattern.compile("^(?:i )?(open|start|launch|use) (.{2,30})$|^(?:i )?(close|quit|exit|leave) (?:the )?(.{2,30}) app$|^(?:i )?(close|quit|exit) (.{2,30})$").matcher(w);
+        if (am.find()) return am.group(1) != null ? "app?:" + am.group(2) : am.group(3) != null ? "appoff?:" + am.group(4) : "appoff?:" + am.group(6);
         Matcher m = Pattern.compile("^(?:i )?(?:arrive|get back|get|come back|come|am) (?:at |to |in )?(home|work|[a-z][a-z0-9 .'-]{1,24})$").matcher(w);
         if (m.find() && !w.matches(".*\\b(?:connects?|disconnects?)$")) return "arrive:" + m.group(1).replaceFirst("^(?:the |my )", "");
         m = Pattern.compile("^(?:i )?(?:leave|left|go out of|leave the) (home|work|[a-z][a-z0-9 .'-]{1,24})$").matcher(w);

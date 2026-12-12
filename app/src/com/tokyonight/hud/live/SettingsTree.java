@@ -39,7 +39,7 @@ final class SettingsTree {
             {"Devices & calls", "Bluetooth devices, headphones, watch, the phone's sensors, dialler and calls", "Devices", "Headphones", "Watch", "Sensors", "Phone & calls"},
             {"Security & permissions", "what is flagged, access audit, breached passwords, notification link, location, data", "Security", "Notification link", "Location", "Notifications", "Data on this phone", "Always granted"},
             {"System", "One UI takeovers and debloat through Shizuku, the screen saver", "One UI takeovers", "Debloat", "TN-HUD screen saver"},
-            {"Backup & about", "updates, backup, diagnostics, privacy and credits", "Updates", "Backup", "Diagnostics", "About & privacy"},
+            {"Backup & about", "updates, backup, diagnostics, privacy and credits", "Updates", "Keyboard", "Feel and history", "Backup", "Diagnostics", "About & privacy"},
     };
     final ArrayList<TextView> groupState = new ArrayList<TextView>();
     EditText search;

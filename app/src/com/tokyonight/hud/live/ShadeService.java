@@ -302,7 +302,7 @@ public class ShadeService extends AccessibilityService {
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = Math.round(12 * dp); lp.y = statusBarHeight() + Math.round(4 * dp);
         coverBars(lp);
-        try { wm.addView(s, lp); popView = s; s.drop(); } catch (Throwable ignored) { }
+        try { wm.addView(s, lp); popView = s; s.drop(); Feel.pop(this, i.getStringExtra("pkg")); } catch (Throwable ignored) { }
     }
 
     final ShardView.Host popHost = new ShardView.Host() {

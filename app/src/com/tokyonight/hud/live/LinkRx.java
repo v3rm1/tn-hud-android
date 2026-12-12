@@ -14,6 +14,8 @@ public class LinkRx extends BroadcastReceiver {
         try { Money.scan(c); } catch (Throwable ignored) { }
         try { People.onLink(c); } catch (Throwable ignored) { }   // the pager buzz, and who messaged when
         try { Mind.seen(c); } catch (Throwable ignored) { }
+        try { NoteLog.seen(c); } catch (Throwable ignored) { }      // a week of notifications, searchable
+        try { Trigger.ensureWatch(c); } catch (Throwable ignored) { }   // rules on the app in front
         try { Plays.onLink(c); } catch (Throwable ignored) { }    // Rewind: what played
         try { SharedList.seen(c); } catch (Throwable ignored) { }   // "got milk and eggs"
         try { Bills.seen(c); } catch (Throwable ignored) { }

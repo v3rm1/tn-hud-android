@@ -1133,6 +1133,7 @@ final class MetroStart {
                 y = line(c, y, K_SEC, "sec", ni == 0 ? "secure" : ni + (ni == 1 ? " issue" : " issues"), ni == 0 ? "" : sec.issues.get(0).toLowerCase(Locale.ROOT), ni == 0 ? Metro.DIM : Metro.RED);
                 logRefresh();
                 y = line(c, y, K_LOG, "log", logLast.isEmpty() ? "--" : logLast, logN + " today", Metro.DIM);
+                y = line(c, y, -6, "out", Ops.output(l), Ops.mediaVol(l), Metro.TEXT);
                 y = line(c, y, -5, "keys", TnKeyboard.name(TnKeyboard.current(l)), TnKeyboard.mine(l) ? "tap: gboard" : "tap: tn-hud", Metro.TEXT);
                 if (KeyLib.running) y = line(c, y, -4, "keys", KeyLib.line(), "music", Metro.DIM);
                 ArrayList<HudLauncher.App> nx = Learn.next(l, l);
@@ -1168,6 +1169,7 @@ final class MetroStart {
                             if (k != K_RAM && k != K_DISK && k != K_NET && k != K_BATT && k != K_POWER && k != K_UP && k != K_BT && onAct != null) onAct.run();   // it opens something: the panel steps aside
                             if (k == -2) { setMenu(); break; }
                             if (k == -4) break;
+                            if (k == -6) { if (onAct != null) onAct.run(); try { l.startActivity(new Intent(android.provider.Settings.Panel.ACTION_VOLUME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable x) { startIntent(new Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)); } break; }
                             if (k == -5) { final boolean toMine = !TnKeyboard.mine(l); new Thread(new Runnable() { public void run() { final String r = TnKeyboard.use(l, toMine); l.runOnUiThread(new Runnable() { public void run() { Metro.toast(l, r); invalidate(); } }); } }).start(); break; }
                             if (k == -3) { ArrayList<HudLauncher.App> nx = Learn.next(l, l); if (!nx.isEmpty()) { if (onAct != null) onAct.run(); l.launch(nx.get(0)); } break; }
                             if (k == -1) startIntent(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));

@@ -110,6 +110,8 @@ final class Brain {
         if (l.matches("^(?:analysis|music analysis|key analysis) status$|^how far is the (?:music )?analysis$")) return new Object[]{"intent", "keylib", "how", "status"};
         if (l.matches("^stop analy[sz]ing(?: (?:my )?music)?$")) return new Object[]{"intent", "keylib", "how", "stop"};
         if (l.matches("^(?:what|which songs?|which tracks?|what songs?|what tracks?) (?:mix|mixes|goes|go|fits?|matches) (?:well )?(?:with|after) (?:this|it|that|the (?:current|playing) (?:song|track))\\??$|^(?:mix|mixes) with (?:this|it)$|^find (?:a )?(?:mix|mixes) (?:for|with) this$")) return new Object[]{"intent", "keylib", "how", "mix"};
+        Object[] nl = NoteLog.parse(l);                           // "search notifications for dentist"
+        if (nl != null) return nl;
         Object[] dpl = Display.parse(l);                          // "big text", "calm", "normal text"
         if (dpl != null) return dpl;
         Object[] nc = NetCut.parse(l);                            // "block spotify's network", "unblock spotify"

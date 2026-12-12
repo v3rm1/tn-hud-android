@@ -82,6 +82,8 @@ public class HouseTest {
             ok(ca.size() == 2 && ca.get(0).pkg.equals("com.example.app") && ca.get(0).crashes == 2 && ca.get(0).last.equals("IllegalStateException"), "crash group " + ca.size());
             ok(ca.get(1).pkg.equals("com.other") && ca.get(1).anrs == 1 && ca.get(1).last.equals("not responding"), "anr group");
         }
+        ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
+        ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(NetCut.safe("com.spotify.music") && !NetCut.safe("com.tokyonight.hud.live") && !NetCut.safe("moe.shizuku.privileged.api") && !NetCut.safe("a b"), "netcut safe");
         ok("big".equals(Display.profile("big text")) && "calm".equals(Display.profile("animations off")) && "normal".equals(Display.profile("default text")) && Display.profile("hello") == null, "display profiles");
         java.util.ArrayList<double[]> geq = HeadEq.parseGraphic("GraphicEQ: 20 -3.0; 100 2.0; 1000 0.0; 10000 6.0; 20000 -20.0");

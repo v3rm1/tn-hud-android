@@ -119,6 +119,33 @@ final class Ops {
         sec = null;
     }
 
+    /** where the sound goes now, as the SYS "out" line says it: a Bluetooth headset or speaker by name, wired, USB, or the phone */
+    static String output(Context c) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            String best = "phone speaker"; int rank = 0;
+            for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType(), r; String n;
+                if (t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET || t == android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER) { r = 4; n = String.valueOf(d.getProductName()).toLowerCase(Locale.ROOT); }
+                else if (t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET) { r = 3; n = "wired headphones"; }
+                else if (t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET || t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY) { r = 3; n = "usb audio"; }
+                else if (t == android.media.AudioDeviceInfo.TYPE_HDMI || t == android.media.AudioDeviceInfo.TYPE_HDMI_ARC) { r = 2; n = "hdmi"; }
+                else if (t == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) continue;
+                else continue;
+                if (r > rank) { rank = r; best = n; }
+            }
+            return best;
+        } catch (Throwable t) { return "?"; }
+    }
+
+    static String mediaVol(Context c) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            int mx = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+            return "media " + Math.round(100f * am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) / Math.max(1, mx)) + "% \u00b7 tap: output";
+        } catch (Throwable t) { return ""; }
+    }
+
     /** takes an ack back (the undo of marking it known): the issue is open again */
     static synchronized void unack(Context c, String issue) {
         StringBuilder b = new StringBuilder();

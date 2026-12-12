@@ -954,6 +954,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         } }));
         ckb.addView(rkb);
 
+        LinearLayout cfl = card("Feel and history", "How a card feels in the hand, and a week of notifications you can search.");
+        cfl.addView(switchItem("A vibration for each kind of app", "On a TN-HUD pop-up card: a chat, mail, the calendar, money, a delivery and a social app each have their own, so the phone in a pocket says which it was.", "feelOn", true, null));
+        cfl.addView(switchItem("A short tone with it", "Only with the ringer on.", "feelTone", false, null));
+        cfl.addView(switchItem("Keep a week of notifications", "On the phone only, to search with Ask (\"search notifications for dentist\"). Not kept: secret ones, sign-in codes and the phone's own status. \"forget notification history\" empties it.", "noteLog", true, null));
+
         LinearLayout cb = card("Backup", "Save every setting (layouts, tile order, shortcuts, sizes, taps, alerts) to a file, or load one. Your city and location are left out, so a file is safe to share with friends.");
         cb.addView(switchItem("Include what TN-HUD learnt", "Places, trips, sleep, habits, the notification filter, Wi-Fi and cell maps, climbing and your recorded paths go into the backup too, so a new install keeps them. Off: settings only.", "bkLearnt", true, null));
         backupStatus = text("", 14, onSurfaceVar, false);

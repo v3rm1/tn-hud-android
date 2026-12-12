@@ -61,6 +61,13 @@ public class AskRouteTest {
         eq("calm", "[intent, display, profile, calm]");
         eq("normal text", "[intent, display, profile, normal]");
         eq("when i leave home, big text", "[intent, trigger, how, add, event, leave:home, act, big text]");
+        eq("search notifications for dentist", "[intent, notelog, how, search, q, dentist]");
+        eq("forget notification history", "[intent, notelog, how, forget]");
+        eq("grayscale", "[intent, display, profile, gray]");
+        eq("dark mode", "[intent, display, profile, dark]");
+        eq("full colour", "[intent, display, profile, colour]");
+        eq("when i open kindle, big text", "[intent, trigger, how, add, event, app?:kindle, act, big text]");
+        eq("when i close kindle, normal text", "[intent, trigger, how, add, event, appoff?:kindle, act, normal text]");
         eq("open peak finder", "[intent, open, app, peak finder]");
         eq("make a shopping list for lasagne", "[intent, shop, dish, lasagne]");
         eq("what's on my shopping list", "[intent, data]");

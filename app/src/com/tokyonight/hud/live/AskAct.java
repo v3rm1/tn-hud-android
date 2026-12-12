@@ -810,6 +810,10 @@ public class AskAct extends Activity {
                 else t.a = KeyLib.report(c);
                 return true;
             }
+            case "notelog": {                                         // a week of notifications (NoteLog)
+                t.a = "forget".equals(r.optString("how")) ? NoteLog.forget(c) : NoteLog.say(c, r.optString("q"));
+                return true;
+            }
             case "display": {                                         // text size and animations (Display)
                 if ("status".equals(r.optString("how"))) t.a = Display.status(c);
                 else t.a = Display.apply(c, r.optString("profile"));

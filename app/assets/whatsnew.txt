@@ -926,3 +926,11 @@ Updates go in without Android's question when Shizuku is allowed (Settings, Upda
 
 418
 TN-HUD has its own keyboard (Settings, Keyboard: "Use TN-HUD keyboard"; "Back to Gboard" or the key left of the comma switches back, and SYS has a "keys" line that switches both ways). English and German layouts (a long press on the space bar switches), accents on a long press, a number row, symbols, a number pad for number and phone fields, backspace that repeats, auto-capital, two thumbs at once. Its strip shows Google Password Manager's logins and codes as Gboard does (the autofill service's inline suggestions), else your own words, learnt on the phone and never from password fields, and an "ASK > rewrite" chip that rewrites the sentence with the model on the phone, with an undo. No dictionary, autocorrect or swipe typing. A keyboard that crashes three times in a minute puts Gboard back.
+
+419
+Colour and brightness modes, to Ask or as a trigger's action: "grayscale", "extra dim", "dark mode", "light mode" and "full colour" (which puts grayscale and extra dim back). "When I plug in at night, grayscale" is one rule.
+Rules on the app in front: "when I open Kindle, big text", "when I close Kindle, normal text", "when I open Instagram, grayscale". Needs usage access; the app in front is looked at every three seconds while the screen is on and a rule needs it.
+Pop-up cards feel different by kind of app: a chat, mail, the calendar, money, a delivery and a social app each have their own vibration (Settings, Feel and history); an optional short tone goes with it.
+A week of notifications, searchable: "search notifications for dentist", "notifications from anna", "forget notification history". Kept on the phone only; secret notifications and sign-in codes are not kept.
+SYS has an "out" line with where the sound goes (the Bluetooth device, wired or USB audio, or the phone) and the media volume; a tap opens Android's volume and output panel.
+The Keyboard and Feel and history settings cards are listed under Backup & about.
