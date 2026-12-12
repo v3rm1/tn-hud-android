@@ -37,6 +37,28 @@ final class Trigger {
 
     /** adds a rule; returns "" when it is in, else why not */
     static synchronized String add(Context c, String event, String actionName) {
+        java.util.regex.Matcher nm = Pattern.compile("^(block|cut off|cut|unblock|allow)(?: the)? (.{2,30}?)(?:'s)?(?: network| internet| data)?$").matcher(actionName.trim());
+        if (nm.find()) {                                           // an app's network off or on (NetCut)
+            String[] ap = NetCut.app(c, nm.group(2));
+            if (ap == null) return "No app called \u201c" + nm.group(2) + "\u201d.";
+            if (!NetCut.safe(ap[0])) return "TN-HUD won't block " + ap[1] + ".";
+            String id = (nm.group(1).startsWith("un") || nm.group(1).equals("allow") ? "net-on:" : "net-off:") + ap[0];
+            ArrayList<String[]> R = rules(c);
+            for (String[] f : R) if (f[0].equals(event) && f[1].equals(id)) return "That rule is already there.";
+            if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
+            R.add(new String[]{event, id});
+            save(c, R);
+            return "";
+        }
+        String dp = Display.profile(actionName);
+        if (dp != null) {                                          // text size and animations (Display)
+            ArrayList<String[]> R = rules(c);
+            for (String[] f : R) if (f[0].equals(event) && f[1].equals("display:" + dp)) return "That rule is already there.";
+            if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
+            R.add(new String[]{event, "display:" + dp});
+            save(c, R);
+            return "";
+        }
         Actions.A a = Actions.match(actionName);
         if (a == null) return "No action called “" + actionName + "”. Ask “what can you do” for the list.";
         if (a.kind != Actions.DO) return a.title + " is a page; a rule can only do things (a page can't open from the background).";
@@ -72,7 +94,7 @@ final class Trigger {
             if (now - sp(c).getLong(key, 0) < 60000L) continue;
             sp(c).edit().putLong(key, now).apply();
             String did;
-            try { did = Actions.run(c, f[1]); } catch (Throwable t) { did = null; }
+            try { did = f[1].startsWith("net-") ? NetCut.run(c, f[1]) : f[1].startsWith("display:") ? Display.apply(c, f[1].substring(8)) : Actions.run(c, f[1]); } catch (Throwable t) { did = null; }
             note(c, now, f[0], f[1], did);
         }
     }
@@ -108,7 +130,7 @@ final class Trigger {
         if (L.isEmpty()) b.append("No triggers. Say “when I plug in, wind down”, “when my buds connect, morning radio” or “when I arrive at home, bedside”.");
         else {
             b.append("Triggers:");
-            for (int i = 0; i < L.size(); i++) { Actions.A a = Actions.get(L.get(i)[1]); b.append('\n').append(i + 1).append(". when ").append(say(L.get(i)[0])).append(": ").append(a == null ? L.get(i)[1] : a.title); }
+            for (int i = 0; i < L.size(); i++) { b.append('\n').append(i + 1).append(". when ").append(say(L.get(i)[0])).append(": ").append(title(c, L.get(i)[1])); }
         }
         String lg = sp(c).getString("trLog", "");
         if (!lg.isEmpty()) {
@@ -121,6 +143,29 @@ final class Trigger {
     }
 
     static final Pattern RULE = Pattern.compile("^(?:when|whenever|if|once) (.+?)(?:, then |, | then |: )(?:do |run |start |open |turn on |show )?(.{2,40})$");
+
+    /** an action id in words: a registry entry's title, or "block Spotify" for a network rule */
+    static String title(Context c, String id) {
+        if (id.startsWith("net-")) {
+            String pkg = id.substring(id.indexOf(':') + 1), l = pkg;
+            try { android.content.pm.PackageManager pm = c.getPackageManager(); l = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))); } catch (Throwable ignored) { }
+            return (id.startsWith("net-off:") ? "block " : "unblock ") + l + "'s network";
+        }
+        if (id.startsWith("display:")) return Display.title(id.substring(8));
+        Actions.A a = Actions.get(id);
+        return a == null ? id : a.title;
+    }
+
+    /** the title of the action a rule's words name, for the answer that it was added */
+    static String titleOf(Context c, String words) {
+        String dp = Display.profile(words);
+        if (dp != null) return Display.title(dp);
+        Actions.A a = Actions.match(words);
+        if (a != null) return a.title;
+        java.util.regex.Matcher nm = Pattern.compile("^(block|cut off|cut|unblock|allow)(?: the)? (.{2,30}?)(?:'s)?(?: network| internet| data)?$").matcher(words.trim());
+        if (nm.find()) return (nm.group(1).startsWith("un") || nm.group(1).equals("allow") ? "unblock " : "block ") + nm.group(2) + "'s network";
+        return words;
+    }
 
     /** an event from the words of a rule, or null: "i plug in", "my buds connect", "i arrive at home", "i leave work" */
     static String event(String w) {

@@ -71,6 +71,19 @@ public class HouseTest {
             ok(Analyse.compatible("8B", "9B") && Analyse.compatible("8B", "7B") && Analyse.compatible("8B", "8A") && !Analyse.compatible("8B", "10B") && Analyse.compatible("1A", "12A") && !Analyse.compatible("8B", "9A"), "wheel");
             ok(Analyse.tempoNear(120, 125) && Analyse.tempoNear(120, 61) && !Analyse.tempoNear(120, 100), "tempo near");
         }
+        {   // Crashes: the event log's lines of the last day grouped by app
+            long nowC = 1780000000000L;
+            String log = "1779999000.123  1000  1000 I am_crash: [0,4321,com.example.app,952680005,java.lang.NullPointerException,boom,Foo.java,12]\n"
+                    + "1779999500.000  1000  1000 I am_crash: [0,4322,com.example.app,952680005,java.lang.IllegalStateException,x,Foo.java,40]\n"
+                    + "1779990000.000  1000  1000 I am_anr: [0,999,com.other,952680005,Input dispatching timed out]\n"
+                    + "1700000000.000  1000  1000 I am_crash: [0,1,com.old,1,java.lang.Error,old,Old.java,1]\n"
+                    + "garbage line\n";
+            java.util.ArrayList<Crashes.App> ca = Crashes.parse(log, nowC, null);
+            ok(ca.size() == 2 && ca.get(0).pkg.equals("com.example.app") && ca.get(0).crashes == 2 && ca.get(0).last.equals("IllegalStateException"), "crash group " + ca.size());
+            ok(ca.get(1).pkg.equals("com.other") && ca.get(1).anrs == 1 && ca.get(1).last.equals("not responding"), "anr group");
+        }
+        ok(NetCut.safe("com.spotify.music") && !NetCut.safe("com.tokyonight.hud.live") && !NetCut.safe("moe.shizuku.privileged.api") && !NetCut.safe("a b"), "netcut safe");
+        ok("big".equals(Display.profile("big text")) && "calm".equals(Display.profile("animations off")) && "normal".equals(Display.profile("default text")) && Display.profile("hello") == null, "display profiles");
         java.util.ArrayList<double[]> geq = HeadEq.parseGraphic("GraphicEQ: 20 -3.0; 100 2.0; 1000 0.0; 10000 6.0; 20000 -20.0");
         float[] hg = HeadEq.gains(geq);
         ok(geq.size() == 5 && hg.length == HeadEq.BANDS.length + 1, "graphic eq parse");

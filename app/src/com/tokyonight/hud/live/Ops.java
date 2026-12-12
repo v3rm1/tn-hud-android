@@ -136,10 +136,101 @@ final class Ops {
         if (ms != null) Undo.offer(ms, "known for " + ACK_DAYS + " days: " + issue.toLowerCase(Locale.ROOT), new Runnable() { public void run() { unack(c, issue); if (ms.homeView != null) ms.homeView.refresh(true); } });
     }
 
-    /** a tap on an issue: opens where it is fixed, and OPS is read again when you come back (it would show the old count for its cache's minutes) */
-    static void fix(MetroStart ms, Context c, String issue) {
+    /** a tap on an issue: with Shizuku, an issue it can repair offers the repair (with an undo); else, or on a second choice, it opens where it is
+     *  fixed. OPS is read again after either (it would show the old count for its cache's minutes) */
+    static void fix(final MetroStart ms, final Context c, final String issue) {
         sec = null;
-        if (ms != null) ms.startIntent(fixFor(c, issue));
+        if (ms == null) return;
+        if (!Priv.ready()) { ms.startIntent(fixFor(c, issue)); return; }
+        new Thread(new Runnable() { public void run() {
+            final Plan p = plan(c, issue);
+            ms.l.runOnUiThread(new Runnable() { public void run() {
+                if (p == null) { ms.startIntent(fixFor(c, issue)); return; }
+                ms.l.glass().list(issue.toLowerCase(Locale.ROOT), "FIX IT", new String[]{p.what, "open the settings instead"}, -1, new Glass.Pick() { public void on(int w) {
+                    if (w == 1) { ms.startIntent(fixFor(c, issue)); return; }
+                    new Thread(new Runnable() { public void run() {
+                        for (String cmd : p.run) Priv.run(cmd + " 2>&1");
+                        if (!p.lim.isEmpty()) limit(c, p.lim, true);
+                        sec = null; secAt = 0;
+                        ms.l.runOnUiThread(new Runnable() { public void run() {
+                            Undo.offer(ms, "fixed: " + p.what, new Runnable() { public void run() {
+                                new Thread(new Runnable() { public void run() { for (String cmd : p.undo) Priv.run(cmd + " 2>&1"); if (!p.lim.isEmpty()) limit(c, p.lim, false); sec = null; secAt = 0; } }).start();
+                                if (ms.homeView != null) ms.homeView.refresh(true);
+                            } });
+                            if (ms.homeView != null) ms.homeView.refresh(true);
+                        } });
+                    } }).start();
+                } }).show();
+            } });
+        } }).start();
+    }
+
+    /** what a repair does, the shell commands for it and the ones that take it back */
+    static final class Plan { String what; final java.util.ArrayList<String> run = new java.util.ArrayList<String>(), undo = new java.util.ArrayList<String>(), lim = new java.util.ArrayList<String>(); }
+
+    /** app and op pairs limited to the foreground (pref opsLim, "pkg|op|time" lines): their earlier background accesses no longer count as sensing */
+    static long limitedAt(Context c, String pkg, String op) {
+        for (String ln : Prefs.of(c).getString("opsLim", "").split("\n")) {
+            String[] f = ln.split("\\|");
+            if (f.length == 3 && f[0].equals(pkg) && f[1].equals(op)) try { return Long.parseLong(f[2]); } catch (NumberFormatException ignored) { }
+        }
+        return 0;
+    }
+
+    static synchronized void limit(Context c, java.util.List<String> pairs, boolean on) {
+        StringBuilder b = new StringBuilder();
+        for (String ln : Prefs.of(c).getString("opsLim", "").split("\n")) {
+            String[] f = ln.split("\\|");
+            if (f.length == 3 && !pairs.contains(f[0] + "|" + f[1])) b.append(ln).append('\n');
+        }
+        if (on) for (String pr : pairs) b.append(pr).append('|').append(System.currentTimeMillis()).append('\n');
+        Prefs.of(c).edit().putString("opsLim", b.toString()).apply();
+    }
+
+    static String q(String s) { return "'" + s.replace("'", "") + "'"; }
+
+    /** the repair for an issue, or null when there is none (blocking: reads settings through the shell) */
+    static Plan plan(Context c, String issue) {
+        String u = issue.toUpperCase(Locale.ROOT);
+        Plan p = new Plan();
+        if (u.contains("SENSING IN BACKGROUND")) {                 // camera, microphone, location only while the app is on screen
+            java.util.HashSet<String> apps = new java.util.HashSet<String>();
+            for (Privacy.Access a : Privacy.snooping(c)) {
+                if (!a.op.matches("[A-Z_]+") || !a.pkg.matches("[A-Za-z0-9._]+")) continue;
+                p.run.add("appops set --user 0 " + a.pkg + " " + a.op + " foreground");
+                p.undo.add("appops set --user 0 " + a.pkg + " " + a.op + " default");
+                p.lim.add(a.pkg + "|" + a.op);
+                apps.add(a.pkg);
+            }
+            if (p.run.isEmpty()) return null;
+            p.what = "limit " + apps.size() + (apps.size() == 1 ? " app" : " apps") + " to using camera, microphone and location only while on screen";
+            return p;
+        }
+        for (String ln : Prefs.of(c).getString("gdAccess", "").split("\n")) {     // pkg|kind|label
+            String[] f = ln.split("\\|", 3);
+            if (f.length < 3 || !f[0].matches("[A-Za-z0-9._]+") || !u.equals(f[2].toUpperCase(Locale.ROOT) + " " + Guard.what(f[1]))) continue;
+            if (f[1].equals("listener")) {
+                String cur = Priv.run("settings get secure enabled_notification_listeners");
+                if (cur == null) return null;
+                for (String comp : cur.trim().split(":")) if (comp.startsWith(f[0] + "/")) { p.run.add("cmd notification disallow_listener " + q(comp)); p.undo.add("cmd notification allow_listener " + q(comp)); }
+                if (p.run.isEmpty()) return null;
+                p.what = "take notification access from " + f[2];
+                return p;
+            }
+            if (f[1].equals("access")) {
+                String cur = Priv.run("settings get secure enabled_accessibility_services");
+                if (cur == null) return null;
+                cur = cur.trim();
+                StringBuilder keep = new StringBuilder(); boolean had = false;
+                for (String comp : cur.split(":")) { if (comp.isEmpty() || comp.equals("null")) continue; if (comp.startsWith(f[0] + "/")) had = true; else keep.append(keep.length() > 0 ? ":" : "").append(comp); }
+                if (!had) return null;
+                p.run.add(keep.length() == 0 ? "settings delete secure enabled_accessibility_services" : "settings put secure enabled_accessibility_services " + q(keep.toString()));
+                p.undo.add("settings put secure enabled_accessibility_services " + q(cur));
+                p.what = "turn off " + f[2] + "'s screen access";
+                return p;
+            }
+        }
+        return null;
     }
 
     /** where an issue is fixed: the settings screen for it, or the access audit */

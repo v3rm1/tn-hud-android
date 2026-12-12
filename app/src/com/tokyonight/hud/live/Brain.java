@@ -110,6 +110,10 @@ final class Brain {
         if (l.matches("^(?:analysis|music analysis|key analysis) status$|^how far is the (?:music )?analysis$")) return new Object[]{"intent", "keylib", "how", "status"};
         if (l.matches("^stop analy[sz]ing(?: (?:my )?music)?$")) return new Object[]{"intent", "keylib", "how", "stop"};
         if (l.matches("^(?:what|which songs?|which tracks?|what songs?|what tracks?) (?:mix|mixes|goes|go|fits?|matches) (?:well )?(?:with|after) (?:this|it|that|the (?:current|playing) (?:song|track))\\??$|^(?:mix|mixes) with (?:this|it)$|^find (?:a )?(?:mix|mixes) (?:for|with) this$")) return new Object[]{"intent", "keylib", "how", "mix"};
+        Object[] dpl = Display.parse(l);                          // "big text", "calm", "normal text"
+        if (dpl != null) return dpl;
+        Object[] nc = NetCut.parse(l);                            // "block spotify's network", "unblock spotify"
+        if (nc != null) return nc;
         Object[] tr = Trigger.parse(l);                           // "when I plug in, wind down"; "triggers"
         if (tr != null) return tr;
         Object[] sh = Show.parse(l);                              // "show yesterday", "show the day I walked most": the dial scrubs there

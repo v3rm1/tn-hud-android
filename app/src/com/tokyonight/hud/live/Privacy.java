@@ -89,7 +89,7 @@ final class Privacy {
         long now = System.currentTimeMillis();
         java.util.Set<String> seen = new java.util.HashSet<String>();
         for (Access a : accesses(c)) {
-            if (now - a.at > 86400000L || !background(a.state) || okBg(a.pkg)) continue;
+            if (now - a.at > 86400000L || !background(a.state) || okBg(a.pkg) || a.at <= Ops.limitedAt(c, a.pkg, a.op)) continue;   // limited to the foreground since (Ops.fix)
             boolean sens = false; for (String s : SENSITIVE) if (s.equals(a.op)) sens = true;
             if (!sens || !seen.add(a.pkg + a.op)) continue;
             if (a.pkg.equals(c.getPackageName()) || a.pkg.equals(Link.PKG)) continue;

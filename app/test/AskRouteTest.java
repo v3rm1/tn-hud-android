@@ -52,6 +52,15 @@ public class AskRouteTest {
         eq("what mixes with this?", "[intent, keylib, how, mix]");
         eq("headphone eq on", "[intent, heq, how, on]");
         eq("eq status", "[intent, heq, how, status]");
+        eq("block spotify's network", "[intent, netcut, how, block, app, spotify]");
+        eq("cut off instagram", "[intent, netcut, how, block, app, instagram]");
+        eq("unblock instagram", "[intent, netcut, how, unblock, app, instagram]");
+        eq("blocked apps", "[intent, netcut, how, list]");
+        eq("when i arrive at work, block instagram", "[intent, trigger, how, add, event, arrive:work, act, block instagram]");
+        eq("big text", "[intent, display, profile, big]");
+        eq("calm", "[intent, display, profile, calm]");
+        eq("normal text", "[intent, display, profile, normal]");
+        eq("when i leave home, big text", "[intent, trigger, how, add, event, leave:home, act, big text]");
         eq("open peak finder", "[intent, open, app, peak finder]");
         eq("make a shopping list for lasagne", "[intent, shop, dish, lasagne]");
         eq("what's on my shopping list", "[intent, data]");

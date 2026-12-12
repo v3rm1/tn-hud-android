@@ -207,6 +207,50 @@ final class Updates {
         p.edit().putString("upQueue", nl < 0 ? "" : q.substring(nl + 1)).apply();
         String[] f = head.split("\t", 2);
         File apk = new File(f[0]);
+        if (silentOk(c)) { silent(c, apk, f.length > 1 ? f[1] : "TN-HUD"); return; }
+        prompt(c, apk, f);
+    }
+
+    /** Shizuku is allowed, the setting upSilent is on (the default), the battery isn't low and no call is on: the install runs as the shell, without Android's question */
+    static boolean silentOk(Context c) {
+        if (!Prefs.of(c).getBoolean("upSilent", true) || !Priv.ready() || inCall(c)) return false;
+        HudRenderer.Data d = HudBus.data;
+        return d == null || d.charging || d.battery >= 20;               // an install that kills TN-HUD half way on a dying battery is the worst time
+    }
+
+    /** `pm install -r` as the shell, from a file it can read (the app's own cache isn't); a failure falls back to Android's installer and its question */
+    static void silent(final Context c0, final File apk, final String name) {
+        final Context c = c0.getApplicationContext();
+        new Thread(new Runnable() { public void run() {
+            File dir = c.getExternalCacheDir();
+            File to = dir == null ? null : new File(dir, "silent-" + apk.getName());
+            String out = null;
+            try {
+                if (to != null) {
+                    dir.mkdirs();
+                    java.io.FileInputStream in = new java.io.FileInputStream(apk); java.io.FileOutputStream o = new java.io.FileOutputStream(to);
+                    try { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); } finally { in.close(); o.close(); }
+                    to.setReadable(true, false);
+                    out = Priv.run("pm install -r '" + to.getAbsolutePath().replace("'", "") + "' 2>&1");
+                }
+            } catch (Throwable ignored) { }
+            if (to != null) to.delete();
+            if (out != null && out.contains("Success")) {
+                apk.delete();
+                say(c, name + " updated without asking");
+                next(c);                                                  // TN-HUD itself is last: its process ends with the install
+            } else {
+                String why = out == null ? "" : out.trim().replaceAll("\\s+", " ");
+                if (why.length() > 90) why = why.substring(0, 90);
+                say(c, "Silent install of " + name + " didn't go (" + (why.isEmpty() ? "no answer" : why) + "); Android will ask");
+                prompt(c, apk, new String[]{apk.getAbsolutePath(), name});
+            }
+        } }, "tnhud-silent-install").start();
+    }
+
+    /** Android's installer: it asks, then answers Rx */
+    static void prompt(Context c, File apk, String[] f) {
+        SharedPreferences p = Prefs.of(c);
         PackageInstaller.Session s = null;
         try {
             PackageInstaller pi = c.getPackageManager().getPackageInstaller();

@@ -810,6 +810,21 @@ public class AskAct extends Activity {
                 else t.a = KeyLib.report(c);
                 return true;
             }
+            case "display": {                                         // text size and animations (Display)
+                if ("status".equals(r.optString("how"))) t.a = Display.status(c);
+                else t.a = Display.apply(c, r.optString("profile"));
+                return true;
+            }
+            case "netcut": {                                          // one app's network off or on (NetCut)
+                String how = r.optString("how");
+                if (how.equals("list")) t.a = NetCut.list(c);
+                else if (how.equals("all")) t.a = NetCut.unblockAll(c);
+                else {
+                    String[] ap = NetCut.app(c, r.optString("app"));
+                    t.a = ap == null ? "No app called \u201c" + r.optString("app") + "\u201d." : NetCut.set(c, ap[0], ap[1], how.equals("block"));
+                }
+                return true;
+            }
             case "heq": {                                             // the headphones' correction curve (HeadEq)
                 String how = r.optString("how");
                 if (how.equals("on")) {
@@ -826,7 +841,7 @@ public class AskAct extends Activity {
                 else if (how.equals("remove")) t.a = Trigger.remove(c, r.optInt("n")) ? "Removed trigger " + r.optInt("n") + "." : "There is no trigger " + r.optInt("n") + ".";
                 else {
                     String why = Trigger.add(c, r.optString("event"), r.optString("act"));
-                    t.a = why.isEmpty() ? "Done: when " + Trigger.say(r.optString("event")) + ", " + Actions.match(r.optString("act")).title + "." : why;
+                    t.a = why.isEmpty() ? "Done: when " + Trigger.say(r.optString("event")) + ", " + Trigger.titleOf(c, r.optString("act")) + "." : why;
                 }
                 return true;
             }
