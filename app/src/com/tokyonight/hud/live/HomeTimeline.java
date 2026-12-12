@@ -369,10 +369,32 @@ final class HomeTimeline extends HomeView {
     /** a hold on a card: why it is there, and snooze it */
     final Runnable hold = new Runnable() { public void run() {
         int i = hit(y0);
+        if (i < 0 && y0 >= stripH() && Math.abs(y0 - nowY) > 22 * dp) {                 // a hold on empty space: a new event at that time
+            held = true; performHapticFeedback(0);
+            NewEvent.show(ms, HomeTimeline.this, timeAtY(y0));
+            return;
+        }
         if (i < 0 || i >= items.size()) return;
         held = true; performHapticFeedback(0);
         HomeMenu.card(ms, HomeTimeline.this, items.get(i));
     } };
+
+    /** the time at a height on the axis (the inverse of yAt): between the cards either side of it, in proportion; past the last card a minute for each dp */
+    long timeAtY(float y) {
+        long day0 = HomeData.dayStart() + dayOff * 86400000L;
+        float prevY = 10 * dp + stripH(); long prevT = day0;
+        for (int i = 0; i < items.size(); i++) {
+            HomeData.Item it = items.get(i);
+            if (y < tops[i]) {
+                float span = tops[i] - prevY; long dt = it.at - prevT;
+                if (span <= 0 || dt <= 0) return Math.max(prevT, day0);
+                return prevT + Math.round(dt * Math.max(0f, Math.min(1f, (y - prevY) / span)));
+            }
+            prevY = tops[i] + hs[i]; prevT = Math.max(prevT, it.at);
+        }
+        long t = prevT + Math.round((y - prevY) / dp * 60000f);
+        return Math.min(t, day0 + 86400000L - 15 * 60000L);
+    }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {

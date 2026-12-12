@@ -955,3 +955,6 @@ Keyboard: the number row is off by default (Settings, Keyboard, "Number row" tur
 
 424
 Build fix only: the notes search keeps no Android class in its tested word list (the CI tests run on the plain JDK with the platform stubs).
+
+425
+New events from the home timeline: hold on empty space between the cards. A sheet opens at that time (to the quarter hour, on the day the timeline shows) with a title, the start (an hour or a quarter earlier or later) and the length (30 minutes, an hour, two). Add puts it straight into the calendar and offers an undo; Calendar opens the calendar app's own new-event screen, filled in (also what happens without calendar access).
