@@ -94,6 +94,18 @@ public class HouseTest {
         ok(NoteAsk.pattern("what did I write about the sourdough starter").equals("sourdough|starter"), NoteAsk.pattern("what did I write about the sourdough starter"));
         ok(NoteAsk.pattern("the and of").isEmpty() && NoteAsk.pattern("Dentist; rm -rf").equals("dentist"), "note pattern is safe: " + NoteAsk.pattern("Dentist; rm -rf"));
         ok(NewEvent.quarter(1780000000000L + 6 * 60000L) % (15 * 60000L) == 0 && Math.abs(NewEvent.quarter(1780000000000L + 8 * 60000L) - (1780000000000L + 8 * 60000L)) <= 7.5 * 60000L, "new event rounds to the quarter hour");
+        {   // SideBox: which hours, which departures, where the ticks go
+            long sbNow = 1780000000000L, sbH = 3600000L;
+            long[] hr = new long[24]; for (int i = 0; i < 24; i++) hr[i] = sbNow - 30 * 60000L - 5 * sbH + i * sbH;
+            int[] sbw = SideBox.hours(hr, 24, sbNow, 12);
+            ok(sbw != null && sbw[0] == 5 && sbw[1] == 12, sbw == null ? "no hours" : "hours from " + sbw[0] + " n " + sbw[1]);
+            ok(SideBox.hours(hr, 8, sbNow, 12) == null && SideBox.hours(null, 0, sbNow, 12) == null, "too few hours");
+            long[] at = {sbNow - 5 * 60000L, sbNow + 3 * 60000L, sbNow + 20 * 60000L, sbNow + 50 * 60000L, sbNow - 90000L};
+            int[] sn = SideBox.soon(at, sbNow, 5);
+            ok(java.util.Arrays.equals(sn, new int[]{1, 2}) || java.util.Arrays.equals(sn, new int[]{1, 2, 4}), "soon " + java.util.Arrays.toString(sn));
+            ok(Math.abs(SideBox.along(sbNow + SideBox.AHEAD / 2, sbNow, 100f) - 50f) < 0.01f && SideBox.along(sbNow - 5, sbNow, 100f) == 0f && SideBox.along(sbNow + 2 * SideBox.AHEAD, sbNow, 100f) == 100f, "along");
+            ok(SideBox.nearest(new float[]{10, 50, 90}, 60) == 1 && SideBox.nearest(new float[0], 5) == -1, "nearest");
+        }
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));

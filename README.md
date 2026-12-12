@@ -577,3 +577,4 @@ MIT, see [`LICENSE`](LICENSE). Bundled fonts and star data keep their own licens
 - 421: TnKeyboard's root applies the navigation bar and tappable-element insets as bottom padding (edge-to-edge IME windows from Android 15).
 - 422: TnKeyboard strip chips (smartReplies, ctx ETA/FREE/HOME, DATE/TIME, KbTools.hit calc and units), space-bar cursor and backspace select, Termux row (SEND/MOD keys, sendKey), ASK menu (rewrite(instruction)); SelfTest (read-only probes, Ask 'self test'); NoteAsk (grep over Vault.ROOT through Termux, model answer).
 - 425: HomeTimeline.timeAtY (the inverse of yAt) and a hold on empty space open NewEvent (Glass sheet: title, start steps, length; Cal.insert with an undo that deletes the row, or Cal.screen).
+- 426: SideBox (hours, soon, along, nearest, read) and HomeDial.sideBox / sdBox / mode 10 / A_SIDE: departures at a stop, else the weather, right of the rings.

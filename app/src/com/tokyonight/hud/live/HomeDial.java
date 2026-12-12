@@ -90,6 +90,9 @@ final class HomeDial extends HomeView {
     final float[] tx = new float[5], ty = new float[5];
     String[] lens = new String[4];                               // the chips' live numbers (one home)
     Object[] spend;                                              // the spend box left of the rings (Spend.dial), or null
+    SideBox.Data side;                                           // the box right of the rings: departures at a stop, else the weather (SideBox), or null
+    final RectF sdBox = new RectF();                             // where it was drawn; empty when it wasn't
+    int sdIdx = -1; float sdX0, sdW;                             // the hour or departure under a finger dragged across it; the axis it was drawn on
     ArrayList<String[]> cooks = new ArrayList<String[]>();        // Kitchen's cues ahead (timers, dinner steps, ferment checks), read each second
     long cooksAt;
     int spBar = -1;                                              // the spend bar under a finger dragged across the box, or -1
@@ -204,10 +207,13 @@ final class HomeDial extends HomeView {
         Object[] spN = null;
         try { spN = Spend.dial(ms.l); } catch (Throwable t) { spN = null; }
         if (spN != null) b.append(spN[0]).append('/').append(spN[1]);
+        SideBox.Data sdN = null;
+        try { sdN = SideBox.read(ms.l, d, System.currentTimeMillis()); } catch (Throwable t) { sdN = null; }
+        if (sdN != null) b.append(sdN.sig());
         b.append(System.currentTimeMillis() / 60000).append(sel);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
-        sig = s; prof = pr; events = E; lens = lv; spend = spN;
+        sig = s; prof = pr; events = E; lens = lv; spend = spN; side = sdN;
         layers = Prefs.of(ms.l).getBoolean("dlLayers", true); pulseOn = Prefs.of(ms.l).getBoolean("dlPulse", true);
         if (view != shownView) { zoom = false; heroIdx = 0; }
         {                                                              // the cell ring's marks: run-out, plug in by
@@ -459,6 +465,7 @@ final class HomeDial extends HomeView {
             c.restoreToCount(tsc);
         }
         spendBox(c, cx, cy);
+        sideBox(c, cx, cy);
         guide(c, cx, cy);
     }
 
@@ -506,6 +513,96 @@ final class HomeDial extends HomeView {
             spBx = lx; spBw = w1; spBg = gap;
         }
         c.restoreToCount(sc);
+    }
+
+    /** the box right of the rings, the spend box's partner: departures while you are at a stop, else the weather; a drag across it reads one departure or hour,
+     *  a tap opens Departures or the weather page (SideBox) */
+    void sideBox(Canvas c, float cx, float cy) {
+        sdBox.setEmpty(); sdX0 = 0; sdW = 0;
+        SideBox.Data s = side;
+        float W = getWidth(), bw = Math.min(tw(), cx - 114 * dp), bh = 66 * dp;
+        if (s == null || bw < 60 * dp) return;
+        float bq = Motion.boot(560, 300);
+        if (bq <= 0) return;
+        int sc = bq < 1 ? c.saveLayerAlpha(W - bw - 4 * dp, cy - bh / 2 - 4 * dp, W, cy + bh / 2 + 4 * dp, Math.round(255 * bq)) : c.save();
+        r.set(W - bw, cy - bh / 2, W, cy + bh / 2);
+        sdBox.set(r);
+        boolean down = mode == 10 && !moved;
+        if (down) r.inset(-3 * dp, -3 * dp);
+        cut(r, 8 * dp);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+        if (down) { p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x22)); c.drawPath(path, p); }
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, down ? 2 * dp : dp)); p.setColor(HomeTimeline.withA(down ? Metro.ACCENT : Metro.LINE, down ? 0xFF : 0xAA)); c.drawPath(path, p);
+        float lx = r.left + 9 * dp, inner = r.width() - 14 * dp;
+        int n = s.n(), ix = sdIdx >= 0 && sdIdx < n ? sdIdx : -1;
+        String head, big, sub; int bigCol = Metro.SUB;
+        long nowT = System.currentTimeMillis();
+        if (s.kind == SideBox.WEATHER) {
+            head = ix >= 0 ? Day.hm(s.t[ix]) : "WEATHER";
+            big = ix >= 0 ? Math.round(s.temp[ix]) + "\u00b0" : Math.round(s.now) + "\u00b0";
+            sub = ix >= 0 ? Math.round(s.pop[ix]) + " % RAIN" : (Float.isNaN(s.hi) ? "" : "H " + Math.round(s.hi) + "  L " + Math.round(s.lo));
+        } else {
+            int k = ix >= 0 ? ix : 0;
+            long min = Math.max(0, (s.at[k] - nowT + 30000) / 60000);
+            head = (s.line[k] + " " + s.dest[k]).trim();
+            big = ix >= 0 ? Day.hm(s.at[k]) : min == 0 ? "now" : min + " min";
+            bigCol = s.delay[k] > 0 ? HomeData.RED : s.live[k] ? HomeData.GREEN : Metro.SUB;
+            StringBuilder b2 = new StringBuilder();
+            if (ix >= 0) b2.append(min == 0 ? "NOW" : "IN " + min + " MIN").append(s.delay[k] > 0 ? "  +" + s.delay[k] : "");
+            else { b2.append("THEN"); for (int i = 1; i < n && i < 3; i++) b2.append(' ').append(Math.max(0, (s.at[i] - nowT + 30000) / 60000)); if (n == 1) b2.append(" \u2014"); }
+            sub = b2.toString();
+        }
+        tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l));
+        tp.setTextSize(8 * sd); tp.setColor(ix >= 0 ? Metro.ACCENT : Metro.DIM);
+        c.drawText(Metro.shrink(tp, head.toUpperCase(Locale.getDefault()), inner), lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
+        tp.setTextSize(11 * sd); tp.setColor(bigCol);
+        float vy = r.top + 7 * dp + 8 * sd * 0.73f + 6 * dp + 11 * sd * 0.73f;
+        c.drawText(Metro.shrink(tp, big, inner), lx, vy, tp);
+        tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+        c.drawText(Metro.shrink(tp, sub, inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
+        float top = vy + 9 * dp + 8 * sd * 0.73f, bot = r.bottom - 7 * dp;
+        if (bot - top >= 4 * dp) {
+            sdX0 = lx; sdW = inner;
+            p.setStyle(Paint.Style.FILL);
+            if (s.kind == SideBox.WEATHER) {                                               // rain as bars, the temperature as a line over them
+                float col = inner / n, lo = 1e9f, hi = -1e9f;
+                for (float v : s.temp) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+                if (hi - lo < 2) { hi += 1; lo -= 1; }
+                for (int i = 0; i < n; i++) {
+                    float x = lx + i * col;
+                    float ph = Math.max(0f, (bot - top) * Math.min(100f, s.pop[i]) / 100f);
+                    if (ph > 0.5f) { p.setColor(HomeTimeline.withA(i == ix ? Metro.ACCENT : HomeData.BLUE, i == ix ? 0xCC : 0x80)); c.drawRect(x + dp / 2, bot - ph, x + col - dp / 2, bot, p); }
+                    else if (i == ix) { p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x80)); c.drawRect(x + dp / 2, bot - dp, x + col - dp / 2, bot, p); }
+                }
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.2f, 1.5f * dp)); p.setColor(HomeData.ORANGE);
+                path.reset();
+                for (int i = 0; i < n; i++) {
+                    float x = lx + i * col + col / 2, y = bot - (bot - top) * (s.temp[i] - lo) / (hi - lo);
+                    if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+                }
+                c.drawPath(path, p);
+            } else {                                                                      // departures as ticks along the next 45 minutes
+                p.setColor(HomeTimeline.withA(Metro.RULE, 0xFF)); c.drawRect(lx, bot - dp, lx + inner, bot, p);
+                for (int i = 0; i < n; i++) {
+                    float x = lx + SideBox.along(s.at[i], nowT, inner - 2 * dp);
+                    p.setColor(i == ix ? Metro.ACCENT : s.delay[i] > 0 ? HomeData.RED : i == 0 ? HomeData.ORANGE : HomeTimeline.withA(Metro.SUB, 0xCC));
+                    c.drawRect(x, top + (i == ix || i == 0 ? 0 : 4 * dp), x + 2 * dp, bot, p);
+                }
+            }
+        }
+        c.restoreToCount(sc);
+    }
+
+    /** the hour or departure under a finger at x: weather by the column, departures by the nearest tick */
+    int sideIdxAt(float x) {
+        SideBox.Data s = side;
+        if (s == null || sdW <= 0) return -1;
+        int n = s.n();
+        if (n == 0) return -1;
+        if (s.kind == SideBox.WEATHER) return Math.max(0, Math.min(n - 1, (int) ((x - sdX0) / (sdW / n))));
+        float[] xs = new float[n];
+        for (int i = 0; i < n; i++) xs[i] = sdX0 + SideBox.along(s.at[i], System.currentTimeMillis(), sdW - 2 * dp);
+        return SideBox.nearest(xs, x);
     }
 
     // ================================================================ the gesture guide
@@ -880,7 +977,7 @@ final class HomeDial extends HomeView {
     @Override boolean emptyAt(float x, float y) {
         if (y < 0) return false;
         place();
-        if (y < dialH()) return tileAt(x, y) < 0 && !spBox.contains(x, y) && Math.hypot(x - cx(), y - cy()) > 128 * dp;
+        if (y < dialH()) return tileAt(x, y) < 0 && !spBox.contains(x, y) && !sdBox.contains(x, y) && Math.hypot(x - cx(), y - cy()) > 128 * dp;
         return true;
     }
 
@@ -947,6 +1044,7 @@ final class HomeDial extends HomeView {
                 if (y < dialH() && rad <= 128 * dp) ms.homeBusy = true;          // a second finger here zooms the dial, not the map
                 int ti = y < dialH() ? tileAt(x, y) : -1;
                 if (ti < 0 && !spBox.isEmpty() && spBox.contains(x, y)) { mode = 9; invalidate(); return true; }   // the spend box
+                if (ti < 0 && !sdBox.isEmpty() && sdBox.contains(x, y)) { mode = 10; invalidate(); return true; }   // the box on the right
                 Stage sg = stage;
                 RectF[] mb = musicBtn;
                 if (ti < 0 && mb != null) for (int k = 0; k < mb.length; k++) if (mb[k] != null && x >= mb[k].left - 6 * dp && x <= mb[k].right + 6 * dp && y >= mb[k].top - 6 * dp && y <= mb[k].bottom + 6 * dp) {
@@ -972,6 +1070,11 @@ final class HomeDial extends HomeView {
                 if (mode == 9 && moved && spBw > 0) {                               // dragged across the spend box: the day's total and top shop
                     int b = Math.max(0, Math.min(6, (int) ((x - spBx) / (spBw + spBg))));
                     if (b != spBar) { spBar = b; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); invalidate(); }
+                    return true;
+                }
+                if (mode == 10 && moved && sdW > 0) {                              // dragged across the right box: that hour, or that departure
+                    int b = sideIdxAt(x);
+                    if (b != sdIdx && b >= 0) { sdIdx = b; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); invalidate(); }
                     return true;
                 }
                 if (mode == 1 && moved && ringHit >= 0) { ringHit = -1; }          // a drag from a ring picks a view as before
@@ -1030,7 +1133,7 @@ final class HomeDial extends HomeView {
                 if (mode == 6) { moving = null; moveBegin = -1; }
                 musicF = -1; btnIdx = -1;
                 if (mode == 2 && scrubL != null) scrubL.at(-1, 0);
-                mode = 0; spBar = -1; point = -1; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; busy(false); invalidate();
+                mode = 0; spBar = -1; sdIdx = -1; point = -1; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; busy(false); invalidate();
                 return true;
             }
             case MotionEvent.ACTION_UP: {
@@ -1065,6 +1168,11 @@ final class HomeDial extends HomeView {
                     if (scrubL != null) scrubL.at(-1, 0);
                 } else if (m == 3 && !moved) {
                     pick(tileAt(x0, y0));
+                } else if (m == 10) {
+                    sdIdx = -1;
+                    SideBox.Data sd0 = side;
+                    if (!moved && sd0 != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); ms.tap(sd0.kind == SideBox.DEPART ? MetroStart.K_DEPART : MetroStart.K_WX, null); }
+                    invalidate();
                 } else if (m == 9) {
                     spBar = -1;
                     if (!moved) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); ms.tap(MetroStart.K_SPEND, null); }
@@ -1098,7 +1206,7 @@ final class HomeDial extends HomeView {
     // rings, the spend box, and the player's keys while the dial is the player. Each says what it shows and acts on a double tap as a
     // tap would (a chip switches the view, the centre opens what it shows, a ring reads out, a key plays or skips).
     String heard = "";
-    static final int A_CHIP = 0, A_CENTRE = 10, A_RING = 20, A_KEY = 30, A_SPEND = 40;
+    static final int A_CHIP = 0, A_CENTRE = 10, A_RING = 20, A_KEY = 30, A_SPEND = 40, A_SIDE = 41;
     int a11yFocus = -1;
 
     android.graphics.Rect vBounds(int id) {
@@ -1109,6 +1217,7 @@ final class HomeDial extends HomeView {
         else if (id >= A_RING && id < A_RING + 3) { float rr = (id == A_RING ? 100 : id == A_RING + 1 ? 84 : 68) * dp + 6 * dp; q = new RectF(cx - rr, cy - rr, cx + rr, cy + rr); }
         else if (id >= A_KEY && id < A_KEY + 3 && musicBtn != null) q = musicBtn[id - A_KEY];
         else if (id == A_SPEND && !spBox.isEmpty()) q = spBox;
+        else if (id == A_SIDE && !sdBox.isEmpty()) q = sdBox;
         if (q == null) return null;
         return new android.graphics.Rect(Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom));
     }
@@ -1118,6 +1227,7 @@ final class HomeDial extends HomeView {
         if (id == A_CENTRE) return heard;
         if (id >= A_RING && id < A_RING + 3) { String[] rd = prof == null ? null : prof.ringRead[id - A_RING]; return rd == null ? "ring" : (rd[0] + " " + rd[1] + " " + rd[2]).toLowerCase(Locale.getDefault()); }
         if (id == A_SPEND) { Object[] sp = spend; return sp == null ? "" : "spent this week " + sp[0] + ", today " + sp[1]; }
+        if (id == A_SIDE) { SideBox.Data s0 = side; if (s0 == null) return ""; return s0.kind == SideBox.WEATHER ? "weather, " + Math.round(s0.now) + " degrees, rain chance " + (s0.pop.length > 0 ? Math.round(s0.pop[0]) : 0) + " percent" : "next departure " + (s0.line.length > 0 ? s0.line[0] + " " + s0.dest[0] + " at " + Day.hm(s0.at[0]) : ""); }
         if (id >= A_KEY && id < A_KEY + 3) return id == A_KEY ? "previous track" : id == A_KEY + 2 ? "next track" : Link.mState == 3 ? "pause" : "play";
         return "";
     }
@@ -1128,6 +1238,7 @@ final class HomeDial extends HomeView {
         L.add(A_CENTRE);
         for (int i = 0; i < 3; i++) L.add(A_RING + i);
         if (spend != null && !spBox.isEmpty()) L.add(A_SPEND);
+        if (side != null && !sdBox.isEmpty()) L.add(A_SIDE);
         if (musicBtn != null) for (int i = 0; i < 3; i++) L.add(A_KEY + i);
         int[] o = new int[L.size()]; for (int i = 0; i < o.length; i++) o[i] = L.get(i); return o;
     }
@@ -1137,6 +1248,7 @@ final class HomeDial extends HomeView {
         if (id >= A_RING && id < A_RING + 3) { readout(id - A_RING); return true; }
         if (id >= A_KEY && id < A_KEY + 3) { Stage.media(ms.l, Stage.KEY_CMD[id - A_KEY]).run(); return true; }
         if (id == A_SPEND) { ms.tap(MetroStart.K_SPEND, null); return true; }
+        if (id == A_SIDE) { SideBox.Data s0 = side; if (s0 != null) { ms.tap(s0.kind == SideBox.DEPART ? MetroStart.K_DEPART : MetroStart.K_WX, null); return true; } }
         if (id == A_CENTRE) {
             Stage st0 = stage;
             if (st0 != null && st0.open != null) { st0.open.run(); return true; }

@@ -958,3 +958,6 @@ Build fix only: the notes search keeps no Android class in its tested word list 
 
 425
 New events from the home timeline: hold on empty space between the cards. A sheet opens at that time (to the quarter hour, on the day the timeline shows) with a title, the start (an hour or a quarter earlier or later) and the length (30 minutes, an hour, two). Add puts it straight into the calendar and offers an undo; Calendar opens the calendar app's own new-event screen, filled in (also what happens without calendar access).
+
+426
+A box right of the dial's rings, the spend box's partner, that picks by the situation: at a stop (within 450 m, something leaving in the next 45 minutes) it shows the next departure (line, destination, minutes, red when late, green when live, the next few as ticks on a 45-minute axis); otherwise the weather (now, the high and low, the next twelve hours as a temperature line over the chance of rain as bars). A drag across it reads one departure or hour; a tap opens Departures or the weather page; TalkBack reads it.
