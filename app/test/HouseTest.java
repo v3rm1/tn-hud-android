@@ -82,6 +82,17 @@ public class HouseTest {
             ok(ca.size() == 2 && ca.get(0).pkg.equals("com.example.app") && ca.get(0).crashes == 2 && ca.get(0).last.equals("IllegalStateException"), "crash group " + ca.size());
             ok(ca.get(1).pkg.equals("com.other") && ca.get(1).anrs == 1 && ca.get(1).last.equals("not responding"), "anr group");
         }
+        {
+            KbTools.Hit h1 = KbTools.hit("so it is =12*7"), h2 = KbTools.hit("run 5 km in miles"), h3 = KbTools.hit("bake at 180 c to f"), h4 = KbTools.hit("add 2 cups to ml"), h5 = KbTools.hit("250 g in oz"), h6 = KbTools.hit("hello there");
+            ok(h1 != null && h1.text.equals("84") && h1.replace == 5, h1 == null ? "calc none" : h1.text + "/" + h1.replace);
+            ok(h2 != null && h2.text.equals("3.107 miles"), h2 == null ? "km none" : h2.text);
+            ok(h3 != null && h3.text.equals("356 f"), h3 == null ? "temp none" : h3.text);
+            ok(h4 != null && h4.text.equals("480 ml"), h4 == null ? "cups none" : h4.text);
+            ok(h5 != null && h5.text.equals("8.818 oz"), h5 == null ? "oz none" : h5.text);
+            ok(h6 == null && KbTools.hit("5 km in kg") == null, "no false hits");
+        }
+        ok(NoteAsk.pattern("what did I write about the sourdough starter").equals("sourdough|starter"), NoteAsk.pattern("what did I write about the sourdough starter"));
+        ok(NoteAsk.pattern("the and of").isEmpty() && NoteAsk.pattern("Dentist; rm -rf").equals("dentist"), "note pattern is safe: " + NoteAsk.pattern("Dentist; rm -rf"));
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));

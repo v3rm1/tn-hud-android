@@ -810,6 +810,8 @@ public class AskAct extends Activity {
                 else t.a = KeyLib.report(c);
                 return true;
             }
+            case "selftest": t.a = SelfTest.run(c); return true;
+            case "notes": t.a = NoteAsk.ask(c, r.optString("q")); return true;
             case "notelog": {                                         // a week of notifications (NoteLog)
                 t.a = "forget".equals(r.optString("how")) ? NoteLog.forget(c) : NoteLog.say(c, r.optString("q"));
                 return true;

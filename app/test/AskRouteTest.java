@@ -68,6 +68,10 @@ public class AskRouteTest {
         eq("full colour", "[intent, display, profile, colour]");
         eq("when i open kindle, big text", "[intent, trigger, how, add, event, app?:kindle, act, big text]");
         eq("when i close kindle, normal text", "[intent, trigger, how, add, event, appoff?:kindle, act, normal text]");
+        eq("self test", "[intent, selftest]");
+        eq("what works on this phone", "[intent, selftest]");
+        eq("what did i write about the sourdough starter", "[intent, notes, q, the sourdough starter]");
+        eq("search my notes for dentist", "[intent, notes, q, dentist]");
         eq("open peak finder", "[intent, open, app, peak finder]");
         eq("make a shopping list for lasagne", "[intent, shop, dish, lasagne]");
         eq("what's on my shopping list", "[intent, data]");

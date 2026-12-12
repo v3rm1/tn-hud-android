@@ -940,3 +940,12 @@ TN-HUD is in the share sheet with three more entries beside Ask: "TN-HUD shoppin
 
 421
 The keyboard's bottom row (the space bar, comma, full stop and enter) no longer sits under the navigation bar: the keys are lifted by the bar's height, so the space bar and the bar's own hide-keyboard button can be reached.
+
+422
+Keyboard: with nothing typed in a plain text field the strip offers what the phone knows: the replies Android suggests for the newest message of the app you are in, your ETA (from the navigation app, else when to leave), your free times today and tomorrow ("I'm free today 14:00-16:00"), your home address, and the date and time. A tap inserts it.
+Keyboard: swipe along the space bar to move the cursor; swipe left on backspace to select what it passes, and the next backspace deletes it.
+Keyboard: in Termux there is an extra row (esc, tab, ctrl, alt, the arrows and | ~ / -); ctrl and alt hold for the next key.
+Keyboard: hold the ASK chip for more than a rewrite: translate to German or English, fix typos only, shorter, more formal, more casual. Each can be undone.
+Keyboard: type =12*7 and the strip offers 84; type 5 km in miles, 180 c to f, 2 cups in ml or 250 g to oz and it offers the answer (cups and spoons are the kitchen's 240, 15 and 5 ml).
+"self test" (to Ask) checks what works on this phone, one line each: Shizuku and its commands, the network cut, display modes, the crash log, silent updates, the keyboard and its autofill strip, usage and notification access, the model, Termux, and the headphone EQ's audio effect. It only reads; nothing is changed.
+"what did I write about the sourdough starter" or "search my notes for dentist" searches the Obsidian vault through Termux and answers from the matching notes, on the phone, naming the notes.
