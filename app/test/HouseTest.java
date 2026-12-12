@@ -84,6 +84,7 @@ public class HouseTest {
         }
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
+        ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));
         ok(NetCut.safe("com.spotify.music") && !NetCut.safe("com.tokyonight.hud.live") && !NetCut.safe("moe.shizuku.privileged.api") && !NetCut.safe("a b"), "netcut safe");
         ok("big".equals(Display.profile("big text")) && "calm".equals(Display.profile("animations off")) && "normal".equals(Display.profile("default text")) && Display.profile("hello") == null, "display profiles");
         java.util.ArrayList<double[]> geq = HeadEq.parseGraphic("GraphicEQ: 20 -3.0; 100 2.0; 1000 0.0; 10000 6.0; 20000 -20.0");

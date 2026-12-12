@@ -934,3 +934,6 @@ Pop-up cards feel different by kind of app: a chat, mail, the calendar, money, a
 A week of notifications, searchable: "search notifications for dentist", "notifications from anna", "forget notification history". Kept on the phone only; secret notifications and sign-in codes are not kept.
 SYS has an "out" line with where the sound goes (the Bluetooth device, wired or USB audio, or the phone) and the media volume; a tap opens Android's volume and output panel.
 The Keyboard and Feel and history settings cards are listed under Backup & about.
+
+420
+TN-HUD is in the share sheet with three more entries beside Ask: "TN-HUD shopping list" (each line of the shared text is an item, up to 50 characters), "TN-HUD task" (one new task) and "TN-HUD Obsidian note" (a line in the vault's Notes.md through Termux). Each says what it did and closes at once.
