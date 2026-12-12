@@ -899,3 +899,13 @@ TalkBack reads the spend box.
 414
 Galaxy Watch6 Manager's notification access is no longer flagged: the watch plugin is installed by Galaxy Wearable, which updates itself outside the store but carries Samsung's signing key like the phone's own apps.
 known_hosts.old and the other files that change by themselves no longer count among the Termux changes already flagged.
+
+415
+Drag a finger across the spend box: each bar shows that day's total and the shop it mostly went to; a tap still opens the week.
+Hold a dock row: its menu now says the moment's own reason and rule score, and lists the rows you hid (a pick brings one back, with an undo).
+OPS: a swipe left marks an issue known for 30 days (was 7) and the dock offers an undo; a tap on an issue reads OPS again when you return.
+The panel's SYS section opens as you last left it, separately on the home and over an app.
+The kitchen is on the dial: each running timer, dinner step and ferment check is an arc inside the day ring from now to when it rings; tap the ring near one for its name and time.
+The panel's SYS section has a "set" row for the last setting you changed (within a week): tap to put it back, with an undo, or open the settings.
+Swipe up on the dial's centre: what you could do in the time free now, each with its length and why it ranks where it does (open tasks and the moments the dock shows); a pick opens it.
+Ask can show a day: "show yesterday", "go to last friday", "show me 3 days ago", "go back two days", "show the day I walked the most". The dial scrubs there, the timeline and dock follow, and a touch on the dial ends it.

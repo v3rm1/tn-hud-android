@@ -294,7 +294,8 @@ final class HomeViews {
         if (HomeMenu.set(sp, "hmPin_" + of(c)).contains(x.key)) w.add("pinned by you");
         if (x.alert) w.add("needs a look");
         Float r; synchronized (ruleC) { r = x.score >= 0 ? Float.valueOf(x.score) : ruleC.get(kindOf(x.key)); }
-        if (r != null && r >= 0.5f) w.add("fits the moment (" + Math.round(r * 100) + " %)");
+        if (x.reason != null && !x.reason.isEmpty()) w.add(x.reason + " (rule " + Math.round(x.score * 100) + " %)");
+        else if (r != null && r >= 0.5f) w.add("fits the moment (" + Math.round(r * 100) + " %)");
         float use = sp.getFloat("hmTap_" + x.key, 0);
         if (use >= 1) w.add("opened about " + Math.round(use) + " times lately");
         if (w.isEmpty()) w.add(sp.getBoolean("hmRank", true) ? "a standing row, nothing pushes it up" : "a standing row");
@@ -493,10 +494,10 @@ final class HomeViews {
         p.keys[0] = "SEC"; p.keys[1] = "NET"; p.keys[2] = "MEM"; p.keys[3] = "CELL"; p.keys[4] = "LOG";
         p.edges[0] = HomeData.RED; p.edges[1] = HomeData.CYAN; p.edges[2] = HomeData.BLUE; p.edges[3] = HomeData.GREEN; p.edges[4] = Metro.DIM;
         int issues = 0;
-        try {                                                     // the issues as the dock's sec row has them: a tap opens where it is fixed, a swipe left marks it known for a week
+        try {                                                     // the issues as the dock's sec row has them: a tap opens where it is fixed, a swipe left marks it known for 30 days, with an undo
             Ops.Sec sec = Ops.security(c, d); issues = sec.issues.size();
             for (final String x : sec.issues) {
-                p.add(0, x, new Runnable() { public void run() { if (ms != null) ms.startIntent(Ops.fixFor(c, x)); } }, new Runnable() { public void run() { Ops.ack(c, x); } });
+                p.add(0, x, new Runnable() { public void run() { Ops.fix(ms, c, x); } }, new Runnable() { public void run() { Ops.ackWithUndo(ms, c, x); } });
                 if (x.contains("SENSING IN BACKGROUND")) try { for (Privacy.Access a : Privacy.snooping(c)) p.add(0, "  " + a.pkg + " " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null, null); } catch (Throwable ignored) { }   // which apps, under their one issue
             }
             if (!sec.fine.isEmpty()) p.add(0, "ok: " + android.text.TextUtils.join(" · ", sec.fine).toLowerCase(Locale.ROOT), null, null);   // what is in force, one line

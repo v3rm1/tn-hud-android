@@ -74,7 +74,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
     @Override public void onBackPressed() { if (tab > 0) select(0); else super.onBackPressed(); }
 
-    @Override protected void onResume() { super.onResume(); for (Runnable r : onResumeHooks) r.run(); }
+    @Override protected void onResume() { super.onResume(); SettingLog.start(sp, deps); for (Runnable r : onResumeHooks) r.run(); }   // what you change here is logged for the panel's set row
+    @Override protected void onPause() { SettingLog.stop(sp); super.onPause(); }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) { for (Runnable x : onResumeHooks) x.run(); }
 

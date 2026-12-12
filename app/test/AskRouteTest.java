@@ -34,6 +34,14 @@ public class AskRouteTest {
         eq("play something calm", "[intent, music, text, something calm]");
         eq("open a timer for 5 minutes", "null");
         eq("what can you do", "[intent, help]");                      // the registry's summary (Actions)
+        eq("show yesterday", "[intent, show, day, -1]");
+        eq("go to tomorrow", "[intent, show, day, 1]");
+        eq("show me 3 days ago", "[intent, show, day, -3]");
+        eq("show the day in two days", "[intent, show, day, 2]");
+        eq("go back two days", "[intent, show, day, -2]");
+        eq("show the day i walked the most", "[intent, show, how, most]");
+        eq("show my longest walk this week", "[intent, show, how, most]");
+        eq("open yesterday", "[intent, show, day, -1]");
         eq("open peak finder", "[intent, open, app, peak finder]");
         eq("make a shopping list for lasagne", "[intent, shop, dish, lasagne]");
         eq("what's on my shopping list", "[intent, data]");

@@ -102,6 +102,8 @@ final class Brain {
         m = java.util.regex.Pattern.compile("^(?:what do i need|ingredients) (?:for|to make|to cook) (?:a |an |some )?(.{2,60}) (?:on|to) (?:the |my )?shopping(?: list)?$").matcher(l);
         if (m.find()) return new Object[]{"intent", "shop", "dish", m.group(1)};
         if (l.matches("^(?:what'?s|what is|show|read)(?: me)? (?:on )?(?:the |my )?shopping list\\??$")) return new Object[]{"intent", "data"};
+        Object[] sh = Show.parse(l);                              // "show yesterday", "show the day I walked most": the dial scrubs there
+        if (sh != null) return sh;
         m = java.util.regex.Pattern.compile("^(?:open|launch|start) (?:the )?(.{2,40}?)(?: app| page)?$").matcher(l);
         if (m.find() && !m.group(1).matches(".*\\b(timer|alarm|focus)\\b.*")) return new Object[]{"intent", "open", "app", m.group(1)};
         m = java.util.regex.Pattern.compile("^(?:call|ring|phone) ([a-z\u00c0-\u017e][a-z\u00c0-\u017e .'-]{1,40})$").matcher(l);

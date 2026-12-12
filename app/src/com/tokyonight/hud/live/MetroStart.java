@@ -1013,6 +1013,33 @@ final class MetroStart {
         }
 
 
+        /** the "set" row, tapped: put the last changed setting back, or open the settings */
+        void setMenu() {
+            final String[] f = SettingLog.last(l, System.currentTimeMillis());
+            if (f == null) return;
+            final String back = SettingLog.show(f[3], f[4]);
+            l.glass().list(SettingLog.line(f, l), "LAST SETTING CHANGED", new String[]{"put it back to " + back, "open the settings"}, -1, new Glass.Pick() { public void on(int w) {
+                if (w == 0) {
+                    final String now0 = SettingLog.nowValue(l, f[1], f[3]);
+                    if (SettingLog.revert(l, f)) { Metro.toast(l, f[2].toLowerCase(Locale.getDefault()) + ": " + back); Undo.offer(MetroStart.this, f[2].toLowerCase(Locale.getDefault()) + " put back", new Runnable() { public void run() {
+                        SharedPreferences.Editor e = sp.edit();
+                        Object v = null; String ty = f[3], raw = now0;
+                        try {
+                            if (raw.equals("default")) e.remove(f[1]);
+                            else if (ty.equals("b")) e.putBoolean(f[1], raw.equals("on"));
+                            else if (ty.equals("i")) e.putInt(f[1], Integer.parseInt(raw));
+                            else if (ty.equals("l")) e.putLong(f[1], Long.parseLong(raw));
+                            else if (ty.equals("f")) e.putFloat(f[1], Float.parseFloat(raw));
+                            else if (ty.equals("s")) e.putString(f[1], raw);
+                        } catch (NumberFormatException ignored) { }
+                        e.apply();
+                    } }); }
+                    else Metro.toast(l, "Can't put that one back");
+                    invalidate();
+                } else if (onAct != null) { onAct.run(); startIntent(new Intent(l, SetWallpaper.class)); }
+            } }).show();
+        }
+
         String logLast = ""; int logN; long logAt; boolean logBusy;
 
         /** the LOG row's newest line and today's count, read off the main thread at most every 20 seconds */
@@ -1107,6 +1134,8 @@ final class MetroStart {
                 logRefresh();
                 y = line(c, y, K_LOG, "log", logLast.isEmpty() ? "--" : logLast, logN + " today", Metro.DIM);
                 if (Ask.on(l)) { String sp0 = Ask.speed(); y = line(c, y, K_ASKSYS, "ask", Ask.conn != null ? "loaded" : "asleep", sp0 == null ? "" : sp0.toLowerCase(Locale.ROOT), Metro.DIM); }
+                String[] chg = SettingLog.last(l, System.currentTimeMillis());
+                if (chg != null) y = line(c, y, -2, "set", SettingLog.line(chg, l), SettingLog.ago(Long.parseLong(chg[0]), System.currentTimeMillis()), Metro.SUB);   // the last setting you changed: a tap offers to put it back
                 y = line(c, y, K_DOC, "diag", "battery wear, cameras, sensors \u203a", "", Metro.SUB);
                 y = line(c, y, K_BD, "replay", "the last 24 h \u203a", "", Metro.SUB);
                 loadTop();                                           // today's busiest apps, three
@@ -1133,6 +1162,7 @@ final class MetroStart {
                             MetroFx.both(this, MetroFx.TICK);
                             int k = (int) r[2];
                             if (k != K_RAM && k != K_DISK && k != K_NET && k != K_BATT && k != K_POWER && k != K_UP && k != K_BT && onAct != null) onAct.run();   // it opens something: the panel steps aside
+                            if (k == -2) { setMenu(); break; }
                             if (k == -1) startIntent(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
                             else if (k <= -100) {                   // a top app: open it
                                 int i = -100 - k;

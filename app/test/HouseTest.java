@@ -52,6 +52,11 @@ public class HouseTest {
         java.util.Calendar k = java.util.Calendar.getInstance(); k.set(2026, 11, 6, 15, 0);   // a Sunday
         java.util.Calendar w = java.util.Calendar.getInstance(); w.setTimeInMillis(Spend.weekStart(k.getTimeInMillis()));
         ok(w.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.MONDAY && w.get(java.util.Calendar.DAY_OF_MONTH) == 30, "week from Monday 30 Nov " + w.getTime());
+        java.util.HashMap<String, Long>[] spSh = Spend.newShops(); long[] by = new long[7];
+        by[1] = 2300; Spend.addShop(spSh[1], "REWE", 1800); Spend.addShop(spSh[1], "dm", 500); Spend.addShop(spSh[1], "REWE", 0);
+        by[3] = 450; Spend.addShop(spSh[3], "Bakery", 450);
+        String[] nt = Spend.notes(by, spSh, "EUR");
+        ok(nt[0].equals("none") && nt[1].equals("\u20ac23 \u00b7 REWE +1") && nt[3].equals("\u20ac4.50 \u00b7 Bakery"), java.util.Arrays.toString(nt));
         ok(Returns.window("Amazon.de", 0) == 30 && Returns.window("Zalando", 0) == 100 && Returns.window("Otto", 0) == 14 && Returns.window("Otto", 30) == 30, "windows");
         ok(Returns.WORDS.matcher("Ihr Paket wurde zugestellt").find(), "zugestellt");
         ok(((Integer) Moods.parse("romantic dinner")[0]) == Moods.DINNER, "dinner");

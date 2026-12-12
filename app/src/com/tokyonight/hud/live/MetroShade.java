@@ -45,6 +45,7 @@ final class MetroShade {
     final Shade.Host host;
     static volatile boolean sysWanted;                             // the next open shows SYS unfolded (a drag right on start, the memory row)
     TextView sysHead, sysLine; View sysBody;
+    boolean overApp;                                              // this panel is over another app (the overlay), not the home's: SYS remembers its fold for each
 
     /** SYS open or folded; its one line says the phone's state either way */
     void sysUnfold(boolean on) {
@@ -74,7 +75,7 @@ final class MetroShade {
     }
 
     MetroShade(Context ctx, Shade.Host h, Typeface tf, boolean overlay, int topPad) {
-        c = ctx; host = h; mono = tf;
+        c = ctx; host = h; mono = tf; overApp = overlay;
         sp = Prefs.of(c);
         Metro.loadAccent(sp);
         dp = c.getResources().getDisplayMetrics().density;
@@ -121,7 +122,7 @@ final class MetroShade {
             sysLine.setPadding(px(8), px(10), 0, px(10));
             shd.addView(sysLine);
             shd.setMinimumHeight(px(44));
-            shd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); sysUnfold(sysBody.getVisibility() != View.VISIBLE); } });
+            shd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); boolean on = sysBody.getVisibility() != View.VISIBLE; sysUnfold(on); sp.edit().putBoolean(overApp ? "sysFoldApp" : "sysFoldHome", on).apply(); } });
             view.addView(shd, lp(8));
             MetroStart.SysSheet ss = ms0.new SysSheet(ms0.l);
             ss.onAct = new Runnable() { public void run() { host.closeShade(); } };
@@ -552,7 +553,7 @@ final class MetroShade {
     void fill() {
         status();
         if (sysBody != null) {                                       // SYS: unfolded when asked for, else folded to its line
-            sysUnfold(sysWanted); sysWanted = false;
+            sysUnfold(sysWanted || sp.getBoolean(overApp ? "sysFoldApp" : "sysFoldHome", false)); sysWanted = false;   // the fold you left on this surface comes back
             HudRenderer.Data d0 = HudBus.data;
             if (d0 != null) sysLine.setText(String.format(Locale.ROOT, "RAM %.0f%% \u00b7 CELL %d%%%s", d0.ramPct, d0.battery, d0.total > 0 ? String.format(Locale.ROOT, " \u00b7 %.0f G FREE", d0.free / 1073741824.0) : ""));
         }

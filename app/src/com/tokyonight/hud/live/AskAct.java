@@ -802,6 +802,17 @@ public class AskAct extends Activity {
                 t.a = Actions.summary();
                 return true;
             }
+            case "show": {                                            // the home's dial scrubbed to a day (Show)
+                int day = r.optInt("day", 0); long at = 12 * 3600000L; String extra = null;
+                if ("most".equals(r.optString("how"))) {
+                    Object[] mo = Show.most(c);
+                    if (mo == null) { t.a = "No walk, run or ride kept in the last week."; return true; }
+                    day = (Integer) mo[0]; at = (Long) mo[1]; extra = String.format(Locale.UK, "%.1f km, a %s from %s", (Float) mo[2], mo[3], Day.hm(Spend.dayStart(System.currentTimeMillis()) + at));
+                } else if (day == 0) at = Math.max(0, System.currentTimeMillis() - Spend.dayStart(System.currentTimeMillis()));
+                if (!Show.run(day, at)) { t.a = "The home isn't up."; return true; }
+                t.a = Show.answer(day, extra);
+                return true;
+            }
             case "open": {
                 Actions.A reg = Actions.match(r.optString("app", text));     // TN-HUD's own pages and actions first (Actions)
                 if (reg != null && Actions.intent(c, reg) == null) {

@@ -59,7 +59,7 @@ final class Ops {
             if (days > 90) s.issues.add("PATCH " + days + " DAYS OLD"); else s.fine.add("PATCH " + p.substring(0, 7));
         } catch (Throwable ignored) { }
         Guard.into(c, s);                                         // Wi-Fi trust, USB, apps' access and new permissions, Termux's alerts
-        java.util.HashSet<String> ack = acks(c, now);              // what you marked as known from the OPS row: out of the count for a week
+        java.util.HashSet<String> ack = acks(c, now);              // what you marked as known from the OPS row: out of the count for 30 days
         for (int i = s.issues.size() - 1; i >= 0; i--) if (ack.contains(s.issues.get(i))) { s.fine.add("KNOWN: " + s.issues.get(i)); s.issues.remove(i); }
         sec = s; secAt = now;
         return s;
@@ -75,7 +75,7 @@ final class Ops {
         pw.println("OPS " + f.format(new java.util.Date(now)) + "  " + s.issues.size() + " open");
         for (String x : s.issues) pw.println("  issue  " + x);
         for (String x : s.fine) pw.println("  fine   " + x);
-        pw.println("acks (secAck, a week each):");
+        pw.println("acks (secAck, " + ACK_DAYS + " days each):");
         for (String ln : Prefs.of(c).getString("secAck", "").split("\n")) dumpLine(pw, f, ln);
         pw.println("guard events (gdEvents, flagged 3 days, kept 7):");
         for (String ln : Prefs.of(c).getString("gdEvents", "").split("\n")) dumpLine(pw, f, ln);
@@ -95,12 +95,14 @@ final class Ops {
         try { pw.println("  " + f.format(new java.util.Date(Long.parseLong(ln.substring(0, b)))) + "  " + ln.substring(b + 1)); } catch (NumberFormatException e) { pw.println("  " + ln); }
     }
 
-    /** issues marked as known (pref secAck: "time|text" lines), for a week */
+    static final long ACK_DAYS = 30;
+
+    /** issues marked as known (pref secAck: "time|text" lines), for ACK_DAYS; one past that shows again, and an issue that was known shows in the fine list as KNOWN meanwhile */
     static java.util.HashSet<String> acks(Context c, long now) {
         java.util.HashSet<String> h = new java.util.HashSet<String>();
         for (String ln : Prefs.of(c).getString("secAck", "").split("\n")) {
             int b = ln.indexOf('|');
-            try { if (b > 0 && now - Long.parseLong(ln.substring(0, b)) < 7 * 86400000L) h.add(ln.substring(b + 1)); } catch (NumberFormatException ignored) { }
+            try { if (b > 0 && now - Long.parseLong(ln.substring(0, b)) < ACK_DAYS * 86400000L) h.add(ln.substring(b + 1)); } catch (NumberFormatException ignored) { }
         }
         return h;
     }
@@ -110,11 +112,34 @@ final class Ops {
         StringBuilder b = new StringBuilder();
         for (String ln : Prefs.of(c).getString("secAck", "").split("\n")) {
             int i = ln.indexOf('|');
-            try { if (i > 0 && now - Long.parseLong(ln.substring(0, i)) < 7 * 86400000L && !ln.substring(i + 1).equals(issue)) b.append(ln).append('\n'); } catch (NumberFormatException ignored) { }
+            try { if (i > 0 && now - Long.parseLong(ln.substring(0, i)) < ACK_DAYS * 86400000L && !ln.substring(i + 1).equals(issue)) b.append(ln).append('\n'); } catch (NumberFormatException ignored) { }
         }
         b.append(now).append('|').append(issue).append('\n');
         Prefs.of(c).edit().putString("secAck", b.toString()).apply();
         sec = null;
+    }
+
+    /** takes an ack back (the undo of marking it known): the issue is open again */
+    static synchronized void unack(Context c, String issue) {
+        StringBuilder b = new StringBuilder();
+        for (String ln : Prefs.of(c).getString("secAck", "").split("\n")) {
+            int i = ln.indexOf('|');
+            if (i > 0 && !ln.substring(i + 1).equals(issue)) b.append(ln).append('\n');
+        }
+        Prefs.of(c).edit().putString("secAck", b.toString()).apply();
+        sec = null;
+    }
+
+    /** a swipe on an issue: marked known, and the dock says so for a few seconds with an undo */
+    static void ackWithUndo(final MetroStart ms, final Context c, final String issue) {
+        ack(c, issue);
+        if (ms != null) Undo.offer(ms, "known for " + ACK_DAYS + " days: " + issue.toLowerCase(Locale.ROOT), new Runnable() { public void run() { unack(c, issue); if (ms.homeView != null) ms.homeView.refresh(true); } });
+    }
+
+    /** a tap on an issue: opens where it is fixed, and OPS is read again when you come back (it would show the old count for its cache's minutes) */
+    static void fix(MetroStart ms, Context c, String issue) {
+        sec = null;
+        if (ms != null) ms.startIntent(fixFor(c, issue));
     }
 
     /** where an issue is fixed: the settings screen for it, or the access audit */

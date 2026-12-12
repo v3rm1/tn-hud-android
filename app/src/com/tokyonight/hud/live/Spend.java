@@ -128,15 +128,16 @@ final class Spend {
         if (!sp(c).getBoolean("mindSpend", true)) return null;
         long t = System.currentTimeMillis(), wk = weekStart(t), day = dayStart(t);
         long[] by = new long[7];
+        HashMap<String, Long>[] shops = newShops();
         ArrayList<String[]> L = log(c);
         String cur = usual(L, wk);
         if (cur != null) {
             for (String[] f : L) {
                 long at = Long.parseLong(f[0]);
                 int i = (int) ((dayStart(at) - wk) / 86400000L);
-                if (at >= wk && f[2].equals(cur) && i >= 0 && i < 7) by[i] += Long.parseLong(f[1]);
+                if (at >= wk && f[2].equals(cur) && i >= 0 && i < 7) { by[i] += Long.parseLong(f[1]); addShop(shops[i], f[3], Long.parseLong(f[1])); }
             }
-            return new Object[]{money(sum(L, cur, wk), cur), money(sum(L, cur, day), cur), by};
+            return new Object[]{money(sum(L, cur, wk), cur), money(sum(L, cur, day), cur), by, notes(by, shops, cur)};
         }
         float week = 0, today = 0;
         ArrayList<Money.Pay> P = Money.week(c);
@@ -144,11 +145,37 @@ final class Spend {
         for (Money.Pay p : P) {
             if (p.at < wk) continue;
             int i = (int) ((dayStart(p.at) - wk) / 86400000L);
-            if (i >= 0 && i < 7) by[i] += Math.round(p.eur * 100);
+            if (i >= 0 && i < 7) { by[i] += Math.round(p.eur * 100); addShop(shops[i], p.shop, Math.round(p.eur * 100)); }
             week += p.eur; if (p.at >= day) today += p.eur;
         }
         if (week <= 0) return null;
-        return new Object[]{money(Math.round(week * 100), "EUR"), money(Math.round(today * 100), "EUR"), by};
+        return new Object[]{money(Math.round(week * 100), "EUR"), money(Math.round(today * 100), "EUR"), by, notes(by, shops, "EUR")};
+    }
+
+    @SuppressWarnings("unchecked")
+    static HashMap<String, Long>[] newShops() {
+        HashMap<String, Long>[] h = new HashMap[7];
+        for (int i = 0; i < 7; i++) h[i] = new HashMap<String, Long>();
+        return h;
+    }
+
+    static void addShop(HashMap<String, Long> m, String shop, long cents) {
+        String k = shop == null || shop.trim().isEmpty() ? "?" : shop.trim();
+        Long v = m.get(k);
+        m.put(k, (v == null ? 0 : v) + cents);
+    }
+
+    /** for each weekday from Monday: "€23 \u00b7 REWE" (the day's total and the shop that took most of it), or "none" */
+    static String[] notes(long[] by, HashMap<String, Long>[] shops, String cur) {
+        String[] out = new String[7];
+        for (int i = 0; i < 7; i++) {
+            if (by[i] <= 0) { out[i] = "none"; continue; }
+            String best = null; long bv = -1;
+            for (java.util.Map.Entry<String, Long> e : shops[i].entrySet()) if (e.getValue() > bv) { bv = e.getValue(); best = e.getKey(); }
+            int n = shops[i].size();
+            out[i] = money(by[i], cur) + " \u00b7 " + best + (n > 1 ? " +" + (n - 1) : "");
+        }
+        return out;
     }
 
     /** {currency, today, week, month (from the 1st)} in cents, or null with nothing this month */

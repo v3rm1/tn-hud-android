@@ -95,11 +95,18 @@ final class HomeMenu {
         final SharedPreferences sp = Prefs.of(ms.l);
         final java.util.Set<String> pin = set(sp, "hmPin_" + view), hide = set(sp, "hmHide_" + view);
         final boolean pinned = pin.contains(x.key);
-        String[] items = {
+        final int nHid = hide.size();
+        String[] items = nHid == 0 ? new String[] {
             (x.open != null ? "open" : "open (nothing to open)"),
             pinned ? "unpin from the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) : "pin to the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
             "hide from " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
             "snooze…",
+        } : new String[] {
+            (x.open != null ? "open" : "open (nothing to open)"),
+            pinned ? "unpin from the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) : "pin to the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
+            "hide from " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
+            "snooze…",
+            "hidden rows (" + nHid + ")…",
         };
         ms.l.glass().list(x.key + " · " + HomeViews.why(ms.l, ms, HudBus.data, x), "WHY IT IS HERE", items, -1, new Glass.Pick() { public void on(int w) {
             switch (w) {
@@ -118,7 +125,23 @@ final class HomeMenu {
                     break;
                 }
                 case 3: snoozeMenu(ms, owner, x.key, x.value, x.key); return;
+                case 4: hiddenMenu(ms, owner, view); return;
             }
+            owner.refresh(true);
+        } }).show();
+    }
+
+    /** the rows hidden from this view, one list: a pick brings that row back (with an undo to hide it again) */
+    static void hiddenMenu(final MetroStart ms, final HomeView owner, final int view) {
+        final SharedPreferences sp = Prefs.of(ms.l);
+        final ArrayList<String> keys = new ArrayList<String>(set(sp, "hmHide_" + view));
+        if (keys.isEmpty()) { Metro.toast(ms.l, "Nothing hidden"); return; }
+        java.util.Collections.sort(keys);
+        ms.l.glass().list("hidden from " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) + " \u00b7 pick one to bring it back", "HIDDEN ROWS", keys.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+            final String k = keys.get(w);
+            java.util.Set<String> h = set(sp, "hmHide_" + view); h.remove(k); put(sp, "hmHide_" + view, h);
+            Undo.offer(ms, k + " is back", new Runnable() { public void run() {
+                java.util.Set<String> h2 = set(sp, "hmHide_" + view); h2.add(k); put(sp, "hmHide_" + view, h2); owner.refresh(true); } });
             owner.refresh(true);
         } }).show();
     }

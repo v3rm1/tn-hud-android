@@ -90,6 +90,10 @@ final class HomeDial extends HomeView {
     final float[] tx = new float[5], ty = new float[5];
     String[] lens = new String[4];                               // the chips' live numbers (one home)
     Object[] spend;                                              // the spend box left of the rings (Spend.dial), or null
+    ArrayList<String[]> cooks = new ArrayList<String[]>();        // Kitchen's cues ahead (timers, dinner steps, ferment checks), read each second
+    long cooksAt;
+    int spBar = -1;                                              // the spend bar under a finger dragged across the box, or -1
+    float spBx, spBw, spBg;                                      // the bars' first left edge, width and gap as last drawn (spBw 0: none)
     final RectF spBox = new RectF();                             // where it was drawn; empty when it wasn't
     Stage stage; long stageAt;
     long wipeAt = -1, pingAt = -1, bigAt = -1, tapeAt = -1;       // a view switch's wipe, an alert's ping, the counter's roll, a track's tape loading
@@ -461,7 +465,7 @@ final class HomeDial extends HomeView {
     /** the spending tracker, left of the rings between the two left chips: this week, today, and the week as seven bars
      *  from Monday (today at full strength); a tap opens the week by shop and each payment (MetroStart.K_SPEND) */
     void spendBox(Canvas c, float cx, float cy) {
-        spBox.setEmpty();
+        spBox.setEmpty(); spBw = 0;
         Object[] sp = spend;
         float bw = Math.min(tw(), cx - 114 * dp), bh = 66 * dp;      // clear of the outer ring and its marks
         if (sp == null || bw < 60 * dp) return;
@@ -479,12 +483,17 @@ final class HomeDial extends HomeView {
         float lx = r.left + 9 * dp, inner = r.width() - 14 * dp;
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l));
         tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
-        c.drawText("SPENT", lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
-        tp.setTextSize(11 * sd); tp.setColor(Metro.SUB);
+        String[] nt = sp.length > 3 ? (String[]) sp[3] : null;
+        int bar = spBar >= 0 && spBar < 7 && nt != null ? spBar : -1;
+        String dn = bar < 0 ? null : new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(Spend.weekStart(System.currentTimeMillis()) + bar * 86400000L + 43200000L)).toUpperCase(Locale.getDefault());
+        c.drawText(dn != null ? dn : "SPENT", lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
+        tp.setTextSize(11 * sd); tp.setColor(dn != null ? HomeData.ORANGE : Metro.SUB);
         float vy = r.top + 7 * dp + 8 * sd * 0.73f + 6 * dp + 11 * sd * 0.73f;
-        c.drawText(Metro.shrink(tp, (String) sp[0], inner), lx, vy, tp);
+        String big = dn != null ? nt[bar] : (String) sp[0];
+        int dot = big.indexOf(" \u00b7 ");
+        c.drawText(Metro.shrink(tp, dot > 0 ? big.substring(0, dot) : big, inner), lx, vy, tp);
         tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
-        c.drawText(Metro.shrink(tp, ("today " + sp[1]).toUpperCase(Locale.getDefault()), inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
+        c.drawText(Metro.shrink(tp, (dn != null ? (dot > 0 ? big.substring(dot + 3) : "") : "today " + sp[1]).toUpperCase(Locale.getDefault()), inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
         long[] by = (long[]) sp[2];
         long max = 1; for (long v : by) max = Math.max(max, v);
         int today = (int) ((Spend.dayStart(System.currentTimeMillis()) - Spend.weekStart(System.currentTimeMillis())) / 86400000L);
@@ -492,8 +501,9 @@ final class HomeDial extends HomeView {
         p.setStyle(Paint.Style.FILL);
         for (int i = 0; i < 7 && bot - top >= 4 * dp; i++) {           // no room at the largest font sizes: no bars
             float h = Math.max(dp, (bot - top) * by[i] / (float) max), x = lx + i * (w1 + gap);
-            p.setColor(i == today ? HomeData.ORANGE : HomeTimeline.withA(i < today ? Metro.SUB : Metro.RULE, i < today ? 0x99 : 0xFF));
+            p.setColor(i == bar ? Metro.ACCENT : i == today ? HomeData.ORANGE : HomeTimeline.withA(i < today ? Metro.SUB : Metro.RULE, i < today ? 0x99 : 0xFF));
             c.drawRect(x, bot - h, x + w1, bot, p);
+            spBx = lx; spBw = w1; spBg = gap;
         }
         c.restoreToCount(sc);
     }
@@ -503,7 +513,7 @@ final class HomeDial extends HomeView {
     /** until when the guide shows (uptime); shown once on first use, again with "help" in the terminal or from Settings */
     static long guideUntil;
     static final String[][] GUIDE = {
-        {"centre", "hold: Ask  \u00b7  swipe: what's next"},
+        {"centre", "hold: Ask  \u00b7  swipe: what's next  \u00b7  up: what now"},
         {"day ring", "tap: open  \u00b7  hold: move it"},
         {"", "hold an end: stretch  \u00b7  hold a gap: plan"},
         {"", "two fingers: zoom the day"},
@@ -677,6 +687,7 @@ final class HomeDial extends HomeView {
             arcT(c, 59, 2, col, bedT - D, upT - D, sweep);
             arcT(c, 59, 2, col, bedT, upT, sweep);
         }
+        cookClock(c, sweep);
         if (d != null && d.alarmAt > 0) tickT(c, d.alarmAt, 56, 79, HomeData.YELLOW, 2, sweep);   // the alarm
         for (long t : leaveC) tickT(c, t, 73, 80, HomeData.ORANGE, 2, sweep);   // when to leave
         p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, 0xC0));
@@ -685,6 +696,38 @@ final class HomeDial extends HomeView {
             float s0 = degAt(nw[i]);
             if (s0 >= 0 && s0 <= sweep) c.drawCircle(px(s0, 54 * dp), py(s0, 54 * dp), 1.6f * dp, p);
         }
+    }
+
+    /** the kitchen on the day ring: each running timer, dinner step and ferment check is an arc from now to when it rings, just inside the
+     *  day track, with a tick at the end (a timer cyan, a dinner step green, a ferment violet), so the oven, the rice and the rest read as
+     *  one picture next to the day; a tap on the ring near one says what it is */
+    void cookClock(Canvas c, float sweep) {
+        long now = System.currentTimeMillis();
+        if (now - cooksAt > 900) {
+            cooksAt = now;
+            ArrayList<String[]> L = new ArrayList<String[]>();
+            try { for (String[] f : Kitchen.cues(ms.l)) { long at = Long.parseLong(f[1]); if (at > now - 1000 && at < ringFrom() + ringSpan()) L.add(f); } } catch (Throwable ignored) { }
+            cooks = L;
+        }
+        if (cooks.isEmpty()) return;
+        for (String[] f : cooks) {
+            long at = Long.parseLong(f[1]);
+            int col = "timer".equals(f[2]) ? HomeData.CYAN : "step".equals(f[2]) ? HomeData.GREEN : HomeData.VIOLET;
+            arcT(c, 62, 3, HomeTimeline.withA(col, 0xAA), now, at, sweep);
+            tickT(c, at, 57, 67, col, 2.5f, sweep);
+        }
+        postInvalidateDelayed(1000);                                              // the arcs shorten as they run down
+    }
+
+    /** the cue near an angle of the day ring, as "label \u00b7 in 12 min", or null */
+    String cookAt(float a) {
+        long now = System.currentTimeMillis(); String best = null; float bd = 9f;
+        for (String[] f : cooks) {
+            long at = Long.parseLong(f[1]);
+            float da = Math.abs(degAt(at) - a); if (da > 180) da = 360 - da;
+            if (degAt(at) >= 0 && da < bd) { bd = da; long m = Math.max(0, (at - now + 30000) / 60000); best = f[3].replaceFirst("^fer#\\d+ ", "") + " \u00b7 " + (m < 1 ? "now" : m < 60 ? "in " + m + " min" : "at " + Day.hm(at)); }
+        }
+        return best;
     }
 
     /** today's events still ahead or on now, minus those dismissed from the centre today */
@@ -764,6 +807,26 @@ final class HomeDial extends HomeView {
         performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
         invalidate();
         postDelayed(new Runnable() { public void run() { invalidate(); } }, 4100);
+    }
+
+    private int showTok;
+    /** "show yesterday" (Show, from Ask): the scrub goes to a day and a time of it, the timeline and the dock follow, and it lets go after ten seconds
+     *  unless a touch comes first (a touch on the dial ends it as any scrub's lifting does) */
+    void showDay(int day, long atMs) {
+        day = Math.max(-7, Math.min(7, day));
+        mode = 0; scrubDay = day; scrubAt = Math.max(0, Math.min(86399000L, atMs)); lastQ = (int) ((scrubAt / 60000L / 15) % 96); lastTick = -1;
+        offEvents = null;
+        if (day != 0) { offEvents = new ArrayList<HomeData.Item>(); for (HomeData.Item it : HomeData.dayOff(ms.l, day)) if (it.kind == HomeData.EVENT) offEvents.add(it); }
+        if (scrubL != null) scrubL.at(scrubAt, scrubDay);
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        invalidate();
+        final int tok = ++showTok;
+        postDelayed(new Runnable() { public void run() {
+            if (tok != showTok || mode != 0 || scrubAt < 0) return;
+            scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null;
+            if (scrubL != null) scrubL.at(-1, 0);
+            invalidate();
+        } }, 10000);
     }
 
     /** a hold on free time on the day ring: plan that gap (block it as Focus, or a task into it) */
@@ -875,6 +938,9 @@ final class HomeDial extends HomeView {
         }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
+                if (scrubAt >= 0 && mode == 0) {                                    // a scrub that Ask put there (Show): a touch ends it, as lifting from a scrub does
+                    showTok++; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; if (scrubL != null) scrubL.at(-1, 0);
+                }
                 if (android.os.SystemClock.uptimeMillis() < guideUntil) { guideUntil = 0; longDone = true; mode = 0; invalidate(); return true; }   // a tap closes the guide; the rest of the gesture is spent
                 x0 = x; y0 = y; moved = false; cancelled = false; point = -1; scrubAt = -1; lastTick = -1; longDone = false; ringHit = -1;
                 float rad = (float) Math.hypot(x - cx(), y - cy());
@@ -903,6 +969,11 @@ final class HomeDial extends HomeView {
             case MotionEvent.ACTION_MOVE: {
                 if (Math.hypot(x - x0, y - y0) > slop) { moved = true; removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold); }
                 if (longDone && mode != 6) return true;                         // a hold acted: the rest of the gesture is spent
+                if (mode == 9 && moved && spBw > 0) {                               // dragged across the spend box: the day's total and top shop
+                    int b = Math.max(0, Math.min(6, (int) ((x - spBx) / (spBw + spBg))));
+                    if (b != spBar) { spBar = b; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); invalidate(); }
+                    return true;
+                }
                 if (mode == 1 && moved && ringHit >= 0) { ringHit = -1; }          // a drag from a ring picks a view as before
                 if (mode == 7) {
                     musicF = angleOf(x, y) / 360f;
@@ -959,7 +1030,7 @@ final class HomeDial extends HomeView {
                 if (mode == 6) { moving = null; moveBegin = -1; }
                 musicF = -1; btnIdx = -1;
                 if (mode == 2 && scrubL != null) scrubL.at(-1, 0);
-                mode = 0; point = -1; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; busy(false); invalidate();
+                mode = 0; spBar = -1; point = -1; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; busy(false); invalidate();
                 return true;
             }
             case MotionEvent.ACTION_UP: {
@@ -985,7 +1056,9 @@ final class HomeDial extends HomeView {
                 } else if (m == 2) {
                     if (!moved) {                                                   // a tap on the day ring: the event there, else the day's reading
                         HomeData.Item ev = eventAt(angleOf(x0, y0));
-                        if (ev != null && ev.open != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); ev.open.run(); }
+                        String ck = cookAt(angleOf(x0, y0));
+                        if (ck != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); Metro.toast(ms.l, ck); }
+                        else if (ev != null && ev.open != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); ev.open.run(); }
                         else readout(2);
                     }
                     busy(false); scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; invalidate();   // lifting returns to now
@@ -993,6 +1066,7 @@ final class HomeDial extends HomeView {
                 } else if (m == 3 && !moved) {
                     pick(tileAt(x0, y0));
                 } else if (m == 9) {
+                    spBar = -1;
                     if (!moved) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); ms.tap(MetroStart.K_SPEND, null); }
                     invalidate();
                 } else if (m == 4 && moved && prof.scrub && !centreLong && Math.abs(dx) > 48 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {   // sideways: the next or previous event
@@ -1002,6 +1076,8 @@ final class HomeDial extends HomeView {
                 } else if (m == 4 && moved && prof.scrub && !centreLong && dy > 48 * dp && dy > 1.5f * Math.abs(dx)) {   // down: dismiss the one shown, for today
                     ArrayList<HomeData.Item> up = upcoming();
                     if (!up.isEmpty()) { dismiss(up.get(Math.min(heroIdx, up.size() - 1))); heroIdx = 0; performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); Metro.toast(ms.l, "Dismissed for today"); invalidate(); }
+                } else if (m == 4 && moved && !centreLong && dy < -48 * dp && -dy > 1.5f * Math.abs(dx)) {   // up: what could be done in the time that is free now
+                    performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); Decide.show(ms);
                 } else if (m == 4 && !moved && !centreLong) {
                     Runnable op = prof.open;
                     Stage st0 = stage;

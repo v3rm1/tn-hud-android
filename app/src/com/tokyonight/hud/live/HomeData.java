@@ -48,6 +48,7 @@ final class HomeData {
         Runnable open;
         String shown;                                             // the key as shown, when it differs (a departure's line)
         boolean stage;                                            // what the phone is doing now (Stage): leads the dock
+        String reason;                                            // the words of the rule that made a moment (Compose.reason), for the row menu's why
         float score = -1;                                         // a moment's rule (Compose) when it was made, for the ranking; -1 for a standing row
         String[] keys; Runnable[] keyRun;                         // buttons at the row's right (music): they act at once, also on the lock
         Row(String key) { this.key = key; }
@@ -267,9 +268,9 @@ final class HomeData {
         try {
             Ops.Sec s = Ops.security(c, d);
             if (s.issues.isEmpty()) { sec.value = "secure"; sec.col = Metro.DIM; }
-            else { sec.value = s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"); sec.col = RED; sec.alert = true; for (final String x : s.issues) { sec.detail.add(new Object[]{x,       // a tap opens where it is fixed; a swipe left marks it known for a week
-                    new Runnable() { public void run() { if (ms != null) ms.startIntent(Ops.fixFor(c, x)); } },
-                    new Runnable() { public void run() { Ops.ack(c, x); } }});
+            else { sec.value = s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"); sec.col = RED; sec.alert = true; for (final String x : s.issues) { sec.detail.add(new Object[]{x,       // a tap opens where it is fixed; a swipe left marks it known for 30 days, with an undo
+                    new Runnable() { public void run() { Ops.fix(ms, c, x); } },
+                    new Runnable() { public void run() { Ops.ackWithUndo(ms, c, x); } }});
                 if (x.contains("SENSING IN BACKGROUND")) try { for (Privacy.Access a : Privacy.snooping(c)) sec.detail.add(new Object[]{"  " + a.pkg + "  " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null}); } catch (Throwable ignored) { }   // which apps, under their one issue
             } }
         } catch (Throwable t) { sec.value = "--"; sec.col = Metro.DIM; }
@@ -492,7 +493,7 @@ final class HomeData {
                 if (v < momentMin(k)) continue;
                 Row r;
                 try { r = moment(c, ms, d, k, now, v, why); } catch (Throwable t) { r = null; }
-                if (r != null) { r.score = v; got.add(new Object[]{v, r}); }
+                if (r != null) { r.score = v; r.reason = why; got.add(new Object[]{v, r}); }
             }
         }
         java.util.Collections.sort(got, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) { return Float.compare((Float) b[0], (Float) a[0]); } });
