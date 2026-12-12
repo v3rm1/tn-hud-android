@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TN-HUD keyboard: shows the autofill service's inline suggestions (Google Password Manager) in its strip -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.tokyonight.hud.live.SetWallpaper"
+    android:supportsInlineSuggestions="true"/>

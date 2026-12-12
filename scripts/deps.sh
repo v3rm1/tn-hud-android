@@ -20,6 +20,7 @@ c2cb206d27017c7d1bf5ff179787397543d13748dbabb0d7237e1585e0b29044 $M/org/jetbrain
 39aadcadd85b1e3b21059b283b91f27bd61e0c27554ef224f97378523f927c6d $G/com/google/ai/edge/litertlm/litertlm-android/0.20.1/litertlm-android-0.20.1.aar
 0d49ab9546289cba4fd3124fcb4fdec000b782735e666bed4941968e26e73373 $G/com/google/ai/edge/litert/litert/2.4.1/litert-2.4.1.aar
 6364a5376c5e5634730dd3b937fc15826e3942ef5ceb7587be2a8b4b06fe6481 $G/com/google/ai/edge/litert/litert-gpu/2.4.1/litert-gpu-2.4.1.aar
+67ceb8267c274557c35758ebbe44890a203a5579bd2b084df34d70763c72f80f $G/androidx/autofill/autofill/1.1.0/autofill-1.1.0.aar
 6a738aa0058427e9d0382ff1a3dc55f9e464eed0ee2d8b3207817c3ab6b0fe94 $G/com/android/tools/r8/9.5.36/r8-9.5.36.jar
 "
 STAMP="$D/.done-$(echo "$ARTS" | (sha256sum 2>/dev/null || shasum -a 256) | cut -c1-16)"
@@ -37,7 +38,7 @@ echo "$ARTS" | while read -r want url; do
     *.jar) (cd "$D/classes" && unzip -q -o "../dl/${f##*/}" -x 'META-INF/*' 'module-info.class' >/dev/null) ;;
     *.aar)
       t="$D/dl/${f##*/}.x"; mkdir -p "$t"; (cd "$t" && unzip -q -o "../${f##*/}")
-      [ -f "$t/classes.jar" ] && [[ "$f" == *litertlm* ]] && (cd "$D/classes" && unzip -q -o "../dl/${f##*/}.x/classes.jar" -x 'META-INF/*' 'module-info.class' >/dev/null)
+      [ -f "$t/classes.jar" ] && [[ "$f" == *litertlm* || "$f" == *autofill* ]] && (cd "$D/classes" && unzip -q -o "../dl/${f##*/}.x/classes.jar" -x 'META-INF/*' 'module-info.class' >/dev/null)
       for so in "$t"/jni/arm64-v8a/*.so; do
         case "${so##*/}" in liblitertlm_jni.so|libLiteRt.so|libLiteRtClGlAccelerator.so) cp "$so" "$D/lib/arm64-v8a/" ;; esac
       done ;;

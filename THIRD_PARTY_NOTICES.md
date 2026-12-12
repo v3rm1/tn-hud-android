@@ -27,3 +27,7 @@ Voyager distances are computed from a linear model calibrated to NASA/JPL publis
 ## VSCO-2 Community Edition (cello samples in tones/TN-HUD Breach.ogg)
 
 The ringtone is rendered from the Cello Section spiccato, sustain and tremolo samples of VSCO-2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE), released under CC0 1.0. The samples themselves are not in this repository; tones/tidal/render.sh expects them in tones/tidal/samples.
+
+## AndroidX Autofill 1.1.0 (the keyboard's autofill suggestions)
+
+TN-HUD's keyboard styles the inline autofill suggestions (Google Password Manager and other autofill services) with AndroidX Autofill by Google (https://developer.android.com/jetpack/androidx/releases/autofill), released under the Apache License 2.0. `scripts/deps.sh` fetches the library from Google's Maven repository and checks its SHA-256. The two methods of AndroidX Core's `Preconditions` that it calls are written out in `app/src/androidx/core/util/Preconditions.java`.
