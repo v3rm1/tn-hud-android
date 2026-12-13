@@ -31,3 +31,7 @@ The ringtone is rendered from the Cello Section spiccato, sustain and tremolo sa
 ## AndroidX Autofill 1.1.0 (the keyboard's autofill suggestions)
 
 TN-HUD's keyboard styles the inline autofill suggestions (Google Password Manager and other autofill services) with AndroidX Autofill by Google (https://developer.android.com/jetpack/androidx/releases/autofill), released under the Apache License 2.0. `scripts/deps.sh` fetches the library from Google's Maven repository and checks its SHA-256. The two methods of AndroidX Core's `Preconditions` that it calls are written out in `app/src/androidx/core/util/Preconditions.java`.
+
+## FrequencyWords (the keyboard's word lists)
+
+`app/assets/dict/en.txt`, `de.txt` and `pl.txt` are the 30,000 most frequent words of the English, German and Polish lists of FrequencyWords by Herman Miller (https://github.com/hermitdave/FrequencyWords, content/2018, derived from OpenSubtitles), filtered to words of letters and kept in order of frequency. The content of FrequencyWords is released under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); these three files are an adaptation of it and are shared under the same licence. The rest of TN-HUD stays under its own licence.

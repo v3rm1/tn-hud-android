@@ -943,6 +943,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout ckb = card("Keyboard", "TN-HUD's own keyboard: English and German, accents on a long press, your own words in the strip, a rewrite with the model on the phone, and Google Password Manager's logins in the strip as in Gboard. It learns nothing in password fields and sends nothing anywhere. Gboard stays installed: the key left of the comma, or the keys line in SYS, switches back.");
         final TextView kbState = body("Keyboard in use: " + TnKeyboard.name(TnKeyboard.current(this)));
         ckb.addView(kbState);
+        ckb.addView(chipItem("Key height", "Taller keys are easier to hit; the keyboard is capped at half the screen.", "kbHeight", 1, new int[]{0, 1, 2}, new String[]{"Small", "Medium", "Large"}));
+        ckb.addView(switchItem("Autocorrect", "A finished word that no word list knows becomes the nearest word, when there is one a slip of a key away; backspace right after puts it back and the word is left alone from then on. English, German and Polish lists. Off by default.", "kbAuto", false, null));
+        ckb.addView(switchItem("Next words from the model", "After you stop typing for a moment, a blue chip offers the next words from Ask's model on the phone. Only when the model is already loaded (Ask on, always ready); at most 150 a hour, never in a password field, never under 20 % battery unless charging. Off by default.", "kbModel", false, null));
         ckb.addView(switchItem("Number row", "A row of digits above the letters. Off by default: the top row of letters gives its digit on a long press (the small figure in the corner), and ?123 has them all.", "kbNumRow", false, null));
         ckb.addView(switchItem("Two spaces make a full stop", "A second space after a word becomes \". \" and the next letter is capital.", "kbDotSpace", true, null));
         LinearLayout rkb = row();

@@ -579,3 +579,4 @@ MIT, see [`LICENSE`](LICENSE). Bundled fonts and star data keep their own licens
 - 425: HomeTimeline.timeAtY (the inverse of yAt) and a hold on empty space open NewEvent (Glass sheet: title, start steps, length; Cal.insert with an undo that deletes the row, or Cal.screen).
 - 426: SideBox (hours, soon, along, nearest, read) and HomeDial.sideBox / sdBox / mode 10 / A_SIDE: departures at a stop, else the weather, right of the rings.
 - 428: Setlist (keyCost, tempoCost, order with 2-opt, chain, arc, pick) and KeyLib.walkMix / dinnerMix / setlist (Tracker spm, Kitchen.cues, mix:* trigger actions); Macro (getevent Rec state machine, input tap/swipe replay, mc_<name>, macro:* trigger actions); Typing (kbDays, report).
+- 429: Dict (30,000-word lists en/de/pl in app/assets/dict, fold, complete, correct, distance), TnKeyboard suggest/known/nextWords(kbBi)/autoCorrect(kbAuto)/askModel(kbModel)/altFor(PL), kbHeight sizes; FrequencyWords notice.

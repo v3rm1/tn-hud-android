@@ -156,6 +156,17 @@ public class HouseTest {
             String rep = Typing.report(d, 100L, 812, java.util.Arrays.asList("meeting (40)", "tomorrow (22)"));
             ok(rep.contains("Today: 50 words, 25 a minute") && rep.contains("Streak: 2 days") && rep.contains("learnt 812 words") && rep.contains("meeting (40)"), rep);
         }
+        {   // Dict: prefixes without accents, typos
+            Dict dd = new Dict(java.util.Arrays.asList("the", "to", "they", "there", "then", "hello", "help", "world", "\u017c\u00f3\u0142\u0107", "\u017c\u00f3\u0142w", "zolza", "ko\u015b\u0107", "stra\u00dfe", "i"));
+            ok(dd.complete("th", 3).equals(java.util.Arrays.asList("the", "they", "there")) && dd.complete("TH", 2).size() == 2 && dd.complete("the", 3).equals(java.util.Arrays.asList("they", "there", "then")), "complete " + dd.complete("th", 3));
+            ok(dd.complete("zol", 3).equals(java.util.Arrays.asList("\u017c\u00f3\u0142\u0107", "\u017c\u00f3\u0142w", "zolza")) && dd.complete("kos", 2).equals(java.util.Arrays.asList("ko\u015b\u0107")) && dd.complete("strasse", 2).equals(java.util.Arrays.asList("stra\u00dfe")), "accents ignored " + dd.complete("zol", 3));
+            ok(Dict.fold("\u0141\u00f3d\u017a").equals("lodz") && Dict.fold("Stra\u00dfe").equals("strasse"), "fold");
+            ok(Dict.distance("helo", "hello", 2) == 1 && Dict.distance("teh", "the", 2) == 1 && Dict.distance("abc", "xyz", 2) == 3, "distance");
+            ok(dd.correct("helo", 3).equals(java.util.Arrays.asList("hello", "help")) && dd.correct("teh", 2).contains("the") && dd.correct("hello", 2).isEmpty() && dd.correct("qqqq", 2).isEmpty(), "correct " + dd.correct("helo", 3));
+            ok(dd.has("Hello") && !dd.has("helo"), "has");
+        }
+        ok(Dict.cased("hello", "He").equals("Hello") && Dict.cased("hello", "HE").equals("HELLO") && Dict.cased("hello", "he").equals("hello") && Dict.cased("hello", "H").equals("Hello"), "cased");
+        ok(Dict.lastWord("see you ").equals("you") && Dict.lastWord("zażółć gęślą ").equals("gęślą") && Dict.lastWord("Hello, ").isEmpty() && Dict.lastWord("12 ").isEmpty(), "last word");
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));
