@@ -62,11 +62,16 @@ final class Integrations {
         return "Added to Daily/" + Vault.today() + ".md";
     }
 
+    static String urlEnc(String s) {
+        try { return java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20"); }
+        catch (Throwable t) { return s; }
+    }
+
     static String buildObsidianUri(String query) {
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) return "obsidian://open";
-        if (q.endsWith(".md") || q.contains("/")) return "obsidian://open?file=" + Uri.encode(q);
-        return "obsidian://search?query=" + Uri.encode(q);
+        if (q.endsWith(".md") || q.contains("/")) return "obsidian://open?file=" + urlEnc(q);
+        return "obsidian://search?query=" + urlEnc(q);
     }
 
     static String openObsidian(Context c, String query) {
@@ -84,7 +89,7 @@ final class Integrations {
 
     static String buildMailtoUri(String email, String subject) {
         String base = "mailto:" + (email == null ? "" : email.trim());
-        return subject == null || subject.trim().isEmpty() ? base : base + "?subject=" + Uri.encode(subject.trim());
+        return subject == null || subject.trim().isEmpty() ? base : base + "?subject=" + urlEnc(subject.trim());
     }
 
     static String gmailCompose(Context c, String arg) {
