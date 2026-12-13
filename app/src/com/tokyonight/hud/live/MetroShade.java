@@ -648,6 +648,32 @@ final class MetroShade {
         foldQuick();
 
         notes.removeAllViews();
+        if (Link.mediaActive() && Link.mTitle != null && !Link.mTitle.isEmpty()) {
+            LinearLayout mb = new LinearLayout(c);
+            mb.setOrientation(LinearLayout.VERTICAL);
+            mb.setBackgroundColor(0xFF000000);
+            mb.setPadding(px(10), px(8), px(10), px(6));
+            LinearLayout mr = new LinearLayout(c);
+            mr.setGravity(Gravity.CENTER_VERTICAL);
+            String mLine = Link.mTitle + (Link.mArtist != null && !Link.mArtist.isEmpty() ? "  \u00b7  " + Link.mArtist : "");
+            TextView mt = ctv(mLine, 12, FG, mono);
+            mt.setSingleLine(true); Metro.shrinkable(mt); mt.setEllipsize(TextUtils.TruncateAt.END);
+            mr.addView(mt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            mr.addView(chip("\u25c4", new Runnable() { public void run() { Link.send(c, "media", "prev", 0); } }));
+            mr.addView(chip(Link.mState == 3 ? "\u275a\u275a" : "\u25b6", new Runnable() { public void run() { Link.send(c, "media", "toggle", 0); refillSoon(); } }));
+            mr.addView(chip("\u25ba", new Runnable() { public void run() { Link.send(c, "media", "next", 0); } }));
+            mr.addView(chip("OUT", new Runnable() { public void run() { MediaOut.show(c); } }));
+            mb.addView(mr);
+            View prog = new View(c);
+            prog.setBackgroundColor(HomeData.CYAN);
+            float frac = Link.mDur > 0 ? Math.max(0.05f, Math.min(1f, Link.mPos / (float) Link.mDur)) : 0.35f;
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(Math.max(px(16), Math.round(c.getResources().getDisplayMetrics().widthPixels * 0.85f * frac)), px(2));
+            plp.topMargin = px(6);
+            mb.addView(prog, plp);
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            mlp.bottomMargin = px(10);
+            notes.addView(mb, mlp);
+        }
         if (!Link.installed(c) || !Link.live()) {
             TextView m = ctv(!Link.installed(c) ? "Install TN-HUD Link to see notifications here. It holds notification access so this app doesn't have to (HUD settings \u203a Permissions)."
                     : "TN-HUD Link is installed but has no notification access, or hasn't reported yet.", 17, SUB, light);
@@ -834,9 +860,25 @@ final class MetroShade {
 
     /** one notification: semibold title, light text; tap opens, a sideways swipe dismisses */
     View item(final int i) {
+        LinearLayout outer = new LinearLayout(c);
+        outer.setOrientation(LinearLayout.HORIZONTAL);
+        outer.setBackgroundColor(0xFF000000);
+        String nPkg = i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
+        String nTi = i < Link.nTitle.length && Link.nTitle[i] != null ? Link.nTitle[i] : "";
+        String nTx = i < Link.nText.length && Link.nText[i] != null ? Link.nText[i] : "";
+        boolean isVip = Vip.is(c, nTi);
+        boolean isDm = i < Link.nReply.length && Link.nReply[i];
+        boolean isMail = nPkg.equals("com.google.android.gm") || nPkg.contains("outlook") || nPkg.contains("mail");
+        int railCol = isVip ? HomeData.YELLOW : isDm ? HomeData.GREEN : isMail ? HomeData.BLUE : (i < Link.nImp.length && Link.nImp[i] >= 4) ? HomeData.RED : LINE;
+        View rail = new View(c);
+        rail.setBackgroundColor(railCol);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(px(2), ViewGroup.LayoutParams.MATCH_PARENT);
+        rlp.rightMargin = px(8); rlp.topMargin = px(3); rlp.bottomMargin = px(5);
+        outer.addView(rail, rlp);
         LinearLayout item = new LinearLayout(c);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setPadding(0, px(2), 0, px(4));
+        outer.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final boolean fixer = sp.getBoolean("msFixer", true);
         if (fixer) {                                               // fixer feed: every notification is a gig
             // (the app and time are on the row above the card; a "CARD · app" line here only repeated them)
@@ -886,6 +928,21 @@ final class MetroShade {
             pc.setEllipsize(TextUtils.TruncateAt.END);
             pr.addView(pc);
             item.addView(pr);
+        }
+        if (HudFrame.isMissedCall(nPkg, nTi, nTx)) {
+            LinearLayout mcr = new LinearLayout(c);
+            mcr.setPadding(0, px(6), 0, px(2));
+            final String whoCall = nTi;
+            mcr.addView(chip("CALL BACK", new Runnable() { public void run() {
+                host.closeShade();
+                try { c.startActivity(new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + Integrations.cleanPhone(whoCall))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Throwable ignored) { }
+            } }));
+            mcr.addView(chip("TEXT BACK", new Runnable() { public void run() {
+                host.closeShade();
+                Metro.toast(c, Integrations.chatJump(c, true, whoCall + " I'll call you right back."));
+            } }));
+            item.addView(mcr);
         }
         final String otp = OtpHelper.extract(i < Link.nTitle.length ? Link.nTitle[i] : "", i < Link.nText.length ? Link.nText[i] : "");
         if (otp != null) {
@@ -1082,6 +1139,6 @@ final class MetroShade {
                 return false;
             }
         });
-        return item;
+        return outer;
     }
 }

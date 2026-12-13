@@ -42,6 +42,21 @@ final class HudFrame {
         c.drawLine(r.right, r.bottom - l, r.right, r.bottom, p);
     }
 
+    /** Tokyo Night hue for an AppGroups index (comms Green, work Blue, media Violet, tools Cyan, finance Yellow, etc.) */
+    static final int[] GROUP_COLS = {
+        HomeData.GREEN, HomeData.BLUE, HomeData.VIOLET, HomeData.CYAN,
+        HomeData.YELLOW, HomeData.ORANGE, TEAL, HomeData.RED
+    };
+
+    static int groupCol(int g) {
+        return GROUP_COLS[Math.abs(g) % GROUP_COLS.length];
+    }
+
+    static boolean isMissedCall(String pkg, String title, String text) {
+        String s = ((title == null ? "" : title) + " " + (text == null ? "" : text)).toLowerCase(Locale.ROOT);
+        return s.contains("missed call") || s.contains("verpasster anruf") || s.contains("tapte anrop");
+    }
+
     /** syntax-highlighted Tokyo Night hue for a terminal dock command chip */
     static int cmdChipCol(String cmd) {
         if (cmd == null) return Metro.SUB;

@@ -614,7 +614,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         nowBox = new LinearLayout(this);                          // apps for this moment, a 4 x 2 grid, while nothing is typed
         nowBox.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nlp.topMargin = px(10); nlp.rightMargin = px(30);
+        nlp.topMargin = px(10); nlp.rightMargin = px(12);
         drawer.addView(nowBox, nlp);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
@@ -896,7 +896,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                     for (App a : fr) if (fn.size() < 10 && !fn.contains(a)) fn.add(a);
                     fr = fn;
                 }
-                nowApps.addAll(fr.subList(0, Math.min(sp.getBoolean("msDrawerIcons", false) ? 10 : 8, fr.size())));
+                nowApps.addAll(fr.subList(0, Math.min(5, fr.size())));
                 ArrayList<String> sk = new ArrayList<String>(); for (App a : nowApps) sk.add(a.key);
                 if (drawer != null && drawer.getVisibility() == View.VISIBLE || drawerOpening) Learn.shown(sk);   // scored against the next launch   // the grid above the list, not rows in it
             }
@@ -964,6 +964,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         fillNow(nowApps);
         letters.clear();
         for (App a : apps) if (!hidden(a)) letters.add(grouped ? "\u00a7" + AppGroups.of(this, a) : firstLetter(a));
+        if (scrub != null) scrub.setVisibility(grouped ? View.GONE : View.VISIBLE);
         if (scrub != null) scrub.invalidate();
         int total = 0;
         for (App a : apps) if (!hidden(a)) total++;
@@ -1771,8 +1772,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         sq0.setTextSize(grp ? 18 : 26);
         sq0.setPadding(grp ? px(12) : 0, 0, grp ? px(14) : 0, 0);
         if (android.os.SystemClock.uptimeMillis() < drawerDecUntil) Metro.decode(sq0, shown, drawerDecN++ * 25L); else { Metro.cancelDecode(sq0); sq0.setText(shown); }
-        sq0.setTextColor(Metro.ACCENT);
-        sq0.setBackground(new Metro.Cut(Metro.ACCENT, px(9), Math.max(1, px(1.5f))));   // a cut-corner chip, like the app frames
+        int hCol = grp ? HudFrame.groupCol(AppGroups.groupOf(o)) : Metro.ACCENT;
+        sq0.setTextColor(hCol);
+        sq0.setBackground(new Metro.Cut(hCol, px(9), Math.max(1, px(1.5f))));   // a cut-corner chip, like the app frames
         r.setContentDescription(grp ? "Group " + shown + ", open the group list" : "Section " + shown + ", open the letter grid");
         return r;
     }
