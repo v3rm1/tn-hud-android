@@ -1040,3 +1040,15 @@ Fix: Glass sheets opened from the pull-down shade over other apps (QuietSheet, T
 
 447
 Privacy indicator: removed the full-screen red edge glow and banner when the camera or microphone is active; sensing now shows only as the subtle dot in the status bar.
+
+448
+System chrome & S24 Ultra: Privacy Dot Tap (PrivacySheet), 1-tap OTP code copy chip with IS_SENSITIVE (OtpHelper), S-Pen detach quick sheet (SPenSheet), Wi-Fi & Bluetooth quick sheets on tile hold (WifiSheet, BtSheet), live charge wattage/temp/full time in HudBar & MetroLock, and Meeting Join + Quiet guard (MeetingGuard).
+
+449
+App integrations: dock claude, gem, daily, obs, mail, drive, drive scan, wa, tg; ShareDaily share target; notification hold chips for CLAUDE, GEMINI, DAILY and MUTE 1H thread mute.
+
+450
+Settings: top 4-pill health strip (SHIZUKU, LINK, TERMUX, PERMS), MOD filter chip with one-tap reset, Keyboard & Feel/History regrouped, Integrations card added, and top-right SET deep-links in sub-apps.
+
+451
+Refactor: extracted SettingsSystem and SettingsPlaces from SetWallpaper.

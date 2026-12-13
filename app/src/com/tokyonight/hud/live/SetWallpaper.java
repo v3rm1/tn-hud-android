@@ -1582,102 +1582,19 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
 
-    // ------------------------------------------------------------------ backup + diagnostics (v31)
+    // ------------------------------------------------------------------ backup + diagnostics (v31 -> SettingsSystem)
     static final int RC_EXPORT = 9101, RC_IMPORT = 9102, RC_EXPORT_ENC = 9103, RC_PAGER = 9104;
     TextView backupStatus;
-    char[] backupPass;                                             // the password for the encrypted export, until it is written
+    char[] backupPass;
 
-    /** a password, twice when it protects a new file */
-    void askPassword(final String title, final boolean twice, final Backup.Pass then) {
-        final LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(px(20), px(8), px(20), 0);
-        final android.widget.EditText a = new android.widget.EditText(this), b = new android.widget.EditText(this);
-        for (android.widget.EditText e : new android.widget.EditText[]{a, b}) e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        a.setHint("password"); b.setHint("again");
-        box.addView(a); if (twice) box.addView(b);
-        new android.app.AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton("Cancel", null)
-                .setPositiveButton("OK", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
-                    String p = a.getText().toString();
-                    if (p.length() < 8) { backupStatus.setText("A password of eight characters or more."); return; }
-                    if (twice && !p.equals(b.getText().toString())) { backupStatus.setText("The two passwords differ."); return; }
-                    then.on(p.toCharArray());
-                } }).show();
-    }
+    void askPassword(String title, boolean twice, Backup.Pass then) { SettingsSystem.askPassword(this, title, twice, then); }
 
     @Override protected void onActivityResult(int rc, int res, Intent data) {
         super.onActivityResult(rc, res, data);
-        if (res != RESULT_OK || data == null || data.getData() == null) return;
-        android.net.Uri u = data.getData();
-        if (rc == RC_PAGER) { People.open(this, u); return; }
-        try {
-            if (rc == RC_EXPORT || rc == RC_EXPORT_ENC) {
-                java.io.OutputStream o = getContentResolver().openOutputStream(u);
-                String js = Backup.export(SetWallpaper.this, sp);
-                if (rc == RC_EXPORT_ENC && backupPass != null) { js = Backup.seal(js, backupPass); java.util.Arrays.fill(backupPass, '\0'); backupPass = null; }
-                o.write(js.getBytes("UTF-8")); o.close();
-                if (backupStatus != null) backupStatus.setText(rc == RC_EXPORT_ENC ? "Saved, encrypted (AES-256-GCM). Without the password it can't be read, by anyone." : "Saved.");
-            } else if (rc == RC_IMPORT) {
-                InputStream in = getContentResolver().openInputStream(u);
-                ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                byte[] b = new byte[8192]; int n;
-                while ((n = in.read(b)) > 0) bo.write(b, 0, n);
-                in.close();
-                final String txt = bo.toString("UTF-8");
-                if (Backup.sealed(txt)) {                          // an encrypted backup: its password first
-                    askPassword("Backup password", false, new Backup.Pass() { public void on(char[] pw) {
-                        try {
-                            String js = Backup.open(txt, pw);
-                            int k = Backup.apply(SetWallpaper.this, sp, js);
-                            Alerts.ensureJob(SetWallpaper.this); build();
-                            if (backupStatus != null) backupStatus.setText("Loaded " + k + " settings.");
-                        } catch (Exception e) { if (backupStatus != null) backupStatus.setText("Wrong password, or not a TN-HUD backup."); }
-                        finally { java.util.Arrays.fill(pw, '\0'); }
-                    } });
-                    return;
-                }
-                int k = Backup.apply(SetWallpaper.this, sp, txt);
-                Alerts.ensureJob(this);
-                build();
-                if (backupStatus != null) backupStatus.setText("Loaded " + k + " settings.");
-            }
-        } catch (Exception e) {
-            if (backupStatus != null) backupStatus.setText("Failed: " + e.getMessage());
-        }
+        SettingsSystem.handleActivityResult(this, rc, res, data);
     }
 
-    String diagText() {
-        long now = System.currentTimeMillis();
-        StringBuilder b = new StringBuilder();
-        try {                                                     // the open security issues, as OPS counts them (408)
-            Ops.sec = null;
-            Ops.Sec s0 = Ops.security(this, HudBus.data);
-            b.append("Security   ").append(s0.issues.size()).append(s0.issues.size() == 1 ? " issue" : " issues").append('\n');
-            for (String x : s0.issues) b.append("  - ").append(x).append('\n');
-            for (String x : s0.fine) if (x.startsWith("KNOWN")) b.append("  ").append(x.toLowerCase(Locale.ROOT)).append('\n');
-            b.append('\n');
-        } catch (Throwable ignored) { }
-        String[][] src = {{"wx", "Weather    "}, {"sw", "NOAA SWPC  "}, {"tle", "CelesTrak  "}};
-        for (String[] s0 : src) {
-            long ok = sp.getLong("dg_" + s0[0] + "_ok", 0), tr = sp.getLong("dg_" + s0[0] + "_try", 0);
-            String err = sp.getString("dg_" + s0[0] + "_err", null);
-            b.append(s0[1]).append(ok == 0 ? "never ok" : "ok " + ago(now - ok) + " ago");
-            if (err != null) b.append("\n           last try ").append(tr == 0 ? "?" : ago(now - tr) + " ago").append(": ").append(err);
-            b.append('\n');
-        }
-        b.append("Location   ").append(sp.getString("dg_loc", "unknown")).append('\n');
-        long pa = sp.getLong("dg_perfAt", 0);
-        if (pa > 0) b.append(String.format(Locale.US, "Drawing    %.1f ms/frame, %.0f frames/h (%s ago)\n", sp.getFloat("dg_frameMs", 0), sp.getFloat("dg_framesH", 0), ago(now - pa)));
-        else b.append("Drawing    no data yet (needs 5 min of HUD time)\n");
-        boolean al = sp.getBoolean("alAurora", false) || sp.getBoolean("alStorm", false) || sp.getBoolean("alPass", false) || sp.getBoolean("alStarlink", false);
-        b.append("Alerts     ").append(al ? "on" : "off");
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) b.append(" (notifications not allowed)");
-        b.append('\n');
-        b.append(Jobs.cold()).append('\n');
-        for (String j : Jobs.lines(this)) b.append("Background ").append(j).append('\n');
-        b.append(Jank.report()).append('\n');
-        try { b.append("Version    ").append(getPackageManager().getPackageInfo(getPackageName(), 0).versionName).append(" · Android ").append(Build.VERSION.RELEASE); }
-        catch (Exception ignored) { }
-        return b.toString();
-    }
+    String diagText() { return SettingsSystem.diagText(this); }
 
     // ------------------------------------------------------------------ permissions (v24)
     static final String P_COARSE = "android.permission.ACCESS_COARSE_LOCATION", P_FINE = "android.permission.ACCESS_FINE_LOCATION";
@@ -2248,148 +2165,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         }
     }
 
-    /** list item: which app opens when the weather is tapped */
-    // ---- Ask as the phone's assistant: Android's digital assistant setting (you choose; TN-HUD can't take the role itself)
-    View assistantItem() {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.VERTICAL);
-        r.setMinimumHeight(px(72));
-        r.setPadding(0, px(10), 0, px(10));
-        r.addView(text("Ask as your assistant", 16, onSurface, false));
-        String holder = android.provider.Settings.Secure.getString(getContentResolver(), "assistant");
-        boolean ours = holder != null && holder.startsWith(getPackageName());
-        r.addView(text(ours ? "On: holding the side key, your earbuds' assistant press and the Ask tile in quick settings open Ask, listening"
-                : "Tap, then Digital assistant app \u203a TN-HUD: holding the side key and your earbuds' assistant press open Ask. Add the Ask tile to quick settings too.", 14, onSurfaceVar, false));
-        r.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
-        r.setClickable(true);
-        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            for (String a : new String[]{"android.settings.MANAGE_DEFAULT_APPS_SETTINGS", "android.settings.VOICE_INPUT_SETTINGS", android.provider.Settings.ACTION_SETTINGS}) {
-                try { startActivity(new Intent(a)); return; } catch (Throwable ignored) { }
-            }
-        } });
-        return r;
-    }
-
-    // ---- bin days (Bins): city, street, house number, looked up on Insert-IT's waste calendar
-    View binItem() {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.VERTICAL);
-        r.setMinimumHeight(px(72));
-        r.setPadding(0, px(10), 0, px(10));
-        r.addView(text("Bin days", 16, onSurface, false));
-        final TextView sub = text(binLabel(), 14, onSurfaceVar, false);
-        r.addView(sub);
-        r.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
-        r.setClickable(true);
-        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { binCity(sub); } });
-        return r;
-    }
-
-    String binLabel() {
-        if (!Bins.on(this)) return "Off \u00b7 the evening before a collection, which bins go out (Mannheim and other Insert-IT cities)";
-        int n = Bins.dates(this).size();
-        return sp.getString("binAddr", "") + " \u00b7 " + Bins.CITIES[Math.min(Bins.CITIES.length - 1, sp.getInt("binCity", 0))][0] + (n > 0 ? " \u00b7 " + n + " collections ahead" : "");
-    }
-
-    void binCity(final TextView sub) {
-        final String[] names = new String[Bins.CITIES.length + 1];
-        for (int i = 0; i < Bins.CITIES.length; i++) names[i] = Bins.CITIES[i][0];
-        names[names.length - 1] = "Off";
-        glass().list("Bin days \u00b7 city", names, Bins.on(this) ? sp.getInt("binCity", 0) : -1, new Glass.Pick() { public void on(int w) {
-            if (w == names.length - 1) { Bins.off(SetWallpaper.this); sub.setText(binLabel()); return; }
-            binAddress(w, sub);
-        } }).show();
-    }
-
-    void binAddress(final int city, final TextView sub) {
-        final Glass g = glass();
-        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
-        final EditText st = g.field(""), hn = g.field("");
-        st.setHint("STREET (MANNHEIM: E.G. \u201cA 3\u201d OR \u201cSECKENHEIMER STR.\u201d)"); st.setSingleLine(true); Metro.shrinkable(st);
-        hn.setHint("HOUSE NUMBER"); hn.setSingleLine(true); Metro.shrinkable(hn);
-        box.addView(g.padded(st)); box.addView(g.padded(hn));
-        g.sheet("Bin days \u00b7 " + Bins.CITIES[city][0], box, new String[]{"Cancel", "Find"}, new Glass.Pick() { public void on(int w) {
-            if (w != 1) return;
-            final String street = st.getText().toString().trim(), num = hn.getText().toString().trim();
-            if (street.isEmpty() || num.isEmpty()) { Metro.toast(SetWallpaper.this, "Street and house number"); return; }
-            new Thread(new Runnable() { public void run() {
-                try {
-                    final ArrayList<String[]> S = Bins.streets(city, street);
-                    runOnUiThread(new Runnable() { public void run() {
-                        if (S.isEmpty()) { Metro.toast(SetWallpaper.this, "No street like \u201c" + street + "\u201d"); return; }
-                        String[] exact = null;
-                        for (String[] s : S) if (s[1].equalsIgnoreCase(street)) exact = s;
-                        if (exact != null || S.size() == 1) { binNumber(city, exact != null ? exact : S.get(0), num, sub); return; }
-                        String[] nm = new String[Math.min(S.size(), 40)];
-                        for (int i = 0; i < nm.length; i++) nm[i] = S.get(i)[1];
-                        glass().list("Which street?", nm, -1, new Glass.Pick() { public void on(int k) { binNumber(city, S.get(k), num, sub); } }).show();
-                    } });
-                } catch (final Throwable t) { runOnUiThread(new Runnable() { public void run() { Metro.toast(SetWallpaper.this, "Couldn't reach the waste calendar"); } }); }
-            } }).start();
-        } }).show();
-    }
-
-    void binNumber(final int city, final String[] street, final String num, final TextView sub) {
-        new Thread(new Runnable() { public void run() {
-            try {
-                final ArrayList<String[]> H = Bins.locations(city, street[0], num);
-                String[] pick = null;
-                for (String[] h : H) if (h[1].equalsIgnoreCase(num)) pick = h;
-                if (pick == null && H.size() == 1) pick = H.get(0);
-                if (pick == null) {
-                    runOnUiThread(new Runnable() { public void run() { Metro.toast(SetWallpaper.this, H.isEmpty() ? "No house " + num + " on " + street[1] : "More than one match: try the exact number"); } });
-                    return;
-                }
-                Bins.set(SetWallpaper.this, city, Integer.parseInt(pick[0]), street[1] + " " + pick[1]);
-                final boolean ok = Bins.refresh(SetWallpaper.this, true);
-                runOnUiThread(new Runnable() { public void run() {
-                    sub.setText(binLabel());
-                    ArrayList<String[]> D = Bins.dates(SetWallpaper.this);
-                    Metro.toast(SetWallpaper.this, !ok ? "Saved; the calendar comes later" : D.isEmpty() ? "No collections found" : "Next: " + D.get(0)[1] + " " + D.get(0)[0].substring(6) + "." + D.get(0)[0].substring(4, 6) + ".");
-                } });
-            } catch (Throwable t) { runOnUiThread(new Runnable() { public void run() { Metro.toast(SetWallpaper.this, "Couldn't reach the waste calendar"); } }); }
-        } }).start();
-    }
-
-    View wxAppItem() {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.VERTICAL);
-        r.setMinimumHeight(px(72));
-        r.setPadding(0, px(10), 0, px(10));
-        r.addView(text("Weather app", 16, onSurface, false));
-        final TextView sub = text(appLabel(sp.getString("wxApp", null), "Samsung Weather (default)"), 14, onSurfaceVar, false);
-        r.addView(sub);
-        r.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));
-        r.setClickable(true);
-        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickApp(sub); } });
-        return r;
-    }
-
-    String appLabel(String pkg, String def) {
-        if (pkg == null) return def;
-        try { return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0)).toString(); }
-        catch (Exception e) { return def; }
-    }
-
-    /** M3 dialog: 28 dp corners, surface container high, headline, scrolling list, text button */
-    void pickApp(final TextView sub) {
-        Intent q = new Intent(Intent.ACTION_MAIN); q.addCategory(Intent.CATEGORY_LAUNCHER);
-        java.util.List<android.content.pm.ResolveInfo> apps = getPackageManager().queryIntentActivities(q, 0);
-        final ArrayList<String[]> items = new ArrayList<String[]>();
-        items.add(new String[]{null, "Samsung Weather (default)"});
-        for (android.content.pm.ResolveInfo ri : apps) items.add(new String[]{ri.activityInfo.packageName, ri.loadLabel(getPackageManager()).toString()});
-        java.util.Collections.sort(items.subList(1, items.size()), new java.util.Comparator<String[]>() {
-            public int compare(String[] a, String[] b) { return a[1].compareToIgnoreCase(b[1]); }
-        });
-        String cur = sp.getString("wxApp", null);
-        String[] names = new String[items.size()]; int sel = 0;
-        for (int i = 0; i < names.length; i++) { names[i] = items.get(i)[1]; if (cur == null ? items.get(i)[0] == null : cur.equals(items.get(i)[0])) sel = i; }
-        glass().list("Open weather in", names, sel, new Glass.Pick() { public void on(int w) {
-            String[] it = items.get(w);
-            if (it[0] == null) sp.edit().remove("wxApp").apply(); else sp.edit().putString("wxApp", it[0]).apply();
-            sub.setText(it[1]);
-        } }).show();
-    }
+    // ---- assistant, bin days, weather app & geocode (extracted to SettingsPlaces)
+    View assistantItem() { return SettingsPlaces.assistantItem(this); }
+    View binItem() { return SettingsPlaces.binItem(this); }
+    View wxAppItem() { return SettingsPlaces.wxAppItem(this); }
+    String appLabel(String pkg, String def) { return SettingsPlaces.appLabel(this, pkg, def); }
 
     // ------------------------------------------------------------------ actions
     void applyWallpaper() {
@@ -2408,45 +2188,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         else { locStatus.setText("Live location ready"); locStatus.setTextColor(primary); }
     }
 
-    void geocode(final String q) {
-        if (q.length() == 0) return;
-        cityStatus.setText("Searching…"); cityStatus.setTextColor(onSurfaceVar);
-        new Thread(new Runnable() {
-            public void run() {
-                String msg; int colr;
-                try {
-                    URL u = new URL("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name="
-                            + URLEncoder.encode(q, "UTF-8"));
-                    JSONObject js = new JSONObject(get(u));
-                    JSONArray r = js.optJSONArray("results");
-                    if (r == null || r.length() == 0) { msg = "Not found: " + q; colr = error; }
-                    else {
-                        JSONObject o = r.getJSONObject(0);
-                        String name = o.getString("name").toUpperCase(Locale.US);
-                        double lat = o.getDouble("latitude"), lon = o.getDouble("longitude");
-                        sp.edit().putString("cityQuery", q).putString("city", name)
-                                .putString("lat", Double.toString(lat)).putString("lon", Double.toString(lon)).apply();
-                        msg = String.format(Locale.US, "Saved: %s, %s (%.2f, %.2f)", name, o.optString("country_code", "?"), lat, lon);
-                        colr = primary;
-                    }
-                } catch (Throwable e) { msg = "Lookup failed (" + e.getClass().getSimpleName() + ")"; colr = error; }
-                final String m = msg; final int cc = colr;
-                runOnUiThread(new Runnable() { public void run() { cityStatus.setText(m); cityStatus.setTextColor(cc); } });
-            }
-        }).start();
-    }
-
-    static String get(URL u) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) u.openConnection();
-        con.setConnectTimeout(8000); con.setReadTimeout(8000);
-        con.setRequestProperty("User-Agent", "TN-HUD-Live (Android live wallpaper)");
-        try {
-            InputStream in = con.getInputStream();
-            ByteArrayOutputStream bo = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192]; int n;
-            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-            Cost.net(bo.size());
-            return bo.toString("UTF-8");
-        } finally { con.disconnect(); }
-    }
+    void geocode(String q) { SettingsPlaces.geocode(this, q); }
+    static String get(URL u) throws Exception { return SettingsPlaces.get(u); }
 }
