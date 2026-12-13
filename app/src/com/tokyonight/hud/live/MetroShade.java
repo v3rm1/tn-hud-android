@@ -698,6 +698,8 @@ final class MetroShade {
             final String pkg = e.getKey();
             ArrayList<Integer> idx = e.getValue();
             int first = idx.get(0);
+            String tKey = (first < Link.nPkg.length ? Link.nPkg[first] : "") + "|" + (first < Link.nTitle.length ? Link.nTitle[first] : "");
+            if (Integrations.isThreadMuted(c, tKey)) continue;
             boolean thread = pkg.startsWith("\u0001");
             String app = thread ? Link.nTitle[first].replaceAll("\\s*\\(\\d+.*\\)\\s*$", "").trim()
                     : first < Link.nApp.length && Link.nApp[first].length() > 0 ? Link.nApp[first] : pkg;
@@ -942,6 +944,27 @@ final class MetroShade {
                 final String txt = (Moments.str(Link.nTitle, i) + "\n" + Moments.str(Link.nText, i)).trim();
                 host.closeShade();
                 UnlockAct.run(c, new Runnable() { public void run() { c.startActivity(AskAct.open(c, "explain", txt)); } });
+            } }));
+            final String noteTxt = (Moments.str(Link.nTitle, i) + "\n" + Moments.str(Link.nText, i)).trim();
+            if (!noteTxt.isEmpty()) {
+                row.addView(chip("CLAUDE", new Runnable() { public void run() {
+                    host.closeShade();
+                    Metro.toast(c, Integrations.sendToAi(c, Integrations.PKG_CLAUDE, "Claude", noteTxt));
+                } }));
+                row.addView(chip("GEMINI", new Runnable() { public void run() {
+                    host.closeShade();
+                    Metro.toast(c, Integrations.sendToAi(c, Integrations.PKG_GEMINI, "Gemini", noteTxt));
+                } }));
+                if (Vault.on(c)) row.addView(chip("DAILY", new Runnable() { public void run() {
+                    Metro.toast(c, Integrations.appendDaily(c, noteTxt));
+                } }));
+            }
+            final String mKey = pk + "|" + Moments.str(Link.nTitle, i);
+            row.addView(chip("MUTE 1H", new Runnable() { public void run() {
+                Integrations.muteThread(c, mKey, 60 * 60000L);
+                if (clearable && key != null) Link.send(c, "dismiss", key, 0);
+                Metro.toast(c, "Muted thread for 1 hour");
+                refillSoon();
             } }));
             if (!clearable && Priv.ready() && !pk.isEmpty() && !pk.equals(c.getPackageName()) && !pk.startsWith("com.android.") && !pk.equals("android") && pk.matches("[A-Za-z0-9_.]+"))   // stuck: an app's "ongoing" one left behind (F-Droid's finished repo update, a task that never ended)
                 row.addView(chip("STOP APP", new Runnable() { public void run() {

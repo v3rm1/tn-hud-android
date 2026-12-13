@@ -52,6 +52,10 @@ public class ShareAct extends Activity {
             } catch (Throwable ignored) { }
             return "Clean link copied.";
         }
+        if (how.endsWith("ShareDaily")) {
+            String t = (subject != null && !subject.trim().isEmpty() ? subject.trim() + ": " : "") + text.trim();
+            return Integrations.appendDaily(c, t);
+        }
         if (how.endsWith("ShareReadLater")) {
             String clean = CleanUrl.extractAndClean(text);
             String title = subject != null && !subject.trim().isEmpty() ? subject.trim() : "";

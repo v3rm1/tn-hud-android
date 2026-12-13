@@ -764,6 +764,9 @@ public class HouseTest {
             java.util.ArrayList<HomeData.Item> mgl = new java.util.ArrayList<HomeData.Item>();
             HomeData.Item mgi = new HomeData.Item(); mgi.kind = HomeData.EVENT; mgi.at = 1000000L; mgi.end = 4600000L; mgi.loc = "https://meet.jit.si/test"; mgl.add(mgi);
             ok(MeetingGuard.imminent(mgl, 940000L) == mgi && MeetingGuard.imminent(mgl, 500000L) == null, "MeetingGuard imminent");
+            ok("491761234567".equals(Integrations.cleanPhone("+49 176 123-4567")) && "491761234567".equals(Integrations.cleanPhone("0049 176 1234567")), "Integrations cleanPhone");
+            ok(Integrations.buildObsidianUri("Daily/2026-12-13.md").startsWith("obsidian://open?file=") && Integrations.buildObsidianUri("paper").startsWith("obsidian://search?query="), "Integrations obsidian uri");
+            ok("mailto:a@b.com".equals(Integrations.buildMailtoUri("a@b.com", "")) && Integrations.buildMailtoUri("a@b.com", "hi").contains("?subject="), "Integrations mailto");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

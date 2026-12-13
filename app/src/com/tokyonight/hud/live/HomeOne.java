@@ -287,7 +287,7 @@ final class HomeOne {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
             for (String[] g : HomeDial.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
-            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  focus <m>  timer <m>  alarm <HH:MM>  tz  dl  float <app>  cal + <title> <HH:MM>  cal <q>  who <q>  watch <cell|net>  macros  snips  mix <mood>");
+            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  focus <m>  timer <m>  alarm <HH:MM>  tz  dl  float <app>  cal + <title> <HH:MM>  claude  gem  daily  obs  mail  drive  wa  tg  routines  history");
         } else if (w.equals("free")) {
             long sum = 0;
             if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) { b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n'); sum += g[1] - g[0]; }
@@ -328,6 +328,23 @@ final class HomeOne {
                 return ok ? (bm > 0 ? "Focus " + wm + " + " + bm + " min cycle started." : "Focus " + wm + " min started.") : "Needs Do Not Disturb access.";
             }
             return "Usage: focus 25  or  focus 25+5  or  focus off";
+        } else if (w.equals("claude") || w.startsWith("claude ")) {
+            return Integrations.sendToAi(c, Integrations.PKG_CLAUDE, "Claude", w.length() > 6 ? q.trim().substring(7).trim() : "");
+        } else if (w.equals("gem") || w.startsWith("gem ") || w.equals("gemini") || w.startsWith("gemini ")) {
+            int sp = q.trim().indexOf(' ');
+            return Integrations.sendToAi(c, Integrations.PKG_GEMINI, "Gemini", sp > 0 ? q.trim().substring(sp + 1).trim() : "");
+        } else if (w.startsWith("daily ") && w.length() > 6) {
+            return Integrations.appendDaily(c, q.trim().substring(6).trim());
+        } else if (w.equals("obs") || w.startsWith("obs ")) {
+            return Integrations.openObsidian(c, w.length() > 3 ? q.trim().substring(4).trim() : "");
+        } else if (w.startsWith("mail ") && w.length() > 5) {
+            return Integrations.gmailCompose(c, q.trim().substring(5).trim());
+        } else if (w.equals("drive") || w.startsWith("drive ")) {
+            return Integrations.drive(c, w.length() > 5 ? q.trim().substring(6).trim() : "");
+        } else if (w.startsWith("wa ") && w.length() > 3) {
+            return Integrations.chatJump(c, true, q.trim().substring(3).trim());
+        } else if (w.startsWith("tg ") && w.length() > 3) {
+            return Integrations.chatJump(c, false, q.trim().substring(3).trim());
         } else if (w.equals("routines")) {
             c.startActivity(new android.content.Intent(c, RoutinesAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             return "Opening Routines.";
