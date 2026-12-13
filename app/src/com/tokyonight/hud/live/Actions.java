@@ -62,6 +62,7 @@ final class Actions {
             new A(PAGE, "dialler", "Phone", "keypad, recent calls, contacts", "dialer dialler call contacts"),
             new A(PAGE, "routines", "Routines", "place profiles, per-app rules, triggers and automatic modes", "routines automation rules modes"),
             new A(PAGE, "notehistory", "Notification history", "searchable 7-day log of past notifications", "notifications history log archive"),
+            new A(DO, "voicedaily", "Voice to Obsidian daily", "speak a note directly into today's Obsidian daily file", "voice obsidian daily dictate"),
             // things to do
             new A(DO, "radio", "Morning radio", "your briefing read aloud now", "briefing tn-hud fm"),
             new A(DO, "winddown", "Wind down", "a minute of slow breathing, then night mode until the morning", "breathe sleep"),
@@ -172,6 +173,7 @@ final class Actions {
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
             case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;
             case "routines": k = RoutinesAct.class; break; case "notehistory": k = NoteHistoryAct.class; break;
+            case "voicedaily": k = VoiceDailyAct.class; break;
             case "ask": return AskAct.open(c, "text", null);
             case "listen": return AskAct.open(c, "listen", null);
             case "dump": return AskAct.open(c, "dump", null);

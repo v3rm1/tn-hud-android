@@ -724,7 +724,35 @@ final class MetroShade {
                     + (latest > 0 ? " \u00b7 " + tf.format(new java.util.Date(latest)) : ""), 10, head);
             hd.setLetterSpacing(0.06f);
             hd.setSingleLine(true); Metro.shrinkable(hd); hd.setEllipsize(TextUtils.TruncateAt.END);
-            body.addView(hd);
+            if (idx.size() >= 4) {
+                LinearLayout hdrRow = new LinearLayout(c);
+                hdrRow.setGravity(Gravity.CENTER_VERTICAL);
+                hdrRow.addView(hd, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                final ArrayList<Integer> grpIdx = new ArrayList<Integer>(idx);
+                final String grpName = app;
+                TextView sumChip = chip("SUMMARISE", new Runnable() { public void run() {
+                    StringBuilder sb = new StringBuilder("Summarise these " + grpIdx.size() + " notifications from " + grpName + ":\n");
+                    for (int gi : grpIdx) sb.append("- ").append(Moments.str(Link.nTitle, gi)).append(": ").append(Moments.str(Link.nText, gi)).append('\n');
+                    final String bundle = sb.toString();
+                    host.closeShade();
+                    if (Ask.on(c)) UnlockAct.run(c, new Runnable() { public void run() { c.startActivity(AskAct.open(c, "explain", bundle)); } });
+                    else Metro.toast(c, Integrations.sendToAi(c, Integrations.PKG_CLAUDE, "Claude", bundle));
+                } });
+                sumChip.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+                    StringBuilder sb = new StringBuilder("Summarise these " + grpIdx.size() + " notifications from " + grpName + ":\n");
+                    for (int gi : grpIdx) sb.append("- ").append(Moments.str(Link.nTitle, gi)).append(": ").append(Moments.str(Link.nText, gi)).append('\n');
+                    final String bundle = sb.toString();
+                    new Glass(c, true, null).list("Summarise with", grpName, new String[]{"Claude", "Gemini"}, -1, new Glass.Pick() { public void on(int w) {
+                        host.closeShade();
+                        Metro.toast(c, w == 0 ? Integrations.sendToAi(c, Integrations.PKG_CLAUDE, "Claude", bundle) : Integrations.sendToAi(c, Integrations.PKG_GEMINI, "Gemini", bundle));
+                    } }).show();
+                    return true;
+                } });
+                hdrRow.addView(sumChip);
+                body.addView(hdrRow);
+            } else {
+                body.addView(hd);
+            }
             int shown = expanded.contains(pkg) ? idx.size() : Math.min(3, idx.size());
             for (int k = 0; k < shown; k++) body.addView(item(idx.get(k)));
             if (shown < idx.size()) {
@@ -860,6 +888,17 @@ final class MetroShade {
             or.setPadding(0, px(6), 0, px(2));
             or.addView(chip("COPY " + otp, new Runnable() { public void run() { OtpHelper.copySensitive(c, otp); } }));
             item.addView(or);
+        }
+        final String[] extLink = LinkExtract.find(i < Link.nTitle.length ? Link.nTitle[i] : "", i < Link.nText.length ? Link.nText[i] : "");
+        if (extLink != null) {
+            LinearLayout lr = new LinearLayout(c);
+            lr.setPadding(0, px(6), 0, px(2));
+            lr.addView(chip(extLink[0], new Runnable() { public void run() {
+                host.closeShade();
+                try { c.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(extLink[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Throwable ignored) { }
+            } }));
+            item.addView(lr);
         }
         final Object[] qd = i < Link.nText.length ? Quadrate.find(c, (i < Link.nTitle.length ? Link.nTitle[i] : "") + "\n" + Link.nText[i]) : null;
         if (qd != null) {                                          // a Mannheim Quadrate address: the map, or buzz guidance there

@@ -767,6 +767,9 @@ public class HouseTest {
             ok("491761234567".equals(Integrations.cleanPhone("+49 176 123-4567")) && "491761234567".equals(Integrations.cleanPhone("0049 176 1234567")), "Integrations cleanPhone");
             ok(Integrations.buildObsidianUri("Daily/2026-12-13.md").startsWith("obsidian://open?file=") && Integrations.buildObsidianUri("paper").startsWith("obsidian://search?query="), "Integrations obsidian uri");
             ok("mailto:a@b.com".equals(Integrations.buildMailtoUri("a@b.com", "")) && Integrations.buildMailtoUri("a@b.com", "hi").contains("?subject="), "Integrations mailto");
+            ok("my-paper-notes".equals(Integrations.slugOf("My Paper Notes!")), "Integrations slugOf");
+            String[] dl1 = LinkExtract.find("Doc", "See https://docs.google.com/document/d/123/edit"), dl2 = LinkExtract.find("Call", "Join https://meet.google.com/abc-defg-hij");
+            ok(dl1 != null && "OPEN DOC".equals(dl1[0]) && dl2 != null && "JOIN".equals(dl2[0]), "LinkExtract find");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

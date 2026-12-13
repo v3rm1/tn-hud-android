@@ -328,6 +328,8 @@ final class HomeOne {
                 return ok ? (bm > 0 ? "Focus " + wm + " + " + bm + " min cycle started." : "Focus " + wm + " min started.") : "Needs Do Not Disturb access.";
             }
             return "Usage: focus 25  or  focus 25+5  or  focus off";
+        } else if (w.equals("slots") || w.startsWith("slots ")) {
+            return Integrations.freeSlots(c, w.length() > 5 ? q.trim().substring(6).trim() : "");
         } else if (w.equals("claude") || w.startsWith("claude ")) {
             return Integrations.sendToAi(c, Integrations.PKG_CLAUDE, "Claude", w.length() > 6 ? q.trim().substring(7).trim() : "");
         } else if (w.equals("gem") || w.startsWith("gem ") || w.equals("gemini") || w.startsWith("gemini ")) {

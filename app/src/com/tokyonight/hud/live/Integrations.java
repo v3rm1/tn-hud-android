@@ -55,6 +55,62 @@ final class Integrations {
         }
     }
 
+    static String slugOf(String title) {
+        String s = title == null ? "" : title.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9\\s-]", "").replaceAll("\\s+", "-");
+        if (s.length() > 48) s = s.substring(0, 48);
+        s = s.replaceAll("^-+|-+$", "");
+        return s.isEmpty() ? "note-" + Vault.today() : s;
+    }
+
+    static String saveFullNote(Context c, String title, String body) {
+        if (body == null || body.trim().isEmpty()) return "Nothing to save.";
+        if (!Vault.on(c)) return "Obsidian full note needs Termux set up for TN-HUD.";
+        String heading = title != null && !title.trim().isEmpty() ? title.trim() : body.trim().split("\\r?\\n")[0];
+        if (heading.length() > 60) heading = heading.substring(0, 60).trim();
+        String file = "Notes/" + slugOf(heading) + ".md";
+        Vault.append(c, file, "# " + Vault.one(heading) + "\n\n" + body.trim() + "\n", null);
+        openObsidian(c, file);
+        return "Saved " + file;
+    }
+
+    /** dock "slots", "slots tomorrow", "slots week": formats >=1h open calendar blocks and copies to clipboard */
+    static String freeSlots(Context c, String arg) {
+        String w = arg == null ? "" : arg.trim().toLowerCase(Locale.ROOT);
+        int days = "week".equals(w) ? 5 : 1;
+        int startOff = "tomorrow".equals(w) ? 1 : 0;
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE", Locale.UK);
+        long now = System.currentTimeMillis();
+        StringBuilder out = new StringBuilder();
+        for (int off = startOff; off < startOff + days; off++) {
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.setTimeInMillis(HomeData.dayStart());
+            cal.add(java.util.Calendar.DAY_OF_YEAR, off);
+            long day0 = cal.getTimeInMillis();
+            long from = Math.max(off == 0 ? now : day0 + 9 * 3600000L, day0 + 9 * 3600000L);
+            long to = day0 + 18 * 3600000L;
+            if (from >= to) continue;
+            java.util.ArrayList<HomeData.Item> ev = new java.util.ArrayList<HomeData.Item>();
+            for (HomeData.Item e : HomeData.eventsOn(c, day0)) if (!e.allDay && e.end > e.at) ev.add(e);
+            StringBuilder dayLine = new StringBuilder();
+            for (long[] g : DayPlan.gaps(ev, from, to)) {
+                if (g[1] - g[0] < 60 * 60000L) continue;
+                if (dayLine.length() > 0) dayLine.append(", ");
+                dayLine.append(Day.hm(g[0])).append("\u2013").append(Day.hm(g[1]));
+            }
+            if (dayLine.length() > 0) {
+                if (out.length() > 0) out.append('\n');
+                out.append(df.format(new java.util.Date(day0))).append(": ").append(dayLine);
+            }
+        }
+        String res = out.toString();
+        if (res.isEmpty()) return "No 1h+ free slots found.";
+        try {
+            ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("slots", res));
+        } catch (Throwable ignored) { }
+        return res + "\n(copied to clipboard)";
+    }
+
     static String appendDaily(Context c, String text) {
         if (text == null || text.trim().isEmpty()) return "Usage: daily <note>";
         if (!Vault.on(c)) return "Obsidian daily note needs Termux set up for TN-HUD.";

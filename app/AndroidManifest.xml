@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="455" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="456" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -151,6 +151,7 @@
     <activity android:name=".RoutinesAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".AppInspectAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".NoteHistoryAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".VoiceDailyAct" android:exported="false" android:excludeFromRecents="true" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".YearAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".ChronicleAct" android:exported="true" android:label="Chronicle" android:icon="@drawable/ic_app_chronicle"
         android:taskAffinity="com.tokyonight.hud.live.chronicle" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
@@ -232,6 +233,9 @@
       <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
     </activity-alias>
     <activity-alias android:name=".ShareDaily" android:targetActivity=".ShareAct" android:label="TN-HUD Obsidian daily" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".ShareFullNote" android:targetActivity=".ShareAct" android:label="TN-HUD Obsidian full note" android:exported="true">
       <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
     </activity-alias>
     <service android:name=".TnKeyboard" android:label="TN-HUD keyboard" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">

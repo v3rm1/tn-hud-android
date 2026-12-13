@@ -18,7 +18,8 @@ final class SPenSheet {
         if (!Prefs.bool(c, PREF, true)) return;
         String[] items = {
             "Samsung Notes",
-            "New Obsidian daily note",
+            "Voice › Obsidian daily note",
+            "Type Obsidian daily note",
             "New task",
             "Voice Ask",
             "Toggle Focus (25 min)"
@@ -31,20 +32,23 @@ final class SPenSheet {
                     else Metro.toast(c, "Samsung Notes not found");
                 } catch (Throwable ignored) { }
             } else if (w == 1) {
+                try { c.startActivity(new Intent(c, VoiceDailyAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Throwable ignored) { }
+            } else if (w == 2) {
                 promptLine(c, "Obsidian daily note", new LineCb() { public void on(String t) {
                     if (!Vault.on(c)) { Metro.toast(c, "Needs Termux + Obsidian vault"); return; }
                     Vault.append(c, "Daily/" + Vault.today() + ".md", "- " + Vault.now() + " " + Vault.one(t), null);
                     Metro.toast(c, "Added to today's note");
                 } });
-            } else if (w == 2) {
+            } else if (w == 3) {
                 promptLine(c, "New task", new LineCb() { public void on(String t) {
                     Tasks.add(c, t);
                     Metro.toast(c, "Task added");
                 } });
-            } else if (w == 3) {
+            } else if (w == 4) {
                 try { c.startActivity(AskAct.open(c, "listen", null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
                 catch (Throwable ignored) { }
-            } else if (w == 4) {
+            } else if (w == 5) {
                 if (FocusTimer.running(c)) { FocusTimer.finish(c, false); Metro.toast(c, "Focus off"); }
                 else { boolean ok = FocusTimer.start(c, 25); Metro.toast(c, ok ? "Focus 25 min started" : "Needs DND access"); }
             }
