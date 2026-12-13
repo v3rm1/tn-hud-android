@@ -748,6 +748,8 @@ public class HouseTest {
             AppRules.Rule r1 = AppRules.parse("60,1,40");
             ok(r1.hz == 60 && r1.rot == 1 && r1.vol == 40 && "60,1,40".equals(r1.encode()) && AppRules.summary(r1).contains("60 Hz"), "AppRules parse/summary: " + AppRules.summary(r1));
             ok("MED".equals(VolumeRail.labelOf(android.media.AudioManager.STREAM_MUSIC)) && "ALM".equals(VolumeRail.labelOf(android.media.AudioManager.STREAM_ALARM)), "VolumeRail labels");
+            ok("7dcfff".equals(ThemeSync.hex6(0xFF7DCFFF)) && ThemeSync.monetJson(0xFF7DCFFF).contains("7dcfff"), "ThemeSync monetJson");
+            ok(TorchSheet.SOS_MS.length == 18, "TorchSheet SOS pattern");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

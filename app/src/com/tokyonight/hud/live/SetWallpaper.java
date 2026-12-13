@@ -230,8 +230,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         tk.addView(switchItem("Swipe up and hold \u2192 TN-HUD switcher", "Replaces One UI's recents gesture (recents is switched off with it). TN-HUD reads the touchscreen's raw coordinates through Shizuku to spot the gesture; nothing else. A quick swipe up still goes home.", "tkSwipe", false, null));
         tk.addView(switchItem("TN-HUD Volume Rail", "Replaces One UI's volume pop-up with a slim vertical Tokyo Night volume rail (tap the top label to expand Media, Ring, Alarm and Call; screen-off keys stay with Time by touch).", "tkVol", false, null));
         tk.addView(switchItem("OLED neon edge pulse", "Replaces Samsung Edge Lighting with a 2.5 dp chamfered perimeter pulse in the notifying app's Tokyo Night colour when a notification card drops in.", "tkEdgePulse", false, null));
+        tk.addView(switchItem("Tokyo Night toast mirror", "Mirrors system toasts in TN-HUD's chamfered pure-black mono pill at the bottom of the screen.", "tkToast", false, null));
         tk.addView(button("Give everything back to One UI", 0, new View.OnClickListener() { public void onClick(View v) {
-            sp.edit().putBoolean("tkBar", false).putBoolean("tkShade", false).putBoolean("tkPeek", false).putBoolean("tkRecents", false).putBoolean("tkSwipe", false).putBoolean("tkVol", false).putBoolean("tkEdgePulse", false).apply();
+            sp.edit().putBoolean("tkBar", false).putBoolean("tkShade", false).putBoolean("tkPeek", false).putBoolean("tkRecents", false).putBoolean("tkSwipe", false).putBoolean("tkVol", false).putBoolean("tkEdgePulse", false).putBoolean("tkToast", false).apply();
             Priv.release();
             recreate();
         } }));
@@ -404,6 +405,15 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Icon style", "Line-art: thin outlines in each icon's Tokyo Night colour. Blueprint: wireframe with drafting grid and corner crosshairs. Duotone: tinted silhouette on a cut-corner plate.", "lnIconMode", 0, new int[]{0, 1, 2}, IconStyle.NAMES));
+        look.addView(button("Sync Material You accent (Shizuku)", 0, new View.OnClickListener() { public void onClick(View v) {
+            new Thread(new Runnable() { public void run() {
+                final String res = ThemeSync.syncMonet(SetWallpaper.this);
+                runOnUiThread(new Runnable() { public void run() { Metro.toast(SetWallpaper.this, res); } });
+            } }).start();
+        } }));
+        look.addView(button("Export Theme Park palette PNG", 0, new View.OnClickListener() { public void onClick(View v) {
+            Metro.toast(SetWallpaper.this, ThemeSync.exportThemeParkPalette(SetWallpaper.this));
+        } }));
         look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
         look.addView(switchItem("Neon glow", "The cyberpunk layer: big type glows softly, the sys sheet has a neon edge.", "msCyber", true, null));
         look.addView(chipItem("Clock size", "The clocks on the home screen, lock screen, pull-down and wallpaper. Small leaves the time to your watch; the screen saver keeps its large clock.",

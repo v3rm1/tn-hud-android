@@ -572,6 +572,7 @@ final class MetroShade {
             if (Link.live()) { Link.send(c, "dnd", null, dndOn ? 1 : 2); refillSoon(); }
             else Metro.toast(c, "DND needs TN-HUD Link with notification access");
         } });
+        quick.getChildAt(quick.getChildCount() - 1).setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { QuietSheet.show(c); return true; } });
         // ringer: sound -> vibrate -> silent (silent needs Do Not Disturb access, as Android asks)
         final android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         final int rm = am == null ? 2 : am.getRingerMode();
@@ -585,7 +586,9 @@ final class MetroShade {
             }
             refillSoon();
         } });
+        quick.getChildAt(quick.getChildCount() - 1).setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { QuietSheet.show(c); return true; } });
         square(-1, "\u03df", "TORCH", Toggles.torchOn, new View.OnClickListener() { public void onClick(View v) { Toggles.torch(c); refillSoon(); } });
+        quick.getChildAt(quick.getChildCount() - 1).setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { TorchSheet.show(c); return true; } });
         final boolean rot = Toggles.autoRotate(c);
         square(-1, "\u21bb", "ROTATE", rot, new View.OnClickListener() { public void onClick(View v) {
             if (Toggles.canWrite(c)) { Toggles.setAutoRotate(c, !rot); refillSoon(); }

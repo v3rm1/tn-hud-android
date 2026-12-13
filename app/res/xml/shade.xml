@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TN-HUD pull-down: overlay strip + optional hardware volume-key filter (tkVol); reads no window content -->
+<!-- TN-HUD pull-down: overlay strip + optional hardware volume-key filter (tkVol) + optional toast mirror (tkToast); reads no window content -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeAnnouncement"
+    android:accessibilityEventTypes="typeAnnouncement|typeNotificationStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagRequestFilterKeyEvents"
     android:canRequestFilterKeyEvents="true"

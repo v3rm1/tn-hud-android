@@ -275,6 +275,7 @@ public class ShadeService extends AccessibilityService {
     ShardView popView;
     VolumeRail volRail;
     EdgePulse edgePulse;
+    HudToast hudToast;
     final java.util.HashMap<String, Object[]> popData = new java.util.HashMap<String, Object[]>();   // key -> {PendingIntent, clearable}
 
     void pop(Intent i) {
@@ -632,7 +633,20 @@ public class ShadeService extends AccessibilityService {
         return volRail.onVolumeKey(code, e.getAction());
     }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (e == null || e.getEventType() != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return;
+        if (!Prefs.bool(sp, "tkToast", false)) return;
+        CharSequence cls = e.getClassName();
+        if (cls == null || !cls.toString().contains("Toast")) return;
+        java.util.List<CharSequence> txt = e.getText();
+        if (txt == null || txt.isEmpty()) return;
+        StringBuilder b = new StringBuilder();
+        for (CharSequence cs : txt) if (cs != null && cs.length() > 0) { if (b.length() > 0) b.append(' '); b.append(cs); }
+        if (b.length() == 0) return;
+        if (hudToast == null) hudToast = new HudToast(this, wm);
+        int col = e.getPackageName() == null ? Metro.ACCENT : MetroIcons.colour(this, e.getPackageName().toString());
+        hudToast.show(b.toString(), col != 0 ? col : Metro.ACCENT);
+    }
     @Override public void onInterrupt() { }
 
     @Override public void onDestroy() {
@@ -657,6 +671,7 @@ public class ShadeService extends AccessibilityService {
         if (popView != null) try { wm.removeView(popView); } catch (Throwable ignored) { }
         if (volRail != null) volRail.hide();
         if (edgePulse != null) edgePulse.detach();
+        if (hudToast != null) hudToast.hide();
         super.onDestroy();
     }
 

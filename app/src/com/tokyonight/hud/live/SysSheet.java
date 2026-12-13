@@ -236,7 +236,7 @@ final class SysSheet extends View {
                         if (k != MetroStart.K_RAM && k != MetroStart.K_DISK && k != MetroStart.K_NET && k != MetroStart.K_BATT && k != MetroStart.K_POWER && k != MetroStart.K_UP && k != MetroStart.K_BT && onAct != null) onAct.run();
                         if (k == -2) { setMenu(); break; }
                         if (k == -4) break;
-                        if (k == -6) { if (onAct != null) onAct.run(); try { l.startActivity(new Intent(android.provider.Settings.Panel.ACTION_VOLUME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable x) { ms.startIntent(new Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)); } break; }
+                        if (k == -6) { MediaOut.show(l); break; }
                         if (k == -5) { final boolean toMine = !TnKeyboard.mine(l); new Thread(new Runnable() { public void run() { final String r = TnKeyboard.use(l, toMine); l.runOnUiThread(new Runnable() { public void run() { Metro.toast(l, r); invalidate(); } }); } }).start(); break; }
                         if (k == -3) { ArrayList<HudLauncher.App> nx = Learn.next(l, l); if (!nx.isEmpty()) { if (onAct != null) onAct.run(); l.launch(nx.get(0)); } break; }
                         if (k == -1) ms.startIntent(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
