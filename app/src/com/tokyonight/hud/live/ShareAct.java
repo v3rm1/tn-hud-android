@@ -43,6 +43,25 @@ public class ShareAct extends Activity {
             Vault.note(c, t, null);
             return "Note sent to the vault.";
         }
+        if (how.endsWith("ShareCleanUrl")) {
+            String clean = CleanUrl.extractAndClean(text);
+            if (clean == null) return "No link found.";
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("url", clean));
+            } catch (Throwable ignored) { }
+            return "Clean link copied.";
+        }
+        if (how.endsWith("ShareReadLater")) {
+            String clean = CleanUrl.extractAndClean(text);
+            String title = subject != null && !subject.trim().isEmpty() ? subject.trim() : "";
+            String body = clean != null ? (title.isEmpty() ? clean : title + " — " + clean) : (title.isEmpty() ? text.trim() : title + ": " + text.trim());
+            body = body.replaceAll("\\s+", " ");
+            if (body.length() > 220) body = body.substring(0, 219) + "…";
+            Tasks.add(c, "Read: " + body);
+            if (Vault.on(c)) Vault.append(c, "ReadLater.md", "- [ ] " + Vault.now() + " " + Vault.one(body), null);
+            return Vault.on(c) ? "Saved to Read Later + vault." : "Saved to Read Later.";
+        }
         return "";
     }
 

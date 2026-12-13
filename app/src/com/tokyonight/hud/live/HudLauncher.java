@@ -1176,6 +1176,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
         for (final Object[] s0 : sc) { items.add(String.valueOf(s0[0])); acts.add(new Runnable() { public void run() { startShortcut(s0[1]); } }); }
         items.add("Open"); acts.add(new Runnable() { public void run() { launch(a); } });
+        if (!a.work) { items.add("Open floating"); acts.add(new Runnable() { public void run() { FloatWin.open(HudLauncher.this, a.cn, a.label); } }); }
         if (!a.work) { items.add("Split screen with\u2026"); acts.add(new Runnable() { public void run() { splitPick(a); } }); }
         final boolean gt = Prefs.bool(sp, "gt_" + a.key, false);
         items.add(gt ? "Open without a pause" : "Pause before opening"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("gt_" + a.key, !gt).apply(); filter(); } });

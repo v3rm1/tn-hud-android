@@ -750,6 +750,11 @@ public class HouseTest {
             ok("MED".equals(VolumeRail.labelOf(android.media.AudioManager.STREAM_MUSIC)) && "ALM".equals(VolumeRail.labelOf(android.media.AudioManager.STREAM_ALARM)), "VolumeRail labels");
             ok("7dcfff".equals(ThemeSync.hex6(0xFF7DCFFF)) && ThemeSync.monetJson(0xFF7DCFFF).contains("7dcfff"), "ThemeSync monetJson");
             ok(TorchSheet.SOS_MS.length == 18, "TorchSheet SOS pattern");
+            ok("https://example.com/p?id=42".equals(CleanUrl.cleanOne("https://example.com/p?utm_source=x&id=42&fbclid=abc")), "CleanUrl strip: " + CleanUrl.cleanOne("https://example.com/p?utm_source=x&id=42&fbclid=abc"));
+            ok("https://example.com/a".equals(CleanUrl.extractAndClean("Read https://example.com/a?si=xyz.")), "CleanUrl extract");
+            ok(WorldClock.formatOne("Tokyo", 1797163200000L).startsWith("TOKYO "), "WorldClock formatOne");
+            ok("2.0 MB".equals(Downloads.humanSize(2 * 1024 * 1024L)) && "512 KB".equals(Downloads.humanSize(512 * 1024L)), "Downloads humanSize");
+            ok(EventSheet.QUICK_ADD.matcher("Dentist 15:30").find() && EventSheet.QUICK_ADD.matcher("Lunch 12:00 45m").find(), "EventSheet quickAdd regex");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

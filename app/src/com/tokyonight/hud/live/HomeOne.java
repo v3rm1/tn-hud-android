@@ -287,7 +287,7 @@ final class HomeOne {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
             for (String[] g : HomeDial.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
-            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  focus <m>  cal <q>  who <q>  watch <cell|net>  macros  snips  mix <mood>");
+            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  focus <m>  timer <m>  alarm <HH:MM>  tz  dl  float <app>  cal + <title> <HH:MM>  cal <q>  who <q>  watch <cell|net>  macros  snips  mix <mood>");
         } else if (w.equals("free")) {
             long sum = 0;
             if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) { b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n'); sum += g[1] - g[0]; }
@@ -328,6 +328,20 @@ final class HomeOne {
                 return ok ? (bm > 0 ? "Focus " + wm + " + " + bm + " min cycle started." : "Focus " + wm + " min started.") : "Needs Do Not Disturb access.";
             }
             return "Usage: focus 25  or  focus 25+5  or  focus off";
+        } else if (w.startsWith("float ") && w.length() > 6) {
+            return FloatWin.openByName(ms.l, q.trim().substring(6).trim());
+        } else if (w.startsWith("timer ") && w.length() > 6) {
+            return WorldClock.setTimer(c, q.trim().substring(6).trim());
+        } else if (w.startsWith("alarm ") && w.length() > 6) {
+            return WorldClock.setAlarm(c, q.trim().substring(6).trim());
+        } else if (w.equals("tz") || w.startsWith("tz ")) {
+            return WorldClock.manage(c, w.length() > 2 ? q.trim().substring(3).trim() : "");
+        } else if (w.equals("dl") || w.startsWith("dl ")) {
+            String arg = w.length() > 2 ? q.trim().substring(3).trim() : "";
+            if ("open".equalsIgnoreCase(arg)) { Downloads.openMyFiles(c); return "Opening My Files."; }
+            return Downloads.dockSummary(c, arg);
+        } else if (w.startsWith("cal + ") && w.length() > 6) {
+            return EventSheet.quickAdd(c, q.trim().substring(6).trim());
         } else if (w.startsWith("cal ") && w.length() > 4) {
             String needle = w.substring(4).trim();
             HudRenderer.Data d = HudBus.data;

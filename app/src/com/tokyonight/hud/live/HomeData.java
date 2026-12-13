@@ -160,8 +160,10 @@ final class HomeData {
                     it.end = en; it.loc = loc; it.allDay = all; it.id = id;
                     if (all) it.at = a + 7 * 3600000L;                  // an all-day event: a marker early in the morning
                     it.sub = (all ? "all day" : Day.hm(it.at) + "-" + Day.hm(en)) + (loc == null || loc.isEmpty() ? "" : " \u00b7 " + loc.replace('\n', ' '));
+                    final Item evIt = it;
                     it.open = new Runnable() { public void run() {
-                        try { c.startActivity(new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+                        if (MetroStart.self != null) EventSheet.show(MetroStart.self, evIt);
+                        else EventSheet.openInCal(c, evIt);
                     } };
                     L.add(it);
                 }

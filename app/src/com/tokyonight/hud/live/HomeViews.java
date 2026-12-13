@@ -181,6 +181,8 @@ final class HomeViews {
         for (HomeData.Row x : all) if (x.key.equals("rain")) R.add(x);
         long[] sn = Ops.sun(d);
         if (sn != null) { HomeData.Row su = new HomeData.Row("sun"); su.value = "rise " + Day.hm(sn[0]) + "  set " + Day.hm(sn[1]); su.col = HomeData.YELLOW; R.add(su); }
+        String wcLine = WorldClock.line(c, now);
+        if (!wcLine.isEmpty()) { HomeData.Row wc = new HomeData.Row("world"); wc.value = wcLine; wc.col = HomeData.CYAN; R.add(wc); }
         if (d != null && !Double.isNaN(d.kp)) { HomeData.Row ar = new HomeData.Row("aurora"); ar.value = "kp " + Math.round(d.kp) + (Double.isNaN(d.kpNeed) ? "" : " of " + Math.round(d.kpNeed) + " needed"); ar.col = d.kp >= d.kpNeed ? HomeData.VIOLET : Metro.DIM; R.add(ar); }
         if (d != null) {
             Sat.Pass p = d.pass[0] != null && d.pass[0].visStart > now ? d.pass[0] : d.pass[1];
