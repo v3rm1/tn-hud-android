@@ -337,6 +337,13 @@ final class HomeOne {
             return Integrations.sendToAi(c, Integrations.PKG_GEMINI, "Gemini", sp > 0 ? q.trim().substring(sp + 1).trim() : "");
         } else if (w.startsWith("daily ") && w.length() > 6) {
             return Integrations.appendDaily(c, q.trim().substring(6).trim());
+        } else if (w.equals("lastlink")) {
+            return NoteExtract.lastLink(c);
+        } else if (w.equals("lastaddr")) {
+            return NoteExtract.lastAddr(c);
+        } else if (w.startsWith("obs read ") && w.length() > 9) {
+            ObsidianSheet.show(c, q.trim().substring(9).trim());
+            return "Opened preview.";
         } else if (w.equals("obs") || w.startsWith("obs ")) {
             return Integrations.openObsidian(c, w.length() > 3 ? q.trim().substring(4).trim() : "");
         } else if (w.startsWith("mail ") && w.length() > 5) {

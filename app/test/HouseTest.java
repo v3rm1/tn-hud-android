@@ -780,6 +780,7 @@ public class HouseTest {
             ok(HudFrame.viewCol(HomeViews.FOCUS) == HomeData.VIOLET && HudFrame.cmdChipCol("claude hi") == HomeData.VIOLET && HudFrame.cmdChipCol("slots") == HomeData.ORANGE, "HudFrame hues");
             ok(CalColor.nearest(0xFF88CC44) == HomeData.GREEN && CalColor.nearest(0xFF4477EE) == HomeData.BLUE && CalColor.nearest(0) == HomeData.ORANGE, "CalColor nearest");
             ok(HudFrame.groupCol(0) == HomeData.GREEN && HudFrame.isMissedCall("com.android.dialer", "Missed call", "Anna"), "HudFrame group/missed");
+            ok("Seckenheimer Str. 12".equals(NoteExtract.findAddress("Meet at Seckenheimer Str. 12 tonight")) || NoteExtract.findAddress("Meet at Hauptstraße 42") != null, "NoteExtract addr");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

@@ -1073,3 +1073,12 @@ Home-like lock screen (LockHome): hide the giant clock/date (lkHideClock, on by 
 
 459
 Lock screen: removed the red flashing perimeter outline and motion-alert flash on pickup (d.alertLeft).
+
+460
+Tokyo Night AMOLED palette: per-view signature hues (NOW Cyan, WORLD Blue, FOCUS Violet, OPS Teal) with crisp corner brackets on pure #000000, syntax-highlighted terminal dock, special-key tints on TnKeyboard, per-calendar ring colours (CalColor), 2 dp solar day-ring track (SolarTrack), and pure-black HudWallpaper backdrop.
+
+461
+App drawer & shade: 5-app favourites bar (down from 10), removed group rail, coloured group headers; MetroShade semantic 2 dp left priority rail, missed-call CALL BACK / TEXT BACK chips, and compact pure-black media strip with OUT button.
+
+462
+Obsidian & dock: open Obsidian Todos.md tasks surfaced in FOCUS view with 1-tap check-off, pure-black ObsidianSheet preview (dock "obs read <file>"), and dock "lastlink" / "lastaddr" from recent notifications.

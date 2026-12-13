@@ -152,6 +152,19 @@ final class HomeViews {
             ft.value = on ? "until " + Day.hm(FocusTimer.until(c)) : "off"; ft.col = on ? HomeData.VIOLET : Metro.DIM; ft.right = on ? Ops.dur(FocusTimer.until(c) - now) : "";
             ft.detail.add(new Object[]{on ? "end focus now" : "start 25 minutes of focus", new Runnable() { public void run() { if (FocusTimer.running(c)) FocusTimer.finish(c, false); else FocusTimer.start(c, 25); } }});
             R.add(ft);
+            if (Vault.on(c)) {
+                ArrayList<String> vt = Vault.todos(c);
+                if (!vt.isEmpty()) {
+                    HomeData.Row vr = new HomeData.Row("obsidian");
+                    vr.value = vt.size() + " open in vault"; vr.col = HomeData.VIOLET;
+                    vr.open = new Runnable() { public void run() { ObsidianSheet.show(c, "Todos.md"); } };
+                    for (int vi = 0; vi < Math.min(6, vt.size()); vi++) {
+                        final String task = vt.get(vi);
+                        vr.detail.add(new Object[]{"[ ] " + task, new Runnable() { public void run() { Vault.done(c, task); Metro.toast(c, "Checked off: " + task); } }});
+                    }
+                    R.add(vr);
+                }
+            }
             return R;
         }
         if (view == OPS) {
