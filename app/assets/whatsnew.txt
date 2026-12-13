@@ -1055,3 +1055,6 @@ Refactor: extracted SettingsSystem and SettingsPlaces from SetWallpaper.
 
 452
 Lock screen brightness: removed the forced heavy night-mode dimming overlay (Situ.NIGHT/AMBIENT) in HudWallpaper so the lock screen matches home brightness at night, and lightened the optional redMode tint.
+
+453
+Shizuku discovery: declared moe.shizuku.client.V3_SUPPORT metadata, explicit provider enabled="true", and Shizuku package query in AndroidManifest.xml so TN-HUD appears in Shizuku's Authorized applications list.
