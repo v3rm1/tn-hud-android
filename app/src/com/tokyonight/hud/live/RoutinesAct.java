@@ -67,6 +67,40 @@ public class RoutinesAct extends Activity {
                 QuietSheet.active(this) ? Metro.ACCENT : Metro.DIM,
                 new Runnable() { public void run() { QuietSheet.show(RoutinesAct.this); } });
 
+        addSection("SCHEDULED WINDOWS");
+        final ArrayList<ScheduleRule.Rule> sch = ScheduleRule.all(this);
+        for (int i = 0; i < sch.size(); i++) {
+            final int idx = i;
+            ScheduleRule.Rule r = sch.get(i);
+            String days = "12345".equals(r.days) ? "Mon-Fri" : "1234567".equals(r.days) ? "Daily" : r.days;
+            addRow(r.name + "  [" + (r.on ? "ON" : "OFF") + "]",
+                    ScheduleRule.hm(r.startMin) + "-" + ScheduleRule.hm(r.endMin) + " · " + days + " · " + r.mode.toUpperCase(Locale.ROOT) + "  (tap: toggle)",
+                    r.on ? Metro.ACCENT : Metro.DIM,
+                    new Runnable() { public void run() {
+                        sch.get(idx).on = !sch.get(idx).on;
+                        ScheduleRule.save(RoutinesAct.this, sch);
+                        rebuild();
+                    } });
+        }
+        addRow("+ ADD SCHEDULE WINDOW", "Deep work (09:00-11:30), Afternoon focus (14:00-16:00), or Evening quiet (22:30-07:00)", Metro.TEXT,
+                new Runnable() { public void run() {
+                    String[] presets = {
+                        "Deep work · 09:00-11:30 (Mon-Fri, Focus)",
+                        "Afternoon focus · 14:00-16:00 (Mon-Fri, Focus)",
+                        "Evening quiet · 22:30-07:00 (Daily, Quiet)",
+                        "Clear all scheduled windows"
+                    };
+                    new Glass(RoutinesAct.this, true, null).list("Schedule window", "ADD", presets, -1, new Glass.Pick() { public void on(int w) {
+                        ArrayList<ScheduleRule.Rule> cur = ScheduleRule.all(RoutinesAct.this);
+                        if (w == 3) { cur.clear(); ScheduleRule.save(RoutinesAct.this, cur); rebuild(); return; }
+                        ScheduleRule.Rule nr = new ScheduleRule.Rule(); nr.on = true;
+                        if (w == 0) { nr.name = "Deep work"; nr.startMin = 540; nr.endMin = 690; nr.mode = "focus"; nr.days = "12345"; }
+                        else if (w == 1) { nr.name = "Afternoon focus"; nr.startMin = 840; nr.endMin = 960; nr.mode = "focus"; nr.days = "12345"; }
+                        else { nr.name = "Evening quiet"; nr.startMin = 1350; nr.endMin = 420; nr.mode = "quiet"; nr.days = "1234567"; }
+                        cur.add(nr); ScheduleRule.save(RoutinesAct.this, cur); rebuild();
+                    } }).show();
+                } });
+
         addSection("PLACE PROFILES");
         ArrayList<String> places = Spots.places(this);
         if (places.isEmpty()) {

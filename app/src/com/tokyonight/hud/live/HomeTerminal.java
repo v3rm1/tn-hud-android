@@ -295,6 +295,13 @@ final class HomeTerminal extends HomeView {
 
     static final String[] BUILTIN_CMDS = {"free", "next", "leave", "cell", "macros"};
 
+    static String[] cmdsForView(int view) {
+        if (view == HomeViews.FOCUS) return new String[]{"focus", "obs", "mail", "drive", "slots"};
+        if (view == HomeViews.OPS) return new String[]{"watch cell", "dl", "routines", "history", "macros"};
+        if (view == HomeViews.WORLD) return new String[]{"tz", "timer", "leave", "next", "free"};
+        return new String[]{"next", "slots", "claude", "daily", "free"};
+    }
+
     void rememberCmd(String q) {
         String s = q.replace('\n', ' ').trim();
         if (s.isEmpty() || s.length() > 48) return;
@@ -318,7 +325,7 @@ final class HomeTerminal extends HomeView {
             String t = ln.trim();
             if (!t.isEmpty() && items.size() < 4) items.add(t);
         }
-        for (String b : BUILTIN_CMDS) {
+        for (String b : cmdsForView(HomeViews.of(ms.l))) {
             boolean dup = false;
             for (String x : items) if (x.equalsIgnoreCase(b)) { dup = true; break; }
             if (!dup) items.add(b);

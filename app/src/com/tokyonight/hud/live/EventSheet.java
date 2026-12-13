@@ -60,6 +60,11 @@ final class EventSheet {
             labels.add("Directions: " + it.loc.trim());
             acts.add(new Runnable() { public void run() { try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(it.loc.trim()))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } });
         }
+        final String[] track = TrackLink.find(it.title, it.loc);
+        if (track != null) {
+            labels.add(track[0] + " (live)");
+            acts.add(new Runnable() { public void run() { try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(track[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } });
+        }
         if (it.id > 0 && !it.allDay && it.end > it.at) {
             labels.add("Reschedule +15 min");
             acts.add(moveBy(ms, it, 15 * 60000L));

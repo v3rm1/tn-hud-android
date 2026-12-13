@@ -770,6 +770,12 @@ public class HouseTest {
             ok("my-paper-notes".equals(Integrations.slugOf("My Paper Notes!")), "Integrations slugOf");
             String[] dl1 = LinkExtract.find("Doc", "See https://docs.google.com/document/d/123/edit"), dl2 = LinkExtract.find("Call", "Join https://meet.google.com/abc-defg-hij");
             ok(dl1 != null && "OPEN DOC".equals(dl1[0]) && dl2 != null && "JOIN".equals(dl2[0]), "LinkExtract find");
+            ok("anna".equals(Vip.norm("Anna (2 messages)")), "Vip norm");
+            String[] tf1 = TrackLink.find("Flight LH123 to Oslo", ""), tf2 = TrackLink.find("ICE 71 Mannheim", "");
+            ok(tf1 != null && tf1[1].contains("LH123") && tf2 != null && tf2[0].contains("ICE 71"), "TrackLink find");
+            ScheduleRule.Rule sr1 = ScheduleRule.parse("Deep work|540|690|focus|12345|1");
+            ok(sr1 != null && ScheduleRule.matches(sr1, 1, 600) && !ScheduleRule.matches(sr1, 6, 600), "ScheduleRule match");
+            ok("focus".equals(HomeTerminal.cmdsForView(HomeViews.FOCUS)[0]) && "tz".equals(HomeTerminal.cmdsForView(HomeViews.WORLD)[0]), "HomeTerminal cmdsForView");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

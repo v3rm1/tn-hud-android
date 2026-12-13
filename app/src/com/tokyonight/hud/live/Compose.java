@@ -32,6 +32,7 @@ final class Compose {
         quiet = Learn.quiet(c, now) && atHome && !Link.mediaActive() && situ == 0;
         Learn.battery(c, d);
         Moments.focusExpire(c);                                   // a focus past its block's end: Do Not Disturb off again
+        try { ScheduleRule.tick(c, now); } catch (Throwable ignored) { }
         int sa = lowBat ? Metro.SA_LOWBAT : saving ? Metro.SA_SAVING : quiet ? Metro.SA_QUIET : Moments.away(c, d) ? Metro.SA_TRAVEL : 0;
         boolean sky = false;
         try { sky = SkyTint.tick(c, d); } catch (Throwable ignored) { }                   // and the sky (SkyTint)

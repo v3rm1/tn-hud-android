@@ -691,7 +691,11 @@ final class MetroShade {
         ArrayList<Map.Entry<String, ArrayList<Integer>>> order = new ArrayList<Map.Entry<String, ArrayList<Integer>>>(groups.entrySet());
         if (sp.getBoolean("lnNoteLearn", true)) {                   // apps you open first, the ones you swipe away last (stable: newest within a level)
             final HashMap<String, Float> pr = new HashMap<String, Float>();
-            for (Map.Entry<String, ArrayList<Integer>> e : order) pr.put(e.getKey(), e.getKey().startsWith("\u0001") ? 1f : Math.round(Learn.notePriority(c, e.getKey()) * 4) / 4f);
+            for (Map.Entry<String, ArrayList<Integer>> e : order) {
+                int f0 = e.getValue().get(0);
+                boolean vip = Vip.is(c, Moments.str(Link.nTitle, f0));
+                pr.put(e.getKey(), vip ? 2f : e.getKey().startsWith("\u0001") ? 1f : Math.round(Learn.notePriority(c, e.getKey()) * 4) / 4f);
+            }
             java.util.Collections.sort(order, new java.util.Comparator<Map.Entry<String, ArrayList<Integer>>>() { public int compare(Map.Entry<String, ArrayList<Integer>> a, Map.Entry<String, ArrayList<Integer>> b) { return Float.compare(pr.get(b.getKey()), pr.get(a.getKey())); } });
         }
         for (Map.Entry<String, ArrayList<Integer>> e : order) {
@@ -720,8 +724,9 @@ final class MetroShade {
             g.addView(tile, new LinearLayout.LayoutParams(px(30), px(30)));
             LinearLayout body = new LinearLayout(c);
             body.setOrientation(LinearLayout.VERTICAL);
-            TextView hd = bold(app.toUpperCase(Locale.getDefault()) + (idx.size() > 1 ? " \u00b7 " + idx.size() : "")
-                    + (latest > 0 ? " \u00b7 " + tf.format(new java.util.Date(latest)) : ""), 10, head);
+            boolean isVip = Vip.is(c, Moments.str(Link.nTitle, first));
+            TextView hd = bold((isVip ? "\u2605 VIP \u00b7 " : "") + app.toUpperCase(Locale.getDefault()) + (idx.size() > 1 ? " \u00b7 " + idx.size() : "")
+                    + (latest > 0 ? " \u00b7 " + tf.format(new java.util.Date(latest)) : ""), 10, isVip ? Metro.ACCENT : head);
             hd.setLetterSpacing(0.06f);
             hd.setSingleLine(true); Metro.shrinkable(hd); hd.setEllipsize(TextUtils.TruncateAt.END);
             if (idx.size() >= 4) {
@@ -996,6 +1001,15 @@ final class MetroShade {
                 } }));
                 if (Vault.on(c)) row.addView(chip("DAILY", new Runnable() { public void run() {
                     Metro.toast(c, Integrations.appendDaily(c, noteTxt));
+                } }));
+            }
+            final String vipWho = Moments.str(Link.nTitle, i);
+            if (!vipWho.isEmpty()) {
+                final boolean wasVip = Vip.is(c, vipWho);
+                row.addView(chip(wasVip ? "UN-VIP" : "VIP", new Runnable() { public void run() {
+                    boolean nowV = Vip.toggle(c, vipWho);
+                    Metro.toast(c, nowV ? "Pinned as VIP: " + vipWho : "Removed VIP: " + vipWho);
+                    refillSoon();
                 } }));
             }
             final String mKey = pk + "|" + Moments.str(Link.nTitle, i);
