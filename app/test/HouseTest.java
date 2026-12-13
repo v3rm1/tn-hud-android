@@ -758,6 +758,12 @@ public class HouseTest {
             ok("CAMERA".equals(AppInspectAct.shortPerm("android.permission.CAMERA")), "AppInspectAct shortPerm");
             LeftBox.Data wlb = new LeftBox.Data(); wlb.kind = LeftBox.WORLD; wlb.wind = new float[]{4.6f};
             ok("WIND 5 M/S".equals(DialSide.worldSub(wlb, -1)) && "RAIN CHANCE".equals(DialSide.worldSub(wlb, 0)), "DialSide worldSub: " + DialSide.worldSub(wlb, -1));
+            ok("com.whatsapp".equals(PrivacySheet.parseCameraClient("Client package name: com.whatsapp")), "PrivacySheet parse");
+            ok("482910".equals(OtpHelper.extract("Bank", "Your verification code is 482910")) && "123456".equals(OtpHelper.extract("OTP", "Use 123-456 to verify")) && OtpHelper.extract("Hello", "Meet at 1400") == null, "OtpHelper extract");
+            ok("5 GHz".equals(WifiSheet.bandOf(5180)) && "6 GHz".equals(WifiSheet.bandOf(6115)) && "192.168.1.5".equals(WifiSheet.ipOf(0x0501A8C0)), "WifiSheet helpers");
+            java.util.ArrayList<HomeData.Item> mgl = new java.util.ArrayList<HomeData.Item>();
+            HomeData.Item mgi = new HomeData.Item(); mgi.kind = HomeData.EVENT; mgi.at = 1000000L; mgi.end = 4600000L; mgi.loc = "https://meet.jit.si/test"; mgl.add(mgi);
+            ok(MeetingGuard.imminent(mgl, 940000L) == mgi && MeetingGuard.imminent(mgl, 500000L) == null, "MeetingGuard imminent");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

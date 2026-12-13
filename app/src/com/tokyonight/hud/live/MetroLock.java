@@ -913,23 +913,44 @@ final class MetroLock implements HudRenderer.LockPainter {
             if (now < end) for (long[] g : DayPlan.gaps(timed, now, end)) free += g[1] - g[0];
             text(c, "TODAY", cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, Metro.ACCENT, Paint.Align.CENTER, true);
             text(c, Ops.dur(free) + " free", cx, cy + 4, small ? 15 : 19, light, TEXT, Paint.Align.CENTER, false);
-            text(c, left + (left == 1 ? " event" : " events") + " left \u00b7 cell " + d.battery + "%", cx, cy + (small ? 20 : 26), small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
+            String cellInfo = "cell " + d.battery + "%";
+            if (d.charging) {
+                StringBuilder cb = new StringBuilder();
+                if (!Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.2f) cb.append(String.format(Locale.US, "%.1fW", Math.abs(d.pwrW)));
+                if (d.fullInMs > 0) { if (cb.length() > 0) cb.append(" \u00b7 "); cb.append("FULL ").append(hm(d, now + d.fullInMs)); }
+                if (cb.length() > 0) cellInfo = cb.toString();
+            }
+            text(c, left + (left == 1 ? " event" : " events") + " left \u00b7 " + cellInfo, cx, cy + (small ? 20 : 26), small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
         } else if (next != null) {
+            final HomeData.Item mg = MeetingGuard.imminent(all, now);
             ArrayList<HomeData.Item> up = new ArrayList<HomeData.Item>();
             for (HomeData.Item it : all) if (it.kind == HomeData.EVENT && !it.allDay && it.end > now && up.size() < 3) up.add(it);
-            HomeData.Item shown = up.isEmpty() ? next : up.get(Math.abs(lockHeroIdx) % up.size());
+            HomeData.Item shown = mg != null ? mg : up.isEmpty() ? next : up.get(Math.abs(lockHeroIdx) % up.size());
             long in = shown.at - now;
             float fs = small ? 13 : 17;
-            String tag = in <= 0 ? "ON NOW" : "IN " + Ops.dur(in).toUpperCase(Locale.ROOT);
-            if (up.size() > 1) tag += " \u00b7 " + ((Math.abs(lockHeroIdx) % up.size()) + 1) + "/" + up.size();
-            text(c, tag, cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, shown.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
+            String tag = mg != null ? "JOIN + QUIET" : (in <= 0 ? "ON NOW" : "IN " + Ops.dur(in).toUpperCase(Locale.ROOT));
+            if (mg == null && up.size() > 1) tag += " \u00b7 " + ((Math.abs(lockHeroIdx) % up.size()) + 1) + "/" + up.size();
+            text(c, tag, cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, mg != null ? GREEN : shown.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
             ArrayList<String> L = wrap(shown.title, fs, light, small ? 2 * (R - 34) : 150, 2);
             float dq = wakeQ(150, 500);
             for (int i = 0; i < L.size(); i++) text(c, Motion.decode(L.get(i), dq), cx, cy + 2 + i * ls, fs, light, TEXT, Paint.Align.CENTER, false);
-            text(c, hm(d, shown.at), cx, cy + 4 + L.size() * ls, small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
-        } else text(c, building ? "reading\u2026" : "nothing ahead", cx, cy + 4, 13, mono, DIM, Paint.Align.CENTER, false);
-        float cr = R - 26;                                        // the centre cycles the next 3 events without unlocking (or opens stage)
+            String subLine = hm(d, shown.at);
+            if (d.charging && !Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.2f) subLine += String.format(Locale.US, " \u00b7 %.1fW", Math.abs(d.pwrW));
+            text(c, subLine, cx, cy + 4 + L.size() * ls, small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
+        } else {
+            String idle = building ? "reading\u2026" : "nothing ahead";
+            if (!building && d.charging) {
+                StringBuilder cb = new StringBuilder();
+                if (!Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.2f) cb.append(String.format(Locale.US, "%.1f W", Math.abs(d.pwrW)));
+                if (d.fullInMs > 0) { if (cb.length() > 0) cb.append(" \u00b7 "); cb.append("FULL ").append(hm(d, now + d.fullInMs)); }
+                if (cb.length() > 0) idle = cb.toString();
+            }
+            text(c, idle, cx, cy + 4, 13, mono, d.charging ? Metro.ACCENT : DIM, Paint.Align.CENTER, false);
+        }
+        float cr = R - 26;                                        // the centre cycles the next 3 events without unlocking (or opens stage / joins imminent meeting)
+        final HomeData.Item mgTap = MeetingGuard.imminent(all, now);
         if (sg != null && sg.open != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(sg.open); ks.add(H_OPEN); ky.add(""); }
+        else if (mgTap != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { MeetingGuard.joinAndQuiet(ctx, mgTap); } }); ks.add(H_OPEN); ky.add(""); }
         else if (next != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { lockHeroIdx = (lockHeroIdx + 1) % 3; } }); ks.add(H_NOW); ky.add("hero"); }
         rs.add(new RectF(u(cx - R - 20), u(cy - R - 20), u(cx + R + 20), u(cy + R + 20))); op.add(null); ks.add(H_PEEK); ky.add("ring");
         setHome(rs, op, ks, ky);

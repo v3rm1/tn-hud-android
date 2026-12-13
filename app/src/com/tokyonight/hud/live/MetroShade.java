@@ -564,9 +564,9 @@ final class MetroShade {
         final boolean wifi = wifiEnabled(), bt = btOn(), sh = Priv.ready();
         st = !wifi ? "OFF" : Devices.wifiNow != null ? Devices.wifiNow.replace("\"", "") : "NO NET";
         square(Metro.I_WIFI, "WI-FI", wifi, sh ? shell("svc wifi " + (wifi ? "disable" : "enable")) : panelIntent("android.settings.panel.action.WIFI"));
-        hold("android.settings.WIFI_SETTINGS");
+        quick.getChildAt(quick.getChildCount() - 1).setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { WifiSheet.show(c); return true; } });
         square(Metro.I_BT, "BT", bt, sh ? shell("svc bluetooth " + (bt ? "disable" : "enable")) : panelIntent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
-        hold(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS);
+        quick.getChildAt(quick.getChildCount() - 1).setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { BtSheet.show(c); return true; } });
         final boolean dndOn = Link.live() && Link.dnd > 1;
         square(Metro.I_MOON, "DND", dndOn, new View.OnClickListener() { public void onClick(View v) {
             if (Link.live()) { Link.send(c, "dnd", null, dndOn ? 1 : 2); refillSoon(); }
@@ -851,6 +851,13 @@ final class MetroShade {
             pc.setEllipsize(TextUtils.TruncateAt.END);
             pr.addView(pc);
             item.addView(pr);
+        }
+        final String otp = OtpHelper.extract(i < Link.nTitle.length ? Link.nTitle[i] : "", i < Link.nText.length ? Link.nText[i] : "");
+        if (otp != null) {
+            LinearLayout or = new LinearLayout(c);
+            or.setPadding(0, px(6), 0, px(2));
+            or.addView(chip("COPY " + otp, new Runnable() { public void run() { OtpHelper.copySensitive(c, otp); } }));
+            item.addView(or);
         }
         final Object[] qd = i < Link.nText.length ? Quadrate.find(c, (i < Link.nTitle.length ? Link.nTitle[i] : "") + "\n" + Link.nText[i]) : null;
         if (qd != null) {                                          // a Mannheim Quadrate address: the map, or buzz guidance there

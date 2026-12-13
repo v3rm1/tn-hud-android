@@ -86,6 +86,7 @@ public class ShadeService extends AccessibilityService {
         android.content.IntentFilter g = new android.content.IntentFilter();   // the charger in the incident log
         g.addAction(Intent.ACTION_POWER_CONNECTED); g.addAction(Intent.ACTION_POWER_DISCONNECTED);
         g.addAction(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED);   // holo call
+        g.addAction(SPenSheet.ACTION_PEN);                                            // S24 Ultra S-Pen detach quick sheet
         registerReceiver(eventRx, g);
         android.content.IntentFilter pk = new android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED);   // the incident log: apps installed, updated and removed
         pk.addAction(Intent.ACTION_PACKAGE_REMOVED); pk.addAction(Intent.ACTION_PACKAGE_REPLACED); pk.addDataScheme("package");
@@ -374,6 +375,7 @@ public class ShadeService extends AccessibilityService {
             if (android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED.equals(i.getAction())) { HoloCall.onState(ShadeService.this, i); return; }
             if (Intent.ACTION_POWER_DISCONNECTED.equals(i.getAction())) { Incidents.log(c, "CHARGER OUT", ""); return; }
             if (Intent.ACTION_POWER_CONNECTED.equals(i.getAction())) { Incidents.log(c, "CHARGER IN", ""); return; }
+            if (SPenSheet.ACTION_PEN.equals(i.getAction()) && !i.getBooleanExtra("penInsert", true)) { SPenSheet.show(ShadeService.this); return; }
         }
     };
 
@@ -741,6 +743,7 @@ public class ShadeService extends AccessibilityService {
                         if (!fired && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < 24 * dp && e.getEventTime() - t0 < 500) {
                             fired = true; v.performHapticFeedback(1);
                             if (bar != null && bar.isShown() && e.getRawX() > getResources().getDisplayMetrics().widthPixels - 72 * dp) bar.showTime();   // the battery figure: how long it lasts
+                            else if (bar != null && bar.isShown() && e.getRawX() < 72 * dp && (Cyber.Netwatch.camActive || Cyber.Netwatch.micActive)) PrivacySheet.show(ShadeService.this);
                             else open();
                         }
                         break;

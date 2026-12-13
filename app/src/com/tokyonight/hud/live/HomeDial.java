@@ -430,8 +430,11 @@ final class HomeDial extends HomeView {
         } else if (f.scrub) {                                                  // the next three events (a sideways swipe steps), minus the dismissed
             ArrayList<HomeData.Item> up = upcoming();
             long now0 = System.currentTimeMillis();
+            HomeData.Item mg = MeetingGuard.imminent(events, now0);
             HomeData.Item first = up.isEmpty() ? null : up.get(0);
-            if (heroIdx == 0 && (first == null || first.at - now0 > 30 * 60000L)) {   // nothing in the next half hour: the time now
+            if (mg != null) {
+                label = mg.title; big = Day.hm(mg.at); sub = "TAP: JOIN + QUIET";
+            } else if (heroIdx == 0 && (first == null || first.at - now0 > 30 * 60000L)) {   // nothing in the next half hour: the time now
                 label = "NOW"; big = Day.hm(now0);
                 sub = first == null ? "NOTHING NEXT" : "NEXT " + Day.hm(first.at) + " " + first.title.toUpperCase(Locale.getDefault());
             } else {
@@ -1031,6 +1034,8 @@ final class HomeDial extends HomeView {
                     Runnable op = prof.open;
                     Stage st0 = stage;
                     if (st0 != null && st0.open != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); st0.open.run(); if (m == 4) busy(false); ms.homeBusy = false; return true; }
+                    HomeData.Item mg = prof.scrub ? MeetingGuard.imminent(events, System.currentTimeMillis()) : null;
+                    if (mg != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MeetingGuard.joinAndQuiet(ms.l, mg); if (m == 4) busy(false); ms.homeBusy = false; return true; }
                     if (prof.scrub) { ArrayList<HomeData.Item> up = upcoming(); op = up.isEmpty() ? null : up.get(Math.min(heroIdx, up.size() - 1)).open; }
                     if (op != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); op.run(); }
                 }

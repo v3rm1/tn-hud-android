@@ -18,7 +18,7 @@ import java.util.Locale;
 final class HudBar extends View {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float dp, sd;
-    int battery = -1; boolean charging; String net = ""; boolean wifi, vpn, call, dnd, roam, saver, metered; int ringer = 2;
+    int battery = -1, batTemp = -1; boolean charging; String net = ""; boolean wifi, vpn, call, dnd, roam, saver, metered; int ringer = 2;
     long timeUntil;                                               // a tap on the battery (the pull-down strip): its time to empty or full, 5 s
 
     void showTime() { timeUntil = android.os.SystemClock.uptimeMillis() + 5000; invalidate(); postInvalidateDelayed(5100); }
@@ -26,7 +26,15 @@ final class HudBar extends View {
     /** "4H 10M LEFT" on battery (Learn's drain for this time of day), "FULL IN 0:40" charging; null when unknown */
     String batteryTime() {
         HudRenderer.Data d = HudBus.data;
-        if (charging) return d != null && d.fullInMs > 0 ? String.format(Locale.US, "FULL IN %d:%02d", d.fullInMs / 3600000, (d.fullInMs / 60000) % 60) : battery >= 100 ? "FULL" : "CHARGING";
+        if (charging) {
+            StringBuilder b = new StringBuilder();
+            if (d != null && !Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.2f) b.append(String.format(Locale.US, "%.1fW ", Math.abs(d.pwrW)));
+            if (batTemp > 0) b.append(Math.round(batTemp / 10f)).append("\u00b0 ");
+            if (d != null && d.fullInMs > 0) b.append("FULL ").append(Day.hm(System.currentTimeMillis() + d.fullInMs));
+            else if (battery >= 100) b.append("FULL");
+            else if (b.length() == 0) b.append("CHARGING");
+            return b.toString().trim();
+        }
         long u = d == null ? -1 : Learn.batteryUntil(getContext(), d), m = (u - System.currentTimeMillis()) / 60000;
         return u < 0 || m < 0 ? null : (m >= 60 ? (m / 60) + "H " + (m % 60) + "M" : m + " MIN") + " LEFT";
     }
@@ -48,6 +56,7 @@ final class HudBar extends View {
                 battery = lv < 0 ? -1 : Math.round(lv * 100f / sc);
                 int st = b.getIntExtra("status", 0);
                 charging = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING || st == android.os.BatteryManager.BATTERY_STATUS_FULL;
+                batTemp = b.getIntExtra("temperature", -1);
             }
         } catch (Throwable ignored) { }
         try {

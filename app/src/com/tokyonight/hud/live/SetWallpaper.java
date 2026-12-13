@@ -231,6 +231,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         tk.addView(switchItem("TN-HUD Volume Rail", "Replaces One UI's volume pop-up with a slim vertical Tokyo Night volume rail (tap the top label to expand Media, Ring, Alarm and Call; screen-off keys stay with Time by touch).", "tkVol", false, null));
         tk.addView(switchItem("OLED neon edge pulse", "Replaces Samsung Edge Lighting with a 2.5 dp chamfered perimeter pulse in the notifying app's Tokyo Night colour when a notification card drops in.", "tkEdgePulse", false, null));
         tk.addView(switchItem("Tokyo Night toast mirror", "Mirrors system toasts in TN-HUD's chamfered pure-black mono pill at the bottom of the screen.", "tkToast", false, null));
+        tk.addView(switchItem("S-Pen detach quick sheet", "Shows a compact Tokyo Night action sheet when you pull out the S-Pen.", "spenSheet", true, null));
         tk.addView(button("Give everything back to One UI", 0, new View.OnClickListener() { public void onClick(View v) {
             sp.edit().putBoolean("tkBar", false).putBoolean("tkShade", false).putBoolean("tkPeek", false).putBoolean("tkRecents", false).putBoolean("tkSwipe", false).putBoolean("tkVol", false).putBoolean("tkEdgePulse", false).putBoolean("tkToast", false).apply();
             Priv.release();
