@@ -41,7 +41,7 @@ public class FermentAct extends Activity {
     }
 
     final class V extends PageView {
-        V(Context c) { super(c); }
+        V(Context c) { super(c); settingsGroup = "Days & notes"; }
 
         @Override float draw(Canvas c, float w) {
             float m = 16 * dp, y = header(c, "FERMENTS");

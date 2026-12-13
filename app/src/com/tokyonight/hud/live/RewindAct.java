@@ -40,7 +40,7 @@ public class RewindAct extends Activity {
     }
 
     final class V extends PageView {
-        V(Context c) { super(c); }
+        V(Context c) { super(c); settingsGroup = "Days & notes"; }
 
         float topList(Canvas c, float w, float y, String title, ArrayList<Object[]> L, boolean two) {
             float m = 16 * dp;

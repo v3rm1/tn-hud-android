@@ -117,8 +117,15 @@ public class RoutinesAct extends Activity {
     }
 
     private void addHead(String top, String title) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
         TextView t1 = tv(top, 11, Metro.ACCENT);
-        body.addView(t1);
+        row.addView(t1, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView set = tv("SET", 11, Metro.DIM);
+        set.setPadding(Math.round(12 * dp), 0, 0, 0);
+        set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { SetWallpaper.openGroup(RoutinesAct.this, "System"); } });
+        row.addView(set);
+        body.addView(row);
         TextView t2 = tv(title, 20, Metro.TEXT);
         t2.setPadding(0, Math.round(4 * dp), 0, Math.round(14 * dp));
         body.addView(t2);

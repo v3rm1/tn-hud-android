@@ -31,15 +31,15 @@ final class SettingsTree {
             {"Home", "the dial, the timeline and the terminal, the header and map, motion, gestures", "Home", "Header & map", "Now", "Motion", "Gestures"},
             {"Lock screen", "the one lock, situations, if it is lost", "Lock screen", "Layout"},
             {"Look", "accent and colour, tile shape, wallpaper, haptics and sounds", "Colour", "Tile look", "Wallpaper", "Display", "Haptics & sounds"},
-            {"Apps & panel", "home app, the app list, the switcher, the status bar, the panel over any app", "Home app", "App drawer", "Switcher", "Status bar", "Panel everywhere"},
-            {"Notifications", "cards and pop-ups, busy and quiet, sky alerts", "Cards & pop-ups", "Busy & quiet", "Alerts"},
+            {"Apps & panel", "home app, the app list, the switcher, the status bar, the panel, keyboard", "Home app", "App drawer", "Switcher", "Status bar", "Panel everywhere", "Keyboard"},
+            {"Notifications", "cards and pop-ups, busy and quiet, sky alerts, haptics and history", "Cards & pop-ups", "Busy & quiet", "Alerts", "Feel and history"},
             {"Ask & learning", "the on-device model, what TN-HUD learnt", "On-device model", "Learning"},
-            {"Days & notes", "plans, errands and money, notes in Obsidian, screen time, kitchen, music and games", "Days & plans", "Everyday", "Notes & screen time", "Kitchen, music & games"},
+            {"Days & notes", "plans, errands and money, notes in Obsidian, integrations, kitchen, music and games", "Days & plans", "Everyday", "Notes & screen time", "Integrations", "Kitchen, music & games"},
             {"Places & outdoors", "home, work and named places, weather, paths and the world around, camera and photos", "Places", "Weather & location", "Paths & the world around", "Camera & photos"},
             {"Devices & calls", "Bluetooth devices, headphones, watch, the phone's sensors, dialler and calls", "Devices", "Headphones", "Watch", "Sensors", "Phone & calls"},
             {"Security & permissions", "what is flagged, access audit, breached passwords, notification link, location, data", "Security", "Notification link", "Location", "Notifications", "Data on this phone", "Always granted"},
             {"System", "One UI takeovers and debloat through Shizuku, the screen saver", "One UI takeovers", "Debloat", "TN-HUD screen saver"},
-            {"Backup & about", "updates, backup, diagnostics, privacy and credits", "Updates", "Keyboard", "Feel and history", "Backup", "Diagnostics", "About & privacy"},
+            {"Backup & about", "updates, backup, diagnostics, privacy and credits", "Updates", "Backup", "Diagnostics", "About & privacy"},
     };
     final ArrayList<TextView> groupState = new ArrayList<TextView>();
     EditText search;
@@ -74,7 +74,30 @@ final class SettingsTree {
             }
         }
         a.sections.clear(); a.sections.addAll(moved);
-        // the root: search, then one row per group
+        // the root: compact health strip, search + MODIFIED filter chip, then one row per group
+        final LinearLayout health = new LinearLayout(a);
+        health.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hlp.bottomMargin = a.px(10);
+        rootCol.addView(health, hlp);
+        final TextView[] hPills = new TextView[4];
+        final String[] hGroups = {"System", "Security & permissions", "Days & notes", "Security & permissions"};
+        for (int hi = 0; hi < 4; hi++) {
+            final String hg = hGroups[hi];
+            TextView tv = a.text("", 10, a.onSurfaceVar, true);
+            tv.setTypeface(MetroShade.mono(a));
+            tv.setGravity(android.view.Gravity.CENTER);
+            tv.setPadding(a.px(6), a.px(6), a.px(6), a.px(6));
+            tv.setBackground(new Metro.Chamfer(a.outlineVar, Math.max(1, a.px(1))));
+            tv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { int g0 = group(hg); if (g0 > 0) a.select(g0); } });
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (hi > 0) plp.leftMargin = a.px(6);
+            health.addView(tv, plp);
+            hPills[hi] = tv;
+        }
+        LinearLayout searchRow = new LinearLayout(a);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         search = new EditText(a);
         search.setSingleLine(true); Metro.shrinkable(search);
         search.setHint("SEARCH SETTINGS");
@@ -85,13 +108,48 @@ final class SettingsTree {
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         search.setPadding(a.px(14), a.px(12), a.px(14), a.px(12));
         search.setBackground(new Metro.Chamfer(a.outlineVar, Math.max(1, a.px(1))));
+        searchRow.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView modBtn = a.text("MOD", 11, a.onSurfaceVar, true);
+        modBtn.setTypeface(MetroShade.mono(a));
+        modBtn.setGravity(android.view.Gravity.CENTER);
+        modBtn.setPadding(a.px(12), a.px(13), a.px(12), a.px(13));
+        modBtn.setBackground(new Metro.Chamfer(a.outlineVar, Math.max(1, a.px(1))));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.leftMargin = a.px(8);
+        searchRow.addView(modBtn, mlp);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.bottomMargin = a.px(14);
-        rootCol.addView(search, slp);
+        rootCol.addView(searchRow, slp);
         final LinearLayout list = new LinearLayout(a), hits = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL); hits.setOrientation(LinearLayout.VERTICAL);
         hits.setVisibility(View.GONE);
         rootCol.addView(list); rootCol.addView(hits);
+        final boolean[] modOnly = {false};
+        final Runnable renderMod = new Runnable() { public void run() {
+            hits.removeAllViews();
+            int n = 0;
+            for (Object[] df : a.defaults) {
+                final String k = (String) df[0], title = (String) df[1];
+                Object dVal = df[2];
+                if (!a.sp.contains(k)) continue;
+                boolean diff = dVal instanceof Boolean ? Prefs.bool(a.sp, k, (Boolean) dVal) != (Boolean) dVal
+                        : dVal instanceof Integer && Prefs.num(a.sp, k, (Integer) dVal) != (Integer) dVal;
+                if (!diff) continue;
+                String cur = dVal instanceof Boolean ? (Prefs.bool(a.sp, k, (Boolean) dVal) ? "ON" : "OFF") : String.valueOf(Prefs.num(a.sp, k, (Integer) dVal));
+                treeRow(hits, "RST", title + "  [" + cur + "]", "default: " + dVal + " · tap to reset", new View.OnClickListener() {
+                    public void onClick(View v) { a.sp.edit().remove(k).apply(); Metro.toast(a, "Reset " + title); modBtn.performClick(); modBtn.performClick(); }
+                });
+                n++;
+            }
+            if (n == 0) { TextView none = a.text("ALL AT DEFAULTS", 12, a.onSurfaceVar, false); none.setTypeface(MetroShade.mono(a)); none.setPadding(a.px(4), a.px(12), 0, 0); hits.addView(none); }
+        } };
+        modBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            modOnly[0] = !modOnly[0];
+            modBtn.setTextColor(modOnly[0] ? a.primary : a.onSurfaceVar);
+            modBtn.setBackground(new Metro.Chamfer(modOnly[0] ? a.primary : a.outlineVar, Math.max(1, a.px(1))));
+            if (modOnly[0]) { list.setVisibility(View.GONE); hits.setVisibility(View.VISIBLE); renderMod.run(); }
+            else { hits.setVisibility(View.GONE); list.setVisibility(View.VISIBLE); }
+        } });
         groupState.clear();
         for (int gi = 0; gi < groups.size(); gi++) {
             final int k = gi + 1;
@@ -99,13 +157,22 @@ final class SettingsTree {
             groupState.add(treeRow(list, String.format(Locale.US, "%02d", k), g[0], g[1], new View.OnClickListener() { public void onClick(View v) { a.select(k); } }));
         }
         final Runnable states = new Runnable() { public void run() {
+            boolean shOk = Priv.ready(), lnkOk = Link.installed(a), tmOk = Termux.installed(a) && Termux.allowed(a);
+            boolean calOk = a.checkSelfPermission("android.permission.READ_CALENDAR") == 0 && a.checkSelfPermission("android.permission.READ_CONTACTS") == 0;
+            String[] hl = {shOk ? "SHIZUKU OK" : "NO SHIZUKU", lnkOk ? "LINK OK" : "NO LINK", tmOk ? "TERMUX OK" : "NO TERMUX", calOk ? "PERMS OK" : "PERMS"};
+            boolean[] ok = {shOk, lnkOk, tmOk, calOk};
+            for (int hi = 0; hi < 4; hi++) {
+                hPills[hi].setText(hl[hi]);
+                hPills[hi].setTextColor(ok[hi] ? a.primary : a.error);
+                hPills[hi].setBackground(new Metro.Chamfer(ok[hi] ? a.outlineVar : a.error, Math.max(1, a.px(1))));
+            }
             for (int gi = 0; gi < groupState.size(); gi++) {
                 int n = 0; for (Object[] sc : a.sections) if ((Integer) sc[0] == gi + 1) n++;
                 String st = String.format(Locale.US, "[%02d]", n);
-                if (gi + 1 == group("System")) st = Priv.ready() ? "SHIZUKU OK" : Priv.available() ? "NOT ALLOWED" : "NO SHIZUKU";
-                if (gi + 1 == group("Permissions")) st = Link.installed(a) ? "LINK ON" : "NO LINK";
+                if (gi + 1 == group("System")) st = shOk ? "SHIZUKU OK" : Priv.available() ? "NOT ALLOWED" : "NO SHIZUKU";
+                if (gi + 1 == group("Security & permissions")) st = lnkOk ? "LINK ON" : "NO LINK";
                 groupState.get(gi).setText(st);
-                groupState.get(gi).setTextColor(st.startsWith("NO") ? a.error : gi + 1 == group("System") || gi + 1 == group("Permissions") ? a.primary : a.onSurfaceVar);
+                groupState.get(gi).setTextColor(st.startsWith("NO") ? a.error : gi + 1 == group("System") || gi + 1 == group("Security & permissions") ? a.primary : a.onSurfaceVar);
             }
         } };
         a.onResumeHooks.add(states);

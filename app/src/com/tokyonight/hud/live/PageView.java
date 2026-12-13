@@ -74,7 +74,19 @@ abstract class PageView extends View {
         return y;
     }
 
-    float header(Canvas c, String s) { text(c, "TN-HUD // " + s, 16 * dp, 26 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true); return 26 * dp; }
+    String settingsGroup;
+
+    float header(Canvas c, String s) {
+        text(c, "TN-HUD // " + s, 16 * dp, 26 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+        if (settingsGroup != null && getWidth() > 0) {
+            final String grp = settingsGroup;
+            float r = getWidth() - 16 * dp;
+            text(c, "SET", r, 26 * dp, 11, Metro.DIM, Paint.Align.RIGHT, true);
+            hits.add(new Object[]{new RectF(r - 44 * dp, 6 * dp, getWidth() - 4 * dp, 38 * dp),
+                    new Runnable() { public void run() { SetWallpaper.openGroup(getContext(), grp); } }});
+        }
+        return 26 * dp;
+    }
 
     /** an outlined mono button with its left edge at x and its top at y; returns its right edge */
     float button(Canvas c, String label, float x, float y, int col, Runnable r) {

@@ -45,7 +45,14 @@ public class NoteHistoryAct extends Activity {
         int pad = Math.round(16 * dp);
         root.setPadding(pad, Math.round(44 * dp), pad, Math.round(24 * dp));
 
-        root.addView(tv("TN-HUD // NOTIFICATION HISTORY", 11, Metro.ACCENT));
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.addView(tv("TN-HUD // NOTIFICATION HISTORY", 11, Metro.ACCENT), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView set = tv("SET", 11, Metro.DIM);
+        set.setPadding(Math.round(12 * dp), 0, 0, 0);
+        set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { SetWallpaper.openGroup(NoteHistoryAct.this, "Notifications"); } });
+        hdr.addView(set);
+        root.addView(hdr);
         count = tv("", 11, Metro.DIM);
         count.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(count);

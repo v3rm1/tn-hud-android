@@ -105,7 +105,7 @@ public class RoomsAct extends Activity {
     }
 
     final class V extends PageView {
-        V(Context c) { super(c); }
+        V(Context c) { super(c); settingsGroup = "Places & outdoors"; }
 
         @Override float draw(Canvas c, float w) {
             Context x = getContext();

@@ -164,7 +164,7 @@ public class KitchenAct extends Activity {
     }
 
     final class V extends PageView {
-        V(Context c) { super(c); }
+        V(Context c) { super(c); settingsGroup = "Days & notes"; }
 
         @Override float draw(Canvas c, float w) {
             float y;

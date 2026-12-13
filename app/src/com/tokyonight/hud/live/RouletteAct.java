@@ -79,7 +79,7 @@ public class RouletteAct extends Activity {
     }
 
     final class V extends PageView {
-        V(Context c) { super(c); }
+        V(Context c) { super(c); settingsGroup = "Days & notes"; }
 
         @Override float draw(Canvas c, float w) {
             android.content.SharedPreferences p = Prefs.of(getContext());

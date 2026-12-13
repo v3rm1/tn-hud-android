@@ -124,8 +124,16 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
     int px(float v) { return Math.round(v * dp); }
 
+    final ArrayList<Object[]> defaults = new ArrayList<Object[]>();   // {key, headline, defaultVal}
+
+    static void openGroup(Context c, String group) {
+        if (c == null) return;
+        c.startActivity(new Intent(c, SetWallpaper.class).putExtra("group", group).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
     // ------------------------------------------------------------------ screen
     void build() {
+        defaults.clear();
         scheme();
         onResumeHooks.clear();
         getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -168,6 +176,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         locStatus.setPadding(px(4), px(4), 0, 0);
         c3.addView(locStatus);
         onResumeHooks.add(new Runnable() { public void run() { updateLocStatus(); } });
+
+        // ---- integrations (Claude, Gemini, Obsidian, Gmail, Drive, WhatsApp/Telegram)
+        LinearLayout cInt = card("Integrations", "Dock shortcuts: claude, gem, daily, obs, mail, drive, drive scan, wa, tg. Hold any notification in the shade to send to Claude, Gemini, or Obsidian Daily.");
+        cInt.addView(text("Claude, Gemini, Obsidian, Gmail, Google Drive, WhatsApp and Telegram open directly without replacing the apps.", 13, onSurfaceVar, false));
 
         // ---- display
         LinearLayout c4 = card("Display", null);
@@ -1534,6 +1546,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
     /** single-select chip row stored as an int pref */
     View chipItem(String headline, String supporting, final String key, final int def, final int[] val, final String[] lab) {
+        defaults.add(new Object[]{key, headline, def});
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, px(10), 0, px(6));
@@ -1922,6 +1935,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     boolean bool(String key, boolean def) { return Prefs.bool(sp, key, def); }
 
     View switchItem(String headline, String supporting, final String key, boolean def, final Runnable after) {
+        defaults.add(new Object[]{key, headline, def});
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
