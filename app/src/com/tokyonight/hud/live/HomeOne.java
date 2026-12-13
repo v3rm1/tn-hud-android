@@ -287,7 +287,7 @@ final class HomeOne {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
             for (String[] g : HomeDial.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
-            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  mix <mood>  help");
+            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  macros  snips  mix <mood>  help");
         } else if (w.equals("free")) {
             long sum = 0;
             if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) { b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n'); sum += g[1] - g[0]; }
@@ -311,6 +311,20 @@ final class HomeOne {
                     if (now + e < TimelineFill.bedtime(c, a)) b.append("\nplug in by ").append(Day.hm(now + e - 30 * 60000L)).append(": it won't last to your usual bedtime");
                 }
             }
+        } else if (w.equals("macros")) {
+            return Macro.list(c);
+        } else if (w.startsWith("macro ") && w.length() > 6) {
+            String arg = q.trim().substring(6).trim();
+            if ("stop".equalsIgnoreCase(arg) || "cancel".equalsIgnoreCase(arg)) { Macro.cancel = true; return "Stopped macro."; }
+            return Macro.run(c, arg);
+        } else if (w.equals("snips")) {
+            return KbSnip.list(c);
+        } else if (w.startsWith("snip ") && w.length() > 5) {
+            String rest = q.trim().substring(5).trim();
+            int sp = rest.indexOf(' ');
+            return sp > 0 ? KbSnip.put(c, rest.substring(0, sp), rest.substring(sp + 1)) : "Usage: snip <key> <text>";
+        } else if (w.startsWith("unsnip ") && w.length() > 7) {
+            return KbSnip.remove(c, q.trim().substring(7).trim());
         } else return null;
         return b.toString().trim();
     }

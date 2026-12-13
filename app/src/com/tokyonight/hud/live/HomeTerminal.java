@@ -56,7 +56,7 @@ final class HomeTerminal extends HomeView {
     java.util.HashSet<String> alerts;
     int typedN;                                                  // the rows that have started typing in (one key sound each)                            // the rows that needed you at the last refresh
     boolean termOn;                                               // the rows in place of the timeline (a tap on the prompt line switches; pref hmTerm)
-    EditText inputV; View termWin, timeWin;                      // the ask> line (terminal only); the rows' window and the timeline's
+    EditText inputV; View termWin, timeWin, chipBar; LinearLayout chipRow;   // the ask> line, command chips, and windows
     /** show the terminal (its rows where the timeline was, and the ask> line), or the timeline again */
     void setTerm(boolean on) {
         boolean anim = termWin != null && timeWin != null && termOn != on && Motion.on(ms.l) && isAttachedToWindow();
@@ -81,6 +81,7 @@ final class HomeTerminal extends HomeView {
             if (timeWin != null) timeWin.setVisibility(on ? View.GONE : View.VISIBLE);
         }
         if (inputV != null) { inputV.setVisibility(on ? View.VISIBLE : View.GONE); if (!on && inputV.getText().length() > 0) inputV.setText(""); }
+        if (chipBar != null) { chipBar.setVisibility(on ? View.VISIBLE : View.GONE); if (on) rebuildChips(); }
         if (!on && outTv != null) { asking++; outTv.setVisibility(View.GONE); }
         refresh(true);
     }
@@ -142,6 +143,13 @@ final class HomeTerminal extends HomeView {
             }
         });
         box.addView(head);
+        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(ms.l);
+        hsv.setHorizontalScrollBarEnabled(false); hsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout crow = new LinearLayout(ms.l); crow.setOrientation(LinearLayout.HORIZONTAL);
+        crow.setPadding(0, 0, 0, ms.px(6));
+        hsv.addView(crow);
+        box.addView(hsv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        t.chipBar = hsv; t.chipRow = crow;
         final EditText f = new EditText(ms.l);
         f.setHint("ask> filter, or ask anything");
         f.setHintTextColor(Metro.DIM); f.setTextColor(Metro.ACCENT);
@@ -215,7 +223,8 @@ final class HomeTerminal extends HomeView {
     /** Enter: open the first match; a question, or no match, goes to Ask. True when the line was used. */
     boolean submit(String q) {
         if (q.isEmpty()) return false;
-        if (outTv != null) {                                                     // the dock's own commands: free, next, leave, cell, mix <mood>
+        rememberCmd(q);
+        if (outTv != null) {                                                     // the dock's own commands: free, next, leave, cell, macros, mix <mood>
             String w = q.toLowerCase(Locale.ROOT);
             if (w.startsWith("mix ") && w.length() > 4) { mix(q.substring(4).trim()); return true; }
             if ((w.startsWith("note ") || w.startsWith("todo ") || w.startsWith("buy ")) && q.trim().indexOf(' ') > 0) {   // into the vault's phone folder
@@ -238,6 +247,52 @@ final class HomeTerminal extends HomeView {
         if (outTv == null || !Ask.on(ms.l) || AskAct.steps(q) != null) { ms.l.startActivity(AskAct.open(ms.l, "text", q)); return true; }
         ask(q);
         return true;
+    }
+
+    static final String[] BUILTIN_CMDS = {"free", "next", "leave", "cell", "macros"};
+
+    void rememberCmd(String q) {
+        String s = q.replace('\n', ' ').trim();
+        if (s.isEmpty() || s.length() > 48) return;
+        ArrayList<String> L = new ArrayList<String>();
+        L.add(s);
+        for (String ln : Prefs.str(ms.l, "hmHist", "").split("\n")) {
+            String t = ln.trim();
+            if (!t.isEmpty() && !t.equalsIgnoreCase(s) && L.size() < 4) L.add(t);
+        }
+        StringBuilder b = new StringBuilder();
+        for (String x : L) { if (b.length() > 0) b.append('\n'); b.append(x); }
+        Prefs.of(ms.l).edit().putString("hmHist", b.toString()).apply();
+        rebuildChips();
+    }
+
+    void rebuildChips() {
+        if (chipRow == null) return;
+        chipRow.removeAllViews();
+        ArrayList<String> items = new ArrayList<String>();
+        for (String ln : Prefs.str(ms.l, "hmHist", "").split("\n")) {
+            String t = ln.trim();
+            if (!t.isEmpty() && items.size() < 4) items.add(t);
+        }
+        for (String b : BUILTIN_CMDS) {
+            boolean dup = false;
+            for (String x : items) if (x.equalsIgnoreCase(b)) { dup = true; break; }
+            if (!dup) items.add(b);
+        }
+        for (final String cmd : items) {
+            TextView tv = ms.l.tv(cmd, 11, Metro.SUB);
+            tv.setPadding(ms.px(9), ms.px(4), ms.px(9), ms.px(4));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFF000000); bg.setStroke(Math.max(1, ms.px(1)), Metro.LINE);
+            tv.setBackground(bg);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = ms.px(6);
+            tv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                v.performHapticFeedback(1);
+                if (submit(cmd) && inputV != null) inputV.setText("");
+            } });
+            chipRow.addView(tv, lp);
+        }
     }
 
     /** mix <mood>: a mix from your own music (Mix), made off the main thread */

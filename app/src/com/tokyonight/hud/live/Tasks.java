@@ -41,12 +41,30 @@ final class Tasks {
     }
 
     /** a new task, no deadline, at the top */
-    static void add(Context c, String text) {
+    static void add(Context c, String text) { add(c, text, 0); }
+
+    /** a new task with an optional deadline (ms, 0 for none), at the top */
+    static void add(Context c, String text, long due) {
         String t = clean(text);
         if (t.isEmpty()) return;
         ArrayList<String[]> G = all(c);
-        G.add(0, new String[]{"0", "0", t});
+        G.add(0, new String[]{"0", String.valueOf(Math.max(0L, due)), t});
         save(c, G);
+    }
+
+    /** pushes an open task's deadline to newDue (first matching title) */
+    static boolean defer(Context c, String title, long newDue) {
+        String want = clean(title == null ? "" : title);
+        if (want.isEmpty()) return false;
+        ArrayList<String[]> G = all(c);
+        for (String[] g : G) {
+            if (!"1".equals(g[0]) && clean(g[2]).equalsIgnoreCase(want)) {
+                g[1] = String.valueOf(Math.max(0L, newDue));
+                save(c, G);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** the open tasks' texts */

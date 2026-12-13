@@ -1,16 +1,25 @@
 package com.tokyonight.hud.live;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * What the keyboard's strip works out from the line being typed, with no model and nothing sent: arithmetic after an equals sign ("=12*7" gives 84,
- * "=sqrt(2)*3"), and a unit conversion at the end of the line ("5 km in miles", "180 c to f", "2 cups in ml", "250 g to oz"). The strip offers the answer as a
- * chip; a tap replaces what was typed with it. Units: length (mm cm m km in ft yd mi), mass (mg g kg oz lb), volume (ml l tsp tbsp cup floz pt qt gal),
- * temperature (c f k), time (s min h d), speed (kmh mph ms kn) and area (m2 ha acre). The cups and spoons are the metric ones of the kitchen
- * (a cup is 240 ml, a tablespoon 15 ml, a teaspoon 5 ml).
+ * What the keyboard's strip works out from the line being typed, with no model and nothing sent:
+ *   - arithmetic after '=' ("=12*7" -> 84, "=sqrt(2)*3")
+ *   - unit conversions ("5 km in miles", "180 c to f", "2 cups in ml", "250 g to oz")
+ *   - date math ("today + 14d", "tomorrow + 2w", "today - 3m")
+ *   - time-zone math ("18:00 cet to est", "09:30 pst in berlin")
+ *   - cached ECB currency conversions ("45 usd to eur", using Search's cached fx_<pair> rates, zero network)
+ *   - user text snippets (";key", via KbSnip)
  */
 final class KbTools {
     private KbTools() { }
@@ -35,8 +44,23 @@ final class KbTools {
         u(TEMP, 1, "c", "\u00b0c", "celsius"); u(TEMP, 2, "f", "\u00b0f", "fahrenheit"); u(TEMP, 3, "k", "kelvin");
     }
 
+    static final HashMap<String, String> TZ = new HashMap<String, String>();
+    static {
+        TZ.put("utc", "UTC"); TZ.put("gmt", "UTC"); TZ.put("london", "Europe/London"); TZ.put("bst", "Europe/London");
+        TZ.put("cet", "Europe/Berlin"); TZ.put("cest", "Europe/Berlin"); TZ.put("berlin", "Europe/Berlin"); TZ.put("oslo", "Europe/Oslo"); TZ.put("paris", "Europe/Paris");
+        TZ.put("eet", "Europe/Helsinki"); TZ.put("ist", "Asia/Kolkata"); TZ.put("india", "Asia/Kolkata");
+        TZ.put("jst", "Asia/Tokyo"); TZ.put("tokyo", "Asia/Tokyo"); TZ.put("sydney", "Australia/Sydney"); TZ.put("aest", "Australia/Sydney");
+        TZ.put("est", "America/New_York"); TZ.put("edt", "America/New_York"); TZ.put("ny", "America/New_York"); TZ.put("nyc", "America/New_York");
+        TZ.put("cst", "America/Chicago"); TZ.put("cdt", "America/Chicago");
+        TZ.put("mst", "America/Denver"); TZ.put("mdt", "America/Denver");
+        TZ.put("pst", "America/Los_Angeles"); TZ.put("pdt", "America/Los_Angeles"); TZ.put("la", "America/Los_Angeles"); TZ.put("sf", "America/Los_Angeles");
+    }
+
     static final Pattern CONV = Pattern.compile("(?i)(-?\\d+(?:[.,]\\d+)?)\\s*([a-z\u00b0\u00b2/0-9]{1,14})\\s+(?:in|to|into|nach|->|=>)\\s+([a-z\u00b0\u00b2/0-9]{1,14})\\s*$");
     static final Pattern EQ = Pattern.compile("=\\s*([-+*/^%().,\\d\\s a-zA-Z\u00d7\u00f7]{1,60})$");
+    static final Pattern DATEMATH = Pattern.compile("(?i)(today|tomorrow|yesterday)\\s*([+-])\\s*(\\d{1,4})\\s*(d|days?|w|wks?|weeks?|m|mos?|months?)\\s*$");
+    static final Pattern TZMATH = Pattern.compile("(?i)(\\d{1,2})(?::(\\d{2}))?\\s*([a-z]{2,7})\\s+(?:in|to|->|=>)\\s+([a-z]{2,7})\\s*$");
+    static final Pattern FX = Pattern.compile("(?i)(\\d+(?:[.,]\\d+)?)\\s*([a-z]{3})\\s+(?:in|to|->|=>)\\s+([a-z]{3})\\s*$");
 
     static String fmt(double v) {
         if (Math.abs(v) >= 1000 || v == Math.rint(v)) return Calc.format(Math.round(v * 100) / 100.0);
@@ -54,8 +78,63 @@ final class KbTools {
         return v * a[1] / b[1];
     }
 
-    /** the answer for the end of a line, or null: "=2*21" gives {the typed length, "42"}; "5 km in mi" gives {length, "3.107 mi"} */
-    static Hit hit(String line) {
+    static Hit dateMath(String line, long now) {
+        Matcher m = DATEMATH.matcher(line);
+        if (!m.find()) return null;
+        Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
+        String base = m.group(1).toLowerCase(Locale.ROOT);
+        if ("tomorrow".equals(base)) cal.add(Calendar.DAY_OF_YEAR, 1);
+        else if ("yesterday".equals(base)) cal.add(Calendar.DAY_OF_YEAR, -1);
+        int sign = "-".equals(m.group(2)) ? -1 : 1;
+        int n; try { n = Integer.parseInt(m.group(3)); } catch (NumberFormatException e) { return null; }
+        String u = m.group(4).toLowerCase(Locale.ROOT);
+        if (u.startsWith("w")) cal.add(Calendar.DAY_OF_YEAR, sign * n * 7);
+        else if (u.startsWith("m")) cal.add(Calendar.MONTH, sign * n);
+        else cal.add(Calendar.DAY_OF_YEAR, sign * n);
+        String out = new SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(cal.getTime());
+        return new Hit(m.group().length(), out);
+    }
+
+    static Hit tzMath(String line, long now) {
+        Matcher m = TZMATH.matcher(line);
+        if (!m.find()) return null;
+        String fId = TZ.get(m.group(3).toLowerCase(Locale.ROOT)), tId = TZ.get(m.group(4).toLowerCase(Locale.ROOT));
+        if (fId == null || tId == null) return null;
+        int hh = Integer.parseInt(m.group(1)), mm = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        TimeZone fz = TimeZone.getTimeZone(fId), tz = TimeZone.getTimeZone(tId);
+        int diffMin = (tz.getOffset(now) - fz.getOffset(now)) / 60000;
+        int total = hh * 60 + mm + diffMin;
+        int dayDelta = 0;
+        while (total < 0) { total += 1440; dayDelta--; }
+        while (total >= 1440) { total -= 1440; dayDelta++; }
+        String out = String.format(Locale.US, "%02d:%02d %s%s", total / 60, total % 60, m.group(4).toUpperCase(Locale.ROOT), dayDelta > 0 ? " (+1d)" : dayDelta < 0 ? " (-1d)" : "");
+        return new Hit(m.group().length(), out);
+    }
+
+    static Hit currency(Context c, String line) {
+        if (c == null) return null;
+        Matcher m = FX.matcher(line);
+        if (!m.find()) return null;
+        String from = m.group(2).toUpperCase(Locale.ROOT), to = m.group(3).toUpperCase(Locale.ROOT);
+        if (from.equals(to)) return null;
+        SharedPreferences p = Prefs.of(c);
+        float rate = Prefs.flt(p, "fx_" + from + to, -1f);
+        if (rate <= 0) {
+            float rev = Prefs.flt(p, "fx_" + to + from, -1f);
+            if (rev > 0) rate = 1f / rev;
+        }
+        if (rate <= 0) return null;
+        try {
+            double v = Double.parseDouble(m.group(1).replace(',', '.'));
+            return new Hit(m.group().length(), String.format(Locale.US, "%.2f %s", v * rate, to));
+        } catch (NumberFormatException e) { return null; }
+    }
+
+    /** pure hit (no Context): arithmetic, unit conversion, date math, time-zone math */
+    static Hit hit(String line) { return hit(line, System.currentTimeMillis()); }
+
+    static Hit hit(String line, long now) {
         if (line == null) return null;
         Matcher m = EQ.matcher(line);
         if (m.find()) {
@@ -64,6 +143,10 @@ final class KbTools {
                 try { double v = Calc.eval(ex); if (!Double.isNaN(v) && !Double.isInfinite(v)) return new Hit(m.group().length(), Calc.format(v)); } catch (Throwable ignored) { }
             }
         }
+        Hit dm = dateMath(line, now);
+        if (dm != null) return dm;
+        Hit zm = tzMath(line, now);
+        if (zm != null) return zm;
         m = CONV.matcher(line);
         if (m.find()) {
             try {
@@ -72,5 +155,14 @@ final class KbTools {
             } catch (NumberFormatException ignored) { }
         }
         return null;
+    }
+
+    /** full keyboard hit: pure tools + cached ECB currency + user ;snippets */
+    static Hit hit(Context c, String line) {
+        Hit h = hit(line);
+        if (h != null) return h;
+        Hit fx = currency(c, line);
+        if (fx != null) return fx;
+        return KbSnip.match(c, line);
     }
 }

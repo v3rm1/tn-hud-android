@@ -996,3 +996,10 @@ Fix: the panel (pull-down) closed by itself when you scrolled the notifications 
 
 436
 Fix: the settings screen crashed on opening. The "Sky tint" switch used a preference name (msSky) that an old TN-HUD had stored as text on this phone, and reading it as a switch threw. It is renamed (skyTintOn, so Sky tint is on again by default), and a switch now drops a value of the wrong kind instead of crashing.
+
+437
+Home dial: the right-hand box now follows the active view (departures/weather on NOW and WORLD, live focus/timer and 7-day bars on FOCUS, power-draw sparkline on OPS); dragging the inner ring in WORLD scrubs the next 24 hours of sky, rain, passes and live Sky tint preview; red arcs mark impossible back-to-back travel gaps on the day ring, and lifting from a day-ring scrub shows a one-tap "+ AT HH:MM" pill to schedule an event, task or alarm.
+Timeline: swiping right on a card (away from the screen edges) defers a task (+1 h, or tomorrow on a deeper pull), joins/navigates an event, or snoozes a chat.
+Terminal dock: scrollable command-history and quick-command chips above ask>, plus macros, macro <name>, snips, snip <key> <text> and unsnip <key>.
+Keyboard: ;key text snippets (plus ;date, ;time, ;now, ;shrug), inline date math ("today + 14d"), time-zone math ("18:00 cet to est"), cached ECB currency ("45 usd to eur"), on-device voice dictation (MIC) and a MACRO replay chip.
+Refactor: type-safe Prefs getters across the app, and HomeDial split into DialSide, DialPlayer, DialA11y and DialSky.

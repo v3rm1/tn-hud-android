@@ -1905,10 +1905,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
     /** M3 list item (56/72 dp) with trailing switch; the whole row toggles */
     /** a switch's value; a key that an older TN-HUD stored as something else (a string) is dropped and reads as its default, instead of crashing this screen */
-    boolean bool(String key, boolean def) {
-        try { return sp.getBoolean(key, def); }
-        catch (ClassCastException e) { sp.edit().remove(key).apply(); return def; }
-    }
+    boolean bool(String key, boolean def) { return Prefs.bool(sp, key, def); }
 
     View switchItem(String headline, String supporting, final String key, boolean def, final Runnable after) {
         LinearLayout r = new LinearLayout(this);

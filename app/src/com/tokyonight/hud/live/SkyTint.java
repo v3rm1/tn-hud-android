@@ -13,6 +13,7 @@ final class SkyTint {
     private SkyTint() { }
 
     static volatile int cur;                                     // 0 until the first reading
+    static volatile int preview;                                 // non-zero while scrubbing WORLD ring (24h sky preview)
     static final float MIX = 0.65f;
 
     // sun height (degrees) and the colour at that height: dawn side and dusk side differ round the horizon

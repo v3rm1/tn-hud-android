@@ -88,6 +88,7 @@ public class TnKeyboard extends InputMethodService {
     static { PL.put("a", "\u0105"); PL.put("c", "\u0107"); PL.put("e", "\u0119"); PL.put("l", "\u0142"); PL.put("n", "\u0144"); PL.put("o", "\u00f3"); PL.put("s", "\u015b"); PL.put("z", "\u017a\u017c"); }
 
     SharedPreferences sp;
+    final KbVoice voice = new KbVoice();
     KbView kb; LinearLayout strip; HorizontalScrollView stripScroll; LinearLayout stripBox;
     final Handler h = new Handler(Looper.getMainLooper());
     EditorInfo info; boolean password, noLearn, numeric, email;
@@ -396,6 +397,7 @@ public class TnKeyboard extends InputMethodService {
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
+        voice.stop(null); voice.macroMode = false;
         super.onFinishInputView(finishingInput);
         synchronized (TnKeyboard.class) { saveWords(this); sinceSave = 0; }
         Typing.save(this);
@@ -487,10 +489,23 @@ public class TnKeyboard extends InputMethodService {
             return;
         }
         if (password) { stripBox.addView(chipView("password field: nothing is kept", Metro.DIM, new Runnable() { public void run() { } })); return; }
+        if (voice.listening) {
+            stripBox.addView(chipView("MIC \u00b7 STOP", HomeData.RED, new Runnable() { public void run() { voice.stop(TnKeyboard.this); } }));
+            if (!voice.partial.isEmpty()) stripBox.addView(chipView(voice.partial, Metro.ACCENT, new Runnable() { public void run() { } }));
+            return;
+        }
+        if (voice.macroMode) {
+            stripBox.addView(chipView("\u00d7 MACROS", Metro.DIM, new Runnable() { public void run() { voice.macroMode = false; refreshStrip(); } }));
+            for (final String nm : Macro.names(this)) stripBox.addView(chipView(nm, HomeData.ORANGE, new Runnable() { public void run() {
+                voice.macroMode = false; refreshStrip();
+                Metro.toast(TnKeyboard.this, Macro.run(TnKeyboard.this, nm));
+            } }));
+            return;
+        }
         final InputConnection ic = getCurrentInputConnection();
         String w = wordBefore();
         final String line = lineBefore();
-        final KbTools.Hit hit = numeric ? null : KbTools.hit(line);              // "=12*7" or "5 km in miles": the answer as a chip
+        final KbTools.Hit hit = numeric ? null : KbTools.hit(this, line);        // "=12*7", units, date/tz math, cached fx, or ;snippet
         if (hit != null) stripBox.addView(chipView("= " + hit.text, HomeData.GREEN, new Runnable() { public void run() {
             InputConnection c2 = getCurrentInputConnection();
             if (c2 == null) return;
@@ -513,13 +528,17 @@ public class TnKeyboard extends InputMethodService {
             boolean plain = !email && !numeric && !termux;
             if (plain && line.trim().isEmpty()) {                                    // nothing typed: replies Android offers here, then what the phone knows
                 for (final String r : smartReplies()) stripBox.addView(chipView(r, Metro.TEXT, new Runnable() { public void run() { insert(r); } }));
-                for (final String[] x : ctx) stripBox.addView(chipView(x[0], Metro.SUB, new Runnable() { public void run() { insert(x[1]); } }));
+                for (final String[] x : KbContext.ctx) stripBox.addView(chipView(x[0], Metro.SUB, new Runnable() { public void run() { insert(x[1]); } }));
                 stripBox.addView(chipView("DATE", Metro.DIM, new Runnable() { public void run() { insert(new java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(new java.util.Date())); } }));
                 stripBox.addView(chipView("TIME", Metro.DIM, new Runnable() { public void run() { insert(new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date())); } }));
             } else if (Ask.on(this) && ic != null && !termux) {
                 CharSequence b = ic.getTextBeforeCursor(60, 0);
                 if (b != null && b.toString().trim().length() >= 12) stripBox.addView(chipView("ASK \u203a rewrite", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_REWRITE); } }, new Runnable() { public void run() { askMenu(); } }));
             }
+        }
+        if (!password && !numeric) {
+            if (KbVoice.supported(this)) stripBox.addView(chipView("MIC", Metro.ACCENT, new Runnable() { public void run() { voice.toggle(TnKeyboard.this); } }));
+            if (Priv.ready() && !Macro.names(this).isEmpty()) stripBox.addView(chipView("MACRO", HomeData.ORANGE, new Runnable() { public void run() { voice.macroMode = true; refreshStrip(); } }));
         }
     }
 
@@ -540,89 +559,9 @@ public class TnKeyboard extends InputMethodService {
         afterText();
     }
 
-    /** the replies Android suggests for the newest conversation notification of the app being typed in, up to three */
-    ArrayList<String> smartReplies() {
-        ArrayList<String> out = new ArrayList<String>();
-        try {
-            String pkg = info == null ? null : info.packageName;
-            if (pkg == null) return out;
-            int best = -1; long at = -1;
-            for (int i = 0; i < Link.nKey.length; i++) if (pkg.equals(i < Link.nPkg.length ? Link.nPkg[i] : null) && i < Link.nReply.length && Link.nReply[i]) {
-                long w = i < Link.nWhen.length ? Link.nWhen[i] : 0;
-                if (w >= at) { at = w; best = i; }
-            }
-            if (best >= 0) for (String r : Moments.replies(this, sp, best, null)) out.add(r);
-        } catch (Throwable ignored) { }
-        return out;
-    }
+    ArrayList<String> smartReplies() { return KbContext.smartReplies(this, sp, info == null ? null : info.packageName); }
 
-    // ---- what the phone knows, as chips: your ETA, your free times, your home address (looked up off the main thread, kept 90 s)
-
-    static volatile ArrayList<String[]> ctx = new ArrayList<String[]>(); static volatile long ctxAt; static volatile boolean ctxBusy;
-
-    void loadContext() {
-        long now = System.currentTimeMillis();
-        if (ctxBusy || now - ctxAt < 90000L) return;
-        ctxBusy = true; ctxAt = now;
-        final Context c = getApplicationContext();
-        new Thread(new Runnable() { public void run() {
-            ArrayList<String[]> out = new ArrayList<String[]>();
-            try {
-                long t = System.currentTimeMillis();
-                long[] eta = Moments.navEta();
-                if (eta != null) out.add(new String[]{"ETA", "I'll be there in " + eta[1] + " min (" + Day.hm(eta[0]) + ")"});
-                else {
-                    Moments.Leave lv = Moments.leave(c, HudBus.data, false);
-                    if (lv != null && lv.by > t - 5 * 60000L) out.add(new String[]{"LEAVE", "I'm leaving at " + Day.hm(lv.by)});
-                }
-            } catch (Throwable ignored) { }
-            try { String f = freeTimes(c); if (f != null) out.add(new String[]{"FREE", f}); } catch (Throwable ignored) { }
-            try { String a = homeAddress(c); if (a != null && !a.isEmpty()) out.add(new String[]{"HOME", a}); } catch (Throwable ignored) { }
-            ctx = out; ctxAt = System.currentTimeMillis();
-            h.post(new Runnable() { public void run() { refreshStrip(); } });
-            ctxBusy = false;
-        } }, "tnhud-kb-context").start();
-    }
-
-    /** "I'm free today 14:00-16:00 and tomorrow 10:00-12:00": the gaps of 45 minutes or more in the day plan, or null */
-    static String freeTimes(Context c) {
-        long now = System.currentTimeMillis(), day0 = HomeData.dayStart();
-        ArrayList<HomeData.Item> today = HomeData.day(c, MetroStart.self, HudBus.data);
-        ArrayList<HomeData.Item> tom = HomeData.dayOff(c, 1);
-        StringBuilder b = new StringBuilder();
-        String t1 = gapText(today, now, day0 + 22 * 3600000L), t2 = gapText(tom, day0 + 86400000L + 8 * 3600000L - 5 * 60000L, day0 + 86400000L + 20 * 3600000L);
-        if (t1 != null) b.append("today ").append(t1);
-        if (t2 != null) b.append(b.length() > 0 ? " and " : "").append("tomorrow ").append(t2);
-        return b.length() == 0 ? null : "I'm free " + b;
-    }
-
-    static String gapText(ArrayList<HomeData.Item> L, long from, long to) {
-        ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>();
-        for (HomeData.Item it : L) if (it.kind == HomeData.EVENT && !it.allDay && it.end > it.at) ev.add(it);
-        if (from >= to) return null;
-        StringBuilder b = new StringBuilder(); int n = 0;
-        for (long[] g : DayPlan.gaps(ev, from, to)) {
-            if (g[1] - g[0] < 45 * 60000L || n >= 2) continue;
-            b.append(n > 0 ? ", " : "").append(Day.hm(g[0])).append("-").append(Day.hm(g[1])); n++;
-        }
-        return n == 0 ? null : b.toString();
-    }
-
-    /** the home's street address (a reverse lookup by Android's geocoder, kept for a place that has not moved) */
-    static String homeAddress(Context c) {
-        double[] h0 = Places.place(c, "home");
-        if (h0 == null) return null;
-        SharedPreferences p = Prefs.of(c);
-        String key = String.format(Locale.ROOT, "%.4f,%.4f", h0[0], h0[1]), have = p.getString("kbHomeAddr", "");
-        if (have.startsWith(key + "|")) return have.substring(key.length() + 1);
-        try {
-            java.util.List<android.location.Address> L = new android.location.Geocoder(c, Locale.getDefault()).getFromLocation(h0[0], h0[1], 1);
-            if (L == null || L.isEmpty()) return null;
-            String a = L.get(0).getAddressLine(0);
-            if (a != null) p.edit().putString("kbHomeAddr", key + "|" + a).apply();
-            return a;
-        } catch (Throwable t) { return null; }
-    }
+    void loadContext() { KbContext.load(this); }
 
     // ---- ASK: the sentence before the cursor, put another way, on the phone (hold the chip for the choices)
 
@@ -1161,6 +1100,7 @@ public class TnKeyboard extends InputMethodService {
     }
 
     @Override public void onDestroy() {
+        voice.stop(null);
         synchronized (TnKeyboard.class) { saveWords(this); }
         Typing.save(this);
         super.onDestroy();

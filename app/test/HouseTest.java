@@ -716,6 +716,28 @@ public class HouseTest {
             ok(o2.contains("ALERT: changed in Termux: " + home.getPath() + "/.bashrc") && o2.split("ALERT").length == 2, "a real change flagged once: " + o2);
             ok(sh("bash -n -c \"$(cat <<'EOF'\n" + Guard.LAN + "\nEOF\n)\" && bash -n -c \"$(cat <<'EOF'\n" + Guard.CERTS + "\nEOF\n)\"") == 0, "LAN and CERTS parse");
         } catch (Exception e) { ok(false, "tamper shell: " + e); }
+        {                                                         // DialSky, KbTools date/tz math, KbSnip, SideBox power buffer, TimelineSwipe (437)
+            DialSky.Snap sn = DialSky.at(null, 1797163200000L);
+            ok(sn != null && !sn.phase.isEmpty() && DialSky.phaseOf(-20, true).equals("NIGHT") && DialSky.phaseOf(-10, true).equals("DAWN")
+                    && DialSky.phaseOf(-3, false).equals("BLUE HR") && DialSky.phaseOf(3, false).equals("GOLDEN") && DialSky.phaseOf(25, true).equals("DAY"), "DialSky phases");
+            ok(DialSky.timeForAngle(1000L, 180f) == 1000L + 12 * 3600000L, "DialSky timeForAngle");
+            KbTools.Hit dm = KbTools.hit("today + 14d", 1797163200000L);
+            ok(dm != null && dm.text.contains("27 Dec 2026"), "KbTools date math: " + (dm == null ? null : dm.text));
+            KbTools.Hit zm = KbTools.hit("18:00 cet to est", 1797163200000L);
+            ok(zm != null && zm.text.equals("12:00 EST"), "KbTools tz math: " + (zm == null ? null : zm.text));
+            java.util.ArrayList<String[]> cs = new java.util.ArrayList<String[]>();
+            cs.add(new String[]{"mail", "me@example.com"});
+            KbTools.Hit s1 = KbSnip.match(cs, "hi ;mail", 1797163200000L);
+            KbTools.Hit s2 = KbSnip.match(cs, ";shrug", 1797163200000L);
+            ok(s1 != null && s1.replace == 5 && s1.text.equals("me@example.com") && s2 != null && s2.text.contains("\u30c4"), "KbSnip match");
+            SideBox.pwrN = 0;
+            SideBox.recordPower(3.2f, false, 100000L); SideBox.recordPower(4.1f, true, 200000L);
+            ok(SideBox.pwrN == 2 && SideBox.pwrBuf[0] > 3f && SideBox.pwrBuf[1] < -4f, "SideBox power buffer");
+            HomeData.Item evSw = new HomeData.Item(); evSw.kind = HomeData.EVENT; evSw.loc = "https://meet.jit.si/demo";
+            ok("JOIN".equals(TimelineSwipe.label(evSw, false)) && "https://meet.jit.si/demo".equals(TimelineSwipe.meetingUrl(evSw)), "TimelineSwipe join");
+            HomeData.Item tk = new HomeData.Item(); tk.kind = HomeData.TASK;
+            ok("DEFER +1H".equals(TimelineSwipe.label(tk, false)) && "TOMORROW".equals(TimelineSwipe.label(tk, true)), "TimelineSwipe task");
+        }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }
