@@ -124,7 +124,7 @@ final class HomeDial extends HomeView {
     Scrub scrubL;
     // the rings' own functions
     int readIdx = -1; long readUntil;                            // a ring tapped: its reading in the centre until then
-    int ringHit = -1; boolean longDone;                          // the ring under the finger; a hold already acted
+    int ringHit = -1, touchRing = -1; long touchUntil; boolean longDone;   // the ring under the finger; expanded ring after touch/scrub
     HomeData.Item moving; long moveBegin = -1, moveEnd = -1, grabOff;   // an event held on the day ring, dragged to moveBegin..moveEnd
     int moveEdge;                                                // what the drag changes: 0 the whole event, -1 its start, 1 its end
     boolean zoom; long zoomFrom;                                 // the day ring shows the next six hours (two fingers spread)
@@ -294,14 +294,42 @@ final class HomeDial extends HomeView {
         float wq = wipeQ();
         if (Motion.bootAt >= 0 && Motion.bootAt != bootSeen && Motion.booting()) { bootSeen = Motion.bootAt; MetroFx.cue(ms.l, MetroFx.WAKE); }   // the hand's spring, heard
         long upS = android.os.SystemClock.uptimeMillis();
+        if (upS < touchUntil) postInvalidateOnAnimation();
+        float sw0 = DialRings.strokeWidth(dp, 0, touchRing, touchUntil, upS);
+        float sw1 = DialRings.strokeWidth(dp, 1, touchRing, touchUntil, upS);
+        float sw2 = DialRings.strokeWidth(dp, 2, touchRing, touchUntil, upS);
         if (upS - stageAt > 500) { stageAt = upS; try { stage = Stage.now(ms.l, HudBus.data); } catch (Throwable t) { stage = null; } }
         Stage st = stage;
         if (st != null) postInvalidateDelayed(st.kind == Stage.TIMER || st.kind == Stage.MUSIC || st.kind == Stage.MOVING ? 1000 : 5000);
-        if (st != null && (st.ring >= 0 || mode == 7))                          // the stage's progress on the outer ring
-            ring(c, 100 * dp, Metro.RULE, st.col, 360 * (mode == 7 && musicF >= 0 ? musicF : st.ring) * Motion.boot(0, 650), 8 * dp);
-        else ring(c, 100 * dp, Metro.RULE, f.ringCol[0], Math.min(360 * wq, 360 * ringE[0].get(f.ring[0]) * Motion.boot(0, 650)), 8 * dp);
-        ring(c, 84 * dp, Metro.RULE, f.ringCol[1], Math.min(360 * wq, 360 * ringE[1].get(f.ring[1]) * Motion.boot(80, 650)), 8 * dp);
-        ring(c, 68 * dp, Metro.RULE, f.ringCol[2], zoom ? 0 : Math.min(360 * wq, 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650)), 8 * dp);
+        int curV = HomeViews.of(ms.l);
+        long nowDraw = System.currentTimeMillis();
+        float boot0 = Math.min(360 * wq, 360 * Motion.boot(0, 650));
+        // Outer ring (100 dp)
+        if (st != null && (st.ring >= 0 || mode == 7)) {
+            ring(c, 100 * dp, Metro.RULE, st.col, 360 * (mode == 7 && musicF >= 0 ? musicF : st.ring) * Motion.boot(0, 650), sw0);
+        } else {
+            r.set(cx - 100 * dp, cy - 100 * dp, cx + 100 * dp, cy + 100 * dp);
+            if (curV == HomeViews.NOW) DialRings.drawMonthHorizon(c, p, r, cx, cy, 100 * dp, sw0, ms.l, nowDraw, boot0);
+            else if (curV == HomeViews.WORLD) DialRings.drawCompass(c, p, r, cx, cy, 100 * dp, sw0, ms.l, HudBus.data, nowDraw);
+            else if (curV == HomeViews.FOCUS) DialRings.drawWeeklyCadence(c, p, r, sw0, ms.l, nowDraw);
+            else DialRings.drawBatteryBedtime(c, p, r, sw0, ms.l, HudBus.data, nowDraw, boot0);
+        }
+        // Middle ring (84 dp)
+        if (curV == HomeViews.WORLD) {
+            r.set(cx - 84 * dp, cy - 84 * dp, cx + 84 * dp, cy + 84 * dp);
+            DialRings.drawRainRadar(c, p, r, sw1, HudBus.data, nowDraw);
+        } else {
+            ring(c, 84 * dp, Metro.RULE, f.ringCol[1], Math.min(360 * wq, 360 * ringE[1].get(f.ring[1]) * Motion.boot(80, 650)), sw1);
+        }
+        // Inner ring (68 dp)
+        if (curV == HomeViews.WORLD) {
+            r.set(cx - 68 * dp, cy - 68 * dp, cx + 68 * dp, cy + 68 * dp);
+            if (!DialRings.drawTransit30(c, p, r, cx, cy, 68 * dp, sw2, nowDraw)) {
+                ring(c, 68 * dp, Metro.RULE, f.ringCol[2], Math.min(360 * wq, 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650)), sw2);
+            }
+        } else {
+            ring(c, 68 * dp, Metro.RULE, f.ringCol[2], zoom ? 0 : Math.min(360 * wq, 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650)), sw2);
+        }
         if (wq < 1) {                                                              // the wipe's head: a bright arc running round, the new values filling in behind it
             r.set(cx - 100 * dp, cy - 100 * dp, cx + 100 * dp, cy + 100 * dp);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(10 * dp);
@@ -372,7 +400,7 @@ final class HomeDial extends HomeView {
                 int col = clash ? HomeData.RED : (e.col != 0 ? e.col : HomeData.ORANGE);
                 if (!filter.isEmpty() && !(e.title + " " + e.sub).toLowerCase(Locale.getDefault()).contains(filter)) col = HomeTimeline.withA(col, 0x40);   // the dock's filter
                 if (e == moving) col = HomeTimeline.withA(col, 0x55);
-                arcT(c, 68, clash ? 10 : 8, col, e.at, Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L), sweep);
+                arcT(c, 68, clash ? 7 : 5, col, e.at, Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L), sweep);
                 if (clash) tickT(c, e.at, 60, 77, HomeData.RED, 2.5f, sweep);
             }
             if (scrubAt >= 0) tickT(c, HomeData.dayStart() + scrubDay * 86400000L + scrubAt, 60, 76, Metro.TEXT, 2, 360);   // the scrubbed time
@@ -743,6 +771,7 @@ final class HomeDial extends HomeView {
 
     /** a ring's reading in the centre for four seconds */
     void readout(int i) {
+        touchRing = i; touchUntil = android.os.SystemClock.uptimeMillis() + 2200L;
         if (i < 0 || prof.ringRead[i] == null) return;
         readIdx = i; readUntil = System.currentTimeMillis() + 4000;
         performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
@@ -910,7 +939,7 @@ final class HomeDial extends HomeView {
                 if (ti >= 0) mode = 3;
                 else if (y < dialH() && rad >= (prof.scrub || worldScrub ? 76 : 56) * dp && rad <= 128 * dp) {
                     mode = 1; ptr = angleOf(x, y); ringHit = ringAt(rad); point = ringHit >= 0 ? -1 : sectorAt(ptr); busy(true);
-                    if (ringHit >= 0) postDelayed(ringHold, ViewConfiguration.getLongPressTimeout());
+                    if (ringHit >= 0) { touchRing = ringHit; touchUntil = android.os.SystemClock.uptimeMillis() + 2200L; postDelayed(ringHold, ViewConfiguration.getLongPressTimeout()); }
                 }
                 else if (y < dialH() && prof.scrub && rad >= 52 * dp && rad < 76 * dp) { mode = 2; busy(true); postDelayed(dayHold, ViewConfiguration.getLongPressTimeout()); }
                 else if (y < dialH() && worldScrub && rad >= 52 * dp && rad < 76 * dp) { mode = 11; busy(true); updateWorldScrub(angleOf(x, y)); }
@@ -1021,6 +1050,7 @@ final class HomeDial extends HomeView {
                         else if (ev != null && ev.open != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); ev.open.run(); }
                         else readout(2);
                     } else if (scrubAt >= 0) {                                      // lifted from a scrub: offer one-tap "+ AT HH:MM" pill for 4.5 s
+                        touchRing = 2; touchUntil = android.os.SystemClock.uptimeMillis() + 2200L;
                         schedAt = HomeData.dayStart() + scrubDay * 86400000L + scrubAt;
                         schedUntil = android.os.SystemClock.uptimeMillis() + 4500L;
                     }
@@ -1028,6 +1058,7 @@ final class HomeDial extends HomeView {
                     if (scrubL != null) scrubL.at(-1, 0);
                 } else if (m == 11) {
                     if (!moved) readout(2);
+                    touchRing = 2; touchUntil = android.os.SystemClock.uptimeMillis() + 2200L;
                     worldScrubT = -1; worldSnap = null; SkyTint.preview = 0;
                     busy(false); invalidate();
                 } else if (m == 3 && !moved) {

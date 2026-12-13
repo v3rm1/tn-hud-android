@@ -356,21 +356,20 @@ final class HomeViews {
         ArrayList<HomeData.Item> E = HomeData.events(c);
         HomeData.Row sec = row(R, "sec"), chats = row(R, "chats"), due = row(R, "due"), next = row(R, "next");
         p.scrub = true;
-        // NOW: zero duplication with OPS (no battery) — Outer: Steps, Mid: Screen-time budget, Inner: 24h Day Ring
-        p.ring[0] = d == null || d.steps < 0 ? 0 : Math.max(0, Math.min(1, d.steps / 10000f)); p.ringCol[0] = HomeData.GREEN; p.ringTag[0] = "STP";
-        long scrMin = LeftBox.screenMinToday(c);
-        float scrFrac = Math.max(0f, Math.min(1f, scrMin / 180f));
-        p.ring[1] = scrFrac; p.ringCol[1] = scrFrac >= 1f ? HomeData.RED : scrFrac >= 0.75f ? HomeData.YELLOW : HomeData.CYAN; p.ringTag[1] = "SCR";
+        // NOW: Outer Month Horizon (MON), Mid Steps (STP), Inner 24h Day Ring (DAY)
+        java.util.Calendar mk = java.util.Calendar.getInstance(); mk.setTimeInMillis(now);
+        int dom = mk.get(java.util.Calendar.DAY_OF_MONTH), maxD = mk.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+        p.ring[0] = dom / (float) Math.max(1, maxD); p.ringCol[0] = HomeData.CYAN; p.ringTag[0] = "MON";
+        p.ring[1] = d == null || d.steps < 0 ? 0 : Math.max(0, Math.min(1, d.steps / 10000f)); p.ringCol[1] = HomeData.GREEN; p.ringTag[1] = "STP";
         p.ring[2] = HomeDial.dayMinutes(now) / 1440f; p.ringCol[2] = 0xFF565F89; p.ringTag[2] = "DAY";
-        if (d != null && d.steps >= 0) {                              // steps against the goal, and the pace (7:00 to 22:00)
+        p.read(0, "MONTH", dom + "/" + maxD, (maxD - dom) + " DAYS LEFT", calendar(c));
+        if (d != null && d.steps >= 0) {
             float span = Math.max(0, Math.min(1, (HomeDial.dayMinutes(now) - 420) / 900f));
             int byNow = Math.round(10000 * span), diff = d.steps - byNow;
             float usual = usualSteps(c, d);
-            p.read(0, "STEPS", String.valueOf(d.steps), usual > 0 ? "USUALLY " + Math.round(usual) + " BY NOW" : "OF 10000 \u00b7 " + (span <= 0 ? "DAY NOT STARTED" : diff >= 0 ? "AHEAD " + diff : "BEHIND " + (-diff)),
+            p.read(1, "STEPS", String.valueOf(d.steps), usual > 0 ? "USUALLY " + Math.round(usual) + " BY NOW" : "OF 10000 \u00b7 " + (span <= 0 ? "DAY NOT STARTED" : diff >= 0 ? "AHEAD " + diff : "BEHIND " + (-diff)),
                     new Runnable() { public void run() { Actions.run(c, "paths"); } });
-        } else p.read(0, "STEPS", "--", "NO STEP COUNT", null);
-        p.read(1, "SCREEN", scrMin > 0 ? Ops.dur(scrMin * 60000L).toUpperCase(Locale.ROOT) : "0 MIN", "OF 3H BUDGET TODAY",
-                new Runnable() { public void run() { Actions.run(c, "insights"); } });
+        } else p.read(1, "STEPS", "--", "NO STEP COUNT", null);
         {
             ArrayList<HomeData.Item> timed = new ArrayList<HomeData.Item>(); int left = 0;
             for (HomeData.Item e : E) if (!e.allDay) { timed.add(e); if (e.at > now) left++; }
@@ -420,10 +419,10 @@ final class HomeViews {
     static Prof world(Prof p, HudRenderer.Data d, long now) {
         p.scrub = false;
         float t = d == null ? Float.NaN : d.wxTemp, hi = d == null ? Float.NaN : d.wxHi, lo = d == null ? Float.NaN : d.wxLo;
-        p.ring[0] = Float.isNaN(t) || Float.isNaN(hi) || hi <= lo ? 0.5f : Math.max(0, Math.min(1, (t - lo) / (hi - lo))); p.ringCol[0] = HomeData.CYAN; p.ringTag[0] = "TMP";
-        p.ring[1] = d == null || Double.isNaN(d.cloud) ? 0 : (float) Math.max(0, Math.min(1, d.cloud / 100.0)); p.ringCol[1] = HomeData.BLUE; p.ringTag[1] = "CLD";
+        p.ring[0] = Float.isNaN(t) || Float.isNaN(hi) || hi <= lo ? 0.5f : Math.max(0, Math.min(1, (t - lo) / (hi - lo))); p.ringCol[0] = HomeData.YELLOW; p.ringTag[0] = "AZM";
+        p.ring[1] = d == null || Double.isNaN(d.cloud) ? 0 : (float) Math.max(0, Math.min(1, d.cloud / 100.0)); p.ringCol[1] = HomeData.BLUE; p.ringTag[1] = "RDR";
         long[] sn = Ops.sun(d);
-        p.ring[2] = sn == null || now < sn[0] || now > sn[1] ? 0 : (float) (now - sn[0]) / Math.max(1, sn[1] - sn[0]); p.ringCol[2] = HomeData.YELLOW; p.ringTag[2] = "SUN";
+        p.ring[2] = sn == null || now < sn[0] || now > sn[1] ? 0 : (float) (now - sn[0]) / Math.max(1, sn[1] - sn[0]); p.ringCol[2] = HomeData.GREEN; p.ringTag[2] = "TRN";
         p.read(0, "TEMPERATURE", Float.isNaN(t) ? "--" : Math.round(t) + "\u00b0", Float.isNaN(hi) ? "" : "TODAY " + Math.round(lo) + "\u00b0 TO " + Math.round(hi) + "\u00b0", null);
         p.read(1, "CLOUD", d == null || Double.isNaN(d.cloud) ? "--" : Math.round(d.cloud) + "%", d == null || d.wxRh < 0 ? "" : "HUMIDITY " + d.wxRh + "%", null);
         p.read(2, "DAYLIGHT", sn == null ? "--" : now < sn[0] ? Day.hm(sn[0]) : now < sn[1] ? Ops.dur(sn[1] - now).toUpperCase(Locale.ROOT) : "SET",
@@ -469,7 +468,7 @@ final class HomeViews {
         int done = 0; for (String[] g : G) if ("1".equals(g[0])) done++;
         int vaultOpen = Vault.on(c) ? Vault.todos(c).size() : 0;
         int totTasks = G.size() + vaultOpen;
-        p.ring[0] = totTasks == 0 ? 0 : done / (float) totTasks; p.ringCol[0] = HomeData.VIOLET; p.ringTag[0] = "TSK";
+        p.ring[0] = totTasks == 0 ? 0 : done / (float) totTasks; p.ringCol[0] = HomeData.VIOLET; p.ringTag[0] = "WK7";
         boolean fOn = FocusTimer.running(c);
         Long fTodayMs = FocusTimer.perDay(FocusTimer.sessions(c)).get(Days.day(now));
         int fMin = fTodayMs == null ? 0 : (int) (fTodayMs / 60000L);
@@ -477,16 +476,10 @@ final class HomeViews {
         p.ring[1] = fOn ? Math.max(0.05f, Math.min(1f, (FocusTimer.until(c) - now) / (float) fPlanMs))
                 : Math.max(0f, Math.min(1f, fMin / 120f));
         p.ringCol[1] = HomeData.CYAN; p.ringTag[1] = "FOC";
-        long freeMs = 0, end22 = HomeData.dayStart() + 22 * 3600000L;
-        if (now < end22) {
-            ArrayList<HomeData.Item> timed = new ArrayList<HomeData.Item>();
-            for (HomeData.Item e : E) if (!e.allDay && e.end > e.at) timed.add(e);
-            for (long[] g0 : DayPlan.gaps(timed, now, end22)) freeMs += g0[1] - g0[0];
-        }
-        p.ring[2] = Math.max(0f, Math.min(1f, freeMs / (8f * 3600000f))); p.ringCol[2] = HomeData.GREEN; p.ringTag[2] = "GAP";
-        p.read(0, "TASKS", done + "/" + totTasks, (totTasks - done) + " OPEN", app(c, "com.google.android.apps.tasks"));
+        p.ring[2] = totTasks == 0 ? 0 : done / (float) totTasks; p.ringCol[2] = HomeData.GREEN; p.ringTag[2] = "TSK";
+        p.read(0, "WEEKLY", FocusTimer.streak(FocusTimer.perDay(FocusTimer.sessions(c)), Days.day(now)) + "D STREAK", "MON-SUN FOCUS CADENCE", null);
         p.read(1, "FOCUS", fOn ? Ops.dur(Math.max(60000L, FocusTimer.until(c) - now)).toUpperCase(Locale.ROOT) : fMin + " MIN", fOn ? "SESSION LEFT" : "OF 120 MIN GOAL", null);
-        p.read(2, "FREE TIME", Ops.dur(freeMs).toUpperCase(Locale.ROOT), "OPEN BEFORE 22:00", calendar(c));
+        p.read(2, "TASKS", done + "/" + totTasks, (totTasks - done) + " OPEN", app(c, "com.google.android.apps.tasks"));
         p.keys[0] = "EVENTS"; p.keys[1] = "TASKS"; p.keys[2] = "BILLS"; p.keys[3] = "FOCUS"; p.keys[4] = "CHATS";
         p.edges[0] = HomeData.ORANGE; p.edges[1] = HomeData.CYAN; p.edges[2] = HomeData.RED; p.edges[3] = HomeData.VIOLET; p.edges[4] = HomeData.GREEN;
         for (HomeData.Item e : E) p.add(0, Day.hm(e.at) + "  " + e.title, e.open, null);

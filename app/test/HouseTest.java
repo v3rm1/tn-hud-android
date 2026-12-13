@@ -781,6 +781,8 @@ public class HouseTest {
             ok(CalColor.nearest(0xFF88CC44) == HomeData.GREEN && CalColor.nearest(0xFF4477EE) == HomeData.BLUE && CalColor.nearest(0) == HomeData.ORANGE, "CalColor nearest");
             ok(HudFrame.groupCol(0) == HomeData.GREEN && HudFrame.isMissedCall("com.android.dialer", "Missed call", "Anna"), "HudFrame group/missed");
             ok("Seckenheimer Str. 12".equals(NoteExtract.findAddress("Meet at Seckenheimer Str. 12 tonight")) || NoteExtract.findAddress("Meet at Hauptstraße 42") != null, "NoteExtract addr");
+            ok(DialRings.strokeWidth(1f, 0, 0, 2000L, 1000L) > DialRings.strokeWidth(1f, 1, 0, 2000L, 1000L), "DialRings expand");
+            ok(Math.abs(DialRings.bearing(49.0, 8.0, 50.0, 8.0) - 0f) < 1f && Math.abs(DialRings.bearing(49.0, 8.0, 49.0, 9.0) - 90f) < 2f, "DialRings bearing");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
