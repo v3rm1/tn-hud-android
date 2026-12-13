@@ -15,15 +15,11 @@ import java.util.Locale;
  *
  *   terrain    elevation tiles in Mapzen's Terrarium encoding from the AWS open data set (elevation-tiles-prod, free,
  *              no key; height = R * 256 + G + B / 256 - 32768 m), fetched once per tile and kept in files/terrain
- *   contours   marching squares over the heights; about 25 lines over the relief, never closer than ~5 px on the
- *              steep slopes; every fifth one heavier and labelled
- *   colour     one: a grey taken from the Tokyo Night slate and 30 % of the accent (mapCol), for contours, roads, trails
+ *   (contour lines were here until 434: the heights now feed the lock screen's ridgelines and nothing else)
+ *   colour     one: a grey taken from the Tokyo Night slate and 30 % of the accent (mapCol), for roads, trails
  *              and the lock screen's ridgelines; the ground is pure black (AMOLED)
- *   style      (pref mapStyle) contour; street (the area's roads, Roads, and the named trails); transit (Rails: rail, tram, subway
- *              and stops); blueprint (a lat/lon graticule and scale bar). Street, transit and blueprint need no elevation tiles.
- *   your line  the contour at the ground's height where you are, brighter; "YOU · 230 M" beside your dot
- *   snow line  contours above the forecast's freezing level turn white when it is within the map's heights
- *   climbed    the contours between the lowest and highest points of today's paths glow brighter
+ *   style      (pref mapStyle) auto and street (the area's roads, Roads, and the named trails; auto draws the graticule when there are no roads
+ *              to draw); transit (Rails: rail, tram, subway and stops); blueprint (a lat/lon graticule and scale bar). None needs elevation tiles.
  *   on top     the week's paths, home and work (an orange triangle), and you (a violet dot); while a path records, its trail live
  *
  * Moving, every frame (cheap): the map shifts a little as you tilt the phone; no clouds, no pulse. Every line is LINE_DP (0.8 dp) wide and the one colour; lines differ by opacity, never by width.
@@ -86,12 +82,8 @@ final class Topo {
 
     // ================================================================ render
     static final class Map0 {
-        final java.util.ArrayList<Object[]> labels = new java.util.ArrayList<Object[]>();   // the height labels {text, x, y} in the bitmap's pixels, drawn only on the map shown in full
-        float labSize;
         Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, style, setting; boolean noTerrain;   // noTerrain: offline, the heights are zero (street, transit and blueprint still draw)
-        boolean shown() { return style != CONTOUR || relief >= 15; }
         float[] E; int gw, gh, ridgeW;                            // the heights, for the ridgelines
-        float[] dots = new float[0];                              // points on the lines, for rain ripples
     }
 
     /** an area's map; you: the ground's height where you are (NaN for none); climb {low, high} of today's paths or null;
@@ -110,94 +102,25 @@ final class Topo {
             mn = Math.min(mn, e); mx = Math.max(mx, e);
         }
         int setting = style(c);
-        boolean noTerrain = miss > gw * gh / 4;                     // the terrain isn't there (offline): only the contour style needs it
-        int style = setting != AUTO ? setting : noTerrain ? BLUEPRINT : mx - mn >= 40 ? CONTOUR : STREET;
-        if (noTerrain && style == CONTOUR) return null;
+        boolean noTerrain = miss > gw * gh / 4;                     // the terrain isn't there (offline): the heights are zero; street, transit and blueprint still draw
+        int style = setting == TRANSIT || setting == BLUEPRINT ? setting : STREET;   // no contour lines any more: Auto, Street and the old Contour choice are the street map
         Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.style = style; m.setting = setting; m.noTerrain = noTerrain;
         m.E = E; m.gw = gw; m.gh = gh; m.mn = mn; m.mx = mx;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         float dpx = c.getResources().getDisplayMetrics().density / 2;   // the bitmap is half the screen: a dp is dpx pixels of it
-        if (style != CONTOUR) {
-            if (style == STREET) streets(c, cv, m, mpp, dpx, accent);
-            else if (style == TRANSIT) transit(c, cv, m, dpx, accent);
-            else blueprint(c, cv, m, mpp, dpx, accent);
-            m.bmp = b;
-            return m;
-        }
-        double cell = mpp * step;
-        float[] grad = new float[gw * gh];
-        for (int j = 1; j < gh - 1; j++) for (int i = 1; i < gw - 1; i++) {
-            double dzdx = (E[j * gw + i + 1] - E[j * gw + i - 1]) / (2 * cell), dzdy = (E[(j + 1) * gw + i] - E[(j - 1) * gw + i]) / (2 * cell);
-            grad[j * gw + i] = (float) Math.hypot(dzdx, dzdy);
-        }
-        float rel = Math.max(1, mx - mn);
-        // ---- contours: over the heights smoothed (two 3 x 3 box passes, so flat ground and noise don't break into
-        // bubbles), all in the map's one colour
-        float[] Es = smooth(smooth(E, gw, gh), gw, gh);
-        float relief = mx - mn;
-        float[] gs = grad.clone(); java.util.Arrays.sort(gs);
-        double minIv = gs[(int) (gs.length * 0.9f)] * mpp * 5;
-        float[] nice = {5, 10, 20, 25, 50, 100, 200};
-        float iv = nice[nice.length - 1];
-        for (float n : nice) if (relief / n <= 28 && n >= minIv) { iv = n; break; }
-        Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setStrokeCap(Paint.Cap.ROUND);
-        Paint lab = new Paint(Paint.ANTI_ALIAS_FLAG); lab.setTextSize(9 * dpx * 2); lab.setTypeface(MetroShade.mono(c));
-        java.util.ArrayList<Float> dots = new java.util.ArrayList<Float>();
-        java.util.ArrayList<Float> levels = new java.util.ArrayList<Float>();
-        for (float lvl = (float) Math.ceil(mn / iv) * iv; lvl <= mx; lvl += iv) levels.add(lvl);
-        if (!Float.isNaN(you) && you > mn && you < mx) levels.add(-1e9f);   // your line, drawn last
-        final java.util.ArrayList<android.graphics.RectF> taken = new java.util.ArrayList<android.graphics.RectF>();   // labels placed so far
-        for (float lv0 : levels) {
-            boolean mine = lv0 == -1e9f;
-            float lvl = mine ? you : lv0;
-            boolean index = !mine && Math.round(lvl / iv) % 5 == 0;
-            boolean snow = !Float.isNaN(freeze) && lvl >= freeze;
-            boolean climbed = climb != null && lvl >= climb[0] && lvl <= climb[1];
-            int col = mapCol(accent);                                 // every line the one colour; yours, the indexed, climbed and snow ones differ by opacity
-            int al = mine ? 0xB0 : (index ? 0x90 : 0x50) + (climbed ? 0x30 : 0) + (snow ? 0x18 : 0);
-            ln.setStrokeWidth(LINE_DP * dpx);                         // one width for every line (the bitmap is half the screen: dpx pixels a dp)
-            ln.setColor((col & 0x00FFFFFF) | (Math.min(255, al) << 24));
-            Path p = new Path();
-            int labels = 0; float lastLx = -999, lastLy = -999;
-            for (int j = 0; j < gh - 1; j++) for (int i = 0; i < gw - 1; i++) {
-                float a = Es[j * gw + i], bb = Es[j * gw + i + 1], cc = Es[(j + 1) * gw + i + 1], dd = Es[(j + 1) * gw + i];
-                int k = (a > lvl ? 8 : 0) | (bb > lvl ? 4 : 0) | (cc > lvl ? 2 : 0) | (dd > lvl ? 1 : 0);
-                if (k == 0 || k == 15) continue;
-                float x = i * step, y = j * step, s0 = step;
-                float tx = x + s0 * fr(lvl, a, bb), ty0 = y, rx = x + s0, ry = y + s0 * fr(lvl, bb, cc);
-                float bx = x + s0 * fr(lvl, dd, cc), by = y + s0, lx0 = x, ly0 = y + s0 * fr(lvl, a, dd);
-                switch (k) {
-                    case 1: case 14: seg(p, lx0, ly0, bx, by); break;
-                    case 2: case 13: seg(p, bx, by, rx, ry); break;
-                    case 3: case 12: seg(p, lx0, ly0, rx, ry); break;
-                    case 4: case 11: seg(p, tx, ty0, rx, ry); break;
-                    case 5: seg(p, lx0, ly0, tx, ty0); seg(p, bx, by, rx, ry); break;
-                    case 6: case 9: seg(p, tx, ty0, bx, by); break;
-                    case 7: case 8: seg(p, lx0, ly0, tx, ty0); break;
-                    case 10: seg(p, tx, ty0, rx, ry); seg(p, lx0, ly0, bx, by); break;
-                }
-                if (!mine && ((i * 7 + j * 13) % 97 == 0) && dots.size() < 800) { dots.add(x); dots.add(y); }
-                boolean flat = k == 3 || k == 12;
-                if (index && labels < 4 && flat && Math.hypot(x - lastLx, y - lastLy) > w / 3f && y > 40 && y < h - 20) {
-                    String t = String.valueOf(Math.round(lvl));
-                    float labX = place(taken, lab, t, x + 2, ly0 - 2, w, h);
-                    if (!Float.isNaN(labX)) {
-                        m.labels.add(new Object[]{t, labX, ly0 - 2}); m.labSize = lab.getTextSize();   // not into the bitmap: they sat behind the home's text
-                        labels++; lastLx = x; lastLy = y;
-                    }
-                }
-            }
-            cv.drawPath(p, ln);
-        }
-        m.dots = new float[dots.size()];
-        for (int i = 0; i < dots.size(); i++) m.dots[i] = dots.get(i);
+        if (style == STREET) {
+            int ways = streets(c, cv, m, mpp, dpx, accent);
+            if (ways == 0 && setting == AUTO) blueprint(c, cv, m, mpp, dpx, accent);   // Auto with no roads to draw (offline, nothing kept): the graticule instead of a blank map
+        } else if (style == TRANSIT) transit(c, cv, m, dpx, accent);
+        else blueprint(c, cv, m, mpp, dpx, accent);
         m.bmp = b;
         return m;
     }
 
     /** Street: the area's roads (side streets under the main roads) and the named trails, from OpenStreetMap */
-    static void streets(Context c, Canvas cv, Map0 m, double mpp, float dpx, int accent) {
+    static int streets(Context c, Canvas cv, Map0 m, double mpp, float dpx, int accent) {
+        int count = 0;
         try {
             java.util.ArrayList<Roads.Way> rd = Roads.ways(c, Math.floor(m.lat0 * 50) / 50, Math.ceil(m.lat1 * 50) / 50, Math.floor(m.lon0 * 50) / 50, Math.ceil(m.lon1 * 50) / 50, Roads.tier(mpp * 6 * dpx));
             Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setStyle(Paint.Style.STROKE); rp.setStrokeCap(Paint.Cap.ROUND); rp.setStrokeJoin(Paint.Join.ROUND);
@@ -212,8 +135,10 @@ final class Topo {
             }
             rp.setColor(Palette.alpha(mapCol(accent), 0x60)); cv.drawPath(minor, rp);
             rp.setColor(Palette.alpha(mapCol(accent), 0xA0)); cv.drawPath(major, rp);
+            count = rd.size();
         } catch (Throwable ignored) { }
         trails(c, cv, m.lat0, m.lat1, m.lon0, m.lon1, m.w, m.h, dpx, accent, new java.util.ArrayList<android.graphics.RectF>());
+        return count;
     }
 
     /** Transit: rail (strong), tram, light rail and subway lines (lighter) and their stops as small rings */
@@ -273,25 +198,14 @@ final class Topo {
     /** the map's one colour: the Tokyo Night slate grey with 30 % of the accent */
     static int mapCol(int accent) { return Palette.mix(0xFF737AA2, accent | 0xFF000000, 0.3f); }
 
-    /** the map's style (pref mapStyle): contour lines, street (roads and trails), transit (rail, tram and stops) or a blueprint graticule */
-    static final int CONTOUR = 0, STREET = 1, TRANSIT = 2, BLUEPRINT = 3, AUTO = 4;   // auto: contour on hilly ground (40 m of relief or more), street on flat ground, blueprint without terrain
-    static int style(Context c) { return Prefs.of(c).getInt("mapStyle", AUTO); }
+    /** the map's style (pref mapStyle): street (roads and trails), transit (rail, tram and stops) or a blueprint graticule */
+    static final int STREET = 1, TRANSIT = 2, BLUEPRINT = 3, AUTO = 4;   // auto: the street map (the graticule when there are no roads to draw); 0 was the contour style, gone, and reads as auto
+    static int style(Context c) { int v = Prefs.of(c).getInt("mapStyle", AUTO); return v == 0 ? AUTO : v; }
 
     /** every line on the map (contours, roads, trails, ridgelines, paths, rings) is this wide, in dp */
     static final float LINE_DP = 0.8f;
 
     static final int YOU_COL = 0xFFBB9AF7;                         // your height's line and you, in violet
-
-    /** a 3 x 3 box blur of the height grid */
-    static float[] smooth(float[] E, int gw, int gh) {
-        float[] o = new float[E.length];
-        for (int j = 0; j < gh; j++) for (int i = 0; i < gw; i++) {
-            float sum = 0; int n = 0;
-            for (int y = Math.max(0, j - 1); y <= Math.min(gh - 1, j + 1); y++) for (int x = Math.max(0, i - 1); x <= Math.min(gw - 1, i + 1); x++) { sum += E[y * gw + x]; n++; }
-            o[j * gw + i] = sum / n;
-        }
-        return o;
-    }
 
     /** trails from OpenStreetMap: faint dashes, a few names */
     static void trails(Context c, Canvas cv, double lat0, double lat1, double lon0, double lon1, int w, int h, float dpx, int accent, java.util.ArrayList<android.graphics.RectF> taken) {
@@ -320,9 +234,6 @@ final class Topo {
             }
         } catch (Throwable ignored) { }
     }
-
-    static float fr(float lvl, float a, float b) { float d = b - a; return Math.abs(d) < 1e-3 ? 0.5f : Math.max(0, Math.min(1, (lvl - a) / d)); }
-    static void seg(Path p, float x0, float y0, float x1, float y1) { p.moveTo(x0, y0); p.lineTo(x1, y1); }
 
     // ================================================================ the shared map: lock screen and start
     static volatile Map0 lock; static volatile boolean busy;
@@ -440,13 +351,8 @@ final class Topo {
     static boolean drawLock(Context c, Canvas cv, int W, int H, int accent) {
         Map0 m = ensure(c, W, H, accent);
         if (m == null) return false;
-        if (Prefs.of(c).getInt("lkTopoStyle", 1) == 1) { if (m.relief < 15 || m.noTerrain) return false; ridges(c, cv, m, W, H, accent); return true; }
-        if (!m.shown()) return false;
-        draw(c, cv, m, W, H, accent, 1f, true);
-        // the top half stays clear for the clock, the status line and the tiles: the map fades in below them
-        Paint fade = new Paint();
-        fade.setShader(new android.graphics.LinearGradient(0, 0, 0, H * 0.62f, new int[]{0xF2000000, 0xE6000000, 0x00000000}, new float[]{0, 0.55f, 1}, android.graphics.Shader.TileMode.CLAMP));
-        cv.drawRect(0, 0, W, H * 0.62f, fade);
+        if (m.relief < 15 || m.noTerrain) return false;                 // flat ground or no terrain: no ridges, the day's signature shows instead
+        ridges(c, cv, m, W, H, accent);
         return true;
     }
 
@@ -648,7 +554,7 @@ final class Topo {
             if (!Prefs.of(c).getBoolean("msTopoHome", true)) return;
             int W = r.width(), H = r.height();
             Map0 m = ensure(c, W, H, Metro.ACCENT);
-            if (m == null || !m.shown() || W <= 0 || H <= 0) return;
+            if (m == null || W <= 0 || H <= 0) return;
             float a = 0.42f;                                          // tiles stay readable; the scroll's fade is the view's alpha (MetroStart.mapFade)
             a += (1f - a) * reveal;                                   // held: the map at full strength
             // the accent drifts at dusk and dawn (the corpo / street blend) and follows the album playing: the still image
@@ -679,12 +585,6 @@ final class Topo {
             p.setAlpha(Math.round(255 * a));
             cv.drawBitmap(still, 0, 0, p);
             overlay(c, cv, m, W, H, Metro.ACCENT, a, false, true);   // the walk going on now, and you
-            if (reveal > 0.05f && !m.labels.isEmpty() && m.bmp != null) {   // the height labels, only while the map is shown in full
-                float sx = W / (float) m.bmp.getWidth(), sy = H / (float) m.bmp.getHeight();
-                Paint lp = new Paint(Paint.ANTI_ALIAS_FLAG); lp.setTypeface(MetroShade.mono(c)); lp.setTextSize(m.labSize * sx);
-                lp.setColor((Metro.ACCENT & 0x00FFFFFF) | (Math.round(0xA0 * reveal) << 24));
-                for (Object[] lb : m.labels) cv.drawText((String) lb[0], (Float) lb[1] * sx, (Float) lb[2] * sy, lp);
-            }
             cv.restoreToCount(sv);
         }
         @Override public void setAlpha(int a) { }

@@ -44,8 +44,7 @@ final class HomeTimeline extends HomeView {
     java.util.HashSet<String> prevKeys; String prevWhere = "";
     final java.util.HashMap<String, Long> newAt = new java.util.HashMap<String, Long>();                                              // the day the scrub moved the timeline to (back to today on lifting)
     boolean onNow;                                                // the thumb went down on the NOW line: a sideways swipe steps the day
-    int zoomLvl;                                                  // 0 the day, 1 the week, 2 the month (pinch together to zoom out, spread to go back; ZoomData)
-    android.view.ScaleGestureDetector sgd; float zoomAcc = 1f; boolean pinched;
+    int zoomLvl;                                                  // 0 the day, 1 the week, 2 the month (a hold on the NOW line steps through them; a tap on the header of the week or month steps on; ZoomData)
     final RectF[] zoomHit = new RectF[42]; final int[] zoomHitDay = new int[42]; int zoomHits;   // where each day was drawn, for a tap
     int dayOff;                                                   // the day shown: 0 today, 1 tomorrow, -1 yesterday (up to a week either way)
     java.util.HashSet<String> seenKeys;                           // what the timeline showed when you last looked (HomeSeen)
@@ -336,7 +335,7 @@ final class HomeTimeline extends HomeView {
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd);
         c.drawText(dayLabel(), cl + 4 * dp, nowY - 6 * dp, tp);     // the temperature and the cell are the ticker's (or the view's)
         tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);
-        c.drawText(dayOff == 0 ? "\u2039 swipe \u203a" : "tap: today", w - 4 * dp, nowY - 6 * dp, tp);
+        c.drawText(dayOff == 0 ? "\u2039 swipe \u203a  hold: zoom" : "tap: today", w - 4 * dp, nowY - 6 * dp, tp);
     }
 
     /** NOW, or the day shown when it isn't today */
@@ -388,7 +387,7 @@ final class HomeTimeline extends HomeView {
         if (zoomLvl == 1) {                                                         // the week: a row for each day, a bar for how busy, the first two events
             long ws0 = ZoomData.weekStart(now);
             tp.setTextSize(11 * sd); tp.setColor(Metro.ACCENT);
-            c.drawText("WEEK \u00b7 " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(ws0)).toUpperCase(Locale.UK) + "  \u00b7  PINCH: MONTH  \u00b7  SPREAD: DAY", 4 * dp, 20 * dp, tp);
+            c.drawText("WEEK \u00b7 " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(ws0)).toUpperCase(Locale.UK) + "  \u00b7  TAP HERE: MONTH", 4 * dp, 20 * dp, tp);
             for (int i = 0; i < 7; i++) {
                 float top = 34 * dp + i * 56 * dp;
                 long day = ws0 + i * 86400000L;
@@ -415,7 +414,7 @@ final class HomeTimeline extends HomeView {
             }
         } else {                                                                     // the month: a heat map, a cell for each day
             tp.setTextSize(11 * sd); tp.setColor(Metro.ACCENT);
-            c.drawText(mn.format(new java.util.Date(now)).toUpperCase(Locale.UK) + "  \u00b7  SPREAD: WEEK", 4 * dp, 20 * dp, tp);
+            c.drawText(mn.format(new java.util.Date(now)).toUpperCase(Locale.UK) + "  \u00b7  TAP HERE: DAY", 4 * dp, 20 * dp, tp);
             float cw = w / 7f, ch = 52 * dp, top0 = 40 * dp;
             String[] wd = {"M", "T", "W", "T", "F", "S", "S"};
             tp.setTextSize(9 * sd); tp.setColor(Metro.DIM); tp.setTextAlign(Paint.Align.CENTER);
@@ -441,6 +440,7 @@ final class HomeTimeline extends HomeView {
 
     /** a tap on a day while zoomed: that day on the timeline when it is within a week of today, else the calendar app at it */
     void zoomTap(float x, float y) {
+        if (y < 34 * dp) { setZoom((zoomLvl + 1) % 3); return; }                    // the header: the next zoom (week, month, back to the day)
         long gs = ZoomData.gridStart(System.currentTimeMillis()), today = HomeData.dayStart();
         for (int i = 0; i < zoomHits; i++) if (zoomHit[i] != null && zoomHit[i].contains(x, y)) {
             long day = gs + zoomHitDay[i] * 86400000L;
@@ -462,6 +462,12 @@ final class HomeTimeline extends HomeView {
     }
 
     boolean held;
+    /** a hold on the NOW line: the zoom steps from the day to the week, the month and back */
+    final Runnable holdNow = new Runnable() { public void run() {
+        held = true; onNow = false; ms.homeBusy = false;
+        setZoom((zoomLvl + 1) % 3);
+    } };
+
     /** a hold on a card: why it is there, and snooze it */
     final Runnable hold = new Runnable() { public void run() {
         int i = hit(y0);
@@ -493,22 +499,6 @@ final class HomeTimeline extends HomeView {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (sgd == null) sgd = new android.view.ScaleGestureDetector(ms.l, new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            @Override public boolean onScale(android.view.ScaleGestureDetector d) { zoomAcc *= d.getScaleFactor(); return true; }
-            @Override public boolean onScaleBegin(android.view.ScaleGestureDetector d) { zoomAcc = 1f; return true; }
-            @Override public void onScaleEnd(android.view.ScaleGestureDetector d) {
-                if (zoomAcc < 0.78f) setZoom(zoomLvl + 1);                         // fingers together: out, to the week and the month
-                else if (zoomAcc > 1.28f) setZoom(zoomLvl - 1);                    // apart: back in
-                zoomAcc = 1f;
-            }
-        });
-        sgd.onTouchEvent(e);
-        if (e.getPointerCount() > 1 || sgd.isInProgress()) {                       // a pinch is not a tap, a hold or a swipe
-            pinched = true; removeCallbacks(hold); onNow = false; ms.homeBusy = true;
-            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-            return true;
-        }
-        if (pinched) { if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) { pinched = false; ms.homeBusy = false; } return true; }
         if (zoomLvl > 0) {                                                          // zoomed out: a tap on a day
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); }
             else if (e.getActionMasked() == MotionEvent.ACTION_UP && Math.hypot(e.getX() - x0, e.getY() - y0) <= ViewConfiguration.get(getContext()).getScaledTouchSlop()) zoomTap(e.getX(), e.getY());
@@ -519,14 +509,14 @@ final class HomeTimeline extends HomeView {
                 x0 = e.getX(); y0 = e.getY(); held = false;
                 onNow = Math.abs(y0 - nowY) < 22 * dp;
                 if (!onNow) postDelayed(hold, ViewConfiguration.getLongPressTimeout());
-                if (onNow) { ms.homeBusy = true; if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true); }   // the page leaves this swipe alone
+                if (onNow) { ms.homeBusy = true; if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true); postDelayed(holdNow, ViewConfiguration.getLongPressTimeout()); }   // the page leaves this swipe alone; a hold zooms
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(hold);
+                if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) { removeCallbacks(hold); removeCallbacks(holdNow); }
                 return true;
-            case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); onNow = false; ms.homeBusy = false; return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); removeCallbacks(holdNow); onNow = false; ms.homeBusy = false; return true;
             case MotionEvent.ACTION_UP: {
-                removeCallbacks(hold);
+                removeCallbacks(hold); removeCallbacks(holdNow);
                 if (held) return true;
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (!onNow && Math.hypot(dx, dy) <= slop && tapWeek(x0, y0)) return true;   // the FOCUS view's week strip
