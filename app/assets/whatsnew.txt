@@ -1082,3 +1082,6 @@ App drawer & shade: 5-app favourites bar (down from 10), removed group rail, col
 
 462
 Obsidian & dock: open Obsidian Todos.md tasks surfaced in FOCUS view with 1-tap check-off, pure-black ObsidianSheet preview (dock "obs read <file>"), and dock "lastlink" / "lastaddr" from recent notifications.
+
+463
+Zero-duplication radial rings: NOW shows Steps / Screen-time budget / 24h Day; WORLD shows Temp / Cloud / Daylight; FOCUS shows Tasks (with Obsidian vault) / Focus minutes (or live session) / Free time before 22:00; OPS owns Battery / RAM / Storage; plus 2.5 s 3-letter ring labels on view switch.

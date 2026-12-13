@@ -320,17 +320,32 @@ final class HomeDial extends HomeView {
         if (st != null && st.kind == Stage.MUSIC) DialPlayer.drawPlayer(this, c, cx, cy, st);   // the dial is the player
         float sweep = Motion.boot(160, 650) * 360f;
         long nowT = System.currentTimeMillis();
-        boolean cellRing = f.ringRead[0] != null && "CELL".equals(f.ringRead[0][0]), stepRing = f.ringRead[1] != null && "STEPS".equals(f.ringRead[1][0]);
-        if (st != null && st.ring >= 0) cellRing = false;                     // the outer ring is the stage's
-        if (st != null && st.kind == Stage.MUSIC) stepRing = false;           // the middle ring is the player's reel
+        boolean cellRing = f.ringRead[0] != null && "CELL".equals(f.ringRead[0][0]);
+        boolean stepRing0 = f.ringRead[0] != null && "STEPS".equals(f.ringRead[0][0]);
+        boolean stepRing1 = f.ringRead[1] != null && "STEPS".equals(f.ringRead[1][0]);
+        if (st != null && st.ring >= 0) { cellRing = false; stepRing0 = false; }
+        if (st != null && st.kind == Stage.MUSIC) stepRing1 = false;
         if (cellRing && emptyAtC > 0 && layers) {                                          // the cell ring: when it runs out, when to plug in by
             tickT(c, emptyAtC, 94, 106, HomeData.RED, 2.5f, sweep);
             if (plugByC > nowT) tickT(c, plugByC, 94, 106, HomeData.ORANGE, 2.5f, sweep);
         }
-        if (stepRing && usualStepsC > 0 && layers) {                                        // the steps ring: where you usually are by now
+        if ((stepRing0 || stepRing1) && usualStepsC > 0 && layers) {                        // the steps ring: where you usually are by now
             float a = Math.min(1f, usualStepsC / 10000f) * 360f;
+            float rIn = stepRing0 ? 94 * dp : 78 * dp, rOut = stepRing0 ? 106 * dp : 90 * dp;
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, 2 * dp)); p.setColor(Metro.TEXT);
-            c.drawLine(px(a, 78 * dp), py(a, 78 * dp), px(a, 90 * dp), py(a, 90 * dp), p);
+            c.drawLine(px(a, rIn), py(a, rIn), px(a, rOut), py(a, rOut), p);
+        }
+        long legLeft = legendUntil - android.os.SystemClock.uptimeMillis();
+        if (legLeft > 0) {                                                                 // 2.5s 3-letter ring labels on view switch
+            int la = Math.round(255 * Math.min(1f, legLeft / 500f));
+            tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(7.5f * sd); tp.setTextAlign(Paint.Align.CENTER);
+            float[] rr = {100 * dp, 84 * dp, 68 * dp};
+            for (int ri = 0; ri < 3; ri++) {
+                if (f.ringTag[ri] == null || f.ringTag[ri].isEmpty()) continue;
+                tp.setColor(HomeTimeline.withA(f.ringCol[ri], la));
+                c.drawText(f.ringTag[ri], cx, cy - rr[ri] + 2.5f * dp, tp);
+            }
+            postInvalidateOnAnimation();
         }
         if (f.scrub && !zoom && scrubDay == 0 && layers) for (HomeData.Item e : tomorrow) {   // tomorrow morning, faint, outside the rings
             if (e.allDay || e.at >= HomeData.dayStart() + 86400000L + 12 * 3600000L) continue;
@@ -832,8 +847,11 @@ final class HomeDial extends HomeView {
         return -1;
     }
 
+    long legendUntil;
+
     void pick(int i) {
         if (i < 0) return;
+        legendUntil = android.os.SystemClock.uptimeMillis() + 2500L;
         performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); ms.setHomeView(i);   // the whole home takes that view
     }
 
