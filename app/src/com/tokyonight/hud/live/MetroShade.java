@@ -194,12 +194,13 @@ final class MetroShade {
         notes.setPadding(0, 0, 0, px(16));
         sv.addView(notes);
         sv.setOnTouchListener(new View.OnTouchListener() {         // swipe up from the end of the list closes the panel
-            float y0;
+            float y0; int sy0; boolean end0;
             public boolean onTouch(View v, MotionEvent e) {
                 ScrollView s = (ScrollView) v;
                 boolean atEnd = s.getChildCount() == 0 || s.getScrollY() + s.getHeight() >= s.getChildAt(0).getHeight() - 2;
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) y0 = e.getRawY();
-                else if (e.getActionMasked() == MotionEvent.ACTION_UP && atEnd && y0 - e.getRawY() > 140 * dp) { host.closeShade(); return true; }
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { y0 = e.getRawY(); sy0 = s.getScrollY(); end0 = atEnd; }   // was the list already at its end when the finger came down?
+                // only then, and only if the list did not move under the finger: a scroll that ends at the bottom (to reach the quiet notifications) is a scroll, not a close
+                else if (e.getActionMasked() == MotionEvent.ACTION_UP && end0 && atEnd && s.getScrollY() == sy0 && y0 - e.getRawY() > 140 * dp) { host.closeShade(); return true; }
                 return false;
             }
         });

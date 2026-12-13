@@ -990,3 +990,6 @@ Zoom the timeline: pinch two fingers together on it and the day becomes the week
 434
 The timeline zoom no longer uses a pinch (it clashed with the map gesture): hold the NOW line to step from the day to the week, the month and back; on the week or month, a tap on the header steps on. A tap on a day still opens it.
 Contour maps are gone. The home map is the street map (Auto, the default: roads and named trails; the lat/lon graticule when there are none to draw), Street, Transit or Blueprint, in Settings, Look; an old Contour choice reads as Auto. The lock screen has only ridgelines (Settings, Lock screen, "Ridgeline map"; its style choice is gone).
+
+435
+Fix: the panel (pull-down) closed by itself when you scrolled the notifications down to the end, for instance to reach the quiet ones. "Swipe up at the end closes" now counts only when the list was already at its end when your finger came down and did not move under it.
