@@ -164,12 +164,12 @@ final class HomeTerminal extends HomeView {
         t.watchTv = wtv;
         final EditText f = new EditText(ms.l);
         f.setHint("ask> filter, or ask anything");
-        f.setHintTextColor(Metro.DIM); f.setTextColor(Metro.ACCENT);
+        f.setHintTextColor(HomeData.VIOLET); f.setTextColor(HomeData.CYAN);
         f.setTypeface(MetroShade.mono(ms.l)); f.setTextSize(13);
         f.setSingleLine(true); Metro.shrinkable(f);
         f.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         f.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable bg = new GradientDrawable(); bg.setColor(0xFF000000); bg.setStroke(Math.max(1, ms.px(1)), Metro.LINE);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(0xFF000000); bg.setStroke(Math.max(1, ms.px(1)), HomeData.VIOLET);
         f.setBackground(bg);
         f.setPadding(ms.px(12), ms.px(8), ms.px(12), ms.px(8));
         f.addTextChangedListener(new TextWatcher() {
@@ -331,10 +331,11 @@ final class HomeTerminal extends HomeView {
             if (!dup) items.add(b);
         }
         for (final String cmd : items) {
-            TextView tv = ms.l.tv(cmd, 11, Metro.SUB);
+            int cc = HudFrame.cmdChipCol(cmd);
+            TextView tv = ms.l.tv(cmd, 11, cc);
             tv.setPadding(ms.px(9), ms.px(4), ms.px(9), ms.px(4));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xFF000000); bg.setStroke(Math.max(1, ms.px(1)), Metro.LINE);
+            bg.setColor(0xFF000000); bg.setStroke(Math.max(1, ms.px(1)), HomeTimeline.withA(cc, 0x88));
             tv.setBackground(bg);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = ms.px(6);

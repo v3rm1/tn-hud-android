@@ -921,13 +921,26 @@ public class TnKeyboard extends InputMethodService {
                 boolean on = down.indexOfValue(k) >= 0 || (k.kind == ECAT && emojiMode && k.code == ecat), special = k.kind != CHAR && k.kind != SPACE;
                 RectF r = k.r;
                 cutPath(r, 6 * dp);
-                p.setStyle(Paint.Style.FILL); p.setColor(on ? HomeTimeline.withA(Metro.ACCENT, 0x44) : special ? 0xFF14151F : 0xFF0C0D14); c.drawPath(path, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(on || ((k.kind == MOD) && (k.out.equals("ctrl") ? ctrl : alt)) ? Metro.ACCENT : k.kind == SHIFT && shift != 0 ? Metro.ACCENT : Metro.RULE); c.drawPath(path, p);
+                p.setStyle(Paint.Style.FILL); p.setColor(on ? HomeTimeline.withA(Metro.ACCENT, 0x33) : 0xFF000000); c.drawPath(path, p);
+                int keyBorder = on || ((k.kind == MOD) && (k.out.equals("ctrl") ? ctrl : alt)) ? Metro.ACCENT
+                        : k.kind == ENTER ? HomeData.CYAN
+                        : k.kind == SHIFT && shift != 0 ? HomeData.VIOLET
+                        : k.kind == DEL ? HomeTimeline.withA(HomeData.RED, 0x88)
+                        : (k.kind == SYM || k.kind == LETTERS || k.kind == MORE) ? HomeTimeline.withA(HomeData.BLUE, 0x88)
+                        : 0xFF292E42;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(keyBorder); c.drawPath(path, p);
                 String t = k.label;
                 if (k.kind == CHAR && layer == 0 && shift != 0 && t.length() == 1) t = t.toUpperCase(Locale.getDefault());
                 tp.setStyle(Paint.Style.FILL);
                 boolean armed = k.kind == MOD && (k.out.equals("ctrl") ? ctrl : alt);
-                tp.setColor(armed ? Metro.ACCENT : k.kind == SHIFT && shift != 0 ? Metro.ACCENT : k.kind == SPACE ? Metro.DIM : k.kind == ENTER ? Metro.ACCENT : special ? Metro.SUB : Metro.TEXT);
+                int keyFg = armed ? Metro.ACCENT
+                        : k.kind == ENTER ? HomeData.CYAN
+                        : k.kind == SHIFT ? HomeData.VIOLET
+                        : k.kind == DEL ? HomeData.RED
+                        : (k.kind == SYM || k.kind == LETTERS || k.kind == MORE) ? HomeData.BLUE
+                        : k.kind == SPACE ? Metro.DIM
+                        : special ? Metro.SUB : Metro.TEXT;
+                tp.setColor(keyFg);
                 float size = k.kind == SPACE ? 11 : (k.kind == ECAT || k.kind == EMOJI) ? 20 : t.length() > 2 ? 12 : k.small ? 14 : 19;
                 if (k.kind == ECAT || k.kind == EMOJI) { ep.setTextAlign(Paint.Align.CENTER); ep.setTextSize(size * dp); c.drawText(t, r.centerX(), r.centerY() + ep.getTextSize() * 0.35f, ep); continue; }
                 tp.setTextSize(size * dp);

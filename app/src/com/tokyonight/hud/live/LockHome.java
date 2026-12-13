@@ -55,15 +55,17 @@ final class LockHome {
         for (int i = 0; i < 4; i++) {
             final int view = i;
             boolean on = i == cur;
+            int vCol = HudFrame.viewCol(i);
             float rx = xs[i], ry = ys[i];
-            Metro.ncShape(path, m.u(rx), m.u(ry), m.u(rx + cw), m.u(ry + ch), m.u(6), m.u(2), m.u(8));
+            RectF boxR = new RectF(m.u(rx), m.u(ry), m.u(rx + cw), m.u(ry + ch));
+            Metro.ncShape(path, boxR.left, boxR.top, boxR.right, boxR.bottom, m.u(6), m.u(2), m.u(8));
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF000000); c.drawPath(path, p);
-            if (on) { p.setColor(MetroLock.alpha(Metro.ACCENT, 0.14f)); c.drawPath(path, p); }
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, m.u(on ? 1.6f : 1f)));
-            p.setColor(on ? Metro.ACCENT : MetroLock.LINE); c.drawPath(path, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, m.u(1f)));
+            p.setColor(on ? vCol : MetroLock.LINE); c.drawPath(path, p);
+            if (on) HudFrame.drawBrackets(c, p, boxR, m.u(5), m.u(1.6f), vCol);
             p.setStyle(Paint.Style.FILL);
-            m.text(c, HomeViews.NAMES[i], rx + 7, ry + 13, 8, m.mono, on ? Metro.ACCENT : MetroLock.DIM, Paint.Align.LEFT, true);
+            m.text(c, HomeViews.NAMES[i], rx + 7, ry + 13, 8, m.mono, on ? vCol : MetroLock.DIM, Paint.Align.LEFT, true);
             m.text(c, m.fit(vals[i], 10, m.mono, cw - 12), rx + 7, ry + ch - 7, 10, m.mono, on ? MetroLock.TEXT : MetroLock.SUB, Paint.Align.LEFT, false);
             rs.add(new RectF(m.u(rx), m.u(ry), m.u(rx + cw), m.u(ry + ch)));
             op.add(new Runnable() { public void run() {
@@ -106,9 +108,11 @@ final class LockHome {
 
     private static void drawBox(MetroLock m, Canvas c, float rx, float ry, float bw, float bh, String head, String val, int col) {
         Path path = m.path; Paint p = m.p;
-        Metro.ncShape(path, m.u(rx), m.u(ry), m.u(rx + bw), m.u(ry + bh), m.u(6), m.u(2), m.u(8));
+        RectF br = new RectF(m.u(rx), m.u(ry), m.u(rx + bw), m.u(ry + bh));
+        Metro.ncShape(path, br.left, br.top, br.right, br.bottom, m.u(6), m.u(2), m.u(8));
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, m.u(1f))); p.setColor(MetroLock.LINE); c.drawPath(path, p);
+        HudFrame.drawBrackets(c, p, br, m.u(4), m.u(1.2f), col);
         p.setStyle(Paint.Style.FILL);
         m.text(c, head, rx + 7, ry + 14, 8, m.mono, MetroLock.DIM, Paint.Align.LEFT, true);
         m.text(c, m.fit(val, 11, m.mono, bw - 12), rx + 7, ry + bh - 9, 11, m.mono, col, Paint.Align.LEFT, false);

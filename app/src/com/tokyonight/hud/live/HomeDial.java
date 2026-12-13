@@ -348,11 +348,13 @@ final class HomeDial extends HomeView {
             c.drawArc(r, -90, Math.min(1f, bw) * sweep, false, p);
         }
         if (f.scrub) {
+            r.set(cx - 68 * dp, cy - 68 * dp, cx + 68 * dp, cy + 68 * dp);
+            SolarTrack.draw(c, p, r, 2 * dp, sweep);
             ArrayList<HomeData.Item> shownEv = scrubAt >= 0 || zoom ? ringEvents() : events;
             for (HomeData.Item e : shownEv) {                                      // the events on the day ring (the scrubbed day's), their length
                 if (e.allDay) continue;
                 boolean clash = conflictIds.contains(e.id);
-                int col = clash ? HomeData.RED : HomeData.ORANGE;
+                int col = clash ? HomeData.RED : (e.col != 0 ? e.col : HomeData.ORANGE);
                 if (!filter.isEmpty() && !(e.title + " " + e.sub).toLowerCase(Locale.getDefault()).contains(filter)) col = HomeTimeline.withA(col, 0x40);   // the dock's filter
                 if (e == moving) col = HomeTimeline.withA(col, 0x55);
                 arcT(c, 68, clash ? 10 : 8, col, e.at, Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L), sweep);
@@ -480,16 +482,16 @@ final class HomeDial extends HomeView {
             r.set(tx[i], ty[i], tx[i] + tw(), ty[i] + th());
             if (pointed) r.inset(-3 * dp, -3 * dp);
             cut(r, 8 * dp);
-            int edge = on || pointed ? Metro.ACCENT : Metro.LINE;
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);   // solid: the map never shows through a tile's text
-            if (on || pointed) { p.setColor(HomeTimeline.withA(edge, 0x22)); c.drawPath(path, p); }
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, on || pointed ? 2 * dp : dp)); p.setColor(HomeTimeline.withA(edge, on || pointed ? 0xFF : mode == 1 ? 0x55 : 0xAA)); c.drawPath(path, p);
-            tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8 * sd); tp.setColor(HomeTimeline.withA(edge, 0xFF));
-            if (!on && !pointed) tp.setColor(Metro.DIM);
+            int vCol = HudFrame.viewCol(i);
+            int edge = on || pointed ? vCol : Metro.LINE;
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);   // pure #000000 AMOLED
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(on || pointed ? vCol : Metro.LINE, on || pointed ? 0xCC : mode == 1 ? 0x55 : 0x88)); c.drawPath(path, p);
+            if (on || pointed) HudFrame.drawBrackets(c, p, r, 5 * dp, 1.8f * dp, vCol);
+            tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8 * sd); tp.setColor(on || pointed ? vCol : Metro.DIM);
             c.drawText(HomeViews.NAMES[i], r.left + 9 * dp, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);   // the key's capitals 7 dp from the top
             String val = lens[i];
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(11 * sd);
-            tp.setColor(HomeOne.lensAlert[i] ? HomeData.RED : on ? Metro.ACCENT : Metro.SUB);
+            tp.setColor(HomeOne.lensAlert[i] ? HomeData.RED : on ? vCol : Metro.SUB);
             c.drawText(Metro.shrink(tp, val == null ? "--" : Motion.decode(val, Math.min(bq, cq)), tw() - 14 * dp), r.left + 9 * dp, r.bottom - 8 * dp, tp);   // the value sits 8 dp off the bottom
             c.restoreToCount(tsc);
         }

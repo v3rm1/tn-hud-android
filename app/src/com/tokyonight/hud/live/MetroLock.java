@@ -782,6 +782,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         RectF ring = new RectF(u(cx - R), u(cy - R), u(cx + R), u(cy + R));
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
         p.setStrokeWidth(u(10)); p.setColor(RULE); c.drawOval(ring, p);   // the day
+        SolarTrack.draw(c, p, ring, u(2f), 360f);
         float wq = wakeQ(0, 650);                                 // after waking the day sweeps in and the hand turns to now
         float nowDeg = (now - a) / 86400000f * 360f;
         long upD = android.os.SystemClock.uptimeMillis();

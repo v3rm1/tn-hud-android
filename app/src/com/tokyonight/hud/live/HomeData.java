@@ -148,11 +148,14 @@ final class HomeData {
                 android.net.Uri.Builder bu = CalendarContract.Instances.CONTENT_URI.buildUpon();
                 ContentUris.appendId(bu, a); ContentUris.appendId(bu, b);
                 q = c.getContentResolver().query(bu.build(), new String[]{CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE,
-                        CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION},
+                        CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,
+                        CalendarContract.Instances.DISPLAY_COLOR},
                         null, null, CalendarContract.Instances.BEGIN);
                 while (q != null && q.moveToNext() && L.size() < 20) {
                     final long id = q.getLong(0);
-                    Item it = new Item(); it.kind = EVENT; it.col = ORANGE;
+                    Item it = new Item(); it.kind = EVENT;
+                    int calCol = 0; try { calCol = q.getInt(6); } catch (Throwable ignored) { }
+                    it.col = CalColor.nearest(calCol);
                     it.title = q.getString(1) == null || q.getString(1).isEmpty() ? "event" : q.getString(1);
                     it.at = q.getLong(2);
                     long en = q.getLong(3); boolean all = q.getInt(4) == 1;

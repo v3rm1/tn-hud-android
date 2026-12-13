@@ -261,10 +261,11 @@ public class HudWallpaper extends WallpaperService {
          *  and the keyguard reveals it while unlocking): the Metro start's own black, with the accent glowing from the top */
         final Paint bp = new Paint();
         void backdrop(Canvas c) {
-            int w = c.getWidth(), h0 = c.getHeight();
+            int w = c.getWidth();
             c.drawColor(0xFF000000);
-            bp.setShader(new android.graphics.LinearGradient(0, 0, 0, h0 * 0.45f, (0x26 << 24) | (Metro.ACCENT & 0xFFFFFF), 0, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h0 * 0.45f, bp);
+            bp.setShader(null);
+            bp.setColor(Metro.ACCENT);
+            c.drawRect(0, 0, w, Math.max(1f, getResources().getDisplayMetrics().density), bp);
         }
 
         void render(int m, long clock, float u) {
