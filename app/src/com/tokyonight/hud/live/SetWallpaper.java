@@ -438,7 +438,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         colour.addView(switchItem("Accent from the music", "While something plays, the accent takes the album art's colour (lifted to read on black).", "msArtAcc", true, null));
         colour.addView(switchItem("Accent follows the situation", "Violet in quiet hours at home, amber while saving battery, red on a low battery, teal while you are in another time zone than home's.", "msSituAcc", true, null));
         colour.addView(switchItem("Colour layers", "Colour carries a second reading on what never moves: the clocks' outline is the sun's height (blue night, purple twilight, orange golden hour, cyan day), the date is today's calendar (green free, orange heavy), the lock screen's day name and the clock tile's temperature are the temperature, and the status bar's battery turns yellow when it won't last until your bedtime.", "lyOn", true, null));
-        colour.addView(switchItem("Sky tint", "The accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, and grey under a thick overcast. It is mixed into your accent; the album's colour and a low battery's red still win.", "msSky", true, null));
+        colour.addView(switchItem("Sky tint", "The accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, and grey under a thick overcast. It is mixed into your accent; the album's colour and a low battery's red still win.", "skyTintOn", true, null));
         colour.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
         motion.addView(switchItem("Glitch FX", "Changing text decodes through glyphs: the ticker, settings pages, tiles as they arrive.", "msGlitch", true, null));
         cards.addView(switchItem("Notification cards", "New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
@@ -1904,6 +1904,12 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     /** M3 list item (56/72 dp) with trailing switch; the whole row toggles */
+    /** a switch's value; a key that an older TN-HUD stored as something else (a string) is dropped and reads as its default, instead of crashing this screen */
+    boolean bool(String key, boolean def) {
+        try { return sp.getBoolean(key, def); }
+        catch (ClassCastException e) { sp.edit().remove(key).apply(); return def; }
+    }
+
     View switchItem(String headline, String supporting, final String key, boolean def, final Runnable after) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
@@ -1914,7 +1920,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         tx.addView(text(headline, 16, onSurface, false));
         if (supporting != null) tx.addView(text(supporting, 14, onSurfaceVar, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final M3Switch sw = new M3Switch(this, sp.getBoolean(key, def));
+        final M3Switch sw = new M3Switch(this, bool(key, def));
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(px(64), px(48)); sl.leftMargin = px(12);
         r.addView(sw, sl);
         r.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 8, onSurface));

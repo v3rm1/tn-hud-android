@@ -993,3 +993,6 @@ Contour maps are gone. The home map is the street map (Auto, the default: roads 
 
 435
 Fix: the panel (pull-down) closed by itself when you scrolled the notifications down to the end, for instance to reach the quiet ones. "Swipe up at the end closes" now counts only when the list was already at its end when your finger came down and did not move under it.
+
+436
+Fix: the settings screen crashed on opening. The "Sky tint" switch used a preference name (msSky) that an old TN-HUD had stored as text on this phone, and reading it as a switch threw. It is renamed (skyTintOn, so Sky tint is on again by default), and a switch now drops a value of the wrong kind instead of crashing.

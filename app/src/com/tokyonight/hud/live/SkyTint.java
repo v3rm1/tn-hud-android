@@ -45,7 +45,7 @@ final class SkyTint {
 
     /** reads the sky; true when the colour moved by more than a few steps (or was switched off) */
     static boolean tick(Context c, HudRenderer.Data d) {
-        if (!Prefs.of(c).getBoolean("msSky", true)) { boolean was = cur != 0; cur = 0; return was; }
+        if (!Prefs.of(c).getBoolean("skyTintOn", true)) { boolean was = cur != 0; cur = 0; return was; }
         if (d == null || Double.isNaN(d.obsLat) || Double.isNaN(d.obsLon)) return false;
         long now = System.currentTimeMillis();
         double alt = Astro.pos(Astro.SUN, now, d.obsLat, d.obsLon)[0], later = Astro.pos(Astro.SUN, now + 600000L, d.obsLat, d.obsLon)[0];

@@ -39,7 +39,7 @@ final class Metro {
 
     static void loadAccent(android.content.SharedPreferences sp) {
         loadAccent0(sp);
-        if (SkyTint.cur != 0 && (sp == null || sp.getBoolean("msSky", true))) ACCENT = blend(ACCENT, SkyTint.cur, SkyTint.MIX);   // the real sky, under the album's and the situation's colours
+        if (SkyTint.cur != 0 && (sp == null || sp.getBoolean("skyTintOn", true))) ACCENT = blend(ACCENT, SkyTint.cur, SkyTint.MIX);   // the real sky, under the album's and the situation's colours
         if (situAcc != SA_LOWBAT && (sp == null || sp.getBoolean("msArtAcc", true)) && Link.mediaActive() && Link.mArt != null) {
             int a = artAccent(Link.mArt);                          // the album's colour while it plays (a low battery still shows red)
             if (a != 0) { ACCENT = a; return; }
