@@ -233,6 +233,9 @@ final class Glass {
         });
         Window win = d.getWindow();
         if (win != null) {
+            if (c instanceof android.accessibilityservice.AccessibilityService) {
+                win.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY);
+            }
             win.setBackgroundDrawable(new Cut(fill, rim, px(18), Math.max(1, px(1)), accent, px(16), px(22)));
             DisplayMetrics m = c.getResources().getDisplayMetrics();
             WindowManager.LayoutParams lp = win.getAttributes();

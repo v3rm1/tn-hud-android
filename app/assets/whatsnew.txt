@@ -1034,3 +1034,6 @@ Dashboards & inspector: Routines Control Board (search "routines" or dock "routi
 
 445
 Fix: switching to the WORLD view on the home dial crashed with UnknownFormatConversionException ("%.0F" instead of "%.0f" in DialSide's wind readout).
+
+446
+Fix: Glass sheets opened from the pull-down shade over other apps (QuietSheet, TorchSheet) now set TYPE_ACCESSIBILITY_OVERLAY on their window so they do not throw BadTokenException.
