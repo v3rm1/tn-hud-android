@@ -102,7 +102,7 @@ final class Learn {
         if (ms == null) return null;
         final ArrayList<HudLauncher.App> L = next(c, ms.l);
         if (L.isEmpty()) return null;
-        HomeData.Row r = new HomeData.Row("next");
+        HomeData.Row r = new HomeData.Row("likely");   // not "next": the next event's row has that key, and two rows with one key made the dock's change decoding scramble for ever
         r.value = L.get(0).label.toLowerCase(Locale.getDefault());
         float acc = nextAccuracy(c);
         r.right = acc < 0 ? "learning" : Math.round(acc * 100) + " % held";

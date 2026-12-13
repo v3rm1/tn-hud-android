@@ -961,3 +961,6 @@ New events from the home timeline: hold on empty space between the cards. A shee
 
 426
 A box right of the dial's rings, the spend box's partner, that picks by the situation: at a stop (within 450 m, something leaving in the next 45 minutes) it shows the next departure (line, destination, minutes, red when late, green when live, the next few as ticks on a 45-minute axis); otherwise the weather (now, the high and low, the next twelve hours as a temperature line over the chance of rain as bars). A drag across it reads one departure or hour; a tap opens Departures or the weather page; TalkBack reads it.
+
+427
+Fix: the dock's "likely app" row had the same key as the next event's row, so the text decoding ran for ever on the lock screen and the home. It is renamed, and a repeated row key is now made unique so the same mistake can't do this again.

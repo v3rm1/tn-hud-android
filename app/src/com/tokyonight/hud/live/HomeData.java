@@ -402,6 +402,7 @@ final class HomeData {
         try { Row cr = Crashes.row(c, ms); if (cr != null) R.add(cr); } catch (Throwable ignored) { }   // what crashed in any app today (the event log through Shizuku)
         try { Row nt = Digest.row(c, ms); if (nt != null) R.add(nt); } catch (Throwable ignored) { }   // the night's messages, one line a person, in the morning
         try { R.addAll(momentRows(c, ms, d)); } catch (Throwable ignored) { }
+        unique(R);
         return R;                                                 // the music row (with its keys) comes from Stage, ahead of these
     }
 
@@ -469,6 +470,18 @@ final class HomeData {
             MetroStart.K_HOLIDAY, MetroStart.K_SOCIAL, MetroStart.K_YEAR, MetroStart.K_ENERGY, MetroStart.K_PATHS, MetroStart.K_LOOPS, MetroStart.K_SHIFT, MetroStart.K_GIG,
             MetroStart.K_AURORA, MetroStart.K_RINGER,
             MetroStart.K_TRIP, MetroStart.K_UNUSUAL, MetroStart.K_FOCUS, MetroStart.K_DRY, MetroStart.K_FLOOR, MetroStart.K_EXPLORE, MetroStart.K_SEASON, MetroStart.K_METER, MetroStart.K_VOCAB};
+
+    /** two rows with one key share their state (the dock decodes a changed value, keeps pins, hides and open lines by key), so a value that alternates
+     *  between them is "changed" on every refresh and scrambles for ever; a repeated key gets a suffix, the label stays as it was */
+    static void unique(ArrayList<Row> R) {
+        java.util.HashSet<String> seen = new java.util.HashSet<String>();
+        for (Row x : R) {
+            if (seen.add(x.key)) continue;
+            if (x.shown == null) x.shown = x.key;
+            int n = 2; while (!seen.add(x.key + "~" + n)) n++;
+            x.key = x.key + "~" + (n);
+        }
+    }
 
     /** the score a moment needs to be a row: 0.3, more where a rule's low scores are only a standing reason (silencing at
      *  night, the week's paths on any day), less where the rule never scores higher (new ground, the light meter) */
