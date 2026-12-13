@@ -65,12 +65,11 @@ public class HudWallpaper extends WallpaperService {
 
         Paint redP;
 
-        /** night mode (a muted slate; pref redMode): 0 off, 1 at night (sun < -6 deg), 2 aurora GO in the dark, 3 always */
+        /** night mode (a subtle cool slate tint; pref redMode): 0 off, 1 at night (sun < -6 deg), 2 aurora GO in the dark, 3 always */
         boolean redNow() {
             android.content.SharedPreferences rp = Prefs.of(HudWallpaper.this);
             int m = rp.getInt("redMode", 0);
             if (m == 3) return true;
-            if ((MetroLock.situ == Situ.NIGHT || MetroLock.situ == Situ.AMBIENT)) return true;   // situational lock: the muted night look at night (ambient at home has its own look)
             if (m == 0 || Double.isNaN(d.obsLat)) return false;
             double sa = Astro.pos(Astro.SUN, System.currentTimeMillis(), d.obsLat, d.obsLon)[0];
             return m == 1 ? sa < -6 : d.aur == 2 && sa < -12;
@@ -79,9 +78,9 @@ public class HudWallpaper extends WallpaperService {
         Paint redPaint() {
             if (redP == null) {
                 redP = new Paint();
-                // night mode: everything as a dim, muted slate (white lands near #596185), easy on the eyes in the dark
+                // night mode: subtle cool Tokyo Night tint that preserves full home-like legibility (white lands near #CBD3F5)
                 redP.setColorFilter(new android.graphics.ColorMatrixColorFilter(new android.graphics.ColorMatrix(new float[]{
-                        0.0744f, 0.2503f, 0.0253f, 0, 0,   0.0808f, 0.2718f, 0.0274f, 0, 0,   0.1106f, 0.3719f, 0.0375f, 0, 0,   0, 0, 0, 1, 0})));
+                        0.80f, 0, 0, 0, 0,   0, 0.83f, 0, 0, 0,   0, 0, 0.96f, 0, 0,   0, 0, 0, 1, 0})));
             }
             return redP;
         }

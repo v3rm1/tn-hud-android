@@ -1052,3 +1052,6 @@ Settings: top 4-pill health strip (SHIZUKU, LINK, TERMUX, PERMS), MOD filter chi
 
 451
 Refactor: extracted SettingsSystem and SettingsPlaces from SetWallpaper.
+
+452
+Lock screen brightness: removed the forced heavy night-mode dimming overlay (Situ.NIGHT/AMBIENT) in HudWallpaper so the lock screen matches home brightness at night, and lightened the optional redMode tint.
