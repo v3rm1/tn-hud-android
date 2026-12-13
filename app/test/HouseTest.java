@@ -741,6 +741,10 @@ public class HouseTest {
             ok("+5 MIN".equals(TimelineSwipe.label(ckSw, false)), "TimelineSwipe cook");
             KbTools.Hit pct1 = KbTools.hit("=240 - 15%"), pct2 = KbTools.hit("=86 + 10%"), sp1 = KbTools.hit("=120 / 4 each");
             ok(pct1 != null && "204".equals(pct1.text) && pct2 != null && "94.6".equals(pct2.text) && sp1 != null && "30 each".equals(sp1.text), "KbTools pct/split: " + (pct1 == null ? null : pct1.text) + " / " + (pct2 == null ? null : pct2.text) + " / " + (sp1 == null ? null : sp1.text));
+            ok(AppCap.bar(15, 30).contains("15/30 MIN") && AppCap.bar(45, 30).startsWith("[\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588]"), "AppCap bar: " + AppCap.bar(15, 30));
+            ok("TN".equals(IconStyle.monogram("Tokyo Night")) && "SP".equals(IconStyle.monogram("Spotify")), "IconStyle monogram");
+            ok(LiveIcons.kindOf("com.google.android.calendar") == LiveIcons.CALENDAR && LiveIcons.kindOf("com.sec.android.app.clockpackage") == LiveIcons.CLOCK
+                    && LiveIcons.kindOf("com.android.settings") == LiveIcons.SETTINGS && LiveIcons.kindOf("com.whatsapp") == LiveIcons.NONE, "LiveIcons kindOf");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

@@ -1056,8 +1056,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         toast("Pick the app to open beside " + a.label);
     }
 
-    // ---- a pause before distracting apps (hold an app: Pause before opening): 3 s, its name decoding, today's count
-    boolean gated(App a) { return sp.getBoolean("gt_" + a.key, false); }
+    // ---- a pause before distracting apps (hold an app: Pause before opening or Limit today): 3 s, its name decoding, today's count
+    boolean gated(App a) { return Prefs.bool(sp, "gt_" + a.key, false) || AppCap.over(this, a.key, a.cn.getPackageName()); }
 
     int gateCount(App a) { return sp.getInt("gtD_" + a.key, 0) == Moments.dayKey(java.util.Calendar.getInstance()) ? sp.getInt("gtN_" + a.key, 0) : 0; }
 
@@ -1073,6 +1073,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { gone[0] = true; } });
         d.show();
         Metro.decode(big, a.label.toUpperCase(Locale.getDefault()), 0);
+        final int cap = AppCap.limit(this, a.key), used = cap > 0 ? AppCap.usedTodayMin(this, a.cn.getPackageName()) : 0;
+        final String capLine = cap > 0 && used >= cap ? AppCap.bar(used, cap) + "\n" : "";
         final int[] left = {3};
         h.post(new Runnable() { public void run() {
             if (gone[0]) return;
@@ -1083,7 +1085,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 launch0(a, v, r);
                 return;
             }
-            sub.setText((n == 0 ? "FIRST TIME TODAY" : "OPENED " + n + "\u00d7 TODAY") + " \u00b7 OPENS IN " + left[0]);
+            sub.setText(capLine + (n == 0 ? "FIRST TIME TODAY" : "OPENED " + n + "\u00d7 TODAY") + " \u00b7 OPENS IN " + left[0]);
             left[0]--;
             h.postDelayed(this, 1000);
         } });
@@ -1175,8 +1177,11 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         for (final Object[] s0 : sc) { items.add(String.valueOf(s0[0])); acts.add(new Runnable() { public void run() { startShortcut(s0[1]); } }); }
         items.add("Open"); acts.add(new Runnable() { public void run() { launch(a); } });
         if (!a.work) { items.add("Split screen with\u2026"); acts.add(new Runnable() { public void run() { splitPick(a); } }); }
-        final boolean gt = gated(a);
+        final boolean gt = Prefs.bool(sp, "gt_" + a.key, false);
         items.add(gt ? "Open without a pause" : "Pause before opening"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("gt_" + a.key, !gt).apply(); filter(); } });
+        int capM = AppCap.limit(this, a.key);
+        items.add(capM > 0 ? "Daily limit (" + capM + " min)\u2026" : "Limit today\u2026"); acts.add(new Runnable() { public void run() { AppCap.pick(HudLauncher.this, a); } });
+        items.add("Icon\u2026"); acts.add(new Runnable() { public void run() { IconStyle.pickOverride(HudLauncher.this, a); } });
         items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
         items.add("Rename"); acts.add(new Runnable() { public void run() { rename(a); } });
         if (sp.getInt("lnOrder", 0) == 1) { items.add("Move to group\u2026"); acts.add(new Runnable() { public void run() { groupPick(a); } }); }
@@ -1254,16 +1259,38 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         final ComponentName cn = a.cn;
         iconExec.execute(new Runnable() { public void run() {
             Bitmap bm = null;
+            String ov = IconStyle.overrideOf(HudLauncher.this, key);
+            int mode = IconStyle.mode(HudLauncher.this);
+            boolean isLive = !original && ov.isEmpty() && LiveIcons.kindOf(pkg) != LiveIcons.NONE;
             java.io.File f = iconFile(sig, pkg, key);
-            try { if (f.exists()) bm = BitmapFactory.decodeFile(f.getPath()); } catch (Throwable ignored) { }
+            if (!isLive && ov.isEmpty()) try { if (f.exists()) bm = BitmapFactory.decodeFile(f.getPath()); } catch (Throwable ignored) { }
             if (bm == null || bm.getWidth() != size) {
                 try {
-                    IconPacks pack = original || work ? null : pack();
-                    Drawable d = ownIcon(cn);                        // TN-HUD's own entries: their icons by name (an alias reports its target's)
-                    if (d == null && pack != null) d = pack.icon(cn, dpi);
-                    if (d == null && !original) d = termuxIcon(pkg);    // Termux and its add-ons all ship one icon
-                    bm = renderIcon(d != null ? d : info.getBadgedIcon(dpi), size, frame && loadFrames(), fx, work);
-                    if (bm != null) saveIcon(f, bm);
+                    int appCol = MetroIcons.colour(HudLauncher.this, pkg);
+                    if (appCol == 0) appCol = Metro.ACCENT;
+                    if ("sigil".equals(ov)) {
+                        bm = IconStyle.sigil(HudLauncher.this, a.label, size, appCol);
+                    } else if (isLive) {
+                        bm = LiveIcons.draw(HudLauncher.this, pkg, size, appCol);
+                    }
+                    if (bm == null) {
+                        IconPacks pack = original || work ? null : pack();
+                        Drawable d = null;
+                        if (ov.startsWith("res:")) {
+                            int rid = getResources().getIdentifier(ov.substring(4), "drawable", getPackageName());
+                            if (rid != 0) d = getDrawable(rid);
+                        }
+                        if (d == null) d = ownIcon(cn);
+                        if (d == null && pack != null) d = pack.icon(cn, dpi);
+                        if (d == null && !original) d = termuxIcon(pkg);
+                        Drawable src = d != null ? d : info.getBadgedIcon(dpi);
+                        if (!original && mode == IconStyle.DUOTONE) bm = IconStyle.renderDuotone(src, size, appCol);
+                        else {
+                            bm = renderIcon(src, size, frame && loadFrames(), fx, work);
+                            if (!original && mode == IconStyle.BLUEPRINT && bm != null) IconStyle.decorateBlueprint(bm, size, appCol);
+                        }
+                    }
+                    if (bm != null && !isLive && ov.isEmpty()) saveIcon(f, bm);
                 } catch (Throwable ignored) { }
             }
             final Bitmap fb = bm;
@@ -1356,15 +1383,15 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         return out;
     }
 
-    boolean iconSigFrame; int iconSigTint = -1; String iconSigPack = null, iconSig = "";
-    /** frame / colour / pack changes re-render every icon (and drop the disk cache of the old style) */
+    boolean iconSigFrame; int iconSigTint = -1, iconSigMode = -1; String iconSigPack = null, iconSig = "";
+    /** frame / colour / mode / pack changes re-render every icon (and drop the disk cache of the old style) */
     void checkIconSig() {
         boolean f = sp.getBoolean("lnIconFrame", true);
-        int t = iconTint();
+        int t = iconTint(), m = IconStyle.mode(this);
         String pk = sp.getString("lnIconPack", "");
-        if (f != iconSigFrame || t != iconSigTint || !pk.equals(iconSigPack)) {
-            iconSigFrame = f; iconSigTint = t; iconSigPack = pk;
-            iconSig = "v2_" + (f ? "f" : "n") + t + "_" + Integer.toHexString(pk.hashCode()) + "_" + iconPx();
+        if (f != iconSigFrame || t != iconSigTint || m != iconSigMode || !pk.equals(iconSigPack)) {
+            iconSigFrame = f; iconSigTint = t; iconSigMode = m; iconSigPack = pk;
+            iconSig = "v3_" + (f ? "f" : "n") + t + "_m" + m + "_" + Integer.toHexString(pk.hashCode()) + "_" + iconPx();
             iconGen++; icons.evictAll(); iconPending.clear();
             final String keep = iconSig;
             iconExec.execute(new Runnable() { public void run() {

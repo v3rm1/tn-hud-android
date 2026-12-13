@@ -401,6 +401,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout swc = card("Switcher", "The app switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture.");
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
+        look.addView(chipItem("Icon style", "Line-art: thin outlines in each icon's Tokyo Night colour. Blueprint: wireframe with drafting grid and corner crosshairs. Duotone: tinted silhouette on a cut-corner plate.", "lnIconMode", 0, new int[]{0, 1, 2}, IconStyle.NAMES));
         look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
         look.addView(switchItem("Neon glow", "The cyberpunk layer: big type glows softly, the sys sheet has a neon edge.", "msCyber", true, null));
         look.addView(chipItem("Clock size", "The clocks on the home screen, lock screen, pull-down and wallpaper. Small leaves the time to your watch; the screen saver keeps its large clock.",
