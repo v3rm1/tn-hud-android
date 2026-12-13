@@ -737,6 +737,10 @@ public class HouseTest {
             ok("JOIN".equals(TimelineSwipe.label(evSw, false)) && "https://meet.jit.si/demo".equals(TimelineSwipe.meetingUrl(evSw)), "TimelineSwipe join");
             HomeData.Item tk = new HomeData.Item(); tk.kind = HomeData.TASK;
             ok("DEFER +1H".equals(TimelineSwipe.label(tk, false)) && "TOMORROW".equals(TimelineSwipe.label(tk, true)), "TimelineSwipe task");
+            HomeData.Item ckSw = new HomeData.Item(); ckSw.kind = HomeData.COOK;
+            ok("+5 MIN".equals(TimelineSwipe.label(ckSw, false)), "TimelineSwipe cook");
+            KbTools.Hit pct1 = KbTools.hit("=240 - 15%"), pct2 = KbTools.hit("=86 + 10%"), sp1 = KbTools.hit("=120 / 4 each");
+            ok(pct1 != null && "204".equals(pct1.text) && pct2 != null && "94.6".equals(pct2.text) && sp1 != null && "30 each".equals(sp1.text), "KbTools pct/split: " + (pct1 == null ? null : pct1.text) + " / " + (pct2 == null ? null : pct2.text) + " / " + (sp1 == null ? null : sp1.text));
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

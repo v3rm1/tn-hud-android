@@ -43,7 +43,7 @@ final class DialA11y {
         if (id >= A_CHIP && id < A_CHIP + 4) return HomeViews.NAMES[id].toLowerCase(Locale.ROOT) + " view, " + (d.lens[id] == null ? "" : d.lens[id]) + (id == HomeViews.of(d.ms.l) ? ", showing" : "");
         if (id == A_CENTRE) return d.heard;
         if (id >= A_RING && id < A_RING + 3) { String[] rd = d.prof == null ? null : d.prof.ringRead[id - A_RING]; return rd == null ? "ring" : (rd[0] + " " + rd[1] + " " + rd[2]).toLowerCase(Locale.getDefault()); }
-        if (id == A_SPEND) { Object[] sp = d.spend; return sp == null ? "" : "spent this week " + sp[0] + ", today " + sp[1]; }
+        if (id == A_SPEND) return LeftBox.describe(d.left);
         if (id == A_SIDE) return DialSide.describe(d.side);
         if (id >= A_KEY && id < A_KEY + 3) return id == A_KEY ? "previous track" : id == A_KEY + 2 ? "next track" : Link.mState == 3 ? "pause" : "play";
         return "";
@@ -54,7 +54,7 @@ final class DialA11y {
         for (int i = 0; i < 4; i++) L.add(A_CHIP + i);
         L.add(A_CENTRE);
         for (int i = 0; i < 3; i++) L.add(A_RING + i);
-        if (d.spend != null && !d.spBox.isEmpty()) L.add(A_SPEND);
+        if (d.left != null && !d.spBox.isEmpty()) L.add(A_SPEND);
         if (d.side != null && !d.sdBox.isEmpty()) L.add(A_SIDE);
         if (d.musicBtn != null) for (int i = 0; i < 3; i++) L.add(A_KEY + i);
         int[] o = new int[L.size()]; for (int i = 0; i < o.length; i++) o[i] = L.get(i); return o;
@@ -64,7 +64,7 @@ final class DialA11y {
         if (id >= A_CHIP && id < A_CHIP + 4) { d.pick(id - A_CHIP); return true; }
         if (id >= A_RING && id < A_RING + 3) { d.readout(id - A_RING); return true; }
         if (id >= A_KEY && id < A_KEY + 3) { Stage.media(d.ms.l, Stage.KEY_CMD[id - A_KEY]).run(); return true; }
-        if (id == A_SPEND) { d.ms.tap(MetroStart.K_SPEND, null); return true; }
+        if (id == A_SPEND) return LeftBox.open(d.ms, d.left);
         if (id == A_SIDE) return DialSide.open(d.ms, d.side);
         if (id == A_CENTRE) {
             Stage st0 = d.stage;

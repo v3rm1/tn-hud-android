@@ -47,7 +47,9 @@ final class HomeTerminal extends HomeView {
     ArrayList<HomeData.Row> all = new ArrayList<HomeData.Row>(), shown = new ArrayList<HomeData.Row>();
     final HashSet<String> open = new HashSet<String>();
     String filter = "", sig = "", prompt = "";
-    TextView headTv, outTv;
+    TextView headTv, outTv, watchTv;
+    String watchCmd = "";
+    final Runnable watchTick = new Runnable() { public void run() { updateWatch(); } };
     volatile int asking;                                          // the question in flight (a newer one ends an older one's output)
     float[] tops = new float[0], hs = new float[0];
     final ArrayList<float[]> lines = new ArrayList<float[]>();         // detail lines: {top, bottom, row, line}
@@ -82,6 +84,7 @@ final class HomeTerminal extends HomeView {
         }
         if (inputV != null) { inputV.setVisibility(on ? View.VISIBLE : View.GONE); if (!on && inputV.getText().length() > 0) inputV.setText(""); }
         if (chipBar != null) { chipBar.setVisibility(on ? View.VISIBLE : View.GONE); if (on) rebuildChips(); }
+        if (!on) stopWatch();
         if (!on && outTv != null) { asking++; outTv.setVisibility(View.GONE); }
         refresh(true);
     }
@@ -150,6 +153,15 @@ final class HomeTerminal extends HomeView {
         hsv.addView(crow);
         box.addView(hsv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         t.chipBar = hsv; t.chipRow = crow;
+        final TextView wtv = ms.l.tv("", 11, HomeData.GREEN);
+        wtv.setPadding(ms.px(10), ms.px(5), ms.px(10), ms.px(5));
+        GradientDrawable wb = new GradientDrawable(); wb.setColor(0xFF07080C); wb.setStroke(Math.max(1, ms.px(1)), (HomeData.GREEN & 0xFFFFFF) | 0x66000000);
+        wtv.setBackground(wb); wtv.setVisibility(View.GONE);
+        wtv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { t.stopWatch(); } });
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.bottomMargin = ms.px(6);
+        box.addView(wtv, wlp);
+        t.watchTv = wtv;
         final EditText f = new EditText(ms.l);
         f.setHint("ask> filter, or ask anything");
         f.setHintTextColor(Metro.DIM); f.setTextColor(Metro.ACCENT);
@@ -226,6 +238,8 @@ final class HomeTerminal extends HomeView {
         rememberCmd(q);
         if (outTv != null) {                                                     // the dock's own commands: free, next, leave, cell, macros, mix <mood>
             String w = q.toLowerCase(Locale.ROOT);
+            if (w.startsWith("watch ")) { startWatch(w.substring(6).trim()); return true; }
+            if (w.equals("watch")) { stopWatch(); return true; }
             if (w.startsWith("mix ") && w.length() > 4) { mix(q.substring(4).trim()); return true; }
             if ((w.startsWith("note ") || w.startsWith("todo ") || w.startsWith("buy ")) && q.trim().indexOf(' ') > 0) {   // into the vault's phone folder
                 final String kind = w.substring(0, w.indexOf(' ')), text = q.substring(q.indexOf(' ') + 1).trim();
@@ -247,6 +261,36 @@ final class HomeTerminal extends HomeView {
         if (outTv == null || !Ask.on(ms.l) || AskAct.steps(q) != null) { ms.l.startActivity(AskAct.open(ms.l, "text", q)); return true; }
         ask(q);
         return true;
+    }
+
+    void startWatch(String what) {
+        if (what.isEmpty() || "off".equals(what) || "stop".equals(what)) { stopWatch(); return; }
+        watchCmd = what;
+        if (watchTv != null) watchTv.setVisibility(View.VISIBLE);
+        updateWatch();
+    }
+
+    void stopWatch() {
+        watchCmd = "";
+        removeCallbacks(watchTick);
+        if (watchTv != null) watchTv.setVisibility(View.GONE);
+    }
+
+    void updateWatch() {
+        removeCallbacks(watchTick);
+        if (watchCmd.isEmpty() || watchTv == null || !termOn) return;
+        HudRenderer.Data d = HudBus.data;
+        String line;
+        if ("cell".equals(watchCmd) && d != null) {
+            line = "WATCH CELL  " + d.battery + "%  " + (Float.isNaN(d.pwrW) ? "" : String.format(Locale.US, "%.1f W  ", d.pwrW)) + (Float.isNaN(d.tempC) ? "" : String.format(Locale.US, "%.1f\u00b0C", d.tempC)) + (d.charging ? "  CHG" : "");
+        } else if ("net".equals(watchCmd) && d != null) {
+            line = "WATCH NET  " + (d.net == null ? "OFFLINE" : d.net) + (d.wifiRssi != Integer.MIN_VALUE ? "  " + d.wifiRssi + " dBm" : "") + (d.linkMbps > 0 ? "  " + d.linkMbps + " Mbps" : "");
+        } else {
+            String ans = HomeOne.command(ms, watchCmd);
+            line = "WATCH " + watchCmd.toUpperCase(Locale.ROOT) + "  " + (ans == null ? "--" : ans.replace('\n', ' '));
+        }
+        watchTv.setText(line + "  \u00b7 tap: stop");
+        if (isShown() && hasWindowFocus()) postDelayed(watchTick, 5000L);
     }
 
     static final String[] BUILTIN_CMDS = {"free", "next", "leave", "cell", "macros"};

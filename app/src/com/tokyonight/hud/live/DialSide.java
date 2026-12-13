@@ -13,13 +13,13 @@ import java.util.Locale;
 final class DialSide {
     private DialSide() { }
 
-    /** left of the rings: this week's spend, today, and 7 daily bars from Monday */
+    /** left of the rings: Spend (NOW), wind/cloud/golden hour (WORLD), tasks & free gap (FOCUS), or activity buckets (OPS) */
     static void drawSpend(HomeDial d, Canvas c, float cx, float cy) {
         d.spBox.setEmpty(); d.spBw = 0;
-        Object[] sp = d.spend;
+        LeftBox.Data lb = d.left;
         float dp = d.dp, sd = d.sd;
         float bw = Math.min(d.tw(), cx - 114 * dp), bh = 66 * dp;
-        if (sp == null || bw < 60 * dp) return;
+        if (lb == null || bw < 60 * dp) return;
         float bq = Motion.boot(500, 300);
         if (bq <= 0) return;
         int sc = bq < 1 ? c.saveLayerAlpha(0, cy - bh / 2 - 4 * dp, bw + 4 * dp, cy + bh / 2 + 4 * dp, Math.round(255 * bq)) : c.save();
@@ -34,28 +34,73 @@ final class DialSide {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, down ? 2 * dp : dp)); p.setColor(HomeTimeline.withA(down ? Metro.ACCENT : Metro.LINE, down ? 0xFF : 0xAA)); c.drawPath(d.path, p);
         float lx = r.left + 9 * dp, inner = r.width() - 14 * dp;
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(d.ms.l));
-        tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
-        String[] nt = sp.length > 3 ? (String[]) sp[3] : null;
-        int bar = d.spBar >= 0 && d.spBar < 7 && nt != null ? d.spBar : -1;
-        String dn = bar < 0 ? null : new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(Spend.weekStart(System.currentTimeMillis()) + bar * 86400000L + 43200000L)).toUpperCase(Locale.getDefault());
-        c.drawText(dn != null ? dn : "SPENT", lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
-        tp.setTextSize(11 * sd); tp.setColor(dn != null ? HomeData.ORANGE : Metro.SUB);
-        float vy = r.top + 7 * dp + 8 * sd * 0.73f + 6 * dp + 11 * sd * 0.73f;
-        String big = dn != null ? nt[bar] : (String) sp[0];
-        int dot = big.indexOf(" \u00b7 ");
-        c.drawText(Metro.shrink(tp, dot > 0 ? big.substring(0, dot) : big, inner), lx, vy, tp);
-        tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
-        c.drawText(Metro.shrink(tp, (dn != null ? (dot > 0 ? big.substring(dot + 3) : "") : "today " + sp[1]).toUpperCase(Locale.getDefault()), inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
-        long[] by = (long[]) sp[2];
-        long max = 1; for (long v : by) max = Math.max(max, v);
-        int today = (int) ((Spend.dayStart(System.currentTimeMillis()) - Spend.weekStart(System.currentTimeMillis())) / 86400000L);
-        float top = vy + 9 * dp + 8 * sd * 0.73f, bot = r.bottom - 7 * dp, gap = 2 * dp, w1 = (inner - 6 * gap) / 7f;
-        p.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < 7 && bot - top >= 4 * dp; i++) {
-            float h = Math.max(dp, (bot - top) * by[i] / (float) max), x = lx + i * (w1 + gap);
-            p.setColor(i == bar ? Metro.ACCENT : i == today ? HomeData.ORANGE : HomeTimeline.withA(i < today ? Metro.SUB : Metro.RULE, i < today ? 0x99 : 0xFF));
-            c.drawRect(x, bot - h, x + w1, bot, p);
-            d.spBx = lx; d.spBw = w1; d.spBg = gap;
+        if (lb.kind == LeftBox.SPEND && lb.spend != null) {
+            Object[] sp = lb.spend;
+            tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+            String[] nt = sp.length > 3 ? (String[]) sp[3] : null;
+            int bar = d.spBar >= 0 && d.spBar < 7 && nt != null ? d.spBar : -1;
+            String dn = bar < 0 ? null : new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(Spend.weekStart(System.currentTimeMillis()) + bar * 86400000L + 43200000L)).toUpperCase(Locale.getDefault());
+            c.drawText(dn != null ? dn : "SPENT", lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
+            tp.setTextSize(11 * sd); tp.setColor(dn != null ? HomeData.ORANGE : Metro.SUB);
+            float vy = r.top + 7 * dp + 8 * sd * 0.73f + 6 * dp + 11 * sd * 0.73f;
+            String big = dn != null ? nt[bar] : (String) sp[0];
+            int dot = big.indexOf(" \u00b7 ");
+            c.drawText(Metro.shrink(tp, dot > 0 ? big.substring(0, dot) : big, inner), lx, vy, tp);
+            tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+            c.drawText(Metro.shrink(tp, (dn != null ? (dot > 0 ? big.substring(dot + 3) : "") : "today " + sp[1]).toUpperCase(Locale.getDefault()), inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
+            long[] by = (long[]) sp[2];
+            long max = 1; for (long v : by) max = Math.max(max, v);
+            int today = (int) ((Spend.dayStart(System.currentTimeMillis()) - Spend.weekStart(System.currentTimeMillis())) / 86400000L);
+            float top = vy + 9 * dp + 8 * sd * 0.73f, bot = r.bottom - 7 * dp, gap = 2 * dp, w1 = (inner - 6 * gap) / 7f;
+            p.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < 7 && bot - top >= 4 * dp; i++) {
+                float h = Math.max(dp, (bot - top) * by[i] / (float) max), x = lx + i * (w1 + gap);
+                p.setColor(i == bar ? Metro.ACCENT : i == today ? HomeData.ORANGE : HomeTimeline.withA(i < today ? Metro.SUB : Metro.RULE, i < today ? 0x99 : 0xFF));
+                c.drawRect(x, bot - h, x + w1, bot, p);
+                d.spBx = lx; d.spBw = w1; d.spBg = gap;
+            }
+        } else {
+            int n = lb.n(), ix = d.spBar >= 0 && d.spBar < n ? d.spBar : -1;
+            String head, big, sub; int bigCol = Metro.SUB;
+            if (lb.kind == LeftBox.WORLD) {
+                head = ix >= 0 ? Day.hm(lb.wt[ix]) : "GOLDEN";
+                big = ix >= 0 ? Math.round(lb.cloud[ix]) + "%" : (lb.goldAt > 0 ? Day.hm(lb.goldAt) : "--");
+                bigCol = ix >= 0 ? HomeData.BLUE : HomeData.YELLOW;
+                sub = ix >= 0 ? "RAIN CHANCE" : (lb.wind.length > 0 ? String.format(Locale.US, "WIND %.0F M/S", lb.wind[0]) : "SKY");
+            } else if (lb.kind == LeftBox.FOCUS) {
+                head = ix >= 0 ? Day.hm(lb.gapStart[ix]) : "TASKS";
+                big = ix >= 0 ? Ops.dur(lb.gapLen[ix]) : lb.done + "/" + lb.total;
+                bigCol = ix >= 0 ? HomeData.GREEN : HomeData.CYAN;
+                sub = ix >= 0 ? "FREE GAP" : (lb.nextGapLen > 0 ? "FREE " + Ops.dur(lb.nextGapLen).toUpperCase(Locale.ROOT) : "NO GAPS");
+            } else {
+                head = ix >= 0 ? String.format(Locale.US, "%02d-%02dH", ix * 3, ix * 3 + 3) : "TODAY";
+                big = ix >= 0 ? lb.buckets[ix] + " ev" : (lb.screenMin > 0 ? Ops.dur(lb.screenMin * 60000L) : lb.totalUnlocks + " ev");
+                bigCol = HomeData.ORANGE;
+                sub = ix >= 0 ? "ACTIVITY" : lb.totalUnlocks + " EVENTS";
+            }
+            tp.setTextSize(8 * sd); tp.setColor(ix >= 0 ? Metro.ACCENT : Metro.DIM);
+            c.drawText(Metro.shrink(tp, head.toUpperCase(Locale.getDefault()), inner), lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
+            tp.setTextSize(11 * sd); tp.setColor(bigCol);
+            float vy = r.top + 7 * dp + 8 * sd * 0.73f + 6 * dp + 11 * sd * 0.73f;
+            c.drawText(Metro.shrink(tp, big, inner), lx, vy, tp);
+            tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+            c.drawText(Metro.shrink(tp, sub, inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
+            float top = vy + 9 * dp + 8 * sd * 0.73f, bot = r.bottom - 7 * dp;
+            if (bot - top >= 4 * dp && n > 0) {
+                float gap = 2 * dp, w1 = (inner - (n - 1) * gap) / n;
+                d.spBx = lx; d.spBw = w1; d.spBg = gap;
+                p.setStyle(Paint.Style.FILL);
+                float max = 1f;
+                if (lb.kind == LeftBox.WORLD) max = 100f;
+                else if (lb.kind == LeftBox.FOCUS) for (long v : lb.gapLen) max = Math.max(max, v);
+                else for (int v : lb.buckets) max = Math.max(max, v);
+                for (int i = 0; i < n; i++) {
+                    float val = lb.kind == LeftBox.WORLD ? lb.cloud[i] : lb.kind == LeftBox.FOCUS ? lb.gapLen[i] : lb.buckets[i];
+                    float h = Math.max(dp, (bot - top) * val / max), x = lx + i * (w1 + gap);
+                    p.setColor(i == ix ? Metro.ACCENT : HomeTimeline.withA(bigCol, 0x99));
+                    c.drawRect(x, bot - h, x + w1, bot, p);
+                }
+            }
         }
         c.restoreToCount(sc);
     }

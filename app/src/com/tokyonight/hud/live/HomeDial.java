@@ -89,8 +89,8 @@ final class HomeDial extends HomeView {
     String sig = "";
     final float[] tx = new float[5], ty = new float[5];
     String[] lens = new String[4];                               // the chips' live numbers (one home)
-    Object[] spend;                                              // the spend box left of the rings (Spend.dial), or null
-    SideBox.Data side;                                           // the box right of the rings: departures at a stop, else the weather (SideBox), or null
+    LeftBox.Data left;                                           // the view-aware box left of the rings (LeftBox), or null
+    SideBox.Data side;                                           // the box right of the rings: departures/weather/focus/ops (SideBox), or null
     final RectF sdBox = new RectF();                             // where it was drawn; empty when it wasn't
     int sdIdx = -1; float sdX0, sdW;                             // the hour or departure under a finger dragged across it; the axis it was drawn on
     ArrayList<String[]> cooks = new ArrayList<String[]>();        // Kitchen's cues ahead (timers, dinner steps, ferment checks), read each second
@@ -164,6 +164,11 @@ final class HomeDial extends HomeView {
     final Motion.Ease[] ringE = {new Motion.Ease(600), new Motion.Ease(600), new Motion.Ease(600)};   // the rings ease to new values
     final Motion.Changes chg = new Motion.Changes();             // a tile's value that changed decodes and flashes
     boolean centreLong;
+    final Runnable sideHold = new Runnable() { public void run() {
+        if (mode != 10 || moved) return;
+        longDone = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        if (side != null && side.kind == SideBox.FOCUS) FocusTimer.presets(ms);
+    } };
     final Runnable centreHold = new Runnable() { public void run() {
         if (mode != 4 || moved) return;
         centreLong = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -208,16 +213,16 @@ final class HomeDial extends HomeView {
         for (HomeData.Item e : E) b.append(e.at / 60000).append(e.title).append(';');
         String[] lv = HomeOne.lensVals(ms.l, ms, d);
         sel = view; for (String x : lv) b.append(x).append('|');
-        Object[] spN = null;
-        try { spN = Spend.dial(ms.l); } catch (Throwable t) { spN = null; }
-        if (spN != null) b.append(spN[0]).append('/').append(spN[1]);
+        LeftBox.Data lbN = null;
+        try { lbN = LeftBox.read(ms.l, d, System.currentTimeMillis(), view); } catch (Throwable t) { lbN = null; }
+        if (lbN != null) b.append(lbN.sig());
         SideBox.Data sdN = null;
         try { sdN = SideBox.read(ms.l, d, System.currentTimeMillis(), view); } catch (Throwable t) { sdN = null; }
         if (sdN != null) b.append(sdN.sig());
         b.append(System.currentTimeMillis() / 60000).append(sel);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
-        sig = s; prof = pr; events = E; lens = lv; spend = spN; side = sdN;
+        sig = s; prof = pr; events = E; lens = lv; left = lbN; side = sdN;
         layers = Prefs.of(ms.l).getBoolean("dlLayers", true); pulseOn = Prefs.of(ms.l).getBoolean("dlPulse", true);
         if (view != shownView) { zoom = false; heroIdx = 0; }
         {                                                              // the cell ring's marks: run-out, plug in by
@@ -868,8 +873,8 @@ final class HomeDial extends HomeView {
                 float rad = (float) Math.hypot(x - cx(), y - cy());
                 if (y < dialH() && rad <= 128 * dp) ms.homeBusy = true;          // a second finger here zooms the dial, not the map
                 int ti = y < dialH() ? tileAt(x, y) : -1;
-                if (ti < 0 && !spBox.isEmpty() && spBox.contains(x, y)) { mode = 9; invalidate(); return true; }   // the spend box
-                if (ti < 0 && !sdBox.isEmpty() && sdBox.contains(x, y)) { mode = 10; invalidate(); return true; }   // the box on the right
+                if (ti < 0 && !spBox.isEmpty() && spBox.contains(x, y)) { mode = 9; invalidate(); return true; }   // the left box
+                if (ti < 0 && !sdBox.isEmpty() && sdBox.contains(x, y)) { mode = 10; if (side != null && side.kind == SideBox.FOCUS) postDelayed(sideHold, ViewConfiguration.getLongPressTimeout()); invalidate(); return true; }   // the right box
                 Stage sg = stage;
                 RectF[] mb = musicBtn;
                 if (ti < 0 && mb != null) for (int k = 0; k < mb.length; k++) if (mb[k] != null && x >= mb[k].left - 6 * dp && x <= mb[k].right + 6 * dp && y >= mb[k].top - 6 * dp && y <= mb[k].bottom + 6 * dp) {
@@ -892,10 +897,10 @@ final class HomeDial extends HomeView {
                 return true;
             }
             case MotionEvent.ACTION_MOVE: {
-                if (Math.hypot(x - x0, y - y0) > slop) { moved = true; removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold); }
+                if (Math.hypot(x - x0, y - y0) > slop) { moved = true; removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold); removeCallbacks(sideHold); }
                 if (longDone && mode != 6) return true;                         // a hold acted: the rest of the gesture is spent
-                if (mode == 9 && moved && spBw > 0) {                               // dragged across the spend box: the day's total and top shop
-                    int b = Math.max(0, Math.min(6, (int) ((x - spBx) / (spBw + spBg))));
+                if (mode == 9 && moved && spBw > 0 && left != null && left.n() > 0) {
+                    int b = Math.max(0, Math.min(left.n() - 1, (int) ((x - spBx) / (spBw + spBg))));
                     if (b != spBar) { spBar = b; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); invalidate(); }
                     return true;
                 }
@@ -956,7 +961,7 @@ final class HomeDial extends HomeView {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL: {
-                removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold);
+                removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold); removeCallbacks(sideHold);
                 ms.homeBusy = false;
                 if (mode == 6) { moving = null; moveBegin = -1; }
                 musicF = -1; btnIdx = -1;
@@ -968,7 +973,7 @@ final class HomeDial extends HomeView {
             case MotionEvent.ACTION_UP: {
                 int m = mode;
                 mode = 0;
-                removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold);
+                removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold); removeCallbacks(sideHold);
                 if (m == 6) { busy(false); confirmMove(); return true; }
                 if (m == 8) {
                     busy(false); ms.homeBusy = false;
@@ -1011,7 +1016,7 @@ final class HomeDial extends HomeView {
                     invalidate();
                 } else if (m == 9) {
                     spBar = -1;
-                    if (!moved) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); ms.tap(MetroStart.K_SPEND, null); }
+                    if (!moved && left != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.sound(ms.l, MetroFx.TICK); LeftBox.open(ms, left); }
                     invalidate();
                 } else if (m == 4 && moved && prof.scrub && !centreLong && Math.abs(dx) > 48 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {   // sideways: the next or previous event
                     int n = upcoming().size();

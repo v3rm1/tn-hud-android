@@ -287,7 +287,7 @@ final class HomeOne {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
             for (String[] g : HomeDial.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
-            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  macros  snips  mix <mood>  help");
+            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  focus <m>  cal <q>  who <q>  watch <cell|net>  macros  snips  mix <mood>");
         } else if (w.equals("free")) {
             long sum = 0;
             if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) { b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n'); sum += g[1] - g[0]; }
@@ -317,6 +317,52 @@ final class HomeOne {
             String arg = q.trim().substring(6).trim();
             if ("stop".equalsIgnoreCase(arg) || "cancel".equalsIgnoreCase(arg)) { Macro.cancel = true; return "Stopped macro."; }
             return Macro.run(c, arg);
+        } else if (w.equals("focus") || w.startsWith("focus ")) {
+            String arg = w.length() > 5 ? w.substring(6).trim() : "";
+            if ("off".equals(arg) || "stop".equals(arg)) { FocusTimer.finish(c, false); return "Focus off."; }
+            if (arg.isEmpty()) { FocusTimer.presets(ms); return "Focus presets open."; }
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{1,3})(?:\\s*\\+\\s*(\\d{1,2}))?$").matcher(arg);
+            if (m.find()) {
+                int wm = Integer.parseInt(m.group(1)), bm = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+                boolean ok = FocusTimer.startCycle(c, wm, bm);
+                return ok ? (bm > 0 ? "Focus " + wm + " + " + bm + " min cycle started." : "Focus " + wm + " min started.") : "Needs Do Not Disturb access.";
+            }
+            return "Usage: focus 25  or  focus 25+5  or  focus off";
+        } else if (w.startsWith("cal ") && w.length() > 4) {
+            String needle = w.substring(4).trim();
+            HudRenderer.Data d = HudBus.data;
+            java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE d MMM HH:mm", java.util.Locale.UK);
+            int hits = 0;
+            if (d != null && d.evT != null) {
+                for (int i = 0; i < d.evN && i < d.evT.length && hits < 8; i++) {
+                    if (d.evE[i] < now || d.evT[i] == null) continue;
+                    if (d.evT[i].toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                        b.append(df.format(new java.util.Date(d.evB[i]))).append("  ").append(d.evT[i]).append('\n');
+                        hits++;
+                    }
+                }
+            }
+            if (hits == 0) b.append("no upcoming events matching ").append(needle);
+        } else if (w.startsWith("who ") && w.length() > 4) {
+            String needle = q.trim().substring(4).trim().toLowerCase(java.util.Locale.ROOT);
+            int hits = 0;
+            try {
+                android.database.Cursor cur = c.getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                        null, null, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC");
+                if (cur != null) {
+                    try {
+                        while (cur.moveToNext() && hits < 6) {
+                            String nm = cur.getString(0), num = cur.getString(1);
+                            if (nm != null && nm.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                                b.append(nm).append("  ").append(num == null ? "" : num).append('\n');
+                                hits++;
+                            }
+                        }
+                    } finally { cur.close(); }
+                }
+            } catch (Throwable ignored) { }
+            if (hits == 0) b.append("no contact matching ").append(needle);
         } else if (w.equals("snips")) {
             return KbSnip.list(c);
         } else if (w.startsWith("snip ") && w.length() > 5) {

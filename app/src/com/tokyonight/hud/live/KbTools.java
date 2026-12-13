@@ -58,6 +58,7 @@ final class KbTools {
 
     static final Pattern CONV = Pattern.compile("(?i)(-?\\d+(?:[.,]\\d+)?)\\s*([a-z\u00b0\u00b2/0-9]{1,14})\\s+(?:in|to|into|nach|->|=>)\\s+([a-z\u00b0\u00b2/0-9]{1,14})\\s*$");
     static final Pattern EQ = Pattern.compile("=\\s*([-+*/^%().,\\d\\s a-zA-Z\u00d7\u00f7]{1,60})$");
+    static final Pattern PCT = Pattern.compile("(?i)(-?\\d+(?:[.,]\\d+)?)\\s*([+-])\\s*(\\d+(?:[.,]\\d+)?)\\s*%");
     static final Pattern DATEMATH = Pattern.compile("(?i)(today|tomorrow|yesterday)\\s*([+-])\\s*(\\d{1,4})\\s*(d|days?|w|wks?|weeks?|m|mos?|months?)\\s*$");
     static final Pattern TZMATH = Pattern.compile("(?i)(\\d{1,2})(?::(\\d{2}))?\\s*([a-z]{2,7})\\s+(?:in|to|->|=>)\\s+([a-z]{2,7})\\s*$");
     static final Pattern FX = Pattern.compile("(?i)(\\d+(?:[.,]\\d+)?)\\s*([a-z]{3})\\s+(?:in|to|->|=>)\\s+([a-z]{3})\\s*$");
@@ -139,8 +140,18 @@ final class KbTools {
         Matcher m = EQ.matcher(line);
         if (m.find()) {
             String ex = m.group(1).trim();
+            boolean each = ex.toLowerCase(Locale.ROOT).endsWith(" each") || ex.toLowerCase(Locale.ROOT).endsWith(" pp");
+            if (each) ex = ex.replaceAll("(?i)\\s+(?:each|pp)$", "").trim();
+            Matcher pm = PCT.matcher(ex);
+            if (pm.matches()) {
+                try {
+                    double base = Double.parseDouble(pm.group(1).replace(',', '.')), pct = Double.parseDouble(pm.group(3).replace(',', '.'));
+                    double v = "+".equals(pm.group(2)) ? base * (1.0 + pct / 100.0) : base * (1.0 - pct / 100.0);
+                    return new Hit(m.group().length(), Calc.format(Math.round(v * 100.0) / 100.0) + (each ? " each" : ""));
+                } catch (NumberFormatException ignored) { }
+            }
             if (ex.length() >= 1 && ex.matches(".*\\d.*") && (Calc.looksLike(ex) || ex.matches("[\\d.,]+"))) {
-                try { double v = Calc.eval(ex); if (!Double.isNaN(v) && !Double.isInfinite(v)) return new Hit(m.group().length(), Calc.format(v)); } catch (Throwable ignored) { }
+                try { double v = Calc.eval(ex); if (!Double.isNaN(v) && !Double.isInfinite(v)) return new Hit(m.group().length(), Calc.format(v) + (each ? " each" : "")); } catch (Throwable ignored) { }
             }
         }
         Hit dm = dateMath(line, now);

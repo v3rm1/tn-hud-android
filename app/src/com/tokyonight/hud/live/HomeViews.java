@@ -26,11 +26,12 @@ final class HomeViews {
 
     static ArrayList<HomeData.Item> items(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
         ArrayList<HomeData.Item> day = HomeData.day(c, ms, d);
-        if (view == NOW) {                                        // a parcel's delivery window today joins the day
-            ArrayList<HomeData.Item> pc;
+        if (view == NOW) {                                        // a parcel's delivery window and active kitchen cues join the day
+            ArrayList<HomeData.Item> pc, ck;
             try { pc = Parcels.items(c, ms); } catch (Throwable t) { pc = new ArrayList<HomeData.Item>(); }
-            if (pc.isEmpty()) return day;
-            ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(day); L.addAll(pc);
+            ck = HomeData.cookItems(c);
+            if (pc.isEmpty() && ck.isEmpty()) return day;
+            ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(day); L.addAll(pc); L.addAll(ck);
             java.util.Collections.sort(L, new java.util.Comparator<HomeData.Item>() { public int compare(HomeData.Item x, HomeData.Item y) { return Long.compare(x.at, y.at); } });
             return L;
         }
@@ -38,6 +39,7 @@ final class HomeViews {
         ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>();
         if (view == FOCUS) {
             for (HomeData.Item it : day) if (it.kind == HomeData.EVENT || it.kind == HomeData.TASK || it.kind == HomeData.BILL || it.kind == HomeData.PLAN || it.kind == HomeData.LEAVE) L.add(it);
+            L.addAll(HomeData.cookItems(c));
             if (FocusTimer.running(c)) {
                 HomeData.Item it = new HomeData.Item(); it.kind = HomeData.FOCUS; it.col = HomeData.VIOLET;
                 it.at = FocusTimer.until(c); it.title = "focus ends"; it.sub = "tap to end it now";

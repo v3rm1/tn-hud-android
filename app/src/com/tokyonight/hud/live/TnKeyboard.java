@@ -72,7 +72,9 @@ public class TnKeyboard extends InputMethodService {
         ALT.put("o", "öòóôõø"); ALT.put("u", "üùúû"); ALT.put("s", "ß"); ALT.put("n", "ñ");
         ALT.put("c", "ç"); ALT.put("y", "ýÿ"); ALT.put(".", ",?!:;'\"-"); ALT.put(",", ".;:"); ALT.put("-", "–—_");
         ALT.put("?", "¿"); ALT.put("!", "¡"); ALT.put("'", "’‘`"); ALT.put("\"", "„“”«»");
-        ALT.put("0", "°"); ALT.put("1", "½"); ALT.put("$", "€£¥"); ALT.put("%", "‰"); ALT.put("=", "≠≈±");
+        ALT.put("0", "°⁰∅"); ALT.put("1", "¹¼½¾"); ALT.put("2", "²⅔"); ALT.put("3", "³¾");
+        ALT.put("4", "⁴€£"); ALT.put("5", "⁵‰"); ALT.put("6", "⁶^"); ALT.put("7", "⁷±");
+        ALT.put("8", "⁸×÷"); ALT.put("9", "⁹≈≠"); ALT.put("$", "€£¥"); ALT.put("%", "‰"); ALT.put("=", "≠≈±");
     }
 
     /** the long-press characters of a key for the layout in use: Polish puts its own letters first (a gives \u0105, s gives \u015b), the rest as before */

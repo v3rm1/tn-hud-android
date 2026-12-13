@@ -22,6 +22,7 @@ final class TimelineSwipe {
 
     static String label(HomeData.Item it, boolean deep) {
         if (it == null || HomeData.slim(it.kind)) return null;
+        if (it.kind == HomeData.COOK) return "+5 MIN";
         if (it.kind == HomeData.TASK || it.kind == HomeData.PLAN) return deep ? "TOMORROW" : "DEFER +1H";
         if (it.kind == HomeData.EVENT) {
             if (meetingUrl(it) != null) return "JOIN";
@@ -45,6 +46,10 @@ final class TimelineSwipe {
     static boolean run(MetroStart ms, HomeView owner, HomeData.Item it, boolean deep) {
         if (it == null || HomeData.slim(it.kind)) return false;
         Context c = ms.l;
+        if (it.kind == HomeData.COOK) {
+            if (Kitchen.extend(c, (int) it.id, 5)) { Metro.toast(c, it.title + " +5 min"); owner.refresh(true); return true; }
+            return false;
+        }
         if (it.kind == HomeData.TASK || it.kind == HomeData.PLAN) {
             long target = deep ? HomeData.dayStart() + 86400000L + 9 * 3600000L : Math.max(System.currentTimeMillis(), it.deadline > 0 ? it.deadline : it.at) + 3600000L;
             if (Tasks.defer(c, it.title, target)) {

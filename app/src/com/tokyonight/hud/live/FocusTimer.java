@@ -30,7 +30,7 @@ final class FocusTimer {
         final Context c = c0.getApplicationContext();
         long end = System.currentTimeMillis() + minutes * 60000L;
         if (!Moments.focus(c, end)) return false;
-        Prefs.of(c).edit().putLong("ftUntil", end).putLong("ftStart", System.currentTimeMillis()).putInt("ftPlan", minutes).putInt("ftUnlocks", 0).apply();
+        Prefs.of(c).edit().putLong("ftUntil", end).putLong("ftStart", System.currentTimeMillis()).putInt("ftPlan", minutes).putInt("ftUnlocks", 0).putInt("ftBreak", 0).putBoolean("ftInBreak", false).apply();
         if (h == null) h = new android.os.Handler(android.os.Looper.getMainLooper());
         h.removeCallbacksAndMessages(null);
         h.postDelayed(new Runnable() { public void run() { finish(c, true); } }, minutes * 60000L);
@@ -49,14 +49,24 @@ final class FocusTimer {
         if (u == 0) return;                                        // already ended (the other of handler and alarm)
         android.content.SharedPreferences p = Prefs.of(c);
         long st = p.getLong("ftStart", 0), now = Math.min(System.currentTimeMillis(), u);
-        if (st > 0 && now - st >= 60000L) log(c, st, now, p.getInt("ftPlan", 0), p.getInt("ftUnlocks", 0));
-        p.edit().remove("ftUntil").remove("ftStart").apply();
+        if (st > 0 && now - st >= 60000L && !Prefs.bool(p, "ftInBreak", false)) log(c, st, now, p.getInt("ftPlan", 0), p.getInt("ftUnlocks", 0));
+        int brk = timedOut ? Prefs.num(p, "ftBreak", 0) : 0;
+        boolean wasBreak = Prefs.bool(p, "ftInBreak", false);
+        p.edit().remove("ftUntil").remove("ftStart").putInt("ftBreak", 0).putBoolean("ftInBreak", false).apply();
         if (h != null) h.removeCallbacksAndMessages(null);
         try { ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi(c)); } catch (Throwable ignored) { }
         Moments.focus(c, 0);
         String at = Places.nowAt;
         if (at != null && !at.isEmpty()) try { Spots.arrived(c, at); } catch (Throwable ignored) { }   // where you are decides again
-        if (timedOut) Alerts.notify(c, 7951, "Focus done", at != null && !at.isEmpty() ? "Back to " + at + "'s settings" : "Do Not Disturb is off again");
+        if (timedOut && brk > 0 && !wasBreak) {
+            long bend = System.currentTimeMillis() + brk * 60000L;
+            p.edit().putLong("ftUntil", bend).putLong("ftStart", System.currentTimeMillis()).putBoolean("ftInBreak", true).apply();
+            if (h == null) h = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.postDelayed(new Runnable() { public void run() { finish(c, true); } }, brk * 60000L);
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, bend + 1000, pi(c)); } catch (Throwable t) { am.set(AlarmManager.RTC_WAKEUP, bend + 1000, pi(c)); }
+            Alerts.notify(c, 7951, "Break · " + brk + " min", "Focus block done — take " + brk + " minutes");
+        } else if (timedOut) Alerts.notify(c, 7951, wasBreak ? "Break over" : "Focus done", wasBreak ? "Ready for the next focus block" : (at != null && !at.isEmpty() ? "Back to " + at + "'s settings" : "Do Not Disturb is off again"));
         final MetroStart ms = MetroStart.self;
         if (ms != null) ms.view.post(new Runnable() { public void run() { ms.refresh(); } });   // the home's focus timer ends
     }
@@ -113,6 +123,35 @@ final class FocusTimer {
         int n = 0;
         for (; ; d--) { Long v = perDay.get(d); if (v == null || v < 15) break; n++; }
         return n;
+    }
+
+    /** starts a work + auto-break Pomodoro cycle (e.g. 25 + 5 min) */
+    static boolean startCycle(Context c, int workMin, int breakMin) {
+        if (!start(c, Math.max(5, Math.min(180, workMin)))) return false;
+        if (breakMin > 0) Prefs.of(c).edit().putInt("ftBreak", Math.min(30, breakMin)).apply();
+        return true;
+    }
+
+    static boolean inBreak(Context c) { return until(c) > System.currentTimeMillis() && Prefs.bool(c, "ftInBreak", false); }
+
+    /** preset picker sheet (hold FOCUS SideBox or call from terminal) */
+    static void presets(final MetroStart ms) {
+        final Context c = ms.l;
+        final boolean on = running(c) || inBreak(c);
+        String[] opts = on
+                ? new String[]{"End now", "15 min", "25 min", "50 min", "90 min", "25 + 5 break cycle", "50 + 10 break cycle"}
+                : new String[]{"15 min", "25 min", "50 min", "90 min", "25 + 5 break cycle", "50 + 10 break cycle"};
+        new Glass(c, true, null).list("Focus timer", "FOCUS", opts, -1, new Glass.Pick() { public void on(int w) {
+            if (w < 0) return;
+            if (on && w == 0) { finish(c, false); Metro.toast(c, "Focus off"); if (ms.homeView != null) ms.homeView.refresh(true); return; }
+            int idx = on ? w - 1 : w;
+            int[] wm = {15, 25, 50, 90, 25, 50}, bm = {0, 0, 0, 0, 5, 10};
+            if (idx >= 0 && idx < wm.length) {
+                startCycle(c, wm[idx], bm[idx]);
+                Metro.toast(c, bm[idx] > 0 ? "Focus " + wm[idx] + " + " + bm[idx] + " min" : "Focus " + wm[idx] + " min");
+                if (ms.homeView != null) ms.homeView.refresh(true);
+            }
+        } }).show();
     }
 
     /** a focus moment's minutes (its key): 5 to 180 */

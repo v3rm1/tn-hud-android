@@ -67,6 +67,20 @@ final class Kitchen {
         return id;
     }
 
+    static synchronized boolean extend(Context c, int id, int addMin) {
+        ArrayList<String[]> L = cues(c);
+        boolean found = false;
+        long now = System.currentTimeMillis();
+        for (String[] f : L) if (Integer.parseInt(f[0]) == id) {
+            long cur = Math.max(now, Long.parseLong(f[1])) + addMin * 60000L;
+            f[1] = String.valueOf(cur);
+            arm(c, id, cur);
+            found = true;
+        }
+        if (found) { save(c, L); running(c); }
+        return found;
+    }
+
     static synchronized void cancel(Context c, int id) {
         ArrayList<String[]> L = cues(c);
         for (int i = L.size() - 1; i >= 0; i--) if (Integer.parseInt(L.get(i)[0]) == id) L.remove(i);

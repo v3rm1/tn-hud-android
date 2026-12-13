@@ -27,6 +27,7 @@ final class HomeData {
     static final int LEAVE = 14, PLAN = 15;                       // DayPlan's: when to leave, a task fitted into a free gap (a ghost card)
     static final int HIST = 16, RHYTHM = 17, HOUR = 18;           // TimelineFill's: what happened so far, what you usually do, the hours with their weather
     static final int PARCEL = 20;                                 // a parcel's delivery window today (Parcels)
+    static final int COOK = 21;                                   // a running kitchen timer, dinner step, or ferment check (Kitchen.cues)
     static final int MOMENT = 19;                                 // a moment worth it now (the pivots' tiles: film recipe, photo assignment, peaks, skyline, golden hour)
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
@@ -55,6 +56,32 @@ final class HomeData {
         String label() { return shown != null ? shown : key; }
     }
 
+
+    /** running kitchen timers, dinner steps and ferment checks due in the next 12 hours, as timeline cards */
+    static ArrayList<Item> cookItems(final Context c) {
+        ArrayList<Item> out = new ArrayList<Item>();
+        long now = System.currentTimeMillis();
+        try {
+            for (String[] f : Kitchen.cues(c)) {
+                long at = Long.parseLong(f[1]);
+                if (at < now - 1000L || at > now + 12 * 3600000L) continue;
+                int id = Integer.parseInt(f[0]);
+                String kind = f[2], label = f[3].replaceFirst("^fer#\\d+ ", "");
+                Item it = new Item();
+                it.kind = COOK; it.id = id; it.at = at; it.due = at - now < 5 * 60000L;
+                it.col = "timer".equals(kind) ? CYAN : "step".equals(kind) ? GREEN : VIOLET;
+                long left = Math.max(0, (at - now + 30000) / 60000);
+                it.title = label;
+                it.sub = (left == 0 ? "due now" : "in " + left + " min") + " \u00b7 " + kind;
+                final boolean fer = "ferment".equals(kind);
+                it.open = new Runnable() { public void run() { try { c.startActivity(new Intent(c, fer ? FermentAct.class : KitchenAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };
+                final int cid = id;
+                it.clear = new Runnable() { public void run() { Kitchen.cancel(c, cid); } };
+                out.add(it);
+            }
+        } catch (Throwable ignored) { }
+        return out;
+    }
 
     /** A notification worth a line on the home: conversations always, otherwise only notifications you can clear from apps. Status the
      *  phone keeps up (charging, "1 more notification", wireless debugging, a VPN connected, Termux's session count) is
