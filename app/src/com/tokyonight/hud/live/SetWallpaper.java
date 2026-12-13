@@ -472,7 +472,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                     }
                 } }));
         cards.addView(switchItem("Cards over fullscreen apps", "Off: games and videos that hide the status bar aren't interrupted.", "popFull", false, null));
-        secu.addView(switchItem("Privacy alerts", "A slow red pulse around start while any app has the camera or the microphone open.", "msNetwatch", true, null));
+        secu.addView(switchItem("Privacy alerts", "A subtle dot in the status bar while any app has the camera or the microphone open.", "msNetwatch", true, null));
         secu.addView(switchItem("Security checks in Termux", "Every six hours, when Termux allows TN-HUD to run commands: new devices on your Wi-Fi (nmap), the VPN leaking through your own provider, a pinned site signed by another issuer (openssl), and files that start things in Termux changing (sha256sum). Alerts reach the security row. Install the tools with \"$ sectools\".", "gdTermux", true, null));
         secu.addView(body("Also flagged without a switch: a known Wi-Fi name with weaker security than before, an app that gained camera, microphone, location, contacts, SMS, call log, photos or sensors (for three days), apps that can read the screen or every notification or act as device admin (until marked as known), and a USB file-transfer connection."));
         LinearLayout sr0 = row();

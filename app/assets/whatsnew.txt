@@ -1037,3 +1037,6 @@ Fix: switching to the WORLD view on the home dial crashed with UnknownFormatConv
 
 446
 Fix: Glass sheets opened from the pull-down shade over other apps (QuietSheet, TorchSheet) now set TYPE_ACCESSIBILITY_OVERLAY on their window so they do not throw BadTokenException.
+
+447
+Privacy indicator: removed the full-screen red edge glow and banner when the camera or microphone is active; sensing now shows only as the subtle dot in the status bar.

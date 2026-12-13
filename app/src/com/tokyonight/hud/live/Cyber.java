@@ -150,9 +150,8 @@ final class Cyber {
                     camBusy.clear();
                     cm.registerAvailabilityCallback(cb, getHandler());
                     post(poll);
-                } else if (cb != null) { cm.unregisterAvailabilityCallback(cb); camBusy.clear(); mic = false; }
+                } else if (cb != null) { cm.unregisterAvailabilityCallback(cb); camBusy.clear(); mic = false; camActive = false; micActive = false; }
             } catch (Throwable ignored) { }
-            invalidate();
         }
 
         void pollMic() {
@@ -161,36 +160,13 @@ final class Cyber {
                 android.media.AudioManager am = (android.media.AudioManager) l.getSystemService(Context.AUDIO_SERVICE);
                 m = !am.getActiveRecordingConfigurations().isEmpty();
             } catch (Throwable ignored) { }
-            if (m != mic) { mic = m; micActive = m; invalidate(); }
-            if (busy()) invalidate();
+            if (m != mic) { mic = m; micActive = m; }
         }
 
         boolean busy() { return on && (mic || !camBusy.isEmpty()); }
 
-        LinearGradient[] edges; float edgeW, edgeH;
-
-        @Override protected void onDraw(Canvas c) {
-            if (!busy()) return;
-            float W = getWidth(), H = getHeight();
-            float a = 0.55f + 0.45f * (float) Math.sin(SystemClock.uptimeMillis() / 380.0);   // slow pulse, no flicker
-            float e = 10 * dp;
-            if (edges == null || edgeW != W || edgeH != H) {                 // the four glows made once per size; the pulse is the paint's alpha
-                int col = 0x90000000 | (RED & 0xFFFFFF);
-                edges = new LinearGradient[]{new LinearGradient(0, 0, e, 0, col, 0, Shader.TileMode.CLAMP), new LinearGradient(W, 0, W - e, 0, col, 0, Shader.TileMode.CLAMP),
-                        new LinearGradient(0, 0, 0, e, col, 0, Shader.TileMode.CLAMP), new LinearGradient(0, H, 0, H - e, col, 0, Shader.TileMode.CLAMP)};
-                edgeW = W; edgeH = H;
-            }
-            p.setColor(0xFF000000); p.setAlpha(Math.round(255 * a));
-            p.setShader(edges[0]); c.drawRect(0, 0, e, H, p);
-            p.setShader(edges[1]); c.drawRect(W - e, 0, W, H, p);
-            p.setShader(edges[2]); c.drawRect(0, 0, W, e, p);
-            p.setShader(edges[3]); c.drawRect(0, H - e, W, H, p);
-            p.setShader(null); p.setAlpha(255);
-            String what = (!camBusy.isEmpty() ? "CAM" : "") + (!camBusy.isEmpty() && mic ? " + " : "") + (mic ? "MIC" : "");
-            p.setTypeface(l.mono); p.setTextSize(10 * dp); p.setTextAlign(Paint.Align.CENTER); p.setColor(RED);
-            c.drawText("PRIVACY · " + what + " IN USE", W / 2, H - 14 * dp, p);
-            postInvalidateDelayed(50);
-        }
+        // Privacy indicator is shown as a subtle dot in HudBar (status bar); no full-screen edge glow.
+        @Override protected void onDraw(Canvas c) { }
     }
 
     // ================================================================== overlays
