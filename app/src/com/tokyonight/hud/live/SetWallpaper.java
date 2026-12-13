@@ -369,6 +369,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             ((TextView) v).setText(Features.teaching(SetWallpaper.this) ? "TEACH MODE: ON" : "TEACH MODE FOR 7 DAYS");
         } }));
         busy.addView(switchItem("Hold pop-ups while busy", "In a meeting or focus, walking, cycling, driving or with the phone face down, pop-ups that aren't messages, calls or important wait and come as one card at the next break.", "flHold", true, null));
+        busy.addView(switchItem("Face-down ledger", "After a flip of 90 seconds or more, a dock row for half an hour says what came in while the phone was face down, and five minutes or more counts as focus time. Needs the notification history (Feel and history).", "flLedger", true, null));
         busy.addView(switchItem("Flip to quiet", "Face down on a table and still for 3 seconds: a short tick, and the ringer goes to vibrate (or Do Not Disturb comes on) until you pick it up. A ringer already quiet, or a Do Not Disturb you set, is left alone.", "flFlip", true, null));
         busy.addView(chipItem("When flipped", "Vibrate works on its own; Do Not Disturb needs Shizuku.", "flFlipMode", 0, new int[]{0, 1}, new String[]{"Vibrate", "Do Not Disturb"}));
         busy.addView(switchItem("Quiet at venues", "Staying at a cinema, theatre, concert hall, arts centre, place of worship or library switches the ringer to vibrate; leaving puts it back. OpenStreetMap is asked once per spot (its position only).", "vqOn", true, null));

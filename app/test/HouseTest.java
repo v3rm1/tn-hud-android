@@ -182,6 +182,12 @@ public class HouseTest {
             ok(SkyTint.distance(mid, 0xFF73DACA) > 0 && SkyTint.distance(mid, 0xFF7DCFFF) > 0 && SkyTint.distance(mid, 0xFF73DACA) < 40, "blended between key colours");
             ok(SkyTint.distance(0xFF102030, 0xFF102030) == 0 && SkyTint.distance(0xFF000000, 0xFF010101) == 3, "distance");
         }
+        {   // Flip: the ledger's grouping
+            java.util.ArrayList<String[]> fl = new java.util.ArrayList<String[]>();
+            fl.add(new String[]{"1", "WhatsApp", "Anna", "hi"}); fl.add(new String[]{"2", "Gmail", "Bill", "x"}); fl.add(new String[]{"3", "WhatsApp", "Ben", "yo"}); fl.add(new String[]{"4", "Signal", "C", "z"}); fl.add(new String[]{"5", "Slack", "D", "w"}); fl.add(new String[]{"6", "WhatsApp", "E", "v"});
+            ok(Flip.say(Flip.group(fl)).startsWith("3 whatsapp, 1 ") && Flip.say(Flip.group(fl)).endsWith("+1"), Flip.say(Flip.group(fl)));
+            ok(Flip.dur(90 * 60000L).equals("1 h 30") && Flip.dur(20 * 60000L).equals("20 min") && Flip.dur(30000L).equals("1 min"), "dur");
+        }
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));

@@ -399,6 +399,7 @@ final class HomeData {
         try { Row sc = Budget.row(c, ms); if (sc != null) R.add(sc); } catch (Throwable ignored) { }
 
         try { everyday(c, d, R); } catch (Throwable ignored) { }
+        try { Row fp = Flip.row(c, ms); if (fp != null) R.add(fp); } catch (Throwable ignored) { }   // what came in while the phone lay face down
         try { Row cr = Crashes.row(c, ms); if (cr != null) R.add(cr); } catch (Throwable ignored) { }   // what crashed in any app today (the event log through Shizuku)
         try { Row nt = Digest.row(c, ms); if (nt != null) R.add(nt); } catch (Throwable ignored) { }   // the night's messages, one line a person, in the morning
         try { R.addAll(momentRows(c, ms, d)); } catch (Throwable ignored) { }

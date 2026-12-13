@@ -980,3 +980,6 @@ Keyboard: the key left of the comma is now an emoji key. It opens an emoji panel
 
 431
 Sky tint: the accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, grey under a thick overcast. It is mixed into your accent (65 %); the album's colour and a low battery's red still win. Settings, Look, "Sky tint" turns it off.
+
+432
+Face-down ledger (built on Flip to quiet): after the phone has lain face down for 90 seconds or more and you lift it, a dock row for half an hour says what came in meanwhile (how many from which apps, and the lines, from the notification history); five minutes or more face down also counts as focus time in the focus figures. A swipe left on the row's first line clears it. Settings, Flip to quiet, "Face-down ledger" turns it off.

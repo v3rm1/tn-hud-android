@@ -74,6 +74,14 @@ final class NoteLog {
         } catch (Throwable ignored) { }
     }
 
+    /** the entries from t on ({time, app, title, text}), oldest first */
+    static synchronized ArrayList<String[]> since(Context c, long t) {
+        load(c);
+        ArrayList<String[]> out = new ArrayList<String[]>();
+        for (String[] p : L) { try { if (Long.parseLong(p[0]) >= t) out.add(p); } catch (NumberFormatException ignored) { } }
+        return out;
+    }
+
     /** the entries matching every word of the query (app, title or text), newest first, at most max */
     static synchronized ArrayList<String[]> find(Context c, String query, int max) {
         load(c);

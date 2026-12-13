@@ -581,3 +581,4 @@ MIT, see [`LICENSE`](LICENSE). Bundled fonts and star data keep their own licens
 - 428: Setlist (keyCost, tempoCost, order with 2-opt, chain, arc, pick) and KeyLib.walkMix / dinnerMix / setlist (Tracker spm, Kitchen.cues, mix:* trigger actions); Macro (getevent Rec state machine, input tap/swipe replay, mc_<name>, macro:* trigger actions); Typing (kbDays, report).
 - 429: Dict (30,000-word lists en/de/pl in app/assets/dict, fold, complete, correct, distance), TnKeyboard suggest/known/nextWords(kbBi)/autoCorrect(kbAuto)/askModel(kbModel)/altFor(PL), kbHeight sizes; FrequencyWords notice.
 - 431: SkyTint (colour by sun height, side and cloud; Compose.tick calls tick; Metro.loadAccent blends it at 65 %, pref msSky).
+- 432: Flip (ledger on Flow.flip/unflip: fpDown/fpUp, FocusTimer.log, NoteLog.since, dock row face-down).

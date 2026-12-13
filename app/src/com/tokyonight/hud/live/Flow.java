@@ -278,16 +278,19 @@ final class Flow {
             if (!Priv.ready()) return;
             flipped = true; sp(app).edit().putInt("flFlipDid", 1).apply();
             Priv.runAsync("cmd notification set_dnd priority", null);
+            Flip.down(app);
         } else {
             if (am == null || am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL) return;   // already quiet: yours
             try { am.setRingerMode(android.media.AudioManager.RINGER_MODE_VIBRATE); } catch (Throwable t) { return; }
             flipped = true; sp(app).edit().putInt("flFlipDid", 0).apply();
+            Flip.down(app);
         }
         MetroFx.wave(app, new long[]{0, 30}, new int[]{0, 160});        // one short tick: it heard you
     }
 
     static void unflip(Context app) {
         flipped = false;
+        Flip.up(app);                                                   // the ledger: how long, and the row of what came in
         if (Moments.focusing(app)) return;
         if (sp(app).getInt("flFlipDid", 0) == 1) { Priv.runAsync("cmd notification set_dnd off", null); return; }
         if (Venue.active(app)) return;                                  // in a cinema or a church: vibrate stays until you leave
