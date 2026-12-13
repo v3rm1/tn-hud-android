@@ -1061,3 +1061,12 @@ Shizuku discovery: declared moe.shizuku.client.V3_SUPPORT metadata, explicit pro
 
 455
 One UI pill suppression: Notification pop-ups takeover (tkPeek) now also sets global heads_up_notifications_enabled=0 via Shizuku (restored on disable/release) to suppress One UI's Brief pop-up pill, and TN-HUD's own non-Activity toasts render directly in HudToast without triggering Android's native toast.
+
+456
+Bridges: Voice to Obsidian daily note (VoiceDailyAct / S-Pen sheet), Share to Obsidian full note (.ShareFullNote), 1-tap SUMMARISE chip on 4+ notification groups, copyable free calendar slots (dock "slots" / "slots tomorrow" / "slots week"), and smart Drive/Docs/meeting link chips in MetroShade.
+
+457
+VIP senders (hold notification › VIP), flight & train live track chips in EventSheet, view-aware dock quick-chips, and scheduled Focus/Quiet time windows in RoutinesAct.
+
+458
+Home-like lock screen (LockHome): hide the giant clock/date (lkHideClock, on by default), 4 tappable corner view chips (NOW/WORLD/FOCUS/OPS) around the lock dial, left/right telemetry side boxes, and optional lock privacy mask (lkPrivate).

@@ -1,0 +1,116 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * Home-like Lock Screen layout helpers for MetroLock:
+ *   1. Four cut-corner view chips (NOW, WORLD, FOCUS, OPS) in the 4 corners around the lock dial,
+ *      tappable without unlocking (H_NOW) to switch the lock screen's live rows & dial context.
+ *   2. Left and right cut-corner side boxes flanking the lock dial (view-aware, privacy-safe).
+ *   3. Privacy mask helper for lkPrivate (redacting event titles & messages to "BUSY" / "N MESSAGES").
+ */
+final class LockHome {
+    private LockHome() { }
+
+    static String maskRow(String key, String value, boolean priv) {
+        if (!priv || value == null) return value;
+        if ("chats".equals(key)) return "LOCKED MESSAGES";
+        if ("next".equals(key) || "due".equals(key) || "leave".equals(key)) return "BUSY";
+        return value;
+    }
+
+    static String[] chipValues(Context c, HudRenderer.Data d, ArrayList<HomeData.Item> all, long now) {
+        String nowV = "--";
+        if (all != null) for (HomeData.Item e : all) {
+            if (e.kind == HomeData.EVENT && !e.allDay && e.end > now) { nowV = Day.hm(e.at); break; }
+        }
+        String worldV = d == null || Float.isNaN(d.wxTemp) ? "--" : Math.round(d.wxTemp) + "\u00b0";
+        int openT = 0;
+        try { for (String[] g : Tasks.all(c)) if (!"1".equals(g[0])) openT++; } catch (Throwable ignored) { }
+        String focusV = FocusTimer.running(c) ? Ops.dur(Math.max(60000L, FocusTimer.until(c) - now)) : openT + " open";
+        String opsV = d == null ? "--" : d.battery + "%" + (d.charging ? "+" : "");
+        return new String[]{nowV, worldV, focusV, opsV};
+    }
+
+    /** draws the 4 corner view chips (NOW, WORLD, FOCUS, OPS) around the lock dial and registers H_NOW tap rects */
+    static void drawCornerChips(final MetroLock m, Canvas c, HudRenderer.Data d, float x, float wd, float cy, float R,
+                                ArrayList<HomeData.Item> all, long now,
+                                ArrayList<RectF> rs, ArrayList<Runnable> op, ArrayList<Integer> ks, ArrayList<String> ky) {
+        final Context ctx = m.ctx;
+        if (ctx == null) return;
+        int cur = HomeViews.of(ctx);
+        String[] vals = chipValues(ctx, d, all, now);
+        float cw = Math.min(82, (wd - 2 * R) / 2f + 22), ch = 36;
+        if (cw < 54) return;
+        float[] xs = {x, x + wd - cw, x, x + wd - cw};
+        float[] ys = {cy - R - 18, cy - R - 18, cy + R - ch + 18, cy + R - ch + 18};
+        Path path = m.path; Paint p = m.p;
+        for (int i = 0; i < 4; i++) {
+            final int view = i;
+            boolean on = i == cur;
+            float rx = xs[i], ry = ys[i];
+            Metro.ncShape(path, m.u(rx), m.u(ry), m.u(rx + cw), m.u(ry + ch), m.u(6), m.u(2), m.u(8));
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF000000); c.drawPath(path, p);
+            if (on) { p.setColor(MetroLock.alpha(Metro.ACCENT, 0.14f)); c.drawPath(path, p); }
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, m.u(on ? 1.6f : 1f)));
+            p.setColor(on ? Metro.ACCENT : MetroLock.LINE); c.drawPath(path, p);
+            p.setStyle(Paint.Style.FILL);
+            m.text(c, HomeViews.NAMES[i], rx + 7, ry + 13, 8, m.mono, on ? Metro.ACCENT : MetroLock.DIM, Paint.Align.LEFT, true);
+            m.text(c, m.fit(vals[i], 10, m.mono, cw - 12), rx + 7, ry + ch - 7, 10, m.mono, on ? MetroLock.TEXT : MetroLock.SUB, Paint.Align.LEFT, false);
+            rs.add(new RectF(m.u(rx), m.u(ry), m.u(rx + cw), m.u(ry + ch)));
+            op.add(new Runnable() { public void run() {
+                Prefs.of(ctx).edit().putInt("homeSector", view).apply();
+                MetroLock.lockWipeAt = android.os.SystemClock.uptimeMillis();
+                MetroLock.kickNow();
+            } });
+            ks.add(MetroLock.H_NOW); ky.add("lv" + i);
+        }
+    }
+
+    /** draws left & right telemetry side boxes flanking the lock dial (same aesthetic as HomeDial's SideBox/LeftBox) */
+    static void drawSideBoxes(MetroLock m, Canvas c, HudRenderer.Data d, float x, float wd, float cy, float R, long now) {
+        if (m.ctx == null) return;
+        float cx = x + wd / 2f;
+        float bw = Math.min(76, (cx - R - 10) - x), bh = 44;
+        if (bw < 52) return;
+        int v = HomeViews.of(m.ctx);
+        String lHead, lVal, rHead, rVal;
+        int lCol = MetroLock.SUB, rCol = MetroLock.SUB;
+        if (v == HomeViews.WORLD) {
+            long[] sn = Ops.sun(d);
+            lHead = "GOLDEN"; lVal = sn != null && sn[1] > now ? Day.hm(sn[1] - 50 * 60000L) : "--"; lCol = HomeData.YELLOW;
+            rHead = "WIND"; rVal = d != null && !Float.isNaN(d.wxWind) ? String.format(Locale.US, "%.0f m/s", d.wxWind) : "--"; rCol = HomeData.CYAN;
+        } else if (v == HomeViews.FOCUS) {
+            int done = 0, tot = 0;
+            try { for (String[] g : Tasks.all(m.ctx)) { tot++; if ("1".equals(g[0])) done++; } } catch (Throwable ignored) { }
+            lHead = "TASKS"; lVal = done + "/" + tot; lCol = HomeData.CYAN;
+            rHead = "FOCUS"; rVal = FocusTimer.running(m.ctx) ? Ops.dur(Math.max(60000L, FocusTimer.until(m.ctx) - now)) : "OFF"; rCol = FocusTimer.running(m.ctx) ? HomeData.VIOLET : MetroLock.DIM;
+        } else if (v == HomeViews.OPS) {
+            lHead = "CELL"; lVal = d == null ? "--" : d.battery + "%"; lCol = d != null && d.charging ? Metro.ACCENT : MetroLock.TEXT;
+            rHead = "POWER"; rVal = d != null && !Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.1f ? String.format(Locale.US, "%.1fW", Math.abs(d.pwrW)) : "--"; rCol = HomeData.ORANGE;
+        } else {
+            lHead = "SKY"; lVal = d != null && !Float.isNaN(d.wxTemp) ? Math.round(d.wxTemp) + "\u00b0" : "--"; lCol = HomeData.BLUE;
+            rHead = "CELL"; rVal = d == null ? "--" : d.battery + "%" + (d.charging ? "+" : ""); rCol = d != null && d.charging ? Metro.ACCENT : MetroLock.TEXT;
+        }
+        drawBox(m, c, x, cy - bh / 2f, bw, bh, lHead, lVal, lCol);
+        drawBox(m, c, x + wd - bw, cy - bh / 2f, bw, bh, rHead, rVal, rCol);
+    }
+
+    private static void drawBox(MetroLock m, Canvas c, float rx, float ry, float bw, float bh, String head, String val, int col) {
+        Path path = m.path; Paint p = m.p;
+        Metro.ncShape(path, m.u(rx), m.u(ry), m.u(rx + bw), m.u(ry + bh), m.u(6), m.u(2), m.u(8));
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, m.u(1f))); p.setColor(MetroLock.LINE); c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL);
+        m.text(c, head, rx + 7, ry + 14, 8, m.mono, MetroLock.DIM, Paint.Align.LEFT, true);
+        m.text(c, m.fit(val, 11, m.mono, bw - 12), rx + 7, ry + bh - 9, 11, m.mono, col, Paint.Align.LEFT, false);
+    }
+}

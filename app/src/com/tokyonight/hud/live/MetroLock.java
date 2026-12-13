@@ -424,13 +424,14 @@ final class MetroLock implements HudRenderer.LockPainter {
         // beside the clock: the next event and the weather, unless something under it already says them
         boolean sideNext = !(homeLay ? lv == HomeViews.NOW || lv == HomeViews.FOCUS : stl.startsWith("CALENDAR") || sm == Situ.MEETING);
         boolean sideWx = !(homeLay ? lv == HomeViews.WORLD : stl.startsWith("WEATHER"));
-        ArrayList<String> L = statusOn ? wrap((String) st[1], 30, light, wd, 2) : new ArrayList<String>();
+        boolean hideClock = ctx != null && Prefs.bool(ctx, "lkHideClock", true);
+        ArrayList<String> L = !hideClock && statusOn ? wrap((String) st[1], 30, light, wd, 2) : new ArrayList<String>();
         float labBase = base + 76;                                // the status label, then its one or two lines
-        float tilesTop = statusOn ? labBase + L.size() * 34 + 16 : base + 64;
+        float tilesTop = hideClock ? Math.max(52, base - 72) : (statusOn ? labBase + L.size() * 34 + 16 : base + 64);
         float clockY = base - 40;
         int lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop - 60, clockY), Canvas.ALL_SAVE_FLAG);
         // ---- detailed status, above the tiles
-        if (statusOn) {
+        if (!hideClock && statusOn) {
             text(c, fit((String) st[0], 11, mono, wd), x, labBase, 11, mono, (Integer) st[2], Paint.Align.LEFT, true);
             airChip(c, d, x + wd, labBase);
             statusR = new RectF(u(x), u(labBase - 30), u(x + wd), u(tilesTop - 4));
@@ -446,7 +447,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         float bottom = one(c, d, x, wd, tilesTop, now);
         c.restoreToCount(lay);
         areaR = new RectF(u(x), statusR != null ? statusR.top : u(tilesTop), u(x + wd), Math.min(u(bottom), h * LOCK_BOTTOM));   // the touch layer never reaches the sensor
-        // ---- clock, day and date (top), then the lower deck under the notification: status line, track, cells
+        // ---- clock, day and date (top) — hidden when lkHideClock is on for a Home-like lock screen
+        if (!hideClock) {
         Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(now);
         String time = d.h24 ? (Metro.d2(cal.get(Calendar.HOUR_OF_DAY)) + ":" + Metro.d2(cal.get(Calendar.MINUTE)))
                 : (String.valueOf((cal.get(Calendar.HOUR) + 11) % 12 + 1) + ":" + Metro.d2(cal.get(Calendar.MINUTE)));
@@ -481,6 +483,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         text(c, date, x + p.measureText(day + " ") / k, base + 34, 28, light, layers && ctx != null ? Layers.load(ctx, DIM) : DIM, Paint.Align.LEFT, false);   // the date: today's calendar
         String gl = ctx == null ? "" : Glyphs.line(ctx, d);                 // do not disturb, focus, VPN, the alarm: small, at the date's right
         if (!gl.isEmpty()) text(c, fit(gl, 10, mono, wd * 0.45f), x + wd, base + 34, 10, mono, Metro.ACCENT, Paint.Align.RIGHT, true);
+        }
         lowR = null; deckR = null; barR = null;                   // the lower deck is gone: the track, the devices, the cells are rows and the dial
         if (android.os.SystemClock.uptimeMillis() < cardUntil) {     // owner card, over the tiles and notifications
             card(c, x, Math.max(40, tilesTop - 60), wd);
@@ -724,8 +727,10 @@ final class MetroLock implements HudRenderer.LockPainter {
             float rw = right.isEmpty() ? 0 : Math.min(p.measureText(right) / k, wd * 0.34f) + 8;
             float wq = wakeQ(120 + ri++ * 45L, 260), cq = lockChg.q(r.key, 500);   // arriving after the wake; changed just now
             if (cq < 1) schedule(16);
-            String val = r == nw ? r.value.substring(0, Math.max(1, Math.min(r.value.length(), (int) ((System.currentTimeMillis() - newAt) / 30) + 1))) : r.value;   // typed in, 30 ms a letter
-            if (r == nw && val.length() < r.value.length()) schedule(30);
+            boolean lkPriv = ctx != null && Prefs.bool(ctx, "lkPrivate", false);
+            String rawV = LockHome.maskRow(r.key, r.value, lkPriv);
+            String val = r == nw ? rawV.substring(0, Math.max(1, Math.min(rawV.length(), (int) ((System.currentTimeMillis() - newAt) / 30) + 1))) : rawV;   // typed in, 30 ms a letter
+            if (r == nw && val.length() < rawV.length()) schedule(30);
             text(c, Motion.decode(fit(val, 13, mono, wd - kw - rw - keysW), Math.min(wq, cq)), x + kw - (1 - wq) * 12, y, 13, mono, r.alert ? RED : cq < 1 ? Metro.ACCENT : r.col, Paint.Align.LEFT, false);
             if (rw > 0) {
                 float rr = x + wd - keysW;
@@ -931,7 +936,9 @@ final class MetroLock implements HudRenderer.LockPainter {
             String tag = mg != null ? "JOIN + QUIET" : (in <= 0 ? "ON NOW" : "IN " + Ops.dur(in).toUpperCase(Locale.ROOT));
             if (mg == null && up.size() > 1) tag += " \u00b7 " + ((Math.abs(lockHeroIdx) % up.size()) + 1) + "/" + up.size();
             text(c, tag, cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, mg != null ? GREEN : shown.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
-            ArrayList<String> L = wrap(shown.title, fs, light, small ? 2 * (R - 34) : 150, 2);
+            boolean lkPriv = ctx != null && Prefs.bool(ctx, "lkPrivate", false);
+            String shownTitle = lkPriv ? "BUSY" : shown.title;
+            ArrayList<String> L = wrap(shownTitle, fs, light, small ? 2 * (R - 34) : 150, 2);
             float dq = wakeQ(150, 500);
             for (int i = 0; i < L.size(); i++) text(c, Motion.decode(L.get(i), dq), cx, cy + 2 + i * ls, fs, light, TEXT, Paint.Align.CENTER, false);
             String subLine = hm(d, shown.at);
@@ -952,17 +959,20 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (sg != null && sg.open != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(sg.open); ks.add(H_OPEN); ky.add(""); }
         else if (mgTap != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { MeetingGuard.joinAndQuiet(ctx, mgTap); } }); ks.add(H_OPEN); ky.add(""); }
         else if (next != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { lockHeroIdx = (lockHeroIdx + 1) % 3; } }); ks.add(H_NOW); ky.add("hero"); }
+        LockHome.drawSideBoxes(this, c, d, x, wd, cy, R, now);
+        LockHome.drawCornerChips(this, c, d, x, wd, cy, R, all, now, rs, op, ks, ky);
         rs.add(new RectF(u(cx - R - 20), u(cy - R - 20), u(cx + R + 20), u(cy + R + 20))); op.add(null); ks.add(H_PEEK); ky.add("ring");
         setHome(rs, op, ks, ky);
         schedule(60000 - now % 60000);
-        return cy + R + (sg != null ? (sg.kind == Stage.MUSIC ? 44 : 32) : small ? 20 : 26);   // the player's keys hang below the ring
+        return cy + R + (sg != null ? (sg.kind == Stage.MUSIC ? 44 : 32) : 34);   // room for bottom corner chips or player keys
     }
 
     /** The one layout: a smaller dial (the day, its events, the hand and the next thing) over the terminal's rows, which
      *  carry the notifications, the chats and the rest, then the ask> prompt. Both keep their taps. Returns its bottom. */
     float one(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now) {
         if (ctx == null) return top;
-        float y = dial(c, d, x, wd, top, now, 84, "ONE");
+        float rad = Prefs.bool(ctx, "lkHideClock", true) ? 94 : 84;
+        float y = dial(c, d, x, wd, top, now, rad, "ONE");
         RectF[] r0 = homeR; Runnable[] o0 = homeOpen; int[] k0 = homeKind; String[] s0 = homeKeys;
         float bottom = terminal(c, d, x, wd, y, Math.max(110, h / k * LOCK_BOTTOM - y), false);   // the rows stop well above the fingerprint sensor
         int n0 = r0.length, n1 = homeR.length;                   // the dial's tap areas, then the terminal's
