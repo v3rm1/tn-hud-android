@@ -983,3 +983,6 @@ Sky tint: the accent follows the real sky: pink at dawn, teal in the morning, cy
 
 432
 Face-down ledger (built on Flip to quiet): after the phone has lain face down for 90 seconds or more and you lift it, a dock row for half an hour says what came in meanwhile (how many from which apps, and the lines, from the notification history); five minutes or more face down also counts as focus time in the focus figures. A swipe left on the row's first line clears it. Settings, Flip to quiet, "Face-down ledger" turns it off.
+
+433
+Zoom the timeline: pinch two fingers together on it and the day becomes the week (a row for each day: a bar for how busy, the hours, the first two events), pinch again and it becomes the month (a heat map: each day coloured by its hours of events, with the count). Spread to go back. A tap on a day opens it on the timeline when it is within a week of today, else the calendar app at that date.

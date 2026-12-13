@@ -44,6 +44,9 @@ final class HomeTimeline extends HomeView {
     java.util.HashSet<String> prevKeys; String prevWhere = "";
     final java.util.HashMap<String, Long> newAt = new java.util.HashMap<String, Long>();                                              // the day the scrub moved the timeline to (back to today on lifting)
     boolean onNow;                                                // the thumb went down on the NOW line: a sideways swipe steps the day
+    int zoomLvl;                                                  // 0 the day, 1 the week, 2 the month (pinch together to zoom out, spread to go back; ZoomData)
+    android.view.ScaleGestureDetector sgd; float zoomAcc = 1f; boolean pinched;
+    final RectF[] zoomHit = new RectF[42]; final int[] zoomHitDay = new int[42]; int zoomHits;   // where each day was drawn, for a tap
     int dayOff;                                                   // the day shown: 0 today, 1 tomorrow, -1 yesterday (up to a week either way)
     java.util.HashSet<String> seenKeys;                           // what the timeline showed when you last looked (HomeSeen)
     int view;
@@ -224,12 +227,14 @@ final class HomeTimeline extends HomeView {
     @Override protected void onMeasure(int ws, int hs0) {
         mw = MeasureSpec.getSize(ws);
         total = layout();
+        if (zoomLvl > 0) { setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(zoomLvl == 1 ? (34 + 7 * 56 + 16) * dp : (40 + 6 * 52 + 16) * dp)); return; }
         setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(total, 120 * dp)));
     }
 
     float axisX() { return 70 * dp; }
 
     @Override protected void onDraw(Canvas c) {
+        if (zoomLvl > 0) { drawZoom(c); return; }
         float w = getWidth(), ax = axisX(), cl = ax + 18 * dp, cr = w - 2 * dp;
         long now = ref();
         if (Motion.booting() || !newAt.isEmpty()) postInvalidateOnAnimation();
@@ -365,6 +370,97 @@ final class HomeTimeline extends HomeView {
         return -1;
     }
 
+    // ================================================================ zoom: the week and the month
+
+    ZoomData.Day[] zoomDays(long gs) {
+        HudRenderer.Data d = HudBus.data;
+        if (d == null || d.evB == null) return ZoomData.compute(new long[0], new long[0], new boolean[0], new String[0], 0, gs, 42);
+        return ZoomData.compute(d.evB, d.evE, d.evAll, d.evT, Math.min(d.evN, d.evB.length), gs, 42);
+    }
+
+    void drawZoom(Canvas c) {
+        float w = getWidth();
+        long now = System.currentTimeMillis(), today = HomeData.dayStart(), gs = ZoomData.gridStart(now);
+        ZoomData.Day[] D = zoomDays(gs);
+        zoomHits = 0;
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.LEFT);
+        java.text.SimpleDateFormat dn = new java.text.SimpleDateFormat("EEE", Locale.UK), mn = new java.text.SimpleDateFormat("MMMM yyyy", Locale.UK);
+        if (zoomLvl == 1) {                                                         // the week: a row for each day, a bar for how busy, the first two events
+            long ws0 = ZoomData.weekStart(now);
+            tp.setTextSize(11 * sd); tp.setColor(Metro.ACCENT);
+            c.drawText("WEEK \u00b7 " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(ws0)).toUpperCase(Locale.UK) + "  \u00b7  PINCH: MONTH  \u00b7  SPREAD: DAY", 4 * dp, 20 * dp, tp);
+            for (int i = 0; i < 7; i++) {
+                float top = 34 * dp + i * 56 * dp;
+                long day = ws0 + i * 86400000L;
+                int di = ZoomData.daysBetween(gs, day);
+                ZoomData.Day x = di >= 0 && di < D.length ? D[di] : new ZoomData.Day();
+                boolean isToday = ZoomData.daysBetween(today, day) == 0;
+                p.setStyle(Paint.Style.FILL); p.setColor(isToday ? HomeTimeline.withA(Metro.ACCENT, 0x22) : 0x00000000); c.drawRect(0, top, w, top + 52 * dp, p);
+                if (isToday) { p.setColor(Metro.ACCENT); c.drawRect(0, top, 3 * dp, top + 52 * dp, p); }
+                tp.setTextSize(12 * sd); tp.setColor(isToday ? Metro.ACCENT : Metro.TEXT);
+                c.drawText(dn.format(new java.util.Date(day)).toUpperCase(Locale.UK), 10 * dp, top + 20 * dp, tp);
+                tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
+                c.drawText(new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(day)), 10 * dp, top + 36 * dp, tp);
+                float bx = 72 * dp, bw = w - bx - 10 * dp;
+                p.setColor(Metro.RULE); c.drawRect(bx, top + 10 * dp, bx + bw, top + 16 * dp, p);
+                float f = ZoomData.heat(x);
+                p.setColor(HomeData.ORANGE); if (f > 0) c.drawRect(bx, top + 10 * dp, bx + bw * Math.min(1f, x.minutes / 600f > 0 ? x.minutes / 600f : 0.04f), top + 16 * dp, p);
+                tp.setTextSize(10 * sd); tp.setColor(Metro.SUB);
+                String line = x.events == 0 ? "free" : (x.minutes > 0 ? Math.round(x.minutes / 6f) / 10f + " h" : "all day") + " \u00b7 " + x.events + (x.events == 1 ? " event" : " events");
+                c.drawText(line, bx, top + 32 * dp, tp);
+                tp.setColor(Metro.DIM);
+                StringBuilder t = new StringBuilder(); for (String s0 : x.titles) t.append(t.length() > 0 ? "  \u00b7  " : "").append(s0);
+                c.drawText(fit(t.toString(), bw), bx, top + 46 * dp, tp);
+                if (zoomHits < 42) { zoomHit[zoomHits] = new RectF(0, top, w, top + 52 * dp); zoomHitDay[zoomHits++] = di; }
+            }
+        } else {                                                                     // the month: a heat map, a cell for each day
+            tp.setTextSize(11 * sd); tp.setColor(Metro.ACCENT);
+            c.drawText(mn.format(new java.util.Date(now)).toUpperCase(Locale.UK) + "  \u00b7  SPREAD: WEEK", 4 * dp, 20 * dp, tp);
+            float cw = w / 7f, ch = 52 * dp, top0 = 40 * dp;
+            String[] wd = {"M", "T", "W", "T", "F", "S", "S"};
+            tp.setTextSize(9 * sd); tp.setColor(Metro.DIM); tp.setTextAlign(Paint.Align.CENTER);
+            for (int i = 0; i < 7; i++) c.drawText(wd[i], i * cw + cw / 2, 36 * dp, tp);
+            java.util.Calendar mk = java.util.Calendar.getInstance(); int thisMonth = mk.get(java.util.Calendar.MONTH);
+            for (int i = 0; i < 42; i++) {
+                long day = gs + i * 86400000L + 3600000L;
+                float cx0 = (i % 7) * cw, cy0 = top0 + (i / 7) * ch;
+                mk.setTimeInMillis(day);
+                boolean inMonth = mk.get(java.util.Calendar.MONTH) == thisMonth, isToday = ZoomData.daysBetween(today, Spend.dayStart(day)) == 0;
+                float f = ZoomData.heat(D[i]);
+                RectF q = new RectF(cx0 + 2 * dp, cy0 + 2 * dp, cx0 + cw - 2 * dp, cy0 + ch - 2 * dp);
+                p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(HomeData.ORANGE, Math.round((inMonth ? 0.10f + 0.7f * f : 0.04f + 0.3f * f) * 255))); if (f > 0 || inMonth) c.drawRect(q, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, isToday ? 2 * dp : dp)); p.setColor(isToday ? Metro.ACCENT : Metro.RULE); c.drawRect(q, p);
+                tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(12 * sd); tp.setColor(inMonth ? (f > 0.5f ? 0xFF000000 : Metro.TEXT) : Metro.DIM);
+                c.drawText(String.valueOf(mk.get(java.util.Calendar.DAY_OF_MONTH)), cx0 + cw / 2, cy0 + 22 * dp, tp);
+                if (D[i].events > 0) { tp.setTextSize(9 * sd); tp.setColor(f > 0.5f ? 0xFF000000 : Metro.SUB); c.drawText(D[i].events + (D[i].events == 1 ? " ev" : " ev"), cx0 + cw / 2, cy0 + 38 * dp, tp); }
+                if (zoomHits < 42) { zoomHit[zoomHits] = new RectF(cx0, cy0, cx0 + cw, cy0 + ch); zoomHitDay[zoomHits++] = i; }
+            }
+            tp.setTextAlign(Paint.Align.LEFT);
+        }
+    }
+
+    /** a tap on a day while zoomed: that day on the timeline when it is within a week of today, else the calendar app at it */
+    void zoomTap(float x, float y) {
+        long gs = ZoomData.gridStart(System.currentTimeMillis()), today = HomeData.dayStart();
+        for (int i = 0; i < zoomHits; i++) if (zoomHit[i] != null && zoomHit[i].contains(x, y)) {
+            long day = gs + zoomHitDay[i] * 86400000L;
+            int diff = ZoomData.daysBetween(today, Spend.dayStart(day + 3600000L));
+            performHapticFeedback(1);
+            if (Math.abs(diff) <= 7) { zoomLvl = 0; dayOff = diff; requestLayout(); refresh(true); post(new Runnable() { public void run() { scrollToNow(); } }); }
+            else { try { ms.l.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("content://com.android.calendar/time/" + (day + 12 * 3600000L))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable t) { Metro.toast(ms.l, "No calendar app"); } }
+            return;
+        }
+    }
+
+    void setZoom(int lvl) {
+        lvl = Math.max(0, Math.min(2, lvl));
+        if (lvl == zoomLvl) return;
+        zoomLvl = lvl; performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        if (own != null) own.scrollTo(0, 0);
+        requestLayout(); invalidate();
+        if (lvl == 0) { refresh(true); post(new Runnable() { public void run() { scrollToNow(); } }); }
+    }
+
     boolean held;
     /** a hold on a card: why it is there, and snooze it */
     final Runnable hold = new Runnable() { public void run() {
@@ -397,6 +493,27 @@ final class HomeTimeline extends HomeView {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (sgd == null) sgd = new android.view.ScaleGestureDetector(ms.l, new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override public boolean onScale(android.view.ScaleGestureDetector d) { zoomAcc *= d.getScaleFactor(); return true; }
+            @Override public boolean onScaleBegin(android.view.ScaleGestureDetector d) { zoomAcc = 1f; return true; }
+            @Override public void onScaleEnd(android.view.ScaleGestureDetector d) {
+                if (zoomAcc < 0.78f) setZoom(zoomLvl + 1);                         // fingers together: out, to the week and the month
+                else if (zoomAcc > 1.28f) setZoom(zoomLvl - 1);                    // apart: back in
+                zoomAcc = 1f;
+            }
+        });
+        sgd.onTouchEvent(e);
+        if (e.getPointerCount() > 1 || sgd.isInProgress()) {                       // a pinch is not a tap, a hold or a swipe
+            pinched = true; removeCallbacks(hold); onNow = false; ms.homeBusy = true;
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            return true;
+        }
+        if (pinched) { if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) { pinched = false; ms.homeBusy = false; } return true; }
+        if (zoomLvl > 0) {                                                          // zoomed out: a tap on a day
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); }
+            else if (e.getActionMasked() == MotionEvent.ACTION_UP && Math.hypot(e.getX() - x0, e.getY() - y0) <= ViewConfiguration.get(getContext()).getScaledTouchSlop()) zoomTap(e.getX(), e.getY());
+            return true;
+        }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 x0 = e.getX(); y0 = e.getY(); held = false;

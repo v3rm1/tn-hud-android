@@ -188,6 +188,15 @@ public class HouseTest {
             ok(Flip.say(Flip.group(fl)).startsWith("3 whatsapp, 1 ") && Flip.say(Flip.group(fl)).endsWith("+1"), Flip.say(Flip.group(fl)));
             ok(Flip.dur(90 * 60000L).equals("1 h 30") && Flip.dur(20 * 60000L).equals("20 min") && Flip.dur(30000L).equals("1 min"), "dur");
         }
+        {   // ZoomData: minutes per day, split over midnight; the grid's Monday
+            long g = ZoomData.gridStart(1780000000000L), DAYMS = 86400000L;
+            ok(ZoomData.weekStart(g) == g && ZoomData.daysBetween(g, g + 3 * DAYMS) == 3 && ZoomData.daysIn(1780000000000L) >= 28, "grid start is a week start");
+            long[] bb = {g + 10 * 3600000L, g + 23 * 3600000L, g + DAYMS + 9 * 3600000L}, ee = {g + 11 * 3600000L + 30 * 60000L, g + DAYMS + 2 * 3600000L, g + DAYMS + 10 * 3600000L};
+            boolean[] al = {false, false, true}; String[] tt = {"standup", "night shift", "holiday"};
+            ZoomData.Day[] dd = ZoomData.compute(bb, ee, al, tt, 3, g, 7);
+            ok(dd[0].minutes == 90 + 60 && dd[1].minutes == 120 && dd[0].events == 2 && dd[1].events == 2 && dd[1].all == 1 && dd[2].events == 0, "minutes " + dd[0].minutes + "/" + dd[1].minutes);
+            ok(dd[0].titles.size() == 2 && dd[0].titles.get(0).equals("standup") && ZoomData.heat(dd[2]) == 0f && ZoomData.heat(dd[0]) > ZoomData.heat(dd[1]) && ZoomData.heat(dd[1]) >= 0.12f, "titles and heat");
+        }
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));
