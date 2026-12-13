@@ -56,6 +56,27 @@ final class Trigger {
             save(c, R);
             return "";
         }
+        java.util.regex.Matcher mc = Pattern.compile("^(?:run |play )?macro (.{1,30})$").matcher(actionName.trim().toLowerCase(Locale.ROOT));
+        if (mc.find()) {                                           // a recorded macro (Macro)
+            String name = Macro.clean(mc.group(1));
+            if (!Macro.names(c).contains(name)) return "No macro called \u201c" + name + "\u201d. Say \u201cmacros\u201d for the list.";
+            ArrayList<String[]> R = rules(c);
+            for (String[] f : R) if (f[0].equals(event) && f[1].equals("macro:" + name)) return "That rule is already there.";
+            if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
+            R.add(new String[]{event, "macro:" + name});
+            save(c, R);
+            return "";
+        }
+        java.util.regex.Matcher mm = Pattern.compile("^(walk|walking|run|dinner|cooking) mix$").matcher(actionName.trim().toLowerCase(Locale.ROOT));
+        if (mm.find()) {                                           // a mix that fits something (KeyLib)
+            String id = mm.group(1).startsWith("din") || mm.group(1).startsWith("cook") ? "mix:dinner" : "mix:walk";
+            ArrayList<String[]> R = rules(c);
+            for (String[] f : R) if (f[0].equals(event) && f[1].equals(id)) return "That rule is already there.";
+            if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
+            R.add(new String[]{event, id});
+            save(c, R);
+            return "";
+        }
         String dp = Display.profile(actionName);
         if (dp != null) {                                          // text size and animations (Display)
             ArrayList<String[]> R = rules(c);
@@ -100,7 +121,7 @@ final class Trigger {
             if (now - sp(c).getLong(key, 0) < 60000L) continue;
             sp(c).edit().putLong(key, now).apply();
             String did;
-            try { did = f[1].startsWith("net-") ? NetCut.run(c, f[1]) : f[1].startsWith("display:") ? Display.apply(c, f[1].substring(8)) : Actions.run(c, f[1]); } catch (Throwable t) { did = null; }
+            try { did = f[1].startsWith("net-") ? NetCut.run(c, f[1]) : f[1].startsWith("mix:") ? KeyLib.run(c, f[1]) : f[1].startsWith("macro:") ? Macro.run(c, f[1].substring(6)) : f[1].startsWith("display:") ? Display.apply(c, f[1].substring(8)) : Actions.run(c, f[1]); } catch (Throwable t) { did = null; }
             note(c, now, f[0], f[1], did);
         }
     }
@@ -202,12 +223,16 @@ final class Trigger {
             return (id.startsWith("net-off:") ? "block " : "unblock ") + l + "'s network";
         }
         if (id.startsWith("display:")) return Display.title(id.substring(8));
+        if (id.startsWith("macro:")) return "macro " + id.substring(6);
+        if (id.startsWith("mix:")) return id.equals("mix:dinner") ? "dinner mix" : "walk mix";
         Actions.A a = Actions.get(id);
         return a == null ? id : a.title;
     }
 
     /** the title of the action a rule's words name, for the answer that it was added */
     static String titleOf(Context c, String words) {
+        if (words.trim().toLowerCase(Locale.ROOT).matches("^(?:run |play )?macro .{1,30}$")) return "macro " + Macro.clean(words.replaceFirst("(?i)^(?:run |play )?macro ", ""));
+        if (words.trim().toLowerCase(Locale.ROOT).matches("^(walk|walking|run|dinner|cooking) mix$")) return words.trim().toLowerCase(Locale.ROOT).matches("^(dinner|cooking) mix$") ? "dinner mix" : "walk mix";
         String dp = Display.profile(words);
         if (dp != null) return Display.title(dp);
         Actions.A a = Actions.match(words);

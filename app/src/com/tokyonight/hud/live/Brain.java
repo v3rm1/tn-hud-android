@@ -111,12 +111,19 @@ final class Brain {
         if (l.matches("^stop analy[sz]ing(?: (?:my )?music)?$")) return new Object[]{"intent", "keylib", "how", "stop"};
         if (l.matches("^(?:what|which songs?|which tracks?|what songs?|what tracks?) (?:mix|mixes|goes|go|fits?|matches) (?:well )?(?:with|after) (?:this|it|that|the (?:current|playing) (?:song|track))\\??$|^(?:mix|mixes) with (?:this|it)$|^find (?:a )?(?:mix|mixes) (?:for|with) this$")) return new Object[]{"intent", "keylib", "how", "mix"};
         if (SelfTest.asks(l)) return new Object[]{"intent", "selftest"};
+        if (Typing.asks(l)) return new Object[]{"intent", "typing"};
         Object[] na = NoteAsk.parse(l);                           // "what did I write about the sourdough starter"
         if (na != null) return na;
         Object[] nl = NoteLog.parse(l);                           // "search notifications for dentist"
         if (nl != null) return nl;
         Object[] dpl = Display.parse(l);                          // "big text", "calm", "normal text"
         if (dpl != null) return dpl;
+        if (l.matches("^(?:walk(?:ing)?|run(?:ning)?|jog(?:ging)?) mix$|^(?:a )?mix (?:at|for) my (?:walking |running )?(?:pace|cadence)$|^music (?:at|for) my (?:pace|cadence)$")) return new Object[]{"intent", "keylib", "how", "walk"};
+        if (l.matches("^(?:dinner|cooking|kitchen) mix$|^(?:a )?mix (?:for|until|till) (?:dinner|the food|cooking)(?: is ready)?$|^(?:a )?mix that ends (?:when|with) dinner(?: is ready)?$")) return new Object[]{"intent", "keylib", "how", "dinner"};
+        java.util.regex.Matcher slm = java.util.regex.Pattern.compile("^(?:build |make |create )?(?:a )?setlist(?: of (\\d{1,2})(?: tracks| songs)?)?$|^setlist (\\d{1,2})$").matcher(l);
+        if (slm.find()) return new Object[]{"intent", "keylib", "how", "setlist", "n", slm.group(1) != null ? Integer.parseInt(slm.group(1)) : slm.group(2) != null ? Integer.parseInt(slm.group(2)) : 12};
+        Object[] mcr = Macro.parse(l);                            // "record macro bedtime", "run macro bedtime"
+        if (mcr != null) return mcr;
         Object[] nc = NetCut.parse(l);                            // "block spotify's network", "unblock spotify"
         if (nc != null) return nc;
         Object[] tr = Trigger.parse(l);                           // "when I plug in, wind down"; "triggers"

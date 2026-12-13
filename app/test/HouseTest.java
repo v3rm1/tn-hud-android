@@ -106,6 +106,56 @@ public class HouseTest {
             ok(Math.abs(SideBox.along(sbNow + SideBox.AHEAD / 2, sbNow, 100f) - 50f) < 0.01f && SideBox.along(sbNow - 5, sbNow, 100f) == 0f && SideBox.along(sbNow + 2 * SideBox.AHEAD, sbNow, 100f) == 100f, "along");
             ok(SideBox.nearest(new float[]{10, 50, 90}, 60) == 1 && SideBox.nearest(new float[0], 5) == -1, "nearest");
         }
+        {   // Setlist: the wheel, the tempo, the path
+            ok(Setlist.keyCost("8B", "8B") == 0 && Setlist.keyCost("8B", "9B") == 1 && Setlist.keyCost("8B", "8A") == 1 && Setlist.keyCost("1A", "12A") == 1 && Setlist.keyCost("8B", "2B") == 6, "key cost");
+            ok(Setlist.tempoCost(120, 120) < 0.01 && Setlist.tempoCost(120, 60) < 0.01 && Math.abs(Setlist.tempoCost(100, 106) - 1) < 0.05, "tempo cost");
+            java.util.ArrayList<Setlist.Item> pool = new java.util.ArrayList<Setlist.Item>();
+            String[] cams = {"8B", "3A", "9B", "1B", "8A", "10B", "4A", "9A"}; double[] bp = {120, 90, 124, 128, 118, 126, 95, 121};
+            for (int i = 0; i < cams.length; i++) pool.add(new Setlist.Item(i, cams[i], bp[i], "a" + (i % 3), 200000L + i * 1000L));
+            java.util.ArrayList<Setlist.Item> pa = Setlist.order(pool, 0);
+            java.util.ArrayList<Setlist.Item> naive = new java.util.ArrayList<Setlist.Item>(pool);
+            ok(pa.size() == pool.size() && Setlist.total(pa) <= Setlist.total(naive) + 1e-9 && pa.get(0).id == 0, "order is a path no worse than the given order: " + Setlist.total(pa) + " vs " + Setlist.total(naive));
+            java.util.ArrayList<Setlist.Item> ch = Setlist.chain(pool, 0, 4);
+            ok(ch.size() == 4 && ch.get(0).id == 0, "chain of four");
+            java.util.ArrayList<Setlist.Item> ar = Setlist.arc(pool);
+            boolean up = true; for (int i = 1; i < ar.size(); i++) if (Setlist.folded(ar.get(i).bpm) + 4.01 < Setlist.folded(ar.get(i - 1).bpm)) up = false;
+            ok(ar.size() == pool.size() && up, "arc rises in tempo");
+            java.util.ArrayList<Setlist.Item> pk = Setlist.pick(pool, 800000L, new java.util.Random(7));
+            long sum = 0; for (Setlist.Item it : pk) sum += it.dur;
+            ok(sum >= 740000L && sum <= 890000L, "pick fills the time: " + sum);
+            ok(Setlist.median(java.util.Arrays.asList(110f, 120f, 100f)) == 110f && Setlist.median(new java.util.ArrayList<Float>()) == 0f, "median");
+            ok(Setlist.near(112, 112, 0.06) && Setlist.near(112, 56, 0.06) && Setlist.near(112, 224, 0.06) && !Setlist.near(112, 90, 0.06), "near cadence");
+        }
+        {   // Macro: a tap, a swipe and a long press from getevent lines
+            Macro.Rec r = new Macro.Rec(1000, 2000, 500, 1000);
+            String[] tap = {"EV_ABS ABS_MT_SLOT 00000000", "EV_ABS ABS_MT_TRACKING_ID 00000001", "EV_ABS ABS_MT_POSITION_X 000000c8", "EV_ABS ABS_MT_POSITION_Y 000001f4", "EV_SYN SYN_REPORT 00000000"};
+            for (String ln : tap) r.line(ln, 1000);
+            r.line("EV_ABS ABS_MT_TRACKING_ID ffffffff", 1090); r.line("EV_SYN SYN_REPORT 00000000", 1090);
+            String[] sw = {"EV_ABS ABS_MT_TRACKING_ID 00000002", "EV_ABS ABS_MT_POSITION_X 00000064", "EV_ABS ABS_MT_POSITION_Y 000003e8", "EV_SYN SYN_REPORT 00000000"};
+            for (String ln : sw) r.line(ln, 3000);
+            r.line("EV_ABS ABS_MT_POSITION_X 000000c8", 3100); r.line("EV_ABS ABS_MT_POSITION_Y 00000190", 3200); r.line("EV_SYN SYN_REPORT 00000000", 3200);
+            r.line("EV_ABS ABS_MT_TRACKING_ID ffffffff", 3300); r.line("EV_SYN SYN_REPORT 00000000", 3300);
+            for (String ln : new String[]{"EV_ABS ABS_MT_TRACKING_ID 00000003", "EV_ABS ABS_MT_POSITION_X 0000012c", "EV_ABS ABS_MT_POSITION_Y 000001f4", "EV_SYN SYN_REPORT 00000000"}) r.line(ln, 9000);
+            r.line("EV_ABS ABS_MT_TRACKING_ID ffffffff", 9800); r.line("EV_SYN SYN_REPORT 00000000", 9800);
+            ok(r.steps.size() == 3, "macro steps " + r.steps.size());
+            Macro.Step a1 = r.steps.get(0), a2 = r.steps.get(1), a3 = r.steps.get(2);
+            ok(a1.kind.equals("tap") && a1.x1 == 100 && a1.y1 == 250 && a1.delay == 0, "tap scaled " + a1.kind + a1.x1 + "," + a1.y1);
+            ok(a2.kind.equals("swipe") && a2.x1 == 50 && a2.y1 == 500 && a2.x2 == 100 && a2.y2 == 200 && a2.delay == 1910, "swipe " + a2.x1 + "," + a2.y1 + ">" + a2.x2 + "," + a2.y2 + " delay " + a2.delay);
+            ok(a3.kind.equals("swipe") && a3.x1 == a3.x2 && a3.dur >= 600 && a3.delay == 5000, "long press " + a3.kind + " " + a3.dur + " delay " + a3.delay);
+            r.trim(10000, 5000);
+            ok(r.steps.size() == 2, "the last five seconds are cut: " + r.steps.size());
+            java.util.ArrayList<Macro.Step> back = Macro.decode(Macro.encode(r.steps));
+            ok(back.size() == 2 && back.get(1).x2 == 100, "macro encode and decode");
+            ok(Macro.clean("Bedtime  Routine!").equals("bedtime routine"), "macro name");
+        }
+        {   // Typing: speed, streak, report
+            ok(Typing.wpm(60, 120000L) == 30.0 && Typing.wpm(10, 5000L) == 0, "wpm");
+            java.util.TreeMap<Long, long[]> d = new java.util.TreeMap<Long, long[]>();
+            d.put(100L, new long[]{50, 300, 120000L}); d.put(99L, new long[]{40, 250, 100000L}); d.put(98L, new long[]{0, 0, 0}); d.put(97L, new long[]{30, 200, 60000L});
+            ok(Typing.streak(d, 100L) == 2 && Typing.streak(d, 101L) == 2 && Typing.streak(d, 103L) == 0, "streak " + Typing.streak(d, 100L));
+            String rep = Typing.report(d, 100L, 812, java.util.Arrays.asList("meeting (40)", "tomorrow (22)"));
+            ok(rep.contains("Today: 50 words, 25 a minute") && rep.contains("Streak: 2 days") && rep.contains("learnt 812 words") && rep.contains("meeting (40)"), rep);
+        }
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));

@@ -807,9 +807,23 @@ public class AskAct extends Activity {
                 if (how.equals("start")) t.a = KeyLib.start(c);
                 else if (how.equals("stop")) { KeyLib.stop = true; t.a = KeyLib.running ? "Stopping after this track." : "Nothing is running."; }
                 else if (how.equals("mix")) t.a = KeyLib.mixWith(c);
+                else if (how.equals("walk")) t.a = KeyLib.walkMix(c);
+                else if (how.equals("dinner")) t.a = KeyLib.dinnerMix(c);
+                else if (how.equals("setlist")) t.a = KeyLib.setlist(c, r.optInt("n", 12));
                 else t.a = KeyLib.report(c);
                 return true;
             }
+            case "macro": {                                           // recorded taps and swipes (Macro)
+                String how = r.optString("how");
+                if (how.equals("record")) t.a = Macro.start(c, r.optString("name"));
+                else if (how.equals("stop")) t.a = Macro.stop(c, true);
+                else if (how.equals("run")) t.a = Macro.run(c, r.optString("name"));
+                else if (how.equals("cancel")) { Macro.cancel = true; t.a = Macro.running ? "Stopping the macro." : "No macro is running."; }
+                else if (how.equals("delete")) t.a = Macro.delete(c, r.optString("name"));
+                else t.a = Macro.list(c);
+                return true;
+            }
+            case "typing": t.a = Typing.report(c); return true;
             case "selftest": t.a = SelfTest.run(c); return true;
             case "notes": t.a = NoteAsk.ask(c, r.optString("q")); return true;
             case "notelog": {                                         // a week of notifications (NoteLog)

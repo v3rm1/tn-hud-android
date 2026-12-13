@@ -234,6 +234,7 @@ public class TnKeyboard extends InputMethodService {
     @Override public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
         synchronized (TnKeyboard.class) { saveWords(this); sinceSave = 0; }
+        Typing.save(this);
         inline.clear();
     }
 
@@ -542,6 +543,7 @@ public class TnKeyboard extends InputMethodService {
     void commit(String s) {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+        if (!noLearn && !password) Typing.key(this, System.currentTimeMillis(), (s.equals(" ") || s.equals(".") || s.equals(",") || s.equals("!") || s.equals("?") || s.equals(":") || s.equals(";")) && !wordBefore().isEmpty());
         if ((ctrl || alt) && s.length() == 1) {                                  // Termux: Ctrl or Alt held for this one key
             int kc = KeyEvent.keyCodeFromString("KEYCODE_" + s.toUpperCase(Locale.ROOT));
             if (kc > 0) { sendKey(kc); return; }
@@ -883,6 +885,7 @@ public class TnKeyboard extends InputMethodService {
 
     @Override public void onDestroy() {
         synchronized (TnKeyboard.class) { saveWords(this); }
+        Typing.save(this);
         super.onDestroy();
     }
 }

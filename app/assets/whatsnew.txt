@@ -964,3 +964,8 @@ A box right of the dial's rings, the spend box's partner, that picks by the situ
 
 427
 Fix: the dock's "likely app" row had the same key as the next event's row, so the text decoding ran for ever on the lock screen and the home. It is renamed, and a repeated row key is now made unique so the same mistake can't do this again.
+
+428
+Music mixes that fit something: "walk mix" builds a playlist near your walking pace (the median steps a minute of your last walks and runs, within 6 %, half and double time too; as long as a usual walk); "dinner mix" builds one that ends when the running kitchen timer or dinner step does, calm to lively; "setlist 12" orders twelve tracks as a smooth path through key and tempo, from the track playing. They need "analyse my music" first, and go to Samsung Music like the other mixes. "walk mix" and "dinner mix" work as a trigger's action too ("when I leave home, walk mix").
+Macros: "record macro bedtime", do the taps and swipes, "stop recording" (the last five seconds are cut; it stops by itself after 90 seconds); "run macro bedtime", "macros", "delete macro bedtime", "stop macro". Recording reads the touch positions and times through Shizuku, not what is on screen. Also a trigger's action ("when I plug in, run macro bedtime"). A macro misses if an app moves a button.
+"typing report": words, words a minute over the time you actually type, the week, your best day, your streak, the words the keyboard has learnt and the ones you use most. All on the phone; nothing is counted in password fields.
