@@ -756,6 +756,8 @@ public class HouseTest {
             ok("2.0 MB".equals(Downloads.humanSize(2 * 1024 * 1024L)) && "512 KB".equals(Downloads.humanSize(512 * 1024L)), "Downloads humanSize");
             ok(EventSheet.QUICK_ADD.matcher("Dentist 15:30").find() && EventSheet.QUICK_ADD.matcher("Lunch 12:00 45m").find(), "EventSheet quickAdd regex");
             ok("CAMERA".equals(AppInspectAct.shortPerm("android.permission.CAMERA")), "AppInspectAct shortPerm");
+            LeftBox.Data wlb = new LeftBox.Data(); wlb.kind = LeftBox.WORLD; wlb.wind = new float[]{4.6f};
+            ok("WIND 5 M/S".equals(DialSide.worldSub(wlb, -1)) && "RAIN CHANCE".equals(DialSide.worldSub(wlb, 0)), "DialSide worldSub: " + DialSide.worldSub(wlb, -1));
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

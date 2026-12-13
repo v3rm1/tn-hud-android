@@ -66,7 +66,7 @@ final class DialSide {
                 head = ix >= 0 ? Day.hm(lb.wt[ix]) : "GOLDEN";
                 big = ix >= 0 ? Math.round(lb.cloud[ix]) + "%" : (lb.goldAt > 0 ? Day.hm(lb.goldAt) : "--");
                 bigCol = ix >= 0 ? HomeData.BLUE : HomeData.YELLOW;
-                sub = ix >= 0 ? "RAIN CHANCE" : (lb.wind.length > 0 ? String.format(Locale.US, "WIND %.0F M/S", lb.wind[0]) : "SKY");
+                sub = worldSub(lb, ix);
             } else if (lb.kind == LeftBox.FOCUS) {
                 head = ix >= 0 ? Day.hm(lb.gapStart[ix]) : "TASKS";
                 big = ix >= 0 ? Ops.dur(lb.gapLen[ix]) : lb.done + "/" + lb.total;
@@ -103,6 +103,10 @@ final class DialSide {
             }
         }
         c.restoreToCount(sc);
+    }
+
+    static String worldSub(LeftBox.Data lb, int ix) {
+        return ix >= 0 ? "RAIN CHANCE" : (lb != null && lb.wind.length > 0 ? String.format(Locale.US, "WIND %.0f M/S", lb.wind[0]) : "SKY");
     }
 
     /** right of the rings: departures, weather, focus bars/timer, or ops power sparkline */

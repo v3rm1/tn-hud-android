@@ -1031,3 +1031,6 @@ App bridges: Floating Pop-up Windows via Shizuku (hold an app › Open floating,
 
 444
 Dashboards & inspector: Routines Control Board (search "routines" or dock "routines") uniting place profiles, per-app rules, custom triggers and automatic modes; Mono App Inspector (hold an app › Inspect) with Shizuku pm revoke and force-stop; Searchable 7-day Notification History viewer (search "notification history" or dock "history").
+
+445
+Fix: switching to the WORLD view on the home dial crashed with UnknownFormatConversionException ("%.0F" instead of "%.0f" in DialSide's wind readout).
