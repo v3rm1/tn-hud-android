@@ -781,7 +781,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         long a = HomeData.dayStart();
         RectF ring = new RectF(u(cx - R), u(cy - R), u(cx + R), u(cy + R));
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
-        p.setStrokeWidth(u(10)); p.setColor(RULE); c.drawOval(ring, p);   // the day
+        p.setStrokeWidth(u(5)); p.setColor(RULE); c.drawOval(ring, p);   // thinner day ring
         SolarTrack.draw(c, p, ring, u(2f), 360f);
         float wq = wakeQ(0, 650);                                 // after waking the day sweeps in and the hand turns to now
         float nowDeg = (now - a) / 86400000f * 360f;
@@ -794,7 +794,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             float pq = (upD - lockPingAt) / 700f, pe = 1 - (1 - pq) * (1 - pq) * (1 - pq);
             p.setStrokeWidth(u(1.5f)); p.setColor(alpha(RED, 1 - pq));
             c.drawCircle(u(cx), u(cy), u(16 + (R + 14) * pe), p);
-            p.setStrokeWidth(u(10)); schedule(16);
+            p.setStrokeWidth(u(5)); schedule(16);
         }
         HomeData.Item next = null;
         for (HomeData.Item it : all) {
@@ -802,7 +802,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             if (s0 > 360 * wq) { /* not swept in yet */ }
             else if (it.kind == HomeData.EVENT && !it.allDay && it.end > it.at) {   // an event: its arc
                 float sw = Math.max(2f, (it.end - it.at) / 86400000f * 360f);
-                p.setStrokeWidth(u(10)); p.setColor(it.end < now ? alpha(it.col, 0.4f) : it.col);
+                p.setStrokeWidth(u(6)); p.setColor(it.end < now ? alpha(it.col, 0.4f) : it.col);
                 if (it.due) p.setColor(RED);
                 c.drawArc(ring, -90 + s0, sw, false, p);
             } else {                                              // anything else: a tick outside the ring
@@ -922,24 +922,32 @@ final class MetroLock implements HudRenderer.LockPainter {
             }
             text(c, left + (left == 1 ? " event" : " events") + " left \u00b7 " + cellInfo, cx, cy + (small ? 20 : 26), small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
         } else if (next != null) {
+            boolean ringClock = ctx != null && Prefs.bool(ctx, "lkHideClock", true);
             final HomeData.Item mg = MeetingGuard.imminent(all, now);
             ArrayList<HomeData.Item> up = new ArrayList<HomeData.Item>();
             for (HomeData.Item it : all) if (it.kind == HomeData.EVENT && !it.allDay && it.end > now && up.size() < 3) up.add(it);
             HomeData.Item shown = mg != null ? mg : up.isEmpty() ? next : up.get(Math.abs(lockHeroIdx) % up.size());
             long in = shown.at - now;
-            float fs = small ? 13 : 17;
             String tag = mg != null ? "JOIN + QUIET" : (in <= 0 ? "ON NOW" : "IN " + Ops.dur(in).toUpperCase(Locale.ROOT));
             if (mg == null && up.size() > 1) tag += " \u00b7 " + ((Math.abs(lockHeroIdx) % up.size()) + 1) + "/" + up.size();
-            text(c, tag, cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, mg != null ? GREEN : shown.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
             boolean lkPriv = ctx != null && Prefs.bool(ctx, "lkPrivate", false);
             String shownTitle = lkPriv ? "BUSY" : shown.title;
-            ArrayList<String> L = wrap(shownTitle, fs, light, small ? 2 * (R - 34) : 150, 2);
-            float dq = wakeQ(150, 500);
-            for (int i = 0; i < L.size(); i++) text(c, Motion.decode(L.get(i), dq), cx, cy + 2 + i * ls, fs, light, TEXT, Paint.Align.CENTER, false);
-            String subLine = hm(d, shown.at);
-            if (d.charging && !Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.2f) subLine += String.format(Locale.US, " \u00b7 %.1fW", Math.abs(d.pwrW));
-            text(c, subLine, cx, cy + 4 + L.size() * ls, small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
+            if (ringClock) {
+                text(c, hm(d, now), cx, cy - 6, 30, light, TEXT, Paint.Align.CENTER, false);
+                text(c, tag, cx, cy + 12, 9, mono, mg != null ? GREEN : shown.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
+                text(c, fit(shownTitle, 11, mono, 2 * (R - 28)), cx, cy + 26, 11, mono, SUB, Paint.Align.CENTER, false);
+            } else {
+                float fs = small ? 13 : 17;
+                text(c, tag, cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, mg != null ? GREEN : shown.due ? RED : Metro.ACCENT, Paint.Align.CENTER, true);
+                ArrayList<String> L = wrap(shownTitle, fs, light, small ? 2 * (R - 34) : 150, 2);
+                float dq = wakeQ(150, 500);
+                for (int i = 0; i < L.size(); i++) text(c, Motion.decode(L.get(i), dq), cx, cy + 2 + i * ls, fs, light, TEXT, Paint.Align.CENTER, false);
+                String subLine = hm(d, shown.at);
+                if (d.charging && !Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.2f) subLine += String.format(Locale.US, " \u00b7 %.1fW", Math.abs(d.pwrW));
+                text(c, subLine, cx, cy + 4 + L.size() * ls, small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
+            }
         } else {
+            boolean ringClock = ctx != null && Prefs.bool(ctx, "lkHideClock", true);
             String idle = building ? "reading\u2026" : "nothing ahead";
             if (!building && d.charging) {
                 StringBuilder cb = new StringBuilder();
@@ -947,7 +955,12 @@ final class MetroLock implements HudRenderer.LockPainter {
                 if (d.fullInMs > 0) { if (cb.length() > 0) cb.append(" \u00b7 "); cb.append("FULL ").append(hm(d, now + d.fullInMs)); }
                 if (cb.length() > 0) idle = cb.toString();
             }
-            text(c, idle, cx, cy + 4, 13, mono, d.charging ? Metro.ACCENT : DIM, Paint.Align.CENTER, false);
+            if (ringClock) {
+                text(c, hm(d, now), cx, cy + 2, 32, light, TEXT, Paint.Align.CENTER, false);
+                text(c, idle, cx, cy + 22, 10, mono, d.charging ? Metro.ACCENT : DIM, Paint.Align.CENTER, false);
+            } else {
+                text(c, idle, cx, cy + 4, 13, mono, d.charging ? Metro.ACCENT : DIM, Paint.Align.CENTER, false);
+            }
         }
         float cr = R - 26;                                        // the centre cycles the next 3 events without unlocking (or opens stage / joins imminent meeting)
         final HomeData.Item mgTap = MeetingGuard.imminent(all, now);

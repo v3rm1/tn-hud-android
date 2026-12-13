@@ -1085,3 +1085,9 @@ Obsidian & dock: open Obsidian Todos.md tasks surfaced in FOCUS view with 1-tap 
 
 463
 Zero-duplication radial rings: NOW shows Steps / Screen-time budget / 24h Day; WORLD shows Temp / Cloud / Daylight; FOCUS shows Tasks (with Obsidian vault) / Focus minutes (or live session) / Free time before 22:00; OPS owns Battery / RAM / Storage; plus 2.5 s 3-letter ring labels on view switch.
+
+464
+Thinner expanding rings & 6 spatial/segmented rings (DialRings): all home rings are now 4.5 dp thin and expand smoothly for 2.2 s when tapped or scrubbed; added Month Horizon (NOW outer), Compass & Sun/Moon/Home Azimuth + 60-min Rain Radar + 30-min Transit Countdown (WORLD), 7-Day Weekly Focus Cadence (FOCUS outer), and 24h Battery-Until-Bedtime Arc (OPS outer).
+
+465
+Lock screen dial: thinner 5-unit ring and a crisp digital clock (HH:MM) centered inside the lock ring whenever the large top clock is hidden (lkHideClock).
