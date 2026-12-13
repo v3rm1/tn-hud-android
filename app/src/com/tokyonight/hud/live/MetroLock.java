@@ -109,7 +109,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         int br = prefs == null ? 0 : prefs.getInt("brN", 0);
         if (br > 0 && prefs.getBoolean("lkBreach", true))
             return new Object[]{"FAILED UNLOCKS \u00B7 " + br + " FAILED ATTEMPT" + (br == 1 ? "" : "S"), "last at " + hmMs(prefs.getLong("brAt", 0)) + ", logged", (clock / 500) % 2 == 0 ? RED : ORANGE};
-        if (d.alertLeft > 0) return new Object[]{"MOTION", "picked up after lying still", (clock / 300) % 2 == 0 ? RED : YELLOW};
         java.util.ArrayList<Object[]> wn = Sky.warns;                // a severe official warning comes first
         if (!wn.isEmpty() && (Integer) wn.get(0)[2] >= 3) return new Object[]{"WARNING \u00B7 " + String.valueOf(wn.get(0)[0]).toUpperCase(Locale.getDefault()), "from " + wn.get(0)[1], RED};
         if (d.scG >= 1) return new Object[]{"SPACE WEATHER \u00B7 G" + d.scG, "geomagnetic storm in progress", d.scG >= 3 ? PURPLE : YELLOW};
@@ -490,11 +489,6 @@ final class MetroLock implements HudRenderer.LockPainter {
             schedule(cardUntil - android.os.SystemClock.uptimeMillis());
         }
         d.lockFrameMs = next;
-        if (d.alertLeft > 0 && (clock / 300) % 2 == 0) {
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(3)); p.setColor(RED);
-            c.drawRect(u(2), u(2), w - u(2), h - u(2), p);
-            p.setStyle(Paint.Style.FILL);
-        }
     }
 
     // ---- the lock's layout: the one home's dial and rows, drawn here

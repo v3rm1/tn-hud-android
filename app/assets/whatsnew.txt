@@ -1070,3 +1070,6 @@ VIP senders (hold notification › VIP), flight & train live track chips in Even
 
 458
 Home-like lock screen (LockHome): hide the giant clock/date (lkHideClock, on by default), 4 tappable corner view chips (NOW/WORLD/FOCUS/OPS) around the lock dial, left/right telemetry side boxes, and optional lock privacy mask (lkPrivate).
+
+459
+Lock screen: removed the red flashing perimeter outline and motion-alert flash on pickup (d.alertLeft).
