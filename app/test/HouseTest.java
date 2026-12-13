@@ -174,6 +174,14 @@ public class HouseTest {
             java.util.ArrayList<String> er = Emoji.recent(new java.util.ArrayList<String>(java.util.Arrays.asList("a", "b", "c")), "c", 3);
             ok(er.equals(java.util.Arrays.asList("c", "a", "b")) && Emoji.recent(er, "d", 3).equals(java.util.Arrays.asList("d", "c", "a")), "recent emoji " + er);
         }
+        {   // SkyTint: the colours round the day
+            int noon = SkyTint.colour(60, true, 0), night = SkyTint.colour(-30, true, 0), dawn = SkyTint.colour(-4, true, 0), dusk = SkyTint.colour(0, false, 0), grey = SkyTint.colour(60, true, 100);
+            ok(noon == 0xFF7DCFFF && night == 0xFFBB9AF7 && dawn == 0xFFF7768E && dusk == 0xFFE0AF68, "sky key colours " + Integer.toHexString(noon) + " " + Integer.toHexString(night) + " " + Integer.toHexString(dawn) + " " + Integer.toHexString(dusk));
+            ok(SkyTint.distance(grey, 0xFFA9B1D6) < SkyTint.distance(noon, 0xFFA9B1D6) && SkyTint.colour(-30, true, 100) == night, "overcast greys the day, not the night");
+            int mid = SkyTint.colour(10.5, true, 0);
+            ok(SkyTint.distance(mid, 0xFF73DACA) > 0 && SkyTint.distance(mid, 0xFF7DCFFF) > 0 && SkyTint.distance(mid, 0xFF73DACA) < 40, "blended between key colours");
+            ok(SkyTint.distance(0xFF102030, 0xFF102030) == 0 && SkyTint.distance(0xFF000000, 0xFF010101) == 3, "distance");
+        }
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));

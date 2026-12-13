@@ -977,3 +977,6 @@ Keyboard, optional and off by default: "Autocorrect" (backspace right after puts
 
 430
 Keyboard: the key left of the comma is now an emoji key. It opens an emoji panel (recent, faces, gestures, hearts and marks, animals, food and drink, places, things): scroll the grid, tap to type, ABC to go back. A long press on the emoji key switches to the last keyboard (Gboard), as that key used to do.
+
+431
+Sky tint: the accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, grey under a thick overcast. It is mixed into your accent (65 %); the album's colour and a low battery's red still win. Settings, Look, "Sky tint" turns it off.

@@ -33,7 +33,9 @@ final class Compose {
         Learn.battery(c, d);
         Moments.focusExpire(c);                                   // a focus past its block's end: Do Not Disturb off again
         int sa = lowBat ? Metro.SA_LOWBAT : saving ? Metro.SA_SAVING : quiet ? Metro.SA_QUIET : Moments.away(c, d) ? Metro.SA_TRAVEL : 0;
-        if (sa != Metro.situAcc) { Metro.situAcc = sa; Metro.loadAccent(Prefs.of(c)); }   // the accent follows the situation
+        boolean sky = false;
+        try { sky = SkyTint.tick(c, d); } catch (Throwable ignored) { }                   // and the sky (SkyTint)
+        if (sa != Metro.situAcc || sky) { Metro.situAcc = sa; Metro.loadAccent(Prefs.of(c)); }   // the accent follows the situation
     }
 
     static String day(int dow) { return new String[]{"", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}[dow]; }
