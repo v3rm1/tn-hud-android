@@ -1003,3 +1003,22 @@ Timeline: swiping right on a card (away from the screen edges) defers a task (+1
 Terminal dock: scrollable command-history and quick-command chips above ask>, plus macros, macro <name>, snips, snip <key> <text> and unsnip <key>.
 Keyboard: ;key text snippets (plus ;date, ;time, ;now, ;shrug), inline date math ("today + 14d"), time-zone math ("18:00 cet to est"), cached ECB currency ("45 usd to eur"), on-device voice dictation (MIC) and a MACRO replay chip.
 Refactor: type-safe Prefs getters across the app, and HomeDial split into DialSide, DialPlayer, DialA11y and DialSky.
+
+438
+Home dial: the left box now follows the active view (Spend on NOW, wind/cloud/golden hour on WORLD, task progress and free gaps on FOCUS, activity buckets on OPS).
+Focus timer: hold the FOCUS right box (or type "focus" in the dock) for 15/25/50/90 min presets or 25+5 / 50+10 auto-break cycles.
+Timeline: active Kitchen timers, dinner steps and ferment checks show as live countdown cards (tap opens Kitchen/Ferment, swipe right adds +5 min).
+Terminal dock: "watch cell" / "watch net" pins a 5-second live readout above ask> (tap to stop), plus offline "cal <q>" and "who <name>" lookups.
+Keyboard: number-row long-press symbols (² ³ ¼ ½ ¾ ± × ÷ ≈ ≠ ° € £) and percentage/split math (=240 - 15%, =120 / 4 each).
+Lock screen: tapping the dial's centre cycles the next three upcoming events without unlocking.
+
+439
+Launcher: per-app daily time caps (hold an app › Limit today) trigger the pause gate with a usage bar once hit.
+Icons: Blueprint (wireframe + crosshairs) and Duotone icon styles in Settings › Look, per-app monogram sigil / vector icon overrides (hold an app › Icon), and live drawer icons (calendar date, clock hands, weather temp, Settings battery %).
+
+440
+Status bar: live focus and kitchen timer countdowns plus a 3 dp camera/mic privacy dot beside the notification count.
+One UI replacements: opt-in TN-HUD Volume Rail (tkVol), OLED neon edge pulse (tkEdgePulse), and per-app refresh rate (60/120 Hz via Shizuku), auto-rotate and media volume rules (hold an app › App rules).
+
+441
+Refactor: SysSheet extracted from MetroStart and IconRender extracted from HudLauncher.

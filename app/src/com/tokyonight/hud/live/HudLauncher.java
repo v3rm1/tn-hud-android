@@ -1326,21 +1326,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     }
 
     /** adaptive icons are drawn full-bleed (both layers, no system mask) inside a frame, so the octagon is the only shape */
-    static boolean drawFullBleed(Drawable d, Canvas c, RectF r, Paint p) {
-        if (Build.VERSION.SDK_INT < 26 || d == null || !"android.graphics.drawable.AdaptiveIconDrawable".equals(d.getClass().getName())) return false;
-        try {
-            Drawable bg = ((android.graphics.drawable.AdaptiveIconDrawable) d).getBackground();
-            Drawable fg = ((android.graphics.drawable.AdaptiveIconDrawable) d).getForeground();
-            float pad = r.width() * 0.25f;                        // 108 dp layers around the 72 dp safe-zone viewport
-            int l = Math.round(r.left - pad), t = Math.round(r.top - pad), rr = Math.round(r.right + pad), bb = Math.round(r.bottom + pad);
-            int n = c.saveLayer(r, p, Canvas.ALL_SAVE_FLAG);
-            c.clipRect(r);
-            if (bg != null) { bg.setBounds(l, t, rr, bb); bg.draw(c); }
-            if (fg != null) { fg.setBounds(l, t, rr, bb); fg.draw(c); }
-            c.restoreToCount(n);
-            return true;
-        } catch (Throwable e) { return false; }
-    }
+    static boolean drawFullBleed(Drawable d, Canvas c, RectF r, Paint p) { return IconRender.drawFullBleed(d, c, r, p); }
 
     /** fx 3: outline (outlinize, with a thin chamfered edge instead of the frame's ring); else as drawn */
     Bitmap renderIcon(Drawable d, int size, boolean frame, int fx, boolean work) {
@@ -1428,14 +1414,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     /** Termux, Termux:Boot, :Float, :API, :Widget, :Styling and :Tasker all ship the same icon: each gets its own
      *  TN-HUD tile (an icon pack's own icon for them still wins); null for other apps. */
-    Drawable termuxIcon(String pkg) {
-        String n = pkg.equals("com.termux") ? "ic_app_termux" : pkg.equals("com.termux.boot") ? "ic_app_termux_boot"
-                : pkg.equals("com.termux.window") ? "ic_app_termux_float" : pkg.equals("com.termux.api") ? "ic_app_termux_api"
-                : pkg.equals("com.termux.widget") ? "ic_app_termux_widget" : pkg.equals("com.termux.styling") ? "ic_app_termux_styling"
-                : pkg.equals("com.termux.tasker") ? "ic_app_termux_tasker" : null;
-        if (n == null) return null;
-        try { return getDrawable(getResources().getIdentifier(n, "drawable", getPackageName())); } catch (Throwable t) { return null; }
-    }
+    Drawable termuxIcon(String pkg) { return IconRender.termuxIcon(this, pkg); }
 
     int selfVersion = -1;
     int selfVersion() {
@@ -1448,18 +1427,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         return new java.io.File(new java.io.File(new java.io.File(iconRoot(), sig), pkg), Integer.toHexString(key.hashCode()) + ".png");
     }
 
-    static void saveIcon(java.io.File f, Bitmap b) {
-        java.io.FileOutputStream o = null;
-        try { f.getParentFile().mkdirs(); o = new java.io.FileOutputStream(f); b.compress(Bitmap.CompressFormat.PNG, 100, o); }
-        catch (Throwable ignored) { }
-        finally { if (o != null) try { o.close(); } catch (Exception ignored) { } }
-    }
-
-    static void rmTree(java.io.File f) {
-        java.io.File[] k = f.listFiles();
-        if (k != null) for (java.io.File x : k) rmTree(x);
-        f.delete();
-    }
+    static void saveIcon(java.io.File f, Bitmap b) { IconRender.saveIcon(f, b); }
+    static void rmTree(java.io.File f) { IconRender.rmTree(f); }
 
     /** an updated / removed package's icons are rendered again */
     void dropDisk(final String pkg) {
@@ -1499,49 +1468,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
      * lines in one muted colour from the icon's dominant hue, on nothing; no fill, no glow. Returns the line colour.
      * framed: the silhouette's own edge is left out (the frame draws the shape), so full-bleed backgrounds don't box the icon in.
      */
-    static int outlinize(Bitmap b, int size, boolean framed) {
-        int w = b.getWidth(), hh = b.getHeight(), n = w * hh;
-        int[] px = new int[n];
-        b.getPixels(px, 0, w, 0, 0, w, hh);
-        float[] lum = new float[n], al = new float[n], bins = new float[36], hsv = new float[3];
-        for (int i = 0; i < n; i++) {
-            int p = px[i];
-            float a = (p >>> 24) / 255f;
-            al[i] = a;
-            if (a == 0) continue;
-            Color.colorToHSV(p | 0xFF000000, hsv);
-            lum[i] = lum(p) / 255f;
-            bins[((int) (hsv[0] / 10)) % 36] += hsv[1] * hsv[2] * a;
-        }
-        int bb = 0;
-        for (int k = 1; k < 36; k++) if (bins[k] > bins[bb]) bb = k;
-        hsv[0] = bins[bb] > n * 0.002f ? bb * 10 + 5 : 197; hsv[1] = bins[bb] > n * 0.002f ? 0.45f : 0.35f; hsv[2] = 0.92f;
-        int col = Color.HSVToColor(hsv) & 0xFFFFFF;
-        for (int y = 0; y < hh; y++) for (int x = 0; x < w; x++) {
-            int i = y * w + x;
-            if (x == 0 || y == 0 || x == w - 1 || y == hh - 1) { px[i] = 0; continue; }
-            float e = sob(lum, al, w, i, true);
-            if (!framed) e = Math.max(e, sob(lum, al, w, i, false));
-            e = Math.min(1f, Math.max(0f, (e - 0.25f) / 0.8f));    // drop faint gradients, keep the drawn lines
-            px[i] = e <= 0.02f ? 0 : (Math.round(e * 255) << 24) | col;
-        }
-        b.setPixels(px, 0, w, 0, 0, w, hh);
-        return 0xFF000000 | col;
-    }
-
-
-    /** Sobel magnitude at i of premultiplied brightness (bright) or of alpha */
-    static float sob(float[] l, float[] a, int w, int i, boolean bright) {
-        float tl = v(l, a, i - w - 1, bright), t = v(l, a, i - w, bright), tr = v(l, a, i - w + 1, bright);
-        float ml = v(l, a, i - 1, bright), mr = v(l, a, i + 1, bright);
-        float bl = v(l, a, i + w - 1, bright), bo = v(l, a, i + w, bright), br = v(l, a, i + w + 1, bright);
-        float gx = (tr + 2 * mr + br) - (tl + 2 * ml + bl), gy = (bl + 2 * bo + br) - (tl + 2 * t + tr);
-        return (float) Math.sqrt(gx * gx + gy * gy);
-    }
-
-    static float v(float[] l, float[] a, int i, boolean bright) { return bright ? l[i] * a[i] : a[i]; }
-
-    static int lum(int p) { return (54 * ((p >> 16) & 255) + 183 * ((p >> 8) & 255) + 19 * (p & 255)) >> 8; }
+    static int outlinize(Bitmap b, int size, boolean framed) { return IconRender.outlinize(b, size, framed); }
+    static int lum(int p) { return IconRender.lum(p); }
 
     String badgeText(App a) {
         int n = a.work ? 0 : !a.cn.getPackageName().equals(getPackageName()) && Learn.muted(this, a.cn.getPackageName()) ? 0 : a.cn.getPackageName().equals(getPackageName()) ? (Link.live() ? Subs.badge(this, a.cn.getClassName()) : 0) : Link.badge(a.cn.getPackageName());   // TN-HUD's own entries: each its own count (Subs)

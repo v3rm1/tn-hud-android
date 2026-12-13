@@ -52,7 +52,7 @@ final class MetroShade {
         if (sysBody == null) return;
         sysBody.setVisibility(on ? View.VISIBLE : View.GONE);
         sysHead.setText(on ? "// SYS \u25be" : "// SYS \u25b8");
-        if (on && sysBody instanceof MetroStart.SysSheet) { ((MetroStart.SysSheet) sysBody).openedAt = android.os.SystemClock.uptimeMillis(); sysBody.invalidate(); }
+        if (on && sysBody instanceof SysSheet) { ((SysSheet) sysBody).openedAt = android.os.SystemClock.uptimeMillis(); sysBody.invalidate(); }
     }
     final SharedPreferences sp;
     final Typeface mono;
@@ -124,7 +124,7 @@ final class MetroShade {
             shd.setMinimumHeight(px(44));
             shd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); boolean on = sysBody.getVisibility() != View.VISIBLE; sysUnfold(on); sp.edit().putBoolean(overApp ? "sysFoldApp" : "sysFoldHome", on).apply(); } });
             view.addView(shd, lp(8));
-            MetroStart.SysSheet ss = ms0.new SysSheet(ms0.l);
+            SysSheet ss = new SysSheet(ms0);
             ss.onAct = new Runnable() { public void run() { host.closeShade(); } };
             sysBody = ss;
             ss.setVisibility(View.GONE);
