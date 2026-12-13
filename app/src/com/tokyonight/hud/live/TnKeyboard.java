@@ -59,7 +59,7 @@ public class TnKeyboard extends InputMethodService {
     static final String ID = "com.tokyonight.hud.live/.TnKeyboard";
     static final String GBOARD = "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME";
 
-    static final int CHAR = 0, SHIFT = 1, DEL = 2, SYM = 3, ENTER = 4, SPACE = 5, SWITCH = 6, LETTERS = 7, MORE = 8, SEND = 9, MOD = 10;
+    static final int CHAR = 0, SHIFT = 1, DEL = 2, SYM = 3, ENTER = 4, SPACE = 5, SWITCH = 6, LETTERS = 7, MORE = 8, SEND = 9, MOD = 10, EMOJI = 11, ECAT = 12;
 
     static final class Key {
         String label; String out; int kind; float w = 1f; String alt = ""; int code; boolean small; final RectF r = new RectF();
@@ -386,6 +386,7 @@ public class TnKeyboard extends InputMethodService {
         termux = "com.termux".equals(ei.packageName);
         ctrl = false; alt = false;
         layer = numeric ? 3 : 0;
+        if (kb != null) kb.emojiMode = false;
         shift = 0;
         autoCaps();
         inline.clear();
@@ -807,8 +808,24 @@ public class TnKeyboard extends InputMethodService {
             build();
         }
 
+        boolean emojiMode; int ecat = 1; float escroll, gridBottom; float normalH; final Paint ep = new Paint(Paint.ANTI_ALIAS_FLAG);
+        boolean gridTouch, gridMoved; float gy0, gscroll0; int gridPtr = -1;
+
+        ArrayList<String> emojiList() {
+            if (ecat == 0) { ArrayList<String> L = new ArrayList<String>(); for (String x : sp.getString("kbEmoji", "").split(" ")) if (!x.isEmpty()) L.add(x); return L; }
+            return Emoji.tab(ecat);
+        }
+
         void build() {
             rows.clear();
+            if (emojiMode) {                                               // the panel: the tabs along the bottom, the grid above them
+                ArrayList<Key> t = new ArrayList<Key>();
+                t.add(new Key("ABC", "", LETTERS, 1.2f));
+                for (int i = 0; i < Emoji.TAB.length; i++) { Key k = new Key(Emoji.TAB[i], "", ECAT, 1f); k.code = i; t.add(k); }
+                t.add(new Key("\u232b", "", DEL, 1.2f));
+                rows.add(t);
+                return;
+            }
             boolean nr = sp.getBoolean("kbNumRow", false);
             if (termux && layer != 3) {                                       // Termux: the keys a terminal needs
                 ArrayList<Key> tr = new ArrayList<Key>();
@@ -864,7 +881,7 @@ public class TnKeyboard extends InputMethodService {
             }
             ArrayList<Key> b = new ArrayList<Key>();
             b.add(new Key(layer == 0 ? "?123" : "abc", "", layer == 0 ? SYM : LETTERS, 1.4f));
-            b.add(new Key("⌨", "", SWITCH, 1f));
+            b.add(new Key("\ud83d\ude00", "", EMOJI, 1f));   // the emoji panel (a long press switches to the last keyboard, Gboard)
             b.add(new Key(",", ",", CHAR, 1f));
             b.add(new Key(Dict.LANGS[lang].toUpperCase(Locale.ROOT) + " \u00b7 space", " ", SPACE, 4f));
             b.add(new Key(".", ".", CHAR, 1f));
@@ -889,11 +906,22 @@ public class TnKeyboard extends InputMethodService {
             float h = 6 * dp;
             for (int i = 0; i < rows.size(); i++) h += rowH(i);
             int cap = Math.round(getResources().getDisplayMetrics().heightPixels * 0.5f);
+            if (emojiMode && normalH > 0) h = normalH;                         // the panel is as tall as the letters were
+            else if (!emojiMode) normalH = h;
             setMeasuredDimension(MeasureSpec.getSize(ws), Math.min(Math.round(h), cap));
         }
 
         void layout() {
             float W = getWidth(), H = getHeight(), tot = 0;
+            if (emojiMode) {                                                   // one row of tabs at the bottom
+                float rh = rowH(0), y = H - rh - 3 * dp, sum = 0;
+                ArrayList<Key> row = rows.get(0);
+                for (Key k : row) sum += k.w;
+                float unit = (W - 4 * dp) / sum, x = 2 * dp;
+                for (Key k : row) { k.r.set(x + 2.5f * dp, y + 2.5f * dp, x + k.w * unit - 2.5f * dp, y + rh - 2.5f * dp); x += k.w * unit; }
+                gridBottom = y;
+                return;
+            }
             for (int i = 0; i < rows.size(); i++) tot += rowH(i);
             float sc = (H - 6 * dp) / tot, y = 3 * dp;
             for (int i = 0; i < rows.size(); i++) {
@@ -914,10 +942,42 @@ public class TnKeyboard extends InputMethodService {
             path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
         }
 
+        int emojiCols() { return Math.max(6, Math.round(getWidth() / (48 * dp))); }
+
+        void drawGrid(Canvas c) {
+            ArrayList<String> L = emojiList();
+            int cols = emojiCols(); float cs = getWidth() / (float) cols, top = 3 * dp, gh = gridBottom - top;
+            if (L.isEmpty()) { tp.setStyle(Paint.Style.FILL); tp.setColor(Metro.DIM); tp.setTextSize(12 * dp); c.drawText("nothing here yet: pick some", getWidth() / 2f, top + gh / 2, tp); return; }
+            int rowsN = (L.size() + cols - 1) / cols;
+            float content = rowsN * cs, maxS = Math.max(0, content - gh);
+            escroll = Math.max(0, Math.min(maxS, escroll));
+            ep.setTextAlign(Paint.Align.CENTER); ep.setTextSize(cs * 0.55f);
+            c.save(); c.clipRect(0, top, getWidth(), gridBottom);
+            int r0 = Math.max(0, (int) (escroll / cs)), r1 = Math.min(rowsN - 1, (int) ((escroll + gh) / cs));
+            for (int r = r0; r <= r1; r++) for (int q = 0; q < cols; q++) {
+                int i = r * cols + q;
+                if (i >= L.size()) break;
+                float cx = q * cs + cs / 2, cy = top + r * cs - escroll + cs / 2;
+                c.drawText(L.get(i), cx, cy + ep.getTextSize() * 0.35f, ep);
+            }
+            c.restore();
+            if (maxS > 0) { p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x60)); float th = Math.max(12 * dp, gh * gh / content), ty = top + (gh - th) * (escroll / maxS); c.drawRect(getWidth() - 3 * dp, ty, getWidth() - dp, ty + th, p); }
+        }
+
+        /** the emoji at a point of the grid, or null */
+        String emojiAt(float x, float y) {
+            if (y < 3 * dp || y >= gridBottom) return null;
+            ArrayList<String> L = emojiList();
+            int cols = emojiCols(); float cs = getWidth() / (float) cols;
+            int i = (int) ((y - 3 * dp + escroll) / cs) * cols + (int) (x / cs);
+            return i >= 0 && i < L.size() && x >= 0 && x < getWidth() ? L.get(i) : null;
+        }
+
         @Override protected void onDraw(Canvas c) {
             layout();
+            if (emojiMode) drawGrid(c);
             for (ArrayList<Key> row : rows) for (Key k : row) {
-                boolean on = down.indexOfValue(k) >= 0, special = k.kind != CHAR && k.kind != SPACE;
+                boolean on = down.indexOfValue(k) >= 0 || (k.kind == ECAT && emojiMode && k.code == ecat), special = k.kind != CHAR && k.kind != SPACE;
                 RectF r = k.r;
                 cutPath(r, 6 * dp);
                 p.setStyle(Paint.Style.FILL); p.setColor(on ? HomeTimeline.withA(Metro.ACCENT, 0x44) : special ? 0xFF14151F : 0xFF0C0D14); c.drawPath(path, p);
@@ -927,7 +987,8 @@ public class TnKeyboard extends InputMethodService {
                 tp.setStyle(Paint.Style.FILL);
                 boolean armed = k.kind == MOD && (k.out.equals("ctrl") ? ctrl : alt);
                 tp.setColor(armed ? Metro.ACCENT : k.kind == SHIFT && shift != 0 ? Metro.ACCENT : k.kind == SPACE ? Metro.DIM : k.kind == ENTER ? Metro.ACCENT : special ? Metro.SUB : Metro.TEXT);
-                float size = k.kind == SPACE ? 11 : t.length() > 2 ? 12 : k.small ? 14 : 19;
+                float size = k.kind == SPACE ? 11 : (k.kind == ECAT || k.kind == EMOJI) ? 20 : t.length() > 2 ? 12 : k.small ? 14 : 19;
+                if (k.kind == ECAT || k.kind == EMOJI) { ep.setTextAlign(Paint.Align.CENTER); ep.setTextSize(size * dp); c.drawText(t, r.centerX(), r.centerY() + ep.getTextSize() * 0.35f, ep); continue; }
                 tp.setTextSize(size * dp);
                 c.drawText(t, r.centerX(), r.centerY() + tp.getTextSize() * 0.35f, tp);
                 if (k.kind == SHIFT && shift == 2) { p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(r.centerX() - 8 * dp, r.bottom - 6 * dp, r.centerX() + 8 * dp, r.bottom - 4 * dp, p); }
@@ -964,12 +1025,43 @@ public class TnKeyboard extends InputMethodService {
 
         void openPopup(Key k) {
             String a = k.kind == CHAR ? k.alt : "";
+            if (k.kind == EMOJI) { switchAway(); return; }
             if (k.kind == SPACE) { lang = (lang + 1) % 3; german = lang == 1; sp.edit().putInt("kbLang", lang).apply(); build(); down.clear(); performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); invalidate(); return; }
             if (a.isEmpty()) return;
             popFor = k; popChars = a; popSel = 0; popUp = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); invalidate();
         }
 
+        /** the emoji grid: a drag scrolls, a tap on one types it; returns true when the touch was the grid's */
+        boolean gridEvent(MotionEvent e) {
+            int act = e.getActionMasked(), idx = e.getActionIndex();
+            if (act == MotionEvent.ACTION_DOWN && e.getY(idx) < gridBottom) { gridTouch = true; gridMoved = false; gy0 = e.getY(); gscroll0 = escroll; gridPtr = e.getPointerId(idx); return true; }
+            if (!gridTouch) return false;
+            if (act == MotionEvent.ACTION_MOVE) {
+                float dy = e.getY() - gy0;
+                if (Math.abs(dy) > 8 * dp) gridMoved = true;
+                if (gridMoved) { escroll = gscroll0 - dy; invalidate(); }
+                return true;
+            }
+            if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                gridTouch = false;
+                if (act == MotionEvent.ACTION_UP && !gridMoved) {
+                    String em = emojiAt(e.getX(), e.getY());
+                    if (em != null) {
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                        insert(em);
+                        ArrayList<String> r = new ArrayList<String>();
+                        for (String x : sp.getString("kbEmoji", "").split(" ")) if (!x.isEmpty()) r.add(x);
+                        sp.edit().putString("kbEmoji", android.text.TextUtils.join(" ", Emoji.recent(r, em, 24))).apply();
+                    }
+                }
+                invalidate();
+                return true;
+            }
+            return true;
+        }
+
         @Override public boolean onTouchEvent(MotionEvent e) {
+            if (emojiMode && gridEvent(e)) return true;
             int act = e.getActionMasked(), idx = e.getActionIndex(), id = e.getPointerId(idx);
             switch (act) {
                 case MotionEvent.ACTION_DOWN: case MotionEvent.ACTION_POINTER_DOWN: {
@@ -980,7 +1072,7 @@ public class TnKeyboard extends InputMethodService {
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     if (k.kind == SPACE) { spaceStartX = e.getX(idx); spaceLastX = spaceStartX; cursorMode = false; }
                     if (k.kind == DEL) { repeat = k; repeaterRan = false; selMode = false; delStartX = e.getX(idx); delLastX = delStartX; h.postDelayed(repeater, 420); }
-                    else if ((k.kind == CHAR && !k.alt.isEmpty()) || k.kind == SPACE) h.postDelayed(longPress, 380);
+                    else if ((k.kind == CHAR && !k.alt.isEmpty()) || k.kind == SPACE || k.kind == EMOJI) h.postDelayed(longPress, 380);
                     invalidate();
                     return true;
                 }
@@ -1056,7 +1148,9 @@ public class TnKeyboard extends InputMethodService {
                 case SHIFT: shift = shift == 0 ? 1 : shift == 1 ? 2 : 0; break;
                 case SYM: layer = 1; build(); break;
                 case MORE: layer = layer == 1 ? 2 : 1; build(); break;
-                case LETTERS: layer = 0; build(); autoCaps(); break;
+                case LETTERS: emojiMode = false; layer = 0; build(); requestLayout(); autoCaps(); break;
+                case EMOJI: emojiMode = true; ecat = sp.getString("kbEmoji", "").isEmpty() ? 1 : 0; escroll = 0; build(); requestLayout(); break;
+                case ECAT: ecat = k.code; escroll = 0; break;
                 case SEND: sendKey(k.code); break;
                 case MOD: if (k.out.equals("ctrl")) ctrl = !ctrl; else alt = !alt; break;
                 case ENTER: enter(); break;

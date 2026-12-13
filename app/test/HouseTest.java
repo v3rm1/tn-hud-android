@@ -167,6 +167,13 @@ public class HouseTest {
         }
         ok(Dict.cased("hello", "He").equals("Hello") && Dict.cased("hello", "HE").equals("HELLO") && Dict.cased("hello", "he").equals("hello") && Dict.cased("hello", "H").equals("Hello"), "cased");
         ok(Dict.lastWord("see you ").equals("you") && Dict.lastWord("zażółć gęślą ").equals("gęślą") && Dict.lastWord("Hello, ").isEmpty() && Dict.lastWord("12 ").isEmpty(), "last word");
+        {   // Emoji: the tabs and the recent list
+            boolean allOk = true;
+            for (int i = 1; i <= 7; i++) { java.util.ArrayList<String> el = Emoji.tab(i); java.util.HashSet<String> eu = new java.util.HashSet<String>(el); if (el.size() < 20 || eu.size() != el.size()) allOk = false; }
+            ok(allOk && Emoji.TAB.length == 8 && Emoji.faces().get(0).equals("\ud83d\ude00") && Emoji.cp(0x1F44D).equals("\ud83d\udc4d"), "emoji tabs");
+            java.util.ArrayList<String> er = Emoji.recent(new java.util.ArrayList<String>(java.util.Arrays.asList("a", "b", "c")), "c", 3);
+            ok(er.equals(java.util.Arrays.asList("c", "a", "b")) && Emoji.recent(er, "d", 3).equals(java.util.Arrays.asList("d", "c", "a")), "recent emoji " + er);
+        }
         ok(Feel.kind("com.whatsapp") == 0 && Feel.kind("com.google.android.gm") == 1 && Feel.kind("de.dhl.paket") == 4 && Feel.kind("com.instagram.android") == 5 && Feel.kind("com.example.unknown") == -1, "feel kinds");
         ok(NoteLog.secretish("Your code", "G-123456 is your verification code") && !NoteLog.secretish("Anna", "see you at 6"), "notelog secretish");
         ok(ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n").toString().equals("[milk, eggs, bread]"), "share items " + ShareAct.items("- milk\n2. eggs\n\n\u2022 bread \n"));
