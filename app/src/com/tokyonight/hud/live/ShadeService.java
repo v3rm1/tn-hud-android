@@ -273,6 +273,8 @@ public class ShadeService extends AccessibilityService {
 
     volatile boolean screenBack;                                  // the screen came on: a break for held pop-ups
     ShardView popView;
+    VolumeRail volRail;
+    EdgePulse edgePulse;
     final java.util.HashMap<String, Object[]> popData = new java.util.HashMap<String, Object[]>();   // key -> {PendingIntent, clearable}
 
     void pop(Intent i) {
@@ -303,6 +305,11 @@ public class ShadeService extends AccessibilityService {
         lp.x = Math.round(12 * dp); lp.y = statusBarHeight() + Math.round(4 * dp);
         coverBars(lp);
         try { wm.addView(s, lp); popView = s; s.drop(); Feel.pop(this, i.getStringExtra("pkg")); } catch (Throwable ignored) { }
+        if (Prefs.bool(sp, "tkEdgePulse", false)) {
+            if (edgePulse == null) edgePulse = new EdgePulse(this, wm);
+            int c0 = MetroIcons.colour(this, i.getStringExtra("pkg"));
+            edgePulse.fire(c0 != 0 ? c0 : Metro.ACCENT);
+        }
     }
 
     final ShardView.Host popHost = new ShardView.Host() {
@@ -615,6 +622,16 @@ public class ShadeService extends AccessibilityService {
         }
     }
 
+    @Override protected boolean onKeyEvent(android.view.KeyEvent e) {
+        if (e == null || !Prefs.bool(sp, "tkVol", false)) return false;
+        int code = e.getKeyCode();
+        if (code != android.view.KeyEvent.KEYCODE_VOLUME_UP && code != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false;
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null && !pm.isInteractive()) return false;        // leave screen-off volume keys to Time-by-touch
+        if (volRail == null) volRail = new VolumeRail(this, wm);
+        return volRail.onVolumeKey(code, e.getAction());
+    }
+
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
     @Override public void onInterrupt() { }
 
@@ -638,6 +655,8 @@ public class ShadeService extends AccessibilityService {
         if (bar != null) { try { wm.removeView(bar); } catch (Throwable ignored) { } try { unregisterReceiver(barRx); } catch (Throwable ignored) { } }
         if (switcher != null) try { wm.removeView(switcher); } catch (Throwable ignored) { }
         if (popView != null) try { wm.removeView(popView); } catch (Throwable ignored) { }
+        if (volRail != null) volRail.hide();
+        if (edgePulse != null) edgePulse.detach();
         super.onDestroy();
     }
 

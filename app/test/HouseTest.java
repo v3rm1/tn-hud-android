@@ -745,6 +745,9 @@ public class HouseTest {
             ok("TN".equals(IconStyle.monogram("Tokyo Night")) && "SP".equals(IconStyle.monogram("Spotify")), "IconStyle monogram");
             ok(LiveIcons.kindOf("com.google.android.calendar") == LiveIcons.CALENDAR && LiveIcons.kindOf("com.sec.android.app.clockpackage") == LiveIcons.CLOCK
                     && LiveIcons.kindOf("com.android.settings") == LiveIcons.SETTINGS && LiveIcons.kindOf("com.whatsapp") == LiveIcons.NONE, "LiveIcons kindOf");
+            AppRules.Rule r1 = AppRules.parse("60,1,40");
+            ok(r1.hz == 60 && r1.rot == 1 && r1.vol == 40 && "60,1,40".equals(r1.encode()) && AppRules.summary(r1).contains("60 Hz"), "AppRules parse/summary: " + AppRules.summary(r1));
+            ok("MED".equals(VolumeRail.labelOf(android.media.AudioManager.STREAM_MUSIC)) && "ALM".equals(VolumeRail.labelOf(android.media.AudioManager.STREAM_ALARM)), "VolumeRail labels");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

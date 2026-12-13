@@ -124,6 +124,7 @@ final class Cyber {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final HudLauncher l;
         final float dp;
+        static volatile boolean camActive, micActive;
         final java.util.HashSet<String> camBusy = new java.util.HashSet<String>();
         boolean mic, on;
         android.hardware.camera2.CameraManager cm;
@@ -143,8 +144,8 @@ final class Cyber {
                 if (cm == null) cm = (android.hardware.camera2.CameraManager) l.getSystemService(Context.CAMERA_SERVICE);
                 if (w) {
                     if (cb == null) cb = new android.hardware.camera2.CameraManager.AvailabilityCallback() {
-                        @Override public void onCameraAvailable(String id) { camBusy.remove(id); invalidate(); }
-                        @Override public void onCameraUnavailable(String id) { camBusy.add(id); invalidate(); }
+                        @Override public void onCameraAvailable(String id) { camBusy.remove(id); camActive = !camBusy.isEmpty(); invalidate(); }
+                        @Override public void onCameraUnavailable(String id) { camBusy.add(id); camActive = true; invalidate(); }
                     };
                     camBusy.clear();
                     cm.registerAvailabilityCallback(cb, getHandler());
@@ -160,7 +161,7 @@ final class Cyber {
                 android.media.AudioManager am = (android.media.AudioManager) l.getSystemService(Context.AUDIO_SERVICE);
                 m = !am.getActiveRecordingConfigurations().isEmpty();
             } catch (Throwable ignored) { }
-            if (m != mic) { mic = m; invalidate(); }
+            if (m != mic) { mic = m; micActive = m; invalidate(); }
             if (busy()) invalidate();
         }
 

@@ -138,6 +138,7 @@ final class Trigger {
     static android.os.Handler wh;
 
     static boolean wantsApps(Context c) {
+        if (AppRules.any(c)) return true;
         for (String[] f : rules(c)) if (f[0].startsWith("app:") || f[0].startsWith("appoff:")) return true;
         return false;
     }
@@ -166,6 +167,7 @@ final class Trigger {
                     }
                     if (top != null && !top.equals(fg)) {
                         String was = fg; fg = top;
+                        AppRules.onForeground(c, was, top);
                         if (!was.isEmpty()) fire(c, "appoff:" + was);
                         fire(c, "app:" + top);
                     }

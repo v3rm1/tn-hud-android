@@ -228,8 +228,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         tk.addView(switchItem("Notification pop-ups", "One UI's pop-ups off at the source; TN-HUD's notification cards take their place.", "tkPeek", false, null));
         tk.addView(switchItem("Recents screen", "Swipe up and hold does nothing; use TN-HUD's switcher (edge swipe or along the status bar).", "tkRecents", false, null));
         tk.addView(switchItem("Swipe up and hold \u2192 TN-HUD switcher", "Replaces One UI's recents gesture (recents is switched off with it). TN-HUD reads the touchscreen's raw coordinates through Shizuku to spot the gesture; nothing else. A quick swipe up still goes home.", "tkSwipe", false, null));
+        tk.addView(switchItem("TN-HUD Volume Rail", "Replaces One UI's volume pop-up with a slim vertical Tokyo Night volume rail (tap the top label to expand Media, Ring, Alarm and Call; screen-off keys stay with Time by touch).", "tkVol", false, null));
+        tk.addView(switchItem("OLED neon edge pulse", "Replaces Samsung Edge Lighting with a 2.5 dp chamfered perimeter pulse in the notifying app's Tokyo Night colour when a notification card drops in.", "tkEdgePulse", false, null));
         tk.addView(button("Give everything back to One UI", 0, new View.OnClickListener() { public void onClick(View v) {
-            sp.edit().putBoolean("tkBar", false).putBoolean("tkShade", false).putBoolean("tkPeek", false).putBoolean("tkRecents", false).putBoolean("tkSwipe", false).apply();
+            sp.edit().putBoolean("tkBar", false).putBoolean("tkShade", false).putBoolean("tkPeek", false).putBoolean("tkRecents", false).putBoolean("tkSwipe", false).putBoolean("tkVol", false).putBoolean("tkEdgePulse", false).apply();
             Priv.release();
             recreate();
         } }));

@@ -114,7 +114,14 @@ final class HudBar extends View {
         float bw = 3 * dp, bh = 12 * dp, by = H / 2 - bh / 2;
         p.setStyle(Paint.Style.FILL); p.setColor(sev);
         c.drawRoundRect(pad, by, pad + bw, by + bh, 1.5f * dp, 1.5f * dp, p);
-        text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 15, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
+        float cntW = text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 15, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
+        // 3 dp camera/mic privacy dot beside notification count when sensing is active
+        boolean camOn = Cyber.Netwatch.camActive, micOn = Cyber.Netwatch.micActive;
+        if (camOn || micOn) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(camOn ? Metro.RED : Metro.GREEN);
+            c.drawCircle(pad + bw + 6 * dp + cntW + 6 * dp, H / 2f, 2.5f * dp, p);
+        }
         // right, from the edge inwards: battery %, network type, flags (no data rate: noise that pushed the flags out)
         float r = W - pad;
         int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED
@@ -149,6 +156,14 @@ final class HudBar extends View {
         long now = System.currentTimeMillis();
         android.content.SharedPreferences sp = Prefs.of(c);
         if (!sp.getBoolean("sbLive", true)) return "";
+        if (FocusTimer.running(c)) { long m = Math.max(1, (FocusTimer.until(c) - now + 30000) / 60000); return "F " + m + "M"; }
+        if (FocusTimer.inBreak(c)) { long m = Math.max(1, (FocusTimer.until(c) - now + 30000) / 60000); return "BRK " + m + "M"; }
+        try {
+            for (String[] f : Kitchen.timers(c)) {
+                long s0 = (Long.parseLong(f[1]) - now + 999) / 1000;
+                if (s0 > 0) return String.format(java.util.Locale.US, "K %02d:%02d", s0 / 60, s0 % 60);
+            }
+        } catch (Throwable ignored) { }
         long end = Situ.timerEnd();
         if (end > now) { long s0 = (end - now + 999) / 1000; return String.format(java.util.Locale.US, "TIMER %02d:%02d", s0 / 60, s0 % 60); }
         int ni = Situ.nav();

@@ -1181,6 +1181,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         items.add(gt ? "Open without a pause" : "Pause before opening"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("gt_" + a.key, !gt).apply(); filter(); } });
         int capM = AppCap.limit(this, a.key);
         items.add(capM > 0 ? "Daily limit (" + capM + " min)\u2026" : "Limit today\u2026"); acts.add(new Runnable() { public void run() { AppCap.pick(HudLauncher.this, a); } });
+        AppRules.Rule ar = AppRules.get(this, a.cn.getPackageName());
+        items.add(ar.empty() ? "App rules (Hz / rotate / vol)\u2026" : "App rules (" + AppRules.summary(ar) + ")\u2026"); acts.add(new Runnable() { public void run() { AppRules.pick(HudLauncher.this, a); } });
         items.add("Icon\u2026"); acts.add(new Runnable() { public void run() { IconStyle.pickOverride(HudLauncher.this, a); } });
         items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
         items.add("Rename"); acts.add(new Runnable() { public void run() { rename(a); } });
