@@ -328,6 +328,12 @@ final class HomeOne {
                 return ok ? (bm > 0 ? "Focus " + wm + " + " + bm + " min cycle started." : "Focus " + wm + " min started.") : "Needs Do Not Disturb access.";
             }
             return "Usage: focus 25  or  focus 25+5  or  focus off";
+        } else if (w.equals("routines")) {
+            c.startActivity(new android.content.Intent(c, RoutinesAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "Opening Routines.";
+        } else if (w.equals("history") || w.equals("notifications")) {
+            c.startActivity(new android.content.Intent(c, NoteHistoryAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "Opening Notification history.";
         } else if (w.startsWith("float ") && w.length() > 6) {
             return FloatWin.openByName(ms.l, q.trim().substring(6).trim());
         } else if (w.startsWith("timer ") && w.length() > 6) {

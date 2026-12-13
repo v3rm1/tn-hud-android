@@ -1185,6 +1185,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         AppRules.Rule ar = AppRules.get(this, a.cn.getPackageName());
         items.add(ar.empty() ? "App rules (Hz / rotate / vol)\u2026" : "App rules (" + AppRules.summary(ar) + ")\u2026"); acts.add(new Runnable() { public void run() { AppRules.pick(HudLauncher.this, a); } });
         items.add("Icon\u2026"); acts.add(new Runnable() { public void run() { IconStyle.pickOverride(HudLauncher.this, a); } });
+        items.add("Inspect\u2026"); acts.add(new Runnable() { public void run() { AppInspectAct.open(HudLauncher.this, a.cn.getPackageName()); } });
         items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
         items.add("Rename"); acts.add(new Runnable() { public void run() { rename(a); } });
         if (sp.getInt("lnOrder", 0) == 1) { items.add("Move to group\u2026"); acts.add(new Runnable() { public void run() { groupPick(a); } }); }

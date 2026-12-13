@@ -1022,3 +1022,12 @@ One UI replacements: opt-in TN-HUD Volume Rail (tkVol), OLED neon edge pulse (tk
 
 441
 Refactor: SysSheet extracted from MetroStart and IconRender extracted from HudLauncher.
+
+442
+Pull-down & system chrome: instant Media Output Switcher (MediaOut), One-Tap Quiet Timer sheet (QuietSheet), opt-in HUD Toast Replacement (tkToast), 5-level Torch Strength & SOS sheet (TorchSheet), and System Theme Accent Sync (Shizuku Material You Monet palette + Theme Park palette PNG export).
+
+443
+App bridges: Floating Pop-up Windows via Shizuku (hold an app › Open floating, or dock "float <app>"), Share Sheet Clean URL & Read Later targets, silent Samsung Clock bridge (dock "timer" / "alarm") + pinned WORLD clock row ("tz add <city>"), recent Downloads bridge ("dl" / "dl open"), and direct Google Calendar quick sheet on event tap + "cal + <title> <HH:MM>".
+
+444
+Dashboards & inspector: Routines Control Board (search "routines" or dock "routines") uniting place profiles, per-app rules, custom triggers and automatic modes; Mono App Inspector (hold an app › Inspect) with Shizuku pm revoke and force-stop; Searchable 7-day Notification History viewer (search "notification history" or dock "history").

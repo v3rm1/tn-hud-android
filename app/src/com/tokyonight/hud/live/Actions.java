@@ -60,6 +60,8 @@ final class Actions {
             new A(PAGE, "scan", "Area scan", "what is around you, from Wikipedia (sends your position, rounded)", "nearby around wikipedia"),
             new A(PAGE, "ask", "Ask", "the on-device model: questions, and things to do", "ghost assistant model"),
             new A(PAGE, "dialler", "Phone", "keypad, recent calls, contacts", "dialer dialler call contacts"),
+            new A(PAGE, "routines", "Routines", "place profiles, per-app rules, triggers and automatic modes", "routines automation rules modes"),
+            new A(PAGE, "notehistory", "Notification history", "searchable 7-day log of past notifications", "notifications history log archive"),
             // things to do
             new A(DO, "radio", "Morning radio", "your briefing read aloud now", "briefing tn-hud fm"),
             new A(DO, "winddown", "Wind down", "a minute of slow breathing, then night mode until the morning", "breathe sleep"),
@@ -169,6 +171,7 @@ final class Actions {
             case "groceries": return new Intent(c, KitchenAct.class).putExtra("page", "groceries");
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
             case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;
+            case "routines": k = RoutinesAct.class; break; case "notehistory": k = NoteHistoryAct.class; break;
             case "ask": return AskAct.open(c, "text", null);
             case "listen": return AskAct.open(c, "listen", null);
             case "dump": return AskAct.open(c, "dump", null);

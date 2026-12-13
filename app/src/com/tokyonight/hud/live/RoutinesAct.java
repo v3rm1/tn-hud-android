@@ -1,0 +1,164 @@
+package com.tokyonight.hud.live;
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * Routines Control Board: one pure-black dashboard uniting TN-HUD's automatic rules — built-in toggles
+ * (flip-to-quiet ledger, venue quiet, auto-flight, smart alarm, quiet timer), place profiles (Spots),
+ * per-app rules (AppRules), and custom triggers (Trigger).
+ */
+public class RoutinesAct extends Activity {
+    private LinearLayout body;
+    private float dp;
+    private Typeface mono;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(0xFF000000);
+        getWindow().setNavigationBarColor(0xFF000000);
+        dp = getResources().getDisplayMetrics().density;
+        Metro.loadAccent(Prefs.of(this));
+        MetroShade.fonts(this);
+        mono = MetroShade.mono(this);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(0xFF000000);
+        body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(16 * dp);
+        body.setPadding(pad, Math.round(44 * dp), pad, Math.round(48 * dp));
+        sv.addView(body);
+        setContentView(sv);
+        rebuild();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (body != null) rebuild();
+    }
+
+    private void rebuild() {
+        body.removeAllViews();
+        final SharedPreferences sp = Prefs.of(this);
+
+        addHead("TN-HUD // ROUTINES", "AUTOMATION CONTROL BOARD");
+
+        addSection("AUTOMATIC MODES");
+        addToggle("Flip-to-quiet ledger", "Log missed alerts while face-down", sp.getBoolean("flLedger", true),
+                new Runnable() { public void run() { sp.edit().putBoolean("flLedger", !sp.getBoolean("flLedger", true)).apply(); rebuild(); } });
+        addToggle("Venue quiet", "Silence automatically at cinemas, theatres, libraries", sp.getBoolean("vqOn", true),
+                new Runnable() { public void run() { sp.edit().putBoolean("vqOn", !sp.getBoolean("vqOn", true)).apply(); rebuild(); } });
+        addToggle("Auto-flight mode", "Detect take-off & landing from barometer + speed", sp.getBoolean("afOn", true),
+                new Runnable() { public void run() { sp.edit().putBoolean("afOn", !sp.getBoolean("afOn", true)).apply(); rebuild(); } });
+        addToggle("Smart wake alarm", "Wake earlier on heavy rain, snow or early events", sp.getBoolean("saOn", true),
+                new Runnable() { public void run() { sp.edit().putBoolean("saOn", !sp.getBoolean("saOn", true)).apply(); rebuild(); } });
+        addRow("Quiet timer", QuietSheet.active(this) ? "ACTIVE · until " + Day.hm(QuietSheet.until(this)) : "OFF · tap to start",
+                QuietSheet.active(this) ? Metro.ACCENT : Metro.DIM,
+                new Runnable() { public void run() { QuietSheet.show(RoutinesAct.this); } });
+
+        addSection("PLACE PROFILES");
+        ArrayList<String> places = Spots.places(this);
+        if (places.isEmpty()) {
+            addDim("No saved places yet. Save one from the map or Ask (\"this is home\").");
+        } else {
+            for (String pl : places) {
+                String desc = Spots.describe(this, pl);
+                addRow(pl.toUpperCase(Locale.ROOT), desc.isEmpty() ? "saved spot · no auto profile yet" : desc, Metro.TEXT, null);
+            }
+        }
+
+        addSection("PER-APP RULES");
+        String arRaw = Prefs.str(this, AppRules.LIST, "").trim();
+        if (arRaw.isEmpty()) {
+            addDim("No per-app rules. Long-press any app in the drawer > App rules.");
+        } else {
+            PackageManager pm = getPackageManager();
+            for (String pkg : arRaw.split(",")) {
+                final String p = pkg.trim();
+                if (p.isEmpty()) continue;
+                AppRules.Rule r = AppRules.get(this, p);
+                if (r.empty()) continue;
+                String lbl = p;
+                try { lbl = pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString(); } catch (Throwable ignored) { }
+                addRow(lbl, AppRules.summary(r) + "  (tap to clear)", Metro.ACCENT, new Runnable() {
+                    public void run() {
+                        AppRules.save(RoutinesAct.this, p, new AppRules.Rule());
+                        Metro.toast(RoutinesAct.this, "Cleared rule for " + p);
+                        rebuild();
+                    }
+                });
+            }
+        }
+
+        addSection("CUSTOM TRIGGERS");
+        ArrayList<String[]> rules = Trigger.rules(this);
+        if (rules.isEmpty()) {
+            addDim("No custom triggers. Add one via Ask (\"when buds connect, open Spotify\").");
+        } else {
+            for (int i = 0; i < rules.size(); i++) {
+                final int idx = i + 1;
+                String[] r = rules.get(i);
+                addRow("WHEN " + Trigger.say(r[0]).toUpperCase(Locale.ROOT),
+                        "RUN " + Trigger.title(this, r[1]) + "  (tap to remove)", Metro.TEXT,
+                        new Runnable() { public void run() { Trigger.remove(RoutinesAct.this, idx); rebuild(); } });
+            }
+        }
+    }
+
+    private void addHead(String top, String title) {
+        TextView t1 = tv(top, 11, Metro.ACCENT);
+        body.addView(t1);
+        TextView t2 = tv(title, 20, Metro.TEXT);
+        t2.setPadding(0, Math.round(4 * dp), 0, Math.round(14 * dp));
+        body.addView(t2);
+    }
+
+    private void addSection(String name) {
+        TextView t = tv(name, 11, Metro.ACCENT);
+        t.setPadding(0, Math.round(18 * dp), 0, Math.round(6 * dp));
+        body.addView(t);
+        View line = new View(this);
+        line.setBackgroundColor(0x33FFFFFF);
+        body.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dp))));
+    }
+
+    private void addToggle(String title, String sub, boolean on, final Runnable click) {
+        addRow(title + "  [" + (on ? "ON" : "OFF") + "]", sub, on ? Metro.ACCENT : Metro.DIM, click);
+    }
+
+    private void addRow(String title, String sub, int titleCol, final Runnable click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, Math.round(10 * dp), 0, Math.round(10 * dp));
+        row.addView(tv(title, 13, titleCol));
+        if (sub != null && !sub.isEmpty()) row.addView(tv(sub, 11, Metro.DIM));
+        if (click != null) row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { click.run(); } });
+        body.addView(row);
+    }
+
+    private void addDim(String msg) {
+        TextView t = tv(msg, 12, Metro.DIM);
+        t.setPadding(0, Math.round(8 * dp), 0, Math.round(6 * dp));
+        body.addView(t);
+    }
+
+    private TextView tv(String s, float spSz, int col) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTypeface(mono);
+        t.setTextSize(spSz);
+        t.setTextColor(col);
+        return t;
+    }
+}
