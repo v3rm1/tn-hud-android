@@ -1058,3 +1058,6 @@ Lock screen brightness: removed the forced heavy night-mode dimming overlay (Sit
 
 453
 Shizuku discovery: declared moe.shizuku.client.V3_SUPPORT metadata, explicit provider enabled="true", and Shizuku package query in AndroidManifest.xml so TN-HUD appears in Shizuku's Authorized applications list.
+
+455
+One UI pill suppression: Notification pop-ups takeover (tkPeek) now also sets global heads_up_notifications_enabled=0 via Shizuku (restored on disable/release) to suppress One UI's Brief pop-up pill, and TN-HUD's own non-Activity toasts render directly in HudToast without triggering Android's native toast.

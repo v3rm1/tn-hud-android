@@ -218,7 +218,11 @@ final class Metro {
     /** Metro toast: a full-width black band with an accent edge that drops in from the top of the activity
      *  and leaves after 2 s; outside an activity (the panel over apps) it falls back to Android's toast */
     static void toast(android.content.Context c, String msg) {
-        if (!(c instanceof android.app.Activity)) { android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (!(c instanceof android.app.Activity)) {
+            if (ShadeService.instance != null) { ShadeService.instance.showHudToast(msg); return; }
+            android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         android.app.Activity a = (android.app.Activity) c;
         final android.view.ViewGroup root = (android.view.ViewGroup) a.getWindow().getDecorView();
         float dp = c.getResources().getDisplayMetrics().density;

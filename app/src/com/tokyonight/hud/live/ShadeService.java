@@ -635,9 +635,17 @@ public class ShadeService extends AccessibilityService {
         return volRail.onVolumeKey(code, e.getAction());
     }
 
+    void showHudToast(final String msg) {
+        hh.post(new Runnable() { public void run() {
+            if (hudToast == null) hudToast = new HudToast(ShadeService.this, wm);
+            hudToast.show(msg, Metro.ACCENT);
+        } });
+    }
+
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || e.getEventType() != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return;
         if (!Prefs.bool(sp, "tkToast", false)) return;
+        if (getPackageName().equals(String.valueOf(e.getPackageName()))) return;
         CharSequence cls = e.getClassName();
         if (cls == null || !cls.toString().contains("Toast")) return;
         java.util.List<CharSequence> txt = e.getText();

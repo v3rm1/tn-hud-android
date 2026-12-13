@@ -192,16 +192,18 @@ final class Priv {
 
     static void takeovers(final Context c) {
         if (!ready()) return;
-        final String f = flags(c);
-        if (f.equals(applied)) return;
-        runAsync("cmd statusbar send-disable-flag " + f, new Runnable() { public void run() { applied = f; } });
+        final boolean peekOff = Prefs.of(c).getBoolean("tkPeek", false);
+        final String f = flags(c), key = f + "|" + (peekOff ? 0 : 1);
+        if (key.equals(applied)) return;
+        String cmd = "cmd statusbar send-disable-flag " + f + "; settings put global heads_up_notifications_enabled " + (peekOff ? 0 : 1);
+        runAsync(cmd, new Runnable() { public void run() { applied = key; } });
     }
 
     /** on screen-on: SystemUI may have restarted and dropped them */
     static void reapply(Context c) { applied = null; takeovers(c); }
 
     /** everything back to One UI */
-    static void release() { if (ready()) runAsync("cmd statusbar send-disable-flag none", null); applied = "none"; }
+    static void release() { if (ready()) runAsync("cmd statusbar send-disable-flag none; settings put global heads_up_notifications_enabled 1", null); applied = "none|1"; }
 
     /** Shizuku's server pushes its binder here (sendBinder) */
     public static class Rx extends ContentProvider {
