@@ -948,8 +948,8 @@ public class TnKeyboard extends InputMethodService {
                         : k.kind == DEL ? HomeTimeline.withA(HomeData.RED, 0x88)
                         : (k.kind == SYM || k.kind == LETTERS || k.kind == MORE) ? HomeTimeline.withA(HomeData.BLUE, 0x88)
                         : 0xFF292E42;
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(keyBorder); c.drawPath(path, p);
-                String t = k.label;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(k.kind == SPACE && cursorMode ? HomeData.CYAN : keyBorder); c.drawPath(path, p);
+                String t = k.kind == SPACE && cursorMode ? "\u25c0 CURSOR \u25b6" : k.label;
                 if (k.kind == CHAR && layer == 0 && shift != 0 && t.length() == 1) t = t.toUpperCase(Locale.getDefault());
                 tp.setStyle(Paint.Style.FILL);
                 boolean armed = k.kind == MOD && (k.out.equals("ctrl") ? ctrl : alt);
@@ -958,7 +958,7 @@ public class TnKeyboard extends InputMethodService {
                         : k.kind == SHIFT ? HomeData.VIOLET
                         : k.kind == DEL ? HomeData.RED
                         : (k.kind == SYM || k.kind == LETTERS || k.kind == MORE) ? HomeData.BLUE
-                        : k.kind == SPACE ? Metro.DIM
+                        : k.kind == SPACE ? (cursorMode ? HomeData.CYAN : Metro.DIM)
                         : special ? Metro.SUB : Metro.TEXT;
                 tp.setColor(keyFg);
                 float size = k.kind == SPACE ? 11 : (k.kind == ECAT || k.kind == EMOJI) ? 20 : t.length() > 2 ? 12 : k.small ? 14 : 19;
@@ -1062,7 +1062,7 @@ public class TnKeyboard extends InputMethodService {
                         }
                         if (k.kind == SPACE) {                                     // a swipe along the space bar moves the cursor
                             float x = e.getX(i);
-                            if (!cursorMode && Math.abs(x - spaceStartX) > 14 * dp) { cursorMode = true; h.removeCallbacks(longPress); spaceLastX = x; }
+                            if (!cursorMode && Math.abs(x - spaceStartX) > 12 * dp) { cursorMode = true; h.removeCallbacks(longPress); spaceLastX = x; invalidate(); }
                             if (cursorMode) {
                                 int steps = (int) ((x - spaceLastX) / (10 * dp));
                                 for (int n = 0; n < Math.abs(steps); n++) sendDownUpKeyEvents(steps > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT);

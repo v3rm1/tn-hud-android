@@ -1113,3 +1113,8 @@ Lock charging 80%/100% clock ETA below the dial, 0m GAP / OVERLAP seam markers o
 Location-based notification snooze (hold notification › AT HOME / AT WORK, resurfaces on arrival).
 Shizuku 1-tap Travel mode (DNS off, 60 Hz, Battery Saver + restore) and timed Stay-Awake ("awake 10m") in dock & RoutinesAct, plus Media Sleep Fade-Out ("sleep 20m") in dock & MediaOut.
 Keyless VPN exit check (dock "netinfo"), Wikipedia concept summary (dock "wiki <topic>"), active Bluetooth A2DP codec/sample-rate peek in BtSheet, 10-min post-session Focus summary in FOCUS, EventSheet VENUE CHANGE alert with DB departures jump, and quiet pantry/ferment expiry row in NOW.
+
+471
+Share › TN-HUD EXIF Frame: Leica / Hasselblad / Polaroid-style border generator for any photo (Fujifilm X-T50, Galaxy S24 Ultra, or any camera) with White Gallery, True Black OLED, and Polaroid Classic styles, live preview, Save to Pictures/TN-HUD, and 1-tap Share.
+X-T50 (40.2 MP APS-C) & photography dock suite: "dof <mm> <f/> [m]" hyperfocal/zone-focus, "nd <shutter> <stops>" with 1-tap haptic Bulb countdown, "sunpath [HH:MM]" azimuth & shadow ratio, "npf <mm> <f/>" 40 MP astro rule, "tl <fps> <clip> <int>" timelapse planner, and "light" Open-Meteo Golden/Blue Hour + cloud-layer sunset forecast.
+Keyboard spacebar cursor trackpad indicator (◀ CURSOR ▶), Magic-Link SIGN IN chips in MetroShade, Android Standby Bucket viewer & 1-tap RESTRICTED in AppInspectAct, active hotspot client count (AP·N) in HudBar, and 7-day meeting-load bar in FOCUS.

@@ -13,8 +13,9 @@ final class LinkExtract {
 
     static final Pattern DOC_URL = Pattern.compile("https?://(?:docs|drive|sheets|slides)\\.google\\.com/[^\\s<>\"')\\]]+", Pattern.CASE_INSENSITIVE);
     static final Pattern MEET_URL = Pattern.compile("https?://(?:meet\\.google\\.com|teams\\.microsoft\\.com/l/meetup-join|[^\\s/]+\\.zoom\\.us/j|meet\\.jit\\.si)/[^\\s<>\"')\\]]+", Pattern.CASE_INSENSITIVE);
+    static final Pattern MAGIC_URL = Pattern.compile("https?://[^\\s<>\"')\\]]*(?:magic|signin|sign-in|login|auth|verify|confirm|sso|token=)[^\\s<>\"')\\]]*", Pattern.CASE_INSENSITIVE);
 
-    /** returns {label, url} if a Google Doc/Drive or meeting link is present, else null */
+    /** returns {label, url} if a Google Doc/Drive, meeting, or magic sign-in link is present, else null */
     static String[] find(String title, String text) {
         String s = (title == null ? "" : title) + " " + (text == null ? "" : text);
         Matcher mm = MEET_URL.matcher(s);
@@ -28,6 +29,8 @@ final class LinkExtract {
                     : "OPEN DOC";
             return new String[]{lbl, u};
         }
+        Matcher mg = MAGIC_URL.matcher(s);
+        if (mg.find()) return new String[]{"SIGN IN", trimUrl(mg.group())};
         return null;
     }
 

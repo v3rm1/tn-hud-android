@@ -88,8 +88,28 @@ public class AppInspectAct extends Activity {
         addKV("TODAY USAGE", used >= 0 ? used + " min" : "usage access needed");
         AppRules.Rule r = AppRules.get(this, pkg);
         addKV("APP RULE", r.empty() ? "none" : AppRules.summary(r));
+        String bucket = "";
+        if (Priv.ready()) {
+            try { bucket = bucketLabel(Priv.run("am get-standby-bucket " + pkg)); } catch (Throwable ignored) { }
+        }
+        if (!bucket.isEmpty()) addKV("STANDBY BUCKET", bucket);
 
         addSection("ACTIONS");
+        final boolean isRestr = bucket.startsWith("RESTRICTED");
+        addAction(isRestr ? "STANDBY BUCKET: RESTORE ACTIVE (SHIZUKU)" : "STANDBY BUCKET: DROP TO RESTRICTED (SHIZUKU)",
+                isRestr ? HomeData.GREEN : HomeData.ORANGE, new Runnable() {
+            public void run() {
+                if (!Priv.ready()) { Metro.toast(AppInspectAct.this, "Needs Shizuku."); return; }
+                final String target = isRestr ? "active" : "restricted";
+                new Thread(new Runnable() { public void run() {
+                    Priv.run("am set-standby-bucket " + pkg + " " + target);
+                    runOnUiThread(new Runnable() { public void run() {
+                        Metro.toast(AppInspectAct.this, "Standby bucket -> " + target.toUpperCase(Locale.US));
+                        rebuild();
+                    } });
+                } }).start();
+            }
+        });
         final boolean sl = ShadeExtras.isSilentLog(this, pkg);
         addAction(sl ? "SILENT-LOG: ON (TAP TO RESTORE)" : "SILENT-LOG: OFF (TAP TO SILENCE)", sl ? HomeData.ORANGE : Metro.TEXT, new Runnable() {
             public void run() {
@@ -134,6 +154,19 @@ public class AppInspectAct extends Activity {
                 });
             }
         }
+    }
+
+    static String bucketLabel(String raw) {
+        if (raw == null) return "";
+        String t = raw.trim();
+        try {
+            int v = Integer.parseInt(t.replaceAll("[^0-9]", ""));
+            if (v <= 10) return "ACTIVE (" + v + ")";
+            if (v <= 20) return "WORKING_SET (" + v + ")";
+            if (v <= 30) return "FREQUENT (" + v + ")";
+            if (v <= 40) return "RARE (" + v + ")";
+            return "RESTRICTED (" + v + ")";
+        } catch (NumberFormatException e) { return t; }
     }
 
     static ArrayList<String> grantedPerms(PackageInfo pi) {

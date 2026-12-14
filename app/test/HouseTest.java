@@ -816,6 +816,17 @@ public class HouseTest {
             ok(NetInfo.format("1.2.3.4", "Frankfurt", "DE", "Mullvad", "39351", 42).contains("1.2.3.4") && NetInfo.format("1.2.3.4", "Frankfurt", "DE", "Mullvad", "39351", 42).contains("AS39351"), "NetInfo format");
             ok("LDAC \u00b7 96 kHz".equals(BtSheet.parseCodec("mCodecType = CODEC_TYPE_LDAC\nmSampleRate = 96000")), "BtSheet parseCodec");
             ok(EventSheet.isVenueChange("Office A", "Cafe B") && !EventSheet.isVenueChange("https://meet.google.com/x", "Office A"), "EventSheet isVenueChange");
+            String[] ml = LinkExtract.find("Notion", "Click https://www.notion.so/login/magic?token=abc123");
+            ok(ml != null && "SIGN IN".equals(ml[0]), "LinkExtract magic link");
+            ok("RESTRICTED (45)".equals(AppInspectAct.bucketLabel("45")) && "ACTIVE (10)".equals(AppInspectAct.bucketLabel("10")), "AppInspectAct bucketLabel");
+            java.util.ArrayList<HomeData.Item> wEv = new java.util.ArrayList<HomeData.Item>();
+            HomeData.Item we1 = new HomeData.Item(); we1.kind = HomeData.EVENT; we1.at = 1000000L; we1.end = 1000000L + 3 * 3600000L; wEv.add(we1);
+            ok(HomeViews.weekLoadBar(wEv, 0L).startsWith("M\u2584"), "HomeViews weekLoadBar");
+            ok(PhotoTools.dof("23 8").contains("HYPERFOCAL") && PhotoTools.dof("23 11").contains("diffraction"), "PhotoTools dof");
+            ok(Math.abs(PhotoTools.parseShutterSec("1/125") - 0.008) < 0.0001 && PhotoTools.npf("16 1.4").contains("PINPOINT") && PhotoTools.timelapse("24 15 4").contains("360 frames"), "PhotoTools nd/npf/tl");
+            ok(PhotoTools.sunsetVerdict(15, 40, 50).startsWith("FIERY") && PhotoTools.solarAzEl(1780000000000L, 49.49, 8.47)[0] >= 0, "PhotoTools light/sun");
+            ok("GALAXY S24 ULTRA".equals(ExifFrameAct.cleanModel("samsung", "SM-S928B")) && "FUJIFILM X-T50".equals(ExifFrameAct.cleanModel("FUJIFILM", "X-T50")), "ExifFrameAct cleanModel");
+            ok("1/500s".equals(ExifFrameAct.formatShutter("0.002")) && "23mm".equals(ExifFrameAct.formatFocal("23/1", "35")) && "CLASSIC NEG".equals(ExifFrameAct.detectFujiSim("Shot with Classic Neg")), "ExifFrameAct helpers");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

@@ -68,20 +68,22 @@ final class DockPipe {
         final boolean isEtym = w.startsWith("etym ") && w.length() > 5;
         final boolean isWiki = w.startsWith("wiki ") && w.length() > 5;
         final boolean isNet = w.equals("netinfo");
-        if (!isDb && !isFood && !isSyn && !isEtym && !isWiki && !isNet) return false;
+        final boolean isLight = w.equals("light");
+        if (!isDb && !isFood && !isSyn && !isEtym && !isWiki && !isNet && !isLight) return false;
         final int my = ++t.asking;
         final String fullCmd = pipeRight == null ? q : q + " | " + pipeRight;
         t.show(my, t.prompt + fullCmd + "\nfetching\u2026");
         final String arg = isDb ? (w.length() > 2 ? q.trim().substring(3).trim() : "")
                 : isSyn ? q.trim().substring(4).trim()
-                : isNet ? ""
+                : (isNet || isLight) ? ""
                 : q.trim().substring(5).trim();
         new Thread(new Runnable() { public void run() {
-            if (isDb || isSyn || isEtym || isWiki || isNet) {
+            if (isDb || isSyn || isEtym || isWiki || isNet || isLight) {
                 final String res = isDb ? DbRail.departures(arg)
                         : isSyn ? WordLookup.synonyms(arg)
                         : isEtym ? WordLookup.etymology(arg)
                         : isWiki ? WordLookup.wiki(arg)
+                        : isLight ? PhotoTools.lightForecast()
                         : NetInfo.fetch();
                 t.ms.view.post(new Runnable() { public void run() {
                     String out = pipeRight != null ? sink(t.ms, pipeRight, res) : res;

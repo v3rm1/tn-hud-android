@@ -136,6 +136,33 @@ final class HomeViews {
         }
     }
 
+    /** compact 7-day mono meeting-load strip (M..S) from timed calendar events (pure Java, testable) */
+    static String weekLoadBar(ArrayList<HomeData.Item> events, long monStartMs) {
+        if (events == null) return "";
+        long[] mins = new long[7];
+        long wkEnd = monStartMs + 7 * 86400000L;
+        boolean any = false;
+        for (HomeData.Item e : events) {
+            if (e.kind != HomeData.EVENT || e.allDay || e.end <= e.at) continue;
+            if (e.end <= monStartMs || e.at >= wkEnd) continue;
+            int d = (int) ((Math.max(e.at, monStartMs) - monStartMs) / 86400000L);
+            if (d >= 0 && d < 7) {
+                mins[d] += Math.max(1L, (Math.min(e.end, wkEnd) - Math.max(e.at, monStartMs)) / 60000L);
+                any = true;
+            }
+        }
+        if (!any) return "";
+        char[] days = {'M', 'T', 'W', 'T', 'F', 'S', 'S'};
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 7; i++) {
+            if (i > 0) b.append(' ');
+            long m = mins[i];
+            char lv = m == 0 ? '\u00b7' : m < 120 ? '\u2582' : m < 240 ? '\u2584' : m < 360 ? '\u2586' : '\u2588';
+            b.append(days[i]).append(lv);
+        }
+        return b.toString();
+    }
+
     static ArrayList<HomeData.Row> rows0(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
         ArrayList<HomeData.Row> all = HomeData.rows(c, ms, d);
         ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
@@ -177,6 +204,18 @@ final class HomeViews {
             ft.right = on ? Ops.dur(FocusTimer.until(c) - now) : "";
             ft.detail.add(new Object[]{on ? "end focus now" : "start 25 minutes of focus", new Runnable() { public void run() { if (FocusTimer.running(c)) FocusTimer.finish(c, false); else FocusTimer.start(c, 25); } }});
             R.add(ft);
+            try {
+                java.util.Calendar wc = java.util.Calendar.getInstance();
+                wc.set(java.util.Calendar.HOUR_OF_DAY, 0); wc.set(java.util.Calendar.MINUTE, 0); wc.set(java.util.Calendar.SECOND, 0); wc.set(java.util.Calendar.MILLISECOND, 0);
+                int dow = (wc.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7; // Mon=0..Sun=6
+                wc.add(java.util.Calendar.DAY_OF_YEAR, -dow);
+                String wbar = weekLoadBar(HomeData.events(c), wc.getTimeInMillis());
+                if (!wbar.isEmpty()) {
+                    HomeData.Row wr = new HomeData.Row("load");
+                    wr.value = wbar; wr.col = HomeData.CYAN; wr.right = "WK HRS";
+                    R.add(wr);
+                }
+            } catch (Throwable ignored) { }
             if (Vault.on(c)) {
                 ArrayList<String> vt = Vault.todos(c);
                 if (!vt.isEmpty()) {

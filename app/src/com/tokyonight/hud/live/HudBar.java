@@ -19,6 +19,7 @@ final class HudBar extends View {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float dp, sd;
     int battery = -1, batTemp = -1; boolean charging; String net = ""; boolean wifi, vpn, call, dnd, roam, saver, metered; int ringer = 2;
+    boolean apOn; int apClients; long apAt;
     long timeUntil;                                               // a tap on the battery (the pull-down strip): its time to empty or full, 5 s
 
     void showTime() { timeUntil = android.os.SystemClock.uptimeMillis() + 5000; invalidate(); postInvalidateDelayed(5100); }
@@ -78,7 +79,38 @@ final class HudBar extends View {
         try { ringer = ((android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).getRingerMode(); } catch (Throwable ignored) { }
         try { dnd = ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL; }
         catch (Throwable ignored) { }
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - apAt > 15000L) {
+            apAt = nowMs;
+            int[] ap = readHotspot();
+            apOn = ap[0] > 0; apClients = ap[1];
+        }
         invalidate();
+    }
+
+    /** detects active tethering interface and ARP client count (non-blocking) */
+    static int[] readHotspot() {
+        boolean on = false;
+        int n = 0;
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> ifs = java.net.NetworkInterface.getNetworkInterfaces();
+            while (ifs != null && ifs.hasMoreElements()) {
+                java.net.NetworkInterface ni = ifs.nextElement();
+                String nm = ni.getName();
+                if (nm != null && ni.isUp() && (nm.startsWith("ap") || nm.startsWith("swlan") || nm.startsWith("softap") || "wlan2".equals(nm))) {
+                    on = true; break;
+                }
+            }
+            if (on) {
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/net/arp"));
+                for (String l; (l = r.readLine()) != null; ) {
+                    String[] f = l.trim().split("\\s+");
+                    if (f.length >= 6 && !"0x0".equals(f[2]) && (f[5].startsWith("ap") || f[5].startsWith("swlan") || f[5].startsWith("softap") || "wlan2".equals(f[5]))) n++;
+                }
+                r.close();
+            }
+        } catch (Throwable ignored) { }
+        return new int[]{on ? 1 : 0, n};
     }
 
     static String netName(android.telephony.TelephonyManager tm) {
@@ -141,8 +173,9 @@ final class HudBar extends View {
         if (bt != null) r -= text(c, bt, r, base, 10, mono, bc, true) + 12 * dp;
         else r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + "%" + (charging ? "+" : ""), r, base + 1 * sd, 15, MetroShade.semi, bc, true) + 12 * dp;
         r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 9 * dp;
-        String[] flags = {roam ? "ROAM" : null, saver ? "SAVER" : metered ? "METERED" : null, vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};
-        int[] fc = {Metro.RED, 0xFFE0AF68, Metro.PURPLE, Metro.ORANGE, Metro.DIM, Metro.GREEN};
+        String apTag = apOn ? (apClients > 0 ? "AP\u00b7" + apClients : "AP") : null;
+        String[] flags = {roam ? "ROAM" : null, apTag, saver ? "SAVER" : metered ? "METERED" : null, vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};
+        int[] fc = {Metro.RED, HomeData.ORANGE, 0xFFE0AF68, Metro.PURPLE, Metro.ORANGE, Metro.DIM, Metro.GREEN};
         for (int i = 0; i < flags.length; i++) {
             if (flags[i] == null || r < W / 2 + 26 * dp) continue;
             r -= text(c, flags[i], r, base, 10, mono, fc[i], true) + 7 * dp;
