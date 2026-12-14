@@ -796,6 +796,7 @@ public class HouseTest {
             ok(dp1 != null && "slots".equals(dp1[0]) && "wa Alex".equals(dp1[1]) && DockPipe.splitPipe("slots") == null, "DockPipe split");
             float[] orb0 = LockHome.orbitPx(0L, 1f), orb1 = LockHome.orbitPx(15 * 60000L, 1f);
             ok(Math.abs(orb1[0]) <= 2f && Math.abs(orb1[1]) <= 2f && (orb0[0] != orb1[0] || orb0[1] != orb1[1]), "LockHome orbitPx");
+            ok(LiveIcons.readable(0xFF1A1E28, LiveIcons.CLOCK) == HomeData.CYAN && LiveIcons.readable(0xFF22252A, LiveIcons.SETTINGS) == Metro.ACCENT, "LiveIcons readable contrast");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
