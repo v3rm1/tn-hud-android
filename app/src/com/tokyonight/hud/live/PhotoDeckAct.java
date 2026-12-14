@@ -39,20 +39,16 @@ public class PhotoDeckAct extends Activity implements App.FullBleed {
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 16, 14, 16, 12);
 
-        LinearLayout hdr = new LinearLayout(this);
-        hdr.setOrientation(LinearLayout.HORIZONTAL);
-        hdr.setGravity(Gravity.CENTER_VERTICAL);
-        hdr.addView(tv("TN-HUD // X-T50 FIELD DECK", 11, HomeData.ORANGE), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView sync = chip("SYNC OBSIDIAN", HomeData.GREEN, new Runnable() { public void run() {
             new Thread(new Runnable() { public void run() {
                 final String msg = FilmRecipeVault.syncObsidian(PhotoDeckAct.this);
                 runOnUiThread(new Runnable() { public void run() { Metro.toast(PhotoDeckAct.this, msg); renderRecipes(); } });
             } }, "xt50-sync").start();
         } });
-        hdr.addView(sync);
-        root.addView(hdr);
+        root.addView(SubAppChrome.header(this, "X-T50 FIELD DECK", HomeData.ORANGE, sync));
 
-        TextView sub = tv("40.2 MP APS-C (1.5x)  \u00b7  TOOLS & FILM RECIPES", 9.5f, Metro.DIM);
+        TextView sub = tv("40.2 MP APS-C (1.5x)  \u00b7  TOOLS & FILM RECIPES", 9f, Metro.DIM);
+        sub.setLetterSpacing(0.14f);
         sub.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(sub);
 
@@ -126,6 +122,7 @@ public class PhotoDeckAct extends Activity implements App.FullBleed {
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
         renderRecipes();
+        Motion.stagger(body);
     }
 
     private void showOut(String s) {
@@ -221,7 +218,7 @@ public class PhotoDeckAct extends Activity implements App.FullBleed {
     private View bigBtn(String title, String sub, int col, final Runnable tap) {
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
-        b.setBackground(new Glass.Cut(0xFF000000, col, Math.round(7 * dp), Math.max(1, Math.round(1.2f * dp)), 0, 0, 0));
+        b.setBackground(Glass.tactileCut(col, Math.round(7 * dp), Math.max(1, Math.round(1.2f * dp))));
         b.setPadding(Math.round(12 * dp), Math.round(10 * dp), Math.round(12 * dp), Math.round(10 * dp));
         b.addView(tv(title, 11.5f, col));
         TextView s = tv(sub, 9, Metro.SUB);
@@ -234,7 +231,7 @@ public class PhotoDeckAct extends Activity implements App.FullBleed {
     private TextView chip(String label, int col, final Runnable tap) {
         TextView t = tv(label, 9.5f, col);
         t.setPadding(Math.round(9 * dp), Math.round(6 * dp), Math.round(9 * dp), Math.round(6 * dp));
-        t.setBackground(new Glass.Cut(0xFF000000, HomeTimeline.withA(col, 0x99), Math.round(4 * dp), Math.max(1, Math.round(dp)), 0, 0, 0));
+        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(4 * dp), Math.max(1, Math.round(dp))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Math.round(6 * dp);
         t.setLayoutParams(lp);

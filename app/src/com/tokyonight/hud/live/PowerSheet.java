@@ -144,7 +144,7 @@ final class PowerSheet {
         b.setOrientation(LinearLayout.VERTICAL);
         b.setGravity(Gravity.CENTER_VERTICAL);
         b.setPadding(g.px(12), g.px(11), g.px(12), g.px(11));
-        b.setBackground(new Glass.Cut(0xFF000000, col, g.px(7), Math.max(1, g.px(1.2f)), 0, 0, 0));
+        b.setBackground(Glass.tactileCut(col, g.px(7), Math.max(1, g.px(1.2f))));
         TextView t1 = g.text(title, 12, col);
         t1.setLetterSpacing(0.08f);
         TextView t2 = g.text(sub, 9, Metro.SUB);

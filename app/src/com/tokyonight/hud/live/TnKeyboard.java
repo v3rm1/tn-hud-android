@@ -1013,6 +1013,21 @@ public class TnKeyboard extends InputMethodService {
                 if (k.kind == SHIFT && shift == 2) { p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(r.centerX() - 8 * dp, r.bottom - 6 * dp, r.centerX() + 8 * dp, r.bottom - 4 * dp, p); }
                 if (k.alt.length() > 0 && k.kind == CHAR && !on) { tp.setTextSize(8 * dp); tp.setColor(Metro.DIM); c.drawText(k.alt.substring(0, 1), r.right - 7 * dp, r.top + 11 * dp, tp); }
             }
+            if (!popUp && !password && !emojiMode && down.size() == 1 && Prefs.bool(sp, "kbPreview", true)) {
+                Key pk = down.valueAt(0);
+                if (pk != null && pk.kind == CHAR && pk.label.length() == 1) {
+                    float pw = 38 * dp, ph = 46 * dp;
+                    float px0 = Math.max(2 * dp, Math.min(getWidth() - pw - 2 * dp, pk.r.centerX() - pw / 2f));
+                    float py0 = Math.max(2 * dp, pk.r.top - ph - 6 * dp);
+                    RectF q = new RectF(px0, py0, px0 + pw, py0 + ph);
+                    cutPath(q, 6 * dp);
+                    p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, 1.5f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
+                    String pt = (layer == 0 && shift != 0) ? pk.label.toUpperCase(Locale.getDefault()) : pk.label;
+                    tp.setStyle(Paint.Style.FILL); tp.setColor(Metro.TEXT); tp.setTextSize(22 * dp);
+                    c.drawText(pt, q.centerX(), q.centerY() + tp.getTextSize() * 0.35f, tp);
+                }
+            }
             if (popUp && popFor != null) {                                    // the accents above the key
                 float cw = 38 * dp, w = cw * popChars.length(), x0 = Math.max(2 * dp, Math.min(getWidth() - w - 2 * dp, popFor.r.centerX() - w / 2)), y0 = popFor.r.top - 50 * dp;
                 if (y0 < 0) y0 = 0;

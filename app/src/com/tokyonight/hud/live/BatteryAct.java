@@ -27,6 +27,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
     private float dp;
     private Typeface mono;
     private TextView pctTv, powerTv, tempTv, stateTv, guardTv;
+    private SubAppChrome.SegBar batBar;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() { public void run() { refresh(); h.postDelayed(this, 2000L); } };
 
@@ -41,15 +42,12 @@ public class BatteryAct extends Activity implements App.FullBleed {
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 16, 14, 16, 12);
 
-        LinearLayout hdr = new LinearLayout(this);
-        hdr.setOrientation(LinearLayout.HORIZONTAL);
-        hdr.setGravity(Gravity.CENTER_VERTICAL);
-        hdr.addView(tv("TN-HUD // BATTERY & THERMAL", 11, HomeData.GREEN), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        hdr.addView(chip("POWER", Metro.ACCENT, new Runnable() { public void run() { PowerSheet.show(BatteryAct.this); } }));
-        root.addView(hdr);
+        root.addView(SubAppChrome.header(this, "BATTERY & THERMAL", HomeData.GREEN,
+                chip("POWER", HomeData.CYAN, new Runnable() { public void run() { PowerSheet.show(BatteryAct.this); } })));
 
-        TextView sub = tv("LIVE HARDWARE TELEMETRY  \u00b7  2 S REFRESH", 9.5f, Metro.DIM);
-        sub.setPadding(0, Math.round(2 * dp), 0, Math.round(12 * dp));
+        TextView sub = tv("LIVE HARDWARE TELEMETRY  \u00b7  2 S REFRESH", 9f, Metro.DIM);
+        sub.setLetterSpacing(0.14f);
+        sub.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(sub);
 
         ScrollView sv = new ScrollView(this);
@@ -57,9 +55,19 @@ public class BatteryAct extends Activity implements App.FullBleed {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
 
+        LinearLayout heroBox = new LinearLayout(this);
+        heroBox.setOrientation(LinearLayout.VERTICAL);
         pctTv = tv("--%", 34, Metro.TEXT);
         pctTv.setFontFeatureSettings("tnum");
-        body.addView(card("CHARGE LEVEL", HomeData.GREEN, pctTv));
+        pctTv.setLetterSpacing(-0.02f);
+        heroBox.addView(pctTv);
+        batBar = new SubAppChrome.SegBar(this, 20, HomeData.GREEN);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = Math.round(8 * dp);
+        heroBox.addView(batBar, blp);
+        View heroCard = card("CHARGE LEVEL", HomeData.GREEN, heroBox);
+        heroCard.setBackground(SubAppChrome.brackets(HomeData.GREEN, 9 * dp, Math.max(1.2f, 1.3f * dp)));
+        body.addView(heroCard);
 
         powerTv = tv("-- W  \u00b7  -- mA  \u00b7  -- V", 13, HomeData.CYAN);
         powerTv.setFontFeatureSettings("tnum");
@@ -89,6 +97,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
+        Motion.stagger(body);
         refresh();
     }
 
@@ -127,8 +136,10 @@ public class BatteryAct extends Activity implements App.FullBleed {
         } catch (Throwable ignored) { }
         float watts = Math.abs(volts * ma / 1000f);
 
+        int pCol = charging ? HomeData.CYAN : pct <= 15 ? HomeData.RED : HomeData.GREEN;
         pctTv.setText((pct < 0 ? "--" : pct) + "%" + (charging ? "  \u26a1 CHARGING" : ""));
-        pctTv.setTextColor(charging ? HomeData.CYAN : pct <= 15 ? HomeData.RED : HomeData.GREEN);
+        pctTv.setTextColor(pCol);
+        if (batBar != null && pct >= 0) batBar.set(pct / 100f, pCol);
 
         powerTv.setText(String.format(Locale.US, "%.2f W  \u00b7  %+.0f mA  \u00b7  %.2f V", watts, ma, volts));
 
@@ -160,8 +171,8 @@ public class BatteryAct extends Activity implements App.FullBleed {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Math.round(10 * dp);
         box.setLayoutParams(lp);
-        TextView h = tv(title, 9.5f, col);
-        h.setLetterSpacing(0.1f);
+        TextView h = tv(title, 9f, col);
+        h.setLetterSpacing(0.14f);
         h.setPadding(0, 0, 0, Math.round(6 * dp));
         box.addView(h);
         box.addView(content);
@@ -171,7 +182,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
     private TextView chip(String label, int col, final Runnable tap) {
         TextView t = tv(label, 9.5f, col);
         t.setPadding(Math.round(9 * dp), Math.round(6 * dp), Math.round(9 * dp), Math.round(6 * dp));
-        t.setBackground(new Glass.Cut(0xFF000000, HomeTimeline.withA(col, 0x99), Math.round(4 * dp), Math.max(1, Math.round(dp)), 0, 0, 0));
+        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(4 * dp), Math.max(1, Math.round(dp))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Math.round(8 * dp);
         t.setLayoutParams(lp);

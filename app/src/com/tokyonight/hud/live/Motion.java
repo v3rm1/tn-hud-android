@@ -83,6 +83,27 @@ final class Motion {
     /** a damped spring: past 1 by a few percent, then settling on it */
     static float spring(float q) { q = clamp(q); return q >= 1 ? 1 : (float) (1 - Math.exp(-6 * q) * Math.cos(9 * q)); }
 
+    /** gentle 0.45..1.0 breathing opacity for live active indicators */
+    static float breath(long periodMs) {
+        double phase = (SystemClock.uptimeMillis() % Math.max(400L, periodMs)) / (double) Math.max(400L, periodMs);
+        return (float) (0.725 + 0.275 * Math.sin(phase * 2.0 * Math.PI));
+    }
+
+    /** staggered 25 ms fade + 8 dp slide-up card reveal on sub-app open (gated on Motion.on) */
+    static void stagger(ViewGroup box) {
+        if (box == null || !on(box.getContext())) return;
+        float dp = box.getResources().getDisplayMetrics().density;
+        int n = Math.min(12, box.getChildCount());
+        DecelerateInterpolator dec = new DecelerateInterpolator(2f);
+        for (int i = 0; i < n; i++) {
+            View child = box.getChildAt(i);
+            if (child == null || child.getVisibility() != View.VISIBLE) continue;
+            child.setAlpha(0f);
+            child.setTranslationY(8 * dp);
+            child.animate().alpha(1f).translationY(0f).setStartDelay(i * 25L).setDuration(130L).setInterpolator(dec).start();
+        }
+    }
+
     /**
      * An odometer: the text centred on x at baseline y, each digit that differs from the one in `was` (aligned from the
      * right, as counters change) rolling up into place as q goes 0 to 1. Other characters just change.

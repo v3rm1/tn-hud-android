@@ -49,7 +49,7 @@ final class QuietDigest {
             if (start > 0 && when > 0 && when < start) continue;
             String title = Moments.str(Link.nTitle, i);
             boolean isVip = Vip.is(c, title);
-            boolean isChat = (i < Link.nConv.length && Link.nConv[i]) || (i < Link.nReply.length && Link.nReply[i]);
+            boolean isChat = HomeData.comms(i);
             if (isVip) vip++;
             else if (isChat) chat++;
             else other++;

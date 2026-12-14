@@ -50,19 +50,16 @@ public class InboxAct extends Activity implements App.FullBleed {
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 16, 14, 16, 12);
 
-        LinearLayout hdr = new LinearLayout(this);
-        hdr.setOrientation(LinearLayout.HORIZONTAL);
-        hdr.setGravity(Gravity.CENTER_VERTICAL);
-        hdr.addView(tv("TN-HUD // UNIFIED INBOX", 11, Metro.ACCENT), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView hist = tv("HISTORY", 10, Metro.SUB);
-        hist.setPadding(Math.round(10 * dp), Math.round(4 * dp), Math.round(4 * dp), Math.round(4 * dp));
+        TextView hist = tv("HISTORY", 9.5f, Metro.SUB);
+        hist.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
+        hist.setBackground(Glass.tactileCut(Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
         hist.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             try { startActivity(new android.content.Intent(InboxAct.this, NoteHistoryAct.class)); } catch (Throwable ignored) { }
         } });
-        hdr.addView(hist);
-        root.addView(hdr);
+        root.addView(SubAppChrome.header(this, "UNIFIED INBOX", HomeData.CYAN, hist));
 
-        countTv = tv("", 10, Metro.DIM);
+        countTv = tv("", 9f, Metro.DIM);
+        countTv.setLetterSpacing(0.14f);
         countTv.setPadding(0, Math.round(2 * dp), 0, Math.round(8 * dp));
         root.addView(countTv);
 
@@ -142,7 +139,7 @@ public class InboxAct extends Activity implements App.FullBleed {
         for (int i = 0; i < views.length; i++) {
             boolean on = tabs[i].equals(filter);
             views[i].setTextColor(on ? Metro.ACCENT : Metro.SUB);
-            views[i].setBackground(new Glass.Cut(0xFF000000, on ? Metro.ACCENT : Metro.LINE, Math.round(4 * dp), on ? Math.max(2, Math.round(1.3f * dp)) : Math.max(1, Math.round(dp)), 0, 0, 0));
+            views[i].setBackground(Glass.tactileCut(on ? Metro.ACCENT : Metro.LINE, Math.round(4 * dp), on ? Math.max(2, Math.round(1.3f * dp)) : Math.max(1, Math.round(dp))));
         }
     }
 
@@ -249,6 +246,7 @@ public class InboxAct extends Activity implements App.FullBleed {
             card.addView(acts);
             list.addView(card, clp);
         }
+        Motion.stagger(list);
     }
 
     private void replyTo(final ThreadItem it) {
@@ -273,7 +271,7 @@ public class InboxAct extends Activity implements App.FullBleed {
     private View actChip(String label, int col, final Runnable tap) {
         TextView t = tv(label, 9, col);
         t.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
-        t.setBackground(new Glass.Cut(0xFF000000, HomeTimeline.withA(col, 0x99), Math.round(4 * dp), Math.max(1, Math.round(dp)), 0, 0, 0));
+        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(4 * dp), Math.max(1, Math.round(dp))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Math.round(6 * dp);
         t.setLayoutParams(lp);

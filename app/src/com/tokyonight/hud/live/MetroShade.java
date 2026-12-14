@@ -165,6 +165,7 @@ final class MetroShade {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, px(28), 1f); bl.leftMargin = px(10); bl.rightMargin = px(10);
         br.addView(bar, bl);
         barVal = tv("", 11, FG);
+        barVal.setFontFeatureSettings("tnum");
         barVal.setGravity(Gravity.END);
         barVal.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (!Toggles.canWrite(c)) askWrite(); } });
         br.addView(barVal, new LinearLayout.LayoutParams(px(48), ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -387,26 +388,27 @@ final class MetroShade {
         String state = st != null ? st : on ? "ON" : "OFF";
         st = null;
         boolean ol = Metro.outline(c);
-        int idleFg = kind == Metro.I_RED ? RED : FG, fg = on ? (ol ? Metro.TEXT : 0xFF000000) : idleFg, labelFg = on && ol ? Metro.ACCENT : fg;
+        int idleFg = kind == Metro.I_RED ? RED : FG;
+        int stroke = on ? Metro.ACCENT : (kind == Metro.I_RED ? RED : LINE);
+        int fg = on ? Metro.TEXT : idleFg, labelFg = on ? Metro.ACCENT : fg;
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(LinearLayout.VERTICAL);
         q.setPadding(px(8), px(6), px(8), px(6));
-        if (on && ol) q.setBackground(new Motion.Frame(0, Metro.ACCENT, Math.max(1, px(1)), px(8), 0));   // cut corners, as the home's cards
-        else if (on) q.setBackground(new Motion.Frame(Metro.ACCENT, 0, 0, px(8), 0));
-        else q.setBackground(new Motion.Frame(Metro.TILE_BG, kind == Metro.I_RED ? RED : LINE, Math.max(1, px(1)), px(8), 0));
+        q.setBackground(Glass.tactileCut(stroke, px(7), on ? Math.max(2, Math.round(1.4f * dp)) : Math.max(1, px(1))));
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
         int is = px(16);
         if (kind >= 0) {
             ImageView iv = new ImageView(c);
-            iv.setImageDrawable(new Metro.Ico(kind, fg, is));
+            iv.setImageDrawable(new Metro.Ico(kind, on ? Metro.ACCENT : fg, is));
             top.addView(iv, new LinearLayout.LayoutParams(is, is));
         } else {
             TextView g = new TextView(c);
-            g.setText(glyph); g.setTextColor(fg); g.setTypeface(semi); g.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15); g.setIncludeFontPadding(false);
+            g.setText(glyph); g.setTextColor(on ? Metro.ACCENT : fg); g.setTypeface(semi); g.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15); g.setIncludeFontPadding(false);
             top.addView(g, new LinearLayout.LayoutParams(is + px(2), ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        TextView sv = ctv(state.toUpperCase(Locale.getDefault()), 8, on ? fg : DIM, mono);
+        String stText = state.toUpperCase(Locale.getDefault()) + (on ? " \u25aa" : " \u25ab");
+        TextView sv = ctv(stText, 8, on ? Metro.ACCENT : DIM, mono);
         sv.setSingleLine(true); Metro.shrinkable(sv); sv.setEllipsize(TextUtils.TruncateAt.END); sv.setGravity(Gravity.END); sv.setIncludeFontPadding(false);
         top.addView(sv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         q.addView(top);

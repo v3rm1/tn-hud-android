@@ -94,17 +94,30 @@ final class HomeData {
         return i < Link.nClear.length && Link.nClear[i];
     }
 
-    /** the messaging apps: chats, mail, calls and the inbox of a social app. Anything with an inline reply or a conversation
-     *  flag counts too, so an app not named here still shows once it posts a message. */
+    /** genuine messaging, mail, and call apps */
     static final java.util.HashSet<String> COMMS = new java.util.HashSet<String>(java.util.Arrays.asList(
-            "com.whatsapp", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.facebook.orca", "com.discord", "com.microsoft.teams",
-            "com.microsoft.office.outlook", "com.google.android.gm", "com.google.android.apps.messaging", "com.samsung.android.messaging",
-            "com.samsung.android.dialer", "com.samsung.android.incallui", "com.android.server.telecom", "com.instagram.android", "com.instagram.barcelona",
-            "com.linkedin.android", "com.slack", "com.samsung.android.email.provider", "com.google.android.dialer"));
+            "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.telegram.messenger.web",
+            "org.thoughtcrime.securesms", "com.facebook.orca", "com.discord", "com.microsoft.teams",
+            "com.microsoft.office.outlook", "com.google.android.gm", "ch.protonmail.android",
+            "com.google.android.apps.messaging", "com.samsung.android.messaging",
+            "com.samsung.android.dialer", "com.samsung.android.incallui", "com.android.server.telecom",
+            "com.slack", "com.samsung.android.email.provider", "com.google.android.dialer"));
+
+    /** social apps that only count as chat when the notification is an actual inline-reply DM */
+    static final java.util.HashSet<String> DM_ONLY = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "com.instagram.android", "com.instagram.barcelona", "com.linkedin.android", "com.reddit.frontpage"));
 
     static boolean comms(int i) {
         String pkg = i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
-        return COMMS.contains(pkg) || i < Link.nConv.length && Link.nConv[i] || i < Link.nReply.length && Link.nReply[i];
+        if (pkg.isEmpty()) return false;
+        if (COMMS.contains(pkg)) return true;
+        boolean hasReply = i < Link.nReply.length && Link.nReply[i];
+        if (DM_ONLY.contains(pkg)) return hasReply;
+        // exclude ride/bank/weather/social-feed apps that abuse Android's conversation flag
+        if (pkg.contains("uber") || pkg.contains("revolut") || pkg.contains("weather") || pkg.contains("wetter")
+                || pkg.equals("com.facebook.katana") || pkg.contains("bank") || pkg.contains("delivery")
+                || pkg.contains("bolt") || pkg.contains("wolt") || pkg.contains("lieferando")) return false;
+        return hasReply;
     }
 
     static volatile long[] dayC = {0, 0, 0};                      // today's midnight, the next, when read (asked many times a frame; read again each minute for a zone change)

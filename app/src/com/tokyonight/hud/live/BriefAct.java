@@ -42,20 +42,16 @@ public class BriefAct extends Activity implements App.FullBleed {
         String slot = hr < 12 ? "MORNING BRIEF" : hr < 18 ? "MIDDAY BRIEF" : "EVENING BRIEF";
         String dateStr = new SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(new Date()).toUpperCase(Locale.ROOT);
 
-        LinearLayout hdr = new LinearLayout(this);
-        hdr.setOrientation(LinearLayout.HORIZONTAL);
-        hdr.setGravity(Gravity.CENTER_VERTICAL);
-        hdr.addView(tv("TN-HUD // " + slot, 11, Metro.ACCENT), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView exp = chip("EXPORT \u203a DAILY", HomeData.GREEN, new Runnable() { public void run() {
-            Metro.toast(BriefAct.this, Integrations.appendDaily(BriefAct.this, mdExport.toString()));
-        } });
-        hdr.addView(exp);
-        root.addView(hdr);
+        root.addView(SubAppChrome.header(this, slot, HomeData.CYAN,
+                chip("EXPORT \u203a DAILY", HomeData.GREEN, new Runnable() { public void run() {
+                    Metro.toast(BriefAct.this, Integrations.appendDaily(BriefAct.this, mdExport.toString()));
+                } })));
 
         String mode = ModeEngine.active(this);
-        TextView sub = tv(dateStr + (mode.isEmpty() ? "" : "  \u00b7  MODE: " + mode), 10, Metro.SUB);
+        TextView sub = tv(dateStr + (mode.isEmpty() ? "" : "  \u00b7  MODE: " + mode), 9f, Metro.SUB);
+        sub.setLetterSpacing(0.14f);
         sub.setFontFeatureSettings("tnum");
-        sub.setPadding(0, Math.round(2 * dp), 0, Math.round(12 * dp));
+        sub.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(sub);
 
         mdExport.append("\n### ").append(slot).append(" (").append(new SimpleDateFormat("HH:mm", Locale.UK).format(new Date())).append(")\n");
@@ -91,9 +87,11 @@ public class BriefAct extends Activity implements App.FullBleed {
                 mdExport.append("- ").append(line).append("\n");
             }
         }
-        body.addView(card("TIMELINE (" + evCount + ")", HomeData.CYAN,
+        View tlCard = card("TIMELINE (" + evCount + ")", HomeData.CYAN,
                 calSb.length() == 0 ? "No remaining events today." : calSb.toString(),
-                null, null));
+                null, null);
+        tlCard.setBackground(SubAppChrome.brackets(HomeData.CYAN, 9 * dp, Math.max(1.2f, 1.3f * dp)));
+        body.addView(tlCard);
 
         // 2. Weather & Light
         String wx = (d == null || Float.isNaN(d.wxTemp)) ? "Weather waiting for sync"
@@ -145,6 +143,7 @@ public class BriefAct extends Activity implements App.FullBleed {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
+        Motion.stagger(body);
     }
 
     private View card(String title, int col, String content, String actLabel, final Runnable act) {
@@ -159,8 +158,8 @@ public class BriefAct extends Activity implements App.FullBleed {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView h = tv(title, 10, col);
-        h.setLetterSpacing(0.1f);
+        TextView h = tv(title, 9f, col);
+        h.setLetterSpacing(0.14f);
         top.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (actLabel != null && act != null) top.addView(chip(actLabel, col, act));
         box.addView(top);
@@ -176,7 +175,7 @@ public class BriefAct extends Activity implements App.FullBleed {
     private TextView chip(String label, int col, final Runnable tap) {
         TextView t = tv(label, 9, col);
         t.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
-        t.setBackground(new Glass.Cut(0xFF000000, HomeTimeline.withA(col, 0x99), Math.round(4 * dp), Math.max(1, Math.round(dp)), 0, 0, 0));
+        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(4 * dp), Math.max(1, Math.round(dp))));
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
         return t;
     }

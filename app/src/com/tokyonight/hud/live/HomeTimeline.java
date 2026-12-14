@@ -315,10 +315,15 @@ final class HomeTimeline extends HomeView {
                 }
             }
             if (swX > 0) c.translate(swX, 0);
+            boolean runningNow = !past && it.at <= now && it.end > now;
             r.set(cl, top, cr, top + h);
             cut(r, 9 * dp);
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(withA(it.due && !past ? col : (past ? Metro.LINE : col), it.due && !past ? 0xFF : past ? 0x99 : 0xA0));
+            p.setStyle(Paint.Style.FILL); p.setColor(runningNow ? withA(col, 0x16) : 0xFF000000); c.drawPath(path, p);
+            if (runningNow) {
+                p.setColor(col);
+                c.drawRect(cl, top + 2 * dp, cl + 2.5f * dp, top + h - 9 * dp, p);
+            }
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(runningNow ? Math.max(1.5f, 1.4f * dp) : Math.max(1f, dp)); p.setColor(withA(it.due && !past ? col : (past ? Metro.LINE : col), runningNow || (it.due && !past) ? 0xFF : past ? 0x99 : 0xA0));
             if (it.kind == HomeData.PLAN) { p.setPathEffect(ghost); p.setColor(withA(col, 0x80)); }   // a task fitted into free time: a ghost card
             c.drawPath(path, p);
             p.setPathEffect(null);
@@ -364,12 +369,19 @@ final class HomeTimeline extends HomeView {
             c.drawText(Day.hm(marker), ax - 10 * dp, Metro.mid(tp, my), tp);
             tp.setTypeface(MetroShade.mono(ms.l));
         }
-        // NOW
+        // NOW beacon: chamfered HH:MM pill + crisp accent sweep
         p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT);
-        c.save(); c.rotate(45, ax + dp / 2, nowY); c.drawRect(ax - 5 * dp, nowY - 5 * dp, ax + 6 * dp, nowY + 6 * dp, p); c.restore();
-        p.setColor(withA(Metro.ACCENT, 0x80)); c.drawRect(cl, nowY, cl + (w - cl) * Motion.boot(0, 520), nowY + dp, p);   // the NOW line draws out
-        tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setTypeface(MetroShade.semi); tp.setColor(Metro.ACCENT);
-        c.drawText(Day.hm(now), ax - 10 * dp, Metro.mid(tp, nowY), tp);
+        c.save(); c.rotate(45, ax + dp / 2, nowY); c.drawRect(ax - 4.5f * dp, nowY - 4.5f * dp, ax + 5.5f * dp, nowY + 5.5f * dp, p); c.restore();
+        p.setColor(withA(Metro.ACCENT, 0x99)); c.drawRect(cl, nowY, cl + (w - cl) * Motion.boot(0, 520), nowY + Math.max(1f, 1.2f * dp), p);
+        String nowHm = Day.hm(now);
+        tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(11 * sd); tp.setTypeface(MetroShade.mono(ms.l)); tp.setFontFeatureSettings("tnum");
+        float hmW = tp.measureText(nowHm);
+        r.set(Math.max(2 * dp, ax - 14 * dp - hmW - 6 * dp), nowY - 9 * dp, ax - 8 * dp, nowY + 9 * dp);
+        cut(r, 4 * dp);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
+        tp.setColor(Metro.ACCENT);
+        c.drawText(nowHm, ax - 12 * dp, Metro.mid(tp, nowY), tp);
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd);
         c.drawText(dayLabel(), cl + 4 * dp, nowY - 6 * dp, tp);     // the temperature and the cell are the ticker's (or the view's)
         tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);

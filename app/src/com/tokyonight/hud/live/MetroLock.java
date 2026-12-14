@@ -733,9 +733,12 @@ final class MetroLock implements HudRenderer.LockPainter {
             boolean compactNotes = ctx == null || Prefs.bool(ctx, "lkCompactNotes", true);
             String rawV = LockHome.maskRow(r.key, r.value, lkPriv);
             if (compactNotes && ("chats".equals(r.key) || "new".equals(r.key))) {
+                boolean onlyChats = "chats".equals(r.key);
                 int cnt = 0;
-                for (int ni = 0; ni < Link.nKey.length; ni++) if (HomeData.feedWorthy(ni)) cnt++;
-                rawV = cnt == 0 ? "all clear" : cnt + (cnt == 1 ? " notification" : " notifications");
+                for (int ni = 0; ni < Link.nKey.length; ni++) {
+                    if (HomeData.feedWorthy(ni) && (!onlyChats || HomeData.comms(ni))) cnt++;
+                }
+                rawV = cnt == 0 ? "all clear" : cnt + (onlyChats ? (cnt == 1 ? " chat" : " chats") : (cnt == 1 ? " notification" : " notifications"));
             }
             String val = r == nw ? rawV.substring(0, Math.max(1, Math.min(rawV.length(), (int) ((System.currentTimeMillis() - newAt) / 30) + 1))) : rawV;   // typed in, 30 ms a letter
             if (r == nw && val.length() < rawV.length()) schedule(30);

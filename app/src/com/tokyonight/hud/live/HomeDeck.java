@@ -108,18 +108,29 @@ final class HomeDeck extends HomeView {
     }
 
     @Override protected void onDraw(Canvas c) {
-        float W = getWidth(), H = getHeight(), pad = 16 * dp, k = 7 * dp;
+        float W = getWidth(), H = getHeight(), pad = 16 * dp, arm = 7 * dp;
         if (W <= 0 || H <= 0) return;
         int col = cardColor();
         String[] info = cardContent();
 
         r.set(pad, 2 * dp, W - pad, H - 2 * dp);
-        path.reset();
-        path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k);
-        path.lineTo(r.right, r.bottom); path.lineTo(r.left + k, r.bottom); path.lineTo(r.left, r.bottom - k); path.close();
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
-        p.setColor(col); c.drawRect(r.left, r.top + dp, r.left + 3 * dp, r.bottom - k, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(col, 0x88)); c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(r, p);
+        // tactical L-shaped corner brackets
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.2f * dp)); p.setColor(HomeTimeline.withA(col, 0xAA));
+        c.drawLine(r.left, r.top, r.left + arm, r.top, p); c.drawLine(r.left, r.top, r.left, r.top + arm, p);
+        c.drawLine(r.right - arm, r.top, r.right, r.top, p); c.drawLine(r.right, r.top, r.right, r.top + arm, p);
+        c.drawLine(r.left, r.bottom - arm, r.left, r.bottom, p); c.drawLine(r.left, r.bottom, r.left + arm, r.bottom, p);
+        c.drawLine(r.right - arm, r.bottom, r.right, r.bottom, p); c.drawLine(r.right, r.bottom - arm, r.right, r.bottom, p);
+
+        // breathing left accent rail when live (media playing, active timer, or active mode)
+        boolean live = (card == CARD_MEDIA && Link.mState == 3)
+                || (card == CARD_TIMERS && FocusTimer.running(ms.l))
+                || (card == CARD_MODE && !ModeEngine.active(ms.l).isEmpty());
+        int railAlpha = (live && Motion.on(ms.l)) ? Math.round(255 * Motion.breath(1800L)) : 255;
+        p.setStyle(Paint.Style.FILL);
+        p.setColor((col & 0x00FFFFFF) | (railAlpha << 24));
+        c.drawRect(r.left, r.top + 5 * dp, r.left + 2.5f * dp, r.bottom - 5 * dp, p);
+        if (live && Motion.on(ms.l)) postInvalidateDelayed(90L);
 
         // action chip on right
         float aw = 48 * dp, ah = 24 * dp;

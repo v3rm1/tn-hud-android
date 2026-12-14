@@ -373,4 +373,13 @@ final class Glass {
         f.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return f;
     }
+
+    /** tactile pure-#000000 chamfered plate with crisp accent wash on press */
+    static Drawable tactileCut(int strokeCol, int cutPx, int strokePx) {
+        StateListDrawable s = new StateListDrawable();
+        int pressFill = (strokeCol & 0x00FFFFFF) | 0x26000000;
+        s.addState(new int[]{android.R.attr.state_pressed}, new Cut(pressFill, strokeCol, cutPx, strokePx, 0, 0, 0));
+        s.addState(new int[]{}, new Cut(0xFF000000, strokeCol, cutPx, strokePx, 0, 0, 0));
+        return s;
+    }
 }

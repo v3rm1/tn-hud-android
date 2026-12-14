@@ -1,12 +1,24 @@
 package com.tokyonight.hud.live;
 
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 /**
- * Shared edge-to-edge WindowInsets helper for non-PageView sub-apps: keeps headers clear of
- * the status bar / camera cutout and bottom controls clear of the gesture pill and IME.
+ * Shared edge-to-edge WindowInsets, unified notched accent header, tactical corner brackets,
+ * and segmented LED progress bar helpers for TN-HUD sub-apps.
  */
 final class SubAppChrome {
     private SubAppChrome() { }
@@ -33,5 +45,119 @@ final class SubAppChrome {
             }
         });
         v.requestApplyInsets();
+    }
+
+    /** unified sub-app header: tappable ‹ back arrow, tracked uppercase mono title, optional right action, and notched accent hairline */
+    static LinearLayout header(final Activity a, String title, final int accentCol, View rightAction) {
+        final float dp = a.getResources().getDisplayMetrics().density;
+        MetroShade.fonts(a);
+        LinearLayout wrap = new LinearLayout(a);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView back = new TextView(a);
+        back.setText("\u2039");
+        back.setTextColor(accentCol);
+        back.setTypeface(MetroShade.mono(a));
+        back.setTextSize(18);
+        back.setPadding(0, 0, Math.round(10 * dp), 0);
+        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); a.finish(); } });
+        row.addView(back);
+
+        TextView ttl = new TextView(a);
+        ttl.setText(title);
+        ttl.setTextColor(accentCol);
+        ttl.setTypeface(MetroShade.mono(a));
+        ttl.setTextSize(11);
+        ttl.setLetterSpacing(0.14f);
+        row.addView(ttl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (rightAction != null) row.addView(rightAction);
+        wrap.addView(row);
+
+        // notched accent hairline: 36 dp accent notch on the left + 1 dp Metro.LINE sweep
+        View rule = new View(a) {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight();
+                p.setColor(Metro.LINE);
+                c.drawRect(0, h - Math.max(1f, dp), w, h, p);
+                p.setColor(accentCol);
+                c.drawRect(0, h - Math.max(2f, 2f * dp), Math.min(w, 36 * dp), h, p);
+            }
+        };
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(6 * dp));
+        rlp.topMargin = Math.round(4 * dp);
+        rlp.bottomMargin = Math.round(4 * dp);
+        wrap.addView(rule, rlp);
+        return wrap;
+    }
+
+    /** crisp tactical L-shaped corner brackets on pure #000000 */
+    static Drawable brackets(final int col, final float armPx, final float strokePx) {
+        return new Drawable() {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(Canvas c) {
+                Rect b = getBounds();
+                float l = b.left + strokePx / 2f, t = b.top + strokePx / 2f;
+                float r = b.right - strokePx / 2f, bt = b.bottom - strokePx / 2f;
+                p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000);
+                c.drawRect(b, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(strokePx); p.setColor(col);
+                // top-left
+                c.drawLine(l, t, l + armPx, t, p); c.drawLine(l, t, l, t + armPx, p);
+                // top-right
+                c.drawLine(r - armPx, t, r, t, p); c.drawLine(r, t, r, t + armPx, p);
+                // bottom-left
+                c.drawLine(l, bt - armPx, l, bt, p); c.drawLine(l, bt, l + armPx, bt, p);
+                // bottom-right
+                c.drawLine(r - armPx, bt, r, bt, p); c.drawLine(r, bt - armPx, r, bt, p);
+            }
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(ColorFilter f) { }
+            @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+        };
+    }
+
+    /** segmented LED-style notched horizontal progress bar on pure #000000 */
+    static final class SegBar extends View {
+        final float dp;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final int segments;
+        float frac;
+        int col;
+
+        SegBar(Context c, int segments, int col) {
+            super(c);
+            this.dp = c.getResources().getDisplayMetrics().density;
+            this.segments = Math.max(4, segments);
+            this.col = col;
+        }
+
+        void set(float frac, int col) {
+            this.frac = Math.max(0f, Math.min(1f, frac));
+            this.col = col;
+            invalidate();
+        }
+
+        @Override protected void onMeasure(int ws, int hs) {
+            setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(9 * dp));
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), gap = 2 * dp;
+            if (w <= 0 || h <= 0) return;
+            float segW = (w - gap * (segments - 1)) / segments;
+            int lit = Math.round(frac * segments);
+            p.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < segments; i++) {
+                float x0 = i * (segW + gap);
+                p.setColor(i < lit ? col : Metro.RULE);
+                c.drawRect(x0, 0, x0 + segW, h, p);
+            }
+        }
     }
 }

@@ -159,12 +159,15 @@ final class HudBar extends View {
         p.setStyle(Paint.Style.FILL); p.setColor(sev);
         c.drawRoundRect(pad, by, pad + bw, by + bh, 1.5f * dp, 1.5f * dp, p);
         float cntW = text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 15, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
-        // 3 dp camera/mic privacy dot beside notification count when sensing is active
+        // 3 dp camera/mic privacy dot beside notification count when sensing is active (soft breathing pulse)
         boolean camOn = Cyber.Netwatch.camActive, micOn = Cyber.Netwatch.micActive;
         if (camOn || micOn) {
             p.setStyle(Paint.Style.FILL);
-            p.setColor(camOn ? Metro.RED : Metro.GREEN);
+            int baseCol = camOn ? Metro.RED : Metro.GREEN;
+            int alpha = Motion.on(getContext()) ? Math.round(255 * Motion.breath(1600L)) : 255;
+            p.setColor((baseCol & 0x00FFFFFF) | (alpha << 24));
             c.drawCircle(pad + bw + 6 * dp + cntW + 6 * dp, H / 2f, 2.5f * dp, p);
+            if (Motion.on(getContext())) postInvalidateDelayed(80L);
         }
         // right, from the edge inwards: battery %, network type, flags (no data rate: noise that pushed the flags out)
         float r = W - pad;
