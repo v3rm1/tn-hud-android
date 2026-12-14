@@ -190,6 +190,11 @@ final class Link {
     }
 
     static void send(Context c, String cmd, String key, int mode, String text) {
+        if ("dismiss".equals(cmd) && key != null) {
+            optimisticDismiss(key);
+        } else if ("clear_all".equals(cmd) || "clearAll".equals(cmd)) {
+            optimisticClearAll();
+        }
         try {
             Intent i = new Intent(CMD).setComponent(new ComponentName(PKG, PKG + ".LinkCmdRx")).putExtra("cmd", cmd);
             if (key != null) i.putExtra("key", key);
@@ -197,5 +202,32 @@ final class Link {
             i.putExtra("mode", mode);
             c.sendBroadcast(i, PERM);
         } catch (Throwable ignored) { }
+    }
+
+    /** immediately updates badge counts on dismiss so the app drawer doesn't lag behind MetroShade */
+    static void optimisticDismiss(String key) {
+        String pkg = null;
+        for (int i = 0; i < nKey.length && i < nPkg.length; i++) {
+            if (key.equals(nKey[i])) { pkg = nPkg[i]; break; }
+        }
+        if (pkg != null) {
+            synchronized (badges) {
+                Integer cur = badges.get(pkg);
+                if (cur != null) {
+                    if (cur <= 1) badges.remove(pkg);
+                    else badges.put(pkg, cur - 1);
+                }
+            }
+            changed();
+        }
+    }
+
+    static void optimisticClearAll() {
+        synchronized (badges) {
+            for (int i = 0; i < nPkg.length; i++) {
+                if (i < nClear.length && nClear[i]) badges.remove(nPkg[i]);
+            }
+        }
+        changed();
     }
 }

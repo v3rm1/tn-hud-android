@@ -138,6 +138,14 @@ final class HomeData {
         return L;
     }
 
+    /** Android stores ALL_DAY instances as UTC midnights; shift to local midnight and verify overlap with [localDayStart, localDayStart + 24h) */
+    static boolean allDayMatches(long beginUtc, long endUtc, long localDayStart) {
+        java.util.TimeZone tz = java.util.TimeZone.getDefault();
+        long bg = beginUtc - tz.getOffset(beginUtc);
+        long en = endUtc - tz.getOffset(endUtc);
+        return en > localDayStart && bg < localDayStart + 86400000L;
+    }
+
     /** the calendar events of the day starting at a (local midnight) */
     static ArrayList<Item> eventsOn(final Context c, long a) {
         ArrayList<Item> L = new ArrayList<Item>();
@@ -146,22 +154,28 @@ final class HomeData {
             Cursor q = null;
             try {
                 android.net.Uri.Builder bu = CalendarContract.Instances.CONTENT_URI.buildUpon();
-                ContentUris.appendId(bu, a); ContentUris.appendId(bu, b);
+                ContentUris.appendId(bu, a - 14 * 3600000L); ContentUris.appendId(bu, b + 14 * 3600000L);
                 q = c.getContentResolver().query(bu.build(), new String[]{CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE,
                         CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,
                         CalendarContract.Instances.DISPLAY_COLOR},
                         null, null, CalendarContract.Instances.BEGIN);
                 while (q != null && q.moveToNext() && L.size() < 20) {
+                    long bg = q.getLong(2), en = q.getLong(3);
+                    boolean all = q.getInt(4) == 1;
+                    if (all) {
+                        if (!allDayMatches(bg, en, a)) continue;
+                    } else if (en <= a || bg >= b) {
+                        continue;
+                    }
                     final long id = q.getLong(0);
                     Item it = new Item(); it.kind = EVENT;
                     int calCol = 0; try { calCol = q.getInt(6); } catch (Throwable ignored) { }
                     it.col = CalColor.nearest(calCol);
                     it.title = q.getString(1) == null || q.getString(1).isEmpty() ? "event" : q.getString(1);
-                    it.at = q.getLong(2);
-                    long en = q.getLong(3); boolean all = q.getInt(4) == 1;
+                    it.at = bg;
                     String loc = q.getString(5);
                     it.end = en; it.loc = loc; it.allDay = all; it.id = id;
-                    if (all) it.at = a + 7 * 3600000L;                  // an all-day event: a marker early in the morning
+                    if (all) { it.at = a + 7 * 3600000L; it.end = b; }    // an all-day event: a marker early in the morning
                     it.sub = (all ? "all day" : Day.hm(it.at) + "-" + Day.hm(en)) + (loc == null || loc.isEmpty() ? "" : " \u00b7 " + loc.replace('\n', ' '));
                     final Item evIt = it;
                     it.open = new Runnable() { public void run() {

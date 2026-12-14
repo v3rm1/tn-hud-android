@@ -315,16 +315,19 @@ final class Bonds {
         return W;
     }
 
-    /** how overdue: the gap now over the usual gap, weighted by how much you are in touch; 0 when not overdue */
+    /** how overdue: the gap now over the usual gap, weighted by how much you are in touch; 0 when not overdue.
+     *  Requires real ongoing contact (at least 8 distinct contact days, median gap >= 3d clamped, last contact <= 90d)
+     *  so a brief burst with a rarely-contacted person months ago never dominates close friends. */
     static double overdue(TreeSet<Integer> days, int today) {
-        if (days.size() < 4) return 0;
+        if (days.size() < 5) return 0;
         Integer[] a = days.toArray(new Integer[0]);
+        if (a[a.length - 1] - a[0] < 14) return 0;                // ignore brief bursts with rarely-contacted people
         int[] g = new int[a.length - 1];
         for (int i = 1; i < a.length; i++) g[i - 1] = a[i] - a[i - 1];
         Arrays.sort(g);
-        int med = Math.max(1, g[g.length / 2]), since = today - a[a.length - 1];
-        if (since <= Math.max(2 * med, med + 7) || since > 180) return 0;
-        return since / (double) med * Math.log(1 + days.size());
+        int med = Math.max(3, g[g.length / 2]), since = today - a[a.length - 1];
+        if (since <= Math.max(2 * med, med + 7) || since > 90) return 0;
+        return Math.min(6.0, since / (double) med) * Math.log(1 + days.size());
     }
 
     /** {more, less}: who you were in touch with on 2 days more than your usual week, and who 1.5 days less */
@@ -386,10 +389,11 @@ final class Bonds {
         if (hp != null) return hp;
         Who best = null; double bs = 0;
         for (Who w : W.values()) {
-            if (today - sp(c).getInt("rcShown_" + w.key, -100) < 7) continue;   // not the same face all week
-            double s = overdue(w.days, today) * (w.starred ? 1.5 : 1);
+            if (today - sp(c).getInt("rcShown_" + w.key, -100) < 21) continue;   // 3-week cooldown per person
+            double s = overdue(w.days, today) * (w.starred ? 2.0 : 1);
             if (s > bs) { bs = s; best = w; }
         }
+        if (best != null) sp(c).edit().putInt("rcShown_" + best.key, today).apply();
         if (best == null) return null;
         Pick p = new Pick(); p.key = best.key; p.name = best.name;
         String r = People.rhythm(best.days, today);

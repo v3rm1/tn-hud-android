@@ -33,7 +33,13 @@ final class VolumeRail extends View {
     final RectF r = new RectF();
     boolean shown, expanded;
     int activeStream = AudioManager.STREAM_MUSIC;
+    int repeatDir;
     final Runnable autoHide = new Runnable() { public void run() { hide(); } };
+    final Runnable repeatRun = new Runnable() { public void run() {
+        if (repeatDir == 0) return;
+        nudge(repeatDir);
+        h.postDelayed(this, 105L);
+    } };
 
     VolumeRail(Context c, WindowManager wm) {
         super(c);
@@ -43,16 +49,53 @@ final class VolumeRail extends View {
         sd = c.getResources().getDisplayMetrics().scaledDensity;
     }
 
-    /** handles VOLUME_UP / VOLUME_DOWN; returns true when consumed */
+    /** handles VOLUME_UP / VOLUME_DOWN with hold-to-repeat; returns true when consumed */
     boolean onVolumeKey(int keyCode, int action) {
         if (am == null) return false;
+        int dir = keyCode == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1;
         if (action == KeyEvent.ACTION_DOWN) {
-            int dir = keyCode == KeyEvent.KEYCODE_VOLUME_UP ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER;
-            activeStream = pickStream();
-            try { am.adjustStreamVolume(activeStream, dir, 0); } catch (Throwable ignored) { }
-            show();
+            if (repeatDir != dir) {
+                h.removeCallbacks(repeatRun);
+                repeatDir = dir;
+                activeStream = pickStream();
+                nudge(dir);
+                h.postDelayed(repeatRun, 360L);
+            }
+        } else if (action == KeyEvent.ACTION_UP) {
+            repeatDir = 0;
+            h.removeCallbacks(repeatRun);
         }
         return true;
+    }
+
+    /** steps volume cleanly: exact 5% jumps when max >= 20, else +-1 hardware step */
+    static int nextIndex(int cur, int max, int dir) {
+        if (max <= 0) return 0;
+        if (max >= 20) {
+            int curPct = Math.round(cur * 20f / max) * 5;
+            int wantPct = Math.max(0, Math.min(100, curPct + dir * 5));
+            int want = Math.round(wantPct * max / 100f);
+            if (want == cur) want = Math.max(0, Math.min(max, cur + dir));
+            return want;
+        }
+        return Math.max(0, Math.min(max, cur + dir));
+    }
+
+    static int displayPct5(int cur, int max) {
+        if (cur <= 0 || max <= 0) return 0;
+        if (cur >= max) return 100;
+        return Math.max(5, Math.min(95, Math.round(cur * 20f / max) * 5));
+    }
+
+    void nudge(int dir) {
+        if (am == null) return;
+        try {
+            int max = Math.max(1, am.getStreamMaxVolume(activeStream));
+            int cur = am.getStreamVolume(activeStream);
+            int want = nextIndex(cur, max, dir);
+            am.setStreamVolume(activeStream, want, 0);
+        } catch (Throwable ignored) { }
+        show();
     }
 
     int pickStream() {
@@ -91,6 +134,8 @@ final class VolumeRail extends View {
     }
 
     void hide() {
+        repeatDir = 0;
+        h.removeCallbacks(repeatRun);
         h.removeCallbacks(autoHide);
         expanded = false;
         if (shown) {
@@ -129,9 +174,9 @@ final class VolumeRail extends View {
             float fh = (bot - top) * f;
             p.setColor(cur == 0 ? HomeData.RED : st == activeStream ? Metro.ACCENT : HomeData.BLUE);
             c.drawRect(cx - bw / 2, bot - fh, cx + bw / 2, bot, p);
-            // percentage / mute
+            // percentage / mute (clean multiples of 5)
             p.setTextSize(9 * sd); p.setColor(cur == 0 ? HomeData.RED : Metro.TEXT);
-            c.drawText(cur == 0 ? "MUTE" : String.valueOf(Math.round(f * 100)), cx, H - 14 * dp, p);
+            c.drawText(cur == 0 ? "MUTE" : String.valueOf(displayPct5(cur, max)), cx, H - 14 * dp, p);
         }
         // top-left expand/collapse dot hint
         p.setTextSize(8 * sd); p.setColor(Metro.DIM); p.setTextAlign(Paint.Align.CENTER);

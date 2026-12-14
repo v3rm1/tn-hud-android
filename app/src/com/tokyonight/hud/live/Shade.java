@@ -214,7 +214,7 @@ final class Shade {
 
     LinearLayout toggleRow() { LinearLayout r = new LinearLayout(c); r.setOrientation(LinearLayout.HORIZONTAL); return r; }
 
-    void toast(String s) { android.widget.Toast.makeText(c, s, android.widget.Toast.LENGTH_SHORT).show(); }
+    void toast(String s) { Metro.toast(c, s); }
 
     /** log entry: dashed rule along the bottom, accent tint while pressed */
     Drawable logLine() {

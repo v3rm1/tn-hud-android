@@ -783,6 +783,12 @@ public class HouseTest {
             ok("Seckenheimer Str. 12".equals(NoteExtract.findAddress("Meet at Seckenheimer Str. 12 tonight")) || NoteExtract.findAddress("Meet at Hauptstraße 42") != null, "NoteExtract addr");
             ok(DialRings.strokeWidth(1f, 0, 0, 2000L, 1000L) > DialRings.strokeWidth(1f, 1, 0, 2000L, 1000L), "DialRings expand");
             ok(Math.abs(DialRings.bearing(49.0, 8.0, 50.0, 8.0) - 0f) < 1f && Math.abs(DialRings.bearing(49.0, 8.0, 49.0, 9.0) - 90f) < 2f, "DialRings bearing");
+            ok(VolumeRail.displayPct5(1, 15) == 5 && VolumeRail.displayPct5(2, 15) == 15 && VolumeRail.nextIndex(10, 100, 1) == 15, "VolumeRail 5% steps");
+            java.util.TimeZone tz0 = java.util.TimeZone.getDefault();
+            long locDay = HomeData.dayStart();
+            long yestUtcB = locDay - 86400000L + tz0.getOffset(locDay - 86400000L);
+            long yestUtcE = locDay + tz0.getOffset(locDay);
+            ok(!HomeData.allDayMatches(yestUtcB, yestUtcE, locDay), "HomeData excludes yesterday all-day UTC event");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

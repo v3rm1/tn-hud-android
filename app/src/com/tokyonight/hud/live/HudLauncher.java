@@ -1779,16 +1779,23 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         return r;
     }
 
-    /** app row: cut-corner colour square with a two-letter symbol, light name, optional mono status line */
+    /** app row: real app icon when searching, else cut-corner symbol; light name, optional mono status line */
     View metroRow(App a, LinearLayout r, boolean top) {
         if (r == null) {
             r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
             boolean compact = sp.getBoolean("msCompact", true);
             r.setMinimumHeight(px(compact ? 44 : 56));
+            int sz = px(compact ? 34 : 44);
+            FrameLayout slot = new FrameLayout(this);
             TextView tile = monoBold("", compact ? 13 : 15, 0xFF000000);
             tile.setGravity(Gravity.CENTER);
-            r.addView(tile, new LinearLayout.LayoutParams(px(compact ? 34 : 44), px(compact ? 34 : 44)));
+            slot.addView(tile, new FrameLayout.LayoutParams(sz, sz));
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setVisibility(View.GONE);
+            slot.addView(iv, new FrameLayout.LayoutParams(sz, sz));
+            r.addView(slot, new LinearLayout.LayoutParams(sz, sz));
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             TextView name = ctv("", compact ? 18 : 22, FG, MetroShade.light);
@@ -1802,19 +1809,31 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             r.addView(col, lp);
         }
         boolean hid = hidden(a);
-        TextView tile = (TextView) r.getChildAt(0);
-        MetroIcons.Art art = metroArt(a);                       // the app's icon colour; text, no icon
-        int tc = art != null ? Palette.tile(this, art.colour) : Metro.TILE_BG;
-        tile.setText(Metro.sym(a.label));
-        if (Metro.outline(this)) {                                 // outline look: the app's colour as the edge and the letters
-            int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */
-            tile.setTextColor(oc);
-            tile.setBackground(new Metro.Cut(oc, px(9), Math.max(1, px(1.5f))));
+        FrameLayout slot = (FrameLayout) r.getChildAt(0);
+        TextView tile = (TextView) slot.getChildAt(0);
+        ImageView iv = (ImageView) slot.getChildAt(1);
+        boolean searching = lastQ != null && !lastQ.isEmpty();
+        if (searching) {
+            tile.setVisibility(View.GONE);
+            iv.setVisibility(View.VISIBLE);
+            iv.setAlpha(hid ? 0.45f : 1f);
+            bindIcon(iv, a);
         } else {
-            tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG);
-            tile.setBackground(new Metro.Cut(tc, px(9), 0));
+            iv.setVisibility(View.GONE);
+            tile.setVisibility(View.VISIBLE);
+            MetroIcons.Art art = metroArt(a);                       // the app's icon colour; text, no icon
+            int tc = art != null ? Palette.tile(this, art.colour) : Metro.TILE_BG;
+            tile.setText(Metro.sym(a.label));
+            if (Metro.outline(this)) {                              // outline look: the app's colour as the edge and the letters
+                int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;
+                tile.setTextColor(oc);
+                tile.setBackground(new Metro.Cut(oc, px(9), Math.max(1, px(1.5f))));
+            } else {
+                tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG);
+                tile.setBackground(new Metro.Cut(tc, px(9), 0));
+            }
+            tile.setAlpha(hid ? 0.45f : 1f);
         }
-        tile.setAlpha(hid ? 0.45f : 1f);
         LinearLayout col = (LinearLayout) r.getChildAt(1);
         TextView name = (TextView) col.getChildAt(0), sub = (TextView) col.getChildAt(1);
         CharSequence nm = quickMatch(a.label.toLowerCase(Locale.getDefault()), top);

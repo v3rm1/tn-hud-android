@@ -169,7 +169,7 @@ public class WatchAct extends Activity {
                 else if (a.startsWith("pos")) { pos = Integer.parseInt(a.substring(3)); Prefs.of(cx).edit().putInt("wtPos", pos).apply(); }
                 else if (a.equals("save")) { Watch.add(cx, tapAt, tapOff + minAdj * 60, pos); pending = false; }
                 else if (a.equals("discard")) pending = false;
-                else if (a.equals("set")) { Watch.markSet(cx); android.widget.Toast.makeText(cx, "New run: tap once with the watch running", android.widget.Toast.LENGTH_SHORT).show(); }
+                else if (a.equals("set")) { Watch.markSet(cx); Metro.toast(cx, "New run: tap once with the watch running"); }
                 else if (a.equals("undo")) { ArrayList<Watch.Check> L = Watch.log(cx); if (!L.isEmpty()) { L.remove(L.size() - 1); Watch.save(cx, L); } }
                 MetroFx.haptic(this, 0);
                 invalidate();

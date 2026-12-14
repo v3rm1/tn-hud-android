@@ -627,6 +627,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         final String key = Link.nKey[i], pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
         if (!key.equals(newKey)) { newKey = key; newAt = now; }
         if (peeked && now - newAt > 60000L) newAt = now - 60000L;      // a pick-up shows it whole
+        boolean compactNotes = prefs == null || prefs.getBoolean("lkCompactNotes", true);
+        if (compactNotes) return null;                                   // trimmed lock screen: counts only, no full notification banner
         boolean names = prefs != null && prefs.getBoolean("lkNames", false);
         String app = i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : label(pkg);
         String who = People.msgSender(i);
@@ -722,7 +724,13 @@ final class MetroLock implements HudRenderer.LockPainter {
             float wq = wakeQ(120 + ri++ * 45L, 260), cq = lockChg.q(r.key, 500);   // arriving after the wake; changed just now
             if (cq < 1) schedule(16);
             boolean lkPriv = ctx != null && Prefs.bool(ctx, "lkPrivate", false);
+            boolean compactNotes = ctx == null || Prefs.bool(ctx, "lkCompactNotes", true);
             String rawV = LockHome.maskRow(r.key, r.value, lkPriv);
+            if (compactNotes && ("chats".equals(r.key) || "new".equals(r.key))) {
+                int cnt = 0;
+                for (int ni = 0; ni < Link.nKey.length; ni++) if (HomeData.feedWorthy(ni)) cnt++;
+                rawV = cnt == 0 ? "all clear" : cnt + (cnt == 1 ? " notification" : " notifications");
+            }
             String val = r == nw ? rawV.substring(0, Math.max(1, Math.min(rawV.length(), (int) ((System.currentTimeMillis() - newAt) / 30) + 1))) : rawV;   // typed in, 30 ms a letter
             if (r == nw && val.length() < rawV.length()) schedule(30);
             text(c, Motion.decode(fit(val, 13, mono, wd - kw - rw - keysW), Math.min(wq, cq)), x + kw - (1 - wq) * 12, y, 13, mono, r.alert ? RED : cq < 1 ? Metro.ACCENT : r.col, Paint.Align.LEFT, false);

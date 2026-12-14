@@ -1091,3 +1091,6 @@ Thinner expanding rings & 6 spatial/segmented rings (DialRings): all home rings 
 
 465
 Lock screen dial: thinner 5-unit ring and a crisp digital clock (HH:MM) centered inside the lock ring whenever the large top clock is hidden (lkHideClock).
+
+466
+Fixes: yesterday's all-day calendar events (birthdays/holidays in UTC midnight) no longer leak into today; Dossier reconnect requires real ongoing contact (8+ days, 21-day cooldown); VolumeRail supports hold-to-repeat and clean 5% steps; stray Toast.makeText calls routed through Metro.toast; lock screen defaults to compact notification counts (lkCompactNotes); clearing notifications optimistically updates app-drawer badges immediately; drawer search renders real app icons instead of 2-letter element tiles.
