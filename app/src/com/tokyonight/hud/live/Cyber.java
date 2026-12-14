@@ -330,7 +330,9 @@ final class Cyber {
                 for (float[] q : pts) { float v = q[k + 1]; if (!Float.isNaN(v)) { mn = Math.min(mn, v); mx = Math.max(mx, v); } }
                 if (k == 0) { mn = 0; mx = 100; }
                 if (mx <= mn) mx = mn + 1;
-                p.setStyle(Paint.Style.FILL); p.setColor(0xFF0B0C12); c.drawRect(0, top, W, bot, p);
+                p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, top, W, bot, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 0.8f * dp)); p.setColor(Metro.RULE); c.drawRect(0, top, W, bot, p);
+                p.setStyle(Paint.Style.FILL);
                 p.setTypeface(l.mono); p.setTextSize(10 * dp); p.setTextAlign(Paint.Align.LEFT); p.setColor(DIM);
                 c.drawText(names[k] + String.format(Locale.US, "  %.0f–%.0f", mn, mx), 0, bot + 12 * dp, p);
                 Path path = new Path(); boolean pen = false; float lastT = -1;

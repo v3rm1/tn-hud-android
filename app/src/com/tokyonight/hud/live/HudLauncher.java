@@ -1761,24 +1761,42 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         top.addView(set, gl);
         drawer.addView(top);
 
+        LinearLayout sWrap = new LinearLayout(this);
+        sWrap.setOrientation(LinearLayout.HORIZONTAL);
+        sWrap.setGravity(Gravity.CENTER_VERTICAL);
+        boolean sOl = Metro.outline(this);                          // outline look: black box, thin line edge, text-coloured type
+        GradientDrawable bd = new GradientDrawable(); bd.setColor(sOl ? 0xFF000000 : FG); bd.setCornerRadius(0);
+        if (sOl) bd.setStroke(Math.max(1, px(1)), Metro.LINE);
+        sWrap.setBackground(bd);
+
         search = new EditText(this);
         search.setSingleLine(true); Metro.shrinkable(search);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);
         search.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setTypeface(MetroShade.regular);
-        boolean sOl = Metro.outline(this);                          // outline look: black box, thin line edge, text-coloured type
         search.setTextColor(sOl ? Metro.TEXT : 0xFF000000);
         search.setHintTextColor(sOl ? Metro.DIM : 0xFF565F89);
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        GradientDrawable bd = new GradientDrawable(); bd.setColor(sOl ? 0xFF000000 : FG); bd.setCornerRadius(0);
-        if (sOl) bd.setStroke(Math.max(1, px(1)), Metro.LINE);
-        search.setBackground(bd);
+        search.setBackground(null);
         search.setCompoundDrawablesWithIntrinsicBounds(new Metro.Ico(Metro.I_GLASS, sOl ? Metro.TEXT : 0xFF000000, px(18)), null, null, null);
         search.setCompoundDrawablePadding(px(10));
-        search.setPadding(px(10), 0, px(10), 0);
+        search.setPadding(px(10), 0, px(6), 0);
+        sWrap.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+        final TextView sClr = tv("\u00d7", 18, sOl ? Metro.DIM : 0xFF565F89);
+        sClr.setGravity(Gravity.CENTER);
+        sClr.setPadding(px(10), 0, px(12), 0);
+        sClr.setVisibility(View.GONE);
+        sClr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { search.setText(""); search.requestFocus(); } });
+        sWrap.addView(sClr, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable s) { sClr.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE); }
+        });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44));
         slp.topMargin = px(14); slp.bottomMargin = px(4);
-        drawer.addView(search, slp);
+        drawer.addView(sWrap, slp);
     }
 
     /** letter header: outlined accent square with the letter at its foot, a hairline to the right; tap opens the jump grid */

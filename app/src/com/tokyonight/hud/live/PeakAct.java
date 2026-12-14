@@ -92,7 +92,7 @@ public class PeakAct extends Activity implements SensorEventListener {
                 if (x == 0) { sky.moveTo(x, y); fill.moveTo(x, y); } else { sky.lineTo(x, y); fill.lineTo(x, y); }
             }
             fill.lineTo(w, h); fill.lineTo(0, h); fill.close();
-            q.setStyle(Paint.Style.FILL); q.setColor(0xFF0B0E17); c.drawPath(fill, q);
+            q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(fill, q);
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(1.6f * dp); q.setColor(acc); c.drawPath(sky, q);
             // the flat horizon, faint
             q.setStrokeWidth(Math.max(1, dp * 0.6f)); q.setColor(0x40FFFFFF);

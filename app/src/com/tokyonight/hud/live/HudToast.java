@@ -45,6 +45,7 @@ final class HudToast extends View {
         col = accent == 0 ? Metro.ACCENT : accent;
         h.removeCallbacks(autoHide);
         h.postDelayed(autoHide, 2400L);
+        animate().cancel();
         if (!attached) {
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.WRAP_CONTENT, Math.round(36 * dp),
@@ -53,7 +54,13 @@ final class HudToast extends View {
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
             lp.y = Math.round(72 * dp);
+            setAlpha(0f);
+            setTranslationY(6 * dp);
             try { wm.addView(this, lp); attached = true; } catch (Throwable ignored) { }
+            if (attached) animate().alpha(1f).translationY(0f).setDuration(120L).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        } else {
+            setAlpha(1f);
+            setTranslationY(0f);
         }
         requestLayout();
         invalidate();
@@ -62,15 +69,22 @@ final class HudToast extends View {
     void hide() {
         h.removeCallbacks(autoHide);
         if (attached) {
-            attached = false;
-            try { wm.removeView(this); } catch (Throwable ignored) { }
+            animate().cancel();
+            animate().alpha(0f).translationY(4 * dp).setDuration(140L).withEndAction(new Runnable() {
+                public void run() {
+                    if (attached) {
+                        attached = false;
+                        try { wm.removeView(HudToast.this); } catch (Throwable ignored) { }
+                    }
+                }
+            }).start();
         }
     }
 
     @Override protected void onMeasure(int ws, int hs) {
         tp.setTextSize(11 * sd);
         int maxW = Math.round(getResources().getDisplayMetrics().widthPixels * 0.86f);
-        int wantW = Math.min(maxW, Math.round(tp.measureText(text) + 32 * dp));
+        int wantW = Math.min(maxW, Math.round(tp.measureText(text) + 36 * dp));
         setMeasuredDimension(Math.max(Math.round(80 * dp), wantW), Math.round(36 * dp));
     }
 
@@ -80,9 +94,10 @@ final class HudToast extends View {
         path.reset();
         path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k);
         path.lineTo(r.right, r.bottom); path.lineTo(r.left + k, r.bottom); path.lineTo(r.left, r.bottom - k); path.close();
-        p.setStyle(Paint.Style.FILL); p.setColor(0xF5000000); c.drawPath(path, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.3f * dp)); p.setColor(col); c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFA000000); c.drawPath(path, p);
+        p.setColor(col); c.drawRect(r.left, r.top + dp, r.left + 3 * dp, r.bottom - k, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.1f * dp)); p.setColor((col & 0x00FFFFFF) | 0xAA000000); c.drawPath(path, p);
         tp.setTextSize(11 * sd); tp.setColor(Metro.TEXT); tp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(Metro.shrink(tp, text, W - 22 * dp), W / 2f, Metro.mid(tp, H / 2f), tp);
+        c.drawText(Metro.shrink(tp, text, W - 26 * dp), W / 2f + 1.5f * dp, Metro.mid(tp, H / 2f), tp);
     }
 }

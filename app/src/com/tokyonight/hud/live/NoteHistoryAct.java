@@ -58,23 +58,37 @@ public class NoteHistoryAct extends Activity {
         count.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(count);
 
-        EditText search = new EditText(this);
+        LinearLayout sWrap = new LinearLayout(this);
+        sWrap.setOrientation(LinearLayout.HORIZONTAL);
+        sWrap.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        sWrap.setBackground(new Glass.Cut(0xFF000000, Metro.LINE, Math.round(6 * dp), Math.max(1, Math.round(dp)), 0, 0, 0));
+        final EditText search = new EditText(this);
         searchEt = search;
-        search.setHint("filter by app, sender or word…");
+        search.setHint("filter by app, sender or word\u2026");
         search.setHintTextColor(Metro.DIM);
         search.setTextColor(Metro.TEXT);
         search.setTypeface(mono);
         search.setTextSize(14);
         search.setSingleLine(true);
-        search.setBackgroundColor(0x18FFFFFF);
+        search.setBackground(null);
         int sp0 = Math.round(10 * dp);
-        search.setPadding(sp0, sp0, sp0, sp0);
+        search.setPadding(sp0, sp0, Math.round(4 * dp), sp0);
+        sWrap.addView(search, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView clr = tv("\u00d7", 17, Metro.DIM);
+        clr.setPadding(sp0, Math.round(6 * dp), sp0, Math.round(6 * dp));
+        clr.setVisibility(View.GONE);
+        clr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { search.setText(""); search.requestFocus(); } });
+        sWrap.addView(clr);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b0, int c0) { }
-            public void onTextChanged(CharSequence s, int a, int b0, int c0) { render(s == null ? "" : s.toString()); }
+            public void onTextChanged(CharSequence s, int a, int b0, int c0) {
+                String q = s == null ? "" : s.toString();
+                clr.setVisibility(q.length() > 0 ? View.VISIBLE : View.GONE);
+                render(q);
+            }
             public void afterTextChanged(Editable s) { }
         });
-        root.addView(search);
+        root.addView(sWrap);
 
         ScrollView sv = new ScrollView(this);
         list = new LinearLayout(this);

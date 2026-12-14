@@ -92,6 +92,12 @@ final class Rofi {
         in.setBackground(null);
         in.setPadding(0, g.px(8), 0, g.px(8));
         prompt.addView(in, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView clr = g.text("\u00d7", 18, g.dim);
+        clr.setGravity(Gravity.CENTER);
+        clr.setPadding(g.px(10), g.px(4), g.px(4), g.px(4));
+        clr.setVisibility(View.GONE);
+        clr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { in.setText(""); in.requestFocus(); } });
+        prompt.addView(clr);
         box.addView(prompt);
         View rule = new View(l); rule.setBackgroundColor(g.rule);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, g.px(0.75f)));
@@ -100,7 +106,15 @@ final class Rofi {
         res = new LinearLayout(l);
         res.setOrientation(LinearLayout.VERTICAL);
         res.setPadding(g.px(8), 0, g.px(8), 0);
-        box.addView(res);
+        android.widget.ScrollView sv = new android.widget.ScrollView(l) {
+            @Override protected void onMeasure(int w, int h) {
+                int maxH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.42f);
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST));
+            }
+        };
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(res);
+        box.addView(sv);
 
         d = g.sheet("cmd://palette", box, null, null);
         if (d.getWindow() != null) {
@@ -117,7 +131,7 @@ final class Rofi {
         in.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(Editable s) { refresh(); }
+            public void afterTextChanged(Editable s) { clr.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE); refresh(); }
         });
         in.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
@@ -262,13 +276,37 @@ final class Rofi {
     CharSequence label(Object o, boolean top) {
         if (o instanceof Row) {
             Row r = (Row) o;
-            String head = (r.kind == Row.SETTING ? "\u2699 " : r.kind == Row.SHORTCUT ? "\u203A " : r.kind == Row.CONTACT ? "@ " : r.kind == Row.EVENT ? "\u25F7 " : r.kind == Row.ACTION ? "\u25B6 " : r.kind == Row.PAGE ? "\u25C6 " : "") + r.label, tail = r.sub == null ? "" : "   " + r.sub;
-            android.text.SpannableString ss = new android.text.SpannableString(head + tail);
-            ss.setSpan(new android.text.style.ForegroundColorSpan(g.dim), head.length(), ss.length(), 0);
-            ss.setSpan(new android.text.style.RelativeSizeSpan(0.8f), head.length(), ss.length(), 0);
+            String tag; int tCol;
+            switch (r.kind) {
+                case Row.CALC: case Row.CONVERT: tag = "CALC "; tCol = HomeData.VIOLET; break;
+                case Row.TERM: case Row.SNIPPET: case Row.ALLOW_TERMUX: tag = "CMD  "; tCol = HomeData.GREEN; break;
+                case Row.SETTING: tag = "SET  "; tCol = HomeData.YELLOW; break;
+                case Row.SHORTCUT: tag = "CUT  "; tCol = HomeData.CYAN; break;
+                case Row.WEB: tag = "WEB  "; tCol = HomeData.BLUE; break;
+                case Row.CONTACT: tag = "WHO  "; tCol = HomeData.VIOLET; break;
+                case Row.EVENT: tag = "CAL  "; tCol = HomeData.ORANGE; break;
+                case Row.PAGE: tag = "PAGE "; tCol = HomeData.CYAN; break;
+                case Row.ACTION: tag = "ACT  "; tCol = HomeData.GREEN; break;
+                default: tag = "INFO "; tCol = g.dim; break;
+            }
+            String tail = r.sub == null ? "" : "   " + r.sub;
+            android.text.SpannableString ss = new android.text.SpannableString(tag + r.label + tail);
+            ss.setSpan(new android.text.style.ForegroundColorSpan(tCol), 0, tag.length(), 0);
+            ss.setSpan(new android.text.style.RelativeSizeSpan(0.76f), 0, tag.length(), 0);
+            if (!tail.isEmpty()) {
+                int s0 = tag.length() + r.label.length();
+                ss.setSpan(new android.text.style.ForegroundColorSpan(g.dim), s0, ss.length(), 0);
+                ss.setSpan(new android.text.style.RelativeSizeSpan(0.8f), s0, ss.length(), 0);
+            }
             return ss;
         }
-        if (o instanceof HudLauncher.App) return ((HudLauncher.App) o).label;
+        if (o instanceof HudLauncher.App) {
+            String tag = "APP  ", nm = ((HudLauncher.App) o).label;
+            android.text.SpannableString ss = new android.text.SpannableString(tag + nm);
+            ss.setSpan(new android.text.style.ForegroundColorSpan(HomeData.CYAN), 0, tag.length(), 0);
+            ss.setSpan(new android.text.style.RelativeSizeSpan(0.76f), 0, tag.length(), 0);
+            return ss;
+        }
         return String.valueOf(o);
     }
 

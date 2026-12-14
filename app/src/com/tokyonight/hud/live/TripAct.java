@@ -54,16 +54,17 @@ public class TripAct extends Activity {
     void add() {
         final Trips.Trip t = Trips.next(this);
         if (t == null) return;
-        final android.widget.EditText e = new android.widget.EditText(this);
-        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("camera, book…");
-        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        f.setPadding(pad, pad / 2, pad, 0); f.addView(e);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Add (and bring it next time too)").setView(f)
-                .setPositiveButton("Add", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
+        Glass gl = new Glass(this, true, null);
+        final android.widget.EditText e = gl.field("");
+        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("camera, book\u2026");
+        gl.sheet("Add (and bring it next time too)", "PACKING", gl.padded(e), new String[]{"Cancel", "Add"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 1) {
                     for (String s : e.getText().toString().split(",")) Trips.addMine(TripAct.this, t, s);
                     v.requestLayout(); v.invalidate();
-                } }).setNegativeButton("Cancel", null).show();
+                }
+            }
+        }).show();
     }
 
     final class V extends View {

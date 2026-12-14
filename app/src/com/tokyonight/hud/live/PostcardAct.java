@@ -117,16 +117,15 @@ public class PostcardAct extends Activity {
 
     void edit() {
         if (text == null) return;
-        final android.widget.EditText e = new android.widget.EditText(this);
-        e.setText(text); e.setMinLines(3); e.setSelection(e.getText().length());
+        Glass gl = new Glass(this, true, null);
+        final android.widget.EditText e = gl.field(text);
+        e.setMinLines(3); e.setSelection(e.getText().length());
         e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        f.setPadding(pad, pad / 2, pad, 0); f.addView(e);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("The postcard's text").setView(f)
-                .setPositiveButton("Done", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
-                    String s = e.getText().toString().trim(); if (!s.isEmpty()) { text = s; redraw(); }
-                } }).setNegativeButton("Cancel", null).show();
+        gl.sheet("The postcard's text", "POSTCARD", gl.padded(e), new String[]{"Cancel", "Done"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 1) { String s = e.getText().toString().trim(); if (!s.isEmpty()) { text = s; redraw(); } }
+            }
+        }).show();
     }
 
     void pickTo() {

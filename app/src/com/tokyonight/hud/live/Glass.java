@@ -352,13 +352,16 @@ final class Glass {
         return sheet(head, t, buttons, onBtn);
     }
 
-    /** an input field: mono on a cut-corner plate with an accent edge */
+    /** an input field: mono on a pure-#000000 cut-corner plate with a focus-reactive accent edge */
     android.widget.EditText field(String s) {
         android.widget.EditText e = new android.widget.EditText(c);
         e.setText(s); e.setTextColor(fg); e.setHintTextColor(dim);
         e.setTypeface(mono);
         e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        e.setBackground(plate(0xFF000000, accent, 10));
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_focused}, plate(0xFF000000, accent, 10));
+        bg.addState(new int[]{}, plate(0xFF000000, rim, 10));
+        e.setBackground(bg);
         e.setPadding(px(14), px(12), px(14), px(12));
         return e;
     }

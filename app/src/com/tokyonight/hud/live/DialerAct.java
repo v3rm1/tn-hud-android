@@ -581,13 +581,24 @@ public class DialerAct extends Activity {
     void contacts(String q0) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        final EditText f = new EditText(this);
+        LinearLayout fWrap = new LinearLayout(this);
+        fWrap.setOrientation(LinearLayout.HORIZONTAL);
+        fWrap.setGravity(Gravity.CENTER_VERTICAL);
         boolean ol = Metro.outline(this);                           // outline look: black box with a line edge, like the app list
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(ol ? 0xFF000000 : Metro.TEXT); if (ol) bg.setStroke(Math.max(1, px(1)), Metro.LINE);
+        fWrap.setBackground(bg);
+        final EditText f = new EditText(this);
         f.setHint("search contacts"); f.setTextColor(ol ? Metro.TEXT : 0xFF000000); f.setHintTextColor(ol ? Metro.DIM : 0xFF565F89); f.setSingleLine(true); Metro.shrinkable(f);
         f.setTypeface(MetroShade.regular); f.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        GradientDrawable bg = new GradientDrawable(); bg.setColor(ol ? 0xFF000000 : Metro.TEXT); if (ol) bg.setStroke(Math.max(1, px(1)), Metro.LINE);
-        f.setBackground(bg); f.setPadding(px(12), px(10), px(12), px(10));
-        col.addView(f);
+        f.setBackground(null); f.setPadding(px(12), px(10), px(6), px(10));
+        fWrap.addView(f, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView fClr = new TextView(this);
+        fClr.setText("\u00d7"); fClr.setTextColor(ol ? Metro.DIM : 0xFF565F89); fClr.setTypeface(MetroShade.mono(this));
+        fClr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18); fClr.setGravity(Gravity.CENTER);
+        fClr.setPadding(px(10), px(8), px(12), px(8)); fClr.setVisibility(View.GONE);
+        fClr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { f.setText(""); f.requestFocus(); } });
+        fWrap.addView(fClr);
+        col.addView(fWrap);
         android.widget.HorizontalScrollView gs = new android.widget.HorizontalScrollView(this);
         gs.setHorizontalScrollBarEnabled(false);
         gBar = new LinearLayout(this); gBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -610,7 +621,7 @@ public class DialerAct extends Activity {
         f.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(Editable e) { fillContacts(list, e.toString().trim()); }
+            public void afterTextChanged(Editable e) { fClr.setVisibility(e != null && e.length() > 0 ? View.VISIBLE : View.GONE); fillContacts(list, e.toString().trim()); }
         });
         fillContacts(list, q0);
     }

@@ -60,7 +60,7 @@ final class IconStyle {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         float pad = size * 0.08f;
         Path ch = chamfer(size, pad);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF0A0C12); cv.drawPath(ch, p);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); cv.drawPath(ch, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, size / 36f)); p.setColor(col); cv.drawPath(ch, p);
         // subtle inner corner tick
         p.setStrokeWidth(Math.max(1f, size / 56f)); p.setColor(HomeTimeline.withA(col, 0x66));

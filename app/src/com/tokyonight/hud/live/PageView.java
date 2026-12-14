@@ -169,19 +169,17 @@ abstract class PageView extends View {
     interface Got { void on(String s); }
 
     static void ask(android.app.Activity a, String title, String hint, String now, int type, final Got done) {
-        final android.widget.EditText e = new android.widget.EditText(a);
-        e.setSingleLine(true); Metro.shrinkable(e); e.setHint(hint); if (now != null) e.setText(now);
+        Glass g = new Glass(a, true, null);
+        final android.widget.EditText e = g.field(now != null ? now : "");
+        e.setSingleLine(true); Metro.shrinkable(e); e.setHint(hint);
         e.setInputType(type);
-        android.widget.FrameLayout f = new android.widget.FrameLayout(a);
-        int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);
-        f.setPadding(pad, pad / 2, pad, 0); f.addView(e);
-        new android.app.AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert).setTitle(title).setView(f)
-                .setPositiveButton("OK", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) { done.on(e.getText().toString().trim()); } })
-                .setNegativeButton("Cancel", null).show();
+        e.setSelection(e.getText().length());
+        g.sheet(title, "INPUT", g.padded(e), new String[]{"Cancel", "OK"}, new Glass.Pick() {
+            public void on(int w) { if (w == 1) done.on(e.getText().toString().trim()); }
+        }).show();
     }
 
     static void pick(android.app.Activity a, String title, String[] items, final Glass.Pick p) {
-        new android.app.AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert).setTitle(title)
-                .setItems(items, new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) { p.on(w); } }).show();
+        new Glass(a, true, null).list(title, items, -1, p).show();
     }
 }

@@ -1587,18 +1587,18 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             int cur = sp.getInt(key, def);
             for (int i = 0; i < ch.length; i++) {
                 boolean on = val[i] == cur;
-                ch[i].setText((on ? "\u25A0 " : "") + lab[i].toUpperCase(Locale.getDefault()));
-                ch[i].setTextColor(on ? onPrimary : onSurfaceVar);
-                ch[i].setBackground(ripple(new Glass.Cut(on ? primary : Color.TRANSPARENT, on ? 0 : outlineVar, px(6), Math.max(1, px(1)), 0, 0, 0), 0, onSurface));
+                ch[i].setText((on ? "\u25aa " : "") + lab[i].toUpperCase(Locale.getDefault()));
+                ch[i].setTextColor(on ? primary : onSurfaceVar);
+                ch[i].setBackground(ripple(new Glass.Cut(0xFF000000, on ? primary : outlineVar, px(5), on ? Math.max(2, Math.round(1.4f * dp)) : Math.max(1, px(1)), 0, 0, 0), 0, primary));
                 ch[i].setContentDescription(headline + ": " + lab[i] + (on ? ", selected" : ""));
             }
         } };
         for (int i = 0; i < val.length; i++) {
             final int v = val[i];
-            ch[i] = text("", 12, onSurfaceVar, false);
+            ch[i] = text("", 11, onSurfaceVar, false);
             ch[i].setTypeface(MetroShade.mono(this)); ch[i].setLetterSpacing(0.06f);
             ch[i].setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(32), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(34), 1f);
             lp.rightMargin = px(6); lp.topMargin = px(8); lp.bottomMargin = px(4);
             row.addView(ch[i], lp);
             ch[i].setOnClickListener(new View.OnClickListener() { public void onClick(View x) { sp.edit().putInt(key, v).apply(); paint.run(); } });
@@ -1929,23 +1929,25 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     /** several related switches as one row: "4 of 6 on"; tap for the list (the shared pop-up) */
     /** name the place you're at (its fix, and its Wi-Fi when on one) */
     void placeHere(final Runnable after) {
-        final android.widget.EditText e = new android.widget.EditText(this);
+        Glass gl = glass();
+        final android.widget.EditText e = gl.field("");
         e.setSingleLine(true); Metro.shrinkable(e); e.setHint("gym, cabin, mum's\u2026");
-        e.setPadding(px(20), px(12), px(20), px(12));
-        new android.app.AlertDialog.Builder(this).setTitle("Name this place").setView(e).setNegativeButton("Cancel", null)
-                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int b) {
-                    final String n = Spots.clean(e.getText().toString());
-                    if (n.isEmpty() || n.equals("home") || n.equals("work")) { Metro.toast(SetWallpaper.this, "Give it another name"); return; }
-                    Metro.toast(SetWallpaper.this, "Finding where you are\u2026");
-                    Places.now(SetWallpaper.this, new Places.Got() { public void on(android.location.Location f) {
-                        if (f == null) { Metro.toast(SetWallpaper.this, "No location fix: is location on?"); return; }
-                        String s = Devices.ssid(SetWallpaper.this);
-                        if (s != null && (s.equals(Places.wifiOf(SetWallpaper.this, "home")) || s.equals(Places.wifiOf(SetWallpaper.this, "work")))) s = null;   // home's Wi-Fi stays home's
-                        Spots.add(SetWallpaper.this, n, f, s);
-                        Metro.toast(SetWallpaper.this, "Saved " + n + " (\u00b1" + Math.round(f.getAccuracy()) + " m)" + (s == null ? "" : " \u00b7 Wi-Fi " + s));
-                        after.run();
-                    } });
-                } }).show();
+        gl.sheet("Name this place", "PLACE", gl.padded(e), new String[]{"Cancel", "Save"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w != 1) return;
+                final String n = Spots.clean(e.getText().toString());
+                if (n.isEmpty() || n.equals("home") || n.equals("work")) { Metro.toast(SetWallpaper.this, "Give it another name"); return; }
+                Metro.toast(SetWallpaper.this, "Finding where you are\u2026");
+                Places.now(SetWallpaper.this, new Places.Got() { public void on(android.location.Location f) {
+                    if (f == null) { Metro.toast(SetWallpaper.this, "No location fix: is location on?"); return; }
+                    String s = Devices.ssid(SetWallpaper.this);
+                    if (s != null && (s.equals(Places.wifiOf(SetWallpaper.this, "home")) || s.equals(Places.wifiOf(SetWallpaper.this, "work")))) s = null;   // home's Wi-Fi stays home's
+                    Spots.add(SetWallpaper.this, n, f, s);
+                    Metro.toast(SetWallpaper.this, "Saved " + n + " (\u00b1" + Math.round(f.getAccuracy()) + " m)" + (s == null ? "" : " \u00b7 Wi-Fi " + s));
+                    after.run();
+                } });
+            }
+        }).show();
     }
 
     /** a place's profile: each row cycles through its choices when tapped */
@@ -2099,17 +2101,18 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         return r;
     }
 
-    /** M3 filter chip: 32 dp, 8 dp corners; selected = secondary container + check */
+    /** Chamfered filter chip: 34 dp, pure #000000 fill, accent border + pip when selected */
     View chip(final String label, final String key, boolean def) {
-        final TextView c = text("", 14, onSurfaceVar, true);
+        final TextView c = text("", 11, onSurfaceVar, true);
+        c.setTypeface(MetroShade.mono(this)); c.setLetterSpacing(0.06f);
         c.setGravity(Gravity.CENTER);
-        c.setPadding(px(10), 0, px(12), 0);
+        c.setPadding(px(10), 0, px(10), 0);
         final boolean[] on = {sp.getBoolean(key, def)};
         final Runnable paint = new Runnable() {
             public void run() {
-                c.setText(on[0] ? "✓ " + label : label);
-                c.setTextColor(on[0] ? onSecC : onSurfaceVar);
-                c.setBackground(ripple(shape(on[0] ? secC : Color.TRANSPARENT, 8, outlineVar, on[0] ? 0 : 1), 8, onSurface));
+                c.setText((on[0] ? "\u25aa " : "") + label.toUpperCase(Locale.getDefault()));
+                c.setTextColor(on[0] ? primary : onSurfaceVar);
+                c.setBackground(ripple(new Glass.Cut(0xFF000000, on[0] ? primary : outlineVar, px(5), on[0] ? Math.max(2, Math.round(1.4f * dp)) : Math.max(1, px(1)), 0, 0, 0), 0, primary));
                 c.setContentDescription(label + (on[0] ? ", selected" : ", not selected"));
             }
         };
@@ -2118,7 +2121,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         c.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { on[0] = !on[0]; sp.edit().putBoolean(key, on[0]).apply(); paint.run(); }
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(32), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(34), 1f);
         lp.rightMargin = px(8); lp.topMargin = px(8); lp.bottomMargin = px(8);
         c.setLayoutParams(lp);
         return c;

@@ -117,18 +117,20 @@ public class DossierAct extends Activity {
 
     void remDone(final String r) {
         if (d == null) return;
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setMessage("Done: \u201c" + r + "\u201d?")
-                .setPositiveButton("Done", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
-                    Bonds.done(DossierAct.this, d.key, r); d.rems.remove(r); v.invalidate();
-                } }).setNegativeButton("Keep", null).show();
+        new Glass(this, true, null).message("Reminder", "Done: \u201c" + r + "\u201d?", new String[]{"Keep", "Done"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 1) { Bonds.done(DossierAct.this, d.key, r); d.rems.remove(r); v.invalidate(); }
+            }
+        }).show();
     }
 
     void giftDone(final String[] g) {
         if (d == null) return;
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setMessage("Remove \u201c" + g[0] + "\u201d from the gift ideas?")
-                .setPositiveButton("Remove", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
-                    Gifts.remove(DossierAct.this, d.key, g[0]); d.gifts.remove(g); v.invalidate();
-                } }).setNegativeButton("Keep", null).show();
+        new Glass(this, true, null).message("Gift idea", "Remove \u201c" + g[0] + "\u201d from the gift ideas?", new String[]{"Keep", "Remove"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 1) { Gifts.remove(DossierAct.this, d.key, g[0]); d.gifts.remove(g); v.invalidate(); }
+            }
+        }).show();
     }
 
     /** AT THE TABLE: the diet, then allergies, then dislikes */
@@ -149,16 +151,15 @@ public class DossierAct extends Activity {
 
     void editNote() {
         if (d == null) return;
-        final android.widget.EditText e = new android.widget.EditText(this);
-        e.setText(d.note); e.setMinLines(3); e.setSelection(e.getText().length());
+        Glass gl = new Glass(this, true, null);
+        final android.widget.EditText e = gl.field(d.note != null ? d.note : "");
+        e.setMinLines(3); e.setSelection(e.getText().length());
         e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        f.setPadding(pad, pad / 2, pad, 0); f.addView(e);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Notes about " + d.name).setView(f)
-                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
-                    Bonds.setNote(DossierAct.this, d.key, e.getText().toString()); d.note = e.getText().toString().trim(); v.invalidate();
-                } }).setNegativeButton("Cancel", null).show();
+        gl.sheet("Notes about " + d.name, "NOTE", gl.padded(e), new String[]{"Cancel", "Save"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 1) { Bonds.setNote(DossierAct.this, d.key, e.getText().toString()); d.note = e.getText().toString().trim(); v.invalidate(); }
+            }
+        }).show();
     }
 
     void start(Intent i) { try { startActivity(i); } catch (Throwable t) { Metro.toast(this, "No app for that"); } }
@@ -173,16 +174,41 @@ public class DossierAct extends Activity {
         final String[] names = Groups.all(this).toArray(new String[0]);
         final boolean[] on = new boolean[names.length];
         for (int i = 0; i < names.length; i++) on[i] = Groups.has(this, key, names[i]);
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Groups \u00b7 " + d.name);
-        if (names.length > 0) b.setMultiChoiceItems(names, on, new android.content.DialogInterface.OnMultiChoiceClickListener() {
-            public void onClick(android.content.DialogInterface di, int w, boolean checked) { Groups.set(DossierAct.this, key, names[w], checked); v.invalidate(); } });
-        else b.setMessage("No groups yet.");
-        b.setNeutralButton("New group", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) {
+        final Glass gl = new Glass(this, true, null);
+        final Runnable addGroup = new Runnable() { public void run() {
             PageView.ask(DossierAct.this, "New group", "e.g. family, climbing, work", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String a) {
                 String g = Groups.clean(a);
                 if (!g.isEmpty()) { Groups.set(DossierAct.this, key, g, true); v.invalidate(); editGroups(); }
             } });
-        } }).setPositiveButton("Done", null).show();
+        } };
+        if (names.length == 0) {
+            gl.message("Groups \u00b7 " + d.name, "No groups yet.", new String[]{"Close", "New group"}, new Glass.Pick() {
+                public void on(int w) { if (w == 1) addGroup.run(); }
+            }).show();
+            return;
+        }
+        android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            final android.widget.LinearLayout[] rowRef = new android.widget.LinearLayout[1];
+            rowRef[0] = gl.row(i, names[i], on[i] ? "[\u25a0]" : "[ ]", on[i]);
+            rowRef[0].setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View vv) {
+                on[idx] = !on[idx];
+                Groups.set(DossierAct.this, key, names[idx], on[idx]);
+                v.invalidate();
+                android.widget.LinearLayout nr = gl.row(idx, names[idx], on[idx] ? "[\u25a0]" : "[ ]", on[idx]);
+                rowRef[0].setBackground(nr.getBackground());
+                for (int k = 0; k < rowRef[0].getChildCount() && k < nr.getChildCount(); k++) {
+                    android.widget.TextView a = (android.widget.TextView) rowRef[0].getChildAt(k), b = (android.widget.TextView) nr.getChildAt(k);
+                    a.setText(b.getText()); a.setTextColor(b.getCurrentTextColor());
+                }
+            } });
+            col.addView(rowRef[0], new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        gl.sheet("Groups \u00b7 " + d.name, "GROUPS", col, new String[]{"New group", "Done"}, new Glass.Pick() {
+            public void on(int w) { if (w == 0) addGroup.run(); }
+        }).show();
     }
 
     void pattern(int k) {

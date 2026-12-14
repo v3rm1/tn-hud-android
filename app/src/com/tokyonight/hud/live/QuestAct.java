@@ -106,14 +106,12 @@ public class QuestAct extends Activity {
     }
 
     void askMood() {
-        final android.widget.EditText e = new android.widget.EditText(this);
-        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("sushi with Anna, somewhere to read…");
-        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        f.setPadding(pad, pad / 2, pad, 0); f.addView(e);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("What do you feel like?").setView(f)
-                .setPositiveButton("Find", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface di, int w) { typed(e.getText().toString()); } })
-                .setNegativeButton("Cancel", null).show();
+        Glass gl = new Glass(this, true, null);
+        final android.widget.EditText e = gl.field("");
+        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("sushi with Anna, somewhere to read\u2026");
+        gl.sheet("What do you feel like?", "QUEST", gl.padded(e), new String[]{"Cancel", "Find"}, new Glass.Pick() {
+            public void on(int w) { if (w == 1) typed(e.getText().toString()); }
+        }).show();
     }
 
     void go(Quests.Q q) {

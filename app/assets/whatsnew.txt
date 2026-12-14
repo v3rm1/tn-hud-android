@@ -1149,3 +1149,8 @@ TN-HUD Link v16 + Live companion bridge: auto-rebind self-healing via requestReb
 478
 Settings UX cleanup & redesigned controls: pure #000000 AMOLED card surfaces, redesigned chamfered M3Switch (48x26 dp crisp cut-corner track, animated sliding thumb with OvershootInterpolator and dark centre pip when ON, no cramped ON/OFF micro-text), and polished chamfered Settings buttons.
 Navigation & clarity: sticky ‹ SETTINGS / <GROUP> ↑ back-to-top bar on sub-pages, collapsible section cards (tap header to fold/expand), in-group jump chips on pages with 3+ cards, inline search × clear button with target row flash, live MOD N modified-setting counter, and long-press Doctor diagnostic peek on the top health pills.
+
+479
+System-wide UI polish: replaced remaining stock Material AlertDialogs in PageView (ask/pick), DossierAct, PostcardAct, QuestAct, TripAct, and SetWallpaper.placeHere with pure-#000000 chamfered Glass sheets; added focus-reactive accent borders on Glass.field() inputs.
+Overlay & palette polish: HudToast gains 120 ms slide/fade motion and a 3 dp left accent rail; VolumeRail gains 110 ms slide/fade motion, pure #000000 fill, tnum tabular numerals, 25% scale ticks, and active-stream underline; Rofi gains an inline × clear button, keyboard-safe scrollable results, and colour-coded APP/CMD/SET/CALC/WEB/WHO/CAL/PAGE kind badges.
+Inputs & pure-black cleanup: inline × clear buttons in HudLauncher, DialerAct, and NoteHistoryAct (with chamfered #000000 input frame), unified chamfered #000000 Settings option pills (chipItem/chip), and purged residual dark-navy fills in Cyber, IconStyle, and PeakAct to pure #000000.

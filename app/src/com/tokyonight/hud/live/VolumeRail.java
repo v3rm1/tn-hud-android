@@ -47,6 +47,7 @@ final class VolumeRail extends View {
         this.am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         dp = c.getResources().getDisplayMetrics().density;
         sd = c.getResources().getDisplayMetrics().scaledDensity;
+        p.setFontFeatureSettings("tnum");
     }
 
     /** handles VOLUME_UP / VOLUME_DOWN with hold-to-repeat; returns true when consumed */
@@ -109,6 +110,7 @@ final class VolumeRail extends View {
     void show() {
         h.removeCallbacks(autoHide);
         h.postDelayed(autoHide, expanded ? 4500L : 2600L);
+        animate().cancel();
         if (!shown) {
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                     Math.round((expanded ? 196 : 58) * dp), Math.round(230 * dp),
@@ -117,8 +119,13 @@ final class VolumeRail extends View {
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
             lp.x = Math.round(10 * dp);
+            setAlpha(0f);
+            setTranslationX(12 * dp);
             try { wm.addView(this, lp); shown = true; } catch (Throwable ignored) { }
+            if (shown) animate().alpha(1f).translationX(0f).setDuration(110L).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         } else {
+            setAlpha(1f);
+            setTranslationX(0f);
             updateSize();
             invalidate();
         }
@@ -139,8 +146,15 @@ final class VolumeRail extends View {
         h.removeCallbacks(autoHide);
         expanded = false;
         if (shown) {
-            shown = false;
-            try { wm.removeView(this); } catch (Throwable ignored) { }
+            animate().cancel();
+            animate().alpha(0f).translationX(10 * dp).setDuration(110L).withEndAction(new Runnable() {
+                public void run() {
+                    if (shown) {
+                        shown = false;
+                        try { wm.removeView(VolumeRail.this); } catch (Throwable ignored) { }
+                    }
+                }
+            }).start();
         }
     }
 
@@ -149,8 +163,8 @@ final class VolumeRail extends View {
         float W = getWidth(), H = getHeight();
         r.set(dp, dp, W - dp, H - dp);
         cut(r, 10 * dp);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xF005070B); c.drawPath(path, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.5f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFA000000); c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.3f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
 
         int count = expanded ? STREAMS.length : 1;
         float colW = (W - 12 * dp) / count;
@@ -163,10 +177,14 @@ final class VolumeRail extends View {
             float f = Math.max(0f, Math.min(1f, cur / (float) max));
             float cx = 6 * dp + i * colW + colW / 2f;
             float bw = Math.min(16 * dp, colW * 0.44f);
-            // label
+            // label + active stream underline tick
             p.setStyle(Paint.Style.FILL); p.setTypeface(MetroShade.mono(getContext())); p.setTextAlign(Paint.Align.CENTER);
             p.setTextSize(9 * sd); p.setColor(st == activeStream ? Metro.ACCENT : Metro.DIM);
             c.drawText(lbl, cx, 22 * dp, p);
+            if (st == activeStream) {
+                p.setColor(Metro.ACCENT);
+                c.drawRect(cx - bw * 0.45f, 26 * dp, cx + bw * 0.45f, 27.5f * dp, p);
+            }
             // track
             p.setColor(Metro.RULE);
             c.drawRect(cx - bw / 2, top, cx + bw / 2, bot, p);
@@ -174,7 +192,13 @@ final class VolumeRail extends View {
             float fh = (bot - top) * f;
             p.setColor(cur == 0 ? HomeData.RED : st == activeStream ? Metro.ACCENT : HomeData.BLUE);
             c.drawRect(cx - bw / 2, bot - fh, cx + bw / 2, bot, p);
-            // percentage / mute (clean multiples of 5)
+            // 25% / 50% / 75% scale ticks
+            p.setColor(0xFF000000);
+            for (int q = 1; q <= 3; q++) {
+                float ty = bot - (bot - top) * (q * 0.25f);
+                c.drawRect(cx - bw / 2, ty - 0.6f * dp, cx + bw / 2, ty + 0.6f * dp, p);
+            }
+            // percentage / mute (clean multiples of 5, tabular figures)
             p.setTextSize(9 * sd); p.setColor(cur == 0 ? HomeData.RED : Metro.TEXT);
             c.drawText(cur == 0 ? "MUTE" : String.valueOf(displayPct5(cur, max)), cx, H - 14 * dp, p);
         }
