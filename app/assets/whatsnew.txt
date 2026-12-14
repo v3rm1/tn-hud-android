@@ -1164,3 +1164,12 @@ Shizuku Power & System Sheet (dock "power" or long-press right half of status ba
 TnKeyboard 2.0: word-by-word swipe-delete from Backspace (auto-deletes on release with 6 s UNDO DELETE), 30-item local Clipboard Vault (CLIP chip, 90 s OTP auto-expiry, long-press to pin), and inline ;slots / ;date / ;now expansion.
 Fujifilm X-T50 Field Deck (dock "xt50" / "photo"): unifies Light Meter, live Open-Meteo Golden Hour, DOF/ND/Sunpath/NPF/Timelapse calculators, and an X-T50 Film Simulation Recipe Vault synced to Obsidian Photography/Recipes.md.
 Interactive Daily Command Brief (dock "brief"): today's timeline + 0m GAP/OVERLAP warnings, weather, Obsidian open tasks, VIP comms, focus/mode status, and 1-tap EXPORT › DAILY.
+
+481
+Registered Inbox, X-T50 Field Deck, Daily Brief, Battery & Thermal, Scratchpad, Power & System, HUD Modes, and Vault Snapshot in Actions (searchable in Rofi, Search, Ask, gestures, and NFC tags).
+Floating Scratchpad (dock "pad" or Power sheet): system-wide pure-#000000 note overlay with auto-saved draft and 1-tap DAILY, NOTE, CLAUDE, COPY, and CLEAR.
+Academic Paper Capture (dock "paper <arxiv-id|doi|url>"): keyless arXiv & Crossref API lookup saving clean YAML-frontmatter Markdown literature notes into Obsidian Papers/<citekey>.md.
+Auto-Mode Triggers (ModeEngine Auto: ON/OFF): automatic NIGHTSTAND on late-night charging, PHOTO WALK on X-T50 Bluetooth, COMMUTE on earbuds away from home, DEEP WORK at work, and HOME EVENING at home.
+Focus Distraction Shield (FocusShield): intercepts doomscroll apps during FocusTimer / DEEP WORK with a calm #000000 overlay (BACK TO WORK or 5M PASS) and tracks shielded distractions in Daily Brief.
+S24 Ultra Battery & Thermal Deck (dock "bat"): live 2 s wattage, mA, voltage, °C thermal warning (>40°C), charging ETA, and Shizuku 80% Charge Guard (protect_battery).
+Obsidian Vault Config Snapshot (dock "snapshot"): 1-tap export/restore of settings, film recipes, snippets, VIPs, and AppCaps to Backups/tnhud-snapshot.json (locations & clipboard excluded).

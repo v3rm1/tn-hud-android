@@ -62,7 +62,15 @@ final class Actions {
             new A(PAGE, "dialler", "Phone", "keypad, recent calls, contacts", "dialer dialler call contacts"),
             new A(PAGE, "routines", "Routines", "place profiles, per-app rules, triggers and automatic modes", "routines automation rules modes"),
             new A(PAGE, "notehistory", "Notification history", "searchable 7-day log of past notifications", "notifications history log archive"),
+            new A(PAGE, "inbox", "Unified inbox", "WhatsApp, Telegram, Gmail, Signal and calls in one stream with inline reply", "inbox messages whatsapp telegram mail unread"),
+            new A(PAGE, "photodeck", "X-T50 field deck", "DOF, ND, Sunpath, NPF, Timelapse, Golden Hour and X-T50 film recipes", "xt50 photo photography recipes dof nd golden hour"),
+            new A(PAGE, "brief", "Daily brief", "today's timeline, 0m gaps, weather, Obsidian tasks, VIP comms and daily export", "briefing morning evening summary"),
+            new A(PAGE, "battery", "Battery & thermal", "live wattage, voltage, temperature, drain rates and 80% charge guard", "battery thermal charge wattage protect health"),
             new A(DO, "voicedaily", "Voice to Obsidian daily", "speak a note directly into today's Obsidian daily file", "voice obsidian daily dictate"),
+            new A(DO, "scratchpad", "Scratchpad", "floating pure-black note overlay over any app, sends to Obsidian or Claude", "pad scratchpad note capture floating"),
+            new A(DO, "power", "Power & system", "lock, screen off, 60/120 Hz, travel mode, trim caches, restart SystemUI, reboot", "power reboot lock refresh hz systemui"),
+            new A(DO, "mode", "HUD modes", "switch atomic DEEP WORK, COMMUTE, HOME EVENING, PHOTO WALK, TRAVEL or NIGHTSTAND", "mode profile deep work commute nightstand"),
+            new A(DO, "snapshot", "Vault config snapshot", "export or restore TN-HUD settings, recipes, snippets and rules to Obsidian", "backup snapshot export restore vault"),
             // things to do
             new A(DO, "radio", "Morning radio", "your briefing read aloud now", "briefing tn-hud fm"),
             new A(DO, "winddown", "Wind down", "a minute of slow breathing, then night mode until the morning", "breathe sleep"),
@@ -173,6 +181,8 @@ final class Actions {
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
             case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;
             case "routines": k = RoutinesAct.class; break; case "notehistory": k = NoteHistoryAct.class; break;
+            case "inbox": k = InboxAct.class; break; case "photodeck": k = PhotoDeckAct.class; break;
+            case "brief": k = BriefAct.class; break; case "battery": k = BatteryAct.class; break;
             case "voicedaily": k = VoiceDailyAct.class; break;
             case "ask": return AskAct.open(c, "text", null);
             case "listen": return AskAct.open(c, "listen", null);
@@ -207,6 +217,30 @@ final class Actions {
                 case "scene_bed": return Scenes.run(c, "bed");
                 case "scene_door": return Scenes.run(c, "door");
                 case "scene_desk": return Scenes.run(c, "desk");
+                case "scratchpad": {
+                    final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
+                    if (act == null) { ScratchSheet.show(c); return a.title; }
+                    act.runOnUiThread(new Runnable() { public void run() { ScratchSheet.show(act); } });
+                    return a.title;
+                }
+                case "power": {
+                    final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
+                    if (act == null) { PowerSheet.show(c); return a.title; }
+                    act.runOnUiThread(new Runnable() { public void run() { PowerSheet.show(act); } });
+                    return a.title;
+                }
+                case "mode": {
+                    final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
+                    if (act == null) { ModeEngine.showSheet(c); return a.title; }
+                    act.runOnUiThread(new Runnable() { public void run() { ModeEngine.showSheet(act); } });
+                    return a.title;
+                }
+                case "snapshot": {
+                    final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
+                    if (act == null) { SnapshotSync.showSheet(c); return a.title; }
+                    act.runOnUiThread(new Runnable() { public void run() { SnapshotSync.showSheet(act); } });
+                    return a.title;
+                }
                 case "access": case "pwned": {                       // sheets: they need a screen to show on
                     final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
                     if (act == null) return null;

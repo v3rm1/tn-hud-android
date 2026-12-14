@@ -99,7 +99,9 @@ final class PowerSheet {
         } }), wt(g, false));
         body.addView(r4, rowLp(g));
 
-        ref[0] = g.sheet("Power & System", "OPS // POWER", body, new String[]{"Close"}, null);
+        ref[0] = g.sheet("Power & System", "OPS // POWER", body, new String[]{"Scratchpad", "Close"}, new Glass.Pick() {
+            public void on(int w) { if (w == 0) ScratchSheet.show(c); }
+        });
         ref[0].show();
     }
 

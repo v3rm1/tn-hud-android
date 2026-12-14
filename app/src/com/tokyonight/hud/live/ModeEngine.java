@@ -108,7 +108,8 @@ final class ModeEngine {
         body.setPadding(g.px(14), g.px(6), g.px(14), g.px(8));
 
         final String cur = active(c);
-        TextView st = g.text(cur.isEmpty() ? "NO ACTIVE MODE  \u00b7  TAP TO ACTIVATE" : "ACTIVE: " + cur + "  \u00b7  TAP AGAIN TO CLEAR",
+        final boolean autoOn = Prefs.bool(Prefs.of(c), "modeAuto", false);
+        TextView st = g.text((cur.isEmpty() ? "NO ACTIVE MODE" : "ACTIVE: " + cur) + "  \u00b7  AUTO: " + (autoOn ? "ON" : "OFF"),
                 10, cur.isEmpty() ? Metro.SUB : colorOf(cur));
         st.setPadding(g.px(4), 0, g.px(4), g.px(10));
         body.addView(st);
@@ -147,9 +148,62 @@ final class ModeEngine {
             body.addView(r, rlp);
         }
 
-        ref[0] = g.sheet("HUD Modes", "AUTO // MODE", body, cur.isEmpty() ? new String[]{"Close"} : new String[]{"Clear mode", "Close"}, new Glass.Pick() {
-            public void on(int w) { if (!cur.isEmpty() && w == 0) Metro.toast(c, clear(c)); }
+        String autoBtn = autoOn ? "Auto: ON" : "Auto: OFF";
+        String[] btns = cur.isEmpty() ? new String[]{autoBtn, "Close"} : new String[]{autoBtn, "Clear mode", "Close"};
+        ref[0] = g.sheet("HUD Modes", "AUTO // MODE", body, btns, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 0) {
+                    boolean next = !autoOn;
+                    Prefs.of(c).edit().putBoolean("modeAuto", next).apply();
+                    Metro.toast(c, next ? "Auto-mode triggers enabled" : "Auto-mode triggers paused");
+                } else if (!cur.isEmpty() && w == 1) {
+                    Metro.toast(c, clear(c));
+                }
+            }
         });
         ref[0].show();
+    }
+
+    /** battery-free automatic mode evaluation (BT earbuds/camera, night charging, work/home place) */
+    static void autoEvaluate(Context c, boolean charging, String place) {
+        if (c == null || !Prefs.bool(Prefs.of(c), "modeAuto", false)) return;
+        SharedPreferences sp = Prefs.of(c);
+        String cur = active(c);
+        String autoSet = sp.getString("modeAutoSet", "");
+        // do not override a manually chosen mode
+        if (!cur.isEmpty() && !cur.equals(autoSet)) return;
+
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        int hm = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE);
+        int dow = cal.get(java.util.Calendar.DAY_OF_WEEK);
+        boolean weekday = dow >= java.util.Calendar.MONDAY && dow <= java.util.Calendar.FRIDAY;
+        String want = "";
+
+        if (charging && (hm >= 22 * 60 + 30 || hm < 6 * 60)) {
+            want = "NIGHTSTAND";
+        } else {
+            boolean camBt = false, earBt = false;
+            try {
+                for (Devices.D dv : Devices.connected()) {
+                    String nm = dv.name == null ? "" : dv.name.toUpperCase(java.util.Locale.ROOT);
+                    if (nm.contains("X-T50") || nm.contains("FUJI")) camBt = true;
+                    if (Devices.ears(dv)) earBt = true;
+                }
+            } catch (Throwable ignored) { }
+            if (camBt) want = "PHOTO WALK";
+            else if (earBt && !"home".equalsIgnoreCase(place)) want = "COMMUTE";
+            else if ("work".equalsIgnoreCase(place) && weekday && hm >= 8 * 60 && hm < 17 * 60) want = "DEEP WORK";
+            else if ("home".equalsIgnoreCase(place) && hm >= 18 * 60 && hm < 22 * 60 + 30) want = "HOME EVENING";
+        }
+
+        if (want.isEmpty()) {
+            if (!autoSet.isEmpty() && autoSet.equals(cur)) {
+                sp.edit().putString("modeAutoSet", "").apply();
+                clear(c);
+            }
+        } else if (!want.equals(cur)) {
+            sp.edit().putString("modeAutoSet", want).apply();
+            apply(c, want);
+        }
     }
 }

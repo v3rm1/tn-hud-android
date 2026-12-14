@@ -643,7 +643,14 @@ public class ShadeService extends AccessibilityService {
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (e == null || e.getEventType() != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return;
+        if (e == null) return;
+        int type = e.getEventType();
+        if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            CharSequence p0 = e.getPackageName();
+            if (p0 != null) FocusShield.intercept(this, p0.toString());
+            return;
+        }
+        if (type != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return;
         if (!Prefs.bool(sp, "tkToast", false)) return;
         if (getPackageName().equals(String.valueOf(e.getPackageName()))) return;
         CharSequence cls = e.getClassName();

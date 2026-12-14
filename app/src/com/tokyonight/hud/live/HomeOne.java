@@ -400,6 +400,22 @@ final class HomeOne {
         } else if (w.equals("brief")) {
             c.startActivity(new android.content.Intent(c, BriefAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             return "Opening Daily Brief.";
+        } else if (w.equals("bat") || w.equals("battery")) {
+            c.startActivity(new android.content.Intent(c, BatteryAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "Opening Battery & Thermal.";
+        } else if (w.equals("pad") || w.equals("scratch")) {
+            ScratchSheet.show(ms.l);
+            return "Scratchpad open.";
+        } else if (w.equals("paper") || w.startsWith("paper ")) {
+            final String arg = w.length() > 5 ? q.trim().substring(6).trim() : "";
+            if (arg.isEmpty()) return "Usage: paper <arxiv-id | doi | url>";
+            return PaperCapture.capture(c, arg);
+        } else if (w.equals("snapshot") || w.startsWith("snapshot ")) {
+            String arg = w.length() > 8 ? q.trim().substring(9).trim().toLowerCase(java.util.Locale.ROOT) : "";
+            if ("export".equals(arg)) return SnapshotSync.exportSnapshot(c);
+            if ("restore".equals(arg)) return SnapshotSync.restoreSnapshot(c);
+            SnapshotSync.showSheet(ms.l);
+            return "Vault Config Snapshot open.";
         } else if (w.equals("clip") || w.equals("clip clear")) {
             if (w.equals("clip clear")) { ClipVault.clearUnpinned(c); return "Cleared unpinned clipboard entries."; }
             ClipVault.capture(c);

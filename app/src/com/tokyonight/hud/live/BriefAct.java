@@ -134,8 +134,10 @@ public class BriefAct extends Activity implements App.FullBleed {
         } }));
 
         // 5. Focus & Mode
+        int shielded = FocusShield.blockedToday(this);
         String focTxt = (FocusTimer.running(this) ? "Focus active now" : "No active focus timer")
-                + "  \u00b7  Mode: " + (mode.isEmpty() ? "NORMAL" : mode);
+                + "  \u00b7  Mode: " + (mode.isEmpty() ? "NORMAL" : mode)
+                + (shielded > 0 ? "\nShielded " + shielded + (shielded == 1 ? " distraction" : " distractions") + " today" : "");
         body.addView(card("FOCUS & MODE", HomeData.BLUE, focTxt, "SWITCH MODE", new Runnable() { public void run() {
             ModeEngine.showSheet(BriefAct.this);
         } }));
