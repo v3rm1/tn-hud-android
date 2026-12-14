@@ -99,6 +99,7 @@ public class TnKeyboard extends InputMethodService {
     boolean german, termux, ctrl, alt;
     int lang;                       // 0 English, 1 German (QWERTZ), 2 Polish: the layout, the accents on a long press and the word list
     int prevLang = -1; long autoLangAt;
+    String delUndo = ""; long delUndoAt;
     float dp;
 
     /** the keyboard in use (Settings.Secure default_input_method), as an id "package/class" */
@@ -527,6 +528,13 @@ public class TnKeyboard extends InputMethodService {
                 refreshStrip();
             } }));
         }
+        if (!delUndo.isEmpty() && System.currentTimeMillis() - delUndoAt < 6000L) {
+            final String restore = delUndo;
+            stripBox.addView(chipView("UNDO DELETE", HomeData.ORANGE, new Runnable() { public void run() {
+                delUndo = ""; delUndoAt = 0;
+                insert(restore);
+            } }));
+        }
         final KbTools.Hit hit = numeric ? null : KbTools.hit(this, line);        // "=12*7", units, date/tz math, cached fx, or ;snippet
         if (hit != null) stripBox.addView(chipView("= " + hit.text, HomeData.GREEN, new Runnable() { public void run() {
             InputConnection c2 = getCurrentInputConnection();
@@ -723,8 +731,10 @@ public class TnKeyboard extends InputMethodService {
         if (ic == null) return;
         if (undoAuto()) return;
         CharSequence sel = ic.getSelectedText(0);
-        if (sel != null && sel.length() > 0) ic.commitText("", 1);
-        else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
+        if (sel != null && sel.length() > 0) {
+            if (sel.length() >= 2 && !password) { delUndo = sel.toString(); delUndoAt = System.currentTimeMillis(); }
+            ic.commitText("", 1);
+        } else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
         autoCaps(); if (kb != null) kb.invalidate(); refreshStrip();
     }
 

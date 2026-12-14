@@ -971,9 +971,16 @@ final class MetroLock implements HudRenderer.LockPainter {
                 text(c, idle, cx, cy + 4, 13, mono, d.charging ? Metro.ACCENT : DIM, Paint.Align.CENTER, false);
             }
         }
-        float cr = R - 26;                                        // the centre cycles the next 3 events without unlocking (or opens stage / joins imminent meeting)
+        float cr = R - 26;                                        // the centre cycles the next 3 events without unlocking (or extends active Kitchen timer +5M / opens stage / joins imminent meeting)
         final HomeData.Item mgTap = MeetingGuard.imminent(all, now);
-        if (sg != null && sg.open != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(sg.open); ks.add(H_OPEN); ky.add(""); }
+        java.util.ArrayList<String[]> kTimers = ctx != null && sg != null && sg.kind == Stage.TIMER ? Kitchen.timers(ctx) : null;
+        if (kTimers != null && !kTimers.isEmpty()) {
+            final int ktId = Integer.parseInt(kTimers.get(0)[0]);
+            text(c, "TAP +5M", cx, cy + 36, 9, mono, HomeData.GREEN, Paint.Align.CENTER, true);
+            rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr)));
+            op.add(new Runnable() { public void run() { Kitchen.extend(ctx, ktId, 5); Stage.cachedAt = 0; MetroLock.kickNow(); } });
+            ks.add(H_NOW); ky.add("kt5");
+        } else if (sg != null && sg.open != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(sg.open); ks.add(H_OPEN); ky.add(""); }
         else if (mgTap != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { MeetingGuard.joinAndQuiet(ctx, mgTap); } }); ks.add(H_OPEN); ky.add(""); }
         else if (next != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { lockHeroIdx = (lockHeroIdx + 1) % 3; } }); ks.add(H_NOW); ky.add("hero"); }
         LockHome.drawSideBoxes(this, c, d, x, wd, cy, R, now);

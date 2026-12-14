@@ -34,11 +34,11 @@ import java.util.Locale;
  * Samsung Gallery, and offers 1-tap Share.
  */
 public class ExifFrameAct extends Activity {
-    static final int STYLE_WHITE = 0, STYLE_BLACK = 1, STYLE_POLAROID = 2;
-    static final String[] STYLE_NAMES = {"WHITE GALLERY", "TRUE BLACK", "POLAROID"};
+    static final int STYLE_WHITE = 0, STYLE_BLACK = 1, STYLE_POLAROID = 2, STYLE_BAR = 3;
+    static final String[] STYLE_NAMES = {"WHITE", "BLACK", "POLAROID", "BAR ONLY"};
 
     static final class Meta {
-        String camera = "", lens = "", exposure = "", date = "", filmSim = "";
+        String camera = "", lens = "", exposure = "", date = "", filmSim = "", sig = "";
         int orientation = ExifInterface.ORIENTATION_NORMAL;
     }
 
@@ -48,7 +48,7 @@ public class ExifFrameAct extends Activity {
     private int style = STYLE_WHITE;
     private ImageView previewIv;
     private TextView metaTv;
-    private TextView[] styleBtns = new TextView[3];
+    private TextView[] styleBtns = new TextView[4];
     private float dp;
 
     static String cleanModel(String make, String model) {
@@ -127,7 +127,7 @@ public class ExifFrameAct extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 14, 10, 14, 14);
-        style = Math.max(0, Math.min(2, Prefs.num(this, "efStyle", STYLE_WHITE)));
+        style = Math.max(0, Math.min(3, Prefs.num(this, "efStyle", STYLE_WHITE)));
 
         TextView head = monoTv("TN-HUD // EXIF FRAME", 12, Metro.ACCENT);
         head.setLetterSpacing(0.10f);
@@ -145,7 +145,7 @@ public class ExifFrameAct extends Activity {
 
         LinearLayout styleRow = new LinearLayout(this);
         styleRow.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             final int st = i;
             TextView btn = monoTv(STYLE_NAMES[i], 10, Metro.SUB);
             btn.setGravity(Gravity.CENTER);
@@ -203,14 +203,23 @@ public class ExifFrameAct extends Activity {
     }
 
     private void editCaption() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(14), px(6), px(14), px(6));
         final android.widget.EditText et = new android.widget.EditText(this);
         et.setText(meta.filmSim); et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM);
-        et.setHint("e.g. CLASSIC NEG \u00b7 MANNHEIM");
-        et.setTypeface(MetroShade.mono(this)); et.setTextSize(14); et.setBackground(null);
-        et.setPadding(px(14), px(8), px(14), px(8));
-        new Glass(this, true, null).sheet("Caption / Film Sim", et, new String[]{"Clear", "Apply"}, new Glass.Pick() {
+        et.setHint("Caption / Film Sim (e.g. CLASSIC NEG)");
+        et.setTypeface(MetroShade.mono(this)); et.setTextSize(13); et.setBackground(null);
+        final android.widget.EditText sigEt = new android.widget.EditText(this);
+        sigEt.setText(meta.sig); sigEt.setTextColor(Metro.TEXT); sigEt.setHintTextColor(Metro.DIM);
+        sigEt.setHint("Signature (saved, e.g. \u00a9 VARUN)");
+        sigEt.setTypeface(MetroShade.mono(this)); sigEt.setTextSize(13); sigEt.setBackground(null);
+        box.addView(et); box.addView(sigEt);
+        new Glass(this, true, null).sheet("Caption & Signature", box, new String[]{"Clear", "Apply"}, new Glass.Pick() {
             public void on(int w) {
                 meta.filmSim = w == 1 ? et.getText().toString().trim() : "";
+                meta.sig = w == 1 ? sigEt.getText().toString().trim() : "";
+                Prefs.of(ExifFrameAct.this).edit().putString("efSig", meta.sig).apply();
                 renderPreview();
             }
         }).show();
@@ -271,6 +280,7 @@ public class ExifFrameAct extends Activity {
             m.filmSim = detectFujiSim(ex.getAttribute(ExifInterface.TAG_USER_COMMENT),
                     ex.getAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION),
                     ex.getAttribute(ExifInterface.TAG_SOFTWARE));
+            m.sig = Prefs.str(this, "efSig", "");
         } catch (Throwable ignored) { } finally {
             try { if (in != null) in.close(); } catch (Throwable ignored) { }
         }
@@ -280,9 +290,9 @@ public class ExifFrameAct extends Activity {
     static Bitmap renderFrame(Bitmap src, Meta m, int style, Typeface mono, Typeface semi) {
         int sw = src.getWidth(), sh = src.getHeight();
         int shortSide = Math.min(sw, sh);
-        int side = Math.max(24, Math.round(shortSide * (style == STYLE_POLAROID ? 0.055f : 0.036f)));
+        int side = style == STYLE_BAR ? 0 : Math.max(24, Math.round(shortSide * (style == STYLE_POLAROID ? 0.055f : 0.036f)));
         int top = side;
-        int bottom = Math.max(96, Math.round(shortSide * (style == STYLE_POLAROID ? 0.22f : 0.135f)));
+        int bottom = Math.max(96, Math.round(shortSide * (style == STYLE_POLAROID ? 0.22f : style == STYLE_BAR ? 0.12f : 0.135f)));
         int outW = sw + side * 2, outH = sh + top + bottom;
 
         Bitmap out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
@@ -309,7 +319,8 @@ public class ExifFrameAct extends Activity {
         float textSub = Math.max(12f, textMain * 0.68f);
         String cam = m.camera.isEmpty() ? "PHOTOGRAPH" : m.camera;
         String subL = !m.filmSim.isEmpty() ? (m.lens.isEmpty() ? m.filmSim : m.lens + "  \u00b7  " + m.filmSim) : m.lens;
-        String exp = m.exposure.isEmpty() ? m.date : m.exposure;
+        String dateSig = !m.date.isEmpty() && !m.sig.isEmpty() ? m.date + "  \u00b7  " + m.sig : (!m.sig.isEmpty() ? m.sig : m.date);
+        String exp = m.exposure.isEmpty() ? dateSig : m.exposure;
 
         if (style == STYLE_POLAROID) {
             float cy = top + sh + bottom * 0.42f;
@@ -317,12 +328,12 @@ public class ExifFrameAct extends Activity {
             c.drawText(cam, outW / 2f, cy, p);
             p.setTypeface(mono); p.setTextSize(textSub); p.setColor(fgSub);
             if (!exp.isEmpty()) c.drawText(exp, outW / 2f, cy + textMain * 1.15f, p);
-            String third = !subL.isEmpty() ? subL : m.date;
+            String third = !subL.isEmpty() ? subL : dateSig;
             if (!third.isEmpty()) c.drawText(third, outW / 2f, cy + textMain * 2.05f, p);
         } else {
             float barMid = top + sh + bottom * 0.50f;
-            float leftX = side + Math.max(6f, shortSide * 0.008f);
-            float rightX = side + sw - Math.max(6f, shortSide * 0.008f);
+            float leftX = Math.max(24f, side) + Math.max(6f, shortSide * 0.008f);
+            float rightX = outW - Math.max(24f, side) - Math.max(6f, shortSide * 0.008f);
             float dotR = Math.max(4f, textMain * 0.22f);
             p.setColor(accCol);
             c.drawCircle(leftX + dotR, barMid - textSub * 0.25f, dotR, p);
@@ -334,10 +345,10 @@ public class ExifFrameAct extends Activity {
                 c.drawText(subL, camX, barMid + textSub * 1.15f, p);
             }
             p.setTypeface(mono); p.setTextSize(textMain * 0.82f); p.setColor(fgMain); p.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(exp, rightX, barMid - (m.date.isEmpty() || exp.equals(m.date) ? -textMain * 0.28f : textSub * 0.15f), p);
-            if (!m.date.isEmpty() && !exp.equals(m.date)) {
+            c.drawText(exp, rightX, barMid - (dateSig.isEmpty() || exp.equals(dateSig) ? -textMain * 0.28f : textSub * 0.15f), p);
+            if (!dateSig.isEmpty() && !exp.equals(dateSig)) {
                 p.setTextSize(textSub); p.setColor(fgSub);
-                c.drawText(m.date, rightX, barMid + textSub * 1.15f, p);
+                c.drawText(dateSig, rightX, barMid + textSub * 1.15f, p);
             }
         }
         return out;
@@ -393,7 +404,7 @@ public class ExifFrameAct extends Activity {
     }
 
     private void updateStyleBtns() {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             boolean on = i == style;
             GradientDrawable g = new GradientDrawable();
             g.setColor(0xFF000000);

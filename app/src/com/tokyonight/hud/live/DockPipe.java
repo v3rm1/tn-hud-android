@@ -69,21 +69,23 @@ final class DockPipe {
         final boolean isWiki = w.startsWith("wiki ") && w.length() > 5;
         final boolean isNet = w.equals("netinfo");
         final boolean isLight = w.equals("light");
-        if (!isDb && !isFood && !isSyn && !isEtym && !isWiki && !isNet && !isLight) return false;
+        final boolean isTrim = w.equals("trim");
+        if (!isDb && !isFood && !isSyn && !isEtym && !isWiki && !isNet && !isLight && !isTrim) return false;
         final int my = ++t.asking;
         final String fullCmd = pipeRight == null ? q : q + " | " + pipeRight;
-        t.show(my, t.prompt + fullCmd + "\nfetching\u2026");
+        t.show(my, t.prompt + fullCmd + (isTrim ? "\ntrimming caches\u2026" : "\nfetching\u2026"));
         final String arg = isDb ? (w.length() > 2 ? q.trim().substring(3).trim() : "")
                 : isSyn ? q.trim().substring(4).trim()
-                : (isNet || isLight) ? ""
+                : (isNet || isLight || isTrim) ? ""
                 : q.trim().substring(5).trim();
         new Thread(new Runnable() { public void run() {
-            if (isDb || isSyn || isEtym || isWiki || isNet || isLight) {
+            if (isDb || isSyn || isEtym || isWiki || isNet || isLight || isTrim) {
                 final String res = isDb ? DbRail.departures(arg)
                         : isSyn ? WordLookup.synonyms(arg)
                         : isEtym ? WordLookup.etymology(arg)
                         : isWiki ? WordLookup.wiki(arg)
                         : isLight ? PhotoTools.lightForecast()
+                        : isTrim ? Care.trimCaches()
                         : NetInfo.fetch();
                 t.ms.view.post(new Runnable() { public void run() {
                     String out = pipeRight != null ? sink(t.ms, pipeRight, res) : res;

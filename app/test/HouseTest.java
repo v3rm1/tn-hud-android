@@ -833,6 +833,7 @@ public class HouseTest {
             java.util.ArrayList<String> rpn = new java.util.ArrayList<String>(); rpn.add("broth");
             int[] rpm = RecipeVault.pantryMatch(rv, rpn);
             ok(rpm[0] == 1 && rpm[1] == 2 && RecipeVault.matches(rv, "miso", true), "RecipeVault pantryMatch & filter");
+            ok(Doctor.row("SHIZUKU", true, "connected").startsWith("[OK]") && Doctor.row("LINK", false, "stale").startsWith("[!!]"), "Doctor row");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

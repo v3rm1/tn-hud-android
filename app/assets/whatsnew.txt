@@ -1128,3 +1128,8 @@ Sub-app polish & robustness across TN-HUD: real edge-to-edge WindowInsets (SubAp
 ExifFrameAct remembers last frame style, adds 1-tap CAPTION / Film Sim override, and caps exports to 3840px to avoid OOM on 40 MP X-T50 JPEGs; KitchenAct confirms recipe deletes and persists METRIC mode; FermentAct adds NOTE › DAILY.
 NoteHistoryAct adds TODAY/YESTERDAY/date headers, tap-app quick filter, and hold-to-Daily; RoutinesAct adds a Shizuku offline attach banner; AppInspectAct adds 1-tap Freeze/Unfreeze; DialerAct adds 1-tap WA jump; DossierAct adds LOG CATCH-UP; AskAct adds COPY on every answer; VoiceDailyAct adds an editable review dialog before saving.
 MeterAct adds 1-tap haptic BULB timer handoff on exposures >= 3s; MusicAct adds OUT, SLEEP 20M, and explicit GRANT AUDIO ACCESS; WatchAct shows COSC (-4/+6 s/day) status; ChronicleAct adds EXPORT › OBSIDIAN; TripAct shows offline cached-age stamp.
+
+474
+Shizuku safe app-cache trim (dock "trim" and RoutinesAct) reporting exact MB/GB freed via pm trim-caches, plus dock "doctor" 1-pass diagnostic checklist for Shizuku, Link, Shade, Obsidian Vault, DND, Calendar, Contacts, and Overlay.
+TnKeyboard 6-second UNDO DELETE chip after deleting a selected phrase; MetroShade live FILTER & CLEAR MATCHING bar when 8+ notifications are active.
+ExifFrameAct adds persistent photographer signature (saved in Prefs) and a 4th BAR ONLY full-bleed bottom-bar style; MetroLock lets you tap an active Kitchen timer in the dial centre to add +5M without unlocking.

@@ -431,6 +431,7 @@ final class MetroShade {
 
     // ---- replies in the panel: suggestions for this message as chips, then TYPE for a box with the keyboard
     String replyKey, replyDraft = "", sentKey; long sentAt;
+    String shadeFilter = "";
 
     View replyRow(final int i) {
         final String key = Link.nKey[i];
@@ -732,7 +733,41 @@ final class MetroShade {
             if (s == null) { s = new java.util.HashSet<String>(); personApps.put(who, s); }
             s.add(i < Link.nPkg.length ? Link.nPkg[i] : "");
         }
+        if (n >= 8 || !shadeFilter.isEmpty()) {
+            LinearLayout fbar = new LinearLayout(c);
+            fbar.setOrientation(LinearLayout.HORIZONTAL);
+            fbar.setPadding(0, 0, 0, px(8));
+            fbar.addView(chip(shadeFilter.isEmpty() ? "FILTER (" + n + ")" : "\u00d7 " + shadeFilter.toUpperCase(Locale.getDefault()), new Runnable() { public void run() {
+                if (!shadeFilter.isEmpty()) { shadeFilter = ""; fill(); return; }
+                final android.widget.EditText et = new android.widget.EditText(c);
+                et.setHint("app, sender, or word\u2026"); et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM);
+                et.setTypeface(mono); et.setTextSize(14); et.setSingleLine(true); et.setBackground(null);
+                et.setPadding(px(14), px(8), px(14), px(8));
+                new Glass(c, true, null).sheet("Filter notifications", et, new String[]{"Cancel", "Filter"}, new Glass.Pick() {
+                    public void on(int w0) { if (w0 == 1) { shadeFilter = et.getText().toString().trim(); fill(); } }
+                }).show();
+            } }));
+            if (!shadeFilter.isEmpty()) {
+                fbar.addView(chip("CLEAR MATCHING", new Runnable() { public void run() {
+                    String fq = shadeFilter.toLowerCase(Locale.getDefault());
+                    int cleared = 0;
+                    for (int i = 0; i < Link.nKey.length; i++) {
+                        if (i < Link.nClear.length && !Link.nClear[i]) continue;
+                        String hay = (Moments.str(Link.nApp, i) + " " + Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i)).toLowerCase(Locale.getDefault());
+                        if (hay.contains(fq)) { Link.send(c, "dismiss", Link.nKey[i], 0); cleared++; }
+                    }
+                    shadeFilter = "";
+                    Metro.toast(c, "Cleared " + cleared + " matching");
+                    fill();
+                } }));
+            }
+            notes.addView(fbar);
+        }
         for (int i = 0; i < n; i++) {
+            if (!shadeFilter.isEmpty()) {
+                String hay = (Moments.str(Link.nApp, i) + " " + Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i)).toLowerCase(Locale.getDefault());
+                if (!hay.contains(shadeFilter.toLowerCase(Locale.getDefault()))) continue;
+            }
             if (Habits.noise(c, i)) { noise.add(i); continue; }
             String p = i < Link.nPkg.length ? Link.nPkg[i] : "";
             String who = byPerson ? person(i) : null;

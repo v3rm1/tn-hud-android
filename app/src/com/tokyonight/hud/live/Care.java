@@ -338,4 +338,21 @@ final class Care {
     }
 
     static String size(long b) { return b >= 1L << 30 ? String.format(Locale.US, "%.1f GB", b / (double) (1L << 30)) : b >= 1L << 20 ? String.format(Locale.US, "%.0f MB", b / (double) (1L << 20)) : String.format(Locale.US, "%.0f KB", b / 1024.0); }
+
+    /** safely trims Android app caches via Shizuku ("pm trim-caches 999G") and reports freed space. Blocking */
+    static String trimCaches() {
+        if (!Priv.ready()) return "Needs Shizuku to trim app caches.";
+        long before = freeDataBytes();
+        Priv.run("pm trim-caches 999G");
+        long after = freeDataBytes();
+        long freed = Math.max(0L, after - before);
+        return freed > 1024 * 1024L ? "Trimmed app caches: freed " + size(freed) + "." : "App caches trimmed (already clean).";
+    }
+
+    private static long freeDataBytes() {
+        try {
+            android.os.StatFs sf = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+            return sf.getAvailableBytes();
+        } catch (Throwable t) { return 0L; }
+    }
 }

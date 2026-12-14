@@ -83,6 +83,14 @@ public class RoutinesAct extends Activity {
                     Metro.toast(RoutinesAct.this, msg);
                     rebuild();
                 } });
+        addRow("Trim app caches (Shizuku)", "Reclaim stale Android caches safely (pm trim-caches)", Metro.SUB,
+                new Runnable() { public void run() {
+                    Metro.toast(RoutinesAct.this, "Trimming caches\u2026");
+                    new Thread(new Runnable() { public void run() {
+                        final String res = Care.trimCaches();
+                        runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, res); } });
+                    } }).start();
+                } });
 
         addSection("SCHEDULED WINDOWS");
         final ArrayList<ScheduleRule.Rule> sch = ScheduleRule.all(this);
