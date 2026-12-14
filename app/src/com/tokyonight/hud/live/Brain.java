@@ -124,6 +124,42 @@ final class Brain {
         m = java.util.regex.Pattern.compile("^(?:cook|recipe|find recipe)(?: for)? (.{2,50})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "cook", "q", m.group(1).trim()};
         if (l.matches("^(?:daily brief|my brief|morning brief|evening brief|briefing)$")) return new Object[]{"intent", "brief"};
+        // ---- privacy kill switch, appops, ad shield
+        if (l.matches("^(?:(?:social|privacy) kill switch(?: on)?|lock down social(?: media| apps)?|kill social tracking|strip social(?: media| apps)?)$")) return new Object[]{"intent", "privacy", "how", "kill"};
+        if (l.matches("^(?:(?:social|privacy) kill switch off|restore social(?: media| apps)?|unlock social(?: media| apps)?)$")) return new Object[]{"intent", "privacy", "how", "restore"};
+        if (l.matches("^(?:privacy (?:status|audit)|audit (?:social|tracking|privacy))$")) return new Object[]{"intent", "privacy", "how", "audit"};
+        m = java.util.regex.Pattern.compile("^(?:allow|grant) ([a-z0-9 ._'-]{2,25}) (camera|mic|microphone|location|gps|clipboard|contacts|background) (?:for )?(\\d{1,3}) ?(?:m|min|mins|minutes?)$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "privacy", "how", "grant", "app", m.group(1).trim(), "op", m.group(2), "minutes", Integer.parseInt(m.group(3))};
+        m = java.util.regex.Pattern.compile("^(?:strip|lock down) ([a-z0-9 ._'-]{2,25})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "privacy", "how", "lock", "app", m.group(1).trim()};
+        m = java.util.regex.Pattern.compile("^restore ([a-z0-9 ._'-]{2,25})$").matcher(l);
+        if (m.find() && !m.group(1).equals("snapshot") && !m.group(1).equals("config")) return new Object[]{"intent", "privacy", "how", "unlock", "app", m.group(1).trim()};
+        if (l.matches("^(?:ad shield(?: on)?|block(?: targeted)? ads|turn off targeted ads|disable targeted ads|ad shield mullvad)$"))
+            return new Object[]{"intent", "adshield", "on", true, "dns", l.indexOf("mullvad") >= 0 ? PrivacyShield.MULLVAD_AD_DNS : ""};
+        if (l.matches("^(?:ad shield off|unblock ads|enable targeted ads|allow ads)$")) return new Object[]{"intent", "adshield", "on", false};
+        // ---- Gemma system bridges (screen, pilot, inbox triage, dumpsys diagnose, clipboard, vault RAG, EXIF, deep links, routine compiler)
+        if (l.matches("^(?:summari[sz]e|explain|translate|read) (?:this |the |my )?screen$|^what'?s on (?:this |my )?screen$")) return new Object[]{"intent", "screen", "q", said.trim()};
+        m = java.util.regex.Pattern.compile("^screen[: ]+(.{2,160})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "screen", "q", m.group(1).trim()};
+        m = java.util.regex.Pattern.compile("^pilot[: ]+(.{2,160})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "pilot", "q", m.group(1).trim()};
+        if (l.matches("^(?:triage inbox|inbox summary|summari[sz]e (?:unread|my unread|messages|my inbox))$")) return new Object[]{"intent", "triage"};
+        if (l.matches("^(?:why is my battery draining|diagnose battery|battery drain cause|wakelocks)$")) return new Object[]{"intent", "diagnose", "kind", "battery"};
+        if (l.matches("^(?:why is my phone hot|diagnose thermal|thermal check)$")) return new Object[]{"intent", "diagnose", "kind", "thermal"};
+        if (l.matches("^(?:diagnose ram|diagnose memory|why is my phone slow)$")) return new Object[]{"intent", "diagnose", "kind", "mem"};
+        if (l.matches("^(?:diagnose wakeups|diagnose alarms)$")) return new Object[]{"intent", "diagnose", "kind", "alarm"};
+        m = java.util.regex.Pattern.compile("^dumpsys ([a-z]{3,16})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "diagnose", "kind", m.group(1)};
+        if (l.matches("^(?:clipboard|summari[sz]e clipboard|read clipboard)$")) return new Object[]{"intent", "clip", "q", said.trim()};
+        m = java.util.regex.Pattern.compile("^(?:clip|clipboard|rewrite clipboard)[: ]+(.{2,160})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "clip", "q", m.group(1).trim()};
+        m = java.util.regex.Pattern.compile("^(?:vault|obsidian|search vault for|search obsidian for)[: ]+(.{2,120})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "vault", "q", m.group(1).trim()};
+        if (l.matches("^(?:exif stats|photo stats|x-t50 stats|xt50 stats|fuji stats|focal length stats|iso stats)$")) return new Object[]{"intent", "exif", "q", l};
+        m = java.util.regex.Pattern.compile("^open (obsidian daily|daily note|wi-?fi settings|bluetooth settings|battery settings|display settings|network settings|private dns|whatsapp .{2,30}|app info .{2,30})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "deep", "q", m.group(1).trim()};
+        m = java.util.regex.Pattern.compile("^(?:compile routine|make routine|create routine|automate)[: ]+(.{4,200})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "routine", "q", m.group(1).trim()};
         m = java.util.regex.Pattern.compile("^(?:make|create|start|write|do|build) (?:me )?(?:a |the )?shopping list (?:for|to make|to cook) (?:a |an |some )?(.{2,60})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "shop", "dish", m.group(1)};
         m = java.util.regex.Pattern.compile("^(?:what do i need|ingredients) (?:for|to make|to cook) (?:a |an |some )?(.{2,60}) (?:on|to) (?:the |my )?shopping(?: list)?$").matcher(l);
@@ -382,6 +418,8 @@ final class Brain {
             b.append('\n');
             int guard = android.provider.Settings.Global.getInt(c.getContentResolver(), "protect_battery", -1);
             if (guard >= 0) b.append("80% charge guard: ").append(guard > 0 ? "on" : "off").append('\n');
+            b.append("Privacy Shield: social kill switch ").append(PrivacyShield.socialKilled(c) ? "ON" : "OFF")
+                    .append(", Ad Shield ").append(PrivacyShield.adShieldOn(c) ? "ON" : "OFF").append('\n');
             int unread = 0; StringBuilder vips = new StringBuilder();
             for (int i = 0; i < Link.nPkg.length && i < Link.nTitle.length; i++) {
                 if (!HomeData.comms(i)) continue;

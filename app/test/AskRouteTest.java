@@ -102,6 +102,23 @@ public class AskRouteTest {
         eq("x-t50 recipes", "[intent, photo, how, recipes]");
         eq("recipe carbonara", "[intent, cook, q, carbonara]");
         eq("daily brief", "[intent, brief]");
+        eq("lock down social media", "[intent, privacy, how, kill]");
+        eq("restore social apps", "[intent, privacy, how, restore]");
+        eq("privacy audit", "[intent, privacy, how, audit]");
+        eq("allow instagram camera for 10 min", "[intent, privacy, how, grant, app, instagram, op, camera, minutes, 10]");
+        eq("strip instagram", "[intent, privacy, how, lock, app, instagram]");
+        eq("turn off targeted ads", "[intent, adshield, on, true, dns, ]");
+        eq("ad shield mullvad", "[intent, adshield, on, true, dns, base.dns.mullvad.net]");
+        eq("ad shield off", "[intent, adshield, on, false]");
+        eq("summarise this screen", "[intent, screen, q, summarise this screen]");
+        eq("pilot tap settings", "[intent, pilot, q, tap settings]");
+        eq("triage inbox", "[intent, triage]");
+        eq("why is my battery draining", "[intent, diagnose, kind, battery]");
+        eq("summarise clipboard", "[intent, clip, q, summarise clipboard]");
+        eq("vault MARL reward", "[intent, vault, q, marl reward]");
+        eq("x-t50 stats", "[intent, exif, q, x-t50 stats]");
+        eq("open obsidian daily", "[intent, deep, q, obsidian daily]");
+        eq("automate when i close instagram, social kill switch", "[intent, routine, q, when i close instagram, social kill switch]");
                 // left to the model
         eq("remind me to bring an umbrella", "null");
         eq("turn on battery saver", "null");

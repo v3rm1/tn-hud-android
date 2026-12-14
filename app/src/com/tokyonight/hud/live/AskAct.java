@@ -46,6 +46,7 @@ public class AskAct extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ShadeService.captureScreenText();                             // snapshot the app underneath before Ask covers it
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
         Metro.calm(this);
@@ -441,7 +442,10 @@ public class AskAct extends Activity {
         final org.json.JSONObject fast = earlier().isEmpty() || !Brain.refersBack(q) ? Brain.quick(q) : null;
         if (fast != null) {
             final String fin = fast.optString("intent", "");
-            if (!fin.isEmpty() && !fin.equals("data") && !fin.equals("server") && !fin.equals("answer")) {
+            boolean needsModel = fin.equals("data") || fin.equals("server") || fin.equals("answer")
+                    || fin.equals("screen") || fin.equals("pilot") || fin.equals("triage")
+                    || fin.equals("diagnose") || fin.equals("clip") || fin.equals("vault") || fin.equals("routine");
+            if (!fin.isEmpty() && !needsModel) {
                 turns.add(t0); busy = true; redraw();
                 new Thread(new Runnable() { public void run() {
                     try { act(t0, fast, fin); remember(q, t0.a); }
@@ -463,6 +467,7 @@ public class AskAct extends Activity {
             state = null;
             String in = r == null ? "answer" : r.optString("intent", "answer");
             if ("server".equals(in)) { server(t, r.optString("check", "status"), q); remember(q, t.a); return; }
+            if (bridge(t, r, in)) { remember(q, t.a); return; }
             if (act(t, r, in)) { remember(q, t.a); return; }       // what was done is part of the conversation too
             if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this, q), q, true); }
             else { t.chat = true; stream(t, Brain.SELF + (Brain.viewNote().isEmpty() ? "" : "\n\n" + Brain.viewNote()), q, true); }
@@ -499,7 +504,8 @@ public class AskAct extends Activity {
     /** what runs at once when routed (no DO IT of its own): in a chain it waits for DO ALL and runs in its turn */
     static final java.util.Set<String> AT_ONCE = new java.util.HashSet<String>(java.util.Arrays.asList(
             "media", "open", "navigate", "music", "shop", "unshop", "level", "claude",
-            "mode", "sysop", "paper", "snapshot", "jot", "rail", "photo", "cook", "brief"));
+            "mode", "sysop", "paper", "snapshot", "jot", "rail", "photo", "cook", "brief",
+            "privacy", "adshield", "exif", "deep"));
 
     /** the steps of a chain, or null when q is one request (two to five parts of two words or more, not a question) */
     static String[] steps(String q) {
@@ -626,6 +632,10 @@ public class AskAct extends Activity {
             case "photo": return "X-T50 " + r.optString("how", "recipes");
             case "cook": return "Recipe lookup: " + r.optString("q", "");
             case "brief": return "Open Daily Brief";
+            case "privacy": return "Privacy Shield: " + r.optString("how", "audit");
+            case "adshield": return "Ad Shield " + (r.optBoolean("on", true) ? "ON" : "OFF");
+            case "exif": return "Photo EXIF stats";
+            case "deep": return "Open " + r.optString("q", "");
             default: return said;
         }
     }
@@ -1171,6 +1181,139 @@ public class AskAct extends Activity {
             case "brief": {
                 t.a = "Opening Daily Brief";
                 runOnUiThread(new Runnable() { public void run() { startActivity(new Intent(c, BriefAct.class)); } });
+                return true;
+            }
+            case "privacy": {
+                String how = r.optString("how", "audit");
+                t.sys = "PRIVACY SHIELD \u00b7 SHIZUKU";
+                if ("kill".equals(how)) {
+                    t.a = "Lock down all installed social media apps (strip location, clipboard, cam/mic, scans, background & restrict standby)?";
+                    t.label = "KILL TRACKING";
+                    t.act = new Runnable() { public void run() {
+                        new Thread(new Runnable() { public void run() { t.a = PrivacyShield.killSocial(c); redraw(); } }, "priv-kill").start();
+                    } };
+                } else if ("restore".equals(how)) {
+                    t.a = PrivacyShield.restoreSocial(c);
+                } else if ("lock".equals(how) || "unlock".equals(how)) {
+                    t.a = PrivacyShield.lockApp(c, r.optString("app", ""), "lock".equals(how));
+                } else if ("grant".equals(how)) {
+                    t.a = PrivacyShield.tempGrant(c, r.optString("app", ""), r.optString("op", ""), r.optInt("minutes", 10));
+                } else {
+                    t.a = PrivacyShield.audit(c);
+                }
+                return true;
+            }
+            case "adshield": {
+                t.sys = "AD SHIELD \u00b7 SHIZUKU";
+                boolean on = r.optBoolean("on", true);
+                String dns = r.optString("dns", "");
+                t.a = PrivacyShield.adShield(c, on, dns);
+                return true;
+            }
+            case "exif": {
+                t.sys = "PHOTO EXIF INTELLIGENCE";
+                state = "SCANNING EXIF\u2026"; redraw();
+                t.a = AskBridges.exifStats(c, r.optString("q", ""));
+                state = null;
+                return true;
+            }
+            case "deep": {
+                String res = AskBridges.deepOpen(c, r.optString("q", ""));
+                t.a = res != null ? res : "Couldn't resolve deep link: " + r.optString("q", "");
+                return true;
+            }
+            default: return false;
+        }
+    }
+
+    /** Gemma-powered system bridges: Screen-Context, UI Pilot, Inbox Triage, dumpsys Diagnostics, Clipboard Co-Pilot, Vault RAG, Routine Compiler */
+    boolean bridge(final Turn t, org.json.JSONObject r, String in) throws Exception {
+        if (r == null) return false;
+        final Context c = this;
+        switch (in) {
+            case "screen": {
+                t.sys = "SCREEN CONTEXT \u00b7 ACCESSIBILITY";
+                String sc = AskBridges.screenDigest();
+                if (sc == null) { t.a = "No screen text captured. Open the target app, then trigger Ask (requires TN-HUD Accessibility service)."; return true; }
+                String prompt = "Answer the user's request using only this captured text from their phone screen. Be concise.\n\n" + sc;
+                stream(t, prompt, r.optString("q", t.q), true);
+                return true;
+            }
+            case "pilot": {
+                t.sys = "UI PILOT \u00b7 CONFIRM EACH STEP";
+                String sc = AskBridges.screenDigest();
+                if (sc == null) { t.a = "No screen tree available. Open the target app first, then trigger Ask."; return true; }
+                state = "PLANNING UI STEP\u2026"; redraw();
+                org.json.JSONArray m = new org.json.JSONArray()
+                        .put(new org.json.JSONObject().put("role", "system").put("content", AskBridges.uiPilotSystemPrompt(sc)))
+                        .put(new org.json.JSONObject().put("role", "user").put("content", r.optString("q", t.q)));
+                org.json.JSONObject step = new org.json.JSONObject(Ask.complete(c, m, AskBridges.uiPilotSchema(), 180));
+                state = null;
+                final String act = step.optString("action", "done");
+                final String target = step.optString("target", "");
+                final String txt = step.optString("text", "");
+                String why = step.optString("why", "");
+                if ("done".equals(act)) { t.a = "UI Pilot: " + why; return true; }
+                t.a = "Next UI step: " + act.toUpperCase(Locale.ROOT) + (target.isEmpty() ? "" : " \"" + target + "\"")
+                        + (txt.isEmpty() ? "" : " -> \"" + txt + "\"") + "\n" + why;
+                t.label = "RUN UI STEP";
+                t.act = new Runnable() { public void run() {
+                    moveTaskToBack(true);
+                    v.postDelayed(new Runnable() { public void run() {
+                        String res = ShadeService.performUiAction(act, target, txt);
+                        Metro.toast(c, res);
+                    } }, 450);
+                } };
+                return true;
+            }
+            case "triage": {
+                t.sys = "INBOX TRIAGE";
+                String digest = AskBridges.inboxDigest(c);
+                stream(t, "Summarise the user's unread messages below by urgency (VIP first), naming who needs a reply and suggesting one-line replies where useful. Be concise.\n\n" + digest, "Triage my unread messages", true);
+                return true;
+            }
+            case "diagnose": {
+                String kind = r.optString("kind", "battery");
+                t.sys = "SHIZUKU DUMPSYS \u00b7 " + kind.toUpperCase(Locale.ROOT);
+                state = "READING DUMPSYS\u2026"; redraw();
+                String raw = AskBridges.dumpsysDigest(kind);
+                state = null;
+                if (raw.startsWith("System dumpsys") || raw.startsWith("dumpsys returned")) { t.a = raw; return true; }
+                stream(t, "Diagnose the phone's " + kind + " behaviour from this Android dumpsys output. Name the top culprit packages/causes and any concrete action the user can take (e.g. lock down an app or switch to 60 Hz). Be concise.\n\n" + raw, t.q, true);
+                return true;
+            }
+            case "clip": {
+                t.sys = "CLIPBOARD CO-PILOT";
+                String clips = AskBridges.clipDigest(c, 8);
+                stream(t, "Use the user's recent clipboard entries below to fulfil their request concisely.\n\n" + clips, r.optString("q", t.q), true);
+                return true;
+            }
+            case "vault": {
+                t.sys = "OBSIDIAN VAULT RAG";
+                state = "SEARCHING VAULT\u2026"; redraw();
+                String hits = AskBridges.vaultSearch(c, r.optString("q", t.q));
+                state = null;
+                if (hits.startsWith("No Obsidian")) { t.a = hits; return true; }
+                stream(t, "Answer the user's question using only these matching snippets from their Obsidian vault. Cite the file path for each fact. Be concise.\n\n" + hits, r.optString("q", t.q), true);
+                return true;
+            }
+            case "routine": {
+                t.sys = "ROUTINE COMPILER";
+                state = "COMPILING ROUTINE\u2026"; redraw();
+                org.json.JSONArray m = new org.json.JSONArray()
+                        .put(new org.json.JSONObject().put("role", "system").put("content", AskBridges.routineCompilerPrompt()))
+                        .put(new org.json.JSONObject().put("role", "user").put("content", r.optString("q", t.q)));
+                org.json.JSONObject rule = new org.json.JSONObject(Ask.complete(c, m, AskBridges.routineSchema(), 180));
+                state = null;
+                final String ev = rule.optString("event", "").trim(), ac = rule.optString("action", "").trim();
+                String sum = rule.optString("summary", "when " + ev + " -> " + ac);
+                if (ev.isEmpty() || ac.isEmpty()) { t.a = "Couldn't compile that into a trigger rule."; return true; }
+                t.a = "Routine: " + sum + "\n(" + ev + " \u2192 " + ac + ")";
+                t.label = "ADD ROUTINE";
+                t.act = new Runnable() { public void run() {
+                    String why = Trigger.add(c, ev, ac);
+                    Metro.toast(c, why.isEmpty() ? "Routine added" : why);
+                } };
                 return true;
             }
             default: return false;

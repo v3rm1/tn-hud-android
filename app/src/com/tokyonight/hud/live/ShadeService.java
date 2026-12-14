@@ -845,4 +845,107 @@ public class ShadeService extends AccessibilityService {
             public void run() { try { wm.removeView(w); } catch (Throwable ignored) { } }
         });
     }
+
+    // ---------------------------------------------------------------- on-demand screen context & UI pilot for Ask
+    static volatile String lastScreenText, lastScreenPkg;
+    static volatile long lastScreenAt;
+
+    /** Walks the active window's AccessibilityNodeInfo tree once (on-demand only; zero idle polling). */
+    static String captureScreenText() {
+        ShadeService s = instance;
+        if (s == null) return null;
+        try {
+            android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
+            if (root == null) return null;
+            String pkg = root.getPackageName() == null ? "" : root.getPackageName().toString();
+            if (pkg.equals(s.getPackageName())) { root.recycle(); return lastScreenText; }
+            StringBuilder sb = new StringBuilder();
+            int[] count = {0};
+            walkNode(root, sb, 0, count);
+            root.recycle();
+            String txt = sb.toString().trim();
+            if (!txt.isEmpty()) {
+                lastScreenPkg = pkg;
+                lastScreenText = txt;
+                lastScreenAt = System.currentTimeMillis();
+            }
+            return txt.isEmpty() ? null : ("App on screen: " + pkg + "\n" + txt);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void walkNode(android.view.accessibility.AccessibilityNodeInfo n, StringBuilder sb, int depth, int[] count) {
+        if (n == null || depth > 14 || count[0] > 140 || sb.length() > 2400) return;
+        count[0]++;
+        CharSequence t = n.getText(), d = n.getContentDescription();
+        String s = t != null && t.length() > 0 ? t.toString().trim() : d != null && d.length() > 0 ? d.toString().trim() : null;
+        if (s != null && !s.isEmpty()) {
+            if (sb.length() > 0) sb.append('\n');
+            if (n.isClickable()) sb.append("[BTN] ");
+            else if (n.isEditable()) sb.append("[INPUT] ");
+            sb.append(s.length() > 180 ? s.substring(0, 179) + "\u2026" : s);
+        }
+        int ch = n.getChildCount();
+        for (int i = 0; i < ch && sb.length() <= 2400; i++) {
+            android.view.accessibility.AccessibilityNodeInfo c = n.getChild(i);
+            if (c != null) { walkNode(c, sb, depth + 1, count); c.recycle(); }
+        }
+    }
+
+    /** Executes one confirmed UI pilot step on the active window via AccessibilityService. */
+    static String performUiAction(String action, String target, String text) {
+        ShadeService s = instance;
+        if (s == null) return "TN-HUD Accessibility service isn't enabled.";
+        try {
+            if ("back".equals(action)) { s.performGlobalAction(GLOBAL_ACTION_BACK); return "Pressed Back."; }
+            if ("home".equals(action)) { s.performGlobalAction(GLOBAL_ACTION_HOME); return "Went Home."; }
+            android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
+            if (root == null) return "No active window available.";
+            if ("scroll_down".equals(action) || "scroll_up".equals(action)) {
+                boolean ok = scrollNode(root, "scroll_down".equals(action));
+                root.recycle();
+                return ok ? ("Scrolled " + ("scroll_down".equals(action) ? "down." : "up.")) : "No scrollable container found.";
+            }
+            if (target == null || target.trim().isEmpty()) { root.recycle(); return "No UI target specified."; }
+            android.view.accessibility.AccessibilityNodeInfo hit = findNode(root, target.trim().toLowerCase(java.util.Locale.ROOT), 0);
+            if (hit == null) { root.recycle(); return "Couldn't find \"" + target + "\" on screen."; }
+            boolean ok;
+            if ("type".equals(action)) {
+                android.os.Bundle args = new android.os.Bundle();
+                args.putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text == null ? "" : text);
+                ok = hit.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+            } else {
+                android.view.accessibility.AccessibilityNodeInfo clk = hit;
+                while (clk != null && !clk.isClickable()) clk = clk.getParent();
+                ok = (clk != null ? clk : hit).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+            }
+            root.recycle();
+            return ok ? (("type".equals(action) ? "Typed into " : "Tapped ") + target + ".") : ("Action failed on " + target + ".");
+        } catch (Throwable t) {
+            return "UI action error: " + t.getMessage();
+        }
+    }
+
+    private static android.view.accessibility.AccessibilityNodeInfo findNode(android.view.accessibility.AccessibilityNodeInfo n, String needle, int depth) {
+        if (n == null || depth > 14) return null;
+        CharSequence t = n.getText(), d = n.getContentDescription();
+        if ((t != null && t.toString().toLowerCase(java.util.Locale.ROOT).indexOf(needle) >= 0)
+                || (d != null && d.toString().toLowerCase(java.util.Locale.ROOT).indexOf(needle) >= 0)) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            android.view.accessibility.AccessibilityNodeInfo c = n.getChild(i);
+            android.view.accessibility.AccessibilityNodeInfo r = findNode(c, needle, depth + 1);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    private static boolean scrollNode(android.view.accessibility.AccessibilityNodeInfo n, boolean down) {
+        if (n == null) return false;
+        if (n.isScrollable()) return n.performAction(down ? android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        for (int i = 0; i < n.getChildCount(); i++) {
+            if (scrollNode(n.getChild(i), down)) return true;
+        }
+        return false;
+    }
 }

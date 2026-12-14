@@ -83,6 +83,24 @@ final class PowerSheet {
         } }), wt(g, false));
         body.addView(r3, rowLp(g));
 
+        // Row 3b: Privacy Kill Switch + Ad Shield
+        final boolean socKill = PrivacyShield.socialKilled(c);
+        final boolean adOn = PrivacyShield.adShieldOn(c);
+        LinearLayout r3b = row(c);
+        r3b.addView(tile(c, g, socKill ? "SOCIAL RESTORE" : "SOCIAL KILL", socKill ? "LOCKED DOWN" : "STRIP TRACKING", socKill ? HomeData.GREEN : HomeData.RED, new Runnable() { public void run() {
+            dismiss(ref[0]);
+            new Thread(new Runnable() { public void run() {
+                Metro.toast(c, socKill ? PrivacyShield.restoreSocial(c) : PrivacyShield.killSocial(c));
+            } }, "power-priv").start();
+        } }), wt(g, true));
+        r3b.addView(tile(c, g, adOn ? "AD SHIELD OFF" : "AD SHIELD ON", adOn ? "DNS + NO ADS" : "BLOCK ADS", adOn ? HomeData.CYAN : HomeData.VIOLET, new Runnable() { public void run() {
+            dismiss(ref[0]);
+            new Thread(new Runnable() { public void run() {
+                Metro.toast(c, PrivacyShield.adShield(c, !adOn, null));
+            } }, "power-ads").start();
+        } }), wt(g, false));
+        body.addView(r3b, rowLp(g));
+
         // Row 4: Destructive Shizuku actions (RESTART UI + REBOOT with confirm)
         LinearLayout r4 = row(c);
         r4.addView(tile(c, g, "RESTART UI", "SYSTEMUI", HomeData.ORANGE, new Runnable() { public void run() {
