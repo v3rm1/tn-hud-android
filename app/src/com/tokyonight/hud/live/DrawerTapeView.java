@@ -47,6 +47,7 @@ final class DrawerTapeView extends View {
     final Typeface mono;
 
     final ArrayList<Sector> sectors = new ArrayList<Sector>();
+    String searchQ = "";
     int secIdx;
     float cardPos;            // continuous index into current sector's apps
     float cardTarget;
@@ -77,8 +78,35 @@ final class DrawerTapeView extends View {
         setBackgroundColor(0xFF000000);
     }
 
-    /** rebuilds sectors from HudLauncher.apps (contextual LOADOUT first when a Mode is active, then AppGroups order) */
-    void syncData() {
+    /** rebuilds sectors from HudLauncher.apps; when query is non-empty, filters directly onto the carousel */
+    void syncData(String query) {
+        searchQ = query == null ? "" : query.trim();
+        if (!searchQ.isEmpty()) {
+            sectors.clear();
+            String qLow = searchQ.toLowerCase(Locale.ROOT);
+            final ArrayList<HudLauncher.App> hits = new ArrayList<HudLauncher.App>();
+            final ArrayList<Integer> sc = new ArrayList<Integer>();
+            long now = System.currentTimeMillis();
+            for (HudLauncher.App a : l.apps) {
+                if (l.hidden(a) && !l.sp.getBoolean("lnSearchHidden", true)) continue;
+                int s = HudLauncher.score(a.label, qLow);
+                if (s > 0) {
+                    hits.add(a);
+                    sc.add(s * 100000 + Math.min(99999, Math.round(a.now(now) * 100)));
+                }
+            }
+            Integer[] idx = new Integer[hits.size()];
+            for (int i = 0; i < idx.length; i++) idx[i] = i;
+            java.util.Arrays.sort(idx, new java.util.Comparator<Integer>() {
+                public int compare(Integer a, Integer b) { return sc.get(b) - sc.get(a); }
+            });
+            Sector match = new Sector("FIND", "SEARCH \u00b7 \"" + searchQ.toUpperCase(Locale.ROOT) + "\"", HomeData.CYAN);
+            for (Integer i : idx) match.apps.add(hits.get(i));
+            sectors.add(match);
+            secIdx = 0; cardPos = 0; cardTarget = 0; lastCardTick = 0;
+            invalidate();
+            return;
+        }
         String prevCode = (secIdx >= 0 && secIdx < sectors.size()) ? sectors.get(secIdx).code : "HUD";
         sectors.clear();
 
@@ -196,11 +224,13 @@ final class DrawerTapeView extends View {
         tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.SUB);
         c.drawText(String.format(Locale.US, "%02d / %02d", sec.apps.isEmpty() ? 0 : curIdx + 1, sec.apps.size()), W - 16 * dp, 20 * dp, tp);
 
-        // Layout zones: cards in upper 66%, curved avionics heading tape in lower 34%
-        float tapeTop = H - 118 * dp;
-        float cardCy = (28 * dp + tapeTop) * 0.5f;
-        float baseW = Math.min(206 * dp, W * 0.54f);
-        float baseH = Math.min(236 * dp, (tapeTop - 44 * dp) * 0.88f);
+        // Layout zones: compact tape (54 dp) when IME/keyboard shrinks H, roomy upper-centered cards
+        boolean tight = H < 420 * dp;
+        float tapeH = tight ? 54 * dp : 104 * dp;
+        float tapeTop = H - tapeH;
+        float cardCy = (22 * dp + tapeTop) * (tight ? 0.50f : 0.46f);
+        float baseW = Math.min(tight ? 184 * dp : 206 * dp, W * 0.54f);
+        float baseH = Math.min(tight ? 204 * dp : 236 * dp, Math.max(120 * dp, (tapeTop - 28 * dp) * 0.90f));
 
         // Draw cards back-to-front: offsets -2, +2, -1, +1, then 0 (center hero)
         int[] order = {-2, 2, -1, 1, 0};
@@ -226,7 +256,7 @@ final class DrawerTapeView extends View {
         }
 
         // Bottom curved Avionics Heading Tape
-        drawTape(c, W, H, tapeTop, col);
+        drawTape(c, W, H, tapeTop, tight, col);
     }
 
     private void drawCard(Canvas c, HudLauncher.App a, RectF q, int col, float alpha, boolean center, long now) {
@@ -251,24 +281,33 @@ final class DrawerTapeView extends View {
             p.setColor((col & 0x00FFFFFF) | ((aInt / 2) << 24)); c.drawPath(path, p);
         }
 
-        // App icon (cached Bitmap or Activity icon drawable)
+        // App icon: native TN-HUD vector first, then cached bitmap, then async loadIcon + LauncherActivityInfo fallback
         float icoSz = Math.min(q.width() * 0.42f, center ? 74 * dp : 52 * dp);
         float icoCx = q.centerX(), icoCy = q.top + q.height() * 0.37f;
         iconDst.set(Math.round(icoCx - icoSz / 2f), Math.round(icoCy - icoSz / 2f),
                 Math.round(icoCx + icoSz / 2f), Math.round(icoCy + icoSz / 2f));
         try {
-            Bitmap bm = l.icons.get(a.key);
-            if (bm != null) {
-                p.setAlpha(aInt);
-                c.drawBitmap(bm, null, iconDst, p);
-                p.setAlpha(255);
+            Drawable own = l.ownIcon(a.cn);
+            if (own != null) {
+                own.setBounds(iconDst);
+                own.setAlpha(aInt);
+                own.draw(c);
+                own.setAlpha(255);
             } else {
-                Drawable d = l.getPackageManager().getActivityIcon(a.cn);
-                if (d != null) {
-                    d.setBounds(iconDst);
-                    d.setAlpha(aInt);
-                    d.draw(c);
-                    d.setAlpha(255);
+                Bitmap bm = l.icons.get(a.key);
+                if (bm != null) {
+                    p.setAlpha(aInt);
+                    c.drawBitmap(bm, null, iconDst, p);
+                    p.setAlpha(255);
+                } else {
+                    l.loadIcon(a, null);
+                    Drawable d = a.info != null ? a.info.getBadgedIcon(getResources().getDisplayMetrics().densityDpi) : null;
+                    if (d != null) {
+                        d.setBounds(iconDst);
+                        d.setAlpha(aInt);
+                        d.draw(c);
+                        d.setAlpha(255);
+                    }
                 }
             }
         } catch (Throwable ignored) { }
@@ -307,21 +346,21 @@ final class DrawerTapeView extends View {
         }
     }
 
-    private void drawTape(Canvas c, float W, float H, float top, int col) {
-        float midY = top + 44 * dp;
+    private void drawTape(Canvas c, float W, float H, float top, boolean tight, int col) {
+        float midY = top + (tight ? 24 : 40) * dp;
         // Subtle curved horizon rule
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.LINE);
         path.reset();
-        path.moveTo(14 * dp, midY + 10 * dp);
-        path.quadTo(W / 2f, midY - 12 * dp, W - 14 * dp, midY + 10 * dp);
+        path.moveTo(14 * dp, midY + (tight ? 5 : 10) * dp);
+        path.quadTo(W / 2f, midY - (tight ? 6 : 12) * dp, W - 14 * dp, midY + (tight ? 5 : 10) * dp);
         c.drawPath(path, p);
 
         // Central cyan reticle triangle
         p.setStyle(Paint.Style.FILL); p.setColor(col);
         path.reset();
-        path.moveTo(W / 2f, top + 18 * dp);
-        path.lineTo(W / 2f - 6 * dp, top + 9 * dp);
-        path.lineTo(W / 2f + 6 * dp, top + 9 * dp);
+        path.moveTo(W / 2f, top + (tight ? 12 : 17) * dp);
+        path.lineTo(W / 2f - 5 * dp, top + (tight ? 5 : 9) * dp);
+        path.lineTo(W / 2f + 5 * dp, top + (tight ? 5 : 9) * dp);
         path.close();
         c.drawPath(path, p);
 
@@ -332,28 +371,33 @@ final class DrawerTapeView extends View {
             float x = W / 2f + dx;
             if (x < 10 * dp || x > W - 10 * dp) continue;
             float norm = (x - W / 2f) / (W / 2f);
-            float yCurve = midY - 1 * dp + norm * norm * 11 * dp;
+            float yCurve = midY - 1 * dp + norm * norm * (tight ? 5 : 11) * dp;
             boolean on = i == secIdx;
 
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(on ? Math.max(1.5f, 1.6f * dp) : Math.max(1f, dp));
             p.setColor(on ? col : Metro.LINE);
-            c.drawLine(x, yCurve - (on ? 8 : 5) * dp, x, yCurve + 4 * dp, p);
+            c.drawLine(x, yCurve - (on ? 7 : 4) * dp, x, yCurve + 3 * dp, p);
 
             tp.setTextAlign(Paint.Align.CENTER);
-            tp.setTextSize((on ? 11.5f : 9.5f) * sd);
+            tp.setTextSize((on ? 11f : 9.5f) * sd);
             tp.setColor(on ? col : Metro.DIM);
-            c.drawText(sectors.get(i).code, x, yCurve + 20 * dp, tp);
+            c.drawText(sectors.get(i).code, x, yCurve + (tight ? 16 : 20) * dp, tp);
         }
 
-        // Bottom hint
-        tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(8.5f * sd); tp.setColor(Metro.DIM);
-        c.drawText("\u2039 SCRUB HEADING TAPE FOR SECTORS \u203a", W / 2f, H - 14 * dp, tp);
+        // Bottom hint (hidden in compact IME mode so cards have room)
+        if (!tight) {
+            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(8.5f * sd); tp.setColor(Metro.DIM);
+            String hint = !searchQ.isEmpty()
+                    ? (currentSector().apps.isEmpty() ? "NO MATCHING APPS  \u00b7  TAP \u00d7 TO CLEAR" : "FILTERED ON CAROUSEL  \u00b7  TAP \u00d7 TO RESTORE SECTORS")
+                    : "\u2039 SCRUB HEADING TAPE FOR SECTORS \u203a";
+            c.drawText(hint, W / 2f, H - 12 * dp, tp);
+        }
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x = e.getX(), y = e.getY();
         float W = getWidth(), H = getHeight();
-        float tapeTop = H - 118 * dp;
+        float tapeTop = H - (H < 420 * dp ? 54 : 104) * dp;
 
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:

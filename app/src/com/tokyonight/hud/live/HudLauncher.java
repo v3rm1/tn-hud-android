@@ -697,14 +697,12 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     void updateDrawerMode() {
         if (tapeView == null || drawerBody == null) return;
-        boolean wantTape = sp.getBoolean("lnTape", true);
-        boolean searching = search != null && search.getText().length() > 0;
-        boolean showTape = wantTape && !searching;
+        boolean showTape = sp.getBoolean("lnTape", true);
         tapeView.setVisibility(showTape ? View.VISIBLE : View.GONE);
         drawerBody.setVisibility(showTape ? View.GONE : View.VISIBLE);
         if (nowBox != null && showTape) nowBox.setVisibility(View.GONE);
-        if (tapeToggle != null) tapeToggle.setText(wantTape ? "LIST" : "TAPE");
-        if (showTape) tapeView.syncData();
+        if (tapeToggle != null) tapeToggle.setText(showTape ? "LIST" : "TAPE");
+        if (showTape) tapeView.syncData(search == null ? "" : search.getText().toString().trim());
     }
 
     boolean listAtTop() {
@@ -1381,7 +1379,10 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 if (fb == null) return;
                 icons.put(a.key, fb);
                 if (into != null && a.key.equals(into.getTag())) into.setImageBitmap(fb);
-                else if (into == null && drawer.getVisibility() == View.VISIBLE) refreshSoon();
+                else if (into == null && drawer.getVisibility() == View.VISIBLE) {
+                    if (tapeView != null && tapeView.getVisibility() == View.VISIBLE) tapeView.invalidate();
+                    else refreshSoon();
+                }
             } });
         } });
     }
@@ -1484,9 +1485,27 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     Drawable ownIcon(ComponentName cn) {
         if (!getPackageName().equals(cn.getPackageName())) return null;
         String c = cn.getClassName();
-        String n = c.endsWith(".Contacts") ? "ic_app_contacts" : c.endsWith(".DialerAct") ? "ic_app_dialler" : c.endsWith(".Insights") || c.endsWith(".InsightAct") ? "ic_app_insights"
-                : c.endsWith(".Paths") || c.endsWith(".TracksAct") ? "ic_app_paths" : c.endsWith(".SetWallpaper") ? "ic_app_settings"
-                : c.endsWith(".ChronicleAct") ? "ic_app_chronicle" : c.endsWith(".AskAct") ? "ic_app_ask" : c.endsWith(".DossierAct") ? "ic_app_dossier" : c.endsWith(".FujiAct") ? "ic_app_camera" : null;
+        String n = c.endsWith(".Contacts") ? "ic_app_contacts"
+                : c.endsWith(".DialerAct") ? "ic_app_dialler"
+                : c.endsWith(".Insights") || c.endsWith(".InsightAct") ? "ic_app_insights"
+                : c.endsWith(".Paths") || c.endsWith(".TracksAct") ? "ic_app_paths"
+                : c.endsWith(".SetWallpaper") ? "ic_app_settings"
+                : c.endsWith(".ChronicleAct") ? "ic_app_chronicle"
+                : c.endsWith(".AskAct") ? "ic_app_ask"
+                : c.endsWith(".DossierAct") ? "ic_app_dossier"
+                : c.endsWith(".FujiAct") ? "ic_app_camera"
+                : c.endsWith(".Kitchen") || c.endsWith(".KitchenAct") ? "ic_app_kitchen"
+                : c.endsWith(".Ferments") || c.endsWith(".FermentAct") ? "ic_app_ferments"
+                : c.endsWith(".Inbox") || c.endsWith(".InboxAct") ? "ic_app_inbox"
+                : c.endsWith(".PhotoDeck") || c.endsWith(".PhotoDeckAct") ? "ic_app_xt50"
+                : c.endsWith(".DailyBrief") || c.endsWith(".BriefAct") ? "ic_app_brief"
+                : c.endsWith(".BatteryDeck") || c.endsWith(".BatteryAct") ? "ic_app_battery"
+                : c.endsWith(".Routines") || c.endsWith(".RoutinesAct") ? "ic_app_routines"
+                : c.endsWith(".NoteHistory") || c.endsWith(".NoteHistoryAct") ? "ic_app_history"
+                : c.endsWith(".VoiceDaily") || c.endsWith(".VoiceDailyAct") ? "ic_app_voice"
+                : c.endsWith(".AppsAct") ? "ic_app_apps"
+                : c.endsWith(".SwitcherAct") ? "ic_app_switcher"
+                : null;
         if (n == null) return null;
         try { return getDrawable(getResources().getIdentifier(n, "drawable", getPackageName())); } catch (Throwable t) { return null; }
     }

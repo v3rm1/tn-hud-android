@@ -1202,3 +1202,7 @@ Consistency audit & fixes:
 Wired ModeEngine.autoEvaluate into Compose.tick so Auto-Mode triggers (nightstand charging, X-T50 BT, earbuds, work/home) actually fire automatically in the background.
 Fixed HudLauncher TAPE -> LIST toggle leaving the 5-app favourites bar hidden, fixed ★ LOADOUT · <MODE> header truncation in Metro List, and unified HudFrame.groupCol(TNHUD) to bright Cyan across both Tape and List modes.
 Exposed Settings switches for HomeDeck (Home), Avionics Heading-Tape Carousel (App drawer), and Key-press preview bubble (Keyboard), updated the stale App drawer description, and unified NoteHistoryAct and RoutinesAct onto SubAppChrome.header.
+
+488
+Avionics Heading-Tape Carousel search now filters directly on the carousel (auto-centering the top match with full tap/hold/scrub support) instead of switching back to the list view, and shifts upward with a compact 54 dp heading tape when the keyboard is open so cards never look scrunched.
+Fixed missing TN-HUD app icons (Kitchen, Ferments, Inbox, X-T50 Deck, Daily Brief, Battery, Routines, Note History, Voice Daily, TN-HUD apps, Switcher) by mapping all 20 entries in HudLauncher.ownIcon and rendering native vector icons directly inside DrawerTapeView.
