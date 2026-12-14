@@ -98,6 +98,7 @@ public class TnKeyboard extends InputMethodService {
     int shift;                       // 0 off, 1 once, 2 caps lock
     boolean german, termux, ctrl, alt;
     int lang;                       // 0 English, 1 German (QWERTZ), 2 Polish: the layout, the accents on a long press and the word list
+    int prevLang = -1; long autoLangAt;
     float dp;
 
     /** the keyboard in use (Settings.Secure default_input_method), as an id "package/class" */
@@ -507,6 +508,25 @@ public class TnKeyboard extends InputMethodService {
         final InputConnection ic = getCurrentInputConnection();
         String w = wordBefore();
         final String line = lineBefore();
+        if (email && info != null) {
+            String[] doms = KbSmart.domainChips(info.inputType);
+            if (doms != null) for (final String dm : doms) stripBox.addView(chipView(dm, HomeData.CYAN, new Runnable() { public void run() { insert(dm); } }));
+        }
+        if (w.isEmpty() && line.endsWith(" ") && !numeric && !password && !email) {
+            int sw = KbSmart.detectSwitch(this, line, lang);
+            if (sw >= 0 && sw != lang) {
+                prevLang = lang; lang = sw; german = lang == 1; autoLangAt = System.currentTimeMillis();
+                if (kb != null) { kb.build(); kb.invalidate(); }
+            }
+        }
+        if (prevLang >= 0 && System.currentTimeMillis() - autoLangAt < 15000L) {
+            final int back = prevLang;
+            stripBox.addView(chipView(KbSmart.LANG_CODE[lang] + " \u21c4 " + KbSmart.LANG_CODE[back], HomeData.VIOLET, new Runnable() { public void run() {
+                lang = back; german = lang == 1; prevLang = -1; autoLangAt = 0;
+                if (kb != null) { kb.build(); kb.invalidate(); }
+                refreshStrip();
+            } }));
+        }
         final KbTools.Hit hit = numeric ? null : KbTools.hit(this, line);        // "=12*7", units, date/tz math, cached fx, or ;snippet
         if (hit != null) stripBox.addView(chipView("= " + hit.text, HomeData.GREEN, new Runnable() { public void run() {
             InputConnection c2 = getCurrentInputConnection();

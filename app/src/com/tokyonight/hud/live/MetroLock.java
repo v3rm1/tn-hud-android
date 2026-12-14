@@ -978,10 +978,16 @@ final class MetroLock implements HudRenderer.LockPainter {
         else if (next != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { lockHeroIdx = (lockHeroIdx + 1) % 3; } }); ks.add(H_NOW); ky.add("hero"); }
         LockHome.drawSideBoxes(this, c, d, x, wd, cy, R, now);
         LockHome.drawCornerChips(this, c, d, x, wd, cy, R, all, now, rs, op, ks, ky);
+        float bot = cy + R + (sg != null ? (sg.kind == Stage.MUSIC ? 44 : 32) : 34);
+        String eta = d != null ? LockHome.chargeEta(d.battery, d.charging, d.pwrW, d.fullInMs, now) : "";
+        if (!eta.isEmpty()) {
+            text(c, eta, cx, bot + 10, 9, mono, Metro.ACCENT, Paint.Align.CENTER, true);
+            bot += 16;
+        }
         rs.add(new RectF(u(cx - R - 20), u(cy - R - 20), u(cx + R + 20), u(cy + R + 20))); op.add(null); ks.add(H_PEEK); ky.add("ring");
         setHome(rs, op, ks, ky);
         schedule(60000 - now % 60000);
-        return cy + R + (sg != null ? (sg.kind == Stage.MUSIC ? 44 : 32) : 34);   // room for bottom corner chips or player keys
+        return bot;   // room for bottom corner chips, player keys, or charge ETA
     }
 
     /** The one layout: a smaller dial (the day, its events, the hand and the next thing) over the terminal's rows, which

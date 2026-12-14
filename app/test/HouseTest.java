@@ -797,6 +797,18 @@ public class HouseTest {
             float[] orb0 = LockHome.orbitPx(0L, 1f), orb1 = LockHome.orbitPx(15 * 60000L, 1f);
             ok(Math.abs(orb1[0]) <= 2f && Math.abs(orb1[1]) <= 2f && (orb0[0] != orb1[0] || orb0[1] != orb1[1]), "LockHome orbitPx");
             ok(LiveIcons.readable(0xFF1A1E28, LiveIcons.CLOCK) == HomeData.CYAN && LiveIcons.readable(0xFF22252A, LiveIcons.SETTINGS) == Metro.ACCENT, "LiveIcons readable contrast");
+            String[] dm1 = KbSmart.domainChips(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+            ok(dm1 != null && "https://".equals(dm1[0]) && KbSmart.lastTwoWords("guten morgen ")[1].equals("morgen"), "KbSmart helpers");
+            ShadeExtras.saveDraft("k1", "on my way");
+            ok("on my way".equals(ShadeExtras.getDraft("k1")) && ShadeExtras.hasDraft("k1"), "ShadeExtras draft");
+            ShadeExtras.clearDraft("k1");
+            ok(!ShadeExtras.hasDraft("k1"), "ShadeExtras clear");
+            String eta1 = LockHome.chargeEta(50, true, 25.0f, 3600000L, 1780000000000L);
+            ok(eta1.contains("25.0W") && eta1.contains("80%") && eta1.contains("100%"), "LockHome chargeEta");
+            ok(HomeTimeline.isZeroGap(100000L, 100000L) && !HomeTimeline.isZeroGap(100000L, 300000L), "HomeTimeline isZeroGap");
+            ok(DnsSwitch.commandFor("adguard").contains("dns.adguard-dns.com") && DnsSwitch.commandFor("off").contains("off"), "DnsSwitch commandFor");
+            ok(SPenSheet.isRemoteApp("com.sec.android.app.camera") && !SPenSheet.isRemoteApp("com.android.settings"), "SPenSheet isRemoteApp");
+            ok("From Latin robustus.".equals(WordLookup.extractEtymology("English\nEtymology\nFrom Latin robustus.\n\nAdjective\nStrong.")), "WordLookup extractEtymology");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

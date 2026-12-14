@@ -90,6 +90,14 @@ public class AppInspectAct extends Activity {
         addKV("APP RULE", r.empty() ? "none" : AppRules.summary(r));
 
         addSection("ACTIONS");
+        final boolean sl = ShadeExtras.isSilentLog(this, pkg);
+        addAction(sl ? "SILENT-LOG: ON (TAP TO RESTORE)" : "SILENT-LOG: OFF (TAP TO SILENCE)", sl ? HomeData.ORANGE : Metro.TEXT, new Runnable() {
+            public void run() {
+                boolean nowOn = ShadeExtras.toggleSilentLog(AppInspectAct.this, pkg);
+                Metro.toast(AppInspectAct.this, nowOn ? "Silent-Log enabled" : "Silent-Log disabled");
+                rebuild();
+            }
+        });
         addAction("FORCE STOP (SHIZUKU)", Metro.ACCENT, new Runnable() {
             public void run() {
                 if (!Priv.ready()) { Metro.toast(AppInspectAct.this, "Needs Shizuku."); return; }

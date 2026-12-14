@@ -14,15 +14,32 @@ final class SPenSheet {
     static final String ACTION_PEN = "com.samsung.pen.INSERT";
     static final String PREF = "spenSheet";
 
+    static boolean isRemoteApp(String pkg) {
+        if (pkg == null) return false;
+        String p = pkg.toLowerCase(java.util.Locale.ROOT);
+        return p.contains("camera") || p.contains("chrome") || p.contains("firefox") || p.contains("browser")
+                || p.contains("pdf") || p.contains("docs") || p.contains("slides") || p.contains("office");
+    }
+
     static void show(final Context c) {
         if (!Prefs.bool(c, PREF, true)) return;
+        String fg = null;
+        try {
+            android.view.accessibility.AccessibilityNodeInfo root = ShadeService.instance != null ? ShadeService.instance.getRootInActiveWindow() : null;
+            if (root != null && root.getPackageName() != null) fg = root.getPackageName().toString();
+        } catch (Throwable ignored) { }
+        if (isRemoteApp(fg) && ShadeService.instance != null) {
+            showRemotePill(ShadeService.instance);
+            return;
+        }
         String[] items = {
             "Samsung Notes",
             "Voice › Obsidian daily note",
             "Type Obsidian daily note",
             "New task",
             "Voice Ask",
-            "Toggle Focus (25 min)"
+            "Toggle Focus (25 min)",
+            "Remote pill (Shutter / Slides)"
         };
         new Glass(c, true, null).list("S-Pen", "QUICK ACTIONS", items, -1, new Glass.Pick() { public void on(int w) {
             if (w == 0) {
@@ -51,8 +68,59 @@ final class SPenSheet {
             } else if (w == 5) {
                 if (FocusTimer.running(c)) { FocusTimer.finish(c, false); Metro.toast(c, "Focus off"); }
                 else { boolean ok = FocusTimer.start(c, 25); Metro.toast(c, ok ? "Focus 25 min started" : "Needs DND access"); }
+            } else if (w == 6) {
+                showRemotePill(ShadeService.instance != null ? ShadeService.instance : c);
             }
         } }).show();
+    }
+
+    private static android.view.View remotePill;
+
+    /** compact floating #000000 remote pill for Camera shutter & slide navigation via Shizuku */
+    static void showRemotePill(final Context c) {
+        if (!Priv.ready()) { Metro.toast(c, "Needs Shizuku for S-Pen remote"); return; }
+        final android.view.WindowManager wm = (android.view.WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+        if (wm == null) return;
+        if (remotePill != null) { try { wm.removeViewImmediate(remotePill); } catch (Throwable ignored) { } remotePill = null; }
+        float dp = c.getResources().getDisplayMetrics().density;
+        int pad = Math.round(10 * dp);
+        android.widget.LinearLayout row = new android.widget.LinearLayout(c);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setPadding(pad, Math.round(6 * dp), pad, Math.round(6 * dp));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFF000000); bg.setStroke(Math.max(1, Math.round(dp)), Metro.ACCENT); bg.setCornerRadius(12 * dp);
+        row.setBackground(bg);
+        String[] lbls = {"PREV", "SHUTTER", "NEXT", "\u00d7"};
+        final int[] keys = {21, 25, 22, -1};
+        int[] cols = {Metro.TEXT, HomeData.GREEN, Metro.TEXT, HomeData.RED};
+        for (int i = 0; i < lbls.length; i++) {
+            final int kc = keys[i];
+            android.widget.TextView tv = new android.widget.TextView(c);
+            tv.setText(lbls[i]); tv.setTextColor(cols[i]); tv.setTextSize(11);
+            tv.setTypeface(MetroShade.mono(c));
+            tv.setPadding(Math.round(10 * dp), Math.round(6 * dp), Math.round(10 * dp), Math.round(6 * dp));
+            tv.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) {
+                v.performHapticFeedback(1);
+                if (kc < 0) {
+                    if (remotePill != null) { try { wm.removeViewImmediate(remotePill); } catch (Throwable ignored) { } remotePill = null; }
+                } else {
+                    Priv.runAsync("input keyevent " + kc, null);
+                }
+            } });
+            row.addView(tv);
+        }
+        int type = c instanceof android.accessibilityservice.AccessibilityService
+                ? android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+                : android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                type,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        lp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
+        lp.y = Math.round(88 * dp);
+        try { wm.addView(row, lp); remotePill = row; } catch (Throwable t) { Metro.toast(c, "Could not show remote pill"); }
     }
 
     interface LineCb { void on(String text); }

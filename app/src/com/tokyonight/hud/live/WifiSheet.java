@@ -71,6 +71,8 @@ final class WifiSheet {
             } }).start();
             Metro.toast(c, "Reconnecting Wi-Fi…");
         } });
+        labels.add("Private DNS (Off / AdGuard / Quad9 / Cloudflare)\u2026");
+        acts.add(new Runnable() { public void run() { DnsSwitch.showSheet(c); } });
         labels.add("Share Wi-Fi QR / Network settings");
         acts.add(new Runnable() { public void run() {
             try { c.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }

@@ -448,14 +448,15 @@ final class MetroShade {
         for (int k = 0; k <= sug.length; k++) {
             final boolean type = k == sug.length;
             final String t = type ? null : sug[k];
-            TextView b = ctv(type ? (key.equals(replyKey) ? "\u2715 CLOSE" : "\u270e TYPE") : t, type ? 10 : 13, type ? DIM : Metro.TEXT, type ? mono : regular);
+            boolean hasDraft = type && !key.equals(replyKey) && ShadeExtras.hasDraft(key);
+            TextView b = ctv(type ? (key.equals(replyKey) ? "\u2715 CLOSE" : (hasDraft ? "\u270e DRAFT" : "\u270e TYPE")) : t, type ? 10 : 13, type ? (hasDraft ? HomeData.ORANGE : DIM) : Metro.TEXT, type ? mono : regular);
             b.setSingleLine(true); Metro.shrinkable(b); b.setEllipsize(TextUtils.TruncateAt.END);
             b.setGravity(Gravity.CENTER);
             b.setPadding(px(10), px(6), px(12), px(6));
             b.setBackground(new Glass.Cut(0, type ? LINE : Metro.ACCENT, px(6), Math.max(1, px(1)), 0, 0, 0));
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 MetroFx.both(v, MetroFx.TICK);
-                if (type) { replyKey = key.equals(replyKey) ? null : key; String hr = Life.homeReply(c, i < Link.nText.length ? Link.nText[i] : null); replyDraft = hr == null ? "" : hr; fill(); return; }
+                if (type) { replyKey = key.equals(replyKey) ? null : key; String saved = ShadeExtras.getDraft(key); String hr = !saved.isEmpty() ? saved : Life.homeReply(c, i < Link.nText.length ? Link.nText[i] : null); replyDraft = hr == null ? "" : hr; fill(); return; }
                 send(key, t);
             } });
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32));
@@ -483,7 +484,7 @@ final class MetroShade {
             e.addTextChangedListener(new android.text.TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
                 public void onTextChanged(CharSequence s, int a, int b, int n) { }
-                public void afterTextChanged(android.text.Editable s) { replyDraft = s.toString(); }
+                public void afterTextChanged(android.text.Editable s) { replyDraft = s.toString(); ShadeExtras.saveDraft(key, replyDraft); }
             });
             r.addView(e, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView go = ctv("SEND", 11, Metro.ACCENT, mono);
@@ -510,6 +511,7 @@ final class MetroShade {
         Link.reply(c, key, text);
         MetroFx.pattern(c, MetroFx.SENT);
         sentKey = key; sentAt = android.os.SystemClock.uptimeMillis();
+        ShadeExtras.clearDraft(key);
         replyKey = null; replyDraft = "";
         fill();
         view.postDelayed(refill, 4200);                            // the SENT mark goes, the suggestions for the next message come
@@ -1108,6 +1110,14 @@ final class MetroShade {
                     Metro.toast(c, "Stopped " + (i < Link.nApp.length ? Link.nApp[i] : pk) + ": its stuck notification is gone");
                     refillSoon();
                 } }));
+            if (!pk.isEmpty()) {
+                final boolean sl = ShadeExtras.isSilentLog(c, pk);
+                row.addView(chip(sl ? "UNSILENCE" : "SILENT-LOG", new Runnable() { public void run() {
+                    boolean nowOn = ShadeExtras.toggleSilentLog(c, pk);
+                    Metro.toast(c, nowOn ? "Silent-Log on: no buzz/pop-up, kept in shade & history" : "Silent-Log off for " + pk);
+                    refillSoon();
+                } }));
+            }
             final boolean q = Learn.quietSender(c, pk);
             row.addView(chip(q ? "NOT QUIET" : "QUIET", new Runnable() { public void run() {
                 Learn.setQuiet(c, pk, !q);

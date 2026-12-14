@@ -859,6 +859,36 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             search.setOnEditorActionListener(runTerm);
             return;
         }
+        if (raw.startsWith("/")) {                                  // smart filters: /new, /capped, /work
+            String sf = raw.substring(1).trim().toLowerCase(Locale.ROOT);
+            ArrayList<App> hits = new ArrayList<App>();
+            long weekAgo = System.currentTimeMillis() - 7 * 86400000L;
+            android.content.pm.PackageManager pm = getPackageManager();
+            String head = "// FILTERS: /new  /capped  /work";
+            if (sf.startsWith("n")) {
+                head = "// UPDATED IN LAST 7 DAYS";
+                for (App a : apps) {
+                    if (hidden(a)) continue;
+                    try {
+                        android.content.pm.PackageInfo pi = pm.getPackageInfo(a.cn.getPackageName(), 0);
+                        if (pi.lastUpdateTime >= weekAgo || pi.firstInstallTime >= weekAgo) hits.add(a);
+                    } catch (Throwable ignored) { }
+                }
+            } else if (sf.startsWith("w")) {
+                head = "// WORK PROFILE";
+                for (App a : apps) if (!hidden(a) && a.work) hits.add(a);
+            } else {
+                head = sf.isEmpty() ? "// /new · /capped · /work  (SHOWING CAPPED)" : "// DAILY-CAPPED APPS";
+                for (App a : apps) if (!hidden(a) && AppCap.limit(this, a.key, a.cn.getPackageName()) > 0) hits.add(a);
+            }
+            rows.add(head);
+            rows.addAll(hits);
+            style = ST_TEXT;
+            count.setText(hits.size() + " apps");
+            showShortcuts(null);
+            adapter.notifyDataSetChanged();
+            return;
+        }
         String q = norm(raw);
         lastQ = q;
         if (!q.isEmpty()) letter = null;

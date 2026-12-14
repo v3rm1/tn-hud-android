@@ -141,6 +141,22 @@ final class HomeTimeline extends HomeView {
     float titleW() { return (mw > 0 ? mw : getWidth()) - (axisX() + 18 * dp) - 2 * dp - 24 * dp; }
 
     /** a card title too long even at its smallest size gets a second line, not an ellipsis */
+    static boolean isZeroGap(long prevEnd, long nextStart) {
+        return prevEnd > 0 && nextStart <= prevEnd + 60000L;
+    }
+
+    /** seam check against earlier timed events on the timeline: 0 = none, 1 = 0m GAP, 2 = OVERLAP */
+    private int gapKind(int idx, HomeData.Item it) {
+        if (it.kind != HomeData.EVENT || it.allDay) return 0;
+        for (int j = idx - 1; j >= 0; j--) {
+            HomeData.Item prev = items.get(j);
+            if (prev.kind != HomeData.EVENT || prev.allDay || prev.end <= prev.at) continue;
+            if (isZeroGap(prev.end, it.at)) return it.at < prev.end ? 2 : 1;
+            break;
+        }
+        return 0;
+    }
+
     boolean twoLines(HomeData.Item it) {
         if (HomeData.slim(it.kind) || it.title == null) return false;
         tp.setTypeface(MetroShade.semi); tp.setTextSize(14 * sd);
@@ -319,6 +335,14 @@ final class HomeTimeline extends HomeView {
             tp.setStrikeThruText(false);
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
             if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + (two ? 36 : 18) * dp * k()), tp);
+            int gk = !past ? gapKind(i, it) : 0;
+            if (gk > 0) {
+                String gTag = gk == 2 ? "OVERLAP" : "0m GAP";
+                int gCol = gk == 2 ? HomeData.RED : HomeData.ORANGE;
+                tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8.5f * sd); tp.setColor(gCol); tp.setTextAlign(Paint.Align.RIGHT);
+                c.drawText(gTag, cr - 8 * dp, top + 11 * dp, tp);
+                tp.setTextAlign(Paint.Align.LEFT);
+            }
             Long na = HomeData.slim(it.kind) ? null : newAt.get(HomeSeen.key(it));
             if (na != null) {                                                    // new since the last read: an accent pulse round its card
                 float q = (Motion.now() - na) / 1200f;
