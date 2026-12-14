@@ -43,6 +43,7 @@ final class DreamFace {
         dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(c);
         light = MetroShade.light; mono = MetroShade.mono(c);
+        p.setFontFeatureSettings("tnum");
     }
 
     boolean on(String k) { return sp.getBoolean(k, true); }
@@ -61,7 +62,7 @@ final class DreamFace {
 
     void palette(boolean red) {
         night = red;
-        if (red && on("dsRed")) { TXT = 0xFF6A7294; SUB = 0xFF4C5373; DIM = 0xFF2C3044; ACC = 0xFF7E86AC; }   // night: a dim, muted slate
+        if (red && on("dsRed")) { TXT = 0xFFB56A4A; SUB = 0xFF7D4838; DIM = 0xFF442820; ACC = 0xFFC87D4B; }   // zero-blue warm amber/crimson nightstand mode
         else { TXT = Metro.TEXT; SUB = Metro.SUB; DIM = Metro.DIM; ACC = Metro.ACCENT; }
     }
 
@@ -100,8 +101,8 @@ final class DreamFace {
         palette(nightNow(c, dark));
         hits.clear();
         long now = System.currentTimeMillis();
-        long minute = now / 60000;                                   // burn-in: a small shift each minute
-        float ox = (float) ((minute * 37 % 17) - 8) * dp, oy = (float) ((minute * 53 % 17) - 8) * dp;
+        long step5 = now / (5 * 60000L);                             // smooth +/-8 dp Lissajous burn-in drift every 5 min
+        float ox = (float) Math.sin(step5 * 0.7) * 8f * dp, oy = (float) Math.cos(step5 * 1.1) * 8f * dp;
         cv.save(); cv.translate(ox, oy);
         if (on("dsSkyline")) skyline(cv, W, H);
         float x = 28 * dp, w = W - 56 * dp;
@@ -114,7 +115,26 @@ final class DreamFace {
         text(cv, time, x, cy, cs, light, TXT, false);
         String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault());
         text(cv, date, x, cy + 30 * dp, 18, light, SUB, false);
+        StringBuilder badge = new StringBuilder();
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL) badge.append("DND");
+        } catch (Throwable ignored) { }
+        long al = Moments.nextAlarm(c);
+        if (al > now && al - now < 18 * 3600000L) {
+            if (badge.length() > 0) badge.append(" \u00b7 ");
+            badge.append("ALM ").append(hm(al));
+        }
+        String eta = d != null ? LockHome.chargeEta(d.battery, d.charging, d.pwrW, d.fullInMs, now) : "";
+        if (!eta.isEmpty()) {
+            if (badge.length() > 0) badge.append(" \u00b7 ");
+            badge.append(eta);
+        }
         float y = cy + 76 * dp;
+        if (badge.length() > 0) {
+            text(cv, fit(badge.toString(), 10, mono, w), x, cy + 52 * dp, 10, mono, ACC, false);
+            y = cy + 84 * dp;
+        }
         if (night) y = nightBlocks(cv, d, x, y, w, charge, now);
         else y = dayBlocks(cv, d, x, y, w, H, charge, now);
         cv.restore();

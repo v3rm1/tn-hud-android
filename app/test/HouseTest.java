@@ -834,6 +834,7 @@ public class HouseTest {
             int[] rpm = RecipeVault.pantryMatch(rv, rpn);
             ok(rpm[0] == 1 && rpm[1] == 2 && RecipeVault.matches(rv, "miso", true), "RecipeVault pantryMatch & filter");
             ok(Doctor.row("SHIZUKU", true, "connected").startsWith("[OK]") && Doctor.row("LINK", false, "stale").startsWith("[!!]"), "Doctor row");
+            ok("ALARM IN 42M".equals(LockHome.preAlarmTag(1000000L + 42 * 60000L, 1000000L)) && LockHome.preAlarmTag(1000000L + 120 * 60000L, 1000000L).isEmpty(), "LockHome preAlarmTag");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

@@ -29,15 +29,20 @@ public class HudDream extends DreamService implements SensorEventListener {
     LifeFace life;
     PathFace paths;
     long lifeNext = 1000;
+    int faceOverride = -1;                                        // -1 = pref dsFaceMode, 0 = clock, 1 = life, 2 = paths
+    boolean active;
+    String[] chargeCache; long chargeAt;
 
     /** the Life face now: always, or by day (not at night, in a dark room or in quiet hours) */
     boolean lifeNow() {
+        if (faceOverride >= 0) return faceOverride == 1;
         int m = Prefs.of(this).getInt("dsFaceMode", 0);
         return m == 2 || (m == 1 && !dark() && !Learn.quiet(this, System.currentTimeMillis()));
     }
 
     /** the Paths face now (PathFace): always (4), or by day (3) */
     boolean pathsNow() {
+        if (faceOverride >= 0) return faceOverride == 2;
         int m = Prefs.of(this).getInt("dsFaceMode", 0);
         return m == 4 || (m == 3 && !dark() && !Learn.quiet(this, System.currentTimeMillis()));
     }
@@ -47,8 +52,10 @@ public class HudDream extends DreamService implements SensorEventListener {
     long brightUntil;
 
     final Runnable tick = new Runnable() { public void run() {
+        if (!active) return;
         if (view != null) view.invalidate();
         applyBrightness();
+        if (near && Prefs.of(HudDream.this).getBoolean("dsPocket", true)) return;   // zero wakeups while covered
         long now = System.currentTimeMillis();
         h.postDelayed(this, lifeNow() || pathsNow() ? lifeNext : now < brightUntil ? 1000 : sunrise() > 0 ? 10000 : 60000 - now % 60000 + 50);
     } };
@@ -73,8 +80,11 @@ public class HudDream extends DreamService implements SensorEventListener {
         } catch (Throwable ignored) { }
     }
 
-    /** {"78%", "1h 20m" or "full" or "--", the charging line (watts, temperature), the battery's wear line} */
+    /** {"78%", "1h 20m" or "full" or "--", the charging line (watts, temperature), the battery's wear line} — cached 30 s */
     String[] charge() {
+        long now = System.currentTimeMillis();
+        if (chargeCache != null && now - chargeAt < 30000L) return chargeCache;
+        chargeAt = now;
         String a = "--%", b = "--", w = null, wear = null;
         Intent bi = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         try {
@@ -96,7 +106,7 @@ public class HudDream extends DreamService implements SensorEventListener {
             long cc = bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
             if (cyc > 0 || (cc > 0 && pct > 0)) wear = (cyc > 0 ? cyc + " CYCLES" : "") + (cc > 0 && pct > 0 ? (cyc > 0 ? " · " : "") + "ABOUT " + (cc / 10 / pct) + " MAH WHEN FULL" : "");
         } catch (Throwable ignored) { }
-        return new String[]{a, b, w, wear};
+        return chargeCache = new String[]{a, b, w, wear};
     }
 
     @Override public void onAttachedToWindow() {
@@ -115,7 +125,7 @@ public class HudDream extends DreamService implements SensorEventListener {
                 if (near && Prefs.of(HudDream.this).getBoolean("dsPocket", true)) return;   // face down: nothing lit
                 if (paths != null && pathsNow()) lifeNext = paths.draw(c, getWidth(), getHeight(), dark() && System.currentTimeMillis() >= brightUntil);
                 else if (lifeNow()) lifeNext = life.draw(c, getWidth(), getHeight(), dark() && System.currentTimeMillis() >= brightUntil);
-                else face.draw(c, getWidth(), getHeight(), HudBus.data, dark(), charge());
+                else face.draw(c, getWidth(), getHeight(), HudBus.data, dark() && System.currentTimeMillis() >= brightUntil, charge());
                 float s = sunrise();
                 if (s > 0) {                                      // dawn from the bottom of the screen: deep red, then amber, then warm white
                     int col = s < 0.4f ? 0xFFB3343F : s < 0.8f ? 0xFFFF9E64 : 0xFFFFE3B0;
@@ -128,9 +138,20 @@ public class HudDream extends DreamService implements SensorEventListener {
             @Override public boolean onTouchEvent(MotionEvent e) {
                 if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); return true; }
                 if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                    if (y0 - e.getY() > 160 * getResources().getDisplayMetrics().density) { finish(); return true; }   // swipe up: leave
+                    float dp0 = getResources().getDisplayMetrics().density;
+                    float dx = e.getX() - x0, dy = e.getY() - y0;
+                    if (y0 - e.getY() > 160 * dp0) { finish(); return true; }   // swipe up: leave
+                    if (Math.abs(dx) > 96 * dp0 && Math.abs(dx) > 1.5f * Math.abs(dy)) {   // swipe sideways: cycle CLOCK / LIFE / PATHS
+                        int curF = pathsNow() ? 2 : lifeNow() ? 1 : 0;
+                        faceOverride = (curF + (dx < 0 ? 1 : 2)) % 3;
+                        if (faceOverride == 2 && paths == null) paths = new PathFace(HudDream.this);
+                        brightUntil = System.currentTimeMillis() + 10000;
+                        h.removeCallbacks(tick); h.post(tick);
+                        return true;
+                    }
                     boolean wasBright = System.currentTimeMillis() < brightUntil;
                     brightUntil = System.currentTimeMillis() + 10000;
+                    chargeAt = 0;                                         // refresh telemetry on tap
                     if (paths != null && pathsNow()) paths.tap(e.getX(), e.getY(), getWidth(), getHeight());   // Paths: a new target where you touched
                     else if (lifeNow()) life.tap(e.getX(), e.getY(), getWidth(), getHeight());   // Life: an R-pentomino where you touched
                     else if (wasBright) face.tap(e.getX(), e.getY(), new Runnable() { public void run() { finish(); } });   // acting needs a bright screen first
@@ -145,6 +166,7 @@ public class HudDream extends DreamService implements SensorEventListener {
 
     @Override public void onDreamingStarted() {
         super.onDreamingStarted();
+        active = true;
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (sm != null) {
             Sensor l = sm.getDefaultSensor(Sensor.TYPE_LIGHT), p = sm.getDefaultSensor(Sensor.TYPE_PROXIMITY);
@@ -155,15 +177,20 @@ public class HudDream extends DreamService implements SensorEventListener {
     }
 
     @Override public void onSensorChanged(SensorEvent e) {
+        if (!active) return;
         boolean was = dark(), wasNear = near;
         if (e.sensor.getType() == Sensor.TYPE_LIGHT) lux = e.values[0];
         else near = e.values[0] < Math.min(3f, e.sensor.getMaximumRange());
-        if (was != dark() || wasNear != near) { applyBrightness(); if (view != null) view.invalidate(); }
+        if (was != dark() || wasNear != near) {
+            applyBrightness();
+            if (view != null) view.invalidate();
+            if (wasNear && !near) { h.removeCallbacks(tick); h.post(tick); }
+        }
     }
 
     @Override public void onAccuracyChanged(Sensor s, int a) { }
 
-    void stopAll() { h.removeCallbacks(tick); if (sm != null) sm.unregisterListener(this); }
+    void stopAll() { active = false; h.removeCallbacks(tick); if (sm != null) sm.unregisterListener(this); }
 
     @Override public void onDreamingStopped() { stopAll(); super.onDreamingStopped(); }
 

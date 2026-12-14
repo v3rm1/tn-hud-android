@@ -110,33 +110,76 @@ final class LockHome {
         }
     }
 
-    /** draws left & right telemetry side boxes flanking the lock dial (same aesthetic as HomeDial's SideBox/LeftBox) */
-    static void drawSideBoxes(MetroLock m, Canvas c, HudRenderer.Data d, float x, float wd, float cy, float R, long now) {
+    static volatile String sidePeekHead, sidePeekBody;
+    static volatile long sidePeekUntil;
+
+    static boolean sidePeekActive() { return sidePeekBody != null && android.os.SystemClock.uptimeMillis() < sidePeekUntil; }
+
+    /** active timed mode tag above lock dial, or "" when none active */
+    static String activeModeTag(Context c, long now) {
+        if (c == null) return "";
+        if (FocusTimer.running(c)) return "FOCUS " + Ops.dur(Math.max(60000L, FocusTimer.until(c) - now)).toUpperCase(Locale.ROOT);
+        if (QuietSheet.active(c)) return "QUIET \u2192 " + Day.hm(QuietSheet.until(c));
+        if (TravelMode.active(c)) return "TRAVEL MODE";
+        if (AwakeTimer.active(c)) return "AWAKE \u2192 " + Day.hm(AwakeTimer.until(c));
+        return "";
+    }
+
+    /** pre-alarm countdown within 90 min of next alarm, else "" (pure Java, testable) */
+    static String preAlarmTag(long alarmAt, long nowMs) {
+        if (alarmAt <= nowMs) return "";
+        long remMin = (alarmAt - nowMs) / 60000L;
+        if (remMin <= 0 || remMin > 90) return "";
+        return "ALARM IN " + remMin + "M";
+    }
+
+    /** draws left & right telemetry side boxes flanking the lock dial (tappable for 4s centre peek) */
+    static void drawSideBoxes(MetroLock m, Canvas c, HudRenderer.Data d, float x, float wd, float cy, float R, long now,
+                              ArrayList<RectF> rs, ArrayList<Runnable> op, ArrayList<Integer> ks, ArrayList<String> ky) {
         if (m.ctx == null) return;
         float cx = x + wd / 2f;
         float bw = Math.min(76, (cx - R - 10) - x), bh = 44;
         if (bw < 52) return;
         int v = HomeViews.of(m.ctx);
-        String lHead, lVal, rHead, rVal;
+        String lHead, lVal, rHead, rVal, lDetail, rDetail;
         int lCol = MetroLock.SUB, rCol = MetroLock.SUB;
         if (v == HomeViews.WORLD) {
             long[] sn = Ops.sun(d);
             lHead = "GOLDEN"; lVal = sn != null && sn[1] > now ? Day.hm(sn[1] - 50 * 60000L) : "--"; lCol = HomeData.YELLOW;
             rHead = "WIND"; rVal = d != null && !Float.isNaN(d.wxWind) ? String.format(Locale.US, "%.0f m/s", d.wxWind) : "--"; rCol = HomeData.CYAN;
+            lDetail = sn != null ? "SUNSET " + Day.hm(sn[1]) : "NO SOLAR DATA";
+            rDetail = d != null && !Float.isNaN(d.wxTemp) ? Math.round(d.wxTemp) + "\u00b0 \u00b7 " + rVal : rVal;
         } else if (v == HomeViews.FOCUS) {
             int done = 0, tot = 0;
             try { for (String[] g : Tasks.all(m.ctx)) { tot++; if ("1".equals(g[0])) done++; } } catch (Throwable ignored) { }
             lHead = "TASKS"; lVal = done + "/" + tot; lCol = HomeData.CYAN;
             rHead = "FOCUS"; rVal = FocusTimer.running(m.ctx) ? Ops.dur(Math.max(60000L, FocusTimer.until(m.ctx) - now)) : "OFF"; rCol = FocusTimer.running(m.ctx) ? HomeData.VIOLET : MetroLock.DIM;
+            lDetail = (tot - done) + " OPEN TASKS TODAY";
+            rDetail = FocusTimer.running(m.ctx) ? "UNTIL " + Day.hm(FocusTimer.until(m.ctx)) : "FOCUS INACTIVE";
         } else if (v == HomeViews.OPS) {
             lHead = "CELL"; lVal = d == null ? "--" : d.battery + "%"; lCol = d != null && d.charging ? Metro.ACCENT : MetroLock.TEXT;
             rHead = "POWER"; rVal = d != null && !Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.1f ? String.format(Locale.US, "%.1fW", Math.abs(d.pwrW)) : "--"; rCol = HomeData.ORANGE;
+            lDetail = d != null ? chargeEta(d.battery, d.charging, d.pwrW, d.fullInMs, now) : lVal;
+            if (lDetail.isEmpty()) lDetail = lVal + " ON BATTERY";
+            rDetail = d != null && !Float.isNaN(d.tempC) ? rVal + " \u00b7 " + String.format(Locale.US, "%.0f\u00b0C", d.tempC) : rVal;
         } else {
             lHead = "SKY"; lVal = d != null && !Float.isNaN(d.wxTemp) ? Math.round(d.wxTemp) + "\u00b0" : "--"; lCol = HomeData.BLUE;
             rHead = "CELL"; rVal = d == null ? "--" : d.battery + "%" + (d.charging ? "+" : ""); rCol = d != null && d.charging ? Metro.ACCENT : MetroLock.TEXT;
+            lDetail = d != null && !Float.isNaN(d.wxTemp) ? Math.round(d.wxTemp) + "\u00b0 \u00b7 WIND " + (Float.isNaN(d.wxWind) ? "--" : Math.round(d.wxWind) + "m/s") : "NO WEATHER";
+            rDetail = d != null && d.charging ? chargeEta(d.battery, true, d.pwrW, d.fullInMs, now) : rVal + " ON BATTERY";
+            if (rDetail.isEmpty()) rDetail = rVal;
         }
         drawBox(m, c, x, cy - bh / 2f, bw, bh, lHead, lVal, lCol);
         drawBox(m, c, x + wd - bw, cy - bh / 2f, bw, bh, rHead, rVal, rCol);
+        if (rs != null) {
+            final String lh = lHead, ld = lDetail, rh = rHead, rd = rDetail;
+            rs.add(new RectF(m.u(x), m.u(cy - bh / 2f), m.u(x + bw), m.u(cy + bh / 2f)));
+            op.add(new Runnable() { public void run() { sidePeekHead = lh; sidePeekBody = ld; sidePeekUntil = android.os.SystemClock.uptimeMillis() + 4000L; MetroLock.kickNow(); } });
+            ks.add(MetroLock.H_NOW); ky.add("sbl");
+            rs.add(new RectF(m.u(x + wd - bw), m.u(cy - bh / 2f), m.u(x + wd), m.u(cy + bh / 2f)));
+            op.add(new Runnable() { public void run() { sidePeekHead = rh; sidePeekBody = rd; sidePeekUntil = android.os.SystemClock.uptimeMillis() + 4000L; MetroLock.kickNow(); } });
+            ks.add(MetroLock.H_NOW); ky.add("sbr");
+        }
     }
 
     private static void drawBox(MetroLock m, Canvas c, float rx, float ry, float bw, float bh, String head, String val, int col) {
