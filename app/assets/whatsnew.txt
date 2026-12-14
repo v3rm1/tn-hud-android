@@ -1122,3 +1122,9 @@ Keyboard spacebar cursor trackpad indicator (◀ CURSOR ▶), Magic-Link SIGN IN
 472
 Kitchen & Obsidian Recipes: two-way Markdown sync with your Obsidian vault's Recipes/ folder (YAML frontmatter + Ingredients + Steps), + PASTE / Share plain-text & Markdown recipe importer, and dock "recipe [query]" / "cook <query>" retrieval.
 Kitchen deck upgrades: 1-tap cook timer button (▶ COOK Nm) on recipes that carry cook/total times, search & < 30M quick-filter bar, READY / N/M PANTRY match badges on the recipe list, on-the-fly METRIC converter toggle (°F/cups/oz/lb -> °C/ml/g), tap-to-check-off mise-en-place ingredients in cook mode, and 1-tap OBSIDIAN / CLAUDE buttons on every recipe.
+
+473
+Sub-app polish & robustness across TN-HUD: real edge-to-edge WindowInsets (SubAppChrome) on non-PageView sub-apps (ExifFrameAct, NoteHistoryAct, RoutinesAct, AppInspectAct, VoiceDailyAct).
+ExifFrameAct remembers last frame style, adds 1-tap CAPTION / Film Sim override, and caps exports to 3840px to avoid OOM on 40 MP X-T50 JPEGs; KitchenAct confirms recipe deletes and persists METRIC mode; FermentAct adds NOTE › DAILY.
+NoteHistoryAct adds TODAY/YESTERDAY/date headers, tap-app quick filter, and hold-to-Daily; RoutinesAct adds a Shizuku offline attach banner; AppInspectAct adds 1-tap Freeze/Unfreeze; DialerAct adds 1-tap WA jump; DossierAct adds LOG CATCH-UP; AskAct adds COPY on every answer; VoiceDailyAct adds an editable review dialog before saving.
+MeterAct adds 1-tap haptic BULB timer handoff on exposures >= 3s; MusicAct adds OUT, SLEEP 20M, and explicit GRANT AUDIO ACCESS; WatchAct shows COSC (-4/+6 s/day) status; ChronicleAct adds EXPORT › OBSIDIAN; TripAct shows offline cached-age stamp.

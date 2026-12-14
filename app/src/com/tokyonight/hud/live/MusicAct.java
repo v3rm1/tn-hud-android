@@ -151,7 +151,21 @@ public class MusicAct extends Activity {
         V(Context c) { super(c); settingsGroup = "Days & notes"; }
 
         @Override float draw(Canvas c, float w) {
+            final Context x = getContext();
             float m = 16 * dp, y = header(c, "MUSIC LIBRARY");
+            y += 14 * dp;
+            float mb = button(c, "OUT", m, y, Metro.ACCENT, new Runnable() { public void run() { MediaOut.show(x); } });
+            button(c, SleepFade.active() ? "CANCEL SLEEP" : "SLEEP 20M", mb + 8 * dp, y, SleepFade.active() ? HomeData.ORANGE : 0x99FFFFFF, new Runnable() { public void run() {
+                Metro.toast(x, SleepFade.active() ? SleepFade.stop(x) : SleepFade.start(x, 20));
+            } });
+            y += 34 * dp;
+            if (!MusicLib.can(x)) {
+                y += 12 * dp;
+                solid(c, "GRANT AUDIO ACCESS", m, y, new Runnable() { public void run() {
+                    requestPermissions(new String[]{android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_EXTERNAL_STORAGE"}, REQ_PERM);
+                } });
+                return y + 48 * dp;
+            }
             if (status != null) { y += 30 * dp; y = wrap(c, status, m, y, w - 2 * m, 15, 0x99FFFFFF, false); }
             if (lib == null) return y;
             y += 40 * dp;

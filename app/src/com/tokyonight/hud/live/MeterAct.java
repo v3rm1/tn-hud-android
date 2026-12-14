@@ -125,7 +125,8 @@ public class MeterAct extends Activity implements SensorEventListener {
             y = row(c, I, iso, "iso", y);
             text(c, "ND FILTER", m, y, 10, dim, Paint.Align.LEFT, true); y += 10 * dp;
             y = row(c, new String[]{"NONE", "ND8", "ND64", "ND1000"}, nd, "nd", y);
-            chip(c, hold ? "RELEASE" : "HOLD READING", m, y, hold, "hold");
+            float hx = chip(c, hold ? "RELEASE" : "HOLD READING", m, y, hold, "hold");
+            if (t >= 3.0) chip(c, "\u25b6 BULB " + PhotoTools.fmtDuration(t).toUpperCase(Locale.US), hx, y, false, new Object[]{"bulb", (int) Math.round(t * 1000.0)});
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -135,7 +136,8 @@ public class MeterAct extends Activity implements SensorEventListener {
                 if ("hold".equals(h[1])) { hold = !hold; if (!hold && !Double.isNaN(lux)) shown = lux; }
                 else {
                     Object[] a = (Object[]) h[1]; int i = (Integer) a[1];
-                    if ("ap".equals(a[0])) ap = i; else if ("iso".equals(a[0])) iso = i; else nd = i;
+                    if ("bulb".equals(a[0])) PhotoTools.startBulbTimer(MeterAct.this, i);
+                    else if ("ap".equals(a[0])) ap = i; else if ("iso".equals(a[0])) iso = i; else nd = i;
                 }
                 MetroFx.haptic(this, 0);
                 invalidate();

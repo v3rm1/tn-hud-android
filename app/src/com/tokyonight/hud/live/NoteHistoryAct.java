@@ -26,9 +26,11 @@ import java.util.Locale;
 public class NoteHistoryAct extends Activity {
     private LinearLayout list;
     private TextView count;
+    private EditText searchEt;
     private float dp;
     private Typeface mono;
-    private final SimpleDateFormat df = new SimpleDateFormat("EEE HH:mm", Locale.UK);
+    private final SimpleDateFormat df = new SimpleDateFormat("HH:mm", Locale.UK);
+    private final SimpleDateFormat dayFmt = new SimpleDateFormat("EEE d MMM", Locale.UK);
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -42,8 +44,7 @@ public class NoteHistoryAct extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
-        int pad = Math.round(16 * dp);
-        root.setPadding(pad, Math.round(44 * dp), pad, Math.round(24 * dp));
+        SubAppChrome.pad(root, 16, 12, 16, 14);
 
         LinearLayout hdr = new LinearLayout(this);
         hdr.setOrientation(LinearLayout.HORIZONTAL);
@@ -58,6 +59,7 @@ public class NoteHistoryAct extends Activity {
         root.addView(count);
 
         EditText search = new EditText(this);
+        searchEt = search;
         search.setHint("filter by app, sender or word…");
         search.setHintTextColor(Metro.DIM);
         search.setTextColor(Metro.TEXT);
@@ -87,20 +89,35 @@ public class NoteHistoryAct extends Activity {
     private void render(String query) {
         list.removeAllViews();
         ArrayList<String[]> rows = NoteLog.find(this, query, 120);
-        count.setText(rows.size() + (rows.size() == 1 ? " ENTRY" : " ENTRIES") + "  ·  LAST 7 DAYS  ·  TAP TO COPY");
+        count.setText(rows.size() + (rows.size() == 1 ? " ENTRY" : " ENTRIES") + "  \u00b7  TAP COPY \u00b7 HOLD DAILY");
         if (rows.isEmpty()) {
             TextView e = tv(query.trim().isEmpty() ? "No notifications logged yet." : "No matches for \"" + query.trim() + "\".", 12, Metro.DIM);
             e.setPadding(0, Math.round(16 * dp), 0, 0);
             list.addView(e);
             return;
         }
+        int today = Days.day(System.currentTimeMillis());
+        String lastDay = "";
         for (final String[] p : rows) {
+            long ts = 0;
+            try { ts = Long.parseLong(p[0]); } catch (NumberFormatException ignored) { }
+            int dKey = ts > 0 ? Days.day(ts) : today;
+            String dLbl = dKey == today ? "TODAY" : dKey == today - 1 ? "YESTERDAY" : dayFmt.format(new Date(ts)).toUpperCase(Locale.UK);
+            if (!dLbl.equals(lastDay)) {
+                lastDay = dLbl;
+                TextView dh = tv("// " + dLbl, 10, HomeData.CYAN);
+                dh.setPadding(0, Math.round(12 * dp), 0, Math.round(4 * dp));
+                list.addView(dh);
+            }
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, Math.round(9 * dp), 0, Math.round(9 * dp));
-            String when = "";
-            try { when = df.format(new Date(Long.parseLong(p[0]))); } catch (NumberFormatException ignored) { }
-            row.addView(tv(when + "  ·  " + p[1].toUpperCase(Locale.ROOT), 10, Metro.ACCENT));
+            row.setPadding(0, Math.round(8 * dp), 0, Math.round(8 * dp));
+            String when = ts > 0 ? df.format(new Date(ts)) : "";
+            TextView appTv = tv(when + "  \u00b7  " + p[1].toUpperCase(Locale.ROOT) + "  (tap app to filter)", 10, Metro.ACCENT);
+            appTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                if (searchEt != null && !p[1].isEmpty()) { searchEt.setText(p[1]); searchEt.setSelection(p[1].length()); }
+            } });
+            row.addView(appTv);
             if (!p[2].isEmpty()) row.addView(tv(p[2], 13, Metro.TEXT));
             if (!p[3].isEmpty()) row.addView(tv(p[3], 12, Metro.DIM));
             final String copyText = (p[2].isEmpty() ? "" : p[2] + ": ") + p[3];
@@ -111,6 +128,12 @@ public class NoteHistoryAct extends Activity {
                         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("notification", copyText));
                         Metro.toast(NoteHistoryAct.this, "Copied notification");
                     } catch (Throwable ignored) { }
+                }
+            });
+            row.setOnLongClickListener(new View.OnLongClickListener() {
+                public boolean onLongClick(View v) {
+                    Metro.toast(NoteHistoryAct.this, Integrations.appendDaily(NoteHistoryAct.this, p[1] + " \u2014 " + copyText));
+                    return true;
                 }
             });
             list.addView(row);

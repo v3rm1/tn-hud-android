@@ -376,6 +376,15 @@ public class DialerAct extends Activity {
         s.setSingleLine(true); Metro.shrinkable(s); s.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tx.addView(s);
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (num != null && !num.trim().isEmpty()) {
+            TextView wa = tv("WA", 10, HomeData.GREEN, MetroShade.mono(this));
+            wa.setPadding(px(10), px(8), px(6), px(8));
+            wa.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                v.performHapticFeedback(1);
+                Metro.toast(DialerAct.this, Integrations.chatJump(DialerAct.this, true, num));
+            } });
+            r.addView(wa);
+        }
         final String nm0 = name;
         r.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); rowMenu(nm0, num); return true; } });
         if (tap != null) { r.setOnClickListener(tap); return r; }

@@ -38,6 +38,7 @@ public class KitchenAct extends Activity {
         super.onCreate(b);
         v = new V(this);
         sv = PageView.host(this, v);
+        metricMode = Prefs.bool(this, "kcMetric", false);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);    // hands in dough
         handle(getIntent());
         RecipeVault.pullFromVault(this, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { v.invalidate(); } }); } });
@@ -399,8 +400,8 @@ public class KitchenAct extends Activity {
             text(c, String.valueOf(servings), m + 120 * dp, y + 4 * dp, 26, 0xFFFFFFFF, Paint.Align.CENTER, false);
             button(c, "−", m + 64 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { servings = Math.max(1, servings - 1); } });
             button(c, "+", m + 150 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { servings = Math.min(40, servings + 1); } });
-            if (metricMode) solid(c, "METRIC", w - m - 84 * dp, y - 22 * dp, new Runnable() { public void run() { metricMode = false; } });
-            else button(c, "METRIC", w - m - 84 * dp, y - 22 * dp, 0x99FFFFFF, new Runnable() { public void run() { metricMode = true; } });
+            if (metricMode) solid(c, "METRIC", w - m - 84 * dp, y - 22 * dp, new Runnable() { public void run() { metricMode = false; Prefs.of(x).edit().putBoolean("kcMetric", false).apply(); } });
+            else button(c, "METRIC", w - m - 84 * dp, y - 22 * dp, 0x99FFFFFF, new Runnable() { public void run() { metricMode = true; Prefs.of(x).edit().putBoolean("kcMetric", true).apply(); } });
             double k = r.serves > 0 ? servings / (double) r.serves : 1;
             y += 30 * dp;
             for (int i = 0; i < r.ingredients.size(); i++) {
@@ -447,9 +448,14 @@ public class KitchenAct extends Activity {
                 } });
             }
             button(c, "DELETE", b2 + 8 * dp, y, 0x99FFFFFF, new Runnable() { public void run() {
-                Recipe.delete(x, r.id);
-                if (Dinner.ids(x).contains(r.id)) Dinner.toggle(x, r.id);
-                go(LIST);
+                new Glass(x, true, null).message("Delete recipe?", r.name + " will be removed from Kitchen.", new String[]{"Cancel", "Delete"}, new Glass.Pick() {
+                    public void on(int w0) {
+                        if (w0 != 1) return;
+                        Recipe.delete(x, r.id);
+                        if (Dinner.ids(x).contains(r.id)) Dinner.toggle(x, r.id);
+                        go(LIST);
+                    }
+                }).show();
             } });
             return y + 34 * dp;
         }

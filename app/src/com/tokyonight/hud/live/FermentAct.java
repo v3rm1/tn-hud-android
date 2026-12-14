@@ -77,7 +77,14 @@ public class FermentAct extends Activity {
                 String g = Ferment.lastGood(L, kind);
                 if (!g.isEmpty()) { y += 22 * dp; y = wrap(c, g, m, y, w - 2 * m, 12, 0x99FFFFFF, false) - 12 * 1.3f * dp; }
                 y += 14 * dp;
-                button(c, "DONE", m, y, Metro.ACCENT, new Runnable() { public void run() { done(f[0]); } });
+                float fb = button(c, "DONE", m, y, Metro.ACCENT, new Runnable() { public void run() { done(f[0]); } });
+                final String fname = (String) Ferment.KINDS[kind][0];
+                button(c, "NOTE \u203a DAILY", fb + 8 * dp, y, HomeData.VIOLET, new Runnable() { public void run() {
+                    PageView.ask(FermentAct.this, "Taste / progress note", "e.g. tangy, bubbly, +1d", "", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                            new PageView.Got() { public void on(String s) {
+                                if (!s.trim().isEmpty()) Metro.toast(FermentAct.this, Integrations.appendDaily(FermentAct.this, "Ferment (" + fname + "): " + s.trim()));
+                            } });
+                } });
                 y += 40 * dp;
                 rule(c, y, w);
             }

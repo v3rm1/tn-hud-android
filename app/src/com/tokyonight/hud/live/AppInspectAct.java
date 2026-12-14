@@ -52,8 +52,7 @@ public class AppInspectAct extends Activity {
         sv.setBackgroundColor(0xFF000000);
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(16 * dp);
-        body.setPadding(pad, Math.round(44 * dp), pad, Math.round(48 * dp));
+        SubAppChrome.pad(body, 16, 12, 16, 24);
         sv.addView(body);
         setContentView(sv);
         rebuild();
@@ -124,6 +123,19 @@ public class AppInspectAct extends Activity {
                 new Thread(new Runnable() { public void run() {
                     Priv.run("am force-stop " + pkg);
                     runOnUiThread(new Runnable() { public void run() { Metro.toast(AppInspectAct.this, "Force-stopped " + pkg); } });
+                } }).start();
+            }
+        });
+        final boolean enabled = pi == null || pi.applicationInfo == null || pi.applicationInfo.enabled;
+        addAction(enabled ? "FREEZE APP / DISABLE (SHIZUKU)" : "UNFREEZE APP / ENABLE (SHIZUKU)", enabled ? HomeData.RED : HomeData.GREEN, new Runnable() {
+            public void run() {
+                if (!Priv.ready()) { Metro.toast(AppInspectAct.this, "Needs Shizuku."); return; }
+                new Thread(new Runnable() { public void run() {
+                    Priv.run(enabled ? ("pm disable-user --user 0 " + pkg) : ("pm enable " + pkg));
+                    runOnUiThread(new Runnable() { public void run() {
+                        Metro.toast(AppInspectAct.this, (enabled ? "Frozen " : "Re-enabled ") + pkg);
+                        rebuild();
+                    } });
                 } }).start();
             }
         });

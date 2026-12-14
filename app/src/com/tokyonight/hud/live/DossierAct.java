@@ -232,6 +232,12 @@ public class DossierAct extends Activity {
             float ty = Math.max(ny - 6 * dp, y + ph - 4 * dp);
             text(c, tag, nx, ty, 10, x.starred ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT, 0);
             hits.add(new Object[]{new RectF(nx - 8 * dp, ty - 22 * dp, nx + 60 * dp, ty + 10 * dp), new Runnable() { public void run() { star(); } }});   // the star: favourite or not
+            text(c, "LOG CATCH-UP", W - m, ty, 9, HomeData.GREEN, Paint.Align.RIGHT, 0);
+            hits.add(new Object[]{new RectF(W - m - 90 * dp, ty - 22 * dp, W, ty + 10 * dp), new Runnable() { public void run() {
+                Bonds.Pick pk = new Bonds.Pick(); pk.key = x.key;
+                Bonds.markDone(DossierAct.this, pk);
+                Metro.toast(DossierAct.this, "Logged catch-up with " + x.name);
+            } }});
             y += ph + 28 * dp;
             // ---- groups of their own: a tap to change them
             {

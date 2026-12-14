@@ -126,8 +126,8 @@ public class ExifFrameAct extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
-        int pad = px(14);
-        root.setPadding(pad, px(36), pad, px(24));
+        SubAppChrome.pad(root, 14, 10, 14, 14);
+        style = Math.max(0, Math.min(2, Prefs.num(this, "efStyle", STYLE_WHITE)));
 
         TextView head = monoTv("TN-HUD // EXIF FRAME", 12, Metro.ACCENT);
         head.setLetterSpacing(0.10f);
@@ -151,7 +151,8 @@ public class ExifFrameAct extends Activity {
             btn.setGravity(Gravity.CENTER);
             btn.setPadding(px(8), px(10), px(8), px(10));
             btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                style = st; updateStyleBtns(); renderPreview();
+                style = st; Prefs.of(ExifFrameAct.this).edit().putInt("efStyle", st).apply();
+                updateStyleBtns(); renderPreview();
             } });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (i > 0) lp.leftMargin = px(8);
@@ -164,11 +165,14 @@ public class ExifFrameAct extends Activity {
 
         LinearLayout actRow = new LinearLayout(this);
         actRow.setOrientation(LinearLayout.HORIZONTAL);
-        TextView saveBtn = makeBtn("SAVE TO GALLERY", HomeData.GREEN, new View.OnClickListener() { public void onClick(View v) { export(false); } });
-        TextView shareBtn = makeBtn("SAVE & SHARE", Metro.ACCENT, new View.OnClickListener() { public void onClick(View v) { export(true); } });
+        TextView capBtn = makeBtn("CAPTION", Metro.SUB, new View.OnClickListener() { public void onClick(View v) { editCaption(); } });
+        TextView saveBtn = makeBtn("SAVE", HomeData.GREEN, new View.OnClickListener() { public void onClick(View v) { export(false); } });
+        TextView shareBtn = makeBtn("SHARE", Metro.ACCENT, new View.OnClickListener() { public void onClick(View v) { export(true); } });
+        LinearLayout.LayoutParams blp0 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         LinearLayout.LayoutParams blp1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         LinearLayout.LayoutParams blp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        blp2.leftMargin = px(8);
+        blp1.leftMargin = px(8); blp2.leftMargin = px(8);
+        actRow.addView(capBtn, blp0);
         actRow.addView(saveBtn, blp1);
         actRow.addView(shareBtn, blp2);
         root.addView(actRow);
@@ -198,10 +202,24 @@ public class ExifFrameAct extends Activity {
         previewIv.setImageBitmap(framed);
     }
 
+    private void editCaption() {
+        final android.widget.EditText et = new android.widget.EditText(this);
+        et.setText(meta.filmSim); et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM);
+        et.setHint("e.g. CLASSIC NEG \u00b7 MANNHEIM");
+        et.setTypeface(MetroShade.mono(this)); et.setTextSize(14); et.setBackground(null);
+        et.setPadding(px(14), px(8), px(14), px(8));
+        new Glass(this, true, null).sheet("Caption / Film Sim", et, new String[]{"Clear", "Apply"}, new Glass.Pick() {
+            public void on(int w) {
+                meta.filmSim = w == 1 ? et.getText().toString().trim() : "";
+                renderPreview();
+            }
+        }).show();
+    }
+
     private void export(final boolean shareAfter) {
-        Metro.toast(this, "Rendering full-res EXIF frame\u2026");
+        metaTv.setText("Rendering high-res EXIF frame\u2026");
         new Thread(new Runnable() { public void run() {
-            Bitmap full = decodeSampled(srcUri, 4096);
+            Bitmap full = decodeSampled(srcUri, 3840);
             if (full == null) {
                 runOnUiThread(new Runnable() { public void run() { Metro.toast(ExifFrameAct.this, "Decode failed"); } });
                 return;

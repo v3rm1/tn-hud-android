@@ -1139,11 +1139,22 @@ public class AskAct extends Activity {
                     y = Math.max(yy, y + 26 * dp) + 4 * dp;
                     if (!t.ran) hits.add(new Object[]{new RectF(m, y0, W - m, y), new Runnable() { public void run() { x[3] = !(Boolean) x[3]; invalidate(); } }});
                 }
-                if (t.chat && t.done && t.a.length() > 0 && Assist.installed(getContext(), Assist.CLAUDE)) {
-                    final String qq = t.q;                               // too big for the model on the phone: hand it over
-                    text(c, "ASK CLAUDE INSTEAD \u203a", W - m, y + 4 * dp, 9, Metro.DIM, Paint.Align.RIGHT, 0);
-                    hits.add(new Object[]{new RectF(W / 2, y - 12 * dp, W, y + 14 * dp), new Runnable() { public void run() {
-                        Intent ci = Assist.claude(AskAct.this, qq); if (ci != null) try { startActivity(ci); } catch (Throwable ignored) { } } }});
+                if (t.done && t.a.length() > 0) {
+                    final String ansTxt = t.a;
+                    text(c, "COPY", m, y + 4 * dp, 9, Metro.DIM, Paint.Align.LEFT, 0);
+                    hits.add(new Object[]{new RectF(m, y - 12 * dp, m + 64 * dp, y + 14 * dp), new Runnable() { public void run() {
+                        try {
+                            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("ask", ansTxt));
+                            Metro.toast(AskAct.this, "Copied answer");
+                        } catch (Throwable ignored) { }
+                    } }});
+                    if (t.chat && Assist.installed(getContext(), Assist.CLAUDE)) {
+                        final String qq = t.q;                               // too big for the model on the phone: hand it over
+                        text(c, "ASK CLAUDE INSTEAD \u203a", W - m, y + 4 * dp, 9, Metro.DIM, Paint.Align.RIGHT, 0);
+                        hits.add(new Object[]{new RectF(W / 2, y - 12 * dp, W, y + 14 * dp), new Runnable() { public void run() {
+                            Intent ci = Assist.claude(AskAct.this, qq); if (ci != null) try { startActivity(ci); } catch (Throwable ignored) { } } }});
+                    }
                     y += 18 * dp;
                 }
                 if (t.act != null && t.done) {                       // the confirmation: nothing has run yet

@@ -126,6 +126,10 @@ public class WatchAct extends Activity {
             else {
                 double days = (R.get(R.size() - 1).t - R.get(0).t) / (double) Watch.DAY;
                 text(c, Double.isNaN(rate) ? "RATE: CHECK AGAIN IN 12 H OR MORE" : "RATE " + Watch.signed(rate, 1) + " S/DAY", m, y, 14, Double.isNaN(rate) ? dim : 0xFFFFFFFF, Paint.Align.LEFT, true);
+                if (!Double.isNaN(rate)) {
+                    boolean cosc = rate >= -4.0 && rate <= 6.0;
+                    text(c, cosc ? "COSC OK (\u22124/+6)" : "OUT OF COSC", w - m, y, 10, cosc ? HomeData.GREEN : HomeData.ORANGE, Paint.Align.RIGHT, true);
+                }
                 y += 20 * dp;
                 text(c, String.format(Locale.US, "%d CHECKS OVER %.1f DAYS · NOW %s S", R.size(), days, Watch.signed(R.get(R.size() - 1).off, 1)), m, y, 11, dim, Paint.Align.LEFT, true);
                 long due = Watch.dueAt(R, rate);

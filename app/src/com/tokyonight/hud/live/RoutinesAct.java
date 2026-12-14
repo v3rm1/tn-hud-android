@@ -36,8 +36,7 @@ public class RoutinesAct extends Activity {
         sv.setBackgroundColor(0xFF000000);
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(16 * dp);
-        body.setPadding(pad, Math.round(44 * dp), pad, Math.round(48 * dp));
+        SubAppChrome.pad(body, 16, 12, 16, 24);
         sv.addView(body);
         setContentView(sv);
         rebuild();
@@ -53,6 +52,14 @@ public class RoutinesAct extends Activity {
         final SharedPreferences sp = Prefs.of(this);
 
         addHead("TN-HUD // ROUTINES", "AUTOMATION CONTROL BOARD");
+        if (!Priv.ready()) {
+            addRow("SHIZUKU OFFLINE \u00b7 TAP TO ATTACH", "Needed for Travel mode, Stay awake, and per-app Hz rules", HomeData.ORANGE,
+                    new Runnable() { public void run() {
+                        try { Priv.attach(); } catch (Throwable ignored) { }
+                        Metro.toast(RoutinesAct.this, Priv.ready() ? "Shizuku attached" : "Open Shizuku app to start service");
+                        rebuild();
+                    } });
+        }
 
         addSection("AUTOMATIC MODES");
         addToggle("Flip-to-quiet ledger", "Log missed alerts while face-down", sp.getBoolean("flLedger", true),

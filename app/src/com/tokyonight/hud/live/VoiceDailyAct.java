@@ -32,8 +32,8 @@ public class VoiceDailyAct extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(0xFF000000);
+        SubAppChrome.pad(root, 24, 24, 24, 24);
         int pad = Math.round(24 * getResources().getDisplayMetrics().density);
-        root.setPadding(pad, pad, pad, pad);
 
         TextView hdr = new TextView(this);
         hdr.setText("TN-HUD // VOICE TO DAILY");
@@ -69,15 +69,27 @@ public class VoiceDailyAct extends Activity {
             public void onBeginningOfSpeech() { }
             public void onRmsChanged(float rmsdB) { }
             public void onBufferReceived(byte[] buffer) { }
-            public void onEndOfSpeech() { status.setText("Saving…"); }
+            public void onEndOfSpeech() { status.setText("Processing…"); }
             public void onError(int error) { Metro.toast(VoiceDailyAct.this, "No speech heard"); finish(); }
             public void onResults(Bundle results) {
                 ArrayList<String> list = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                String text = list != null && !list.isEmpty() ? list.get(0) : "";
-                if (!text.trim().isEmpty()) {
-                    Metro.toast(VoiceDailyAct.this, Integrations.appendDaily(VoiceDailyAct.this, text));
-                }
-                finish();
+                String text = list != null && !list.isEmpty() ? list.get(0).trim() : "";
+                if (text.isEmpty()) { finish(); return; }
+                final android.widget.EditText et = new android.widget.EditText(VoiceDailyAct.this);
+                et.setText(text); et.setSelection(text.length());
+                et.setTextColor(Metro.TEXT); et.setTypeface(MetroShade.mono(VoiceDailyAct.this)); et.setTextSize(15);
+                et.setBackground(null);
+                int ep = Math.round(14 * getResources().getDisplayMetrics().density);
+                et.setPadding(ep, ep / 2, ep, ep / 2);
+                android.app.Dialog dg = new Glass(VoiceDailyAct.this, true, null).sheet("Review daily note", et, new String[]{"Cancel", "Save"}, new Glass.Pick() {
+                    public void on(int w) {
+                        String fin = et.getText().toString().trim();
+                        if (w == 1 && !fin.isEmpty()) Metro.toast(VoiceDailyAct.this, Integrations.appendDaily(VoiceDailyAct.this, fin));
+                        finish();
+                    }
+                });
+                dg.setOnCancelListener(new android.content.DialogInterface.OnCancelListener() { public void onCancel(android.content.DialogInterface d) { finish(); } });
+                dg.show();
             }
             public void onPartialResults(Bundle partialResults) {
                 ArrayList<String> list = partialResults == null ? null : partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);

@@ -107,6 +107,11 @@ public class TripAct extends Activity {
             float w = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
             text(c, "TN-HUD // TRIP", m, y, 11, acc, Paint.Align.LEFT, true);
+            long trSaved = Prefs.lng(getContext(), "trSavedAt", 0);
+            if (trSaved > 0 && !loading) {
+                text(c, "CACHED " + Ops.dur(Math.max(60000L, System.currentTimeMillis() - trSaved)).toUpperCase(Locale.ROOT) + " AGO", w - m, y, 9, dim, Paint.Align.RIGHT, true);
+            }
+            if (brief != null && !brief.isEmpty() && !loading && trSaved == 0) Prefs.of(getContext()).edit().putLong("trSavedAt", System.currentTimeMillis()).apply();
             Context cx = getContext();
             Trips.Trip t = Trips.next(cx);
             y += 48 * dp;
