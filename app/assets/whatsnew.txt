@@ -1145,3 +1145,7 @@ AOD / Dream optimisations (HudDream & DreamFace): smooth 5-min +/-8 dp Lissajous
 
 477
 TN-HUD Link v16 + Live companion bridge: auto-rebind self-healing via requestRebind() when One UI silently unbinds NotificationListenerService, prioritised MARK READ / ARCHIVE notification actions, atomic cancel_pkg package dismissal, multi-session media player switching (mAllPkg/media_pick in MediaOut), and a pure-#000000 Tokyo Night LinkActivity with live bound/notifs/media/last-push diagnostics plus 1-tap FORCE REBIND & SYNC. (Install rebuilt link.apk alongside app.apk.)
+
+478
+Settings UX cleanup & redesigned controls: pure #000000 AMOLED card surfaces, redesigned chamfered M3Switch (48x26 dp crisp cut-corner track, animated sliding thumb with OvershootInterpolator and dark centre pip when ON, no cramped ON/OFF micro-text), and polished chamfered Settings buttons.
+Navigation & clarity: sticky ‹ SETTINGS / <GROUP> ↑ back-to-top bar on sub-pages, collapsible section cards (tap header to fold/expand), in-group jump chips on pages with 3+ cards, inline search × clear button with target row flash, live MOD N modified-setting counter, and long-press Doctor diagnostic peek on the top health pills.

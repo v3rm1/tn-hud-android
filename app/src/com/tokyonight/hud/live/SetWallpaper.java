@@ -103,7 +103,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         if (!dark) onPrimary = onPrimaryC = 0xFFFFFFFF;
         surface = dark ? 0xFF000000 : 0xFFFFFFFF; onSurface = dark ? 0xFFFFFFFF : 0xFF000000;
         onSurfaceVar = dark ? 0xFF9AA0B8 : 0xFF5C5F68;
-        surfLow = surface; surf = dark ? 0xFF0B0C12 : 0xFFF2F2F2; surfHigh = dark ? 0xFF15161E : 0xFFE6E6E6; surfHighest = dark ? 0xFF1F2029 : 0xFFD9D9D9;
+        surfLow = surface; surf = dark ? 0xFF000000 : 0xFFF2F2F2; surfHigh = dark ? 0xFF0A0C12 : 0xFFE6E6E6; surfHighest = dark ? 0xFF141722 : 0xFFD9D9D9;
         outline = dark ? 0xFF9AA0B8 : 0xFF5C5F68; outlineVar = dark ? 0xFF2A2C38 : 0xFFCCCCCC;
     }
 
@@ -1369,7 +1369,32 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         sub.setPadding(0, px(6), 0, px(18));
         col.addView(sub);
         FrameLayout wrap = new FrameLayout(this);
-        wrap.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (!title.isEmpty()) {
+            LinearLayout pageBox = new LinearLayout(this);
+            pageBox.setOrientation(LinearLayout.VERTICAL);
+            pageBox.setBackgroundColor(0xFF000000);
+            LinearLayout topBar = new LinearLayout(this);
+            topBar.setOrientation(LinearLayout.HORIZONTAL);
+            topBar.setGravity(Gravity.CENTER_VERTICAL);
+            topBar.setPadding(px(16), px(8), px(16), px(8));
+            TextView bk = text("\u2039 SETTINGS", 11, primary, true);
+            bk.setTypeface(MetroShade.mono(this)); bk.setLetterSpacing(0.08f);
+            bk.setPadding(0, px(6), px(12), px(6));
+            bk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { select(0); } });
+            TextView gt = text(title.toUpperCase(Locale.getDefault()) + "  \u2191", 11, onSurfaceVar, true);
+            gt.setTypeface(MetroShade.mono(this)); gt.setLetterSpacing(0.08f); gt.setGravity(Gravity.END);
+            gt.setPadding(px(12), px(6), 0, px(6));
+            gt.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sv.smoothScrollTo(0, 0); } });
+            topBar.addView(bk, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            topBar.addView(gt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            View barDiv = new View(this); barDiv.setBackgroundColor(outlineVar);
+            pageBox.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            pageBox.addView(barDiv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(1))));
+            pageBox.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            wrap.addView(pageBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            wrap.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         wrap.setVisibility(View.GONE);
         host.addView(wrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         pageViews.add(sv); pageCols.add(col); pageWraps.add(wrap);
@@ -1773,18 +1798,34 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     LinearLayout card(String title, String supporting) {
-        LinearLayout c = new LinearLayout(this);
+        final LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackground(cutCard());
         sections.add(new Object[]{pageCols.size() - 1, title, c});
-        c.setPadding(px(16), px(16), px(16), px(12));
+        c.setPadding(px(16), px(14), px(16), px(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = px(12);
         col.addView(c, lp);
-        TextView ct0 = text(title.toUpperCase(Locale.getDefault()), 18, onSurface, true);
-        ct0.setLetterSpacing(0.06f);
-        c.addView(ct0);
-        if (supporting != null) { TextView s2 = text(supporting, 14, onSurfaceVar, false); s2.setPadding(0, px(4), 0, px(8)); c.addView(s2); }
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        TextView ct0 = text(title.toUpperCase(Locale.getDefault()), 15, onSurface, true);
+        ct0.setTypeface(MetroShade.mono(this));
+        ct0.setLetterSpacing(0.08f);
+        final TextView chev = text("\u25be", 14, primary, false);
+        chev.setTypeface(MetroShade.mono(this));
+        chev.setPadding(px(12), 0, 0, 0);
+        hdr.addView(ct0, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        hdr.addView(chev);
+        final boolean[] collapsed = {false};
+        hdr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            collapsed[0] = !collapsed[0];
+            chev.setText(collapsed[0] ? "\u25b8" : "\u25be");
+            chev.setTextColor(collapsed[0] ? onSurfaceVar : primary);
+            for (int i = 1; i < c.getChildCount(); i++) c.getChildAt(i).setVisibility(collapsed[0] ? View.GONE : View.VISIBLE);
+        } });
+        c.addView(hdr);
+        if (supporting != null) { TextView s2 = text(supporting, 13, onSurfaceVar, false); s2.setPadding(0, px(4), 0, px(8)); c.addView(s2); }
         return c;
     }
 
@@ -1833,19 +1874,21 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     TextView button(String label, int kind, View.OnClickListener l) {
-        // the pop-ups' button: mono upper case on a cut-corner plate (0 filled, 1 tonal, 2 outlined)
-        TextView b = text(label.toUpperCase(Locale.getDefault()), 12, kind == 0 ? onPrimary : kind == 1 ? onSecC : primary, false);
+        // sleek Tokyo Night chamfered button (0 filled accent, 1 tinted tonal + accent border, 2 outlined)
+        int fgCol = kind == 0 ? onPrimary : kind == 1 ? primary : onSurface;
+        TextView b = text(label.toUpperCase(Locale.getDefault()), 11, fgCol, kind == 0);
         b.setTypeface(MetroShade.mono(this));
-        b.setLetterSpacing(0.1f);
+        b.setLetterSpacing(0.09f);
         b.setGravity(Gravity.CENTER);
-        b.setMinHeight(px(40)); b.setMinimumHeight(px(40));
-        b.setPadding(px(16), 0, px(18), 0);
-        int fill = kind == 0 ? primary : kind == 1 ? secC : Color.TRANSPARENT;
-        b.setBackground(ripple(new Glass.Cut(fill, kind == 2 ? outlineVar : 0, px(8), Math.max(1, px(1)), 0, 0, 0), 0, kind == 0 ? onPrimary : onSurface));
+        b.setMinHeight(px(38)); b.setMinimumHeight(px(38));
+        b.setPadding(px(14), 0, px(16), 0);
+        int fill = kind == 0 ? primary : kind == 1 ? withAlpha(primary, 0.16f) : 0xFF000000;
+        int edge = kind == 0 ? 0 : kind == 1 ? primary : outlineVar;
+        b.setBackground(ripple(new Glass.Cut(fill, edge, px(6), Math.max(1, px(1)), 0, 0, 0), 0, kind == 0 ? onPrimary : primary));
         b.setClickable(true); b.setFocusable(true);
         b.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(40));
-        lp.topMargin = px(4); lp.bottomMargin = px(4);      // keeps a 48 dp touch row
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(38));
+        lp.topMargin = px(4); lp.bottomMargin = px(4);
         b.setLayoutParams(lp);
         return b;
     }
@@ -2117,54 +2160,52 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     class M3Switch extends View {
         boolean on;
         float t;
-        final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
         final android.graphics.Path pa = new android.graphics.Path();
 
         M3Switch(Context c, boolean initial) {
             super(c); on = initial; t = initial ? 1 : 0; setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            tp.setTypeface(MetroShade.mono(c)); tp.setTextSize(9 * dp); tp.setLetterSpacing(0.12f); tp.setTextAlign(Paint.Align.CENTER);
         }
 
         void set(boolean v) {
             on = v;
             ValueAnimator a = ValueAnimator.ofFloat(t, v ? 1 : 0);
-            a.setDuration(180);
-            a.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+            a.setDuration(160);
+            a.setInterpolator(new android.view.animation.OvershootInterpolator(0.75f));
             a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
                 public void onAnimationUpdate(ValueAnimator an) { t = (Float) an.getAnimatedValue(); invalidate(); }
             });
             a.start();
         }
 
-        /** a rectangle with its top-left and bottom-right corners cut by k */
+        /** crisp chamfered rectangle (4 corners cut by k) */
         android.graphics.Path cut(float l, float tp0, float r, float b, float k) {
             pa.reset();
-            pa.moveTo(l + k, tp0); pa.lineTo(r, tp0); pa.lineTo(r, b - k); pa.lineTo(r - k, b); pa.lineTo(l, b); pa.lineTo(l, tp0 + k); pa.close();
+            pa.moveTo(l + k, tp0); pa.lineTo(r - k, tp0); pa.lineTo(r, tp0 + k);
+            pa.lineTo(r, b - k); pa.lineTo(r - k, b); pa.lineTo(l + k, b);
+            pa.lineTo(l, b - k); pa.lineTo(l, tp0 + k); pa.close();
             return pa;
         }
 
         @Override protected void onDraw(Canvas c) {
-            float w = 56 * dp, h = 24 * dp, x = (getWidth() - w) / 2, y = (getHeight() - h) / 2, k = 6 * dp, s1 = Math.max(1, dp);
-            int edge = blend(outlineVar, primary, t);
-            if (t > 0) {                                                  // the glow: two wider, fainter edges
-                pt.setStyle(Paint.Style.STROKE);
-                pt.setStrokeWidth(5 * dp); pt.setColor(withAlpha(primary, 0.10f * t)); c.drawPath(cut(x, y, x + w, y + h, k), pt);
-                pt.setStrokeWidth(3 * dp); pt.setColor(withAlpha(primary, 0.18f * t)); c.drawPath(cut(x, y, x + w, y + h, k), pt);
+            float tc = Math.max(0f, Math.min(1f, t));
+            float w = 48 * dp, h = 26 * dp, x = (getWidth() - w) / 2f, y = (getHeight() - h) / 2f, k = 5 * dp, s1 = Math.max(1f, dp);
+            int edge = blend(outlineVar, primary, tc);
+            pt.setStyle(Paint.Style.FILL);
+            pt.setColor(tc > 0.01f ? withAlpha(primary, 0.22f * tc) : 0xFF000000);
+            c.drawPath(cut(x, y, x + w, y + h, k), pt);
+            pt.setStyle(Paint.Style.STROKE);
+            pt.setStrokeWidth(s1 * (1.1f + 0.35f * tc));
+            pt.setColor(edge);
+            c.drawPath(cut(x, y, x + w, y + h, k), pt);
+            float sz = 18 * dp, pad = 4 * dp, bx = x + pad + t * (w - 2 * pad - sz), by = y + (h - sz) / 2f;
+            pt.setStyle(Paint.Style.FILL);
+            pt.setColor(blend(0xFF565F89, primary, tc));
+            c.drawPath(cut(bx, by, bx + sz, by + sz, 3.5f * dp), pt);
+            if (tc > 0.35f) {
+                pt.setColor(withAlpha(0xFF000000, (tc - 0.35f) / 0.65f));
+                c.drawCircle(bx + sz / 2f, by + sz / 2f, 2.2f * dp, pt);
             }
-            pt.setStyle(Paint.Style.FILL); pt.setColor(withAlpha(primary, 0.16f * t)); c.drawPath(cut(x, y, x + w, y + h, k), pt);
-            pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(s1 * 1.2f); pt.setColor(edge); c.drawPath(cut(x, y, x + w, y + h, k), pt);
-            // the block: 22 x 16 dp, inset 4 dp, its own two cut corners
-            float bw = 22 * dp, in = 4 * dp, bx = x + in + t * (w - 2 * in - bw), by = y + in, bh = h - 2 * in;
-            pt.setStyle(Paint.Style.FILL); pt.setColor(blend(onSurfaceVar, primary, t));
-            c.drawPath(cut(bx, by, bx + bw, by + bh, 3 * dp), pt);
-            pt.setColor(surface);                                         // grip notches
-            float gx = bx + bw / 2;
-            c.drawRect(gx - 3 * dp, by + 4 * dp, gx - 3 * dp + s1 * 1.5f, by + bh - 4 * dp, pt);
-            c.drawRect(gx + 2 * dp, by + 4 * dp, gx + 2 * dp + s1 * 1.5f, by + bh - 4 * dp, pt);
-            // ON on the left (fading in), OFF on the right (fading out), in the free half of the plate
-            float ty = y + h / 2 - (tp.descent() + tp.ascent()) / 2;
-            if (t > 0.05f) { tp.setColor(withAlpha(primary, t)); c.drawText("ON", x + in + (w - 2 * in - bw) / 2, ty, tp); }
-            if (t < 0.95f) { tp.setColor(withAlpha(onSurfaceVar, 1 - t)); c.drawText("OFF", x + w - in - (w - 2 * in - bw) / 2, ty, tp); }
         }
     }
 

@@ -63,14 +63,41 @@ final class SettingsTree {
         if (!rest.isEmpty()) { rest.add(0, "everything else"); rest.add(0, "More"); groups.add(rest.toArray(new String[0])); }
         for (int gi = 0; gi < groups.size(); gi++) {
             String[] g = groups.get(gi);
+            final int pgIdx = gi + 1;
             a.page(host, g[0], g[1]);
+            LinearLayout jumpRow = null;
+            if (g.length >= 5) {
+                android.widget.HorizontalScrollView jsv = new android.widget.HorizontalScrollView(a);
+                jsv.setHorizontalScrollBarEnabled(false); jsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                jumpRow = new LinearLayout(a); jumpRow.setOrientation(LinearLayout.HORIZONTAL);
+                jsv.addView(jumpRow);
+                LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                jlp.bottomMargin = a.px(12);
+                a.col.addView(jsv, jlp);
+            }
             for (int i = 2; i < g.length; i++) {
-                View c = cards.get(g[i]);
+                final View c = cards.get(g[i]);
                 if (c == null) continue;
                 ViewGroup.LayoutParams lp = c.getLayoutParams();
                 ((ViewGroup) c.getParent()).removeView(c);
                 a.col.addView(c, lp);
-                moved.add(new Object[]{gi + 1, g[i], c});
+                moved.add(new Object[]{pgIdx, g[i], c});
+                if (jumpRow != null) {
+                    TextView jc = a.text(g[i].toUpperCase(Locale.getDefault()), 10, a.onSurfaceVar, true);
+                    jc.setTypeface(MetroShade.mono(a));
+                    jc.setPadding(a.px(10), a.px(6), a.px(10), a.px(6));
+                    jc.setBackground(new Metro.Chamfer(a.outlineVar, Math.max(1, a.px(1))));
+                    jc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                        if (c instanceof ViewGroup) {
+                            ViewGroup vg = (ViewGroup) c;
+                            for (int ci = 1; ci < vg.getChildCount(); ci++) vg.getChildAt(ci).setVisibility(View.VISIBLE);
+                        }
+                        a.scrollUnderBar(pgIdx, c.getTop() - a.px(8));
+                    } });
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    clp.rightMargin = a.px(6);
+                    jumpRow.addView(jc, clp);
+                }
             }
         }
         a.sections.clear(); a.sections.addAll(moved);
@@ -90,6 +117,10 @@ final class SettingsTree {
             tv.setPadding(a.px(6), a.px(6), a.px(6), a.px(6));
             tv.setBackground(new Metro.Chamfer(a.outlineVar, Math.max(1, a.px(1))));
             tv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { int g0 = group(hg); if (g0 > 0) a.select(g0); } });
+            tv.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+                new Glass(a, true, null).message("TN-HUD Doctor", Doctor.report(a), new String[]{"OK"}, null).show();
+                return true;
+            } });
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (hi > 0) plp.leftMargin = a.px(6);
             health.addView(tv, plp);
@@ -109,6 +140,13 @@ final class SettingsTree {
         search.setPadding(a.px(14), a.px(12), a.px(14), a.px(12));
         search.setBackground(new Metro.Chamfer(a.outlineVar, Math.max(1, a.px(1))));
         searchRow.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView clrBtn = a.text("\u00d7", 14, a.onSurfaceVar, true);
+        clrBtn.setTypeface(MetroShade.mono(a));
+        clrBtn.setGravity(android.view.Gravity.CENTER);
+        clrBtn.setPadding(a.px(10), a.px(10), a.px(10), a.px(10));
+        clrBtn.setVisibility(View.GONE);
+        clrBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { search.setText(""); } });
+        searchRow.addView(clrBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final TextView modBtn = a.text("MOD", 11, a.onSurfaceVar, true);
         modBtn.setTypeface(MetroShade.mono(a));
         modBtn.setGravity(android.view.Gravity.CENTER);
@@ -166,6 +204,15 @@ final class SettingsTree {
                 hPills[hi].setTextColor(ok[hi] ? a.primary : a.error);
                 hPills[hi].setBackground(new Metro.Chamfer(ok[hi] ? a.outlineVar : a.error, Math.max(1, a.px(1))));
             }
+            int modTotal = 0;
+            for (Object[] df : a.defaults) {
+                String dk = (String) df[0]; Object dv = df[2];
+                if (!a.sp.contains(dk)) continue;
+                boolean diff = dv instanceof Boolean ? Prefs.bool(a.sp, dk, (Boolean) dv) != (Boolean) dv
+                        : dv instanceof Integer && Prefs.num(a.sp, dk, (Integer) dv) != (Integer) dv;
+                if (diff) modTotal++;
+            }
+            modBtn.setText(modTotal > 0 ? "MOD " + modTotal : "MOD");
             for (int gi = 0; gi < groupState.size(); gi++) {
                 int n = 0; for (Object[] sc : a.sections) if ((Integer) sc[0] == gi + 1) n++;
                 String st = String.format(Locale.US, "[%02d]", n);
@@ -184,6 +231,7 @@ final class SettingsTree {
             public void onTextChanged(CharSequence a, int b, int c, int d) { }
             public void afterTextChanged(android.text.Editable e) {
                 String q = e.toString().trim().toLowerCase(Locale.getDefault());
+                clrBtn.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
                 list.setVisibility(q.isEmpty() ? View.VISIBLE : View.GONE);
                 hits.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
                 hits.removeAllViews();
