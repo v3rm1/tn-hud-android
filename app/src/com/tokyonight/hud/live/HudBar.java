@@ -44,6 +44,7 @@ final class HudBar extends View {
         super(c);
         dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(c);
+        p.setFontFeatureSettings("tnum");
         setBackgroundColor(0xFF000000);
     }
 
@@ -189,7 +190,7 @@ final class HudBar extends View {
             if (room > 40 * dp) {
                 p.setTypeface(mono); p.setTextSize(10 * sd);
                 while (now.length() > 4 && p.measureText(now) > room) now = now.substring(0, now.length() - 2) + "\u2026";
-                text(c, now, l0, base, 10, mono, Metro.ACCENT, false);
+                text(c, now, l0, base, 10, mono, HudFrame.viewCol(HomeViews.of(getContext())), false);
             }
         }
         c.restore();

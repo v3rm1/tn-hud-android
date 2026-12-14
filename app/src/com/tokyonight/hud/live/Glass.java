@@ -53,7 +53,7 @@ final class Glass {
         blur = blurAvailable(c);
         accent = Metro.ACCENT; fg = Metro.TEXT; dim = Metro.SUB; rule = Metro.LINE; rim = Metro.LINE; onAccent = 0xFF000000;
         press = (Metro.ACCENT & 0x00FFFFFF) | 0x24000000; ok = 0xFF9ECE6A;
-        fill = 0xFA050608;
+        fill = 0xFA000000;
     }
 
     int px(float v) { return Math.round(v * dp); }
@@ -112,7 +112,14 @@ final class Glass {
             p.moveTo(l, t); p.lineTo(rr - cut, t); p.lineTo(rr, t + cut); p.lineTo(rr, b); p.lineTo(l, b); p.close();
             if (fillC != 0) { q.setStyle(Paint.Style.FILL); q.setColor(fillC); cv.drawPath(p, q); }
             if (edge != 0) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(sw); q.setColor(edge); cv.drawPath(p, q); }
-            if (tickC != 0) { q.setStyle(Paint.Style.FILL); q.setColor(tickC); cv.drawRect(r.left, r.top + tickY, r.left + 2.5f * sw, r.top + tickY + tickH, q); }
+            if (tickC != 0) {
+                q.setStyle(Paint.Style.FILL); q.setColor(tickC);
+                cv.drawRect(r.left, r.top + tickY, r.left + 2.5f * sw, r.top + tickY + tickH, q);
+                float arm = Math.min(cut * 0.65f, 14f);
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, sw * 1.4f)); q.setColor(tickC);
+                cv.drawLine(l, b - arm, l, b, q); cv.drawLine(l, b, l + arm, b, q);
+                cv.drawLine(rr - arm, b, rr, b, q); cv.drawLine(rr, b - arm, rr, b, q);
+            }
         }
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(android.graphics.ColorFilter f) { }
@@ -227,8 +234,14 @@ final class Glass {
         }
 
         d.setContentView(box);
-        box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {   // the sheet's contents arrive in turn (Motion)
-            public void onViewAttachedToWindow(View v) { Motion.frameIn(v, 40); }
+        box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {   // crisp 140 ms slide-up + fade-in
+            public void onViewAttachedToWindow(View v) {
+                if (Motion.on(c)) {
+                    v.setTranslationY(20 * dp); v.setAlpha(0f);
+                    v.animate().translationY(0f).alpha(1f).setDuration(140).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                }
+                Motion.frameIn(v, 40);
+            }
             public void onViewDetachedFromWindow(View v) { }
         });
         Window win = d.getWindow();

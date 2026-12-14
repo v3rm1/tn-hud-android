@@ -276,6 +276,7 @@ final class MetroShade {
         java.util.Date now = new java.util.Date();
         boolean h24 = android.text.format.DateFormat.is24HourFormat(c);
         String ck = new java.text.SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(now);
+        clock.setFontFeatureSettings("tnum");
         if (decoding()) Metro.decode(clock, ck, 0); else if (!ck.contentEquals(clock.getText())) clock.setText(ck);
         long up = android.os.SystemClock.elapsedRealtime() / 60000, d = up / 1440, hh = (up / 60) % 24, mm = up % 60;
         String u = d > 0 ? d + "d " + two(hh) + "h" : hh + "h " + two(mm) + "m";
@@ -294,6 +295,7 @@ final class MetroShade {
                 sb.append(" ").append((ma < 0 ? "\u2212" : "+") + Math.abs(ma) + " mA");
                 sb.setSpan(new android.text.style.ForegroundColorSpan(plugged ? Metro.GREEN : Metro.ORANGE), st, sb.length(), 0);
             }
+            bat1.setFontFeatureSettings("tnum");
             bat1.setText(sb);
             bat2.setText(plugged ? "charging" : "on battery");
         } catch (Throwable ignored) { }
@@ -857,7 +859,7 @@ final class MetroShade {
             }
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); bl.leftMargin = px(10);
             g.addView(body, bl);
-            g.setBackground(new Motion.Frame(0xFF07080C, HomeTimeline.withA(head, 0x66), Math.max(1, px(1)), px(10), px(6)));   // the app's frame, in its colour
+            g.setBackground(new Motion.Frame(0xFF000000, HomeTimeline.withA(head, 0x66), Math.max(1, px(1)), px(10), px(6)));   // pure #000000 AMOLED card with semantic border
             g.setPadding(px(10), px(10), px(10), px(8));
             notes.addView(g, lp(10));
         }

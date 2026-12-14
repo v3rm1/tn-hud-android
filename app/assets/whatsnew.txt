@@ -1133,3 +1133,8 @@ MeterAct adds 1-tap haptic BULB timer handoff on exposures >= 3s; MusicAct adds 
 Shizuku safe app-cache trim (dock "trim" and RoutinesAct) reporting exact MB/GB freed via pm trim-caches, plus dock "doctor" 1-pass diagnostic checklist for Shizuku, Link, Shade, Obsidian Vault, DND, Calendar, Contacts, and Overlay.
 TnKeyboard 6-second UNDO DELETE chip after deleting a selected phrase; MetroShade live FILTER & CLEAR MATCHING bar when 8+ notifications are active.
 ExifFrameAct adds persistent photographer signature (saved in Prefs) and a 4th BAR ONLY full-bleed bottom-bar style; MetroLock lets you tap an active Kitchen timer in the dial centre to add +5M without unlocking.
+
+475
+System-wide UI & AMOLED polish: PageView sub-apps (Kitchen, Ferments, Music, Rewind, GameNight, Roulette, Shop, Rooms, Errands) now use TN-HUD's chamfered cut-corner buttons, tactile press states, notched accent header rules, tabular numerals (tnum), and brighter daylight secondary captions.
+Glass sheets now use pure #000000 AMOLED black fill with Tokyo Night bottom corner brackets and a crisp 140 ms decelerate slide-up entrance.
+Eliminated the last 0xFF07080C card fills in MetroShade and HomeTerminal (now 100% pure #000000), enabled tnum on HudBar and MetroShade live counters, and tinted HudBar's live middle slot in the active home view's signature hue.

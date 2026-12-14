@@ -16,10 +16,12 @@ import java.util.ArrayList;
  */
 abstract class PageView extends View {
     final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final android.graphics.Path bp = new android.graphics.Path();
     final ArrayList<Object[]> hits = new ArrayList<Object[]>();      // {RectF, Runnable}
+    RectF pressed;
     int contentH;
 
-    PageView(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
+    PageView(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
 
     /** draw from the top; returns the y it ended at */
     abstract float draw(Canvas c, float w);
@@ -37,7 +39,8 @@ abstract class PageView extends View {
     void refresh() { invalidate(); }
 
     float text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
-        q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
+        int c0 = (col == 0x77FFFFFF || col == 0x66FFFFFF) ? Metro.SUB : col;
+        q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(c0); q.setTextAlign(al);
         c.drawText(s == null ? "" : s, x, y, q);
         return q.measureText(s == null ? "" : s);
     }
@@ -85,24 +88,36 @@ abstract class PageView extends View {
             hits.add(new Object[]{new RectF(r - 44 * dp, 6 * dp, getWidth() - 4 * dp, 38 * dp),
                     new Runnable() { public void run() { SetWallpaper.openGroup(getContext(), grp); } }});
         }
-        return 26 * dp;
+        if (getWidth() > 0) {
+            float ry = 34 * dp;
+            q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE);
+            c.drawRect(16 * dp, ry, getWidth() - 16 * dp, ry + Math.max(1f, dp), q);
+            q.setColor(Metro.ACCENT);
+            c.drawRect(16 * dp, ry, 40 * dp, ry + Math.max(1.5f, 1.5f * dp), q);
+        }
+        return 34 * dp;
     }
 
-    /** an outlined mono button with its left edge at x and its top at y; returns its right edge */
+    /** an outlined chamfered mono button with its left edge at x and its top at y; returns its right edge */
     float button(Canvas c, String label, float x, float y, int col, Runnable r) {
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
         RectF a = new RectF(x, y, x + q.measureText(label) + 24 * dp, y + 34 * dp);
-        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(col); c.drawRect(a, q);
+        Metro.ncShape(bp, a.left, a.top, a.right, a.bottom, 6 * dp, 2 * dp, 8 * dp);
+        if (pressed != null && pressed.equals(a)) {
+            q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x2E000000); c.drawPath(bp, q);
+        }
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(col); c.drawPath(bp, q);
         text(c, label, a.left + 12 * dp, a.top + 22 * dp, 12, col, Paint.Align.LEFT, true);
         hits.add(new Object[]{a, r});
         return a.right;
     }
 
-    /** a filled button (the main action) */
+    /** a filled chamfered button (the main action) */
     float solid(Canvas c, String label, float x, float y, Runnable r) {
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
         RectF a = new RectF(x, y, x + q.measureText(label) + 24 * dp, y + 34 * dp);
-        q.setStyle(Paint.Style.FILL); q.setColor(Metro.ACCENT); c.drawRect(a, q);
+        Metro.ncShape(bp, a.left, a.top, a.right, a.bottom, 6 * dp, 2 * dp, 8 * dp);
+        q.setStyle(Paint.Style.FILL); q.setColor(pressed != null && pressed.equals(a) ? HomeData.CYAN : Metro.ACCENT); c.drawPath(bp, q);
         text(c, label, a.left + 12 * dp, a.top + 22 * dp, 12, 0xFF000000, Paint.Align.LEFT, true);
         hits.add(new Object[]{a, r});
         return a.right;
@@ -113,7 +128,21 @@ abstract class PageView extends View {
     void rule(Canvas c, float y, float w) { q.setStyle(Paint.Style.FILL); q.setColor(0x22FFFFFF); c.drawRect(16 * dp, y, w - 16 * dp, y + Math.max(1, dp), q); }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
+        int act = e.getActionMasked();
+        if (act == MotionEvent.ACTION_DOWN) {
+            pressed = null;
+            for (int i = hits.size() - 1; i >= 0; i--) {
+                RectF hr = (RectF) hits.get(i)[0];
+                if (hr.contains(e.getX(), e.getY())) { pressed = hr; invalidate(); break; }
+            }
+            return true;
+        }
+        if (act == MotionEvent.ACTION_CANCEL) {
+            if (pressed != null) { pressed = null; invalidate(); }
+            return true;
+        }
+        if (act != MotionEvent.ACTION_UP) return true;
+        pressed = null;
         for (int i = hits.size() - 1; i >= 0; i--) {                    // the last drawn (a button over a row) first
             Object[] h = hits.get(i);
             if (!((RectF) h[0]).contains(e.getX(), e.getY())) continue;
@@ -122,6 +151,7 @@ abstract class PageView extends View {
             invalidate();
             break;
         }
+        invalidate();
         return true;
     }
 

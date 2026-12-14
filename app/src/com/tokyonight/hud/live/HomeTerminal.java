@@ -155,7 +155,7 @@ final class HomeTerminal extends HomeView {
         t.chipBar = hsv; t.chipRow = crow;
         final TextView wtv = ms.l.tv("", 11, HomeData.GREEN);
         wtv.setPadding(ms.px(10), ms.px(5), ms.px(10), ms.px(5));
-        GradientDrawable wb = new GradientDrawable(); wb.setColor(0xFF07080C); wb.setStroke(Math.max(1, ms.px(1)), (HomeData.GREEN & 0xFFFFFF) | 0x66000000);
+        GradientDrawable wb = new GradientDrawable(); wb.setColor(0xFF000000); wb.setStroke(Math.max(1, ms.px(1)), (HomeData.GREEN & 0xFFFFFF) | 0x66000000);
         wtv.setBackground(wb); wtv.setVisibility(View.GONE);
         wtv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { t.stopWatch(); } });
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -196,7 +196,7 @@ final class HomeTerminal extends HomeView {
         out.setTypeface(MetroShade.mono(ms.l)); out.setTextSize(12); out.setTextColor(Metro.TEXT);
         out.setPadding(ms.px(12), ms.px(10), ms.px(12), ms.px(10));
         out.setLineSpacing(0, 1.15f);
-        GradientDrawable ob = new GradientDrawable(); ob.setColor(0xFF07080C); ob.setStroke(Math.max(1, ms.px(1)), (Metro.ACCENT & 0xFFFFFF) | 0x55000000);
+        GradientDrawable ob = new GradientDrawable(); ob.setColor(0xFF000000); ob.setStroke(Math.max(1, ms.px(1)), (Metro.ACCENT & 0xFFFFFF) | 0x55000000);
         out.setBackground(ob);
         out.setVisibility(View.GONE);
         out.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { t.asking++; out.setVisibility(View.GONE); } });
