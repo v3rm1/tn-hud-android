@@ -642,7 +642,10 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 else if (o instanceof Rofi.Row) doRow((Rofi.Row) o);
                 else if (o == SHOW_HIDDEN) { showHidden = !showHidden; filter(); }
                 else if (NEWS_HEAD.equals(o)) clearNews();
-                else if (o instanceof String && ((String) o).startsWith("\u00a7")) groupJump();
+                else if (o instanceof String && ((String) o).startsWith("\u00a7")) {
+                    int g = AppGroups.groupOf((String) o);
+                    if (g >= 0) { toggleFold(g); filter(); } else groupJump();
+                }
                 else if (o instanceof String && Metro.isSection((String) o)) openJump();
             }
         });
@@ -671,7 +674,37 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             android.view.animation.LayoutAnimationController lc = new android.view.animation.LayoutAnimationController(in, 0.06f);
             list.setLayoutAnimation(lc);
         }
+        drawerBody = body;
         drawer.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        tapeView = new DrawerTapeView(this);
+        drawer.addView(tapeView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        updateDrawerMode();
+    }
+
+    LinearLayout drawerBody;
+    DrawerTapeView tapeView;
+    TextView tapeToggle;
+
+    boolean isFolded(int g) { return sp.getString("lnFold", "").contains("," + g + ","); }
+
+    void toggleFold(int g) {
+        String s = sp.getString("lnFold", ""), k = "," + g + ",";
+        if (s.contains(k)) s = s.replace(k, ",");
+        else s = (s.isEmpty() ? "," : s) + g + ",";
+        if (s.equals(",")) s = "";
+        sp.edit().putString("lnFold", s).apply();
+    }
+
+    void updateDrawerMode() {
+        if (tapeView == null || drawerBody == null) return;
+        boolean wantTape = sp.getBoolean("lnTape", true);
+        boolean searching = search != null && search.getText().length() > 0;
+        boolean showTape = wantTape && !searching;
+        tapeView.setVisibility(showTape ? View.VISIBLE : View.GONE);
+        drawerBody.setVisibility(showTape ? View.GONE : View.VISIBLE);
+        if (nowBox != null && showTape) nowBox.setVisibility(View.GONE);
+        if (tapeToggle != null) tapeToggle.setText(wantTape ? "LIST" : "TAPE");
+        if (showTape) tapeView.syncData();
     }
 
     boolean listAtTop() {
@@ -948,7 +981,18 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                     visible++;
                     G.get(g).add(a);
                 }
-                for (int g : AppGroups.order(this)) if (!G.get(g).isEmpty()) { rows.add(AppGroups.header(g, AppGroups.hidden(this, g))); rows.addAll(G.get(g)); }
+                String mode = ModeEngine.active(this);
+                if (!mode.isEmpty()) {
+                    ArrayList<App> ld = new ArrayList<App>();
+                    for (App a : apps) if (!hidden(a) && DrawerTapeView.matchesLoadout(mode, a)) ld.add(a);
+                    if (!ld.isEmpty()) { rows.add("\u2605 LOADOUT \u00b7 " + mode); rows.addAll(ld); }
+                }
+                for (int g : AppGroups.order(this)) if (!G.get(g).isEmpty()) {
+                    boolean folded = isFolded(g);
+                    String hdr = AppGroups.header(g, AppGroups.hidden(this, g)) + (folded ? " \u25b8 " : " \u25be ") + G.get(g).size();
+                    rows.add(hdr);
+                    if (!folded) rows.addAll(G.get(g));
+                }
             } else for (App a : apps) {
                 if (news.contains(a)) continue;
                 if (hidden(a) && !showHidden) continue;
@@ -1006,6 +1050,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         list.setSelection(0);
         boolean noMatch = !q.isEmpty() && visible == 0;
         search.setOnEditorActionListener(noMatch ? webSearch : openTop);
+        updateDrawerMode();
     }
 
     void toast(String s) { Metro.toast(this, s); }
@@ -1753,6 +1798,18 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         count.setLetterSpacing(-0.02f);
         count.setSingleLine(true); Metro.shrinkable(count); count.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tapeToggle = ctv(sp.getBoolean("lnTape", true) ? "LIST" : "TAPE", 10, Metro.ACCENT, MetroShade.mono(this));
+        tapeToggle.setGravity(Gravity.CENTER);
+        tapeToggle.setPadding(px(10), px(6), px(10), px(6));
+        tapeToggle.setBackground(Glass.tactileCut(Metro.ACCENT, px(5), Math.max(1, px(1))));
+        tapeToggle.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            v.performHapticFeedback(1);
+            sp.edit().putBoolean("lnTape", !sp.getBoolean("lnTape", true)).apply();
+            updateDrawerMode();
+        } });
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(30));
+        tl.bottomMargin = px(12); tl.rightMargin = px(6);
+        top.addView(tapeToggle, tl);
         TextView set = tv("\u2699", 22, COMMENT);
         set.setContentDescription("HUD settings");
         set.setGravity(Gravity.CENTER);
@@ -1892,6 +1949,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         name.setTextColor(top ? Metro.ACCENT : hid ? COMMENT : tier >= 3 ? RARITY[tier] : FG);
         r.setBackground(top ? new Metro.Brackets(dp) : tier >= 0 ? new Rarity(RARITY[tier], tier, dp) : null);   // the top match sits in accent brackets
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        int hc = DrawerTapeView.heatCol(a, System.currentTimeMillis());
+        if (hc != 0) addPart(sb, "\u25cf " + (hc == HomeData.CYAN ? "active" : "today"), hc);
         if (tier >= 3) addPart(sb, RARITY_NAME[tier], RARITY[tier]);
         String b = badgeText(a);
         if (b != null) addPart(sb, b + " new", Metro.ACCENT);

@@ -69,18 +69,27 @@ final class DialRings {
         if (d != null && !Double.isNaN(d.obsLat) && !Double.isNaN(d.obsLon)) {
             try {
                 double[] sun = Astro.pos(Astro.SUN, now, d.obsLat, d.obsLon);
-                drawTick(c, p, cx, cy, rad, sw * 1.4f, (float) sun[1], HomeData.YELLOW);
+                drawRadarDot(c, p, cx, cy, rad, sw, (float) sun[1], HomeData.YELLOW);
                 double[] moon = Astro.pos(Astro.MOON, now, d.obsLat, d.obsLon);
-                drawTick(c, p, cx, cy, rad, sw * 1.2f, (float) moon[1], HomeData.BLUE);
+                drawRadarDot(c, p, cx, cy, rad, sw, (float) moon[1], HomeData.BLUE);
             } catch (Throwable ignored) { }
             try {
                 double[] home = Places.place(ctx, "home");
-                if (home != null) {
-                    float brg = bearing(d.obsLat, d.obsLon, home[0], home[1]);
-                    drawTick(c, p, cx, cy, rad, sw * 1.2f, brg, HomeData.GREEN);
-                }
+                if (home != null) drawRadarDot(c, p, cx, cy, rad, sw, bearing(d.obsLat, d.obsLon, home[0], home[1]), HomeData.GREEN);
+                double[] work = Places.place(ctx, "work");
+                if (work != null) drawRadarDot(c, p, cx, cy, rad, sw, bearing(d.obsLat, d.obsLon, work[0], work[1]), HomeData.VIOLET);
             } catch (Throwable ignored) { }
         }
+    }
+
+    private static void drawRadarDot(Canvas c, Paint p, float cx, float cy, float rad, float sw, float deg, int col) {
+        double a = Math.toRadians(deg - 90.0);
+        float px = cx + (float) (rad * Math.cos(a)), py = cy + (float) (rad * Math.sin(a));
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(HomeTimeline.withA(col, 0x44));
+        c.drawCircle(px, py, sw * 1.15f, p);
+        p.setColor(col);
+        c.drawCircle(px, py, Math.max(2.5f, sw * 0.62f), p);
     }
 
     /** 3. WORLD mid: 60-minute rain radar (12 five-minute wedges around the ring) */
