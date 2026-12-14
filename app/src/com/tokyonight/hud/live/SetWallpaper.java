@@ -416,6 +416,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
         LinearLayout cm = card("Header & map", "What sits around the dial: the level bar and the ticker under the header, and the map behind it all.");
         LinearLayout swc = card("Switcher", "The app switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture.");
+        swc.addView(switchItem("Avionics Heading-Tape Carousel", "Curved bottom heading tape with layered perspective open-app cards (also toggleable via GRID / TAPE inside the switcher).", "swTape", true, null));
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Icon style", "Line-art: thin outlines in each icon's Tokyo Night colour. Blueprint: wireframe with drafting grid and corner crosshairs. Duotone: tinted silhouette on a cut-corner plate.", "lnIconMode", 0, new int[]{0, 1, 2}, IconStyle.NAMES));

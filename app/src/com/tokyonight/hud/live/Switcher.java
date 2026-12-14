@@ -34,6 +34,8 @@ final class Switcher extends View {
         boolean same(Item o) { return task != null || o.task != null ? this == o : pkg.equals(o.pkg); } }
 
     final Host host;
+    final SwitcherTape tape;
+    final RectF gridTapeBtn = new RectF();
     final ArrayList<Item> items = new ArrayList<Item>();
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path = new Path();
@@ -47,6 +49,7 @@ final class Switcher extends View {
         host = h;
         dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(c);
+        tape = new SwitcherTape(this);
         setFocusable(true); setFocusableInTouchMode(true);
         allowed = usageAllowed(c);
         final Context ctx = c;                                    // the usage log is read off the main thread, so the screen opens at once
@@ -384,13 +387,19 @@ final class Switcher extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { laidOut = false; }
 
+    boolean useTape() { return Prefs.of(getContext()).getBoolean("swTape", true); }
+
     @Override protected void onDraw(Canvas c) {
+        if (useTape()) { tape.draw(c); return; }
         float W = getWidth(), H = getHeight(), x = 16 * dp;
         long t = SystemClock.uptimeMillis() - t0;
         if (loading || t < 900) postInvalidateOnAnimation();
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, 0, W, H, p);
         text(c, NcPlate.decode("switch", t), x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
-        text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING…" : "ACTIVE LINKS · " + live(), W - x, 70 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
+        text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING…" : "ACTIVE LINKS · " + live(), W - x, 54 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
+        gridTapeBtn.set(W - x - 52 * dp, 62 * dp, W - x, 86 * dp);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT); c.drawRect(gridTapeBtn, p);
+        text(c, "TAPE", gridTapeBtn.centerX() + 14 * dp, gridTapeBtn.centerY() + 3.5f * dp, 9.5f, null, Metro.ACCENT, true);
         if (!allowed) {
             text(c, "Settings › Apps › Special access › Usage data access › TN-HUD", x, 126 * dp, 14, MetroShade.regular, Metro.SUB, false);
             text(c, "tap to open it", x, 150 * dp, 12, null, Metro.DIM, false);
@@ -521,7 +530,14 @@ final class Switcher extends View {
      * moving; terminating needs a pull of a third of the screen sideways; closing all the others needs a still hold.
      */
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (useTape()) return tape.onTouch(e);
         float x = e.getX(), y = e.getY();
+        if (e.getActionMasked() == MotionEvent.ACTION_UP && gridTapeBtn.contains(x, y)) {
+            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            Prefs.of(getContext()).edit().putBoolean("swTape", true).apply();
+            invalidate();
+            return true;
+        }
         int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:

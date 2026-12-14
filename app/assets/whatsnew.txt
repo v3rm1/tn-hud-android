@@ -1209,3 +1209,6 @@ Fixed missing TN-HUD app icons (Kitchen, Ferments, Inbox, X-T50 Deck, Daily Brie
 
 489
 Organise sectors directly in the Avionics Heading-Tape Carousel: long-press the bottom heading tape or tap the top SECTOR // header to move sectors left/right, hide/show hidden sectors, or reset default sector order.
+
+490
+Avionics Heading-Tape Carousel Switcher (SwitcherTape): TN-HUD's app switcher now uses the same pure-#000000 curved bottom heading tape and layered perspective chamfered cards as the app drawer — tap center card to switch, swipe up to terminate, hold for pop-up / close-others / close menu, swipe down to exit, plus 1-tap GRID / TAPE toggle in the switcher header and Settings › Apps & panel › Switcher.
