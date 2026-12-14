@@ -53,6 +53,7 @@ final class Care {
         SharedPreferences p = sp(c);
         if (Link.installed(c) && now - Link.at > 10 * 60000L) { Link.send(c, "refresh", null, 0); p.edit().putInt("crHealLink", p.getInt("crHealLink", 0) + 1).apply(); }
         if (!Priv.available()) { try { Priv.attach(); } catch (Throwable ignored) { } }
+        PrivacyShield.enforceIfEnabled(c);
         if (now - p.getLong("crCompactAt", 0) > 7 * 86400000L) {
             p.edit().putLong("crCompactAt", now).apply();
             final Context app = c.getApplicationContext();

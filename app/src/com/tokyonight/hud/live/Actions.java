@@ -72,6 +72,7 @@ final class Actions {
             new A(DO, "mode", "HUD modes", "switch atomic DEEP WORK, COMMUTE, HOME EVENING, PHOTO WALK, TRAVEL or NIGHTSTAND", "mode profile deep work commute nightstand"),
             new A(DO, "snapshot", "Vault config snapshot", "export or restore TN-HUD settings, recipes, snippets and rules to Obsidian", "backup snapshot export restore vault"),
             new A(DO, "privacy_kill", "Social kill switch", "strip location, clipboard, mic/cam, scans and background from all social apps via Shizuku", "privacy social kill switch tracking lockdown"),
+            new A(DO, "privacy_sensors", "Block social cam/mic/loc", "block camera, audio and location for Instagram, Facebook, Bluesky, Cosmos, Mastodon, Reddit and Threads via Shizuku", "privacy camera audio mic location social sensors cosmos bluesky mastodon reddit threads"),
             new A(DO, "privacy_restore", "Restore social apps", "restore default Android permissions for social media apps via Shizuku", "privacy social restore unblock"),
             new A(DO, "adshield_on", "Ad Shield on", "enable Private DNS ad blocking, disable Android Ad-ID, Privacy Sandbox and Samsung telemetry", "ads adblock ad shield private dns tracking"),
             new A(DO, "adshield_off", "Ad Shield off", "restore automatic Private DNS and Ad-ID settings", "ads adblock off dns"),
@@ -246,6 +247,7 @@ final class Actions {
                     return a.title;
                 }
                 case "privacy_kill": return PrivacyShield.killSocial(c);
+                case "privacy_sensors": return PrivacyShield.applySensorRule(c, true);
                 case "privacy_restore": return PrivacyShield.restoreSocial(c);
                 case "adshield_on": return PrivacyShield.adShield(c, true, null);
                 case "adshield_off": return PrivacyShield.adShield(c, false, null);

@@ -1201,6 +1201,8 @@ public class AskAct extends Activity {
                     } };
                 } else if ("restore".equals(how)) {
                     t.a = PrivacyShield.restoreSocial(c);
+                } else if ("sensors_on".equals(how) || "sensors_off".equals(how)) {
+                    t.a = PrivacyShield.applySensorRule(c, "sensors_on".equals(how));
                 } else if ("lock".equals(how) || "unlock".equals(how)) {
                     t.a = PrivacyShield.lockApp(c, r.optString("app", ""), "lock".equals(how));
                 } else if ("grant".equals(how)) {

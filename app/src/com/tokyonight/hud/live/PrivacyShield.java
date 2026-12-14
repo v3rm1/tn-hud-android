@@ -37,8 +37,27 @@ final class PrivacyShield {
             {"com.snapchat.android", "Snapchat"},
             {"org.joinmastodon.android", "Mastodon"},
             {"xyz.blueskyweb.app", "Bluesky"},
+            {"so.cosmos.app", "Cosmos"},
             {"com.linkedin.android", "LinkedIn"}
     };
+
+    /** Core 7 social apps whose camera, audio, and location are blocked by the default sensor rule */
+    static final String[][] SENSOR_RULE_APPS = {
+            {"com.instagram.android", "Instagram"},
+            {"com.facebook.katana", "Facebook"},
+            {"xyz.blueskyweb.app", "Bluesky"},
+            {"so.cosmos.app", "Cosmos"},
+            {"org.joinmastodon.android", "Mastodon"},
+            {"com.reddit.frontpage", "Reddit"},
+            {"com.instagram.barcelona", "Threads"}
+    };
+
+    static final String[] SENSOR_OPS = {
+            "CAMERA", "RECORD_AUDIO",
+            "FINE_LOCATION", "COARSE_LOCATION", "MONITOR_LOCATION", "MONITOR_HIGH_POWER_LOCATION"
+    };
+
+    private static volatile boolean sensorRuleApplied;
 
     static final String[] TRACK_OPS = {
             "FINE_LOCATION", "COARSE_LOCATION", "MONITOR_LOCATION", "MONITOR_HIGH_POWER_LOCATION",
@@ -53,6 +72,59 @@ final class PrivacyShield {
 
     static boolean adShieldOn(Context c) {
         return c != null && Prefs.of(c).getBoolean("adShieldOn", false);
+    }
+
+    static boolean sensorRuleOn(Context c) {
+        return c != null && Prefs.of(c).getBoolean("privSensorRule", true);
+    }
+
+    /** Resolves installed packages for the 7-app sensor rule (with dynamic label fallback for Cosmos) */
+    static ArrayList<String[]> installedSensorRuleApps(Context c) {
+        ArrayList<String[]> out = new ArrayList<String[]>();
+        if (c == null) return out;
+        PackageManager pm = c.getPackageManager();
+        boolean hasCosmos = false;
+        for (String[] s : SENSOR_RULE_APPS) {
+            try {
+                pm.getPackageInfo(s[0], 0);
+                out.add(s);
+                if ("Cosmos".equals(s[1])) hasCosmos = true;
+            } catch (Throwable ignored) { }
+        }
+        if (!hasCosmos) {
+            String[] dyn = NetCut.app(c, "cosmos");
+            if (dyn != null && NetCut.safe(dyn[0])) out.add(dyn);
+        }
+        return out;
+    }
+
+    /** Blocks camera, audio (microphone), and location for Instagram, Facebook, Bluesky, Cosmos, Mastodon, Reddit, Threads */
+    static String applySensorRule(Context c, boolean block) {
+        if (!Priv.ready()) return "Sensor privacy rule needs Shizuku running.";
+        ArrayList<String[]> apps = installedSensorRuleApps(c);
+        Prefs.of(c).edit().putBoolean("privSensorRule", block).apply();
+        if (apps.isEmpty()) return "None of the 7 target social apps are installed.";
+        String mode = block ? "ignore" : "default";
+        StringBuilder sh = new StringBuilder();
+        StringBuilder names = new StringBuilder();
+        for (String[] a : apps) {
+            for (String op : SENSOR_OPS) {
+                sh.append("cmd appops set ").append(a[0]).append(' ').append(op).append(' ').append(mode).append("; ");
+            }
+            if (names.length() > 0) names.append(", ");
+            names.append(a[1]);
+        }
+        Priv.run(sh.toString());
+        sensorRuleApplied = block;
+        return (block ? "Blocked camera, audio & location for " : "Restored camera, audio & location for ")
+                + apps.size() + " apps: " + names + ".";
+    }
+
+    /** Runs once per process lifetime as soon as Shizuku is online when privSensorRule is enabled */
+    static void enforceIfEnabled(final Context c) {
+        if (sensorRuleApplied || !sensorRuleOn(c) || !Priv.ready()) return;
+        sensorRuleApplied = true;
+        new Thread(new Runnable() { public void run() { applySensorRule(c, true); } }, "priv-sensors").start();
     }
 
     static ArrayList<String[]> installedSocial(Context c) {
@@ -220,6 +292,7 @@ final class PrivacyShield {
         ArrayList<String[]> apps = installedSocial(c);
         StringBuilder sb = new StringBuilder("PRIVACY SHIELD\n");
         sb.append("Social kill switch: ").append(socialKilled(c) ? "ON" : "OFF").append(" (").append(apps.size()).append(" social apps installed)\n");
+        sb.append("Sensor rule (cam/audio/loc on IG, FB, Bluesky, Cosmos, Mastodon, Reddit, Threads): ").append(sensorRuleOn(c) ? "ON" : "OFF").append('\n');
         sb.append("Ad Shield: ").append(adShieldOn(c) ? "ON" : "OFF")
                 .append(" · DNS: ").append(dnsMode == null ? "auto" : dnsMode)
                 .append(dnsHost != null && !dnsHost.isEmpty() ? " (" + dnsHost + ")" : "").append('\n');

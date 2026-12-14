@@ -103,6 +103,8 @@ public class AskRouteTest {
         eq("recipe carbonara", "[intent, cook, q, carbonara]");
         eq("daily brief", "[intent, brief]");
         eq("lock down social media", "[intent, privacy, how, kill]");
+        eq("block social sensors", "[intent, privacy, how, sensors_on]");
+        eq("restore social sensors", "[intent, privacy, how, sensors_off]");
         eq("restore social apps", "[intent, privacy, how, restore]");
         eq("privacy audit", "[intent, privacy, how, audit]");
         eq("allow instagram camera for 10 min", "[intent, privacy, how, grant, app, instagram, op, camera, minutes, 10]");

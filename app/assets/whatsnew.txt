@@ -1243,3 +1243,7 @@ Added all 8 combined Gemma + Obsidian Vault RAG + Phone + TN-HUD workflows (Ghos
 6. Cross-Signal Habit & Sleep Analyst ("sleep analysis", "habit analysis") correlating 21-day sleep/steps/screen time, Focus Shield blocks, and Obsidian notes.
 7. Screen-to-Ledger Extractor ("extract receipt / bill / return") parsing active screen text into TN-HUD Bills/Returns and Obsidian phone/gemma/Finance.md.
 8. Executable phone/gemma/ Playbooks ("playbooks", "playbook <name>") loading Markdown SOPs/checklists from phone/gemma/ and pairing steps with TN-HUD commands.
+
+
+496
+Added default Shizuku + Gemma privacy sensor rule (PrivacyShield.applySensorRule, enabled by default and auto-enforced once Shizuku attaches): blocks camera, audio (microphone), and location (FINE_LOCATION, COARSE_LOCATION, MONITOR_LOCATION, MONITOR_HIGH_POWER_LOCATION) for Instagram, Facebook, Bluesky, Cosmos (with dynamic package-label fallback), Mastodon, Reddit, and Threads. Controllable via Ask ("block social sensors" / "restore social sensors" / "allow <app> camera for 10 min") and Actions ("Block social cam/mic/loc").

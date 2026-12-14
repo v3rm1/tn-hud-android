@@ -127,6 +127,8 @@ final class Brain {
         // ---- privacy kill switch, appops, ad shield
         if (l.matches("^(?:(?:social|privacy) kill switch(?: on)?|lock down social(?: media| apps)?|kill social tracking|strip social(?: media| apps)?)$")) return new Object[]{"intent", "privacy", "how", "kill"};
         if (l.matches("^(?:(?:social|privacy) kill switch off|restore social(?: media| apps)?|unlock social(?: media| apps)?)$")) return new Object[]{"intent", "privacy", "how", "restore"};
+        if (l.matches("^(?:block social sensors|social sensor block|block camera audio location|enforce sensor rule)$")) return new Object[]{"intent", "privacy", "how", "sensors_on"};
+        if (l.matches("^(?:restore social sensors|unblock social sensors|allow social sensors)$")) return new Object[]{"intent", "privacy", "how", "sensors_off"};
         if (l.matches("^(?:privacy (?:status|audit)|audit (?:social|tracking|privacy))$")) return new Object[]{"intent", "privacy", "how", "audit"};
         m = java.util.regex.Pattern.compile("^(?:allow|grant) ([a-z0-9 ._'-]{2,25}) (camera|mic|microphone|location|gps|clipboard|contacts|background) (?:for )?(\\d{1,3}) ?(?:m|min|mins|minutes?)$").matcher(l);
         if (m.find()) return new Object[]{"intent", "privacy", "how", "grant", "app", m.group(1).trim(), "op", m.group(2), "minutes", Integer.parseInt(m.group(3))};
