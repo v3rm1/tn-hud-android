@@ -191,6 +191,8 @@ final class Link {
 
     static void pickMedia(Context c, String pkg) { send(c, "media_pick", pkg, 0); }
 
+    static void rebind(Context c) { send(c, "rebind", null, 0); }
+
     static void send(Context c, String cmd, String key, int mode) { send(c, cmd, key, mode, null); }
 
     /** inline reply through the notification's own reply action (Link v2+) */

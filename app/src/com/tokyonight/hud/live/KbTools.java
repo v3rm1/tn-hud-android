@@ -168,12 +168,23 @@ final class KbTools {
         return null;
     }
 
-    /** full keyboard hit: pure tools + cached ECB currency + user ;snippets */
+    /** full keyboard hit: pure tools + cached ECB currency + built-in ;slots/;date/;now + user ;snippets */
     static Hit hit(Context c, String line) {
         Hit h = hit(line);
         if (h != null) return h;
         Hit fx = currency(c, line);
         if (fx != null) return fx;
+        if (c != null && line != null) {
+            String lo = line.toLowerCase(Locale.ROOT);
+            if (lo.endsWith(";slots")) {
+                String slots = Integrations.freeSlots(c, "");
+                if (slots != null && !slots.isEmpty()) return new Hit(6, slots);
+            } else if (lo.endsWith(";date")) {
+                return new Hit(5, new SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(new Date()));
+            } else if (lo.endsWith(";now")) {
+                return new Hit(4, new SimpleDateFormat("HH:mm", Locale.UK).format(new Date()));
+            }
+        }
         return KbSnip.match(c, line);
     }
 }

@@ -122,6 +122,8 @@ final class LockHome {
         if (QuietSheet.active(c)) return "QUIET \u2192 " + Day.hm(QuietSheet.until(c));
         if (TravelMode.active(c)) return "TRAVEL MODE";
         if (AwakeTimer.active(c)) return "AWAKE \u2192 " + Day.hm(AwakeTimer.until(c));
+        String mode = ModeEngine.active(c);
+        if (!mode.isEmpty()) return "MODE \u00b7 " + mode;
         return "";
     }
 

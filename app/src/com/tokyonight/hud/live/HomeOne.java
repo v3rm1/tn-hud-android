@@ -26,10 +26,14 @@ final class HomeOne {
 
     static View make(final MetroStart ms) {
         final HomeDial dial = new HomeDial(ms);
+        final HomeDeck deck = new HomeDeck(ms);
         final HomeTimeline tl = new HomeTimeline(ms);
         LinearLayout box = new LinearLayout(ms.l);
         box.setOrientation(LinearLayout.VERTICAL);
         box.addView(dial, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams dklp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dklp.topMargin = ms.px(2);
+        box.addView(deck, dklp);
 
         ScrollView sv = new ScrollView(ms.l);                      // the timeline's window
         sv.setVerticalScrollBarEnabled(false);
@@ -59,7 +63,7 @@ final class HomeOne {
         tsv.addView(term, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, slp.height);
         tlp.topMargin = ms.px(6);
-        box.addView(tsv, 2, tlp);
+        box.addView(tsv, 3, tlp);
         term.termWin = tsv; term.timeWin = sv;
         box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         term.setTerm(Prefs.of(ms.l).getBoolean("hmTerm", false));   // the timeline first, until the terminal is asked for
@@ -82,7 +86,7 @@ final class HomeOne {
         } };
         box.addOnLayoutChangeListener(fit);
         dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); } };
-        tl.peers = new HomeView[]{dial, term};
+        tl.peers = new HomeView[]{dial, deck, term};
         ms.homeView = tl;
         return box;
     }
@@ -378,6 +382,36 @@ final class HomeOne {
             return RecipeVault.dockCook(c, w.length() > 4 ? q.trim().substring(5).trim() : "");
         } else if (w.equals("doctor")) {
             return Doctor.report(c);
+        } else if (w.equals("power")) {
+            PowerSheet.show(ms.l);
+            return "Power & System sheet open.";
+        } else if (w.equals("mode") || w.startsWith("mode ")) {
+            String arg = w.length() > 4 ? q.trim().substring(5).trim().toUpperCase(java.util.Locale.ROOT) : "";
+            if (arg.isEmpty()) { ModeEngine.showSheet(ms.l); return "HUD Modes open."; }
+            if ("OFF".equals(arg) || "CLEAR".equals(arg) || "NORMAL".equals(arg)) return ModeEngine.clear(c);
+            for (String id : ModeEngine.IDS) if (id.contains(arg)) return ModeEngine.apply(c, id);
+            return "Unknown mode. Try: deep work, commute, home evening, photo walk, travel, nightstand, off.";
+        } else if (w.equals("inbox")) {
+            c.startActivity(new android.content.Intent(c, InboxAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "Opening Unified Inbox.";
+        } else if (w.equals("photo") || w.equals("xt50")) {
+            c.startActivity(new android.content.Intent(c, PhotoDeckAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "Opening X-T50 Field Deck.";
+        } else if (w.equals("brief")) {
+            c.startActivity(new android.content.Intent(c, BriefAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "Opening Daily Brief.";
+        } else if (w.equals("clip") || w.equals("clip clear")) {
+            if (w.equals("clip clear")) { ClipVault.clearUnpinned(c); return "Cleared unpinned clipboard entries."; }
+            ClipVault.capture(c);
+            java.util.ArrayList<ClipVault.Entry> ce = ClipVault.list(c);
+            if (ce.isEmpty()) return "Clipboard vault empty.";
+            StringBuilder cb = new StringBuilder();
+            for (int i = 0; i < Math.min(8, ce.size()); i++) {
+                ClipVault.Entry e = ce.get(i);
+                if (i > 0) cb.append('\n');
+                cb.append(e.pinned ? "\u2605 " : "\u00b7 ").append(e.preview());
+            }
+            return cb.toString();
         } else if (w.equals("routines")) {
             c.startActivity(new android.content.Intent(c, RoutinesAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             return "Opening Routines.";

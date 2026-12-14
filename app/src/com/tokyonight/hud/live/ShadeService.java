@@ -738,16 +738,30 @@ public class ShadeService extends AccessibilityService {
         if (sp.getBoolean("shShow", false)) strip.setBackgroundColor(0x667DCFFF);
         strip.setOnTouchListener(new View.OnTouchListener() {
             float x0, y0; long t0; boolean fired;
+            final Runnable holdRun = new Runnable() { public void run() {
+                if (fired) return;
+                fired = true;
+                strip.performHapticFeedback(0);
+                int w = getResources().getDisplayMetrics().widthPixels;
+                if (x0 >= w / 2f) PowerSheet.show(ShadeService.this);
+                else ModeEngine.showSheet(ShadeService.this);
+            } };
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); fired = false; break;
+                    case MotionEvent.ACTION_DOWN:
+                        x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); fired = false;
+                        v.removeCallbacks(holdRun);
+                        v.postDelayed(holdRun, 520L);
+                        break;
                     case MotionEvent.ACTION_MOVE:
+                        if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) v.removeCallbacks(holdRun);
                         if (!fired && e.getRawY() - y0 > 28 * dp) { fired = true; open(); }
                         else if (!fired && Math.abs(e.getRawX() - x0) > 40 * dp && Math.abs(e.getRawX() - x0) > 2 * Math.abs(e.getRawY() - y0)) {
                             fired = true; v.performHapticFeedback(1); showSwitcher();   // sideways along the status bar: the app switcher
                         }
                         break;
                     case MotionEvent.ACTION_UP:                       // a tap (the system never cancelled it)
+                        v.removeCallbacks(holdRun);
                         if (!fired && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < 24 * dp && e.getEventTime() - t0 < 500) {
                             fired = true; v.performHapticFeedback(1);
                             if (bar != null && bar.isShown() && e.getRawX() > getResources().getDisplayMetrics().widthPixels - 72 * dp) bar.showTime();   // the battery figure: how long it lasts
@@ -755,7 +769,9 @@ public class ShadeService extends AccessibilityService {
                             else open();
                         }
                         break;
-                    default: break;                                   // ACTION_CANCEL: Android's shade took the swipe
+                    default:                                          // ACTION_CANCEL: Android's shade took the swipe
+                        v.removeCallbacks(holdRun);
+                        break;
                 }
                 return true;
             }

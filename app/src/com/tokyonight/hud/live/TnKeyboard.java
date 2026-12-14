@@ -100,6 +100,7 @@ public class TnKeyboard extends InputMethodService {
     int lang;                       // 0 English, 1 German (QWERTZ), 2 Polish: the layout, the accents on a long press and the word list
     int prevLang = -1; long autoLangAt;
     String delUndo = ""; long delUndoAt;
+    boolean clipMode;
     float dp;
 
     /** the keyboard in use (Settings.Secure default_input_method), as an id "package/class" */
@@ -389,12 +390,13 @@ public class TnKeyboard extends InputMethodService {
         numeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME;
         email = cls == InputType.TYPE_CLASS_TEXT && (var == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || var == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS || var == InputType.TYPE_TEXT_VARIATION_URI);
         termux = "com.termux".equals(ei.packageName);
-        ctrl = false; alt = false;
+        ctrl = false; alt = false; clipMode = false;
         layer = numeric ? 3 : 0;
         if (kb != null) kb.emojiMode = false;
         shift = 0;
         autoCaps();
         inline.clear();
+        if (!password) ClipVault.capture(this);
         if (kb != null) { kb.build(); kb.requestLayout(); kb.invalidate(); }
         loadContext();
         refreshStrip();
@@ -506,6 +508,28 @@ public class TnKeyboard extends InputMethodService {
             } }));
             return;
         }
+        if (clipMode) {
+            ClipVault.capture(this);
+            stripBox.addView(chipView("\u00d7 CLIP", Metro.DIM, new Runnable() { public void run() { clipMode = false; refreshStrip(); } }));
+            ArrayList<ClipVault.Entry> entries = ClipVault.list(this);
+            if (entries.isEmpty()) {
+                stripBox.addView(chipView("clipboard empty", Metro.DIM, new Runnable() { public void run() { } }));
+            } else {
+                for (final ClipVault.Entry ce : entries) {
+                    String lbl = (ce.pinned ? "\u2605 " : "") + ce.preview();
+                    int col = ce.sensitive ? HomeData.ORANGE : ce.pinned ? HomeData.CYAN : Metro.TEXT;
+                    stripBox.addView(chipView(lbl, col, new Runnable() { public void run() {
+                        clipMode = false;
+                        insert(ce.text);
+                    } }, ce.sensitive ? null : new Runnable() { public void run() {
+                        boolean p = ClipVault.togglePin(TnKeyboard.this, ce.text);
+                        Metro.toast(TnKeyboard.this, p ? "Pinned to clipboard vault" : "Unpinned");
+                        refreshStrip();
+                    } }));
+                }
+            }
+            return;
+        }
         final InputConnection ic = getCurrentInputConnection();
         String w = wordBefore();
         final String line = lineBefore();
@@ -567,6 +591,7 @@ public class TnKeyboard extends InputMethodService {
             }
         }
         if (!password && !numeric) {
+            stripBox.addView(chipView("CLIP", HomeData.CYAN, new Runnable() { public void run() { clipMode = true; refreshStrip(); } }));
             if (KbVoice.supported(this)) stripBox.addView(chipView("MIC", Metro.ACCENT, new Runnable() { public void run() { voice.toggle(TnKeyboard.this); } }));
             if (Priv.ready() && !Macro.names(this).isEmpty()) stripBox.addView(chipView("MACRO", HomeData.ORANGE, new Runnable() { public void run() { voice.macroMode = true; refreshStrip(); } }));
         }
@@ -724,6 +749,16 @@ public class TnKeyboard extends InputMethodService {
         long t = android.os.SystemClock.uptimeMillis();
         ic.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0, KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON));
         ic.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0, KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON));
+    }
+
+    /** word-by-word selection (Ctrl+Shift+Left/Right) for backspace swipe-delete */
+    void sendWordSelect(int code) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        long t = android.os.SystemClock.uptimeMillis();
+        int meta = KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON | KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+        ic.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0, meta));
+        ic.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0, meta));
     }
 
     void del() {
@@ -1080,13 +1115,13 @@ public class TnKeyboard extends InputMethodService {
                                 continue;
                             }
                         }
-                        if (k.kind == DEL) {                                       // a swipe left on backspace selects what it passes, to be deleted by the next press
+                        if (k.kind == DEL) {                                       // swipe left on backspace selects word-by-word and deletes on release (with UNDO DELETE)
                             float x = e.getX(i);
                             if (!selMode && delStartX - x > 18 * dp) { selMode = true; h.removeCallbacks(repeater); repeat = null; delLastX = x; }
                             if (selMode) {
-                                int steps = (int) ((delLastX - x) / (11 * dp));
-                                for (int n = 0; n < Math.abs(steps); n++) sendShifted(steps > 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
-                                if (steps != 0) { delLastX -= steps * 11 * dp; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
+                                int steps = (int) ((delLastX - x) / (26 * dp));
+                                for (int n = 0; n < Math.abs(steps); n++) sendWordSelect(steps > 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
+                                if (steps != 0) { delLastX -= steps * 26 * dp; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
                                 continue;
                             }
                         }
@@ -1104,7 +1139,7 @@ public class TnKeyboard extends InputMethodService {
                     h.removeCallbacks(longPress);
                     if (k == null) { invalidate(); return true; }
                     if (k.kind == SPACE && cursorMode) { cursorMode = false; refreshStrip(); invalidate(); return true; }
-                    if (k.kind == DEL && selMode) { selMode = false; invalidate(); return true; }
+                    if (k.kind == DEL && selMode) { selMode = false; del(); invalidate(); return true; }
                     if (k.kind == DEL) { h.removeCallbacks(repeater); boolean rep = repeat == k && repeaterRan; repeat = null; repeaterRan = false; if (!rep) del(); invalidate(); return true; }
                     if (popUp && k == popFor) { String s = String.valueOf(popChars.charAt(popSel)); popUp = false; popFor = null; commit(shift != 0 && layer == 0 ? s.toUpperCase(Locale.getDefault()) : s); invalidate(); return true; }
                     press(k);

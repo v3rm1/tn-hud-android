@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="479" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="480" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -327,6 +327,9 @@
     <activity-alias android:name=".Paths" android:targetActivity=".TracksAct" android:label="Paths" android:icon="@drawable/ic_app_paths" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity-alias>
+    <activity android:name=".InboxAct" android:exported="false" android:label="TN-HUD Inbox" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".PhotoDeckAct" android:exported="false" android:label="X-T50 Field Deck" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".BriefAct" android:exported="false" android:label="Daily Brief" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".SetWallpaper" android:exported="true" android:label="@string/app_name" android:icon="@drawable/ic_app_settings"
         android:theme="@android:style/Theme.Material.NoActionBar">
       <intent-filter>

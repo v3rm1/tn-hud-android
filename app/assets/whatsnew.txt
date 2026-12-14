@@ -1154,3 +1154,13 @@ Navigation & clarity: sticky ‹ SETTINGS / <GROUP> ↑ back-to-top bar on sub-p
 System-wide UI polish: replaced remaining stock Material AlertDialogs in PageView (ask/pick), DossierAct, PostcardAct, QuestAct, TripAct, and SetWallpaper.placeHere with pure-#000000 chamfered Glass sheets; added focus-reactive accent borders on Glass.field() inputs.
 Overlay & palette polish: HudToast gains 120 ms slide/fade motion and a 3 dp left accent rail; VolumeRail gains 110 ms slide/fade motion, pure #000000 fill, tnum tabular numerals, 25% scale ticks, and active-stream underline; Rofi gains an inline × clear button, keyboard-safe scrollable results, and colour-coded APP/CMD/SET/CALC/WEB/WHO/CAL/PAGE kind badges.
 Inputs & pure-black cleanup: inline × clear buttons in HudLauncher, DialerAct, and NoteHistoryAct (with chamfered #000000 input frame), unified chamfered #000000 Settings option pills (chipItem/chip), and purged residual dark-navy fills in Cyber, IconStyle, and PeakAct to pure #000000.
+
+480
+Major enhancements suite:
+HomeDeck swipeable live module strip on Home (cycles MEDIA, TIMERS, RAIL, TASKS, MODE with 1-tap actions and a 32 dp edge guard for system Back gestures).
+Unified Comms Inbox (dock "inbox"): merges live WhatsApp, Telegram, Gmail, Signal, and call notifications into one per-person stream with inline Link quick-reply, VIP toggle, CLAUDE reply drafter, and DAILY log.
+Unified Auto-Mode Engine (dock "mode" or long-press left half of status bar): atomic DEEP WORK, COMMUTE, HOME EVENING, PHOTO WALK, TRAVEL, and NIGHTSTAND presets shown above the lock dial.
+Shizuku Power & System Sheet (dock "power" or long-press right half of status bar): Lock, Screen-Off, 60/120 Hz toggle, Travel Mode, Trim Caches, Force-Rebind Link, Restart SystemUI, and Reboot with confirmation.
+TnKeyboard 2.0: word-by-word swipe-delete from Backspace (auto-deletes on release with 6 s UNDO DELETE), 30-item local Clipboard Vault (CLIP chip, 90 s OTP auto-expiry, long-press to pin), and inline ;slots / ;date / ;now expansion.
+Fujifilm X-T50 Field Deck (dock "xt50" / "photo"): unifies Light Meter, live Open-Meteo Golden Hour, DOF/ND/Sunpath/NPF/Timelapse calculators, and an X-T50 Film Simulation Recipe Vault synced to Obsidian Photography/Recipes.md.
+Interactive Daily Command Brief (dock "brief"): today's timeline + 0m GAP/OVERLAP warnings, weather, Obsidian open tasks, VIP comms, focus/mode status, and 1-tap EXPORT › DAILY.
