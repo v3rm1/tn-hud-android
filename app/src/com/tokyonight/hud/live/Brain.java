@@ -97,6 +97,33 @@ final class Brain {
                 {"next", "next"}, {"next song", "next"}, {"skip", "next"}, {"next track", "next"}, {"previous", "prev"}, {"previous song", "prev"}, {"last song", "prev"}};
         for (String[] x : media) if (l.equals(x[0])) return new Object[]{"intent", "media", "media", x[1]};
         if (l.matches("^(?:help|what can (?:you|i|tn-hud) do|what do you do|commands|what are your commands)$")) return new Object[]{"intent", "help"};
+        // ---- whole-phone TN-HUD commands: modes, system/Shizuku, papers, snapshots, scratchpad, DB rail, X-T50, kitchen, brief
+        if (l.matches("^(?:mode|modes|active mode|current mode|what mode(?: am i in)?)$")) return new Object[]{"intent", "mode", "mode", "STATUS"};
+        if (l.matches("^(?:mode off|clear mode|exit mode|stop mode|turn off mode|no mode)$")) return new Object[]{"intent", "mode", "mode", "OFF"};
+        m = java.util.regex.Pattern.compile("^(?:(?:mode|switch to|start|enable|activate) )?(deep work|commute|home evening|photo walk|travel|nightstand)(?: mode)?$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "mode", "mode", m.group(1).toUpperCase(Locale.ROOT)};
+        if (l.matches("^(?:doctor|run doctor|system health|health check|hud doctor)$")) return new Object[]{"intent", "sysop", "op", "doctor"};
+        if (l.matches("^(?:trim caches?|clear caches?|clean caches?)$")) return new Object[]{"intent", "sysop", "op", "trim"};
+        if (l.matches("^(?:rebind link|refresh link|reconnect link|fix link)$")) return new Object[]{"intent", "sysop", "op", "rebind"};
+        if (l.matches("^(?:(?:set|switch to) )?(60|120) ?hz$")) return new Object[]{"intent", "sysop", "op", l.indexOf("60") >= 0 ? "hz60" : "hz120"};
+        if (l.matches("^(?:(?:80%? )?charge guard|protect battery) (on|off)$")) return new Object[]{"intent", "sysop", "op", l.endsWith("on") ? "guard_on" : "guard_off"};
+        if (l.matches("^(?:power menu|power sheet|power controls)$")) return new Object[]{"intent", "sysop", "op", "power"};
+        m = java.util.regex.Pattern.compile("^(?:capture |save )?paper[: ]+(.{4,160})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "paper", "q", said.trim().replaceFirst("(?i)^(?:capture |save )?paper[:\\s]+", "")};
+        if (l.matches("^(?:export snapshot|vault snapshot|backup config|config snapshot|snapshot)$")) return new Object[]{"intent", "snapshot", "how", "export"};
+        if (l.matches("^(?:restore snapshot|restore config)$")) return new Object[]{"intent", "snapshot", "how", "restore"};
+        if (l.matches("^(?:open )?scratchpad$")) return new Object[]{"intent", "jot", "text", ""};
+        m = java.util.regex.Pattern.compile("^(?:jot|quick note)[: ]+(.{2,300})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "jot", "text", said.trim().replaceFirst("(?i)^(?:jot|quick note)[:\\s]+", "")};
+        if (l.matches("^(?:next trains?|db departures?|train departures?)$")) return new Object[]{"intent", "rail", "q", ""};
+        m = java.util.regex.Pattern.compile("^(?:db|trains?|departures?)(?: from| at)? ([a-z\u00c0-\u017e0-9 .'-]{2,40})$").matcher(l);
+        if (m.find() && !l.startsWith("what") && !l.startsWith("when")) return new Object[]{"intent", "rail", "q", m.group(1).trim()};
+        if (l.matches("^(?:x-t50|xt50|fuji|film) recipes?$")) return new Object[]{"intent", "photo", "how", "recipes"};
+        if (l.matches("^sync (?:x-t50|xt50|fuji|film) recipes?$")) return new Object[]{"intent", "photo", "how", "sync"};
+        if (l.matches("^(?:golden hour|blue hour|sunpath|light now)$")) return new Object[]{"intent", "photo", "how", "light"};
+        m = java.util.regex.Pattern.compile("^(?:cook|recipe|find recipe)(?: for)? (.{2,50})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "cook", "q", m.group(1).trim()};
+        if (l.matches("^(?:daily brief|my brief|morning brief|evening brief|briefing)$")) return new Object[]{"intent", "brief"};
         m = java.util.regex.Pattern.compile("^(?:make|create|start|write|do|build) (?:me )?(?:a |the )?shopping list (?:for|to make|to cook) (?:a |an |some )?(.{2,60})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "shop", "dish", m.group(1)};
         m = java.util.regex.Pattern.compile("^(?:what do i need|ingredients) (?:for|to make|to cook) (?:a |an |some )?(.{2,60}) (?:on|to) (?:the |my )?shopping(?: list)?$").matcher(l);
@@ -220,7 +247,7 @@ final class Brain {
     static final int WX = 1, DEVICE = 2, MUSIC = 4, SKY = 8, HEALTH = 16, CAL = 32, TRAVEL = 64, HABITS = 128, PLAN = 256, PHOTO = 512, ALL = 1023;
     static final String[][] TOPIC_WORDS = {
             {"weather", "rain", "umbrella", "wear", "coat", "temperature", "warm", "cold", " hot", "wind", "snow", "sunny", "sunrise", "sunset", "sunshine", "forecast", "degrees", "jacket", "humid", "air quality", "storm", "cloud"},
-            {"battery", "charg", "storage", "space", "network", "wifi", "wi-fi", "signal", "vpn", "bluetooth", "headphone", "earbud", "buds", "ringer", "silent", "volume", "do not disturb", "power sav", "phone"},
+            {"battery", "charg", "storage", "space", "network", "wifi", "wi-fi", "signal", "vpn", "bluetooth", "headphone", "earbud", "buds", "ringer", "silent", "volume", "do not disturb", "power sav", "phone", "mode", "deep work", "shield", "distraction", "blocked", "thermal", "temp", "guard", "protect", "unread", "inbox", "vip"},
             {"music", "song", "playing", "track", "artist", "album", "listening"},
             {"aurora", "northern lights", "kp", "iss", "satellite", "space station", "starlink", "stars", "sky", "moon"},
             {"sleep", "slept", "bed", "steps", "walk", "screen time", "daylight", "outside", "week", "unlock", "active", "tired"},
@@ -228,7 +255,7 @@ final class Brain {
                     "bin", "rubbish", "trash", "garbage", "recycling", "collection", "shopping", "groceries", "buy", "get from the shop", "bill", "due", "pay ", "invoice", "debit", "spent", "spend", "money", "return", "parcel", "order"},
             {"bus", "train", "tram", "metro", "departure", "leave", "commute", "trip", "pack", "travel", "holiday", "stop", "ferry", "get to", "home", "work", "late"},
             {"usually", "routine", "habit", "normally", "learnt", "learned", "pattern", "often"},
-            {" fit ", "fit in", "squeeze", "time for", "time to", "before ", "free time", "a gap", "leave by", "when should i leave", "when do i leave", "when to leave", "to-do", "todo", "task", "plan my", "my day"},
+            {" fit ", "fit in", "squeeze", "time for", "time to", "before ", "free time", "a gap", "leave by", "when should i leave", "when do i leave", "when to leave", "to-do", "todo", "task", "plan my", "my day", "obsidian", "vault"},
             {"photo", "picture", "camera", "shot", "x-t50", "fuji", " pics"}};
 
     static int topics(String q) {
@@ -347,6 +374,24 @@ final class Brain {
             b.append("Battery: ").append(d.battery).append(" %").append(d.charging ? ", charging" + (d.plug == null ? "" : " (" + d.plug + ")") : "")
                     .append(d.fullInMs > 0 ? ", full in " + Report.hm(Math.round(d.fullInMs / 60000f)) : "")
                     .append(Float.isNaN(d.tempC) ? "" : ", " + Math.round(d.tempC) + " \u00b0C").append(d.saver ? ", power saving on" : "").append('\n');
+            String am = ModeEngine.active(c);
+            b.append("HUD mode: ").append(am == null || am.isEmpty() ? "none" : am);
+            if (FocusTimer.running(c)) b.append(", focus timer ").append(Math.max(1, (FocusTimer.until(c) - System.currentTimeMillis() + 30000L) / 60000L)).append(" min left");
+            int blk = FocusShield.blockedToday(c);
+            if (blk > 0) b.append(", Focus Shield blocked ").append(blk).append(" distractions today");
+            b.append('\n');
+            int guard = android.provider.Settings.Global.getInt(c.getContentResolver(), "protect_battery", -1);
+            if (guard >= 0) b.append("80% charge guard: ").append(guard > 0 ? "on" : "off").append('\n');
+            int unread = 0; StringBuilder vips = new StringBuilder();
+            for (int i = 0; i < Link.nPkg.length && i < Link.nTitle.length; i++) {
+                if (!HomeData.comms(i)) continue;
+                unread++;
+                if (Vip.is(c, Link.nTitle[i])) {
+                    if (vips.length() > 0) vips.append(", ");
+                    vips.append(Link.nTitle[i]);
+                }
+            }
+            b.append("Unread messages in Inbox: ").append(unread).append(vips.length() > 0 ? " (VIP: " + vips + ")" : "").append('\n');
             b.append("Storage free: ").append(d.free >> 30).append(" of ").append(d.total >> 30).append(" GB\n");
             if (d.net != null) b.append("Network: ").append(d.net).append(d.carrier == null ? "" : ", " + d.carrier).append(d.vpn ? ", VPN on" : "").append('\n');
             if (d.ringer != null) b.append("Sound: ").append(d.ringer).append(d.dnd ? ", do not disturb on" : "").append('\n');
@@ -366,6 +411,14 @@ final class Brain {
             if ((t & WX) != 0) { String w = Wear.line(d); if (w != null) b.append("What to wear today: ").append(w).append('\n'); }
             if ((t & (CAL | TRAVEL)) != 0) { String tr = Trips.facts(c); if (tr != null) b.append(tr).append('\n'); }
             if ((t & CAL) != 0) for (String s : new String[]{Bins.facts(c), Shopping.facts(c), Bills.facts(c), Spend.facts(c), Returns.facts(c)}) if (s != null) b.append(s).append('\n');
+            if ((t & (PLAN | CAL)) != 0) {
+                java.util.ArrayList<String> vt = Vault.todos(c);
+                if (vt != null && !vt.isEmpty()) {
+                    b.append("Obsidian open tasks (").append(vt.size()).append("): ");
+                    for (int i = 0; i < vt.size() && i < 6; i++) { if (i > 0) b.append("; "); b.append(vt.get(i)); }
+                    b.append('\n');
+                }
+            }
         } catch (Throwable ignored) { }
         return b.toString();
     }

@@ -437,6 +437,24 @@ public class AskAct extends Activity {
             return;
         }
         Turn t0 = new Turn(); t0.q = q; t0.spoken = spoken;
+        // Zero-LLM fast path: deterministic commands run instantaneously without waiting for Gemma to boot
+        final org.json.JSONObject fast = earlier().isEmpty() || !Brain.refersBack(q) ? Brain.quick(q) : null;
+        if (fast != null) {
+            final String fin = fast.optString("intent", "");
+            if (!fin.isEmpty() && !fin.equals("data") && !fin.equals("server") && !fin.equals("answer")) {
+                turns.add(t0); busy = true; redraw();
+                new Thread(new Runnable() { public void run() {
+                    try { act(t0, fast, fin); remember(q, t0.a); }
+                    catch (Throwable e) { t0.a = "Couldn't run: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
+                    finally {
+                        busy = false; t0.done = true; redraw(); save();
+                        if (t0.spoken && Prefs.of(AskAct.this).getBoolean("askSpeak", true) && !t0.a.isEmpty())
+                            Voice.speak(AskAct.this, t0.label != null ? t0.a + ". Tap do it to confirm." : t0.a);
+                    }
+                } }, "tnhud-ask-fast").start();
+                return;
+            }
+        }
         job(t0, new Job() { public void run(Turn t) throws Exception {
             boolean saver = false;
             try { saver = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode(); } catch (Throwable ignored) { }
@@ -479,7 +497,9 @@ public class AskAct extends Activity {
     // ---------------------------------------------------------------- chains: several requests in one, run in order
     static final java.util.regex.Pattern THEN = java.util.regex.Pattern.compile("(?i)\\s*(?:,\\s*)?(?:\\band then\\b|\\bthen\\b|;)\\s*");
     /** what runs at once when routed (no DO IT of its own): in a chain it waits for DO ALL and runs in its turn */
-    static final java.util.Set<String> AT_ONCE = new java.util.HashSet<String>(java.util.Arrays.asList("media", "open", "navigate", "music", "shop", "unshop", "level", "claude"));
+    static final java.util.Set<String> AT_ONCE = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "media", "open", "navigate", "music", "shop", "unshop", "level", "claude",
+            "mode", "sysop", "paper", "snapshot", "jot", "rail", "photo", "cook", "brief"));
 
     /** the steps of a chain, or null when q is one request (two to five parts of two words or more, not a question) */
     static String[] steps(String q) {
@@ -597,6 +617,15 @@ public class AskAct extends Activity {
             case "unshop": return "Off the shopping list: " + x;
             case "level": return r.optString("control", "volume") + " " + r.optInt("level", 0) + " %";
             case "claude": return "Hand it to Claude";
+            case "mode": return "HUD mode: " + r.optString("mode", "STATUS");
+            case "sysop": return "System op: " + r.optString("op", "doctor");
+            case "paper": return "Capture paper: " + r.optString("q", "");
+            case "snapshot": return "Vault snapshot: " + r.optString("how", "export");
+            case "jot": return r.optString("text", "").isEmpty() ? "Open Scratchpad" : "Jot: " + r.optString("text", "");
+            case "rail": return "DB rail: " + (r.optString("q", "").isEmpty() ? DbRail.DEFAULT_NAME : r.optString("q", ""));
+            case "photo": return "X-T50 " + r.optString("how", "recipes");
+            case "cook": return "Recipe lookup: " + r.optString("q", "");
+            case "brief": return "Open Daily Brief";
             default: return said;
         }
     }
@@ -1014,6 +1043,136 @@ public class AskAct extends Activity {
                 runOnUiThread(new Runnable() { public void run() { try { startActivity(i); } catch (Throwable e) { Metro.toast(c, "Claude wouldn't open"); } } });
                 return true;
             }
+            case "mode": {
+                String md = r.optString("mode", "STATUS");
+                if ("STATUS".equals(md)) {
+                    String cur = ModeEngine.active(c);
+                    int blk = FocusShield.blockedToday(c);
+                    t.a = (cur == null || cur.isEmpty() ? "No active HUD mode." : "Active mode: " + cur + ".")
+                            + (FocusTimer.running(c) ? " Focus timer running." : "")
+                            + (blk > 0 ? " Focus Shield blocked " + blk + " distractions today." : "")
+                            + "\nModes: DEEP WORK, COMMUTE, HOME EVENING, PHOTO WALK, TRAVEL, NIGHTSTAND.";
+                } else if ("OFF".equals(md)) {
+                    t.a = ModeEngine.clear(c);
+                } else {
+                    t.a = ModeEngine.apply(c, md);
+                }
+                return true;
+            }
+            case "sysop": {
+                String op = r.optString("op", "doctor");
+                if ("doctor".equals(op)) { t.sys = "SYSTEM HEALTH"; t.a = Doctor.report(c); return true; }
+                if ("power".equals(op)) {
+                    t.a = "Opening Power & System sheet";
+                    runOnUiThread(new Runnable() { public void run() { PowerSheet.show(AskAct.this); } });
+                    return true;
+                }
+                if ("rebind".equals(op)) {
+                    Link.send(c, "refresh", null, 0);
+                    t.a = "Requested TN-HUD Link refresh.";
+                    return true;
+                }
+                if (!Priv.ready()) { t.a = "That needs Shizuku running."; return true; }
+                if ("trim".equals(op)) {
+                    Priv.run("pm trim-caches 512M");
+                    t.a = "Trimmed app caches (512 MB target).";
+                } else if ("hz60".equals(op) || "hz120".equals(op)) {
+                    boolean s60 = "hz60".equals(op);
+                    Priv.run("settings put system peak_refresh_rate " + (s60 ? "60.0" : "120.0") + " && settings put system min_refresh_rate " + (s60 ? "60.0" : "24.0"));
+                    t.a = "Display refresh rate set to " + (s60 ? "60 Hz" : "120 Hz") + ".";
+                } else if ("guard_on".equals(op) || "guard_off".equals(op)) {
+                    boolean on = "guard_on".equals(op);
+                    Priv.run("settings put global protect_battery " + (on ? "1" : "0"));
+                    t.a = "80% Charge Guard " + (on ? "enabled" : "disabled") + ".";
+                } else return false;
+                return true;
+            }
+            case "paper": {
+                String q0 = r.optString("q", "").trim();
+                if (q0.isEmpty()) return false;
+                t.sys = "PAPER CAPTURE \u00b7 OBSIDIAN";
+                state = "FETCHING METADATA\u2026"; redraw();
+                t.a = PaperCapture.capture(c, q0);
+                state = null;
+                return true;
+            }
+            case "snapshot": {
+                String how = r.optString("how", "export");
+                if ("restore".equals(how)) {
+                    t.a = "Restore TN-HUD config from Obsidian Backups/tnhud-snapshot.json?";
+                    t.label = "RESTORE";
+                    t.act = new Runnable() { public void run() { t.a = SnapshotSync.restoreSnapshot(c); redraw(); } };
+                } else {
+                    t.a = SnapshotSync.exportSnapshot(c);
+                }
+                return true;
+            }
+            case "jot": {
+                if (text.isEmpty()) {
+                    t.a = "Opening Scratchpad";
+                    runOnUiThread(new Runnable() { public void run() { ScratchSheet.show(AskAct.this); } });
+                } else if (Vault.on(c)) {
+                    Vault.note(c, text, null);
+                    t.a = "Saved to Obsidian phone/Notes.md: " + text;
+                } else {
+                    Prefs.of(c).edit().putString("scratchDraft", text).apply();
+                    t.a = "Saved to Scratchpad draft: " + text;
+                }
+                return true;
+            }
+            case "rail": {
+                String st = r.optString("q", "").trim();
+                t.sys = "DB LIVE RAIL";
+                state = "FETCHING DEPARTURES\u2026"; redraw();
+                t.a = DbRail.departures(st);
+                state = null;
+                return true;
+            }
+            case "photo": {
+                String how = r.optString("how", "recipes");
+                if ("sync".equals(how)) {
+                    t.a = FilmRecipeVault.syncObsidian(c);
+                } else if ("light".equals(how)) {
+                    String lt = Fuji.lightNow(c);
+                    ArrayList<String[]> recs = Fuji.recipes(lt);
+                    String pick = recs.isEmpty() ? "" : " · recommended: " + recs.get(0)[0];
+                    HudRenderer.Data d = HudBus.data;
+                    String sun = d != null && d.lkSun != null ? " · " + (d.lkSunLabel == null ? "Sun" : d.lkSunLabel) + " " + d.lkSun : "";
+                    t.a = "Light now: " + lt + pick + sun;
+                    t.label = "OPEN X-T50 DECK";
+                    t.act = new Runnable() { public void run() { startActivity(new Intent(c, PhotoDeckAct.class)); } };
+                } else {
+                    ArrayList<FilmRecipeVault.Recipe> list = FilmRecipeVault.load(c);
+                    StringBuilder sb = new StringBuilder("X-T50 film recipes (" + list.size() + "):\n");
+                    for (FilmRecipeVault.Recipe fr : list) sb.append("\u2022 ").append(fr.name).append(" — ").append(fr.sim).append(" · ").append(fr.wb).append('\n');
+                    t.a = sb.toString().trim();
+                    t.label = "OPEN X-T50 DECK";
+                    t.act = new Runnable() { public void run() { startActivity(new Intent(c, PhotoDeckAct.class)); } };
+                }
+                return true;
+            }
+            case "cook": {
+                String q0 = r.optString("q", "").trim().toLowerCase(Locale.ROOT);
+                ArrayList<Recipe> all = Recipe.all(c);
+                StringBuilder sb = new StringBuilder();
+                int hits = 0;
+                for (Recipe rc : all) {
+                    if (rc.name == null) continue;
+                    if (rc.name.toLowerCase(Locale.ROOT).indexOf(q0) >= 0) {
+                        hits++;
+                        sb.append("\u2022 ").append(rc.name).append(" (").append(rc.ingredients.size()).append(" ingredients, ").append(rc.steps.size()).append(" steps)\n");
+                    }
+                }
+                t.a = hits == 0 ? "No saved recipe matching \"" + r.optString("q", "") + "\" (have " + all.size() + " in Kitchen)." : sb.toString().trim();
+                t.label = "OPEN KITCHEN";
+                t.act = new Runnable() { public void run() { startActivity(new Intent(c, KitchenAct.class)); } };
+                return true;
+            }
+            case "brief": {
+                t.a = "Opening Daily Brief";
+                runOnUiThread(new Runnable() { public void run() { startActivity(new Intent(c, BriefAct.class)); } });
+                return true;
+            }
             default: return false;
         }
     }
@@ -1103,7 +1262,11 @@ public class AskAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 40 * dp, iw = W - 2 * m;
             hits.clear();
-            text(c, "TN-HUD // ASK · " + Ask.model(getContext())[0].toUpperCase(Locale.ROOT) + " · ON THIS PHONE", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, 0);
+            text(c, "TN-HUD // ASK · " + Ask.model(getContext())[0].toUpperCase(Locale.ROOT), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, 0);
+            text(c, "VOICE \u203a DAILY", W - m, y, 10, HomeData.CYAN, Paint.Align.RIGHT, 0);
+            hits.add(new Object[]{new RectF(W - m - 116 * dp, y - 16 * dp, W - m + 4 * dp, y + 10 * dp), new Runnable() { public void run() {
+                startActivity(new Intent(AskAct.this, VoiceDailyAct.class));
+            } }});
             y += 34 * dp;
             if (turns.isEmpty() && state == null) {
                 y = para(c, "Ask a question, or say what to do: “remind me to buy milk when I get home”, “dinner with Anna Friday 7 pm”, “timer 12 minutes”, “how did I sleep this week?”, “largest files in Downloads”. Nothing runs until you tap DO IT.", m, y, iw, Metro.DIM, 14);

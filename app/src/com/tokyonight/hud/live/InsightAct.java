@@ -37,10 +37,14 @@ public class InsightAct extends Activity {
         root.setPadding(px(16), px(28), px(16), 0);
         root.addView(t("TN-HUD // INSIGHTS", 11, Metro.ACCENT, MetroShade.mono(this)));
         tabs = new LinearLayout(this);                               // one title: the page you're on (swipe for the others)
+        tabs.setGravity(Gravity.CENTER_VERTICAL);
         tabs.setPadding(0, px(8), 0, px(10));
         title = t("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true); Metro.shrinkable(title);
         title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % PAGES.length, 1); } });
-        tabs.addView(title);
+        tabs.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView batBtn = button("BATTERY \u203a", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, BatteryAct.class)); } });
+        ((LinearLayout.LayoutParams) batBtn.getLayoutParams()).topMargin = 0;
+        tabs.addView(batBtn);
         root.addView(tabs);
         rootView = root;
         ScrollView sv = new ScrollView(this);
@@ -202,6 +206,7 @@ public class InsightAct extends Activity {
             note(Care.health(this));
             String share = o == null || o.length < 5 ? null : (String) o[4];
             if (share != null) row("Battery", share.toUpperCase(Locale.getDefault()));
+            col.addView(button("Battery & thermal deck", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, BatteryAct.class)); } }));
             ArrayList<String[]> cs = Cost.today(this);
             if (!cs.isEmpty()) { head("Work per feature today"); note("CPU time of TN-HUD's own tasks today (the minute tasks and composing now)."); for (String[] x : cs) row(x[0], x[1] + " MS"); }
             ArrayList<String[]> nb = Cost.netToday(this);

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="491" android:versionName="56.0">
+    package="com.tokyonight.hud.live" android:versionCode="492" android:versionName="56.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -275,11 +275,9 @@
     <!-- Shizuku's server hands its binder to this provider (shell only can call it) -->
     <provider android:name=".Priv$Rx" android:authorities="com.tokyonight.hud.live.shizuku" android:enabled="true" android:exported="true"
         android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
-    <!-- app switcher as an app, for gesture tools (Good Lock One Hand Operation +) -->
+    <!-- app switcher as an app, for gesture tools (Good Lock One Hand Operation +); not a drawer icon -->
     <activity android:name=".SwitcherAct" android:exported="true" android:label="TN-HUD Switcher" android:icon="@drawable/ic_app_switcher"
-        android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity>
+        android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
     <!-- TN-HUD phone app (default phone app role): dialler, in-call service and call screen -->
     <activity android:name=".DialerAct" android:exported="true" android:label="Dialler" android:icon="@drawable/ic_app_dialler" android:launchMode="singleTask"
         android:taskAffinity="com.tokyonight.hud.live.phone" android:theme="@android:style/Theme.Material.NoActionBar"
@@ -293,7 +291,6 @@
       <intent-filter android:label="Dial"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
     </activity>
     <activity-alias android:name=".Contacts" android:targetActivity=".DialerAct" android:exported="true" android:label="Contacts" android:icon="@drawable/ic_app_contacts">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
       <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="vnd.android.cursor.dir/contact"/></intent-filter>
     </activity-alias>
     <activity android:name=".CallAct" android:exported="false" android:launchMode="singleInstance" android:excludeFromRecents="true"
@@ -334,27 +331,7 @@
     <activity-alias android:name=".Inbox" android:targetActivity=".InboxAct" android:label="Inbox" android:icon="@drawable/ic_app_inbox" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity-alias>
-    <activity-alias android:name=".PhotoDeck" android:targetActivity=".PhotoDeckAct" android:label="X-T50 Deck" android:icon="@drawable/ic_app_xt50" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity-alias>
-    <activity-alias android:name=".DailyBrief" android:targetActivity=".BriefAct" android:label="Daily Brief" android:icon="@drawable/ic_app_brief" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity-alias>
-    <activity-alias android:name=".BatteryDeck" android:targetActivity=".BatteryAct" android:label="Battery" android:icon="@drawable/ic_app_battery" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity-alias>
-    <activity-alias android:name=".Routines" android:targetActivity=".RoutinesAct" android:label="Routines" android:icon="@drawable/ic_app_routines" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity-alias>
-    <activity-alias android:name=".NoteHistory" android:targetActivity=".NoteHistoryAct" android:label="Note History" android:icon="@drawable/ic_app_history" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity-alias>
-    <activity-alias android:name=".VoiceDaily" android:targetActivity=".VoiceDailyAct" android:label="Voice Daily" android:icon="@drawable/ic_app_voice" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity-alias>
-    <activity-alias android:name=".Ferments" android:targetActivity=".FermentAct" android:label="Ferments" android:icon="@drawable/ic_app_ferments" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-    </activity-alias>
+    <!-- X-T50 Deck, Daily Brief, Battery, Routines, Note History, Voice Daily, Ferments are clubbed into their parent hubs -->
     <activity android:name=".SetWallpaper" android:exported="true" android:label="@string/app_name" android:icon="@drawable/ic_app_settings"
         android:theme="@android:style/Theme.Material.NoActionBar">
       <intent-filter>

@@ -90,6 +90,18 @@ public class AskRouteTest {
         eq("open peak finder", "[intent, open, app, peak finder]");
         eq("make a shopping list for lasagne", "[intent, shop, dish, lasagne]");
         eq("what's on my shopping list", "[intent, data]");
+        eq("deep work", "[intent, mode, mode, DEEP WORK]");
+        eq("mode off", "[intent, mode, mode, OFF]");
+        eq("doctor", "[intent, sysop, op, doctor]");
+        eq("60 hz", "[intent, sysop, op, hz60]");
+        eq("80% charge guard on", "[intent, sysop, op, guard_on]");
+        eq("paper 2401.12345", "[intent, paper, q, 2401.12345]");
+        eq("export snapshot", "[intent, snapshot, how, export]");
+        eq("jot check battery temps", "[intent, jot, text, check battery temps]");
+        eq("db Mannheim", "[intent, rail, q, mannheim]");
+        eq("x-t50 recipes", "[intent, photo, how, recipes]");
+        eq("recipe carbonara", "[intent, cook, q, carbonara]");
+        eq("daily brief", "[intent, brief]");
                 // left to the model
         eq("remind me to bring an umbrella", "null");
         eq("turn on battery saver", "null");

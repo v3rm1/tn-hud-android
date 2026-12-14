@@ -51,6 +51,7 @@ public class FujiAct extends Activity {
         if (a.equals("next")) idx = (idx + 1) % list.size();
         else if (a.equals("meter")) startActivity(new Intent(this, MeterAct.class));
         else if (a.equals("postcard")) startActivity(new Intent(this, PostcardAct.class));
+        else if (a.equals("deck")) startActivity(new Intent(this, PhotoDeckAct.class));
         else if (a.equals("check")) check();
         else if (a.equals("page")) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Fuji.url(this)))); } catch (Throwable t) { Metro.toast(this, "No browser"); } }
         else if (a.equals("quest")) startActivity(new Intent(this, QuestAct.class));
@@ -110,6 +111,8 @@ public class FujiAct extends Activity {
             }
             y += 6 * dp;
             float bx = chip(c, "NEXT RECIPE " + (idx + 1) + "/" + list.size(), m, y, true, "next");
+            bx = chip(c, "X-T50 DECK", bx, y, false, "deck");
+            if (bx + 115 * dp > w) { bx = m; y += 42 * dp; }
             bx = chip(c, "LIGHT METER", bx, y, false, "meter");
             if (bx + 110 * dp > w) { bx = m; y += 42 * dp; }
             chip(c, "POSTCARD", bx, y, false, "postcard");

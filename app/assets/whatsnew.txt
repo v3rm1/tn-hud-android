@@ -1215,3 +1215,9 @@ Avionics Heading-Tape Carousel Switcher (SwitcherTape): TN-HUD's app switcher no
 
 491
 Rewrote Panel Everywhere (MetroShade) into the asymmetric Netrunner Signal Feed + Thumb Switchbank layout: keeps the terminal-style // SYS ▸ panel untouched at the top, splits below into an independently scrollable // SIGNAL notification stream on the left and a scrollable right-thumb switchbank of resized notched chamfered #000000 tiles plus a vertical 14-segment cyan LED brightness rail (SubAppChrome.VertLedBar) at the bottom-right.
+
+
+492
+Clubbed 9 redundant TN-HUD drawer entries into their parent hubs (shrinking the tnhud drawer group from 20 to 11 hubs): X-T50 Deck inside Fuji camera, Ferments inside Kitchen, Daily Brief inside Chronicle, Battery & Thermal inside Insights, Voice Daily inside Ask, Note History inside Inbox, and Routines inside Settings, while removing Switcher and Contacts launcher duplicates (all gestures, Actions, and deep-links stay intact).
+Wired Ask deeply across the whole phone with a zero-LLM instant fast path (sub-50 ms, works before Gemma boots): switch HUD modes (deep work / commute / home evening / photo walk / travel / nightstand / off), run system/Shizuku ops (doctor, trim caches, rebind link, 60/120 Hz, 80% charge guard, power sheet), capture arXiv/DOI papers to Obsidian, export/restore vault config snapshots, jot to Scratchpad/Notes, check live DB rail departures, browse/sync X-T50 film recipes, search saved Kitchen recipes, and open Daily Brief — all chainable with "then".
+Enriched Ask's live context (Ask.moment + Brain.live) with active HUD mode, Focus Shield blocked count, unread Inbox + VIP senders, 80% charge guard state, battery temperature, and Obsidian open tasks.

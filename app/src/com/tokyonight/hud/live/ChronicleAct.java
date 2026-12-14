@@ -103,16 +103,22 @@ public class ChronicleAct extends Activity {
          *  the latest moments; returns the y under it */
         float play(Canvas c, Chronicle.Day x, float y, float W, float m) {
             y += 16 * dp;
-            float halfW = (W - 2 * m - 8 * dp) / 2f;
-            RectF pr = new RectF(m, y, m + halfW, y + 40 * dp);
-            RectF exr = new RectF(m + halfW + 8 * dp, y, W - m, y + 40 * dp);
+            float gap = 6 * dp;
+            float thirdW = (W - 2 * m - 2 * gap) / 3f;
+            RectF pr = new RectF(m, y, m + thirdW, y + 40 * dp);
+            RectF br = new RectF(pr.right + gap, y, pr.right + gap + thirdW, y + 40 * dp);
+            RectF exr = new RectF(br.right + gap, y, W - m, y + 40 * dp);
             long now = android.os.SystemClock.uptimeMillis();
             boolean playing = playAt >= 0 && now - playAt < PLAY_MS, played = playAt >= 0;
-            plateLine(c, pr, playing ? "\u25A0 STOP" : played ? "\u25B6 PLAY AGAIN" : "\u25B6 PLAY DAY", true);
-            plateLine(c, exr, "EXPORT \u203a OBSIDIAN", false);
+            plateLine(c, pr, playing ? "\u25A0 STOP" : played ? "\u25B6 AGAIN" : "\u25B6 PLAY", true);
+            plateLine(c, br, "DAILY BRIEF", false);
+            plateLine(c, exr, "\u203a OBSIDIAN", false);
             hits.add(new Object[]{pr, new Runnable() { public void run() {
                 long n2 = android.os.SystemClock.uptimeMillis();
                 playAt = playAt >= 0 && n2 - playAt < PLAY_MS ? -1 : n2; invalidate();
+            } }});
+            hits.add(new Object[]{br, new Runnable() { public void run() {
+                startActivity(new Intent(ChronicleAct.this, BriefAct.class));
             } }});
             hits.add(new Object[]{exr, new Runnable() { public void run() {
                 StringBuilder sb = new StringBuilder("Chronicle (").append(x.moments.size()).append(" moments, ").append(x.tracks.size()).append(" walks");

@@ -84,6 +84,9 @@ final class Ask {
     static final String GLOSSARY = "TN-HUD, in its own words: the home shows one of four views: NOW (the day as a whole), WORLD (the weather, the sky, the way around), "
             + "FOCUS (what there is to do: tasks and the week) and OPS (the phone, its security and who waits); each as a timeline (the day in time order), "
             + "a terminal (one line per thing) or a dial. The sys sheet (swipe right on the home) has the battery, memory, storage, network and the log. "
+            + "Hubs in the drawer: Inbox (unread comms + Note History), Fuji camera (recipes + X-T50 Deck + Light Meter), Kitchen (recipes + Groceries + Dinner + Ferments), "
+            + "Chronicle (day replay + Daily Brief), Insights (privacy + habits + Battery & Thermal), Paths, Ask (chat + Voice Daily), Dialler, Dossier, and Settings (Routines). "
+            + "Modes (DEEP WORK, COMMUTE, HOME EVENING, PHOTO WALK, TRAVEL, NIGHTSTAND) switch view, privacy, Focus Shield and refresh rate together. "
             + "Tasks are the to-do list; the ticker runs along the home; the lock screen has its own layouts; Termux is the shell. Use these names when you send the user somewhere in the app.";
 
     /** GHOST's voice in one line, for the other things the model writes (radio, quests, headlines, the feed); "" when the persona is off */
@@ -100,6 +103,14 @@ final class Ask {
             String t = sm == Situ.NIGHT || sm == Situ.AMBIENT ? "late night" : sm == Situ.DRIVING || sm == Situ.NAVIGATING ? "driving"
                     : sm == Situ.MEETING ? "in a meeting" : sm == Situ.MOVING || sm == Situ.TRANSIT ? "on the move" : sm == Situ.LISTENING ? "headphones on" : null;
             if (t != null) m += " · " + t;
+            String am = ModeEngine.active(c);
+            if (am != null && !am.isEmpty()) m += " · mode " + am;
+            if (FocusTimer.running(c)) {
+                long rem = Math.max(1, (FocusTimer.until(c) - System.currentTimeMillis() + 30000L) / 60000L);
+                m += " · focus " + rem + "m left";
+            }
+            HudRenderer.Data d = HudBus.data;
+            if (d != null && d.battery > 0) m += " · bat " + d.battery + "%";
         } catch (Throwable ignored) { }
         return "[" + m + "] ";
     }

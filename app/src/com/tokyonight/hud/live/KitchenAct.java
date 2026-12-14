@@ -225,7 +225,7 @@ public class KitchenAct extends Activity {
             return y;
         }
 
-        /** KITCHEN · GROCERIES · DINNER across the top; returns the y below */
+        /** KITCHEN · GROCERIES · DINNER · FERMENTS across the top; returns the y below */
         float tabs(Canvas c, float w, float y) {
             String[] T = {"KITCHEN", "GROCERIES", "DINNER"};
             int[] M = {LIST, GROCERIES, DINNER};
@@ -235,6 +235,8 @@ public class KitchenAct extends Activity {
                 Runnable r = new Runnable() { public void run() { go(to); } };
                 bx = (mode == to ? solid(c, T[i], bx, y, r) : button(c, T[i], bx, y, 0x99FFFFFF, r)) + 6 * dp;
             }
+            if (bx + 82 * dp > w - 16 * dp) { bx = 16 * dp; y += 34 * dp; }
+            button(c, "FERMENTS", bx, y, HomeData.GREEN, new Runnable() { public void run() { startActivity(new Intent(KitchenAct.this, FermentAct.class)); } });
             return y + 34 * dp;
         }
 
