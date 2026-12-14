@@ -31,9 +31,7 @@ final class HomeOne {
         LinearLayout box = new LinearLayout(ms.l);
         box.setOrientation(LinearLayout.VERTICAL);
         box.addView(dial, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams dklp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dklp.topMargin = ms.px(2);
-        box.addView(deck, dklp);
+        box.addView(deck, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(ms.l);                      // the timeline's window
         sv.setVerticalScrollBarEnabled(false);

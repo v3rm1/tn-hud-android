@@ -65,16 +65,6 @@ final class SettingsTree {
             String[] g = groups.get(gi);
             final int pgIdx = gi + 1;
             a.page(host, g[0], g[1]);
-            LinearLayout jumpRow = null;
-            if (g.length >= 5) {
-                android.widget.HorizontalScrollView jsv = new android.widget.HorizontalScrollView(a);
-                jsv.setHorizontalScrollBarEnabled(false); jsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
-                jumpRow = new LinearLayout(a); jumpRow.setOrientation(LinearLayout.HORIZONTAL);
-                jsv.addView(jumpRow);
-                LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                jlp.bottomMargin = a.px(12);
-                a.col.addView(jsv, jlp);
-            }
             for (int i = 2; i < g.length; i++) {
                 final View c = cards.get(g[i]);
                 if (c == null) continue;
@@ -82,22 +72,6 @@ final class SettingsTree {
                 ((ViewGroup) c.getParent()).removeView(c);
                 a.col.addView(c, lp);
                 moved.add(new Object[]{pgIdx, g[i], c});
-                if (jumpRow != null) {
-                    TextView jc = a.text(g[i].toUpperCase(Locale.getDefault()), 10, a.onSurfaceVar, true);
-                    jc.setTypeface(MetroShade.mono(a));
-                    jc.setPadding(a.px(10), a.px(6), a.px(10), a.px(6));
-                    jc.setBackground(new Metro.Chamfer(a.outlineVar, Math.max(1, a.px(1))));
-                    jc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                        if (c instanceof ViewGroup) {
-                            ViewGroup vg = (ViewGroup) c;
-                            for (int ci = 1; ci < vg.getChildCount(); ci++) vg.getChildAt(ci).setVisibility(View.VISIBLE);
-                        }
-                        a.scrollUnderBar(pgIdx, c.getTop() - a.px(8));
-                    } });
-                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    clp.rightMargin = a.px(6);
-                    jumpRow.addView(jc, clp);
-                }
             }
         }
         a.sections.clear(); a.sections.addAll(moved);

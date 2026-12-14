@@ -1275,7 +1275,14 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 tb.setLetterSpacing(0.08f);
                 tb.setGravity(Gravity.CENTER_VERTICAL);
                 tb.setPadding(px(10), 0, px(14), 0);
-                tb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); scrollUnderBar(page, card0.getTop() - px(8)); } });
+                tb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                    v.performHapticFeedback(1);
+                    if (card0 instanceof ViewGroup) {
+                        ViewGroup vg = (ViewGroup) card0;
+                        for (int ci = 1; ci < vg.getChildCount(); ci++) vg.getChildAt(ci).setVisibility(View.VISIBLE);
+                    }
+                    scrollUnderBar(page, card0.getTop() - px(8));
+                } });
                 tb.setContentDescription("Section " + secs.get(i)[1]);
                 strip.addView(tb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(BAR_H)));
                 tabs[i] = tb;
@@ -1369,32 +1376,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         sub.setPadding(0, px(6), 0, px(18));
         col.addView(sub);
         FrameLayout wrap = new FrameLayout(this);
-        if (!title.isEmpty()) {
-            LinearLayout pageBox = new LinearLayout(this);
-            pageBox.setOrientation(LinearLayout.VERTICAL);
-            pageBox.setBackgroundColor(0xFF000000);
-            LinearLayout topBar = new LinearLayout(this);
-            topBar.setOrientation(LinearLayout.HORIZONTAL);
-            topBar.setGravity(Gravity.CENTER_VERTICAL);
-            topBar.setPadding(px(16), px(8), px(16), px(8));
-            TextView bk = text("\u2039 SETTINGS", 11, primary, true);
-            bk.setTypeface(MetroShade.mono(this)); bk.setLetterSpacing(0.08f);
-            bk.setPadding(0, px(6), px(12), px(6));
-            bk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { select(0); } });
-            TextView gt = text(title.toUpperCase(Locale.getDefault()) + "  \u2191", 11, onSurfaceVar, true);
-            gt.setTypeface(MetroShade.mono(this)); gt.setLetterSpacing(0.08f); gt.setGravity(Gravity.END);
-            gt.setPadding(px(12), px(6), 0, px(6));
-            gt.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sv.smoothScrollTo(0, 0); } });
-            topBar.addView(bk, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            topBar.addView(gt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            View barDiv = new View(this); barDiv.setBackgroundColor(outlineVar);
-            pageBox.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            pageBox.addView(barDiv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(1))));
-            pageBox.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            wrap.addView(pageBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        } else {
-            wrap.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
+        wrap.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         wrap.setVisibility(View.GONE);
         host.addView(wrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         pageViews.add(sv); pageCols.add(col); pageWraps.add(wrap);

@@ -39,15 +39,16 @@ final class HomeDeck extends HomeView {
         tp.setFontFeatureSettings("tnum");
         card = Prefs.num(Prefs.of(ms.l), "hmDeckIdx", CARD_MEDIA);
         if (card < 0 || card >= COUNT) card = CARD_MEDIA;
+        setVisibility(Prefs.bool(Prefs.of(ms.l), "hmDeck", false) ? VISIBLE : GONE);
     }
 
     @Override void refresh(boolean animate) {
-        setVisibility(Prefs.bool(Prefs.of(ms.l), "hmDeck", true) ? VISIBLE : GONE);
+        setVisibility(Prefs.bool(Prefs.of(ms.l), "hmDeck", false) ? VISIBLE : GONE);
         invalidate();
     }
 
     @Override protected void onMeasure(int ws, int hs) {
-        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(42 * dp));
+        setMeasuredDimension(MeasureSpec.getSize(ws), getVisibility() == GONE ? 0 : Math.round(42 * dp));
     }
 
     private String[] cardContent() {

@@ -15,11 +15,11 @@ final class AppGroups {
     private AppGroups() { }
 
     static final String[] NAMES = {"samsung", "social & chat", "camera & photos", "work", "music & video", "maps & travel",
-            "money", "shopping & post", "health & food", "games", "news & learning", "ai & google", "tools", "other"};
+            "money", "shopping & post", "health & food", "games", "news & learning", "ai & google", "tools", "other", "tnhud"};
     /** for the strip down the app list's edge */
-    static final String[] SHORT = {"SAM", "SOC", "CAM", "WRK", "MED", "MAP", "MON", "SHP", "FIT", "GAM", "NWS", "AI", "TLS", "OTH"};
+    static final String[] SHORT = {"SAM", "SOC", "CAM", "WRK", "MED", "MAP", "MON", "SHP", "FIT", "GAM", "NWS", "AI", "TLS", "OTH", "HUD"};
     static final int SAMSUNG = 0, SOCIAL = 1, CAMERA = 2, WORK = 3, MEDIA = 4, MAPS = 5, MONEY = 6, SHOP = 7, HEALTH = 8, GAMES = 9,
-            NEWS = 10, AI = 11, TOOLS = 12, OTHER = 13;
+            NEWS = 10, AI = 11, TOOLS = 12, OTHER = 13, TNHUD = 14;
 
     /** a header row in the app list: "§", the group's number and its name (Metro.isSection knows it) */
     static String header(int g, boolean hidden) { return "\u00a7" + g + "\t" + NAMES[g] + (hidden ? " \u00b7 hidden" : ""); }
@@ -32,7 +32,15 @@ final class AppGroups {
         for (String s : Prefs.of(c).getString("lgOrder", "").split(",")) {
             try { int g = Integer.parseInt(s.trim()); if (g >= 0 && g < NAMES.length && !L.contains(g)) L.add(g); } catch (NumberFormatException ignored) { }
         }
-        for (int g = 0; g < NAMES.length; g++) if (!L.contains(g)) L.add(g);
+        for (int g = 0; g < NAMES.length; g++) {
+            if (L.contains(g)) continue;
+            if (g == TNHUD) {
+                int si = L.indexOf(SAMSUNG);
+                if (si >= 0) L.add(si, TNHUD); else L.add(0, TNHUD);
+            } else {
+                L.add(g);
+            }
+        }
         int[] o = new int[L.size()]; for (int i = 0; i < o.length; i++) o[i] = L.get(i);
         return o;
     }
@@ -93,9 +101,11 @@ final class AppGroups {
                            "com.feedly", "net.frju.flym", "news", "com.duolingo", "com.thestorygraph", "com.google.android.apps.labs"},
             /* AI */      {"com.anthropic", "com.openai", "com.google.android.apps.bard", "com.google.android.googlequicksearchbox", "com.google.ar.lens",
                            "com.google.android.apps.translate", "com.perplexity", "com.microsoft.copilot", "com.google.android.apps.subscriptions"},
-            /* TOOLS */   {"com.termux", "com.tokyonight", "com.android.settings", "com.sec.android.app.clockpackage", "com.google.android.deskclock",
+            /* TOOLS */   {"com.termux", "com.android.settings", "com.sec.android.app.clockpackage", "com.google.android.deskclock",
                            "calculator", "files", "filemanager", "com.topjohnwu.magisk", "moe.shizuku", "com.wireguard", "com.surfshark",
                            "org.fdroid", "com.aurora", "com.android.vending", "keyboard", "launcher", "com.android.chrome", "org.mozilla", "com.google.android.apps.authenticator", "com.google.android.inputmethod", "com.nxus", "browser"},
+            /* OTHER */   {},
+            /* TNHUD */   {"com.tokyonight"},
     };
 
     static int of(Context c, HudLauncher.App a) {
