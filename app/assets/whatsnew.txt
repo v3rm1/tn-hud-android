@@ -1212,3 +1212,6 @@ Organise sectors directly in the Avionics Heading-Tape Carousel: long-press the 
 
 490
 Avionics Heading-Tape Carousel Switcher (SwitcherTape): TN-HUD's app switcher now uses the same pure-#000000 curved bottom heading tape and layered perspective chamfered cards as the app drawer — tap center card to switch, swipe up to terminate, hold for pop-up / close-others / close menu, swipe down to exit, plus 1-tap GRID / TAPE toggle in the switcher header and Settings › Apps & panel › Switcher.
+
+491
+Rewrote Panel Everywhere (MetroShade) into the asymmetric Netrunner Signal Feed + Thumb Switchbank layout: keeps the terminal-style // SYS ▸ panel untouched at the top, splits below into an independently scrollable // SIGNAL notification stream on the left and a scrollable right-thumb switchbank of resized notched chamfered #000000 tiles plus a vertical 14-segment cyan LED brightness rail (SubAppChrome.VertLedBar) at the bottom-right.

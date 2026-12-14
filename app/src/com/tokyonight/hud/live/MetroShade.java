@@ -61,7 +61,7 @@ final class MetroShade {
     final QuickGrid quick;
     final TextView clock, date, bat1, bat2, barVal;
     TextView nCount;                                              // how many notifications, beside the section head
-    final Metro.Bar bar;
+    final SubAppChrome.VertLedBar bar;
     final HashSet<String> expanded = new HashSet<String>();
 
     static Typeface font(Context c, String f) {
@@ -131,87 +131,102 @@ final class MetroShade {
             view.addView(ss, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
-        // ---- QUICK ACTIONS .......... SYSTEM / ALL SETTINGS
-        LinearLayout qh = new LinearLayout(c);
-        qh.setGravity(Gravity.CENTER_VERTICAL);
-        TextView ql = bold("// QUICK ACTIONS", 11, HomeData.ORANGE);
-        ql.setLetterSpacing(0.14f);
-        section(qh);
-        qh.addView(ql, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView sys = bold("SYSTEM \u25be", 11, DIM);
-        sys.setPadding(px(8), px(10), px(8), px(10));
-        sys.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { host.closeShade(); Shade.statusBar(c, false); } });
-        qh.addView(sys);
-        TextView all = bold("ALL SETTINGS \u203a", 11, Metro.ACCENT);
-        all.setPadding(px(8), px(10), 0, px(10));
-        all.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            try { c.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Exception ignored) { }
-        } });
-        qh.addView(all);
-        view.addView(qh, lp(8));
+        // ---- Asymmetric 76 / 24 Netrunner Signal Feed (left) + Scrollable Thumb Switchbank & Vertical LED Brightness (right)
+        LinearLayout split = new LinearLayout(c);
+        split.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams splitLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        splitLp.topMargin = px(8);
 
-        // quick actions: a control matrix, four columns, each cell a readout of its state; two rows until opened
-        quick = new QuickGrid(c, 4, px(48), px(6));
-        LinearLayout.LayoutParams qgl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        qgl.topMargin = px(4);
-        view.addView(quick, qgl);
+        // Left 76%: SIGNAL header + scrollable notification feed
+        LinearLayout leftCol = new LinearLayout(c);
+        leftCol.setOrientation(LinearLayout.VERTICAL);
 
-        // ---- brightness
-        LinearLayout br = new LinearLayout(c);
-        br.setGravity(Gravity.CENTER_VERTICAL);
-        br.addView(tv("BRT", 10, DIM), new LinearLayout.LayoutParams(px(28), ViewGroup.LayoutParams.WRAP_CONTENT));
-        bar = new Metro.Bar(c, dp);
-        bar.l = new Metro.BarListener() { public void onBar(float v, boolean done) { brightness(v, done); } };
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, px(28), 1f); bl.leftMargin = px(10); bl.rightMargin = px(10);
-        br.addView(bar, bl);
-        barVal = tv("", 11, FG);
-        barVal.setFontFeatureSettings("tnum");
-        barVal.setGravity(Gravity.END);
-        barVal.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (!Toggles.canWrite(c)) askWrite(); } });
-        br.addView(barVal, new LinearLayout.LayoutParams(px(48), ViewGroup.LayoutParams.WRAP_CONTENT));
-        view.addView(br, lp(14));
-
-        // ---- notifications ............ CLEAR ALL
         LinearLayout nh = new LinearLayout(c);
-        nh.setGravity(Gravity.BOTTOM);
         nh.setGravity(Gravity.CENTER_VERTICAL);
-        TextView nl = bold("// NOTIFICATIONS", 11, HomeData.ORANGE);
+        TextView nl = bold("// SIGNAL", 11, HomeData.ORANGE);
         nl.setLetterSpacing(0.14f);
         nh.addView(nl);
         nCount = tv("", 11, DIM);
-        nCount.setPadding(px(8), 0, 0, 0);
+        nCount.setFontFeatureSettings("tnum");
+        nCount.setPadding(px(6), 0, 0, 0);
         nh.addView(nCount, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         section(nh);
-        TextView clear = bold("CLEAR ALL", 11, RED);
-        clear.setPadding(px(10), px(6), 0, px(2));
+        TextView clear = bold("CLEAR", 10, RED);
+        clear.setPadding(px(8), px(6), 0, px(2));
         clear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Link.send(c, "clear", null, 0); } });
         nh.addView(clear);
-        view.addView(nh, lp(20));
+        leftCol.addView(nh);
 
         ScrollView sv = new ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
         notes = new LinearLayout(c);
         notes.setOrientation(LinearLayout.VERTICAL);
-        notes.setPadding(0, 0, 0, px(16));
+        notes.setPadding(0, px(4), 0, px(16));
         sv.addView(notes);
         sv.setOnTouchListener(new View.OnTouchListener() {         // swipe up from the end of the list closes the panel
             float y0; int sy0; boolean end0;
             public boolean onTouch(View v, MotionEvent e) {
                 ScrollView s = (ScrollView) v;
                 boolean atEnd = s.getChildCount() == 0 || s.getScrollY() + s.getHeight() >= s.getChildAt(0).getHeight() - 2;
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { y0 = e.getRawY(); sy0 = s.getScrollY(); end0 = atEnd; }   // was the list already at its end when the finger came down?
-                // only then, and only if the list did not move under the finger: a scroll that ends at the bottom (to reach the quiet notifications) is a scroll, not a close
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { y0 = e.getRawY(); sy0 = s.getScrollY(); end0 = atEnd; }
                 else if (e.getActionMasked() == MotionEvent.ACTION_UP && end0 && atEnd && s.getScrollY() == sy0 && y0 - e.getRawY() > 140 * dp) { host.closeShade(); return true; }
                 return false;
             }
         });
-        LinearLayout.LayoutParams svl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        svl.topMargin = px(4);
-        view.addView(sv, svl);
+        leftCol.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        leftLp.rightMargin = px(10);
+        split.addView(leftCol, leftLp);
 
-        TextView foot = tv("tap opens \u00b7 swipe sideways dismisses \u00b7 swipe up at the end closes", 10, DIM);
-        foot.setGravity(Gravity.CENTER);
-        foot.setBackgroundColor(Metro.TILE_BG);
+        // Right 24%: scrollable notched switchbank + bottom vertical LED brightness rail
+        LinearLayout rightCol = new LinearLayout(c);
+        rightCol.setOrientation(LinearLayout.VERTICAL);
+
+        ScrollView qsv = new ScrollView(c);
+        qsv.setVerticalScrollBarEnabled(false);
+        qsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        quick = new QuickGrid(c, 1, px(46), px(6));
+        qsv.addView(quick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rightCol.addView(qsv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView brtLbl = tv("BRT", 9, DIM);
+        brtLbl.setLetterSpacing(0.14f);
+        brtLbl.setGravity(Gravity.CENTER);
+        brtLbl.setPadding(0, px(8), 0, px(3));
+        rightCol.addView(brtLbl);
+
+        bar = new SubAppChrome.VertLedBar(c);
+        bar.l = new Metro.BarListener() { public void onBar(float v, boolean done) { brightness(v, done); } };
+        rightCol.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(124)));
+
+        barVal = tv("", 10, HomeData.CYAN);
+        barVal.setFontFeatureSettings("tnum");
+        barVal.setGravity(Gravity.CENTER);
+        barVal.setPadding(0, px(4), 0, px(2));
+        barVal.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (!Toggles.canWrite(c)) askWrite(); } });
+        rightCol.addView(barVal);
+
+        split.addView(rightCol, new LinearLayout.LayoutParams(px(86), ViewGroup.LayoutParams.MATCH_PARENT));
+        view.addView(split, splitLp);
+
+        // Pure-#000000 footer with 1-tap SYSTEM shade & SETTINGS access
+        LinearLayout foot = new LinearLayout(c);
+        foot.setOrientation(LinearLayout.HORIZONTAL);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        foot.setBackgroundColor(0xFF000000);
+        TextView sysBtn = bold("SYSTEM \u25be", 10, DIM);
+        sysBtn.setPadding(0, px(8), px(10), px(8));
+        sysBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { host.closeShade(); Shade.statusBar(c, false); } });
+        foot.addView(sysBtn);
+        TextView hintTv = tv("swipe \u2194 dismiss \u00b7 \u2191 close", 9, DIM);
+        hintTv.setGravity(Gravity.CENTER);
+        foot.addView(hintTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView setBtn = bold("SETTINGS \u203a", 10, Metro.ACCENT);
+        setBtn.setPadding(px(10), px(8), 0, px(8));
+        setBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            try { c.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Exception ignored) { }
+        } });
+        foot.addView(setBtn);
         view.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(36)));
 
         final Runnable tick = new Runnable() { public void run() {
@@ -413,7 +428,7 @@ final class MetroShade {
         top.addView(sv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         q.addView(top);
         q.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
-        TextView t = bold(label, 10, labelFg);
+        TextView t = bold(label, 9, labelFg);
         t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false);
         q.addView(t);
         q.setContentDescription(label + ", " + state);
@@ -421,17 +436,8 @@ final class MetroShade {
         quick.addView(q);
     }
 
-    /** more than two rows: the eighth cell opens the rest (+N MORE), and closes them again (pref qsOpen) */
-    void foldQuick() {
-        int n = quick.getChildCount(), keep = quick.cols * 2 - 1;
-        if (n <= keep + 1) return;
-        final boolean open = sp.getBoolean("qsOpen", false);
-        if (!open) for (int i = keep; i < n; i++) quick.getChildAt(i).setVisibility(View.GONE);
-        st = open ? "FOLD" : (n - keep) + " MORE";
-        square(-1, open ? "\u2212" : "+", open ? "LESS" : "MORE", false, new View.OnClickListener() { public void onClick(View v) {
-            sp.edit().putBoolean("qsOpen", !open).apply(); fill();
-        } });
-    }
+    /** all quick tiles stay visible inside the scrollable right-thumb switchbank */
+    void foldQuick() { }
 
     // ---- replies in the panel: suggestions for this message as chips, then TYPE for a box with the keyboard
     String replyKey, replyDraft = "", sentKey; long sentAt;

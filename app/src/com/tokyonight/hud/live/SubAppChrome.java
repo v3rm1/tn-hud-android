@@ -160,4 +160,56 @@ final class SubAppChrome {
             }
         }
     }
+
+    /** vertical 14-segment LED brightness rail inside a pure-#000000 chamfered frame */
+    static final class VertLedBar extends View {
+        final float dp;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.Path path = new android.graphics.Path();
+        final android.graphics.RectF r = new android.graphics.RectF();
+        float value = 0.5f;
+        Metro.BarListener l;
+
+        VertLedBar(Context c) {
+            super(c);
+            dp = c.getResources().getDisplayMetrics().density;
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float W = getWidth(), H = getHeight(), k = 6 * dp;
+            if (W <= 0 || H <= 0) return;
+            r.set(dp, dp, W - dp, H - dp);
+            path.reset();
+            path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k);
+            path.lineTo(r.right, r.bottom); path.lineTo(r.left + k, r.bottom); path.lineTo(r.left, r.bottom - k); path.close();
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.LINE); c.drawPath(path, p);
+
+            int segs = 14;
+            float padX = 8 * dp, padY = 8 * dp, gap = 2.2f * dp;
+            float innerH = H - padY * 2;
+            float segH = Math.max(2f, (innerH - gap * (segs - 1)) / segs);
+            int lit = Math.round(Math.max(0f, Math.min(1f, value)) * segs);
+            p.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < segs; i++) {
+                float by = H - padY - i * (segH + gap);
+                p.setColor(i < lit ? HomeData.CYAN : Metro.RULE);
+                c.drawRect(padX, by - segH, W - padX, by, p);
+            }
+        }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            int act = e.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_DOWN || act == android.view.MotionEvent.ACTION_MOVE || act == android.view.MotionEvent.ACTION_UP) {
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                float padY = 8 * dp;
+                float f = 1f - (e.getY() - padY) / Math.max(1f, getHeight() - padY * 2);
+                value = Math.max(0f, Math.min(1f, f));
+                invalidate();
+                if (l != null) l.onBar(value, act == android.view.MotionEvent.ACTION_UP);
+                return true;
+            }
+            return super.onTouchEvent(e);
+        }
+    }
 }
