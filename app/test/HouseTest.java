@@ -789,6 +789,13 @@ public class HouseTest {
             long yestUtcB = locDay - 86400000L + tz0.getOffset(locDay - 86400000L);
             long yestUtcE = locDay + tz0.getOffset(locDay);
             ok(!HomeData.allDayMatches(yestUtcB, yestUtcE, locDay), "HomeData excludes yesterday all-day UTC event");
+            ok(AppCap.isDefaultDoomscroll("com.instagram.android") && AppCap.isDefaultDoomscroll("com.reddit.frontpage") && AppCap.isDefaultDoomscroll("xyz.blueskyweb.app") && AppCap.isDefaultDoomscroll("com.instagram.barcelona") && !AppCap.isDefaultDoomscroll("com.android.settings"), "AppCap doomscroll defaults");
+            ok("12:34".equals(DbRail.hhmm("2026-12-14T12:34:00+01:00")) && "+5m PL 4->7!".equals(DbRail.statusTag(300, "7", "4")) && "OK PL 2".equals(DbRail.statusTag(0, "2", "2")), "DbRail format");
+            ok(FoodLookup.isBarcode("4008400404127") && !FoodLookup.isBarcode("oat milk") && "ULTRA-PROCESSED".equals(FoodLookup.novaLabel(4)), "FoodLookup helpers");
+            String[] dp1 = DockPipe.splitPipe("slots | wa Alex");
+            ok(dp1 != null && "slots".equals(dp1[0]) && "wa Alex".equals(dp1[1]) && DockPipe.splitPipe("slots") == null, "DockPipe split");
+            float[] orb0 = LockHome.orbitPx(0L, 1f), orb1 = LockHome.orbitPx(15 * 60000L, 1f);
+            ok(Math.abs(orb1[0]) <= 2f && Math.abs(orb1[1]) <= 2f && (orb0[0] != orb1[0] || orb0[1] != orb1[1]), "LockHome orbitPx");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

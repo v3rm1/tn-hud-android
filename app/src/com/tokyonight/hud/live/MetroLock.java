@@ -785,7 +785,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         java.util.ArrayList<HomeData.Item> all = itemsC;
         viewHead(c, x, wd, top + 14, style);
         boolean small = R < 100;
-        float cx = x + wd / 2, cy = top + 30 + R + 8;
+        float[] orb = LockHome.orbitPx(now, 1f);
+        float cx = x + wd / 2 + orb[0], cy = top + 30 + R + 8 + orb[1];
         long a = HomeData.dayStart();
         RectF ring = new RectF(u(cx - R), u(cy - R), u(cx + R), u(cy + R));
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);

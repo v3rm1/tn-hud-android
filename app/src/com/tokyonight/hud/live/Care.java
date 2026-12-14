@@ -53,6 +53,83 @@ final class Care {
         SharedPreferences p = sp(c);
         if (Link.installed(c) && now - Link.at > 10 * 60000L) { Link.send(c, "refresh", null, 0); p.edit().putInt("crHealLink", p.getInt("crHealLink", 0) + 1).apply(); }
         if (!Priv.available()) { try { Priv.attach(); } catch (Throwable ignored) { } }
+        if (now - p.getLong("crCompactAt", 0) > 7 * 86400000L) {
+            p.edit().putLong("crCompactAt", now).apply();
+            final Context app = c.getApplicationContext();
+            new Thread(new Runnable() { public void run() { compactLogs(app); } }, "tnhud-compact").start();
+        }
+    }
+
+    /** weekly log compaction: prune old entries & deduplicate TSV logs without touching active data */
+    static int compactLogs(Context c) {
+        long now = System.currentTimeMillis();
+        int removed = 0;
+        removed += compactTsv(new java.io.File(c.getFilesDir(), "notelog.tsv"), now - 14 * 86400000L, 2000);
+        removed += compactTsv(new java.io.File(c.getFilesDir(), "focus.tsv"), now - 366 * 86400000L, 4000);
+        removed += compactTsv(new java.io.File(c.getFilesDir(), "incidents.tsv"), now - 90 * 86400000L, 1000);
+        return removed;
+    }
+
+    static int compactTsv(java.io.File f, long minTs, int maxLines) {
+        if (f == null || !f.exists() || f.length() == 0) return 0;
+        ArrayList<String> kept = new ArrayList<String>();
+        java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<String>();
+        int total = 0;
+        try {
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f));
+            for (String l; (l = r.readLine()) != null; ) {
+                total++;
+                String t = l.trim();
+                if (t.isEmpty()) continue;
+                int tab = t.indexOf('\t');
+                if (tab > 0) {
+                    try { if (Long.parseLong(t.substring(0, tab)) < minTs) continue; } catch (NumberFormatException ignored) { }
+                }
+                if (seen.add(t)) kept.add(t);
+            }
+            r.close();
+            if (kept.size() > maxLines) kept = new ArrayList<String>(kept.subList(kept.size() - maxLines, kept.size()));
+            if (kept.size() < total) {
+                StringBuilder b = new StringBuilder();
+                for (String s : kept) b.append(s).append('\n');
+                java.io.FileWriter w = new java.io.FileWriter(f); w.write(b.toString()); w.close();
+            }
+            return Math.max(0, total - kept.size());
+        } catch (Throwable ignored) { return 0; }
+    }
+
+    static volatile boolean prewarmed;
+
+    /** async boot pre-warm: calendar events cache + top-20 app icons so first drawer open is instant */
+    static void prewarm(final HudLauncher l) {
+        if (prewarmed || l == null) return;
+        prewarmed = true;
+        final Context app = l.getApplicationContext();
+        new Thread(new Runnable() { public void run() {
+            try { HomeData.events(app); } catch (Throwable ignored) { }
+            try {
+                SharedPreferences p = sp(app);
+                long now = System.currentTimeMillis();
+                if (now - p.getLong("crCompactAt", 0) > 7 * 86400000L) {
+                    p.edit().putLong("crCompactAt", now).apply();
+                    compactLogs(app);
+                }
+            } catch (Throwable ignored) { }
+            l.h.post(new Runnable() { public void run() {
+                try {
+                    ArrayList<HudLauncher.App> top = new ArrayList<HudLauncher.App>(l.apps);
+                    final long now = System.currentTimeMillis();
+                    java.util.Collections.sort(top, new java.util.Comparator<HudLauncher.App>() {
+                        public int compare(HudLauncher.App a, HudLauncher.App b) { return Float.compare(b.now(now), a.now(now)); }
+                    });
+                    int n = Math.min(20, top.size());
+                    for (int i = 0; i < n; i++) {
+                        HudLauncher.App a = top.get(i);
+                        if (!l.hidden(a) && l.icons.get(a.key) == null) l.loadIcon(a, null);
+                    }
+                } catch (Throwable ignored) { }
+            } });
+        } }, "tnhud-prewarm").start();
     }
 
     static String health(Context c) {

@@ -236,7 +236,18 @@ final class HomeTerminal extends HomeView {
     boolean submit(String q) {
         if (q.isEmpty()) return false;
         rememberCmd(q);
-        if (outTv != null) {                                                     // the dock's own commands: free, next, leave, cell, macros, mix <mood>
+        if (outTv != null) {                                                     // the dock's own commands: free, next, leave, cell, macros, mix <mood>, db, food, pipes
+            String[] pipe = DockPipe.splitPipe(q);
+            if (pipe != null) {
+                if (DockPipe.runAsync(this, pipe[0], pipe[1])) return true;
+                String left = HomeOne.command(ms, pipe[0]);
+                if (left != null) {
+                    String out = DockPipe.sink(ms, pipe[1], left);
+                    outTv.setTag(q); show(++asking, prompt + q + "\n" + out + "\n\n# tap: close");
+                    return true;
+                }
+            }
+            if (DockPipe.runAsync(this, q, null)) return true;
             String w = q.toLowerCase(Locale.ROOT);
             if (w.startsWith("watch ")) { startWatch(w.substring(6).trim()); return true; }
             if (w.equals("watch")) { stopWatch(); return true; }

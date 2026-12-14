@@ -19,6 +19,12 @@ import java.util.Locale;
 final class LockHome {
     private LockHome() { }
 
+    /** OLED burn-in micro-orbit: imperceptible +/-1.8 dp Lissajous shift every 15 min (pure Java) */
+    static float[] orbitPx(long nowMs, float unit) {
+        long step = nowMs / (15 * 60000L);
+        return new float[]{(float) Math.sin(step * 0.7) * 1.8f * unit, (float) Math.cos(step * 1.1) * 1.5f * unit};
+    }
+
     static String maskRow(String key, String value, boolean priv) {
         if (!priv || value == null) return value;
         if ("chats".equals(key)) return "LOCKED MESSAGES";

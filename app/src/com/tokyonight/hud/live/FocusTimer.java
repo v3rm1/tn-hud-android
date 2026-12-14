@@ -31,6 +31,7 @@ final class FocusTimer {
         long end = System.currentTimeMillis() + minutes * 60000L;
         if (!Moments.focus(c, end)) return false;
         Prefs.of(c).edit().putLong("ftUntil", end).putLong("ftStart", System.currentTimeMillis()).putInt("ftPlan", minutes).putInt("ftUnlocks", 0).putInt("ftBreak", 0).putBoolean("ftInBreak", false).apply();
+        QuietDigest.markStart(c);
         if (h == null) h = new android.os.Handler(android.os.Looper.getMainLooper());
         h.removeCallbacksAndMessages(null);
         h.postDelayed(new Runnable() { public void run() { finish(c, true); } }, minutes * 60000L);
@@ -56,6 +57,7 @@ final class FocusTimer {
         if (h != null) h.removeCallbacksAndMessages(null);
         try { ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi(c)); } catch (Throwable ignored) { }
         Moments.focus(c, 0);
+        if (!wasBreak) QuietDigest.markEnd(c);
         String at = Places.nowAt;
         if (at != null && !at.isEmpty()) try { Spots.arrived(c, at); } catch (Throwable ignored) { }   // where you are decides again
         if (timedOut && brk > 0 && !wasBreak) {

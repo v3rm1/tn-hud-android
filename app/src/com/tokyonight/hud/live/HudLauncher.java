@@ -336,6 +336,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (!rebound) {                                             // first resume after a start or update: the pull-down service bound?
             rebound = true;
             h.postDelayed(new Runnable() { public void run() { if (ShadeService.instance == null) ShadeService.rebind(HudLauncher.this); } }, 4000);
+            Care.prewarm(this);
         }
         super.onResume();
         resumed = true;
@@ -1058,7 +1059,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     }
 
     // ---- a pause before distracting apps (hold an app: Pause before opening or Limit today): 3 s, its name decoding, today's count
-    boolean gated(App a) { return Prefs.bool(sp, "gt_" + a.key, false) || AppCap.over(this, a.key, a.cn.getPackageName()); }
+    boolean gated(App a) { return Prefs.bool(sp, "gt_" + a.key, false) || AppCap.approachingOrOver(this, a.key, a.cn.getPackageName()); }
 
     int gateCount(App a) { return sp.getInt("gtD_" + a.key, 0) == Moments.dayKey(java.util.Calendar.getInstance()) ? sp.getInt("gtN_" + a.key, 0) : 0; }
 
@@ -1074,8 +1075,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { gone[0] = true; } });
         d.show();
         Metro.decode(big, a.label.toUpperCase(Locale.getDefault()), 0);
-        final int cap = AppCap.limit(this, a.key), used = cap > 0 ? AppCap.usedTodayMin(this, a.cn.getPackageName()) : 0;
-        final String capLine = cap > 0 && used >= cap ? AppCap.bar(used, cap) + "\n" : "";
+        final int cap = AppCap.limit(this, a.key, a.cn.getPackageName()), used = cap > 0 ? AppCap.usedTodayMin(this, a.cn.getPackageName()) : 0;
+        final String capLine = cap > 0 && used * 100 >= cap * 80 ? AppCap.bar(used, cap) + "\n" + AppCap.pauseQuote(this, a.label, used, cap) + "\n" : "";
         final int[] left = {3};
         h.post(new Runnable() { public void run() {
             if (gone[0]) return;
@@ -1181,7 +1182,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (!a.work) { items.add("Split screen with\u2026"); acts.add(new Runnable() { public void run() { splitPick(a); } }); }
         final boolean gt = Prefs.bool(sp, "gt_" + a.key, false);
         items.add(gt ? "Open without a pause" : "Pause before opening"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("gt_" + a.key, !gt).apply(); filter(); } });
-        int capM = AppCap.limit(this, a.key);
+        int capM = AppCap.limit(this, a.key, a.cn.getPackageName());
         items.add(capM > 0 ? "Daily limit (" + capM + " min)\u2026" : "Limit today\u2026"); acts.add(new Runnable() { public void run() { AppCap.pick(HudLauncher.this, a); } });
         AppRules.Rule ar = AppRules.get(this, a.cn.getPackageName());
         items.add(ar.empty() ? "App rules (Hz / rotate / vol)\u2026" : "App rules (" + AppRules.summary(ar) + ")\u2026"); acts.add(new Runnable() { public void run() { AppRules.pick(HudLauncher.this, a); } });

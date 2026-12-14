@@ -54,6 +54,7 @@ final class QuietSheet {
             sp.edit().putInt("qtPrevRinger", r0).putInt("qtPrevDnd", d0).apply();
         }
         sp.edit().putLong("qtUntil", endAt).apply();
+        QuietDigest.markStart(c);
         try { if (am != null) am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); } catch (Throwable ignored) { }
         try { if (nm != null && nm.isNotificationPolicyAccessGranted()) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY); } catch (Throwable ignored) { }
         AlarmManager alm = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
@@ -68,6 +69,7 @@ final class QuietSheet {
         int r0 = Prefs.num(sp, "qtPrevRinger", AudioManager.RINGER_MODE_NORMAL);
         int d0 = Prefs.num(sp, "qtPrevDnd", NotificationManager.INTERRUPTION_FILTER_ALL);
         sp.edit().remove("qtUntil").apply();
+        QuietDigest.markEnd(c);
         try { ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi(c)); } catch (Throwable ignored) { }
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

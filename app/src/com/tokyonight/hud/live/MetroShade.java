@@ -692,6 +692,32 @@ final class MetroShade {
         int n = Link.nKey.length;
         if (nCount != null) nCount.setText(n == 0 ? "" : "\u00b7 " + n);
         if (n == 0) { TextView m = ctv("all clear", 22, DIM, light); m.setPadding(0, px(16), 0, 0); notes.addView(m); return; }
+        if (QuietDigest.ready(c)) {
+            int[] qc = QuietDigest.counts(c);
+            LinearLayout qbox = new LinearLayout(c);
+            qbox.setOrientation(LinearLayout.VERTICAL);
+            qbox.setBackground(new Motion.Frame(0xFF000000, HomeTimeline.withA(Metro.ACCENT, 0x99), Math.max(1, px(1)), px(8), px(6)));
+            qbox.setPadding(px(12), px(10), px(12), px(10));
+            StringBuilder qsb = new StringBuilder("WHILE QUIET ").append(QuietDigest.minutes(c)).append("M");
+            if (qc[0] > 0) qsb.append(" \u00b7 ").append(qc[0]).append(" VIP");
+            if (qc[1] > 0) qsb.append(" \u00b7 ").append(qc[1]).append(" CHAT");
+            if (qc[2] > 0) qsb.append(" \u00b7 ").append(qc[2]).append(" OTHER");
+            TextView qh = bold(qsb.toString(), 10, Metro.ACCENT);
+            qh.setLetterSpacing(0.06f);
+            qbox.addView(qh);
+            LinearLayout qbtns = new LinearLayout(c);
+            qbtns.setPadding(0, px(8), 0, 0);
+            if (qc[1] + qc[2] > 0) {
+                qbtns.addView(chip("CLEAR NON-VIP", new Runnable() { public void run() {
+                    int cleared = QuietDigest.clearNonVip(c);
+                    Metro.toast(c, "Cleared " + cleared + " non-VIP notifications");
+                    fill();
+                } }));
+            }
+            qbtns.addView(chip("DISMISS", new Runnable() { public void run() { QuietDigest.dismiss(c); fill(); } }));
+            qbox.addView(qbtns);
+            notes.addView(qbox, lp(10));
+        }
         LinkedHashMap<String, ArrayList<Integer>> groups = new LinkedHashMap<String, ArrayList<Integer>>();   // newest app first
         final ArrayList<Integer> noise = new ArrayList<Integer>();   // likely noise (its words): folded at the bottom
         // a person writing in two apps (WhatsApp and SMS, say) is one thread: conversations are grouped by who, across apps

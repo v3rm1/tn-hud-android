@@ -64,6 +64,19 @@ final class EventSheet {
         if (track != null) {
             labels.add(track[0] + " (live)");
             acts.add(new Runnable() { public void run() { try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(track[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } });
+            if (track[0].startsWith("Track ") && !track[0].startsWith("Track flight")) {
+                final String code = track[0].substring(6).trim();
+                labels.add("DB delay & platform: " + code);
+                acts.add(new Runnable() { public void run() {
+                    Metro.toast(c, "Checking DB live for " + code + "\u2026");
+                    new Thread(new Runnable() { public void run() {
+                        final String st = DbRail.trainStatus(code);
+                        ms.view.post(new Runnable() { public void run() {
+                            Metro.toast(c, st != null ? st : code + ": not in next 3h at Mannheim Hbf");
+                        } });
+                    } }).start();
+                } });
+            }
         }
         if (it.id > 0 && !it.allDay && it.end > it.at) {
             labels.add("Reschedule +15 min");

@@ -115,6 +115,8 @@ final class HudBar extends View {
 
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), base = H / 2 + 5 * sd, pad = 18 * dp;
+        float[] orb = LockHome.orbitPx(System.currentTimeMillis(), dp);
+        c.save(); c.translate(orb[0], orb[1]);
         android.graphics.Typeface mono = MetroShade.mono(getContext());
         // left: a slim severity tick (red: something urgent, amber: normal, dim: quiet only), the same tick the settings
         // cards carry, then the count
@@ -157,6 +159,7 @@ final class HudBar extends View {
                 text(c, now, l0, base, 10, mono, Metro.ACCENT, false);
             }
         }
+        c.restore();
     }
 
     /** the status bar's live slot */
