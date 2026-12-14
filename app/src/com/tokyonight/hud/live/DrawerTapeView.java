@@ -30,10 +30,11 @@ import java.util.Locale;
  */
 final class DrawerTapeView extends View {
     static final class Sector {
+        final int groupId;    // AppGroups index, or -1 for LOAD / FIND
         final String code, name;
         final int col;
         final ArrayList<HudLauncher.App> apps = new ArrayList<HudLauncher.App>();
-        Sector(String code, String name, int col) { this.code = code; this.name = name; this.col = col; }
+        Sector(int groupId, String code, String name, int col) { this.groupId = groupId; this.code = code; this.name = name; this.col = col; }
     }
 
     final HudLauncher l;
@@ -58,12 +59,18 @@ final class DrawerTapeView extends View {
     float x0, y0, lastX, secStart;
     boolean moved, longFired;
     final Runnable holdRun = new Runnable() { public void run() {
-        if (moved || dragMode != 1) return;
-        HudLauncher.App a = centerApp();
-        if (a == null) return;
-        longFired = true;
-        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        l.hold(a);
+        if (moved) return;
+        if (dragMode == 1) {
+            HudLauncher.App a = centerApp();
+            if (a == null) return;
+            longFired = true;
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            l.hold(a);
+        } else if (dragMode == 2 && searchQ.isEmpty()) {
+            longFired = true;
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            openSectorMenu();
+        }
     } };
 
     DrawerTapeView(HudLauncher launcher) {
@@ -100,7 +107,7 @@ final class DrawerTapeView extends View {
             java.util.Arrays.sort(idx, new java.util.Comparator<Integer>() {
                 public int compare(Integer a, Integer b) { return sc.get(b) - sc.get(a); }
             });
-            Sector match = new Sector("FIND", "SEARCH \u00b7 \"" + searchQ.toUpperCase(Locale.ROOT) + "\"", HomeData.CYAN);
+            Sector match = new Sector(-1, "FIND", "SEARCH \u00b7 \"" + searchQ.toUpperCase(Locale.ROOT) + "\"", HomeData.CYAN);
             for (Integer i : idx) match.apps.add(hits.get(i));
             sectors.add(match);
             secIdx = 0; cardPos = 0; cardTarget = 0; lastCardTick = 0;
@@ -113,7 +120,7 @@ final class DrawerTapeView extends View {
         // Contextual LOADOUT sector when a HUD Mode is active
         String mode = ModeEngine.active(l);
         if (!mode.isEmpty()) {
-            Sector ld = new Sector("LOAD", mode, ModeEngine.colorOf(mode));
+            Sector ld = new Sector(-1, "LOAD", mode, ModeEngine.colorOf(mode));
             for (HudLauncher.App a : l.apps) {
                 if (l.hidden(a)) continue;
                 if (matchesLoadout(mode, a)) ld.apps.add(a);
@@ -131,7 +138,7 @@ final class DrawerTapeView extends View {
         for (int g : AppGroups.order(l)) {
             if (AppGroups.hidden(l, g) || grouped.get(g).isEmpty()) continue;
             int col = g == AppGroups.TNHUD ? HomeData.CYAN : HudFrame.groupCol(g);
-            Sector s = new Sector(AppGroups.SHORT[g], AppGroups.NAMES[g].toUpperCase(Locale.ROOT), col);
+            Sector s = new Sector(g, AppGroups.SHORT[g], AppGroups.NAMES[g].toUpperCase(Locale.ROOT), col);
             s.apps.addAll(grouped.get(g));
             sectors.add(s);
         }
@@ -389,9 +396,49 @@ final class DrawerTapeView extends View {
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(8.5f * sd); tp.setColor(Metro.DIM);
             String hint = !searchQ.isEmpty()
                     ? (currentSector().apps.isEmpty() ? "NO MATCHING APPS  \u00b7  TAP \u00d7 TO CLEAR" : "FILTERED ON CAROUSEL  \u00b7  TAP \u00d7 TO RESTORE SECTORS")
-                    : "\u2039 SCRUB HEADING TAPE FOR SECTORS \u203a";
+                    : "\u2039 SCRUB TAPE  \u00b7  HOLD TO ORGANISE SECTORS \u203a";
             c.drawText(hint, W / 2f, H - 12 * dp, tp);
         }
+    }
+
+    /** Glass organiser menu for the active sector: move left/right, hide/show, or reset order */
+    void openSectorMenu() {
+        final Sector sec = currentSector();
+        if (sec == null) return;
+        final ArrayList<Integer> shown = new ArrayList<Integer>();
+        for (Sector s : sectors) if (s.groupId >= 0) shown.add(s.groupId);
+        final int g = sec.groupId;
+        int pos = shown.indexOf(g);
+
+        final ArrayList<String> labels = new ArrayList<String>();
+        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+        if (g >= 0 && pos > 0) {
+            labels.add("Move left (\u2039)");
+            acts.add(new Runnable() { public void run() { AppGroups.move(l, g, -1, shown); l.filter(); } });
+        }
+        if (g >= 0 && pos >= 0 && pos < shown.size() - 1) {
+            labels.add("Move right (\u203a)");
+            acts.add(new Runnable() { public void run() { AppGroups.move(l, g, 1, shown); l.filter(); } });
+        }
+        if (g >= 0) {
+            labels.add("Hide sector \"" + AppGroups.NAMES[g] + "\"");
+            acts.add(new Runnable() { public void run() { AppGroups.setHidden(l, g, true); l.filter(); } });
+        }
+        if (!l.sp.getString("lgHidden", "").isEmpty()) {
+            labels.add("Show all hidden sectors");
+            acts.add(new Runnable() { public void run() { l.sp.edit().remove("lgHidden").apply(); l.filter(); } });
+        }
+        if (!l.sp.getString("lgOrder", "").isEmpty()) {
+            labels.add("Reset default sector order");
+            acts.add(new Runnable() { public void run() { l.sp.edit().remove("lgOrder").apply(); l.filter(); } });
+        }
+        if (labels.isEmpty()) {
+            Metro.toast(l, "Scrub to a group sector to reorder");
+            return;
+        }
+        l.glass().list("Organise \u00b7 " + sec.name, "TAPE // SECTORS", labels.toArray(new String[0]), -1, new Glass.Pick() {
+            public void on(int w) { if (w >= 0 && w < acts.size()) acts.get(w).run(); }
+        }).show();
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -405,10 +452,8 @@ final class DrawerTapeView extends View {
                 x0 = x; y0 = y; lastX = x; moved = false; longFired = false;
                 dragMode = y >= tapeTop ? 2 : 1;
                 secStart = secIdx;
-                if (dragMode == 1) {
-                    removeCallbacks(holdRun);
-                    postDelayed(holdRun, 480L);
-                }
+                removeCallbacks(holdRun);
+                postDelayed(holdRun, 480L);
                 return true;
 
             case MotionEvent.ACTION_MOVE:
@@ -445,7 +490,10 @@ final class DrawerTapeView extends View {
             case MotionEvent.ACTION_UP:
                 removeCallbacks(holdRun);
                 if (!moved && !longFired) {
-                    if (dragMode == 1) {
+                    if (y < 32 * dp && searchQ.isEmpty()) {
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                        openSectorMenu();
+                    } else if (dragMode == 1) {
                         Sector s = currentSector();
                         if (s != null && !s.apps.isEmpty()) {
                             if (centerCardR.contains(x, y)) {

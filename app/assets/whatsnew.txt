@@ -1206,3 +1206,6 @@ Exposed Settings switches for HomeDeck (Home), Avionics Heading-Tape Carousel (A
 488
 Avionics Heading-Tape Carousel search now filters directly on the carousel (auto-centering the top match with full tap/hold/scrub support) instead of switching back to the list view, and shifts upward with a compact 54 dp heading tape when the keyboard is open so cards never look scrunched.
 Fixed missing TN-HUD app icons (Kitchen, Ferments, Inbox, X-T50 Deck, Daily Brief, Battery, Routines, Note History, Voice Daily, TN-HUD apps, Switcher) by mapping all 20 entries in HudLauncher.ownIcon and rendering native vector icons directly inside DrawerTapeView.
+
+489
+Organise sectors directly in the Avionics Heading-Tape Carousel: long-press the bottom heading tape or tap the top SECTOR // header to move sectors left/right, hide/show hidden sectors, or reset default sector order.
