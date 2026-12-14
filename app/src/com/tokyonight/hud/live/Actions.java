@@ -262,13 +262,22 @@ final class Actions {
         } catch (Throwable t) { return null; }
     }
 
-    /** "what can you do": the registry in a few lines, for Ask */
+    /** "what can you do": the registry + all GHOST daemons and neural bridges in a crisp readout, for Ask */
     static String summary() {
         StringBuilder pages = new StringBuilder(), dos = new StringBuilder();
         for (A a : ALL) (a.kind == PAGE ? pages : dos).append(pages.length() > 0 && a.kind == PAGE || dos.length() > 0 && a.kind == DO ? ", " : "").append(a.title);
-        return "Open: " + pages + ".\nDo: " + dos + ".\nAnd in plain words: to-dos, calendar events, alarms and timers, reminders with someone, calls and messages, "
-                + "directions, music (“play something for a rainy Sunday” makes a mix), the shopping list, phone settings, volume and brightness, "
-                + "a Termux command, questions about your own day (sleep, steps, walks, weather, what's next), and several in a row with “then”.";
+        return "INSTANT DAEMONS (zero-LLM, chainable with \"then\"):\n"
+                + "• Modes: deep work, commute, home evening, photo walk, travel, nightstand, mode off\n"
+                + "• Privacy & Ads (Shizuku): lock down social media, block/restore social sensors (cam/mic/loc on IG, FB, Bluesky, Cosmos, Mastodon, Reddit, Threads), strip/restore <app>, allow <app> <perm> for <N> min, privacy audit, turn off targeted ads, ad shield mullvad/off\n"
+                + "• System (Shizuku): doctor, trim caches, rebind link, 60/120 hz, 80% charge guard on/off, power menu, volume/brightness, toggles, NetCut, Display profiles\n"
+                + "• Capture & Vault: paper <arxiv|doi>, remember <fact> (phone/gemma/Memory.md), gemma memory, log research <note>, export/restore snapshot, scratchpad, jot <text>\n"
+                + "• Live Lookups: next trains / db <station>, x-t50 recipes, x-t50 stats, golden hour, recipe <q>, daily brief, playbooks, open obsidian daily / wifi / bluetooth / whatsapp <person>\n"
+                + "• Everyday: timers, alarms, to-dos, calendar events, shopping list, calls/messages, directions, music mixes, Termux commands, uni GPU server\n\n"
+                + "NEURAL BRIDGES (Gemma 4 E2B + Obsidian Vault RAG):\n"
+                + "• Screen & UI: summarise/explain/translate this screen, pilot <goal>, extract receipt/bill/return\n"
+                + "• Comms & Briefs: triage inbox, draft reply to <person> (or GHOST chip in Inbox), prep meeting / brief me on <person>, distill today\n"
+                + "• Knowledge & Analysis: rag/vault <query> (phone/gemma/ + full vault), research <query>, run playbook <name>, travel brief, sleep/habit analysis, summarise/rewrite clipboard, why is my battery draining / phone hot / slow (dumpsys), automate <rule>\n\n"
+                + "Open: " + pages + ".\nDo: " + dos + ".";
     }
 
     /** the titles, for the model's prompt ("open" may name any of these) */

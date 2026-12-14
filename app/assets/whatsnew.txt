@@ -1247,3 +1247,7 @@ Added all 8 combined Gemma + Obsidian Vault RAG + Phone + TN-HUD workflows (Ghos
 
 496
 Added default Shizuku + Gemma privacy sensor rule (PrivacyShield.applySensorRule, enabled by default and auto-enforced once Shizuku attaches): blocks camera, audio (microphone), and location (FINE_LOCATION, COARSE_LOCATION, MONITOR_LOCATION, MONITOR_HIGH_POWER_LOCATION) for Instagram, Facebook, Bluesky, Cosmos (with dynamic package-label fallback), Mastodon, Reddit, and Threads. Controllable via Ask ("block social sensors" / "restore social sensors" / "allow <app> camera for 10 min") and Actions ("Block social cam/mic/loc").
+
+
+497
+Updated Actions.summary() so asking "what can you do" / "help" / "commands" in Ask immediately lists every wired zero-LLM daemon (Modes, Privacy Shield, Social Sensor Rule, Ad Shield, Shizuku ops, Paper Capture, Obsidian memory/snapshot, DB Rail, X-T50, Deep-Links) and every Gemma 4 E2B neural bridge (Screen-Context, UI Pilot, Inbox Triage, Ghost Reply, Tactical Brief, Nightly Distiller, Obsidian RAG, Research Companion, Travel Co-Pilot, Habit/Sleep Analyst, Screen-to-Ledger, Playbooks, dumpsys Diagnostics, Routine Compiler).
