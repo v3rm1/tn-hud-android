@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Note History: chamfered pure-black tile with cyan notification bell + archive tick -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+  <path android:fillColor="#FF000000" android:strokeColor="#FF7DCFFF" android:strokeWidth="1.6"
+      android:pathData="M15,3h18l12,12v18l-12,12H15L3,33V15z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF7DCFFF" android:strokeAlpha="0.45" android:strokeWidth="1"
+      android:pathData="M30,6h4M36,10l3,3"/>
+  <group android:translateX="12" android:translateY="12">
+    <path android:fillColor="#00000000" android:strokeColor="#FF7DCFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M18,16H6l1.5,-2.5V10a4.5,4.5 0,0 1,9 0v3.5z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF7DCFFF" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M10,19a2,2 0,0 0,4 0"/>
+  </group>
+</vector>

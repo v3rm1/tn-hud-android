@@ -110,6 +110,10 @@ final class AppGroups {
 
     static int of(Context c, HudLauncher.App a) {
         String pk = a.cn.getPackageName();
+        if (pk.startsWith("com.tokyonight.")) {
+            int compOwn = Prefs.of(c).getInt("lg_" + a.cn.flattenToShortString(), -1);
+            return (compOwn >= 0 && compOwn < NAMES.length) ? compOwn : TNHUD;
+        }
         int own = Prefs.of(c).getInt("lg_" + pk, -1);
         if (own >= 0 && own < NAMES.length) return own;
         if (a.work) return WORK;

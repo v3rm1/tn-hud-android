@@ -1183,3 +1183,7 @@ Core surface polish: TnKeyboard chamfered key-press preview bubble above tapped 
 De-crowded Home screen: hid the HomeDeck strip by default so the timeline regains full vertical scrolling space and stops duplicating media/timer/task info already on Home.
 Cleaned duplicate Settings UI: removed the redundant sticky top bar and duplicate section-jump chip row on sub-pages (keeping the single sticky 01/02/03 section bar, which now auto-expands collapsed cards on tap).
 New "tnhud" app-drawer group positioned right above "samsung", containing all TN-HUD apps including newly exposed launcher entries for Inbox, X-T50 Deck, Daily Brief, Battery, Routines, Note History, Voice Daily, and Ferments.
+
+484
+Fixed TN-HUD apps landing in camera/other groups: AppGroups now routes all com.tokyonight.* activities directly into the "tnhud" group (right above "samsung") and stores manual overrides per activity rather than per package, so a single moved app no longer drags every TN-HUD app into another group.
+Created 8 distinct pure-#000000 chamfered Tokyo Night vector icons for Inbox, X-T50 Deck, Daily Brief, Battery, Routines, Note History, Voice Daily, and Ferments.

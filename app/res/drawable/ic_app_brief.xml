@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Daily Brief: chamfered pure-black tile with blue telemetry checklist lines -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+  <path android:fillColor="#FF000000" android:strokeColor="#FF7AA2F7" android:strokeWidth="1.6"
+      android:pathData="M15,3h18l12,12v18l-12,12H15L3,33V15z"/>
+  <path android:fillColor="#00000000" android:strokeColor="#FF7AA2F7" android:strokeAlpha="0.45" android:strokeWidth="1"
+      android:pathData="M30,6h4M36,10l3,3"/>
+  <group android:translateX="12" android:translateY="12">
+    <path android:fillColor="#00000000" android:strokeColor="#FF7AA2F7" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M4,6h16M4,12h12M4,18h9"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF9ECE6A" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M15,17l2.2,2.2l4.3,-4.7"/>
+  </group>
+</vector>

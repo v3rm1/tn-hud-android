@@ -2304,12 +2304,13 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     /** hold an app › Move to group…: your choice wins over the guess (pref lg_<package>; "guess again" clears it) */
     void groupPick(final App a) {
         final String pk = a.cn.getPackageName();
-        final int own = sp.getInt("lg_" + pk, -1);
+        final String gk = pk.startsWith("com.tokyonight.") ? "lg_" + a.cn.flattenToShortString() : "lg_" + pk;
+        final int own = sp.getInt(gk, -1);
         String[] L = new String[AppGroups.NAMES.length + 1];
         for (int g = 0; g < AppGroups.NAMES.length; g++) L[g] = AppGroups.NAMES[g];
         L[AppGroups.NAMES.length] = "guess again";
         glass().list("move " + a.label.toLowerCase(Locale.getDefault()) + " to", L, own >= 0 ? own : AppGroups.of(this, a), new Glass.Pick() { public void on(int w) {
-            if (w >= AppGroups.NAMES.length) sp.edit().remove("lg_" + pk).apply(); else sp.edit().putInt("lg_" + pk, w).apply();
+            if (w >= AppGroups.NAMES.length) sp.edit().remove(gk).apply(); else sp.edit().putInt(gk, w).apply();
             filter();
         } }).show();
     }
