@@ -39,6 +39,14 @@ final class MediaOut {
         String active = activeOutput(c);
         labels.add("Active: " + active + " (" + Ops.mediaVol(c) + ")");
         acts.add(new Runnable() { public void run() { openSystemOutput(c); } });
+        if (Link.mAllPkg.length >= 2) {
+            for (int i = 0; i < Link.mAllPkg.length && i < Link.mAllApp.length; i++) {
+                final String mp = Link.mAllPkg[i], ma = Link.mAllApp[i];
+                if (mp.equals(Link.mPkg)) continue;
+                labels.add("Switch player: " + ma);
+                acts.add(new Runnable() { public void run() { Link.pickMedia(c, mp); Metro.toast(c, "Switched controls to " + ma); } });
+            }
+        }
 
         try {
             for (final Devices.D dv : Devices.connected()) {

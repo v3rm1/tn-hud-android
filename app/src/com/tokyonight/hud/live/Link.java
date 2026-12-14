@@ -47,6 +47,7 @@ final class Link {
     static int[] nImp = new int[0];                                       // importance 1 min .. 4 high (TN-HUD Link 8+)
     static PendingIntent[] nIntent = new PendingIntent[0];
     static String mPkg, mApp, mTitle, mArtist, mAlbum;
+    static String[] mAllPkg = new String[0], mAllApp = new String[0];
     static int mState;                       // PlaybackState constants: 3 playing, 2 paused
     static long mPos, mPosAt, mDur; static float mSpeed = 1f;
     static volatile android.graphics.Bitmap mArt;     // album art of the active session (TN-HUD Link 3+), null if none
@@ -111,6 +112,7 @@ final class Link {
             nIntent = new PendingIntent[pi == null ? 0 : pi.length];
             for (int k = 0; k < nIntent.length; k++) nIntent[k] = pi[k] instanceof PendingIntent ? (PendingIntent) pi[k] : null;
             mPkg = i.getStringExtra("mPkg"); mApp = i.getStringExtra("mApp"); mTitle = i.getStringExtra("mTitle");
+            mAllPkg = orEmpty(i.getStringArrayExtra("mAllPkg")); mAllApp = orEmpty(i.getStringArrayExtra("mAllApp"));
             mArtist = i.getStringExtra("mArtist"); mAlbum = i.getStringExtra("mAlbum");
             mState = i.getIntExtra("mState", 0); mPos = i.getLongExtra("mPos", 0); mPosAt = i.getLongExtra("mPosAt", 0);
             mDur = i.getLongExtra("mDur", 0); mSpeed = i.getFloatExtra("mSpeed", 1f);
@@ -125,7 +127,7 @@ final class Link {
             synchronized (badges) { badges.clear(); }
             nActT = new String[0][]; nActI = new PendingIntent[0][];
             nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nPub = nKey; nVis = new int[0]; nWhen = new long[0]; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
-            mTitle = null; mPkg = null; mArt = null; mArtBytes = null;
+            mTitle = null; mPkg = null; mArt = null; mArtBytes = null; mAllPkg = new String[0]; mAllApp = new String[0];
         }
         changed();
     }
@@ -179,6 +181,15 @@ final class Link {
         if (s == null || s.isEmpty() || !CODE_WORDS.matcher(s).find()) return s;
         return CODE.matcher(s).replaceAll("\u2022\u2022\u2022\u2022\u2022\u2022");
     }
+
+    static void cancelPkg(Context c, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return;
+        synchronized (badges) { badges.remove(pkg); }
+        changed();
+        send(c, "cancel_pkg", pkg, 0);
+    }
+
+    static void pickMedia(Context c, String pkg) { send(c, "media_pick", pkg, 0); }
 
     static void send(Context c, String cmd, String key, int mode) { send(c, cmd, key, mode, null); }
 

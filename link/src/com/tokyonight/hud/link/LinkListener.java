@@ -29,12 +29,17 @@ public class LinkListener extends NotificationListenerService {
     static final String HUD = "com.tokyonight.hud.live", STATE = "com.tokyonight.hud.LINK_STATE", PERM = "com.tokyonight.hud.permission.LINK";
     static final int MAX_NOTES = 40;
     static LinkListener instance;
+    static volatile long lastPushAt;
+    static volatile int lastNoteCount;
+    static volatile String lastMediaApp = "";
     /** reply actions of the notifications last pushed, by key */
     final Map<String, Notification.Action> replies = new HashMap<String, Notification.Action>();
 
     final Handler h = new Handler(Looper.getMainLooper());
     MediaSessionManager msm;
     MediaController media;
+    final List<MediaController> allSessions = new ArrayList<MediaController>();
+    String pinnedMediaPkg;
     final Runnable push = new Runnable() { public void run() { pushNow(); } };
 
     final MediaController.Callback mcb = new MediaController.Callback() {
@@ -153,11 +158,18 @@ public class LinkListener extends NotificationListenerService {
     @Override public void onNotificationRemoved(StatusBarNotification sbn) { schedule(); }
     @Override public void onInterruptionFilterChanged(int f) { schedule(); }
 
-    /** prefer the playing session, else the first one */
+    /** prefer pinned session, else the playing session, else the first one */
     void pickSession(List<MediaController> l) {
+        allSessions.clear();
+        if (l != null) allSessions.addAll(l);
         MediaController pick = null;
         if (l != null) {
-            for (MediaController c : l) {
+            if (pinnedMediaPkg != null) {
+                for (MediaController c : l) {
+                    if (pinnedMediaPkg.equals(c.getPackageName())) { pick = c; break; }
+                }
+            }
+            if (pick == null) for (MediaController c : l) {
                 PlaybackState s = c.getPlaybackState();
                 if (s != null && s.getState() == PlaybackState.STATE_PLAYING) { pick = c; break; }
             }
@@ -168,6 +180,14 @@ public class LinkListener extends NotificationListenerService {
         }
         if (pick != null && (media == null || !media.getSessionToken().equals(pick.getSessionToken()))) pick.registerCallback(mcb, h);
         media = pick;
+    }
+
+    void pickMediaPkg(String pkg) {
+        pinnedMediaPkg = pkg;
+        try {
+            if (msm != null) pickSession(msm.getActiveSessions(new ComponentName(this, LinkListener.class)));
+        } catch (Throwable ignored) { }
+        schedule();
     }
 
     void schedule() { h.removeCallbacks(push); h.postDelayed(push, 350); }
@@ -256,11 +276,27 @@ public class LinkListener extends NotificationListenerService {
                 reply.add(ra != null);
                 if (ra != null) replies.put(s.getKey(), ra);
                 int na = 0;
-                if (n.actions != null) for (Notification.Action a : n.actions) {
-                    if (na >= 3 || a == null || a.actionIntent == null || a.title == null || a == ra) continue;
-                    android.app.RemoteInput[] ri = a.getRemoteInputs();
-                    if (ri != null && ri.length > 0) continue;              // needs typed input: the reply box covers that
-                    actT.add(clip(a.title.toString(), 24)); actI.add(a.actionIntent); na++;
+                if (n.actions != null) {
+                    ArrayList<Notification.Action> cands = new ArrayList<Notification.Action>();
+                    for (Notification.Action a : n.actions) {
+                        if (a == null || a.actionIntent == null || a.title == null || a == ra) continue;
+                        android.app.RemoteInput[] ri = a.getRemoteInputs();
+                        if (ri != null && ri.length > 0) continue;              // needs typed input: the reply box covers that
+                        cands.add(a);
+                    }
+                    java.util.Collections.sort(cands, new java.util.Comparator<Notification.Action>() {
+                        int prio(Notification.Action a) {
+                            String t0 = a.title.toString().toLowerCase(java.util.Locale.ROOT);
+                            if (t0.contains("read") || t0.contains("archive") || t0.contains("done")) return 0;
+                            if (t0.contains("delete") || t0.contains("dismiss") || t0.contains("mute")) return 1;
+                            return 2;
+                        }
+                        public int compare(Notification.Action a, Notification.Action b) { return Integer.compare(prio(a), prio(b)); }
+                    });
+                    for (Notification.Action a : cands) {
+                        if (na >= 3) break;
+                        actT.add(clip(a.title.toString(), 24)); actI.add(a.actionIntent); na++;
+                    }
                 }
                 actN.add(na);
                 java.util.LinkedHashSet<String> sm = new java.util.LinkedHashSet<String>();
@@ -309,12 +345,21 @@ public class LinkListener extends NotificationListenerService {
         i.putExtra("nSmN", sn).putExtra("nSmT", smT.toArray(new String[0])).putExtra("nThN", tn).putExtra("nThT", thT.toArray(new String[0]));
         i.putExtra("nActN", an).putExtra("nActT", actT.toArray(new String[0])).putExtra("nActI", actI.toArray(new Parcelable[0]));
         i.putExtra("nWhen", w).putExtra("nClear", cl).putExtra("nReply", rp).putExtra("nIntent", intent.toArray(new Parcelable[0]));
-        // media
+        // media (active session + all active session packages for player switching)
+        ArrayList<String> mAllPkg = new ArrayList<String>(), mAllApp = new ArrayList<String>();
+        for (MediaController mc : allSessions) {
+            String mp = mc.getPackageName();
+            if (mp != null && !mAllPkg.contains(mp)) { mAllPkg.add(mp); mAllApp.add(label(mp, labels)); }
+        }
+        i.putExtra("mAllPkg", mAllPkg.toArray(new String[0])).putExtra("mAllApp", mAllApp.toArray(new String[0]));
         MediaController m = media;
+        lastMediaApp = "";
         if (m != null) {
             MediaMetadata md = m.getMetadata();
             PlaybackState ps = m.getPlaybackState();
-            i.putExtra("mPkg", m.getPackageName()).putExtra("mApp", label(m.getPackageName(), labels));
+            String ma = label(m.getPackageName(), labels);
+            lastMediaApp = ma;
+            i.putExtra("mPkg", m.getPackageName()).putExtra("mApp", ma);
             if (md != null) {
                 i.putExtra("mTitle", md.getString(MediaMetadata.METADATA_KEY_TITLE)).putExtra("mArtist", firstNonNull(md.getString(MediaMetadata.METADATA_KEY_ARTIST), md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)))
                         .putExtra("mAlbum", md.getString(MediaMetadata.METADATA_KEY_ALBUM)).putExtra("mDur", md.getLong(MediaMetadata.METADATA_KEY_DURATION));
@@ -324,6 +369,8 @@ public class LinkListener extends NotificationListenerService {
             if (ps != null) i.putExtra("mState", ps.getState()).putExtra("mPos", ps.getPosition()).putExtra("mPosAt", ps.getLastPositionUpdateTime()).putExtra("mSpeed", ps.getPlaybackSpeed());
         }
         try { i.putExtra("dnd", getCurrentInterruptionFilter()); } catch (Throwable ignored) { }
+        lastPushAt = System.currentTimeMillis();
+        lastNoteCount = key.size();
         send(i);
     }
 
@@ -399,6 +446,18 @@ public class LinkListener extends NotificationListenerService {
     }
 
     void dismiss(String key) { try { if (key == null) cancelAllNotifications(); else cancelNotification(key); } catch (Throwable ignored) { } schedule(); }
+
+    /** atomically cancels all clearable notifications for one package */
+    void cancelPkg(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return;
+        try {
+            StatusBarNotification[] all = getActiveNotifications();
+            if (all != null) for (StatusBarNotification s : all) {
+                if (pkg.equals(s.getPackageName()) && s.isClearable()) cancelNotification(s.getKey());
+            }
+        } catch (Throwable ignored) { }
+        schedule();
+    }
 
     void dnd(int mode) { try { requestInterruptionFilter(mode); } catch (Throwable ignored) { } schedule(); }
 }
