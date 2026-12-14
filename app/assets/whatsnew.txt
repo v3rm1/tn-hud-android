@@ -1187,3 +1187,7 @@ New "tnhud" app-drawer group positioned right above "samsung", containing all TN
 484
 Fixed TN-HUD apps landing in camera/other groups: AppGroups now routes all com.tokyonight.* activities directly into the "tnhud" group (right above "samsung") and stores manual overrides per activity rather than per package, so a single moved app no longer drags every TN-HUD app into another group.
 Created 8 distinct pure-#000000 chamfered Tokyo Night vector icons for Inbox, X-T50 Deck, Daily Brief, Battery, Routines, Note History, Voice Daily, and Ferments.
+
+485
+Unified the entire TN-HUD & Termux icon pack (all 27 ic_app_*.xml drawables) onto pure-#000000 AMOLED chamfered octagons with 1.6 dp Tokyo Night semantic strokes.
+Added unique vector icons for TN-HUD apps (ic_app_apps) and TN-HUD Switcher (ic_app_switcher) so every single launcher entry in the tnhud group has its own non-overlapping icon.
