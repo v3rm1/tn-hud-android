@@ -163,6 +163,10 @@ public class AskAct extends Activity {
         if ("listen".equals(mode)) { listen(); return; }
         if ("dump".equals(mode)) { startDump(); return; }
         if ("spar".equals(mode)) { startSpar(q); return; }
+        if ("ghost_reply".equals(mode)) {
+            ghostReply(i.getStringExtra("who"), q, i.getStringExtra("key"), i.getBooleanExtra("canReply", false));
+            return;
+        }
         if (q == null || q.trim().isEmpty()) return;
         if ("explain".equals(mode)) explain(q.trim());
         else if ("shell".equals(mode)) ask("Give a Termux shell command to: " + q.trim(), false);
@@ -444,7 +448,10 @@ public class AskAct extends Activity {
             final String fin = fast.optString("intent", "");
             boolean needsModel = fin.equals("data") || fin.equals("server") || fin.equals("answer")
                     || fin.equals("screen") || fin.equals("pilot") || fin.equals("triage")
-                    || fin.equals("diagnose") || fin.equals("clip") || fin.equals("vault") || fin.equals("routine");
+                    || fin.equals("diagnose") || fin.equals("clip") || fin.equals("vault") || fin.equals("routine")
+                    || fin.equals("meeting_brief") || fin.equals("distill") || fin.equals("ghost_reply")
+                    || fin.equals("research") || fin.equals("travel_plan") || fin.equals("habit_check")
+                    || fin.equals("ledger") || fin.equals("playbook");
             if (!fin.isEmpty() && !needsModel) {
                 turns.add(t0); busy = true; redraw();
                 new Thread(new Runnable() { public void run() {
@@ -1231,6 +1238,16 @@ public class AskAct extends Activity {
                 }
                 return true;
             }
+            case "research_log": {
+                t.sys = "RESEARCH LOG \u00b7 OBSIDIAN";
+                t.a = GhostSkills.appendGemmaFile(c, "Research.md", "GHOST Research Log", "- " + r.optString("text", ""));
+                return true;
+            }
+            case "playbook_list": {
+                t.sys = "PLAYBOOKS \u00b7 PHONE/GEMMA";
+                t.a = GhostSkills.loadPlaybook(c, "");
+                return true;
+            }
             default: return false;
         }
     }
@@ -1325,7 +1342,109 @@ public class AskAct extends Activity {
                 } };
                 return true;
             }
+            case "meeting_brief": {
+                t.sys = "TACTICAL BRIEF \u00b7 CALENDAR + VAULT + COMMS";
+                state = "ASSEMBLING DOSSIER\u2026"; redraw();
+                String ctx = GhostSkills.meetingBriefContext(c, r.optString("q", ""));
+                state = null;
+                stream(t, "Prepare a 4-bullet tactical pre-meeting/pre-call brief using only this phone & Obsidian vault context (last contact, open commitments, relevant notes, key talking points). Be concise.\n\n" + ctx, t.q, true);
+                return true;
+            }
+            case "distill": {
+                t.sys = "NIGHTLY DISTILLER \u00b7 CHRONICLE \u203a OBSIDIAN";
+                state = "READING CHRONICLE\u2026"; redraw();
+                String ctx = GhostSkills.distillDayContext(c);
+                state = null;
+                stream(t, "Distil today's phone activity into a crisp 4-5 bullet nightly journal reflection in Markdown, plus one optional 'Remember:' line if a durable personal fact stands out. Be concise.\n\n" + ctx, "Distil today", false);
+                final String body = t.a;
+                t.label = "SAVE TO JOURNAL";
+                t.act = new Runnable() { public void run() {
+                    Metro.toast(c, GhostSkills.appendGemmaFile(c, "Journal.md", "GHOST Daily Journal", body));
+                } };
+                return true;
+            }
+            case "ghost_reply": {
+                String who = r.optString("person", "").trim();
+                ArrayList<Object[]> L = Assist.messages(c, who);
+                if (L.isEmpty()) { t.a = "No unread message found from " + who + "."; return true; }
+                int idx = (Integer) L.get(0)[0];
+                String sender = (String) L.get(0)[1];
+                String body = (String) L.get(0)[3];
+                String key = idx < Link.nKey.length ? Link.nKey[idx] : null;
+                boolean canReply = idx < Link.nReply.length && Link.nReply[idx];
+                runGhostReply(t, sender, body, key, canReply);
+                return true;
+            }
+            case "research": {
+                t.sys = "RESEARCH COMPANION \u00b7 VAULT RAG";
+                state = "SCANNING PAPERS & NOTES\u2026"; redraw();
+                String ctx = GhostSkills.researchContext(c, r.optString("q", t.q));
+                state = null;
+                stream(t, "Answer the runner's research question using only these retrieved Obsidian papers and project notes. Cite file paths accurately and highlight gaps rather than guessing. Be concise.\n\n" + ctx, r.optString("q", t.q), true);
+                return true;
+            }
+            case "travel_plan": {
+                t.sys = "TRAVEL CO-PILOT \u00b7 WEATHER + TRANSIT + VAULT";
+                state = "GATHERING TRAVEL CONTEXT\u2026"; redraw();
+                String ctx = GhostSkills.travelContext(c, r.optString("q", ""));
+                state = null;
+                stream(t, "Synthesise a concise, actionable travel brief (timing, weather/packing, transit, vault itinerary notes) from this live phone and Obsidian context.\n\n" + ctx, t.q, true);
+                return true;
+            }
+            case "habit_check": {
+                t.sys = "HABIT & SLEEP ANALYST";
+                state = "CORRELATING 21-DAY DATA\u2026"; redraw();
+                String ctx = GhostSkills.habitAnalysisContext(c, r.optString("q", ""));
+                state = null;
+                stream(t, "Analyse the runner's 21-day sleep, steps, screen time, Focus Shield blocks, and Obsidian notes. Point out concrete correlations and 2 actionable tweaks. Quote exact figures.\n\n" + ctx, t.q, true);
+                return true;
+            }
+            case "ledger": {
+                t.sys = "SCREEN TO LEDGER \u00b7 BILLS / RETURNS / OBSIDIAN";
+                String sc = AskBridges.screenDigest();
+                if (sc == null) { t.a = "No screen text captured. Open the invoice, receipt, or delivery confirmation first, then trigger Ask."; return true; }
+                state = "EXTRACTING LEDGER\u2026"; redraw();
+                org.json.JSONArray m = new org.json.JSONArray()
+                        .put(new org.json.JSONObject().put("role", "system").put("content", GhostSkills.ledgerPrompt()))
+                        .put(new org.json.JSONObject().put("role", "user").put("content", sc));
+                final org.json.JSONObject rec = new org.json.JSONObject(Ask.complete(c, m, GhostSkills.ledgerSchema(), 200));
+                state = null;
+                t.a = rec.optString("kind", "receipt").toUpperCase(Locale.ROOT) + " \u00b7 " + rec.optString("vendor", "?")
+                        + (rec.optString("amount", "").isEmpty() ? "" : " \u00b7 " + rec.optString("amount"))
+                        + (rec.optString("due_iso", "").isEmpty() ? "" : " \u00b7 due " + rec.optString("due_iso"))
+                        + "\n" + rec.optString("summary", "");
+                t.label = "LOG TO HUD + OBSIDIAN";
+                t.act = new Runnable() { public void run() { Metro.toast(c, GhostSkills.recordLedger(c, rec)); } };
+                return true;
+            }
+            case "playbook": {
+                t.sys = "EXECUTABLE PLAYBOOK \u00b7 PHONE/GEMMA";
+                state = "LOADING PLAYBOOK\u2026"; redraw();
+                String pb = GhostSkills.loadPlaybook(c, r.optString("q", ""));
+                state = null;
+                if (pb.startsWith("No playbook")) { t.a = pb; return true; }
+                stream(t, "Walk the runner through this personal playbook cleanly as a numbered checklist, noting any TN-HUD Ask commands (modes, timers, Privacy Shield, Ad Shield, DB rail, X-T50) they can fire at each step.\n\n" + pb, "Run this playbook", true);
+                return true;
+            }
             default: return false;
+        }
+    }
+
+    void ghostReply(final String sender, final String incoming, final String key, final boolean canReply) {
+        Turn t0 = new Turn(); t0.q = "Draft reply to " + (sender == null ? "message" : sender);
+        job(t0, new Job() { public void run(Turn t) throws Exception { runGhostReply(t, sender, incoming, key, canReply); } });
+    }
+
+    void runGhostReply(final Turn t, final String sender, String incoming, final String key, boolean canReply) throws Exception {
+        t.sys = "GHOST DRAFT \u00b7 VAULT + SCHEDULE GROUNDED";
+        state = "CHECKING VAULT & SCHEDULE\u2026"; redraw();
+        String ctx = GhostSkills.ghostDraftContext(this, sender == null ? "" : sender, incoming == null ? "" : incoming);
+        state = null;
+        stream(t, "Write one natural, concise reply to the incoming message below, matching its language (English or German) and using the runner's schedule and Obsidian notes where relevant. Output ONLY the reply text, no quotes or preamble.\n\n" + ctx, "Draft the reply", false);
+        final String draft = t.a.trim();
+        if (canReply && key != null && !draft.isEmpty()) {
+            t.label = "SEND REPLY";
+            t.act = new Runnable() { public void run() { Link.reply(AskAct.this, key, draft); Metro.toast(AskAct.this, "Sent to " + sender); } };
         }
     }
 

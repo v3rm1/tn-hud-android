@@ -122,6 +122,16 @@ public class AskRouteTest {
         eq("x-t50 stats", "[intent, exif, q, x-t50 stats]");
         eq("open obsidian daily", "[intent, deep, q, obsidian daily]");
         eq("automate when i close instagram, social kill switch", "[intent, routine, q, when i close instagram, social kill switch]");
+        eq("prep meeting for Anna", "[intent, meeting_brief, q, anna]");
+        eq("distill today", "[intent, distill]");
+        eq("draft reply to Anna", "[intent, ghost_reply, person, anna]");
+        eq("research credit assignment", "[intent, research, q, credit assignment]");
+        eq("log research try QMIX with entropy bonus", "[intent, research_log, text, try QMIX with entropy bonus]");
+        eq("travel brief", "[intent, travel_plan, q, ]");
+        eq("sleep analysis", "[intent, habit_check, q, sleep analysis]");
+        eq("extract receipt", "[intent, ledger]");
+        eq("playbooks", "[intent, playbook_list]");
+        eq("run playbook travel", "[intent, playbook, q, travel]");
                 // left to the model
         eq("remind me to bring an umbrella", "null");
         eq("turn on battery saver", "null");

@@ -235,7 +235,12 @@ public class InboxAct extends Activity implements App.FullBleed {
             LinearLayout acts = new LinearLayout(this);
             acts.setOrientation(LinearLayout.HORIZONTAL);
             if (it.canReply) acts.addView(actChip("REPLY", Metro.ACCENT, new Runnable() { public void run() { replyTo(it); } }));
-            acts.addView(actChip("OPEN", HomeData.CYAN, new Runnable() { public void run() { Link.send(InboxAct.this, "open", it.key, 0); } }));
+            acts.addView(actChip("GHOST", HomeData.CYAN, new Runnable() { public void run() {
+                android.content.Intent i = AskAct.open(InboxAct.this, "ghost_reply", it.preview)
+                        .putExtra("who", it.sender).putExtra("key", it.key).putExtra("canReply", it.canReply);
+                startActivity(i);
+            } }));
+            acts.addView(actChip("OPEN", HomeData.BLUE, new Runnable() { public void run() { Link.send(InboxAct.this, "open", it.key, 0); } }));
             acts.addView(actChip(it.vip ? "UNVIP" : "VIP", HomeData.ORANGE, new Runnable() { public void run() { Vip.toggle(InboxAct.this, it.sender); render(); } }));
             acts.addView(actChip("CLAUDE", HomeData.VIOLET, new Runnable() { public void run() {
                 Integrations.sendToAi(InboxAct.this, Integrations.PKG_CLAUDE, "Claude", "Draft a concise reply to " + it.sender + ": " + it.preview);

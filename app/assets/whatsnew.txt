@@ -1231,3 +1231,15 @@ Expanded Gemma 4 E2B across 10 on-demand system-level bridges (AskBridges + Shad
 494
 Upgraded GHOST (Ask / Gemma 4 E2B) to a full netrunner construct persona with complete awareness of all 11 drawer hubs, zero-LLM daemons (Modes, Privacy Shield, Ad Shield, Shizuku ops, Paper Capture, Vault Snapshot, DB Rail, X-T50, Kitchen, Deep-Links), and neural bridges.
 Built full Obsidian Vault RAG (VaultRag) with a dedicated phone/gemma/ subfolder (phone/gemma/Memory.md for persistent cross-session memory automatically injected into GHOST's prompt, 2x rank boost on phone/gemma/*.md, plus full-vault Markdown chunk retrieval across all of obsidian-dashboard via direct I/O and Termux + obsync fallback). Added "remember <fact>", "gemma memory", "rag status", and "rag <query>" commands in Ask.
+
+
+495
+Added all 8 combined Gemma + Obsidian Vault RAG + Phone + TN-HUD workflows (GhostSkills):
+1. Pre-Meeting & Pre-Call Tactical Brief ("prep meeting", "brief me on <person/topic>") merging Calendar, Obsidian Vault RAG, and 7-day NoteLog.
+2. Nightly Chronicle-to-Obsidian Distiller ("distill today") summarising walks, events, photos, Focus Shield blocks and tasks with 1-tap SAVE TO JOURNAL into phone/gemma/Journal.md.
+3. Vault-Grounded Reply Ghostwriter: new GHOST chip in InboxAct + "draft reply to <person>" in Ask using incoming message, DayPlan free slots, and Obsidian notes with 1-tap SEND REPLY.
+4. PhD / Research Field Companion ("research <q>", "log research <note>" -> phone/gemma/Research.md) cross-referencing Obsidian Papers/ and project notes with uni-server status.
+5. Travel & City Co-Pilot ("travel brief") combining live weather, Trips, transit, and Obsidian travel notes.
+6. Cross-Signal Habit & Sleep Analyst ("sleep analysis", "habit analysis") correlating 21-day sleep/steps/screen time, Focus Shield blocks, and Obsidian notes.
+7. Screen-to-Ledger Extractor ("extract receipt / bill / return") parsing active screen text into TN-HUD Bills/Returns and Obsidian phone/gemma/Finance.md.
+8. Executable phone/gemma/ Playbooks ("playbooks", "playbook <name>") loading Markdown SOPs/checklists from phone/gemma/ and pairing steps with TN-HUD commands.

@@ -163,6 +163,25 @@ final class Brain {
         if (m.find()) return new Object[]{"intent", "deep", "q", m.group(1).trim()};
         m = java.util.regex.Pattern.compile("^(?:compile routine|make routine|create routine|automate)[: ]+(.{4,200})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "routine", "q", m.group(1).trim()};
+        // ---- GhostSkills (8 RAG + phone workflows)
+        if (l.matches("^(?:prep(?: next)? meeting|meeting brief|next meeting brief)$")) return new Object[]{"intent", "meeting_brief", "q", ""};
+        m = java.util.regex.Pattern.compile("^(?:prep (?:meeting|call)|meeting brief|brief me on)(?: for| with)? (.{2,80})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "meeting_brief", "q", m.group(1).trim()};
+        if (l.matches("^(?:distill (?:today|my day|day)|nightly journal|journal today|distill chronicle)$")) return new Object[]{"intent", "distill"};
+        m = java.util.regex.Pattern.compile("^(?:draft reply to|ghost reply|ghost draft) (.{2,50})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "ghost_reply", "person", m.group(1).trim()};
+        m = java.util.regex.Pattern.compile("^log research[: ]+(.{3,300})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "research_log", "text", said.trim().replaceFirst("(?i)^log research[:\\s]+", "")};
+        m = java.util.regex.Pattern.compile("^(?:research|papers on|vault papers)[: ]+(.{2,120})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "research", "q", m.group(1).trim()};
+        if (l.matches("^(?:travel brief|travel copilot|trip brief|travel plan)$")) return new Object[]{"intent", "travel_plan", "q", ""};
+        m = java.util.regex.Pattern.compile("^(?:travel brief|travel copilot|trip brief)[: ]+(.{2,100})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "travel_plan", "q", m.group(1).trim()};
+        if (l.matches("^(?:habit analysis|sleep analysis|analy[sz]e my sleep|analy[sz]e my habits|correlate my sleep)$")) return new Object[]{"intent", "habit_check", "q", l};
+        if (l.matches("^(?:extract bill|extract receipt|extract return|log receipt|screen to ledger|extract ledger)$")) return new Object[]{"intent", "ledger"};
+        if (l.matches("^(?:playbooks|list playbooks)$")) return new Object[]{"intent", "playbook_list"};
+        m = java.util.regex.Pattern.compile("^(?:run )?playbook[: ]+(.{2,60})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "playbook", "q", m.group(1).trim()};
         m = java.util.regex.Pattern.compile("^(?:make|create|start|write|do|build) (?:me )?(?:a |the )?shopping list (?:for|to make|to cook) (?:a |an |some )?(.{2,60})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "shop", "dish", m.group(1)};
         m = java.util.regex.Pattern.compile("^(?:what do i need|ingredients) (?:for|to make|to cook) (?:a |an |some )?(.{2,60}) (?:on|to) (?:the |my )?shopping(?: list)?$").matcher(l);
