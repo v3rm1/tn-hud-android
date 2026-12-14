@@ -29,6 +29,9 @@ public class KitchenAct extends Activity {
     int mode = LIST, step, servings;
     Recipe cur;
     final java.util.HashSet<Integer> need = new java.util.HashSet<Integer>();
+    final java.util.HashSet<Integer> prepped = new java.util.HashSet<Integer>();
+    boolean metricMode, quickOnly;
+    String filterQ = "";
     String busy;
 
     @Override protected void onCreate(Bundle b) {
@@ -37,6 +40,7 @@ public class KitchenAct extends Activity {
         sv = PageView.host(this, v);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);    // hands in dough
         handle(getIntent());
+        RecipeVault.pullFromVault(this, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { v.invalidate(); } }); } });
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); handle(i); }
@@ -45,12 +49,26 @@ public class KitchenAct extends Activity {
 
     void handle(Intent i) {
         if (i == null) return;
+        String rid = i.getStringExtra("recipeId");
+        if (rid != null && !rid.isEmpty()) {
+            Recipe r = Recipe.load(this, rid);
+            if (r != null) { open(r); return; }
+        }
         if ("dinner".equals(i.getStringExtra("page"))) { go(DINNER); return; }
         if ("groceries".equals(i.getStringExtra("page"))) { go(GROCERIES); return; }
         String t = Intent.ACTION_SEND.equals(i.getAction()) ? i.getStringExtra(Intent.EXTRA_TEXT) : i.getDataString();
-        if (t == null) return;
+        if (t == null || t.trim().isEmpty()) return;
         java.util.regex.Matcher m = Recipe.URL.matcher(t);
-        if (m.find()) load(m.group());
+        if (m.find() && t.trim().length() < 260) load(m.group());
+        else {
+            Recipe r = RecipeVault.fromText(t, null);
+            if (r != null) {
+                r.save(this);
+                RecipeVault.saveToVault(this, r, null);
+                Metro.toast(this, "Imported recipe: " + r.name);
+                open(r);
+            } else if (m.find()) load(m.group());
+        }
     }
 
     void go(int to) { mode = to; sv.scrollTo(0, 0); v.invalidate(); }
@@ -72,16 +90,43 @@ public class KitchenAct extends Activity {
                 busy = null;
                 if (got == null) { Metro.toast(KitchenAct.this, why); v.invalidate(); return; }
                 got.save(KitchenAct.this);
+                RecipeVault.saveToVault(KitchenAct.this, got, null);
                 open(got);
             } });
         } }).start();
     }
 
     void open(Recipe r) {
-        cur = r; need.clear(); step = 0;
+        cur = r; need.clear(); prepped.clear(); step = 0;
         int g = Prefs.of(this).getInt("dnGuests", 0);
         servings = Dinner.ids(this).contains(r.id) && g > 0 ? g : r.serves > 0 ? r.serves : 2;
         go(RECIPE);
+    }
+
+    void fromPaste() {
+        String clip = "";
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip()) clip = String.valueOf(cm.getPrimaryClip().getItemAt(0).coerceToText(this));
+        } catch (Throwable ignored) { }
+        final android.widget.EditText et = new android.widget.EditText(this);
+        et.setText(clip); et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM);
+        et.setHint("Paste recipe text or Markdown\u2026");
+        et.setTypeface(MetroShade.mono(this)); et.setTextSize(13);
+        et.setMinLines(6); et.setMaxLines(12); et.setBackground(null);
+        int pad = Math.round(14 * getResources().getDisplayMetrics().density);
+        et.setPadding(pad, pad / 2, pad, pad / 2);
+        new Glass(this, true, null).sheet("Paste recipe", et, new String[]{"Cancel", "Import"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w != 1) return;
+                Recipe r = RecipeVault.fromText(et.getText().toString(), null);
+                if (r == null) { Metro.toast(KitchenAct.this, "Could not parse ingredients or steps"); return; }
+                r.save(KitchenAct.this);
+                RecipeVault.saveToVault(KitchenAct.this, r, null);
+                Metro.toast(KitchenAct.this, "Saved " + r.name + (Vault.on(KitchenAct.this) ? " (+ Obsidian)" : ""));
+                open(r);
+            }
+        }).show();
     }
 
     void leftovers() {
@@ -215,9 +260,23 @@ public class KitchenAct extends Activity {
             if (busy != null) { y += 30 * dp; text(c, busy, m, y, 16, 0x99FFFFFF, Paint.Align.LEFT, false); }
             y = timers(c, w, y);
             y += 24 * dp;
-            float bx = solid(c, "+ FROM LINK", m, y, new Runnable() { public void run() { fromLink(); } });
+            float bx = solid(c, "+ LINK", m, y, new Runnable() { public void run() { fromLink(); } });
+            bx = button(c, "+ PASTE", bx + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() { fromPaste(); } });
             button(c, "FERMENTS", bx + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() { startActivity(new Intent(x, FermentAct.class)); } });
-            y += 64 * dp;
+            y += 40 * dp;
+            float fx = button(c, filterQ.isEmpty() ? "FILTER" : "\u00d7 " + filterQ.toUpperCase(Locale.getDefault()), m, y, filterQ.isEmpty() ? 0x99FFFFFF : HomeData.CYAN, new Runnable() { public void run() {
+                if (!filterQ.isEmpty()) { filterQ = ""; v.invalidate(); return; }
+                PageView.ask(KitchenAct.this, "Filter recipes", "ingredient, name, or tag\u2026", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String s) { filterQ = s.trim(); v.invalidate(); } });
+            } });
+            fx = (quickOnly ? solid(c, "< 30M", fx + 8 * dp, y, new Runnable() { public void run() { quickOnly = false; } })
+                    : button(c, "< 30M", fx + 8 * dp, y, 0x99FFFFFF, new Runnable() { public void run() { quickOnly = true; } }));
+            if (Vault.on(x)) {
+                button(c, "OBSIDIAN SYNC", fx + 8 * dp, y, HomeData.VIOLET, new Runnable() { public void run() {
+                    Metro.toast(x, "Syncing Obsidian Recipes/\u2026");
+                    RecipeVault.pullFromVault(x, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { Metro.toast(x, "Recipes synced"); v.invalidate(); } }); } });
+                } });
+            }
+            y += 56 * dp;
             Calendar k = Calendar.getInstance();
             text(c, "IN SEASON · " + new java.text.SimpleDateFormat("MMMM", Locale.UK).format(k.getTime()).toUpperCase(Locale.UK), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             y = wrap(c, InSeason.line(k), m, y + 22 * dp, w - 2 * m, 15, 0xDDFFFFFF, false);
@@ -241,15 +300,22 @@ public class KitchenAct extends Activity {
                     }
                 }
             }
-            ArrayList<Recipe> R = Recipe.all(x);
+            ArrayList<Recipe> allR = Recipe.all(x);
+            ArrayList<Recipe> R = new ArrayList<Recipe>();
+            for (Recipe r : allR) if (RecipeVault.matches(r, filterQ, quickOnly)) R.add(r);
             y += 36 * dp;
-            text(c, R.isEmpty() ? "NO RECIPES YET" : "RECIPES · " + R.size(), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
-            if (R.isEmpty()) { y = wrap(c, "Share a recipe's page to Kitchen deck, or copy its link and tap + FROM LINK.", m, y + 24 * dp, w - 2 * m, 15, 0x99FFFFFF, false); return y; }
+            text(c, R.isEmpty() ? "NO RECIPES MATCH" : "RECIPES \u00b7 " + R.size() + (R.size() != allR.size() ? " / " + allR.size() : ""), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            if (R.isEmpty()) { y = wrap(c, "Share a link or text to Kitchen, tap + PASTE, or add Markdown files to Obsidian Recipes/.", m, y + 24 * dp, w - 2 * m, 15, 0x99FFFFFF, false); return y; }
             java.util.List<String> din = Dinner.ids(x);
+            ArrayList<String> pNorm = RecipeVault.pantryNorm(x);
             for (final Recipe r : R) {
                 y += 34 * dp;
                 int t = r.totalMin > 0 ? r.totalMin : r.prepMin + r.cookMin;
-                row(c, r.name, m, y, 18, 0xFFFFFFFF, false, (t > 0 ? Recipe.dur(t) : "") + (din.contains(r.id) ? " · DINNER" : ""), 10, din.contains(r.id) ? Metro.ACCENT : 0x77FFFFFF, w);
+                int[] pm = RecipeVault.pantryMatch(r, pNorm);
+                String pTag = pm[1] == 0 ? "" : (pm[0] == pm[1] ? "READY" : pm[0] + "/" + pm[1] + " PANTRY");
+                String right = (t > 0 ? Recipe.dur(t) : "") + (!pTag.isEmpty() ? (t > 0 ? " \u00b7 " : "") + pTag : "") + (din.contains(r.id) ? " \u00b7 DINNER" : "");
+                int rCol = din.contains(r.id) ? Metro.ACCENT : (pm[1] > 0 && pm[0] == pm[1] ? HomeData.GREEN : 0x77FFFFFF);
+                row(c, r.name, m, y, 18, 0xFFFFFFFF, false, right, 10, rCol, w);
                 tap(0, y - 24 * dp, w, y + 10 * dp, new Runnable() { public void run() { open(r); } });
             }
             return y;
@@ -333,6 +399,8 @@ public class KitchenAct extends Activity {
             text(c, String.valueOf(servings), m + 120 * dp, y + 4 * dp, 26, 0xFFFFFFFF, Paint.Align.CENTER, false);
             button(c, "−", m + 64 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { servings = Math.max(1, servings - 1); } });
             button(c, "+", m + 150 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { servings = Math.min(40, servings + 1); } });
+            if (metricMode) solid(c, "METRIC", w - m - 84 * dp, y - 22 * dp, new Runnable() { public void run() { metricMode = false; } });
+            else button(c, "METRIC", w - m - 84 * dp, y - 22 * dp, 0x99FFFFFF, new Runnable() { public void run() { metricMode = true; } });
             double k = r.serves > 0 ? servings / (double) r.serves : 1;
             y += 30 * dp;
             for (int i = 0; i < r.ingredients.size(); i++) {
@@ -340,7 +408,9 @@ public class KitchenAct extends Activity {
                 boolean n = need.contains(i);
                 y += 6 * dp;
                 float top = y;
-                y = wrap(c, Recipe.scale(r.ingredients.get(i), k), m, y + 18 * dp, w - 2 * m - 60 * dp, 16, n ? Metro.ACCENT : 0xDDFFFFFF, false) - 16 * 1.3f * dp;
+                String ingLine = Recipe.scale(r.ingredients.get(i), k);
+                if (metricMode) ingLine = RecipeVault.toMetric(ingLine);
+                y = wrap(c, ingLine, m, y + 18 * dp, w - 2 * m - 60 * dp, 16, n ? Metro.ACCENT : 0xDDFFFFFF, false) - 16 * 1.3f * dp;
                 if (n) text(c, "NEED", w - m, y, 10, Metro.ACCENT, Paint.Align.RIGHT, true);
                 tap(0, top, w, y + 8 * dp, new Runnable() { public void run() { if (!need.remove(idx)) need.add(idx); } });
                 y += 8 * dp;
@@ -348,6 +418,13 @@ public class KitchenAct extends Activity {
             if (r.serves == 0) { y += 18 * dp; text(c, "THE PAGE GIVES NO SERVINGS: AMOUNTS AS WRITTEN", m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true); }
             y += 24 * dp;
             float bx = solid(c, "COOK", m, y, new Runnable() { public void run() { step = 0; go(COOK); } });
+            final int cookT = r.cookMin > 0 ? r.cookMin : r.totalMin;
+            if (cookT > 0) {
+                bx = button(c, "\u25b6 " + Recipe.dur(cookT), bx + 8 * dp, y, HomeData.GREEN, new Runnable() { public void run() {
+                    Kitchen.startTimer(x, r.name + " \u00b7 cook", cookT);
+                    Metro.toast(x, "Cook timer: " + Recipe.dur(cookT));
+                } });
+            }
             if (!need.isEmpty()) bx = button(c, "TO LIST · " + need.size(), bx + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() {
                 int n = 0;
                 for (int i : need) if (Shopping.add(x, Recipe.item(r.ingredients.get(i)), "")) n++;
@@ -356,10 +433,19 @@ public class KitchenAct extends Activity {
             } });
             final boolean inDinner = Dinner.ids(x).contains(r.id);
             button(c, inDinner ? "− DINNER" : "+ DINNER", bx + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() { Dinner.toggle(x, r.id); } });
-            y += 48 * dp;
-            float b2 = button(c, "PAGE", m, y, 0x99FFFFFF, new Runnable() { public void run() {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.url))); } catch (Throwable t) { Metro.toast(x, "No browser"); }
+            y += 44 * dp;
+            float b2 = button(c, "OBSIDIAN", m, y, HomeData.VIOLET, new Runnable() { public void run() {
+                RecipeVault.saveToVault(x, r, null);
+                Metro.toast(x, Integrations.openObsidian(x, RecipeVault.vaultRelPath(r)));
             } });
+            b2 = button(c, "CLAUDE", b2 + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() {
+                Metro.toast(x, Integrations.sendToAi(x, Integrations.PKG_CLAUDE, "Claude", "Help me with this recipe:\n" + RecipeVault.toMarkdown(r)));
+            } });
+            if (r.url != null && !r.url.isEmpty()) {
+                b2 = button(c, "PAGE", b2 + 8 * dp, y, 0x99FFFFFF, new Runnable() { public void run() {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.url))); } catch (Throwable t) { Metro.toast(x, "No browser"); }
+                } });
+            }
             button(c, "DELETE", b2 + 8 * dp, y, 0x99FFFFFF, new Runnable() { public void run() {
                 Recipe.delete(x, r.id);
                 if (Dinner.ids(x).contains(r.id)) Dinner.toggle(x, r.id);
@@ -376,7 +462,8 @@ public class KitchenAct extends Activity {
             step = Math.max(0, Math.min(step, r.steps.size() - 1));
             y += 40 * dp;
             text(c, "STEP " + (step + 1) + " / " + r.steps.size(), m, y, 12, Metro.ACCENT, Paint.Align.LEFT, true);
-            y = wrap(c, r.steps.get(step), m, y + 40 * dp, w - 2 * m, 24, 0xFFFFFFFF, false);
+            String stepTxt = metricMode ? RecipeVault.toMetric(r.steps.get(step)) : r.steps.get(step);
+            y = wrap(c, stepTxt, m, y + 40 * dp, w - 2 * m, 24, 0xFFFFFFFF, false);
             y += 10 * dp;
             float bx = m;
             for (final Object[] t : Recipe.timers(r.steps.get(step))) {
@@ -386,6 +473,15 @@ public class KitchenAct extends Activity {
                 bx = solid(c, "▶ " + Recipe.dur((Double) t[0]), bx, y, new Runnable() { public void run() {
                     Kitchen.startTimer(x, label, (Double) t[0]);
                     Metro.toast(x, "Timer: " + Recipe.dur((Double) t[0]).toLowerCase(Locale.ROOT));
+                } }) + 8 * dp;
+            }
+            final int cookT = r.cookMin > 0 ? r.cookMin : r.totalMin;
+            if (cookT > 0) {
+                float right = bx + 24 * dp + ("COOK " + Recipe.dur(cookT)).length() * 8 * dp + 20 * dp;
+                if (right > w - m && bx > m) { bx = m; y += 44 * dp; }
+                bx = button(c, "\u25b6 COOK " + Recipe.dur(cookT), bx, y, HomeData.GREEN, new Runnable() { public void run() {
+                    Kitchen.startTimer(x, r.name + " \u00b7 cook", cookT);
+                    Metro.toast(x, "Cook timer: " + Recipe.dur(cookT).toLowerCase(Locale.ROOT));
                 } }) + 8 * dp;
             }
             if (bx > m) y += 44 * dp;
@@ -401,9 +497,17 @@ public class KitchenAct extends Activity {
             }
             y += 60 * dp;
             double k = r.serves > 0 ? servings / (double) r.serves : 1;
-            text(c, "INGREDIENTS · FOR " + servings, m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            text(c, "INGREDIENTS · FOR " + servings + " (TAP TO CHECK OFF)", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             y += 6 * dp;
-            for (String ing : r.ingredients) y = wrap(c, Recipe.scale(ing, k), m, y + 18 * dp, w - 2 * m, 13, 0x99FFFFFF, false) - 13 * 1.3f * dp;
+            for (int i = 0; i < r.ingredients.size(); i++) {
+                final int idx = i;
+                boolean done = prepped.contains(i);
+                float top = y + 4 * dp;
+                String ingLine = Recipe.scale(r.ingredients.get(i), k);
+                if (metricMode) ingLine = RecipeVault.toMetric(ingLine);
+                y = wrap(c, (done ? "\u2713 " : "\u25cb ") + ingLine, m, y + 18 * dp, w - 2 * m, 13, done ? 0x55FFFFFF : 0xCCFFFFFF, false) - 13 * 1.3f * dp;
+                tap(0, top, w, y + 16 * dp, new Runnable() { public void run() { if (!prepped.remove(idx)) prepped.add(idx); } });
+            }
             return y;
         }
 

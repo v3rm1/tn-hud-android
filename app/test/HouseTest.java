@@ -827,6 +827,12 @@ public class HouseTest {
             ok(PhotoTools.sunsetVerdict(15, 40, 50).startsWith("FIERY") && PhotoTools.solarAzEl(1780000000000L, 49.49, 8.47)[0] >= 0, "PhotoTools light/sun");
             ok("GALAXY S24 ULTRA".equals(ExifFrameAct.cleanModel("samsung", "SM-S928B")) && "FUJIFILM X-T50".equals(ExifFrameAct.cleanModel("FUJIFILM", "X-T50")), "ExifFrameAct cleanModel");
             ok("1/500s".equals(ExifFrameAct.formatShutter("0.002")) && "23mm".equals(ExifFrameAct.formatFocal("23/1", "35")) && "CLASSIC NEG".equals(ExifFrameAct.detectFujiSim("Shot with Classic Neg")), "ExifFrameAct helpers");
+            Recipe rv = RecipeVault.fromText("---\ntitle: Miso Ramen\nservings: 2\ncook: 20\n---\n## Ingredients\n- 2 cups broth\n- 1 tbsp miso\n## Steps\n1. Bake at 350F for 20 min.\n", "ramen");
+            ok(rv != null && "Miso Ramen".equals(rv.name) && rv.cookMin == 20 && rv.ingredients.size() == 2 && rv.steps.size() == 1, "RecipeVault fromText");
+            ok(RecipeVault.toMarkdown(rv).contains("## Ingredients") && RecipeVault.toMetric("Bake at 350F with 1 cup water").contains("175\u00b0C") && RecipeVault.toMetric("1 cup").contains("240 ml"), "RecipeVault md & metric");
+            java.util.ArrayList<String> rpn = new java.util.ArrayList<String>(); rpn.add("broth");
+            int[] rpm = RecipeVault.pantryMatch(rv, rpn);
+            ok(rpm[0] == 1 && rpm[1] == 2 && RecipeVault.matches(rv, "miso", true), "RecipeVault pantryMatch & filter");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

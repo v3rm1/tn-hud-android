@@ -1118,3 +1118,7 @@ Keyless VPN exit check (dock "netinfo"), Wikipedia concept summary (dock "wiki <
 Share › TN-HUD EXIF Frame: Leica / Hasselblad / Polaroid-style border generator for any photo (Fujifilm X-T50, Galaxy S24 Ultra, or any camera) with White Gallery, True Black OLED, and Polaroid Classic styles, live preview, Save to Pictures/TN-HUD, and 1-tap Share.
 X-T50 (40.2 MP APS-C) & photography dock suite: "dof <mm> <f/> [m]" hyperfocal/zone-focus, "nd <shutter> <stops>" with 1-tap haptic Bulb countdown, "sunpath [HH:MM]" azimuth & shadow ratio, "npf <mm> <f/>" 40 MP astro rule, "tl <fps> <clip> <int>" timelapse planner, and "light" Open-Meteo Golden/Blue Hour + cloud-layer sunset forecast.
 Keyboard spacebar cursor trackpad indicator (◀ CURSOR ▶), Magic-Link SIGN IN chips in MetroShade, Android Standby Bucket viewer & 1-tap RESTRICTED in AppInspectAct, active hotspot client count (AP·N) in HudBar, and 7-day meeting-load bar in FOCUS.
+
+472
+Kitchen & Obsidian Recipes: two-way Markdown sync with your Obsidian vault's Recipes/ folder (YAML frontmatter + Ingredients + Steps), + PASTE / Share plain-text & Markdown recipe importer, and dock "recipe [query]" / "cook <query>" retrieval.
+Kitchen deck upgrades: 1-tap cook timer button (▶ COOK Nm) on recipes that carry cook/total times, search & < 30M quick-filter bar, READY / N/M PANTRY match badges on the recipe list, on-the-fly METRIC converter toggle (°F/cups/oz/lb -> °C/ml/g), tap-to-check-off mise-en-place ingredients in cook mode, and 1-tap OBSIDIAN / CLAUDE buttons on every recipe.
