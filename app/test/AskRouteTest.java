@@ -116,6 +116,9 @@ public class AskRouteTest {
         eq("why is my battery draining", "[intent, diagnose, kind, battery]");
         eq("summarise clipboard", "[intent, clip, q, summarise clipboard]");
         eq("vault MARL reward", "[intent, vault, q, marl reward]");
+        eq("rag x-t50 portra", "[intent, vault, q, x-t50 portra]");
+        eq("gemma memory", "[intent, memory, how, status]");
+        eq("remember that my coffee grinder is set to 18", "[intent, memory, how, save, text, my coffee grinder is set to 18]");
         eq("x-t50 stats", "[intent, exif, q, x-t50 stats]");
         eq("open obsidian daily", "[intent, deep, q, obsidian daily]");
         eq("automate when i close instagram, social kill switch", "[intent, routine, q, when i close instagram, social kill switch]");

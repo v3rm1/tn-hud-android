@@ -135,88 +135,11 @@ final class AskBridges {
         return n == 0 ? "No non-sensitive entries in Clipboard vault." : sb.toString().trim();
     }
 
-    // ---------------------------------------------------------------- 6. Obsidian Vault Local RAG
+    // ---------------------------------------------------------------- 6. Obsidian Vault Local RAG (delegates to VaultRag)
 
-    /** Searches Markdown files in Vault.ROOT for query terms, returning top 5 compact snippets */
+    /** Searches phone/gemma/ (2x boost) + entire Obsidian vault via VaultRag */
     static String vaultSearch(Context c, String query) {
-        if (query == null || query.trim().isEmpty()) return "No search query.";
-        String[] terms = query.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9\\s-]", " ").trim().split("\\s+");
-        ArrayList<String> keys = new ArrayList<String>();
-        for (String w : terms) if (w.length() >= 3 && !isStop(w)) keys.add(w);
-        if (keys.isEmpty()) keys.add(query.toLowerCase(Locale.ROOT).trim());
-
-        File root = new File(Vault.ROOT);
-        ArrayList<Object[]> hits = new ArrayList<Object[]>(); // {score, path, snippet}
-        if (root.exists() && root.isDirectory()) {
-            scanMd(root, root.getAbsolutePath(), keys, hits, 0);
-        }
-        if (!hits.isEmpty()) {
-            Collections.sort(hits, new Comparator<Object[]>() {
-                public int compare(Object[] a, Object[] b) { return Integer.compare((Integer) b[0], (Integer) a[0]); }
-            });
-            StringBuilder sb = new StringBuilder("Obsidian vault matches for \"" + query + "\":\n");
-            for (int i = 0; i < hits.size() && i < 5; i++) {
-                sb.append("[").append(hits.get(i)[1]).append("]\n").append(hits.get(i)[2]).append("\n\n");
-            }
-            return sb.toString().trim();
-        }
-        // Fallback via Termux grep if direct storage access is unavailable
-        if (Vault.on(c)) {
-            final String[] res = new String[1];
-            final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
-            String pat = keys.get(0).replace("'", "");
-            try {
-                Termux.run(c, "grep -rin --include='*.md' -m 2 -C 1 " + Vault.q(pat) + " " + Vault.q(Vault.ROOT) + " 2>/dev/null | head -n 40",
-                        new Termux.Result() { public void on(String out, String err, int exit, String e) { res[0] = out; latch.countDown(); } });
-                latch.await(6, java.util.concurrent.TimeUnit.SECONDS);
-            } catch (Throwable ignored) { }
-            if (res[0] != null && !res[0].trim().isEmpty()) {
-                String s = res[0].trim().replace(Vault.ROOT + "/", "");
-                return s.length() > 1800 ? s.substring(0, 1800) + "\n\u2026" : s;
-            }
-        }
-        return "No Obsidian vault notes matched \"" + query + "\".";
-    }
-
-    private static boolean isStop(String w) {
-        return w.equals("the") || w.equals("and") || w.equals("for") || w.equals("what") || w.equals("did")
-                || w.equals("about") || w.equals("with") || w.equals("from") || w.equals("that") || w.equals("this")
-                || w.equals("have") || w.equals("notes") || w.equals("vault") || w.equals("obsidian");
-    }
-
-    private static void scanMd(File dir, String base, ArrayList<String> keys, ArrayList<Object[]> hits, int depth) {
-        if (depth > 4 || hits.size() > 60) return;
-        File[] files = dir.listFiles();
-        if (files == null) return;
-        for (File f : files) {
-            String nm = f.getName();
-            if (nm.startsWith(".")) continue;
-            if (f.isDirectory()) { scanMd(f, base, keys, hits, depth + 1); continue; }
-            if (!nm.endsWith(".md") || f.length() > 200_000) continue;
-            try {
-                BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"));
-                StringBuilder snip = new StringBuilder();
-                int score = 0;
-                int lnNo = 0;
-                for (String ln; (ln = r.readLine()) != null && lnNo < 400; lnNo++) {
-                    String lo = ln.toLowerCase(Locale.ROOT);
-                    int m = 0;
-                    for (String k : keys) if (lo.indexOf(k) >= 0) m++;
-                    if (m > 0) {
-                        score += m;
-                        if (snip.length() < 280) {
-                            if (snip.length() > 0) snip.append('\n');
-                            snip.append(ln.trim());
-                        }
-                    }
-                }
-                r.close();
-                if (score > 0) {
-                    String rel = f.getAbsolutePath().replace(base + "/", "");
-                    hits.add(new Object[]{score, rel, snip.toString()});
-                }
-            } catch (Throwable ignored) { }
-        }
+        return VaultRag.retrieve(c, query, 6);
     }
 
     // ---------------------------------------------------------------- 7. Media & Photo EXIF Intelligence

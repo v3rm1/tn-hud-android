@@ -153,8 +153,11 @@ final class Brain {
         if (l.matches("^(?:clipboard|summari[sz]e clipboard|read clipboard)$")) return new Object[]{"intent", "clip", "q", said.trim()};
         m = java.util.regex.Pattern.compile("^(?:clip|clipboard|rewrite clipboard)[: ]+(.{2,160})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "clip", "q", m.group(1).trim()};
-        m = java.util.regex.Pattern.compile("^(?:vault|obsidian|search vault for|search obsidian for)[: ]+(.{2,120})$").matcher(l);
+        m = java.util.regex.Pattern.compile("^(?:vault|obsidian|rag|search vault for|search obsidian for)[: ]+(.{2,120})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "vault", "q", m.group(1).trim()};
+        if (l.matches("^(?:gemma memory|ghost memory|rag status|vault status)$")) return new Object[]{"intent", "memory", "how", "status"};
+        m = java.util.regex.Pattern.compile("^(?:remember(?: that)?|save to (?:gemma|ghost) memory)[: ]+(.{3,240})$").matcher(l);
+        if (m.find() && !l.startsWith("remember to")) return new Object[]{"intent", "memory", "how", "save", "text", said.trim().replaceFirst("(?i)^(?:remember(?: that)?|save to (?:gemma|ghost) memory)[:\\s]+", "")};
         if (l.matches("^(?:exif stats|photo stats|x-t50 stats|xt50 stats|fuji stats|focal length stats|iso stats)$")) return new Object[]{"intent", "exif", "q", l};
         m = java.util.regex.Pattern.compile("^open (obsidian daily|daily note|wi-?fi settings|bluetooth settings|battery settings|display settings|network settings|private dns|whatsapp .{2,30}|app info .{2,30})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "deep", "q", m.group(1).trim()};

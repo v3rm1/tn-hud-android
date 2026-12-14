@@ -1222,6 +1222,15 @@ public class AskAct extends Activity {
                 t.a = res != null ? res : "Couldn't resolve deep link: " + r.optString("q", "");
                 return true;
             }
+            case "memory": {
+                t.sys = "GHOST MEMORY \u00b7 PHONE/GEMMA";
+                if ("save".equals(r.optString("how", "status"))) {
+                    t.a = VaultRag.remember(c, r.optString("text", ""));
+                } else {
+                    t.a = VaultRag.status(c);
+                }
+                return true;
+            }
             default: return false;
         }
     }
@@ -1289,12 +1298,12 @@ public class AskAct extends Activity {
                 return true;
             }
             case "vault": {
-                t.sys = "OBSIDIAN VAULT RAG";
-                state = "SEARCHING VAULT\u2026"; redraw();
-                String hits = AskBridges.vaultSearch(c, r.optString("q", t.q));
+                t.sys = "OBSIDIAN RAG \u00b7 PHONE/GEMMA + FULL VAULT";
+                state = "RETRIEVING FROM VAULT\u2026"; redraw();
+                String hits = VaultRag.retrieve(c, r.optString("q", t.q), 6);
                 state = null;
-                if (hits.startsWith("No Obsidian")) { t.a = hits; return true; }
-                stream(t, "Answer the user's question using only these matching snippets from their Obsidian vault. Cite the file path for each fact. Be concise.\n\n" + hits, r.optString("q", t.q), true);
+                if (hits.startsWith("No Obsidian") || hits.startsWith("Obsidian vault is not")) { t.a = hits; return true; }
+                stream(t, "Answer the runner's question using only these retrieved snippets from their Obsidian vault (phone/gemma/ + full vault). Cite the file path for every fact. Be concise.\n\n" + hits, r.optString("q", t.q), true);
                 return true;
             }
             case "routine": {
