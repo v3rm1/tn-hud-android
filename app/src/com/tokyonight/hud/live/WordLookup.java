@@ -84,4 +84,22 @@ final class WordLookup {
             return "Etymology parse error.";
         }
     }
+
+    /** blocking 3-line Wikipedia concept summary via keyless REST API */
+    static String wiki(String topic) {
+        if (topic == null || topic.trim().isEmpty()) return "Usage: wiki <topic>";
+        String slug = topic.trim().replace(' ', '_');
+        String raw = DbRail.httpGet("https://en.wikipedia.org/api/rest_v1/page/summary/" + Integrations.urlEnc(slug));
+        if (raw == null) return "Wikipedia unreachable or topic not found: " + topic;
+        try {
+            JSONObject o = new JSONObject(raw);
+            String title = o.optString("title", topic.trim());
+            String ex = o.optString("extract", "").replace('\n', ' ').trim();
+            if (ex.isEmpty()) return "No summary for: " + topic;
+            if (ex.length() > 340) ex = ex.substring(0, 339) + "\u2026";
+            return "WIKI \u00b7 " + title.toUpperCase(Locale.getDefault()) + "\n" + ex;
+        } catch (Throwable t) {
+            return "Wikipedia parse error.";
+        }
+    }
 }

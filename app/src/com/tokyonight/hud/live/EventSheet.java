@@ -23,6 +23,17 @@ final class EventSheet {
 
     static final Pattern QUICK_ADD = Pattern.compile("^(.+?)\\s+(\\d{1,2}):(\\d{2})(?:\\s+(\\d{1,3})m)?$");
 
+    /** true when a location string looks like a physical place rather than a meeting URL (pure Java, testable) */
+    static boolean isPhysicalLoc(String loc) {
+        if (loc == null) return false;
+        String s = loc.trim();
+        return s.length() >= 2 && !s.contains("://") && !s.toLowerCase(Locale.ROOT).startsWith("www.");
+    }
+
+    static boolean isVenueChange(String prevLoc, String nextLoc) {
+        return isPhysicalLoc(prevLoc) && isPhysicalLoc(nextLoc) && !prevLoc.trim().equalsIgnoreCase(nextLoc.trim());
+    }
+
     static ArrayList<String> attendees(Context c, long eventId) {
         ArrayList<String> out = new ArrayList<String>();
         if (eventId <= 0) return out;
@@ -100,7 +111,28 @@ final class EventSheet {
             } });
         }
         ArrayList<String> att = attendees(c, it.id);
-        String crumb = (it.allDay ? "ALL DAY" : Day.hm(it.at) + "-" + Day.hm(it.end)) + (att.isEmpty() ? "" : "  \u00b7  " + att.size() + " GUESTS");
+        boolean venueChg = false;
+        if (!it.allDay && isPhysicalLoc(it.loc)) {
+            for (HomeData.Item ev : HomeData.events(c)) {
+                if (ev.allDay || ev.id == it.id || ev.end > it.at + 60000L || it.at - ev.end > 4 * 3600000L) continue;
+                if (isVenueChange(ev.loc, it.loc)) { venueChg = true; break; }
+            }
+        }
+        if (venueChg) {
+            labels.add("DB live departures (Mannheim Hbf)");
+            acts.add(new Runnable() { public void run() {
+                Metro.toast(c, "Fetching DB departures\u2026");
+                new Thread(new Runnable() { public void run() {
+                    final String res = DbRail.departures("");
+                    ms.view.post(new Runnable() { public void run() {
+                        new Glass(c, true, null).message("DB Live", res, new String[]{"OK"}, null).show();
+                    } });
+                } }).start();
+            } });
+        }
+        String crumb = (it.allDay ? "ALL DAY" : Day.hm(it.at) + "-" + Day.hm(it.end))
+                + (venueChg ? "  \u00b7  VENUE CHANGE" : "")
+                + (att.isEmpty() ? "" : "  \u00b7  " + att.size() + " GUESTS");
         new Glass(c, true, null).list(it.title, crumb, labels.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
             if (w >= 0 && w < acts.size()) acts.get(w).run();
         } }).show();

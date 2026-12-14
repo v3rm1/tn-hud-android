@@ -142,6 +142,28 @@ final class HomeViews {
         if (view == NOW) {                                        // what matters now: the phone's own state (security, memory, network, log) is OPS's
             for (HomeData.Row x : all) if (!OPS_ONLY.contains(x.key)) R.add(x);
             try { HomeData.Row vr = Vault.row(c); if (vr != null && vr.alert) R.add(vr); } catch (Throwable ignored) { }   // the vault in NOW only when its sync stopped
+            try {
+                long now0 = System.currentTimeMillis();
+                ArrayList<String> soon = new ArrayList<String>();
+                for (String[] pf : Pantry.items(c)) {
+                    if (pf.length < 3) continue;
+                    int dl = Pantry.daysLeft(Long.parseLong(pf[2]), now0);
+                    if (dl <= 1) soon.add(pf[0] + (dl <= 0 ? " (today)" : " (tomorrow)"));
+                }
+                for (String[] ff : Kitchen.cues(c)) {
+                    if (ff.length < 4 || !"ferment".equals(ff[2])) continue;
+                    long at = Long.parseLong(ff[1]);
+                    if (at <= now0 + 86400000L) soon.add(ff[3] + (at <= now0 ? " (ready)" : " (due soon)"));
+                }
+                if (!soon.isEmpty()) {
+                    HomeData.Row kr = new HomeData.Row("kitchen");
+                    kr.value = "use soon \u00b7 " + soon.get(0) + (soon.size() > 1 ? " +" + (soon.size() - 1) : "");
+                    kr.col = HomeData.ORANGE;
+                    kr.open = new Runnable() { public void run() { try { c.startActivity(new Intent(c, KitchenAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };
+                    for (String s0 : soon) kr.detail.add(new Object[]{s0, kr.open});
+                    R.add(kr);
+                }
+            } catch (Throwable ignored) { }
             return R;
         }
         long now = System.currentTimeMillis();
@@ -149,7 +171,10 @@ final class HomeViews {
             for (HomeData.Row x : all) if (x.key.equals("next") || x.key.equals("due") || x.key.equals("chats") || x.key.equals("screen")) R.add(x);
             HomeData.Row ft = new HomeData.Row("focus");
             boolean on = FocusTimer.running(c);
-            ft.value = on ? "until " + Day.hm(FocusTimer.until(c)) : "off"; ft.col = on ? HomeData.VIOLET : Metro.DIM; ft.right = on ? Ops.dur(FocusTimer.until(c) - now) : "";
+            String rec = on ? "" : FocusTimer.recentSummary(c);
+            ft.value = on ? "until " + Day.hm(FocusTimer.until(c)) : (!rec.isEmpty() ? rec : "off");
+            ft.col = on ? HomeData.VIOLET : (!rec.isEmpty() ? HomeData.GREEN : Metro.DIM);
+            ft.right = on ? Ops.dur(FocusTimer.until(c) - now) : "";
             ft.detail.add(new Object[]{on ? "end focus now" : "start 25 minutes of focus", new Runnable() { public void run() { if (FocusTimer.running(c)) FocusTimer.finish(c, false); else FocusTimer.start(c, 25); } }});
             R.add(ft);
             if (Vault.on(c)) {

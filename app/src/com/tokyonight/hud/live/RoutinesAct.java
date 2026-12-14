@@ -66,6 +66,16 @@ public class RoutinesAct extends Activity {
         addRow("Quiet timer", QuietSheet.active(this) ? "ACTIVE · until " + Day.hm(QuietSheet.until(this)) : "OFF · tap to start",
                 QuietSheet.active(this) ? Metro.ACCENT : Metro.DIM,
                 new Runnable() { public void run() { QuietSheet.show(RoutinesAct.this); } });
+        addRow("Travel mode (Shizuku)", TravelMode.active(this) ? "ON · DNS off · 60 Hz · Battery Saver (tap to restore)" : "OFF · tap for captive-portal + battery travel preset",
+                TravelMode.active(this) ? HomeData.ORANGE : Metro.DIM,
+                new Runnable() { public void run() { Metro.toast(RoutinesAct.this, TravelMode.toggle(RoutinesAct.this)); rebuild(); } });
+        addRow("Stay awake (Shizuku)", AwakeTimer.active(this) ? "ACTIVE · until " + Day.hm(AwakeTimer.until(this)) + " (tap to restore)" : "OFF · tap to keep screen awake 10 min",
+                AwakeTimer.active(this) ? HomeData.CYAN : Metro.DIM,
+                new Runnable() { public void run() {
+                    String msg = AwakeTimer.active(RoutinesAct.this) ? AwakeTimer.stop(RoutinesAct.this) : AwakeTimer.start(RoutinesAct.this, 10);
+                    Metro.toast(RoutinesAct.this, msg);
+                    rebuild();
+                } });
 
         addSection("SCHEDULED WINDOWS");
         final ArrayList<ScheduleRule.Rule> sch = ScheduleRule.all(this);

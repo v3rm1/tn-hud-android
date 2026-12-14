@@ -809,6 +809,13 @@ public class HouseTest {
             ok(DnsSwitch.commandFor("adguard").contains("dns.adguard-dns.com") && DnsSwitch.commandFor("off").contains("off"), "DnsSwitch commandFor");
             ok(SPenSheet.isRemoteApp("com.sec.android.app.camera") && !SPenSheet.isRemoteApp("com.android.settings"), "SPenSheet isRemoteApp");
             ok("From Latin robustus.".equals(WordLookup.extractEtymology("English\nEtymology\nFrom Latin robustus.\n\nAdjective\nStrong.")), "WordLookup extractEtymology");
+            ok(PlaceSnooze.encodeLine("Home", "Mail", "Bill", "Pay today").startsWith("Home\tMail\t"), "PlaceSnooze encodeLine");
+            ok(TravelMode.shellCommand(true, "opportunistic").contains("low_power 1") && TravelMode.shellCommand(false, "hostname").contains("private_dns_mode hostname"), "TravelMode shellCommand");
+            ok(AwakeTimer.parseMinutes("15m") == 15 && AwakeTimer.parseMinutes("") == 10 && AwakeTimer.parseMinutes("bad") == -1, "AwakeTimer parseMinutes");
+            ok(SleepFade.fadeVol(10, 60000L) == 5 && SleepFade.fadeVol(10, 180000L) == 10 && SleepFade.fadeVol(10, 0L) == 0, "SleepFade fadeVol");
+            ok(NetInfo.format("1.2.3.4", "Frankfurt", "DE", "Mullvad", "39351", 42).contains("1.2.3.4") && NetInfo.format("1.2.3.4", "Frankfurt", "DE", "Mullvad", "39351", 42).contains("AS39351"), "NetInfo format");
+            ok("LDAC \u00b7 96 kHz".equals(BtSheet.parseCodec("mCodecType = CODEC_TYPE_LDAC\nmSampleRate = 96000")), "BtSheet parseCodec");
+            ok(EventSheet.isVenueChange("Office A", "Cafe B") && !EventSheet.isVenueChange("https://meet.google.com/x", "Office A"), "EventSheet isVenueChange");
         }
         System.out.println(fail == 0 ? "HouseTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);

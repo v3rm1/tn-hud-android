@@ -287,7 +287,7 @@ final class HomeOne {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
             for (String[] g : HomeDial.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
-            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  db [stn]  food <q>  syn <w>  etym <w>  dns [off|auto|adguard|quad9|cf]  focus <m>  timer <m>  alarm <HH:MM>  tz  dl  float <app>  cal + <title> <HH:MM>  claude  gem  daily  obs  mail  drive  wa  tg  routines  history  (pipe: cmd1 | cmd2)");
+            b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  db [stn]  food <q>  syn <w>  etym <w>  wiki <q>  netinfo  dns  travel  awake [10m]  sleep [20m]  focus <m>  timer <m>  alarm <HH:MM>  tz  dl  float <app>  cal + <title> <HH:MM>  claude  gem  daily  obs  mail  drive  wa  tg  routines  history  (pipe: cmd1 | cmd2)");
         } else if (w.equals("free")) {
             long sum = 0;
             if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) { b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n'); sum += g[1] - g[0]; }
@@ -356,6 +356,12 @@ final class HomeOne {
             return Integrations.chatJump(c, false, q.trim().substring(3).trim());
         } else if (w.equals("dns") || w.startsWith("dns ")) {
             return DnsSwitch.dock(c, w.length() > 3 ? q.trim().substring(4).trim() : "");
+        } else if (w.equals("travel")) {
+            return TravelMode.toggle(c);
+        } else if (w.equals("awake") || w.startsWith("awake ")) {
+            return AwakeTimer.dock(c, w.length() > 5 ? q.trim().substring(6).trim() : "");
+        } else if (w.equals("sleep") || w.startsWith("sleep ")) {
+            return SleepFade.dock(c, w.length() > 5 ? q.trim().substring(6).trim() : "");
         } else if (w.equals("routines")) {
             c.startActivity(new android.content.Intent(c, RoutinesAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             return "Opening Routines.";

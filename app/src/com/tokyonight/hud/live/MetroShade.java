@@ -1098,6 +1098,16 @@ final class MetroShade {
                 } }));
             }
             final String mKey = pk + "|" + Moments.str(Link.nTitle, i);
+            row.addView(chip("AT HOME", new Runnable() { public void run() {
+                PlaceSnooze.snooze(c, "Home", key, Moments.str(Link.nApp, i), Moments.str(Link.nTitle, i), Moments.str(Link.nText, i));
+                Metro.toast(c, "Snoozed until you arrive at Home");
+                refillSoon();
+            } }));
+            row.addView(chip("AT WORK", new Runnable() { public void run() {
+                PlaceSnooze.snooze(c, "Work", key, Moments.str(Link.nApp, i), Moments.str(Link.nTitle, i), Moments.str(Link.nText, i));
+                Metro.toast(c, "Snoozed until you arrive at Work");
+                refillSoon();
+            } }));
             row.addView(chip("MUTE 1H", new Runnable() { public void run() {
                 Integrations.muteThread(c, mKey, 60 * 60000L);
                 if (clearable && key != null) Link.send(c, "dismiss", key, 0);

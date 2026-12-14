@@ -71,6 +71,13 @@ final class MediaOut {
             }
         } catch (Throwable ignored) { }
 
+        if (SleepFade.active()) {
+            labels.add("Cancel sleep fade (pauses " + Day.hm(SleepFade.endAt) + ")");
+            acts.add(new Runnable() { public void run() { Metro.toast(c, SleepFade.stop(c)); } });
+        } else {
+            labels.add("Sleep fade-out (20 min)");
+            acts.add(new Runnable() { public void run() { Metro.toast(c, SleepFade.start(c, 20)); } });
+        }
         labels.add("System audio output\u2026");
         acts.add(new Runnable() { public void run() { openSystemOutput(c); } });
         labels.add("Bluetooth settings\u2026");

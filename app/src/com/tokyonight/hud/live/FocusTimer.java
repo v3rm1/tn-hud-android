@@ -50,9 +50,15 @@ final class FocusTimer {
         if (u == 0) return;                                        // already ended (the other of handler and alarm)
         android.content.SharedPreferences p = Prefs.of(c);
         long st = p.getLong("ftStart", 0), now = Math.min(System.currentTimeMillis(), u);
-        if (st > 0 && now - st >= 60000L && !Prefs.bool(p, "ftInBreak", false)) log(c, st, now, p.getInt("ftPlan", 0), p.getInt("ftUnlocks", 0));
-        int brk = timedOut ? Prefs.num(p, "ftBreak", 0) : 0;
+        int unl = p.getInt("ftUnlocks", 0);
         boolean wasBreak = Prefs.bool(p, "ftInBreak", false);
+        if (st > 0 && now - st >= 60000L && !wasBreak) {
+            log(c, st, now, p.getInt("ftPlan", 0), unl);
+            int mins = (int) Math.max(1, (now - st) / 60000L);
+            int held = QuietDigest.counts(c)[3];
+            p.edit().putLong("ftDoneAt", System.currentTimeMillis()).putInt("ftDoneMin", mins).putInt("ftDoneUnlocks", unl).putInt("ftDoneHeld", held).apply();
+        }
+        int brk = timedOut ? Prefs.num(p, "ftBreak", 0) : 0;
         p.edit().remove("ftUntil").remove("ftStart").putInt("ftBreak", 0).putBoolean("ftInBreak", false).apply();
         if (h != null) h.removeCallbacksAndMessages(null);
         try { ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi(c)); } catch (Throwable ignored) { }
@@ -85,6 +91,15 @@ final class FocusTimer {
     }
 
     static int unlocks(Context c) { return Prefs.of(c).getInt("ftUnlocks", 0); }
+
+    /** crisp 1-line post-session summary shown in FOCUS for 10 min after finishing */
+    static String recentSummary(Context c) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        long at = p.getLong("ftDoneAt", 0);
+        if (at <= 0 || System.currentTimeMillis() - at > 10 * 60000L) return "";
+        int m = Prefs.num(p, "ftDoneMin", 0), u = Prefs.num(p, "ftDoneUnlocks", 0), h0 = Prefs.num(p, "ftDoneHeld", 0);
+        return "DONE " + m + "M \u00b7 " + u + " UNLOCK" + (u == 1 ? "" : "S") + " \u00b7 " + h0 + " HELD";
+    }
 
     // ---------------------------------------------------------------- the log
     /** {start, end, planned min, unlocks} per session, oldest first */

@@ -17,6 +17,29 @@ import java.util.Set;
 final class BtSheet {
     private BtSheet() { }
 
+    /** extracts active A2DP codec & sample rate from dumpsys bluetooth_manager (pure Java, testable) */
+    static String parseCodec(String dump) {
+        if (dump == null || dump.isEmpty()) return "";
+        String codec = "";
+        java.util.regex.Matcher cm = java.util.regex.Pattern.compile("mCodecType\\s*=\\s*([A-Za-z0-9_\\s]+?)(?:\\(|\\n|,|$)").matcher(dump);
+        if (cm.find()) codec = cm.group(1).trim().replace("CODEC_TYPE_", "");
+        else {
+            for (String cand : new String[]{"LDAC", "LHDC", "aptX HD", "aptX Adaptive", "aptX", "AAC", "SBC"}) {
+                if (dump.contains(cand)) { codec = cand; break; }
+            }
+        }
+        String rate = "";
+        java.util.regex.Matcher rm = java.util.regex.Pattern.compile("mSampleRate\\s*=\\s*(\\d{4,6})").matcher(dump);
+        if (rm.find()) {
+            try {
+                int hz = Integer.parseInt(rm.group(1));
+                rate = hz >= 1000 ? String.format(java.util.Locale.US, "%.1f kHz", hz / 1000.0).replace(".0 ", " ") : hz + " Hz";
+            } catch (NumberFormatException ignored) { }
+        }
+        if (codec.isEmpty()) return "";
+        return rate.isEmpty() ? codec : codec + " \u00b7 " + rate;
+    }
+
     static void show(final Context c) {
         final ArrayList<String> labels = new ArrayList<String>();
         final ArrayList<Runnable> acts = new ArrayList<Runnable>();
@@ -69,7 +92,15 @@ final class BtSheet {
         labels.add("Bluetooth settings…");
         acts.add(new Runnable() { public void run() { openSettings(c); } });
 
-        new Glass(c, true, null).list("Bluetooth", "DEVICES", labels.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+        String codecSub = "DEVICES";
+        if (Priv.ready() && !seen.isEmpty()) {
+            try {
+                String out = Priv.run("dumpsys bluetooth_manager | grep -E 'mCodecType|mSampleRate|LDAC|aptX|AAC|SBC' | head -n 12");
+                String parsed = parseCodec(out);
+                if (!parsed.isEmpty()) codecSub = "A2DP \u00b7 " + parsed;
+            } catch (Throwable ignored) { }
+        }
+        new Glass(c, true, null).list("Bluetooth", codecSub, labels.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
             if (w >= 0 && w < acts.size()) acts.get(w).run();
         } }).show();
     }

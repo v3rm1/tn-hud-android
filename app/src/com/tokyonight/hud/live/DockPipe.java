@@ -59,23 +59,30 @@ final class DockPipe {
         } catch (Throwable ignored) { }
     }
 
-    /** handles async dock commands ("db [station]", "food <query|ean>", "syn <w>", "etym <w>"), optionally piped */
+    /** handles async dock commands ("db [station]", "food <query|ean>", "syn <w>", "etym <w>", "wiki <q>", "netinfo") */
     static boolean runAsync(final HomeTerminal t, final String q, final String pipeRight) {
         final String w = q.trim().toLowerCase(Locale.ROOT);
         final boolean isDb = w.equals("db") || w.startsWith("db ");
         final boolean isFood = w.startsWith("food ") && w.length() > 5;
         final boolean isSyn = w.startsWith("syn ") && w.length() > 4;
         final boolean isEtym = w.startsWith("etym ") && w.length() > 5;
-        if (!isDb && !isFood && !isSyn && !isEtym) return false;
+        final boolean isWiki = w.startsWith("wiki ") && w.length() > 5;
+        final boolean isNet = w.equals("netinfo");
+        if (!isDb && !isFood && !isSyn && !isEtym && !isWiki && !isNet) return false;
         final int my = ++t.asking;
         final String fullCmd = pipeRight == null ? q : q + " | " + pipeRight;
         t.show(my, t.prompt + fullCmd + "\nfetching\u2026");
         final String arg = isDb ? (w.length() > 2 ? q.trim().substring(3).trim() : "")
                 : isSyn ? q.trim().substring(4).trim()
+                : isNet ? ""
                 : q.trim().substring(5).trim();
         new Thread(new Runnable() { public void run() {
-            if (isDb || isSyn || isEtym) {
-                final String res = isDb ? DbRail.departures(arg) : isSyn ? WordLookup.synonyms(arg) : WordLookup.etymology(arg);
+            if (isDb || isSyn || isEtym || isWiki || isNet) {
+                final String res = isDb ? DbRail.departures(arg)
+                        : isSyn ? WordLookup.synonyms(arg)
+                        : isEtym ? WordLookup.etymology(arg)
+                        : isWiki ? WordLookup.wiki(arg)
+                        : NetInfo.fetch();
                 t.ms.view.post(new Runnable() { public void run() {
                     String out = pipeRight != null ? sink(t.ms, pipeRight, res) : res;
                     t.show(my, t.prompt + fullCmd + "\n" + out + "\n\n# tap: close");
