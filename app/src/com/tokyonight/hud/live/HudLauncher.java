@@ -1805,7 +1805,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         tapeToggle.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             v.performHapticFeedback(1);
             sp.edit().putBoolean("lnTape", !sp.getBoolean("lnTape", true)).apply();
-            updateDrawerMode();
+            filter();
         } });
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(30));
         tl.bottomMargin = px(12); tl.rightMargin = px(6);
@@ -1872,13 +1872,14 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             r.addView(rule, lp);
         }
         boolean grp = o.startsWith("\u00a7");
-        String shown = grp ? AppGroups.title(o) : o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
+        boolean loadout = o.startsWith("\u2605 LOADOUT");
+        String shown = grp ? AppGroups.title(o) : loadout ? o : o.startsWith("\u2605") ? "\u2605" : o.toLowerCase(Locale.getDefault());
         TextView sq0 = (TextView) r.getChildAt(0);
-        sq0.setLayoutParams(new LinearLayout.LayoutParams(grp ? ViewGroup.LayoutParams.WRAP_CONTENT : px(52), px(40)));   // a group: its name in full
-        sq0.setTextSize(grp ? 18 : 26);
-        sq0.setPadding(grp ? px(12) : 0, 0, grp ? px(14) : 0, 0);
+        sq0.setLayoutParams(new LinearLayout.LayoutParams(grp || loadout ? ViewGroup.LayoutParams.WRAP_CONTENT : px(52), px(40)));
+        sq0.setTextSize(loadout ? 14 : grp ? 18 : 26);
+        sq0.setPadding(grp || loadout ? px(12) : 0, 0, grp || loadout ? px(14) : 0, 0);
         if (android.os.SystemClock.uptimeMillis() < drawerDecUntil) Metro.decode(sq0, shown, drawerDecN++ * 25L); else { Metro.cancelDecode(sq0); sq0.setText(shown); }
-        int hCol = grp ? HudFrame.groupCol(AppGroups.groupOf(o)) : Metro.ACCENT;
+        int hCol = loadout ? ModeEngine.colorOf(ModeEngine.active(this)) : grp ? HudFrame.groupCol(AppGroups.groupOf(o)) : Metro.ACCENT;
         sq0.setTextColor(hCol);
         sq0.setBackground(new Metro.Cut(hCol, px(9), Math.max(1, px(1.5f))));   // a cut-corner chip, like the app frames
         r.setContentDescription(grp ? "Group " + shown + ", open the group list" : "Section " + shown + ", open the letter grid");

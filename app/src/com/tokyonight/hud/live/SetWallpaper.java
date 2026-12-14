@@ -193,6 +193,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         page(host, "Launcher", "Tile start, home app, app drawer, panel and gestures");
         // ---- the cards the launcher's switches are grouped into (TREE places them; the rows below pick their card)
         LinearLayout home = card("Home", "The one home: the dial on top, the timeline under it (or the terminal, a tap on the prompt line away), and how it follows the moment.");
+        home.addView(switchItem("Live module strip (HomeDeck)", "Compact swipeable MEDIA / TIMERS / RAIL / TASKS / MODE bar between the dial and timeline. Off by default for maximum timeline space.", "hmDeck", false, null));
         LinearLayout notes = card("Notes & screen time", "Phone notes into your Obsidian vault, and a daily budget for each kind of app.");
         LinearLayout motion = card("Motion", "How things move: the boot-in, decoding text, panels drawing their edge.");
         LinearLayout secu = card("Security", "Flags in the OPS view's security row: settings, Wi-Fi, apps' permissions and special access, USB, and Termux's checks.");
@@ -578,7 +579,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         cln.addView(rln);
 
         // ---- app drawer
-        LinearLayout cdr = card("App drawer", "Swipe up (by default). It opens on a 4 x 2 grid of apps for this moment and an A\u2013Z strip down the right edge: slide your thumb along the letters to filter the list, slide left onto an app and lift to open it. Back clears the letter. Tap the search field for the keyboard; Enter opens the top match.");
+        LinearLayout cdr = card("App drawer", "Swipe up (by default). Choose between the Avionics Heading-Tape Carousel (scrub bottom sector tape, tap center card to launch, hold for menu) or the Metro list with collapsible group accordions and recency heat dots. Typing in search always searches everything.");
+        cdr.addView(switchItem("Avionics Heading-Tape Carousel", "Curved bottom sector tape with perspective app cards (also toggleable via TAPE / LIST in the drawer header).", "lnTape", true, null));
         cdr.addView(switchItem("Keyboard when it opens", "Off: the drawer opens for the thumb, the keyboard comes up when you tap the search field.", "lnKeyboard", false, null));
         cdr.addView(chipItem("Order", "A\u2013Z under letters, or by group (Samsung, social & chat, camera & photos, work, music & video, maps & travel, money, games, news & reading, tools), A\u2013Z inside each. Hold an app \u203a Move to group\u2026 when a guess is wrong; hold a group's header to move it up or down, or hide it.", "lnOrder", 0, new int[]{0, 1}, new String[]{"A\u2013Z", "By group"}));
         cdr.addView(switchItem("Apps with news", "Apps with something new (a badge) float into one section at the top of the drawer; tap a badge to see what is new.", "lnNews", true, null));
@@ -977,6 +979,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ckb.addView(switchItem("Autocorrect", "A finished word that no word list knows becomes the nearest word, when there is one a slip of a key away; backspace right after puts it back and the word is left alone from then on. English, German and Polish lists. Off by default.", "kbAuto", false, null));
         ckb.addView(switchItem("Next words from the model", "After you stop typing for a moment, a blue chip offers the next words from Ask's model on the phone. Only when the model is already loaded (Ask on, always ready); at most 150 a hour, never in a password field, never under 20 % battery unless charging. Off by default.", "kbModel", false, null));
         ckb.addView(switchItem("Number row", "A row of digits above the letters. Off by default: the top row of letters gives its digit on a long press (the small figure in the corner), and ?123 has them all.", "kbNumRow", false, null));
+        ckb.addView(switchItem("Key-press preview bubble", "Chamfered pop-up letter above tapped keys (never shown in password fields).", "kbPreview", true, null));
         ckb.addView(switchItem("Two spaces make a full stop", "A second space after a word becomes \". \" and the next letter is capital.", "kbDotSpace", true, null));
         LinearLayout rkb = row();
         rkb.addView(button("Use TN-HUD keyboard", 1, new View.OnClickListener() { public void onClick(View v) {

@@ -46,16 +46,14 @@ public class NoteHistoryAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 16, 12, 16, 14);
 
-        LinearLayout hdr = new LinearLayout(this);
-        hdr.setOrientation(LinearLayout.HORIZONTAL);
-        hdr.addView(tv("TN-HUD // NOTIFICATION HISTORY", 11, Metro.ACCENT), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView set = tv("SET", 11, Metro.DIM);
-        set.setPadding(Math.round(12 * dp), 0, 0, 0);
+        TextView set = tv("SET", 9.5f, Metro.SUB);
+        set.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
+        set.setBackground(Glass.tactileCut(Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
         set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { SetWallpaper.openGroup(NoteHistoryAct.this, "Notifications"); } });
-        hdr.addView(set);
-        root.addView(hdr);
-        count = tv("", 11, Metro.DIM);
-        count.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
+        root.addView(SubAppChrome.header(this, "NOTIFICATION HISTORY", HomeData.CYAN, set));
+        count = tv("", 9f, Metro.DIM);
+        count.setLetterSpacing(0.14f);
+        count.setPadding(0, Math.round(2 * dp), 0, Math.round(8 * dp));
         root.addView(count);
 
         LinearLayout sWrap = new LinearLayout(this);

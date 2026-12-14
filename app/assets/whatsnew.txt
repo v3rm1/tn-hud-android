@@ -1196,3 +1196,9 @@ Added unique vector icons for TN-HUD apps (ic_app_apps) and TN-HUD Switcher (ic_
 Avionics Heading-Tape Carousel App Drawer (DrawerTapeView): pure-#000000 curved degree-ticked sector tape in the bottom thumb zone (LOAD, HUD, SAM, SOC, CAM, WRK…) with layered perspective chamfered app cards above it, L-shaped corner brackets on the center hero card, recency heat dot, unread badge, full live search integration (typing seamlessly switches to TN-HUD search; clearing returns to the tape), full long-press context menu on the center card, 28 dp system-Back edge guard, and a 1-tap LIST / TAPE toggle beside ⚙.
 Metro List upgrades: collapsible group accordions (tap any group header to fold/expand with ▾/▸ count), recency heat dots (Cyan <1 h, Green today), and a dynamic LOADOUT sector that morphs to your active HUD Mode.
 WORLD ring radar dots: glowing azimuth dots on the WORLD compass ring for Sun, Moon, Home, and Work.
+
+487
+Consistency audit & fixes:
+Wired ModeEngine.autoEvaluate into Compose.tick so Auto-Mode triggers (nightstand charging, X-T50 BT, earbuds, work/home) actually fire automatically in the background.
+Fixed HudLauncher TAPE -> LIST toggle leaving the 5-app favourites bar hidden, fixed ★ LOADOUT · <MODE> header truncation in Metro List, and unified HudFrame.groupCol(TNHUD) to bright Cyan across both Tape and List modes.
+Exposed Settings switches for HomeDeck (Home), Avionics Heading-Tape Carousel (App drawer), and Key-press preview bubble (Keyboard), updated the stale App drawer description, and unified NoteHistoryAct and RoutinesAct onto SubAppChrome.header.

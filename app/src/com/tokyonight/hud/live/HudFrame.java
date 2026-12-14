@@ -49,6 +49,7 @@ final class HudFrame {
     };
 
     static int groupCol(int g) {
+        if (g == AppGroups.TNHUD) return HomeData.CYAN;
         return GROUP_COLS[Math.abs(g) % GROUP_COLS.length];
     }
 
