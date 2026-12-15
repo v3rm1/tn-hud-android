@@ -32,18 +32,31 @@ public class TracksAct extends Activity {
     static final class V extends View {
         final float dp; int back; float x0; boolean months;           // months: every path of the last 120 days, as one heat map
         final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.Path path = new android.graphics.Path();
         final ArrayList<Object[]> toolHits = new ArrayList<Object[]>();
         static final String[] TOOL_LAB = {"QUESTS", "SUMMITS", "ISO", "SQUARE", "SIGNAL", "SCAN"};
         static final Class<?>[] TOOL_CLS = {QuestAct.class, SummitAct.class, IsoAct.class, SquareAct.class, SignalAct.class, ScanAct.class};
+        int pressedTool = -1;
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); return true; }
-            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                x0 = e.getX(); pressedTool = -1;
+                for (int i = 0; i < toolHits.size(); i++) if (((RectF) toolHits.get(i)[0]).contains(e.getX(), e.getY())) { pressedTool = i; invalidate(); break; }
+                return true;
+            }
+            if (a == MotionEvent.ACTION_CANCEL) { if (pressedTool >= 0) { pressedTool = -1; invalidate(); } return true; }
+            if (a == MotionEvent.ACTION_UP) {
+                pressedTool = -1;
                 float dx = e.getX() - x0;
+                if (Math.abs(dx) < 12 * dp && e.getY() < 56 * dp && e.getX() < 180 * dp) {
+                    MetroFx.haptic(this, MetroFx.TICK); SubAppChrome.showHubSwitcher(getContext()); return true;
+                }
                 if (Math.abs(dx) < 12 * dp) {
                     for (Object[] h : toolHits) {
                         if (((RectF) h[0]).contains(e.getX(), e.getY())) {
+                            MetroFx.haptic(this, MetroFx.TICK);
                             try { getContext().startActivity(new android.content.Intent(getContext(), (Class<?>) h[1])); } catch (Throwable ignored) { }
                             return true;
                         }
@@ -72,18 +85,19 @@ public class TracksAct extends Activity {
 
         void text(Canvas c, String s, float x, float y, float sz, android.graphics.Typeface tf, int col, Paint.Align al) {
             q.setXfermode(null); q.setStyle(Paint.Style.FILL); q.setTypeface(tf); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
+            q.setFontFeatureSettings("tnum");
             c.drawText(s, x, y, q);
         }
 
         @Override protected void onDraw(Canvas c) {
             Context cx = getContext();
             float w = getWidth(), h = getHeight(), m = 16 * dp;
-            int acc = Metro.ACCENT;
+            int acc = SubAppChrome.nightTint(cx, Metro.ACCENT);
             ArrayList<Tracker.Track> L = Tracker.week(cx, back);
             long t0 = Moments.weekStart() - back * 7 * 86400000L;
             if (months) { L = new ArrayList<Tracker.Track>(); for (Tracker.Track t : Tracker.tracks(cx)) if (System.currentTimeMillis() - t.start < 120 * 86400000L) L.add(t); }
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.getDefault());
-            text(c, "TN-HUD // PATHS", m, 40 * dp, 11, MetroShade.mono(cx), acc, Paint.Align.LEFT);
+            text(c, "TN-HUD // PATHS \u25be", m, 40 * dp, 11, MetroShade.mono(cx), acc, Paint.Align.LEFT);
             text(c, "SHARE GPX \u203a", w - m, 40 * dp, 11, MetroShade.mono(cx), L.isEmpty() ? Metro.LINE : acc, Paint.Align.RIGHT);
             if (months) text(c, "120 days", m, 86 * dp, Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);
             else text(c, (back == 0 ? "this week" : back == 1 ? "last week" : df.format(new java.util.Date(t0)).toLowerCase(Locale.getDefault())), m, 86 * dp, Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);   // the page title, as everywhere
@@ -188,18 +202,21 @@ public class TracksAct extends Activity {
                 if (day[i] > 0) text(c, String.valueOf(Math.round(day[i])), bx, top + bh - hh - 4 * dp, 9, MetroShade.mono(cx), Metro.TEXT, Paint.Align.LEFT);
                 text(c, dn[i], bx, top + bh + 14 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
-            // ---- outdoor & map sibling tools strip
+            // ---- outdoor & map sibling tools strip (chamfered plates, gesture-pill safe)
             toolHits.clear();
-            float barY = h - 54 * dp, barH = 26 * dp, gap = 4 * dp;
+            float barY = h - 72 * dp, barH = 28 * dp, gap = 4 * dp;
             float cellW = (w - 2 * m - (TOOL_LAB.length - 1) * gap) / TOOL_LAB.length;
             for (int i = 0; i < TOOL_LAB.length; i++) {
                 RectF r = new RectF(m + i * (cellW + gap), barY, m + i * (cellW + gap) + cellW, barY + barH);
-                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE);
-                c.drawRect(r, q);
-                text(c, TOOL_LAB[i], r.centerX(), r.centerY() + 3.5f * dp, 8.5f, MetroShade.mono(cx), Metro.SUB, Paint.Align.CENTER);
+                boolean down = i == pressedTool;
+                Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 5 * dp, 1.5f * dp, r.width() * 0.25f);
+                if (down) { q.setStyle(Paint.Style.FILL); q.setColor((acc & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.5f : 1f) * dp)); q.setColor(down ? acc : Metro.LINE);
+                c.drawPath(path, q);
+                text(c, TOOL_LAB[i], r.centerX(), r.centerY() + 3.5f * dp, 8.5f, MetroShade.mono(cx), down ? Metro.TEXT : Metro.SUB, Paint.Align.CENTER);
                 toolHits.add(new Object[]{r, TOOL_CLS[i]});
             }
-            text(c, months ? "tap the title for this week" : "← swipe for earlier weeks · tap the title for 120 days", w - m, h - 14 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
+            text(c, months ? "tap the title for this week" : "\u2190 swipe for earlier weeks · tap the title for 120 days", w - m, h - 28 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
         }
     }
 }

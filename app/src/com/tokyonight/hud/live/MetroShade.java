@@ -102,10 +102,19 @@ final class MetroShade {
         right.setOrientation(LinearLayout.VERTICAL);
         right.setGravity(Gravity.END);
         bat1 = tv("", 11, FG); bat2 = tv("", 11, DIM);
+        View.OnClickListener openBat = new View.OnClickListener() { public void onClick(View v) {
+            MetroFx.haptic(v, MetroFx.TICK);
+            host.closeShade();
+            try { c.startActivity(new Intent(c, BatteryAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+        } };
+        bat1.setOnClickListener(openBat); bat2.setOnClickListener(openBat);
         right.addView(bat1); right.addView(bat2);
         top.addView(right);
         view.addView(top);
-        TextView prompt = tv("tn@" + android.os.Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-') + ":~$ panel --live", 11, Metro.ACCENT);   // the sys sheet's prompt
+        String am0 = ModeEngine.active(c);
+        int pCol = am0 != null && !am0.isEmpty() ? SubAppChrome.nightTint(c, ModeEngine.colorOf(am0)) : SubAppChrome.nightTint(c, Metro.ACCENT);
+        TextView prompt = tv("tn@" + android.os.Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-') + ":~$ panel --live"
+                + (am0 != null && !am0.isEmpty() ? "  [\u25cf " + am0 + "]" : ""), 11, pCol);   // the sys sheet's prompt
         prompt.setPadding(0, px(6), 0, px(2));
         view.addView(prompt);
 
@@ -313,7 +322,16 @@ final class MetroShade {
             }
             bat1.setFontFeatureSettings("tnum");
             bat1.setText(sb);
-            bat2.setText(plugged ? "charging" : "on battery");
+            int temp10 = b.getIntExtra("temperature", -1);
+            float tempC = temp10 > 0 ? temp10 / 10f : Float.NaN;
+            int guard = -1;
+            try { guard = android.provider.Settings.Global.getInt(c.getContentResolver(), "protect_battery", -1); } catch (Throwable ignored) { }
+            StringBuilder b2 = new StringBuilder(plugged ? "CHG" : "BAT");
+            if (!Float.isNaN(tempC)) b2.append(" \u00b7 ").append(String.format(Locale.US, "%.0f\u00b0C", tempC));
+            if (guard > 0) b2.append(" \u00b7 80%");
+            bat2.setFontFeatureSettings("tnum");
+            bat2.setText(b2.toString());
+            bat2.setTextColor(!Float.isNaN(tempC) && tempC >= 41f ? HomeData.RED : !Float.isNaN(tempC) && tempC >= 38f ? HomeData.ORANGE : DIM);
         } catch (Throwable ignored) { }
     }
 
@@ -676,13 +694,14 @@ final class MetroShade {
             mr.addView(chip(Link.mState == 3 ? "\u275a\u275a" : "\u25b6", new Runnable() { public void run() { Link.send(c, "media", "toggle", 0); refillSoon(); } }));
             mr.addView(chip("\u25ba", new Runnable() { public void run() { Link.send(c, "media", "next", 0); } }));
             mr.addView(chip("OUT", new Runnable() { public void run() { MediaOut.show(c); } }));
+            mb.setBackground(Glass.tactileCut(HomeData.CYAN, px(6), Math.max(1, px(1))));
             mb.addView(mr);
-            View prog = new View(c);
-            prog.setBackgroundColor(HomeData.CYAN);
+            SubAppChrome.SegBar seg = new SubAppChrome.SegBar(c, 20, SubAppChrome.nightTint(c, HomeData.CYAN));
             float frac = Link.mDur > 0 ? Math.max(0.05f, Math.min(1f, Link.mPos / (float) Link.mDur)) : 0.35f;
-            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(Math.max(px(16), Math.round(c.getResources().getDisplayMetrics().widthPixels * 0.85f * frac)), px(2));
-            plp.topMargin = px(6);
-            mb.addView(prog, plp);
+            seg.set(frac, SubAppChrome.nightTint(c, HomeData.CYAN));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(8));
+            plp.topMargin = px(7);
+            mb.addView(seg, plp);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             mlp.bottomMargin = px(10);
             notes.addView(mb, mlp);
@@ -817,6 +836,17 @@ final class MetroShade {
             for (int i : idx) if (i < Link.nWhen.length) latest = Math.max(latest, Link.nWhen[i]);
 
             LinearLayout g = new LinearLayout(c);
+            boolean isVip0 = Vip.is(c, Moments.str(Link.nTitle, first));
+            int priCol = isVip0 ? HomeData.ORANGE
+                    : HomeData.comms(first) ? HomeData.CYAN
+                    : (colPkg != null && (colPkg.indexOf("calendar") >= 0 || colPkg.indexOf("tasks") >= 0)) ? HomeData.VIOLET
+                    : (colPkg != null && (colPkg.indexOf("revolut") >= 0 || colPkg.indexOf("bank") >= 0 || colPkg.indexOf("dhl") >= 0 || colPkg.indexOf("amazon") >= 0)) ? HomeData.GREEN
+                    : Metro.LINE;
+            View edgeBar = new View(c);
+            edgeBar.setBackgroundColor(SubAppChrome.nightTint(c, priCol));
+            LinearLayout.LayoutParams eblp = new LinearLayout.LayoutParams(Math.max(3, px(3)), ViewGroup.LayoutParams.MATCH_PARENT);
+            eblp.rightMargin = px(8);
+            g.addView(edgeBar, eblp);
             TextView tile = bold(Metro.sym(app), 11, MetroIcons.on(col));
             tile.setGravity(Gravity.CENTER);
             tile.setBackground(new Motion.Frame(col, 0, 0, px(6), 0));

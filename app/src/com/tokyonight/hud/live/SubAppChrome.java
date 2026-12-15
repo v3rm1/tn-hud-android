@@ -47,9 +47,10 @@ final class SubAppChrome {
         v.requestApplyInsets();
     }
 
-    /** unified sub-app header: tappable ‹ back arrow, tracked uppercase mono title, optional right action, and notched accent hairline */
+    /** unified cockpit header: tappable ‹ back arrow, 2dp accent tick, tracked uppercase mono title (tap for Hub Switcher), active mode pip, optional right action, and notched accent hairline */
     static LinearLayout header(final Activity a, String title, final int accentCol, View rightAction) {
         final float dp = a.getResources().getDisplayMetrics().density;
+        final int acc = nightTint(a, accentCol);
         MetroShade.fonts(a);
         LinearLayout wrap = new LinearLayout(a);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -60,20 +61,44 @@ final class SubAppChrome {
 
         TextView back = new TextView(a);
         back.setText("\u2039");
-        back.setTextColor(accentCol);
+        back.setTextColor(acc);
         back.setTypeface(MetroShade.mono(a));
         back.setTextSize(18);
-        back.setPadding(0, 0, Math.round(10 * dp), 0);
-        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); a.finish(); } });
+        back.setPadding(0, 0, Math.round(8 * dp), 0);
+        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); a.finish(); } });
         row.addView(back);
 
+        View tick = new View(a);
+        tick.setBackgroundColor(acc);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(Math.max(2, Math.round(2 * dp)), Math.round(13 * dp));
+        tlp.rightMargin = Math.round(8 * dp);
+        row.addView(tick, tlp);
+
         TextView ttl = new TextView(a);
-        ttl.setText(title);
-        ttl.setTextColor(accentCol);
+        ttl.setText(title + " \u25be");
+        ttl.setTextColor(acc);
         ttl.setTypeface(MetroShade.mono(a));
         ttl.setTextSize(11);
         ttl.setLetterSpacing(0.14f);
+        ttl.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); showHubSwitcher(a); } });
         row.addView(ttl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        String am = ModeEngine.active(a);
+        if (am != null && !am.isEmpty()) {
+            int mc = nightTint(a, ModeEngine.colorOf(am));
+            TextView mp = new TextView(a);
+            mp.setText("\u25cf " + (am.length() > 8 ? am.substring(0, 8) : am));
+            mp.setTextColor(mc);
+            mp.setTypeface(MetroShade.mono(a));
+            mp.setTextSize(8.5f);
+            mp.setLetterSpacing(0.10f);
+            mp.setPadding(Math.round(6 * dp), Math.round(2 * dp), Math.round(6 * dp), Math.round(2 * dp));
+            mp.setBackground(Glass.tactileCut(mc, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+            mp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); ModeEngine.showSheet(a); } });
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            mlp.rightMargin = rightAction != null ? Math.round(6 * dp) : 0;
+            row.addView(mp, mlp);
+        }
 
         if (rightAction != null) row.addView(rightAction);
         wrap.addView(row);
@@ -85,7 +110,7 @@ final class SubAppChrome {
                 float w = getWidth(), h = getHeight();
                 p.setColor(Metro.LINE);
                 c.drawRect(0, h - Math.max(1f, dp), w, h, p);
-                p.setColor(accentCol);
+                p.setColor(acc);
                 c.drawRect(0, h - Math.max(2f, 2f * dp), Math.min(w, 36 * dp), h, p);
             }
         };
@@ -94,6 +119,152 @@ final class SubAppChrome {
         rlp.bottomMargin = Math.round(4 * dp);
         wrap.addView(rule, rlp);
         return wrap;
+    }
+
+    /** Stealth Night accent attenuation: softly dims neon accents ~30% in NIGHTSTAND mode or after midnight when stealthNight is on */
+    static int nightTint(Context c, int col) {
+        if (c == null) return col;
+        boolean ns = "NIGHTSTAND".equals(ModeEngine.active(c));
+        boolean autoNight = Prefs.of(c).getBoolean("stealthNight", true);
+        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (!ns && !(autoNight && hr < 6)) return col;
+        int a = (col >>> 24) & 0xFF;
+        int r = Math.round(((col >> 16) & 0xFF) * 0.70f);
+        int g = Math.round(((col >> 8) & 0xFF) * 0.70f);
+        int b = Math.round((col & 0xFF) * 0.70f);
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    /** 1-tap pure-#000000 chamfered Hub Switcher sheet accessible from any hub's header breadcrumb */
+    static void showHubSwitcher(final Context c) {
+        if (c == null) return;
+        final Glass g = new Glass(c, true, null);
+        LinearLayout body = new LinearLayout(c);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(g.px(12), g.px(4), g.px(12), g.px(6));
+        final String[] names = {"FUJI CAMERA", "KITCHEN", "CHRONICLE", "PATHS", "INBOX", "INSIGHTS", "ASK (GHOST)", "DIALLER", "DOSSIER", "TN-HUD APPS"};
+        final Class<?>[] cls = {FujiAct.class, KitchenAct.class, ChronicleAct.class, TracksAct.class, InboxAct.class, InsightAct.class, AskAct.class, DialerAct.class, DossierAct.class, AppsAct.class};
+        final int[] cols = {HomeData.ORANGE, HomeData.GREEN, HomeData.CYAN, HomeData.BLUE, HomeData.CYAN, HomeData.VIOLET, Metro.ACCENT, HomeData.GREEN, HomeData.ORANGE, Metro.SUB};
+        final android.app.Dialog[] ref = new android.app.Dialog[1];
+        for (int i = 0; i < names.length; i += 2) {
+            LinearLayout r = new LinearLayout(c);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            for (int j = 0; j < 2 && i + j < names.length; j++) {
+                final int idx = i + j;
+                int col = nightTint(c, cols[idx]);
+                TextView btn = g.text(names[idx], 10.5f, col);
+                btn.setLetterSpacing(0.10f);
+                btn.setGravity(Gravity.CENTER);
+                btn.setPadding(g.px(8), g.px(11), g.px(8), g.px(11));
+                btn.setBackground(Glass.tactileCut(col, g.px(6), Math.max(1, g.px(1.1f))));
+                btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                    MetroFx.haptic(v, MetroFx.TICK);
+                    if (ref[0] != null) try { ref[0].dismiss(); } catch (Throwable ignored) { }
+                    try { c.startActivity(new android.content.Intent(c, cls[idx]).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+                } });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (j == 0) lp.rightMargin = g.px(8);
+                r.addView(btn, lp);
+            }
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = g.px(8);
+            body.addView(r, rlp);
+        }
+        ref[0] = g.sheet("Switch Hub", "TN-HUD // JUMP", body, new String[]{"Settings", "Close"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 0) try { c.startActivity(new android.content.Intent(c, SetWallpaper.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+            }
+        });
+        ref[0].show();
+    }
+
+    /** Actionable pure-#000000 corner-bracketed empty-state card with 1-tap next action */
+    static LinearLayout emptyCard(Context c, String title, String sub, int col, String actionLabel, final Runnable action) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        MetroShade.fonts(c);
+        int ac = nightTint(c, col);
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(brackets(ac, 9 * dp, Math.max(1.2f, 1.2f * dp)));
+        box.setPadding(Math.round(14 * dp), Math.round(14 * dp), Math.round(14 * dp), Math.round(14 * dp));
+        TextView t1 = new TextView(c);
+        t1.setText(title.toUpperCase(java.util.Locale.ROOT));
+        t1.setTextColor(ac); t1.setTypeface(MetroShade.mono(c)); t1.setTextSize(10.5f); t1.setLetterSpacing(0.14f);
+        box.addView(t1);
+        TextView t2 = new TextView(c);
+        t2.setText(sub);
+        t2.setTextColor(Metro.SUB); t2.setTypeface(MetroShade.mono(c)); t2.setTextSize(11.5f);
+        t2.setPadding(0, Math.round(6 * dp), 0, action != null ? Math.round(12 * dp) : 0);
+        box.addView(t2);
+        if (action != null && actionLabel != null) {
+            TextView btn = new TextView(c);
+            btn.setText(actionLabel.toUpperCase(java.util.Locale.ROOT));
+            btn.setTextColor(ac); btn.setTypeface(MetroShade.mono(c)); btn.setTextSize(10); btn.setLetterSpacing(0.12f);
+            btn.setPadding(Math.round(12 * dp), Math.round(8 * dp), Math.round(12 * dp), Math.round(8 * dp));
+            btn.setBackground(Glass.tactileCut(ac, Math.round(5 * dp), Math.max(1, Math.round(dp))));
+            btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); action.run(); } });
+            box.addView(btn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return box;
+    }
+
+    /** Long-press copy helper: copies value to system clipboard + ClipVault with haptic + toast */
+    static void copyOnLongPress(View v, final Context c, final String label, final String value) {
+        if (v == null || c == null || value == null) return;
+        v.setOnLongClickListener(new View.OnLongClickListener() {
+            public boolean onLongClick(View view) {
+                MetroFx.haptic(view, MetroFx.TICK);
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(label, value));
+                    ClipVault.add(c, value, false);
+                    Metro.toast(c, "Copied: " + (label != null && !label.isEmpty() ? label : value));
+                } catch (Throwable ignored) { }
+                return true;
+            }
+        });
+    }
+
+    /** Wraps a ScrollView in a FrameLayout with a floating chamfered ▲ TOP (or ▼ LATEST) jump pill */
+    static android.widget.FrameLayout withScrollJump(final Context c, final android.widget.ScrollView sv, final boolean toBottom) {
+        final float dp = c.getResources().getDisplayMetrics().density;
+        MetroShade.fonts(c);
+        android.widget.FrameLayout fl = new android.widget.FrameLayout(c);
+        fl.addView(sv, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        final TextView pill = new TextView(c);
+        pill.setText(toBottom ? "\u25bc LATEST" : "\u25b2 TOP");
+        int acc = nightTint(c, Metro.ACCENT);
+        pill.setTextColor(acc);
+        pill.setTypeface(MetroShade.mono(c));
+        pill.setTextSize(9.5f);
+        pill.setLetterSpacing(0.12f);
+        pill.setPadding(Math.round(10 * dp), Math.round(7 * dp), Math.round(10 * dp), Math.round(7 * dp));
+        pill.setBackground(Glass.tactileCut(acc, Math.round(6 * dp), Math.max(1, Math.round(1.2f * dp))));
+        pill.setVisibility(View.GONE);
+        pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            MetroFx.haptic(v, MetroFx.TICK);
+            if (toBottom) sv.fullScroll(android.widget.ScrollView.FOCUS_DOWN);
+            else sv.smoothScrollTo(0, 0);
+        } });
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+        lp.rightMargin = Math.round(12 * dp);
+        lp.bottomMargin = Math.round(14 * dp);
+        fl.addView(pill, lp);
+        final int thresh = Math.round(c.getResources().getDisplayMetrics().heightPixels * 1.1f);
+        sv.getViewTreeObserver().addOnScrollChangedListener(new android.view.ViewTreeObserver.OnScrollChangedListener() {
+            public void onScrollChanged() {
+                View ch = sv.getChildCount() > 0 ? sv.getChildAt(0) : null;
+                boolean show;
+                if (toBottom && ch != null) {
+                    int distBot = ch.getHeight() - (sv.getScrollY() + sv.getHeight());
+                    show = distBot > thresh / 2;
+                } else {
+                    show = sv.getScrollY() > thresh;
+                }
+                pill.setVisibility(show ? View.VISIBLE : View.GONE);
+            }
+        });
+        return fl;
     }
 
     /** crisp tactical L-shaped corner brackets on pure #000000 */

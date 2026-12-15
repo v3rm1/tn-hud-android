@@ -168,7 +168,11 @@ public class RoutinesAct extends Activity {
         addSection("CUSTOM TRIGGERS");
         ArrayList<String[]> rules = Trigger.rules(this);
         if (rules.isEmpty()) {
-            addDim("No custom triggers. Add one via Ask (\"when buds connect, open Spotify\").");
+            body.addView(SubAppChrome.emptyCard(this, "NO CUSTOM TRIGGERS",
+                    "Compile plain-English automations with GHOST (e.g. \"automate when I close Instagram, social kill switch\").",
+                    HomeData.CYAN, "ADD VIA GHOST", new Runnable() { public void run() {
+                        startActivity(AskAct.open(RoutinesAct.this, "text", ""));
+                    } }));
         } else {
             for (int i = 0; i < rules.size(); i++) {
                 final int idx = i + 1;

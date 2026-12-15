@@ -25,6 +25,7 @@ abstract class HudView extends View {
     final ArrayList<Object[]> hits = new ArrayList<Object[]>();   // {RectF, Runnable}, filled by onDraw
     float contentH;
     float downX, downY;
+    RectF pressedRect;
 
     HudView(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; MetroShade.fonts(c); }
 
@@ -39,6 +40,7 @@ abstract class HudView extends View {
         q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(al); q.setTextSize(sz * dp);
         q.setTypeface(face == 0 ? MetroShade.mono(getContext()) : face == 1 ? MetroShade.light : MetroShade.semi);
         q.setLetterSpacing(face == 0 ? 0.12f : 0);
+        q.setFontFeatureSettings(face == 0 ? "tnum" : null);
         c.drawText(s, x, y, q);
         q.setLetterSpacing(0);
     }
@@ -68,28 +70,35 @@ abstract class HudView extends View {
         return out;
     }
 
-    /** a rule and an accent heading; returns the y for the first line under it */
+    /** a rule with a 28dp accent notch and an accent heading; returns the y for the first line under it */
     float section(Canvas c, String s, float y, float W, float m) {
+        int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
         y += 14 * dp;
         q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(m, y, W - m, y + Math.max(1, dp), q);
+        q.setColor(acc); c.drawRect(m, y, m + 28 * dp, y + Math.max(2, 1.8f * dp), q);
         y += 26 * dp;
-        text(c, s, m, y, 10, Metro.ACCENT, Paint.Align.LEFT, 0);
+        text(c, s, m, y, 10, acc, Paint.Align.LEFT, 0);
         return y + 25 * dp;
     }
 
-    /** a cut-corner plate: filled in the accent when on (a chosen option), else outlined */
+    /** a cut-corner plate: filled in the accent when on (a chosen option), else outlined; glows on touch-down */
     void plateFilled(Canvas c, RectF r, boolean on, String label) {
+        int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
+        boolean down = pressedRect != null && RectF.intersects(pressedRect, r);
         Metro.ncShape(path, r.left, r.top, r.right, r.bottom, Math.min(r.width(), r.height()) * 0.28f, 2 * dp, r.width() * 0.3f);
-        q.setStyle(Paint.Style.FILL); q.setColor(on ? Metro.ACCENT : 0xFF000000); c.drawPath(path, q);
-        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(on ? Metro.ACCENT : Metro.LINE); c.drawPath(path, q);
-        text(c, label.toUpperCase(Locale.getDefault()), r.centerX(), r.centerY() + 4 * dp, 11, on ? MetroIcons.on(Metro.ACCENT) : Metro.TEXT, Paint.Align.CENTER, 0);
+        q.setStyle(Paint.Style.FILL); q.setColor(on ? acc : down ? ((acc & 0x00FFFFFF) | 0x33000000) : 0xFF000000); c.drawPath(path, q);
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.6f : 1f) * dp)); q.setColor(on || down ? acc : Metro.LINE); c.drawPath(path, q);
+        text(c, label.toUpperCase(Locale.getDefault()), r.centerX(), r.centerY() + 4 * dp, 11, on ? MetroIcons.on(acc) : Metro.TEXT, Paint.Align.CENTER, 0);
     }
 
-    /** a cut-corner plate as an outline: accent when it can be tapped, dim when not */
+    /** a cut-corner plate as an outline: accent when it can be tapped, dim when not; glows on touch-down */
     void plateLine(Canvas c, RectF r, String label, boolean on) {
+        int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
+        boolean down = pressedRect != null && RectF.intersects(pressedRect, r);
         Metro.ncShape(path, r.left, r.top, r.right, r.bottom, r.height() * 0.3f, 2 * dp, r.width() * 0.3f);
-        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(on ? Metro.ACCENT : Metro.LINE); c.drawPath(path, q);
-        text(c, label, r.centerX(), r.centerY() + 4 * dp, 11, on ? Metro.TEXT : Metro.DIM, Paint.Align.CENTER, 0);
+        if (down) { q.setStyle(Paint.Style.FILL); q.setColor((acc & 0x00FFFFFF) | 0x2E000000); c.drawPath(path, q); }
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.6f : 1f) * dp)); q.setColor(on || down ? acc : Metro.LINE); c.drawPath(path, q);
+        text(c, label, r.centerX(), r.centerY() + 4 * dp, 11, on || down ? Metro.TEXT : Metro.DIM, Paint.Align.CENTER, 0);
     }
 
     /** a tap: the registered area under it runs, with a tick */
@@ -99,8 +108,24 @@ abstract class HudView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (e.getAction() == MotionEvent.ACTION_DOWN) { downX = e.getX(); downY = e.getY(); return true; }
-        if (e.getAction() == MotionEvent.ACTION_UP && Math.hypot(e.getX() - downX, e.getY() - downY) < 12 * dp) tap(e.getX(), e.getY());
+        int act = e.getActionMasked();
+        if (act == MotionEvent.ACTION_DOWN) {
+            downX = e.getX(); downY = e.getY();
+            pressedRect = null;
+            for (Object[] h : hits) if (((RectF) h[0]).contains(downX, downY)) { pressedRect = (RectF) h[0]; break; }
+            if (pressedRect != null) invalidate();
+            return true;
+        }
+        if (act == MotionEvent.ACTION_CANCEL || (act == MotionEvent.ACTION_MOVE && Math.hypot(e.getX() - downX, e.getY() - downY) >= 12 * dp)) {
+            if (pressedRect != null) { pressedRect = null; invalidate(); }
+            return true;
+        }
+        if (act == MotionEvent.ACTION_UP) {
+            boolean was = pressedRect != null;
+            pressedRect = null;
+            if (was) invalidate();
+            if (Math.hypot(e.getX() - downX, e.getY() - downY) < 12 * dp) tap(e.getX(), e.getY());
+        }
         return true;
     }
 }

@@ -71,11 +71,29 @@ public class BatteryAct extends Activity implements App.FullBleed {
 
         powerTv = tv("-- W  \u00b7  -- mA  \u00b7  -- V", 13, HomeData.CYAN);
         powerTv.setFontFeatureSettings("tnum");
-        body.addView(card("POWER DRAW / INPUT", HomeData.CYAN, powerTv));
+        View pCard = card("POWER DRAW / INPUT", HomeData.CYAN, powerTv);
+        SubAppChrome.copyOnLongPress(pCard, this, "Power", "");
+        pCard.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+            SubAppChrome.copyOnLongPress(v, BatteryAct.this, "Battery power", pctTv.getText() + " · " + powerTv.getText());
+            return false;
+        } });
+        body.addView(pCard);
 
         tempTv = tv("-- \u00b0C", 18, HomeData.ORANGE);
         tempTv.setFontFeatureSettings("tnum");
-        body.addView(card("THERMAL", HomeData.ORANGE, tempTv));
+        View tCard = card("THERMAL", HomeData.ORANGE, tempTv);
+        tCard.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+            try {
+                String val = pctTv.getText() + " · " + tempTv.getText() + " · " + powerTv.getText();
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Battery", val));
+                ClipVault.add(BatteryAct.this, val, false);
+                MetroFx.haptic(v, MetroFx.TICK);
+                Metro.toast(BatteryAct.this, "Copied telemetry");
+            } catch (Throwable ignored) { }
+            return true;
+        } });
+        body.addView(tCard);
 
         stateTv = tv("--", 11.5f, Metro.SUB);
         stateTv.setFontFeatureSettings("tnum");

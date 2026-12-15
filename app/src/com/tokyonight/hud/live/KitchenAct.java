@@ -72,7 +72,12 @@ public class KitchenAct extends Activity {
         }
     }
 
-    void go(int to) { mode = to; sv.scrollTo(0, 0); v.invalidate(); }
+    void go(int to) {
+        mode = to;
+        if (to == COOK) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        sv.scrollTo(0, 0); v.invalidate();
+    }
 
     @Override public void onBackPressed() {
         if (mode == COOK) go(RECIPE);

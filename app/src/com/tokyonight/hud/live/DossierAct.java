@@ -258,6 +258,10 @@ public class DossierAct extends Activity {
             float ty = Math.max(ny - 6 * dp, y + ph - 4 * dp);
             text(c, tag, nx, ty, 10, x.starred ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT, 0);
             hits.add(new Object[]{new RectF(nx - 8 * dp, ty - 22 * dp, nx + 60 * dp, ty + 10 * dp), new Runnable() { public void run() { star(); } }});   // the star: favourite or not
+            text(c, "GHOST BRIEF", W - m - 96 * dp, ty, 9, SubAppChrome.nightTint(getContext(), HomeData.CYAN), Paint.Align.RIGHT, 0);
+            hits.add(new Object[]{new RectF(W - m - 178 * dp, ty - 22 * dp, W - m - 92 * dp, ty + 10 * dp), new Runnable() { public void run() {
+                start(AskAct.open(DossierAct.this, "text", "brief me on " + x.name));
+            } }});
             text(c, "LOG CATCH-UP", W - m, ty, 9, HomeData.GREEN, Paint.Align.RIGHT, 0);
             hits.add(new Object[]{new RectF(W - m - 90 * dp, ty - 22 * dp, W, ty + 10 * dp), new Runnable() { public void run() {
                 Bonds.Pick pk = new Bonds.Pick(); pk.key = x.key;

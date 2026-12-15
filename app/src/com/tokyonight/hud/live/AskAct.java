@@ -56,7 +56,7 @@ public class AskAct extends Activity {
         v = new V(this);
         sv = new ScrollView(this);
         sv.addView(v);
-        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(SubAppChrome.withScrollJump(this, sv, true), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         Glass g = new Glass(this, true, null);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -1535,12 +1535,24 @@ public class AskAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 40 * dp, iw = W - 2 * m;
             hits.clear();
-            text(c, "TN-HUD // ASK · " + Ask.model(getContext())[0].toUpperCase(Locale.ROOT), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, 0);
-            text(c, "VOICE \u203a DAILY", W - m, y, 10, HomeData.CYAN, Paint.Align.RIGHT, 0);
+            int headAcc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
+            String actMode = ModeEngine.active(getContext());
+            if (actMode != null && !actMode.isEmpty()) headAcc = SubAppChrome.nightTint(getContext(), ModeEngine.colorOf(actMode));
+            text(c, "TN-HUD // ASK \u25be · " + Ask.model(getContext())[0].toUpperCase(Locale.ROOT), m, y, 11, headAcc, Paint.Align.LEFT, 0);
+            hits.add(new Object[]{new RectF(m - 4 * dp, y - 16 * dp, m + 160 * dp, y + 10 * dp), new Runnable() { public void run() { SubAppChrome.showHubSwitcher(AskAct.this); } }});
+            text(c, "VOICE \u203a DAILY", W - m, y, 10, SubAppChrome.nightTint(getContext(), HomeData.CYAN), Paint.Align.RIGHT, 0);
             hits.add(new Object[]{new RectF(W - m - 116 * dp, y - 16 * dp, W - m + 4 * dp, y + 10 * dp), new Runnable() { public void run() {
                 startActivity(new Intent(AskAct.this, VoiceDailyAct.class));
             } }});
-            y += 34 * dp;
+            y += 18 * dp;
+            // Live telemetry ribbon: MODE · PRIVACY · ADS · VAULT (tappable)
+            String mTag = actMode == null || actMode.isEmpty() ? "MODE: OFF" : "MODE: " + actMode;
+            String pTag = PrivacyShield.socialKilled(getContext()) ? "PRIV: KILL" : PrivacyShield.sensorRuleOn(getContext()) ? "PRIV: SENSORS" : "PRIV: OPEN";
+            String aTag = PrivacyShield.adShieldOn(getContext()) ? "ADS: BLOCKED" : "ADS: OPEN";
+            String vTag = Vault.on(getContext()) ? "VAULT: ON" : "VAULT: OFF";
+            text(c, mTag + " · " + pTag + " · " + aTag + " · " + vTag, m, y, 8.5f, Metro.SUB, Paint.Align.LEFT, 0);
+            hits.add(new Object[]{new RectF(m, y - 12 * dp, W - m, y + 8 * dp), new Runnable() { public void run() { ModeEngine.showSheet(AskAct.this); } }});
+            y += 22 * dp;
             if (turns.isEmpty() && state == null) {
                 y = para(c, "GHOST online. Ask anything, run a daemon, or tap a mode below. Destructive actions always wait for DO IT.", m, y, iw, Metro.DIM, 13.5f);
                 y += 12 * dp;
@@ -1573,7 +1585,13 @@ public class AskAct extends Activity {
                 q.setTypeface(MetroShade.semi); q.setTextSize(18 * dp);
                 for (String s : wrap((t.spoken ? "● " : "") + t.q, iw, 8)) { text(c, s, m, y, 18, Metro.TEXT, Paint.Align.LEFT, 2); y += 24 * dp; }
                 y += 6 * dp;
-                y = para(c, t.a, m, y, iw, Metro.SUB, 15);
+                float ansTop = y - 12 * dp;
+                y = para(c, t.a, m + 10 * dp, y, iw - 10 * dp, Metro.SUB, 15);
+                if (t.a != null && !t.a.isEmpty()) {
+                    q.setStyle(Paint.Style.FILL);
+                    q.setColor(SubAppChrome.nightTint(getContext(), HomeData.CYAN));
+                    c.drawRect(m, ansTop, m + Math.max(2f, 2f * dp), Math.max(ansTop + 12 * dp, y - 6 * dp), q);
+                }
                 if (t.speed != null && t.done) { text(c, t.speed.toUpperCase(Locale.ROOT), m, y + 2 * dp, 9, Metro.DIM, Paint.Align.LEFT, 0); y += 16 * dp; }
                 if (t.cards != null) for (int i = 0; i < t.cards.size(); i++) {      // flash cards: the word, a tap shows the rest
                     final int k = i; String[] cd = t.cards.get(i);

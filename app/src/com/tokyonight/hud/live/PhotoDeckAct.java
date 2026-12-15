@@ -177,6 +177,7 @@ public class PhotoDeckAct extends Activity implements App.FullBleed {
                 }).show();
             } }));
             card.addView(acts);
+            SubAppChrome.copyOnLongPress(card, this, r.name, FilmRecipeVault.formatCopy(r));
             recipeBox.addView(card, rowLp());
         }
     }

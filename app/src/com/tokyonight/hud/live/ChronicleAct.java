@@ -294,7 +294,15 @@ public class ChronicleAct extends Activity {
                 if (x.photoCount > x.photos.size()) { y += 10 * dp; text(c, "+" + (x.photoCount - x.photos.size()) + " MORE IN THE GALLERY", m, y, 10, Metro.DIM, Paint.Align.LEFT, 0); y += 6 * dp; }
                 any = true;
             }
-            if (!any) { y += 40 * dp; text(c, "NOTHING RECORDED THIS DAY", m, y, 12, Metro.DIM, Paint.Align.LEFT, 0); }
+            if (!any) {
+                y += 28 * dp;
+                text(c, "NOTHING RECORDED THIS DAY", m, y, 11, Metro.DIM, Paint.Align.LEFT, 0);
+                y += 16 * dp;
+                RectF yr = new RectF(m, y, m + 168 * dp, y + 36 * dp);
+                plateLine(c, yr, "\u2190 VIEW YESTERDAY", true);
+                hits.add(new Object[]{yr, new Runnable() { public void run() { go(-1); } }});
+                y += 40 * dp;
+            }
             y += 48 * dp;
             fitHeight(y);
         }

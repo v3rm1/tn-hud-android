@@ -464,10 +464,16 @@ public class TnKeyboard extends InputMethodService {
     TextView chipView(String text, int col, final Runnable tap, final Runnable hold) {
         TextView t = new TextView(this);
         if (hold != null) t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); hold.run(); return true; } });
-        t.setText(text); t.setTextColor(col); t.setTypeface(MetroShade.mono(this)); t.setTextSize(14);
-        t.setPadding(Math.round(12 * dp), 0, Math.round(12 * dp), 0);
+        int c0 = SubAppChrome.nightTint(this, col);
+        t.setText(text); t.setTextColor(c0); t.setTypeface(MetroShade.mono(this)); t.setTextSize(12.5f);
+        t.setPadding(Math.round(10 * dp), Math.round(5 * dp), Math.round(10 * dp), Math.round(5 * dp));
         t.setGravity(android.view.Gravity.CENTER);
         t.setSingleLine(true);
+        boolean pill = col != Metro.TEXT && col != Metro.DIM;
+        t.setBackground(Glass.tactileCut(pill ? c0 : Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = Math.round(6 * dp);
+        t.setLayoutParams(lp);
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); tap.run(); } });
         return t;
     }

@@ -62,8 +62,10 @@ public class FujiAct extends Activity {
 
     final class V extends View {
         final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.Path path = new android.graphics.Path();
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();
         float drawnH;
+        String pressedAct;
 
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
 
@@ -84,7 +86,17 @@ public class FujiAct extends Activity {
         float chip(Canvas c, String s, float x, float y, boolean primary, String act) {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 24 * dp, y + 34 * dp);
-            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
+            int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
+            boolean down = act.equals(pressedAct);
+            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 7 * dp, 2 * dp, r.width() * 0.3f);
+            if (primary || down) {
+                q.setStyle(Paint.Style.FILL);
+                q.setColor(primary ? acc : ((acc & 0x00FFFFFF) | 0x33000000));
+                c.drawPath(path, q);
+            }
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth((down ? 1.6f : 1f) * dp);
+            q.setColor(primary || down ? acc : Metro.LINE);
+            c.drawPath(path, q);
             text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
@@ -93,9 +105,10 @@ public class FujiAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 40 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF;
+            int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT), dim = 0x99FFFFFF;
             Context k = getContext();
-            text(c, "TN-HUD // CAMERA · " + Fuji.modelName(k), m, y, 11, acc, Paint.Align.LEFT, true);
+            text(c, "TN-HUD // CAMERA \u25be · " + Fuji.modelName(k), m, y, 11, acc, Paint.Align.LEFT, true);
+            hits.add(new Object[]{new RectF(m - 4 * dp, y - 16 * dp, m + 180 * dp, y + 10 * dp), "hubs"});
             y += 22 * dp;
             HudRenderer.Data d = HudBus.data;
             String now = light.toUpperCase(Locale.UK) + (d != null && !Float.isNaN(d.wxTemp) ? String.format(Locale.US, " · %.0f°", d.wxTemp) : "");
@@ -163,14 +176,26 @@ public class FujiAct extends Activity {
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                pressedAct = null;
+                for (Object[] h : hits) if (((RectF) h[0]).contains(e.getX(), e.getY())) { pressedAct = (String) h[1]; break; }
+                if (pressedAct != null) invalidate();
+                return true;
+            }
+            if (a == MotionEvent.ACTION_CANCEL) { if (pressedAct != null) { pressedAct = null; invalidate(); } return true; }
+            if (a != MotionEvent.ACTION_UP) return true;
+            pressedAct = null;
             for (Object[] h : hits) {
                 if (!((RectF) h[0]).contains(e.getX(), e.getY())) continue;
-                act((String) h[1]);
-                MetroFx.haptic(this, 0);
+                String cmd = (String) h[1];
+                if ("hubs".equals(cmd)) SubAppChrome.showHubSwitcher(FujiAct.this);
+                else act(cmd);
+                MetroFx.haptic(this, MetroFx.TICK);
                 requestLayout(); invalidate();
                 break;
             }
+            invalidate();
             return true;
         }
     }

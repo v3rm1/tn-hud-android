@@ -103,9 +103,12 @@ public class NoteHistoryAct extends Activity {
         ArrayList<String[]> rows = NoteLog.find(this, query, 120);
         count.setText(rows.size() + (rows.size() == 1 ? " ENTRY" : " ENTRIES") + "  \u00b7  TAP COPY \u00b7 HOLD DAILY");
         if (rows.isEmpty()) {
-            TextView e = tv(query.trim().isEmpty() ? "No notifications logged yet." : "No matches for \"" + query.trim() + "\".", 12, Metro.DIM);
-            e.setPadding(0, Math.round(16 * dp), 0, 0);
-            list.addView(e);
+            list.addView(SubAppChrome.emptyCard(this, query.trim().isEmpty() ? "NO LOGGED NOTIFICATIONS" : "NO MATCHES",
+                    query.trim().isEmpty() ? "Notifications are archived automatically for 7 days once TN-HUD Link is live." : "No notification matched \"" + query.trim() + "\".",
+                    HomeData.CYAN, query.trim().isEmpty() ? "OPEN INBOX" : "CLEAR FILTER", new Runnable() { public void run() {
+                        if (!query.trim().isEmpty() && searchEt != null) searchEt.setText("");
+                        else try { startActivity(new android.content.Intent(NoteHistoryAct.this, InboxAct.class)); } catch (Throwable ignored) { }
+                    } }));
             return;
         }
         int today = Days.day(System.currentTimeMillis());

@@ -196,9 +196,11 @@ public class InboxAct extends Activity implements App.FullBleed {
 
         countTv.setText(grouped.size() + (grouped.size() == 1 ? " ACTIVE THREAD" : " ACTIVE THREADS") + "  \u00b7  " + filter);
         if (grouped.isEmpty()) {
-            TextView empty = tv("Inbox clear for " + filter + ".", 12, Metro.DIM);
-            empty.setPadding(0, Math.round(18 * dp), 0, 0);
-            list.addView(empty);
+            list.addView(SubAppChrome.emptyCard(this, "INBOX CLEAR · " + filter,
+                    "No unread comms matching this filter. Check the 7-day notification log or triage with GHOST.",
+                    HomeData.CYAN, "OPEN HISTORY", new Runnable() { public void run() {
+                        try { startActivity(new android.content.Intent(InboxAct.this, NoteHistoryAct.class)); } catch (Throwable ignored) { }
+                    } }));
             return;
         }
         SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.UK);
@@ -249,6 +251,30 @@ public class InboxAct extends Activity implements App.FullBleed {
                 Metro.toast(InboxAct.this, Integrations.appendDaily(InboxAct.this, "- [" + it.appTag + "] " + it.sender + ": " + it.preview));
             } }));
             card.addView(acts);
+            // Swipe right -> inline reply; swipe left -> dismiss via Link
+            card.setOnTouchListener(new View.OnTouchListener() {
+                float sx, sy;
+                public boolean onTouch(View v, android.view.MotionEvent e) {
+                    int a = e.getActionMasked();
+                    if (a == android.view.MotionEvent.ACTION_DOWN) { sx = e.getRawX(); sy = e.getRawY(); }
+                    else if (a == android.view.MotionEvent.ACTION_MOVE) {
+                        float dx = e.getRawX() - sx, dy = e.getRawY() - sy;
+                        if (Math.abs(dx) > 18 * dp && Math.abs(dx) > Math.abs(dy) * 1.4f) {
+                            v.setTranslationX(dx * 0.45f);
+                        }
+                    } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                        float dx = e.getRawX() - sx;
+                        v.animate().translationX(0f).setDuration(140).start();
+                        if (a == android.view.MotionEvent.ACTION_UP && Math.abs(dx) > 95 * dp) {
+                            MetroFx.haptic(v, MetroFx.TICK);
+                            if (dx > 0 && it.canReply) replyTo(it);
+                            else if (dx < 0) { Link.send(InboxAct.this, "dismiss", it.key, 0); Metro.toast(InboxAct.this, "Dismissed " + it.sender); render(); }
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+            });
             list.addView(card, clp);
         }
         Motion.stagger(list);

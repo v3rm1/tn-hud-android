@@ -190,10 +190,19 @@ final class SettingsTree {
             for (int gi = 0; gi < groupState.size(); gi++) {
                 int n = 0; for (Object[] sc : a.sections) if ((Integer) sc[0] == gi + 1) n++;
                 String st = String.format(Locale.US, "[%02d]", n);
-                if (gi + 1 == group("System")) st = shOk ? "SHIZUKU OK" : Priv.available() ? "NOT ALLOWED" : "NO SHIZUKU";
-                if (gi + 1 == group("Security & permissions")) st = lnkOk ? "LINK ON" : "NO LINK";
+                int gCol = a.onSurfaceVar;
+                if (gi + 1 == group("System")) { st = shOk ? "SHIZUKU OK" : Priv.available() ? "NOT ALLOWED" : "NO SHIZUKU"; gCol = shOk ? a.primary : a.error; }
+                else if (gi + 1 == group("Security & permissions")) { st = lnkOk ? "LINK ON" : "NO LINK"; gCol = lnkOk ? a.primary : a.error; }
+                else if (gi + 1 == group("Apps & panel")) { st = Prefs.bool(a.sp, "lnTape", true) ? "TAPE" : "LIST"; gCol = HomeData.CYAN; }
+                else if (gi + 1 == group("Ask & learning")) { st = AskSetup.modelReady(a) ? "GHOST READY" : "SETUP"; gCol = AskSetup.modelReady(a) ? HomeData.GREEN : a.onSurfaceVar; }
+                else if (gi + 1 == group("Days & notes")) { st = Vault.on(a) ? "VAULT ON" : "LOCAL"; gCol = Vault.on(a) ? HomeData.GREEN : a.onSurfaceVar; }
+                else if (gi + 1 == group("Home")) { String am = ModeEngine.active(a); if (am != null && !am.isEmpty()) { st = am; gCol = ModeEngine.colorOf(am); } }
+                else if (gi + 1 == group("Backup & about")) {
+                    try { st = "v" + a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode; } catch (Throwable ignored) { }
+                    gCol = HomeData.CYAN;
+                }
                 groupState.get(gi).setText(st);
-                groupState.get(gi).setTextColor(st.startsWith("NO") ? a.error : gi + 1 == group("System") || gi + 1 == group("Security & permissions") ? a.primary : a.onSurfaceVar);
+                groupState.get(gi).setTextColor(gCol);
             }
         } };
         a.onResumeHooks.add(states);

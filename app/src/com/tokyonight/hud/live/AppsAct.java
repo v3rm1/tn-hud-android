@@ -37,18 +37,14 @@ public class AppsAct extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         dp = getResources().getDisplayMetrics().density;
         MetroShade.fonts(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setBackgroundColor(0xFF000000);
         Metro.insetPadding(col, px(16), px(16), px(16), px(16));
-        TextView crumb = tv("TN-HUD // APPS", 11, Metro.ACCENT);
-        crumb.setLetterSpacing(0.14f);
-        col.addView(crumb);
-        TextView title = tv("apps", 34, Metro.TEXT);
-        title.setTypeface(MetroShade.light);
-        col.addView(title);
+        col.addView(SubAppChrome.header(this, "TN-HUD // APPS", Metro.ACCENT, null));
         LinearLayout sRow = new LinearLayout(this);
         sRow.setOrientation(LinearLayout.HORIZONTAL);
         sRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -70,10 +66,12 @@ public class AppsAct extends Activity {
         ql.topMargin = px(8); ql.bottomMargin = px(8);
         col.addView(sRow, ql);
         ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, 0, 0, px(28));
         sv.addView(list);
-        col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        col.addView(SubAppChrome.withScrollJump(this, sv, false), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(col);
         q.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
@@ -116,8 +114,73 @@ public class AppsAct extends Activity {
         if (!rec.isEmpty()) { head("RECENT"); for (Actions.A a : rec) list.addView(row(a)); }
         for (String[] g : GROUPS) {
             head(g[0]);
-            for (String id : g[1].split(" ")) { Actions.A a = Actions.get(id); if (a != null) list.addView(row(a)); }
+            String[] ids = g[1].split(" ");
+            if ("HUBS".equals(g[0]) || "MODES & PRIVACY".equals(g[0])) {
+                addGrid(ids);
+            } else {
+                for (String id : ids) { Actions.A a = Actions.get(id); if (a != null) list.addView(row(a)); }
+            }
         }
+    }
+
+    /** 2-column pure-#000000 chamfered command-deck tiles with domain colours and live status pills */
+    void addGrid(String[] ids) {
+        java.util.ArrayList<Actions.A> items = new java.util.ArrayList<Actions.A>();
+        for (String id : ids) { Actions.A a = Actions.get(id); if (a != null) items.add(a); }
+        for (int i = 0; i < items.size(); i += 2) {
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            for (int j = 0; j < 2 && i + j < items.size(); j++) {
+                r.addView(tileCard(items.get(i + j)), tileLp(j == 0));
+            }
+            if (i + 1 >= items.size()) r.addView(new View(this), tileLp(false));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.topMargin = px(8);
+            list.addView(r, rlp);
+        }
+    }
+
+    LinearLayout.LayoutParams tileLp(boolean left) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        if (left) lp.rightMargin = px(8);
+        return lp;
+    }
+
+    int accentFor(String id) {
+        if ("fuji".equals(id) || "dossier".equals(id)) return HomeData.ORANGE;
+        if ("kitchen".equals(id) || "dialler".equals(id) || "adshield_on".equals(id)) return HomeData.GREEN;
+        if ("chronicle".equals(id) || "inbox".equals(id) || "power".equals(id)) return HomeData.CYAN;
+        if ("paths".equals(id)) return HomeData.BLUE;
+        if ("insights".equals(id) || "mode".equals(id)) return HomeData.VIOLET;
+        if ("privacy_kill".equals(id) || "privacy_sensors".equals(id) || "pwned".equals(id)) return HomeData.RED;
+        return Metro.ACCENT;
+    }
+
+    String liveBadge(String id) {
+        if ("mode".equals(id)) { String m = ModeEngine.active(this); return m == null || m.isEmpty() ? null : "ACTIVE: " + m; }
+        if ("privacy_kill".equals(id)) return PrivacyShield.socialKilled(this) ? "LOCKED DOWN" : null;
+        if ("privacy_sensors".equals(id)) return PrivacyShield.sensorRuleOn(this) ? "AUTO ON" : null;
+        if ("adshield_on".equals(id)) return PrivacyShield.adShieldOn(this) ? "SHIELD ON" : null;
+        return null;
+    }
+
+    View tileCard(final Actions.A a) {
+        int col = SubAppChrome.nightTint(this, accentFor(a.id));
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(px(11), px(10), px(10), px(10));
+        card.setBackground(Glass.tactileCut(col, px(6), Math.max(1, px(1.1f))));
+        TextView t = tv(a.title.toUpperCase(Locale.getDefault()), 11, col);
+        t.setLetterSpacing(0.08f);
+        t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(t);
+        String badge = liveBadge(a.id);
+        TextView s = tv(badge != null ? "\u25cf " + badge : a.sub, badge != null ? 9 : 10, badge != null ? Metro.TEXT : Metro.SUB);
+        s.setMaxLines(2); s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        s.setPadding(0, px(3), 0, 0);
+        card.addView(s);
+        card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); open(a); } });
+        return card;
     }
 
     void head(String s) {

@@ -995,6 +995,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         cfl.addView(switchItem("A vibration for each kind of app", "On a TN-HUD pop-up card: a chat, mail, the calendar, money, a delivery and a social app each have their own, so the phone in a pocket says which it was.", "feelOn", true, null));
         cfl.addView(switchItem("A short tone with it", "Only with the ringer on.", "feelTone", false, null));
         cfl.addView(switchItem("Keep a week of notifications", "On the phone only, to search with Ask (\"search notifications for dentist\"). Not kept: secret ones, sign-in codes and the phone's own status. \"forget notification history\" empties it.", "noteLog", true, null));
+        cfl.addView(switchItem("Stealth night accents", "Softly attenuates neon accent brightness ~30% in NIGHTSTAND mode or after midnight while keeping pure #000000 black.", "stealthNight", true, null));
         LinearLayout rfl = row();
         rfl.addView(button("Routines", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, RoutinesAct.class)); } }));
         rfl.addView(button("Note history", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, NoteHistoryAct.class)); } }));
