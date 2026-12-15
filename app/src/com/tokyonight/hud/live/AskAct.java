@@ -76,6 +76,27 @@ public class AskAct extends Activity {
         LinearLayout hdrRight = new LinearLayout(this);
         hdrRight.setOrientation(LinearLayout.HORIZONTAL);
         hdrRight.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.TextView lensChip = new android.widget.TextView(this);
+        lensChip.setText(Ask.LENSES[Ask.lens(this)]);
+        lensChip.setTextColor(SubAppChrome.nightTint(this, HomeData.ORANGE));
+        lensChip.setTypeface(MetroShade.mono(this));
+        lensChip.setTextSize(9f);
+        lensChip.setLetterSpacing(0.10f);
+        lensChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
+        lensChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.ORANGE), Math.round(5 * dp), Math.max(1, Math.round(dp))));
+        final android.widget.TextView fLens = lensChip;
+        lensChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
+            MetroFx.haptic(x, MetroFx.TICK);
+            int next = (Ask.lens(AskAct.this) + 1) % Ask.LENSES.length;
+            Prefs.of(AskAct.this).edit().putInt("askLens", next).apply();
+            fLens.setText(Ask.LENSES[next]);
+            try { if (msgs.length() > 0) msgs.put(0, new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(AskAct.this))); } catch (Throwable ignored) { }
+            Metro.toast(AskAct.this, "Lens: " + Ask.LENSES[next]);
+        } });
+        LinearLayout.LayoutParams lclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lclp.rightMargin = Math.round(6 * dp);
+        hdrRight.addView(lensChip, lclp);
+
         android.widget.TextView sessChip = new android.widget.TextView(this);
         sessChip.setText("THREADS");
         sessChip.setTextColor(SubAppChrome.nightTint(this, HomeData.VIOLET));
@@ -119,7 +140,7 @@ public class AskAct extends Activity {
                 new Runnable() { public void run() { ModeEngine.showSheet(AskAct.this); } },
                 new Runnable() { public void run() { ask("privacy audit", false); } },
                 new Runnable() { public void run() { ask(PrivacyShield.adShieldOn(AskAct.this) ? "ad shield off" : "turn off targeted ads", false); } },
-                new Runnable() { public void run() { ask("gemma memory", false); } }
+                new Runnable() { public void run() { VaultRag.showReader(AskAct.this); } }
         };
         for (int i = 0; i < 4; i++) {
             final int idx = i;

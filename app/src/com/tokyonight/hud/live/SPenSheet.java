@@ -32,43 +32,51 @@ final class SPenSheet {
             showRemotePill(ShadeService.instance);
             return;
         }
+        ShadeService.captureScreenText();                             // snapshot active app before S-Pen sheet covers it
         String[] items = {
-            "Samsung Notes",
+            "GHOST: Summarise this screen",
+            "GHOST: Extract receipt / bill",
+            "Voice Ask (GHOST)",
             "Voice › Obsidian daily note",
-            "Type Obsidian daily note",
+            "Jot › Obsidian phone/Notes.md",
+            "GHOST Vault reader (phone/gemma/)",
+            "Samsung Notes",
             "New task",
-            "Voice Ask",
             "Toggle Focus (25 min)",
             "Remote pill (Shutter / Slides)"
         };
-        new Glass(c, true, null).list("S-Pen", "QUICK ACTIONS", items, -1, new Glass.Pick() { public void on(int w) {
+        new Glass(c, true, null).list("S-Pen", "GHOST // QUICK DECK", items, -1, new Glass.Pick() { public void on(int w) {
             if (w == 0) {
+                try { c.startActivity(AskAct.open(c, "text", "summarise this screen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+            } else if (w == 1) {
+                try { c.startActivity(AskAct.open(c, "text", "extract receipt").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+            } else if (w == 2) {
+                try { c.startActivity(AskAct.open(c, "listen", null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+            } else if (w == 3) {
+                try { c.startActivity(new Intent(c, VoiceDailyAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+            } else if (w == 4) {
+                promptLine(c, "Jot to Obsidian Notes", new LineCb() { public void on(String t) {
+                    if (!Vault.on(c)) { Metro.toast(c, "Needs Termux + Obsidian vault"); return; }
+                    Vault.note(c, t, null);
+                    Metro.toast(c, "Saved to phone/Notes.md");
+                } });
+            } else if (w == 5) {
+                VaultRag.showReader(c);
+            } else if (w == 6) {
                 try {
                     Intent i = c.getPackageManager().getLaunchIntentForPackage("com.samsung.android.app.notes");
                     if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(i); }
                     else Metro.toast(c, "Samsung Notes not found");
                 } catch (Throwable ignored) { }
-            } else if (w == 1) {
-                try { c.startActivity(new Intent(c, VoiceDailyAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                catch (Throwable ignored) { }
-            } else if (w == 2) {
-                promptLine(c, "Obsidian daily note", new LineCb() { public void on(String t) {
-                    if (!Vault.on(c)) { Metro.toast(c, "Needs Termux + Obsidian vault"); return; }
-                    Vault.append(c, "Daily/" + Vault.today() + ".md", "- " + Vault.now() + " " + Vault.one(t), null);
-                    Metro.toast(c, "Added to today's note");
-                } });
-            } else if (w == 3) {
+            } else if (w == 7) {
                 promptLine(c, "New task", new LineCb() { public void on(String t) {
                     Tasks.add(c, t);
                     Metro.toast(c, "Task added");
                 } });
-            } else if (w == 4) {
-                try { c.startActivity(AskAct.open(c, "listen", null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                catch (Throwable ignored) { }
-            } else if (w == 5) {
+            } else if (w == 8) {
                 if (FocusTimer.running(c)) { FocusTimer.finish(c, false); Metro.toast(c, "Focus off"); }
                 else { boolean ok = FocusTimer.start(c, 25); Metro.toast(c, ok ? "Focus 25 min started" : "Needs DND access"); }
-            } else if (w == 6) {
+            } else if (w == 9) {
                 showRemotePill(ShadeService.instance != null ? ShadeService.instance : c);
             }
         } }).show();

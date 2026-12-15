@@ -794,7 +794,22 @@ final class MetroLock implements HudRenderer.LockPainter {
         java.util.ArrayList<HomeData.Item> all = itemsC;
         viewHead(c, x, wd, top + 14, style);
         String modeTag = LockHome.activeModeTag(ctx, now);
-        if (!modeTag.isEmpty()) text(c, modeTag, x + wd / 2f, top + 14, 9, mono, HomeData.ORANGE, Paint.Align.CENTER, true);
+        String am = ModeEngine.active(ctx);
+        boolean pKill = PrivacyShield.socialKilled(ctx);
+        StringBuilder pill = new StringBuilder();
+        if (am != null && !am.isEmpty()) pill.append("\u25cf ").append(am);
+        else if (!modeTag.isEmpty()) pill.append(modeTag);
+        if (pKill) pill.append(pill.length() > 0 ? " \u00b7 PRIV KILL" : "\u25cf PRIV KILL");
+        if (pill.length() > 0) {
+            int pCol = am != null && !am.isEmpty() ? ModeEngine.colorOf(am) : pKill ? HomeData.RED : HomeData.ORANGE;
+            String ps = pill.toString();
+            p.setTypeface(mono); p.setTextSize(u(8.5f));
+            float pw = p.measureText(ps) + u(14);
+            RectF pr = new RectF(u(x + wd / 2f) - pw / 2f, u(top + 4), u(x + wd / 2f) + pw / 2f, u(top + 19));
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(pr, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, u(1))); p.setColor(pCol); c.drawRect(pr, p);
+            text(c, ps, x + wd / 2f, top + 14.5f, 8.5f, mono, pCol, Paint.Align.CENTER, true);
+        }
         boolean small = R < 100;
         float[] orb = LockHome.orbitPx(now, 1f);
         float cx = x + wd / 2 + orb[0], cy = top + 30 + R + 8 + orb[1];

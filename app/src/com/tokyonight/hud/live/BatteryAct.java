@@ -118,6 +118,35 @@ public class BatteryAct extends Activity implements App.FullBleed {
         gBox.addView(gRow);
         body.addView(card("SAMSUNG 80% CHARGE GUARD (SHIZUKU)", HomeData.VIOLET, gBox));
 
+        // Smart Overnight & Thermal Guardian card
+        LinearLayout sgBox = new LinearLayout(this);
+        sgBox.setOrientation(LinearLayout.VERTICAL);
+        final TextView sgTv = tv("", 10.5f, Metro.SUB);
+        sgBox.addView(sgTv);
+        LinearLayout sgRow = new LinearLayout(this);
+        sgRow.setOrientation(LinearLayout.HORIZONTAL);
+        sgRow.setPadding(0, Math.round(10 * dp), 0, 0);
+        final Runnable updSg = new Runnable() { public void run() {
+            boolean ov = Prefs.of(BatteryAct.this).getBoolean("batOvernight", false);
+            boolean ac = Prefs.of(BatteryAct.this).getBoolean("batAutoCool", false);
+            sgTv.setText("Overnight 80\u2192100% (45m pre-alarm): " + (ov ? "ON" : "OFF") + "\nAuto-cool 60 Hz at 41\u00b0C: " + (ac ? "ON" : "OFF"));
+        } };
+        updSg.run();
+        sgRow.addView(chip("OVERNIGHT TOP-UP", HomeData.CYAN, new Runnable() { public void run() {
+            boolean n = !Prefs.of(BatteryAct.this).getBoolean("batOvernight", false);
+            Prefs.of(BatteryAct.this).edit().putBoolean("batOvernight", n).apply();
+            updSg.run();
+            Metro.toast(BatteryAct.this, n ? "Overnight 80\u2192100% top-up ON" : "Overnight top-up OFF");
+        } }));
+        sgRow.addView(chip("AUTO-COOL 41\u00b0C", HomeData.ORANGE, new Runnable() { public void run() {
+            boolean n = !Prefs.of(BatteryAct.this).getBoolean("batAutoCool", false);
+            Prefs.of(BatteryAct.this).edit().putBoolean("batAutoCool", n).apply();
+            updSg.run();
+            Metro.toast(BatteryAct.this, n ? "Auto-cool 60 Hz at 41\u00b0C ON" : "Auto-cool OFF");
+        } }));
+        sgBox.addView(sgRow);
+        body.addView(card("SMART GUARDIAN (SHIZUKU)", HomeData.CYAN, sgBox));
+
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);

@@ -271,4 +271,57 @@ final class VaultRag {
         } catch (Throwable ignored) { }
         return res[0];
     }
+
+    /** Pure-#000000 reader sheet for phone/gemma/ Obsidian files with 1-tap ASK ABOUT THIS and OBSYNC NOW */
+    static void showReader(final Context c) {
+        if (c == null) return;
+        final String[] known = {"Memory.md", "Journal.md", "Research.md", "Finance.md", "Notes.md", "Sessions.md"};
+        final ArrayList<String> files = new ArrayList<String>();
+        File gd = new File(GEMMA_DIR);
+        if (gd.exists() && gd.isDirectory()) {
+            File[] fs = gd.listFiles();
+            if (fs != null) for (File f : fs) if (f.getName().endsWith(".md")) files.add(f.getName());
+        }
+        for (String k : known) if (!files.contains(k)) files.add(k);
+        files.add("\u21bb Sync Obsidian now (obsync)");
+        new Glass(c, true, null).list("GHOST Vault", "PHONE/GEMMA/", files.toArray(new String[0]), -1, new Glass.Pick() {
+            public void on(int w) {
+                if (w < 0 || w >= files.size()) return;
+                if (w == files.size() - 1) {
+                    Vault.syncAt = 0;
+                    Vault.sync(c);
+                    Metro.toast(c, "Obsidian sync triggered");
+                    return;
+                }
+                final String fname = files.get(w);
+                new Thread(new Runnable() { public void run() {
+                    String txt = readDirect(new File(GEMMA_DIR + fname), 8000);
+                    if ((txt == null || txt.isEmpty()) && Vault.on(c)) {
+                        txt = runTermuxSync(c, "cat " + Vault.q(GEMMA_DIR + fname) + " 2>/dev/null | tail -c 6000", 5);
+                    }
+                    final String body = (txt == null || txt.trim().isEmpty()) ? "(Empty file — nothing saved in " + GEMMA_REL + "/" + fname + " yet.)" : txt.trim();
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() {
+                        Glass g = new Glass(c, true, null);
+                        android.widget.TextView tv = g.monoText(body, 11, Metro.TEXT);
+                        tv.setPadding(g.px(16), g.px(8), g.px(16), g.px(12));
+                        tv.setTextIsSelectable(true);
+                        g.sheet(fname, "PHONE/GEMMA", tv, new String[]{"Ask GHOST", "Copy", "Close"}, new Glass.Pick() {
+                            public void on(int b) {
+                                if (b == 0) {
+                                    try { c.startActivity(AskAct.open(c, "text", "rag " + fname.replace(".md", "")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+                                } else if (b == 1) {
+                                    try {
+                                        android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+                                        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(fname, body));
+                                        ClipVault.add(c, body, false);
+                                        Metro.toast(c, "Copied " + fname);
+                                    } catch (Throwable ignored) { }
+                                }
+                            }
+                        }).show();
+                    } });
+                } }, "vault-read").start();
+            }
+        }).show();
+    }
 }

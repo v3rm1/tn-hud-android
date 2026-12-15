@@ -1308,3 +1308,13 @@ Redesigned Ask (GHOST) into a full pure-#000000 Netrunner / Avionics Console:
 6. 1-tap Context Attach bar (+ SCREEN, + CLIP, + VAULT) to inject live screen, clipboard, or Obsidian RAG into any normal question.
 7. PIN mini-chip on every reply card to pin answers directly to Scratchpad + ClipVault.
 8. Hands-free LIVE VOICE continuous conversation loop (speak -> GHOST answers aloud -> auto-listens until "stop").
+
+
+505
+6 hardware, GHOST, Lock, Inbox, Obsidian, and Battery upgrades:
+1. S-Pen Detach GHOST Quick Deck (SPenSheet): snapshots the active screen on detach and offers 1-tap GHOST Summarise Screen, Extract Receipt/Bill, Voice Ask, Jot › Obsidian, and GHOST Vault Reader.
+2. GHOST Lens Switcher in Ask (GHOST · RESEARCH · EDITOR · DE COACH): 1-tap lens chip in Ask header switches persona/rules on the fly without wiping the thread.
+3. Pure-#000000 phone/gemma/ Vault Reader (VaultRag.showReader): browse Memory.md, Journal.md, Research.md, Finance.md, Notes.md, Sessions.md, and Playbooks directly inside TN-HUD with 1-tap Ask GHOST, Copy, and Obsync Now (tap VAULT pill in Ask or from S-Pen).
+4. Live per-channel unread counts on InboxAct filter tabs (ALL · N, VIP · N, WA · N, etc.) plus a crisp active-mode & Privacy Kill status pill on MetroLock.
+5. Android Quick Settings tile for Privacy Shield (Tiles$PrivacyTile): 1-tap system-wide toggle for Social Kill Switch + Ad Shield from One UI Quick Settings.
+6. Smart Overnight Charge & Thermal Guardian (Care + BatteryAct): alerts at >= 41°C with optional auto-60 Hz cooldown, plus alarm-aware overnight 80% -> 100% top-up (holds protect_battery 1 overnight, releases 45 min before your next alarm).

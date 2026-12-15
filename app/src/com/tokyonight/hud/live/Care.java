@@ -43,7 +43,39 @@ final class Care {
         }
     }
 
-    static long healedAt;
+    static long healedAt, hotAlertAt;
+
+    /** Smart Charging & Thermal Guardian: 41°C cooldown alert/auto-60Hz + overnight alarm-aware 80%->100% top-up */
+    static void guardianTick(final Context c, long now) {
+        try {
+            SharedPreferences sp = sp(c);
+            android.content.Intent bi = c.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (bi == null) return;
+            float tempC = bi.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
+            boolean charging = bi.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            // 1. Thermal Guardian (>= 41.0°C)
+            if (tempC >= 41.0f && now - hotAlertAt > 20 * 60_000L) {
+                hotAlertAt = now;
+                if (sp.getBoolean("batAutoCool", false) && Priv.ready()) {
+                    Priv.runAsync("settings put system peak_refresh_rate 60.0 && settings put system min_refresh_rate 60.0", null);
+                    Metro.toast(c, String.format(Locale.US, "Thermal Guardian (%.1f°C): dropped to 60 Hz", tempC));
+                } else {
+                    Metro.toast(c, String.format(Locale.US, "Battery warm (%.1f°C) — tap Battery deck to cool", tempC));
+                }
+            }
+            // 2. Overnight alarm-aware 80% -> 100% top-up
+            if (charging && sp.getBoolean("batOvernight", false) && Priv.ready()) {
+                int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+                if (hr >= 22 || hr < 9) {
+                    long alarmAt = HudBus.data != null ? HudBus.data.alarmAt : 0L;
+                    boolean nearAlarm = alarmAt > now && (alarmAt - now) <= 45 * 60_000L;
+                    int want = nearAlarm ? 0 : 1;
+                    int cur = android.provider.Settings.Global.getInt(c.getContentResolver(), "protect_battery", -1);
+                    if (cur != want) Priv.runAsync("settings put global protect_battery " + want, null);
+                }
+            }
+        } catch (Throwable ignored) { }
+    }
 
     /** every minute (ShadeService) */
     static void heal(Context c) {
@@ -54,6 +86,7 @@ final class Care {
         if (Link.installed(c) && now - Link.at > 10 * 60000L) { Link.send(c, "refresh", null, 0); p.edit().putInt("crHealLink", p.getInt("crHealLink", 0) + 1).apply(); }
         if (!Priv.available()) { try { Priv.attach(); } catch (Throwable ignored) { } }
         PrivacyShield.enforceIfEnabled(c);
+        guardianTick(c, now);
         if (now - p.getLong("crCompactAt", 0) > 7 * 86400000L) {
             p.edit().putLong("crCompactAt", now).apply();
             final Context app = c.getApplicationContext();

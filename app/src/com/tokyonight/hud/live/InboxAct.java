@@ -30,6 +30,8 @@ public class InboxAct extends Activity implements App.FullBleed {
     private Typeface mono;
     private LinearLayout list;
     private TextView countTv;
+    private TextView[] tabViews;
+    private static final String[] TABS = {"ALL", "VIP", "WA", "TG", "MAIL", "MSG"};
     private String filter = "ALL", query = "";
 
     private static final class ThreadItem {
@@ -101,8 +103,8 @@ public class InboxAct extends Activity implements App.FullBleed {
         final LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setPadding(0, Math.round(8 * dp), 0, Math.round(6 * dp));
-        final String[] tabs = {"ALL", "VIP", "WA", "TG", "MAIL", "MSG"};
-        final TextView[] tabViews = new TextView[tabs.length];
+        final String[] tabs = TABS;
+        tabViews = new TextView[tabs.length];
         for (int i = 0; i < tabs.length; i++) {
             final String f = tabs[i];
             TextView t = tv(f, 10, Metro.SUB);
@@ -165,6 +167,7 @@ public class InboxAct extends Activity implements App.FullBleed {
     private void render() {
         list.removeAllViews();
         LinkedHashMap<String, ThreadItem> grouped = new LinkedHashMap<String, ThreadItem>();
+        int[] chCounts = new int[TABS.length];
         int n = Link.nKey.length;
         for (int i = 0; i < n; i++) {
             String pkg = i < Link.nPkg.length ? Link.nPkg[i] : "";
@@ -175,6 +178,9 @@ public class InboxAct extends Activity implements App.FullBleed {
             String key = Link.nKey[i];
             if (title.isEmpty() && text.isEmpty()) continue;
             boolean vip = Vip.is(this, title);
+            chCounts[0]++;
+            if (vip) chCounts[1]++;
+            for (int ti = 2; ti < TABS.length; ti++) if (TABS[ti].equals(tag)) chCounts[ti]++;
             if ("VIP".equals(filter) && !vip) continue;
             if (!"ALL".equals(filter) && !"VIP".equals(filter) && !filter.equals(tag)) continue;
             if (!query.isEmpty() && !(title.toLowerCase(Locale.ROOT).contains(query) || text.toLowerCase(Locale.ROOT).contains(query) || tag.toLowerCase(Locale.ROOT).contains(query))) continue;
@@ -194,6 +200,11 @@ public class InboxAct extends Activity implements App.FullBleed {
             }
         }
 
+        if (tabViews != null) {
+            for (int ti = 0; ti < TABS.length && ti < tabViews.length; ti++) {
+                tabViews[ti].setText(chCounts[ti] > 0 ? TABS[ti] + " \u00b7 " + chCounts[ti] : TABS[ti]);
+            }
+        }
         countTv.setText(grouped.size() + (grouped.size() == 1 ? " ACTIVE THREAD" : " ACTIVE THREADS") + "  \u00b7  " + filter);
         if (grouped.isEmpty()) {
             list.addView(SubAppChrome.emptyCard(this, "INBOX CLEAR · " + filter,

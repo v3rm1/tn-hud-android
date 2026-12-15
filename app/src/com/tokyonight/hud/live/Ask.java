@@ -50,6 +50,22 @@ final class Ask {
         return null;
     }
 
+    static final String[] LENSES = {"GHOST", "RESEARCH", "EDITOR", "DE COACH"};
+
+    static int lens(Context c) {
+        int i = Prefs.of(c).getInt("askLens", 0);
+        return Math.max(0, Math.min(LENSES.length - 1, i));
+    }
+
+    static String lensInstruction(Context c) {
+        switch (lens(c)) {
+            case 1: return "\nActive Lens: RESEARCH. Use formal British English, strict scientific accuracy, explicit hedging where evidence is incomplete, and cite retrieved Obsidian vault files precisely. Drop street slang.";
+            case 2: return "\nActive Lens: EDITOR. Tighten prose, fix grammar and clarity in British English, preserve exact technical meaning, and return only the improved text plus brief bullets if asked. Drop street slang.";
+            case 3: return "\nActive Lens: DE COACH. Reply bilingually: give a natural German answer (B1/B2) first, then a concise English translation and 2 useful German phrases with articles.";
+            default: return "";
+        }
+    }
+
     /** Ask's system message: who it is, how it talks, the rules it keeps (pref askPersona: GHOST, else plain). It stays
      *  the same from question to question, so the model's process keeps it read in; the moment (the time and what the
      *  phone is doing) goes with each question instead: moment(). */
@@ -58,7 +74,8 @@ final class Ask {
                 + "If you don't know or aren't sure, say so in a few words; never invent facts, sources or things you did. You run offline: you can't browse, "
                 + "and you can't see the user's messages, calendar or files unless they are in this conversation. No emojis. British English. "
                 + "No sign-offs or closing catchphrases, and never the same quip twice in a conversation. "
-                + "Each question starts with the moment in square brackets (the time, and what the phone is doing): use it when it matters, never repeat it back.";
+                + "Each question starts with the moment in square brackets (the time, and what the phone is doing): use it when it matters, never repeat it back."
+                + lensInstruction(c);
         String mem = VaultRag.memorySnippet(c);
         String memBlock = mem.isEmpty() ? "" : "\nPersistent memory from Obsidian phone/gemma/Memory.md (facts the runner asked you to remember):\n" + mem + "\n";
         if (!Prefs.of(c).getBoolean("askPersona", true))

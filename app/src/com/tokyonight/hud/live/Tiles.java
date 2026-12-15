@@ -41,6 +41,36 @@ public final class Tiles {
         }
     }
 
+    /** Privacy Shield quick settings tile: 1-tap toggle for Social Kill Switch + Ad Shield via Shizuku */
+    public static final class PrivacyTile extends TileService {
+        @Override public void onStartListening() { syncState(); }
+        private void syncState() {
+            try {
+                Tile q = getQsTile();
+                if (q == null) return;
+                boolean on = PrivacyShield.socialKilled(this) || PrivacyShield.adShieldOn(this);
+                q.setLabel(on ? "Privacy ON" : "Privacy Shield");
+                q.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+                q.updateTile();
+            } catch (Throwable ignored) { }
+        }
+        @Override public void onClick() {
+            final boolean turnOff = PrivacyShield.socialKilled(this) && PrivacyShield.adShieldOn(this);
+            new Thread(new Runnable() { public void run() {
+                if (turnOff) {
+                    PrivacyShield.restoreSocial(PrivacyTile.this);
+                    PrivacyShield.adShield(PrivacyTile.this, false, null);
+                    Metro.toast(PrivacyTile.this, "Privacy Shield OFF");
+                } else {
+                    PrivacyShield.killSocial(PrivacyTile.this);
+                    PrivacyShield.adShield(PrivacyTile.this, true, null);
+                    Metro.toast(PrivacyTile.this, "Privacy Shield ON (Social Kill + Ad Shield)");
+                }
+                syncState();
+            } }, "qs-privacy").start();
+        }
+    }
+
     static void label(TileService t, String l) {
         try { Tile q = t.getQsTile(); if (q == null) return; q.setLabel(l); q.setState(Tile.STATE_INACTIVE); q.updateTile(); } catch (Throwable ignored) { }
     }
