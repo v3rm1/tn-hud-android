@@ -89,7 +89,9 @@ public class ChronicleAct extends Activity {
             gd = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
                 @Override public boolean onDown(MotionEvent e) { return true; }
                 @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                    if (a == null || Math.abs(vx) < 600 || Math.abs(b.getX() - a.getX()) < 80 * dp || Math.abs(vx) < 1.5f * Math.abs(vy)) return false;
+                    if (a == null || PageSwipe.isEdge(a.getRawX(), getResources().getDisplayMetrics().widthPixels, dp)) return false;
+                    if (Math.abs(vx) < 550 || Math.abs(b.getX() - a.getX()) < PageSwipe.SWIPE_DP * dp || Math.abs(vx) < 1.5f * Math.abs(vy)) return false;
+                    MetroFx.haptic(V.this, MetroFx.TICK);
                     go(vx > 0 ? -1 : 1);                                     // right: the day before
                     return true;
                 }

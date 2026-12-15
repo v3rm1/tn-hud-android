@@ -251,26 +251,43 @@ public class InboxAct extends Activity implements App.FullBleed {
                 Metro.toast(InboxAct.this, Integrations.appendDaily(InboxAct.this, "- [" + it.appTag + "] " + it.sender + ": " + it.preview));
             } }));
             card.addView(acts);
-            // Swipe right -> inline reply; swipe left -> dismiss via Link
+            // Swipe right -> inline reply; swipe left -> dismiss via Link (unified with MetroShade thresholds + 28dp edge guard)
             card.setOnTouchListener(new View.OnTouchListener() {
-                float sx, sy;
+                float sx, sy; boolean drag, edge, crossed;
                 public boolean onTouch(View v, android.view.MotionEvent e) {
                     int a = e.getActionMasked();
-                    if (a == android.view.MotionEvent.ACTION_DOWN) { sx = e.getRawX(); sy = e.getRawY(); }
-                    else if (a == android.view.MotionEvent.ACTION_MOVE) {
+                    if (a == android.view.MotionEvent.ACTION_DOWN) {
+                        sx = e.getRawX(); sy = e.getRawY(); drag = false; crossed = false;
+                        edge = PageSwipe.isEdge(sx, getResources().getDisplayMetrics().widthPixels, dp);
+                        return false;
+                    }
+                    if (edge) return false;
+                    if (a == android.view.MotionEvent.ACTION_MOVE) {
                         float dx = e.getRawX() - sx, dy = e.getRawY() - sy;
-                        if (Math.abs(dx) > 18 * dp && Math.abs(dx) > Math.abs(dy) * 1.4f) {
-                            v.setTranslationX(dx * 0.45f);
+                        if (!drag && Math.abs(dx) > PageSwipe.TAP_SLOP_DP * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {
+                            drag = true;
+                            if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+                        }
+                        if (drag) {
+                            v.setTranslationX(dx * 0.65f);
+                            float frac = Math.min(1f, Math.abs(dx) / Math.max(1f, v.getWidth()));
+                            v.setAlpha(1f - frac * 0.55f);
+                            boolean nowCross = frac >= PageSwipe.DISMISS_FRAC;
+                            if (nowCross != crossed) { crossed = nowCross; MetroFx.haptic(v, MetroFx.TICK); }
+                            return true;
                         }
                     } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                        if (!drag) return false;
                         float dx = e.getRawX() - sx;
-                        v.animate().translationX(0f).setDuration(140).start();
-                        if (a == android.view.MotionEvent.ACTION_UP && Math.abs(dx) > 95 * dp) {
+                        boolean fire = a == android.view.MotionEvent.ACTION_UP && Math.abs(dx) >= v.getWidth() * PageSwipe.DISMISS_FRAC;
+                        v.animate().translationX(0f).alpha(1f).setDuration(140).start();
+                        drag = false; crossed = false;
+                        if (fire) {
                             MetroFx.haptic(v, MetroFx.TICK);
                             if (dx > 0 && it.canReply) replyTo(it);
                             else if (dx < 0) { Link.send(InboxAct.this, "dismiss", it.key, 0); Metro.toast(InboxAct.this, "Dismissed " + it.sender); render(); }
-                            return true;
                         }
+                        return true;
                     }
                     return false;
                 }

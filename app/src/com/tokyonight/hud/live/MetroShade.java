@@ -1215,21 +1215,27 @@ final class MetroShade {
             return true;
         } });
         item.setOnTouchListener(new View.OnTouchListener() {
-            float x0, y0; boolean drag;
+            float x0, y0; boolean drag, edge, crossed;
             final int slop = ViewConfiguration.get(c).getScaledTouchSlop();
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); drag = false; return false;
+                    case MotionEvent.ACTION_DOWN:
+                        x0 = e.getRawX(); y0 = e.getRawY(); drag = false; crossed = false;
+                        edge = PageSwipe.isEdge(x0, c.getResources().getDisplayMetrics().widthPixels, dp);
+                        return false;
                     case MotionEvent.ACTION_MOVE: {
+                        if (edge) return false;
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                         if (!drag && (clearable || (fixer && dx > 0)) && Math.abs(dx) > slop && Math.abs(dx) > 1.5f * Math.abs(dy)) {
                             drag = true; v.getParent().requestDisallowInterceptTouchEvent(true); v.setPressed(false);
                         }
                         if (drag) {
                             if (fixer && !clearable) dx = Math.max(0, dx);
-                            v.setTranslationX(dx); v.setAlpha(1 - Math.min(1f, Math.abs(dx) / v.getWidth()) * (fixer ? 0.5f : 1f));
+                            v.setTranslationX(dx); v.setAlpha(1 - Math.min(1f, Math.abs(dx) / Math.max(1f, v.getWidth())) * (fixer ? 0.5f : 1f));
+                            boolean nowCross = Math.abs(dx) >= v.getWidth() * PageSwipe.DISMISS_FRAC;
+                            if (nowCross != crossed) { crossed = nowCross; MetroFx.haptic(v, MetroFx.TICK); }
                             if (fixer) {                            // green for taking the gig, red for turning it down
-                                int a = Math.min(0x40, Math.round(Math.abs(dx) / v.getWidth() * 0x80));
+                                int a = Math.min(0x40, Math.round(Math.abs(dx) / Math.max(1f, v.getWidth()) * 0x80));
                                 v.setBackgroundColor((a << 24) | (dx > 0 ? 0x9ECE6A : 0xF7768E));
                                 hint.set(dx > 0 ? "\u2192 TAKE THE JOB" : clearable ? "\u2190 DECLINE" : null, dx > 0 ? 0xFF9ECE6A : 0xFFF7768E);
                             }
@@ -1240,11 +1246,11 @@ final class MetroShade {
                     case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: {
                         if (!drag) return false;
                         float dx = e.getRawX() - x0;
-                        if (e.getActionMasked() == MotionEvent.ACTION_UP && fixer && dx > v.getWidth() * 0.35f) {
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP && fixer && dx > v.getWidth() * PageSwipe.DISMISS_FRAC) {
                             v.animate().translationX(v.getWidth()).alpha(0).setDuration(140).start();
                             MetroFx.both(v, MetroFx.TICK);
                             v.performClick();                       // take the job: open it
-                        } else if (e.getActionMasked() == MotionEvent.ACTION_UP && clearable && Math.abs(dx) > v.getWidth() * 0.35f) {
+                        } else if (e.getActionMasked() == MotionEvent.ACTION_UP && clearable && Math.abs(dx) > v.getWidth() * PageSwipe.DISMISS_FRAC) {
                             v.animate().translationX(Math.signum(dx) * v.getWidth()).alpha(0).setDuration(140).start();
                             Link.send(c, "dismiss", Link.nKey[i], 0);
                             Learn.noteDismiss(c, i < Link.nPkg.length ? Link.nPkg[i] : null);
@@ -1253,7 +1259,7 @@ final class MetroShade {
                             v.animate().translationX(0).alpha(1).setDuration(140).start();
                             if (fixer) { v.setBackgroundColor(0); hint.set(null, 0); }
                         }
-                        drag = false;
+                        drag = false; crossed = false;
                         return true;
                     }
                 }

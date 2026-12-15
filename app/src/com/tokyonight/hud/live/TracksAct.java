@@ -30,7 +30,7 @@ public class TracksAct extends Activity {
     }
 
     static final class V extends View {
-        final float dp; int back; float x0; boolean months;           // months: every path of the last 120 days, as one heat map
+        final float dp; int back; float x0, y0; boolean months, edgeDown;           // months: every path of the last 120 days, as one heat map
         final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
         final android.graphics.Path path = new android.graphics.Path();
         final ArrayList<Object[]> toolHits = new ArrayList<Object[]>();
@@ -42,18 +42,20 @@ public class TracksAct extends Activity {
         @Override public boolean onTouchEvent(MotionEvent e) {
             int a = e.getActionMasked();
             if (a == MotionEvent.ACTION_DOWN) {
-                x0 = e.getX(); pressedTool = -1;
+                x0 = e.getX(); y0 = e.getY(); pressedTool = -1;
+                edgeDown = PageSwipe.isEdge(e.getRawX(), getResources().getDisplayMetrics().widthPixels, dp);
                 for (int i = 0; i < toolHits.size(); i++) if (((RectF) toolHits.get(i)[0]).contains(e.getX(), e.getY())) { pressedTool = i; invalidate(); break; }
                 return true;
             }
-            if (a == MotionEvent.ACTION_CANCEL) { if (pressedTool >= 0) { pressedTool = -1; invalidate(); } return true; }
+            if (a == MotionEvent.ACTION_CANCEL) { if (pressedTool >= 0) { pressedTool = -1; invalidate(); } edgeDown = false; return true; }
             if (a == MotionEvent.ACTION_UP) {
                 pressedTool = -1;
-                float dx = e.getX() - x0;
-                if (Math.abs(dx) < 12 * dp && e.getY() < 56 * dp && e.getX() < 180 * dp) {
+                float dx = e.getX() - x0, dy = e.getY() - y0;
+                float dist = (float) Math.hypot(dx, dy);
+                if (dist < PageSwipe.TAP_SLOP_DP * dp && e.getY() < 56 * dp && e.getX() < 180 * dp) {
                     MetroFx.haptic(this, MetroFx.TICK); SubAppChrome.showHubSwitcher(getContext()); return true;
                 }
-                if (Math.abs(dx) < 12 * dp) {
+                if (dist < PageSwipe.TAP_SLOP_DP * dp) {
                     for (Object[] h : toolHits) {
                         if (((RectF) h[0]).contains(e.getX(), e.getY())) {
                             MetroFx.haptic(this, MetroFx.TICK);
@@ -62,9 +64,12 @@ public class TracksAct extends Activity {
                         }
                     }
                 }
-                if (Math.abs(dx) < 12 * dp && e.getY() < 60 * dp && e.getX() > getWidth() - 120 * dp) { gpx(); return true; }   // SHARE GPX, top right
-                if (Math.abs(dx) < 12 * dp && e.getY() > 50 * dp && e.getY() < 100 * dp) { months = !months; invalidate(); return true; }   // the title: this week / the months
-                if (dx > 80 * dp) back++; else if (dx < -80 * dp && back > 0) back--;
+                if (dist < PageSwipe.TAP_SLOP_DP * dp && e.getY() < 60 * dp && e.getX() > getWidth() - 120 * dp) { MetroFx.haptic(this, MetroFx.TICK); gpx(); return true; }   // SHARE GPX, top right
+                if (dist < PageSwipe.TAP_SLOP_DP * dp && e.getY() > 50 * dp && e.getY() < 100 * dp) { MetroFx.haptic(this, MetroFx.TICK); months = !months; invalidate(); return true; }   // the title: this week / the months
+                if (!edgeDown && Math.abs(dx) > PageSwipe.SWIPE_DP * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {
+                    if (dx > 0) { back++; MetroFx.haptic(this, MetroFx.TICK); }
+                    else if (back > 0) { back--; MetroFx.haptic(this, MetroFx.TICK); }
+                }
                 invalidate();
             }
             return true;

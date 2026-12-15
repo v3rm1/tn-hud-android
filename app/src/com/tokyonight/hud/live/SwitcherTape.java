@@ -290,7 +290,7 @@ final class SwitcherTape {
                 secStart = cardPos;
                 if (dragMode == 1) {
                     s.removeCallbacks(holdRun);
-                    s.postDelayed(holdRun, 520L);
+                    s.postDelayed(holdRun, PageSwipe.HOLD_MS);
                 }
                 return true;
 
@@ -356,7 +356,8 @@ final class SwitcherTape {
                     s.invalidate();
                     return true;
                 }
-                if (y - y0 > 90 * dp && Math.abs(y - y0) > 1.5f * Math.abs(x - x0)) {
+                if (y - y0 > 88 * dp && Math.abs(y - y0) > 1.5f * Math.abs(x - x0)) {
+                    MetroFx.haptic(s, MetroFx.TICK);
                     s.host.close(s);
                     return true;
                 }

@@ -1276,3 +1276,10 @@ Milestone v500 security, optimisation, and polish pass:
 - Security: strict regex validation of package names and Private DNS hostnames in PrivacyShield before Shizuku shell execution; ShadeService screen-context capture now skips password nodes (isPassword()) and banking/password-manager apps (1Password, Bitwarden, KeePass, ProtonPass, Authenticator, Revolut, Sparkasse, N26, PayPal, etc.) so sensitive secrets never enter Gemma's prompt.
 - Performance & reliability: recycled all non-matching AccessibilityNodeInfo nodes in ShadeService.findNode/scrollNode (eliminating native binder leaks), made SubAppChrome.nightTint() zero-allocation per frame with a 60-second cache, made VaultRag.memorySnippet() strictly non-blocking on the UI thread with node_modules/Backups pruning, and fixed BatteryAct power-card long-press copy.
 - Usability & UI: highlighted the current hub in SubAppChrome's Breadcrumb Hub Switcher, live-refreshed AskAct's telemetry ribbon and AppsAct's command-deck status badges on resume, and added long-press on Ask's NEW button to archive the current GHOST session straight to Obsidian phone/gemma/Sessions.md.
+
+
+501
+Unified gesture physics, thresholds, edge exclusions, and haptics across all TN-HUD surfaces (PageSwipe canonical constants: 28 dp Android Back edge guard, 12 dp tap slop, 68 dp horizontal swipe, 0.32× card dismiss fraction, 480 ms long-press):
+- Added 28 dp screen-edge guards to PageSwipe (Insights & paged hubs), TracksAct (Paths), ChronicleAct, InboxAct, and MetroShade so Android system Back swipes never fight in-app swipes.
+- Added angle guards (1.5× horizontal dominance) and consistent CLOCK_TICK haptics on page/week/day transitions and card-dismiss threshold crossings across InboxAct, MetroShade, TracksAct, ChronicleAct, PageSwipe, and SwitcherTape.
+- Unified InboxAct card swipe with MetroShade (requestDisallowInterceptTouchEvent, smooth alpha fade, 0.32× width threshold, threshold haptic).
