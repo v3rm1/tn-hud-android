@@ -33,7 +33,8 @@ public class AskAct extends Activity {
     V v;
     ScrollView sv;
     android.widget.EditText field;
-    android.widget.TextView mic;
+    android.widget.TextView mic, sendBtn;
+    android.widget.TextView[] telPills = new android.widget.TextView[4];
     android.speech.SpeechRecognizer rec;
     final org.json.JSONArray msgs = new org.json.JSONArray();
     final ArrayList<Turn> turns = new ArrayList<Turn>();
@@ -50,36 +51,113 @@ public class AskAct extends Activity {
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
         Metro.calm(this);
+        float dp = getResources().getDisplayMetrics().density;
+        MetroShade.fonts(this);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
+        SubAppChrome.pad(root, 14, 6, 14, 6);
+
+        // Sticky cockpit header with Hub Switcher + VOICE › DAILY pill
+        android.widget.TextView voiceChip = new android.widget.TextView(this);
+        voiceChip.setText("VOICE \u203a DAILY");
+        voiceChip.setTextColor(SubAppChrome.nightTint(this, HomeData.CYAN));
+        voiceChip.setTypeface(MetroShade.mono(this));
+        voiceChip.setTextSize(9.5f);
+        voiceChip.setLetterSpacing(0.10f);
+        voiceChip.setPadding(Math.round(9 * dp), Math.round(5 * dp), Math.round(9 * dp), Math.round(5 * dp));
+        voiceChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.CYAN), Math.round(5 * dp), Math.max(1, Math.round(dp))));
+        voiceChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
+            MetroFx.haptic(x, MetroFx.TICK);
+            startActivity(new Intent(AskAct.this, VoiceDailyAct.class));
+        } });
+        int headAcc = Metro.ACCENT;
+        String am0 = ModeEngine.active(this);
+        if (am0 != null && !am0.isEmpty()) headAcc = ModeEngine.colorOf(am0);
+        root.addView(SubAppChrome.header(this, "GHOST // " + Ask.model(this)[0].toUpperCase(Locale.ROOT), headAcc, voiceChip));
+
+        // Sticky 4-pill interactive telemetry strip: MODE · PRIVACY · AD SHIELD · VAULT
+        LinearLayout telRow = new LinearLayout(this);
+        telRow.setOrientation(LinearLayout.HORIZONTAL);
+        telRow.setPadding(0, Math.round(2 * dp), 0, Math.round(8 * dp));
+        final Runnable[] telActs = {
+                new Runnable() { public void run() { ModeEngine.showSheet(AskAct.this); } },
+                new Runnable() { public void run() { ask("privacy audit", false); } },
+                new Runnable() { public void run() { ask(PrivacyShield.adShieldOn(AskAct.this) ? "ad shield off" : "turn off targeted ads", false); } },
+                new Runnable() { public void run() { ask("gemma memory", false); } }
+        };
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            android.widget.TextView tp = new android.widget.TextView(this);
+            tp.setTypeface(MetroShade.mono(this));
+            tp.setTextSize(8.5f);
+            tp.setLetterSpacing(0.08f);
+            tp.setGravity(android.view.Gravity.CENTER);
+            tp.setSingleLine(true);
+            tp.setPadding(Math.round(4 * dp), Math.round(5 * dp), Math.round(4 * dp), Math.round(5 * dp));
+            tp.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
+                MetroFx.haptic(x, MetroFx.TICK);
+                telActs[idx].run();
+            } });
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) tlp.leftMargin = Math.round(6 * dp);
+            telRow.addView(tp, tlp);
+            telPills[i] = tp;
+        }
+        root.addView(telRow);
+        refreshTelemetry();
+
         v = new V(this);
         sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
         sv.addView(v);
         root.addView(SubAppChrome.withScrollJump(this, sv, true), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Sticky pure-#000000 input dock with top accent rule, chamfered input, SEND, MIC, NEW/SAVE
+        android.view.View dockRule = new android.view.View(this);
+        dockRule.setBackgroundColor(Metro.LINE);
+        LinearLayout.LayoutParams drlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dp)));
+        drlp.topMargin = Math.round(4 * dp);
+        drlp.bottomMargin = Math.round(8 * dp);
+        root.addView(dockRule, drlp);
+
         Glass g = new Glass(this, true, null);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         field = g.field("");
-        field.setHint("ask or tell…");
+        field.setHint("command or ask GHOST\u2026");
         field.setSingleLine(true); Metro.shrinkable(field);
         field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
         field.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
             public boolean onEditorAction(android.widget.TextView t, int id, android.view.KeyEvent e) {
-                String q = field.getText().toString().trim();
-                if (q.isEmpty() || busy) return true;
-                field.setText("");
-                ask(q, false);
+                submitField();
                 return true;
             }
         });
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b0, int c0) { }
+            public void onTextChanged(CharSequence s, int a, int b0, int c0) { }
+            public void afterTextChanged(android.text.Editable e) {
+                if (sendBtn != null) sendBtn.setVisibility(e.toString().trim().isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+            }
+        });
         bar.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        sendBtn = g.button("\u25b8", true);
+        sendBtn.setVisibility(android.view.View.GONE);
+        sendBtn.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { MetroFx.haptic(x, MetroFx.TICK); submitField(); } });
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sl.leftMargin = g.px(6);
+        bar.addView(sendBtn, sl);
+
         mic = g.button("MIC", true);
         mic.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { if (dumping) { dumping = false; stopListening(); if (rec == null) finishDump(); } else if (rec != null) stopListening(); else listen(); } });
         mic.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View x) { if (rec == null && !busy) startDump(); return true; } });   // hold: brain dump
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ml.leftMargin = g.px(8);
+        ml.leftMargin = g.px(6);
         bar.addView(mic, ml);
+
         android.widget.TextView fresh = g.button("NEW", false);
         fresh.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { if (!busy) clearSession(); } });
         fresh.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View x) {
@@ -90,14 +168,48 @@ public class AskAct extends Activity {
             return true;
         } });
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nl.leftMargin = g.px(8);
+        nl.leftMargin = g.px(6);
         bar.addView(fresh, nl);
-        root.addView(g.padded(bar), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         if (!load()) resetMsgs();
         spar = Prefs.of(this).getString("askSpar", null);          // a role-play left going carries on
         Ask.warm(this);                                               // the model starts loading while you type or speak
         handle(getIntent());
+    }
+
+    void submitField() {
+        String q = field.getText().toString().trim();
+        if (q.isEmpty() || busy) return;
+        field.setText("");
+        ask(q, false);
+    }
+
+    void refreshTelemetry() {
+        if (telPills[0] == null) return;
+        float dp = getResources().getDisplayMetrics().density;
+        String am = ModeEngine.active(this);
+        boolean hasMode = am != null && !am.isEmpty();
+        boolean privKill = PrivacyShield.socialKilled(this), privSens = PrivacyShield.sensorRuleOn(this);
+        boolean adOn = PrivacyShield.adShieldOn(this);
+        boolean vOn = Vault.on(this);
+        String[] txt = {
+                hasMode ? "\u25cf " + (am.length() > 7 ? am.substring(0, 7) : am) : "MODE OFF",
+                privKill ? "PRIV KILL" : privSens ? "SENSORS" : "PRIV OPEN",
+                adOn ? "ADS OFF" : "ADS ON",
+                vOn ? "VAULT ON" : "VAULT OFF"
+        };
+        int[] col = {
+                hasMode ? SubAppChrome.nightTint(this, ModeEngine.colorOf(am)) : Metro.DIM,
+                privKill ? SubAppChrome.nightTint(this, HomeData.RED) : privSens ? SubAppChrome.nightTint(this, HomeData.ORANGE) : Metro.DIM,
+                adOn ? SubAppChrome.nightTint(this, HomeData.GREEN) : Metro.DIM,
+                vOn ? SubAppChrome.nightTint(this, HomeData.CYAN) : Metro.DIM
+        };
+        for (int i = 0; i < 4; i++) {
+            telPills[i].setText(txt[i]);
+            telPills[i].setTextColor(col[i]);
+            telPills[i].setBackground(Glass.tactileCut(col[i] == Metro.DIM ? Metro.LINE : col[i], Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        }
     }
 
     void resetMsgs() {
@@ -182,7 +294,7 @@ public class AskAct extends Activity {
 
     @Override protected void onDestroy() { stopListening(); Voice.hush(); super.onDestroy(); }
 
-    void redraw() { v.post(new Runnable() { public void run() { v.requestLayout(); v.invalidate(); sv.post(new Runnable() { public void run() { sv.fullScroll(ScrollView.FOCUS_DOWN); } }); } }); }
+    void redraw() { v.post(new Runnable() { public void run() { refreshTelemetry(); v.requestLayout(); v.invalidate(); sv.post(new Runnable() { public void run() { sv.fullScroll(ScrollView.FOCUS_DOWN); } }); } }); }
 
     // ---------------------------------------------------------------- voice
 
@@ -230,6 +342,7 @@ public class AskAct extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        refreshTelemetry();
         if (v != null) v.invalidate();
         if (!handoffs.isEmpty()) { handoffs.remove(0); if (!handoffs.isEmpty()) v.postDelayed(new Runnable() { public void run() { nextHandoff(); } }, 400); }
     }
@@ -1541,126 +1654,208 @@ public class AskAct extends Activity {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float W = getWidth(), m = 16 * dp, y = 40 * dp, iw = W - 2 * m;
+            float W = getWidth(), m = 4 * dp, y = 12 * dp, iw = W - 2 * m;
             hits.clear();
-            int headAcc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
-            String actMode = ModeEngine.active(getContext());
-            if (actMode != null && !actMode.isEmpty()) headAcc = SubAppChrome.nightTint(getContext(), ModeEngine.colorOf(actMode));
-            text(c, "TN-HUD // ASK \u25be · " + Ask.model(getContext())[0].toUpperCase(Locale.ROOT), m, y, 11, headAcc, Paint.Align.LEFT, 0);
-            hits.add(new Object[]{new RectF(m - 4 * dp, y - 16 * dp, m + 160 * dp, y + 10 * dp), new Runnable() { public void run() { SubAppChrome.showHubSwitcher(AskAct.this); } }});
-            text(c, "VOICE \u203a DAILY", W - m, y, 10, SubAppChrome.nightTint(getContext(), HomeData.CYAN), Paint.Align.RIGHT, 0);
-            hits.add(new Object[]{new RectF(W - m - 116 * dp, y - 16 * dp, W - m + 4 * dp, y + 10 * dp), new Runnable() { public void run() {
-                startActivity(new Intent(AskAct.this, VoiceDailyAct.class));
-            } }});
-            y += 18 * dp;
-            // Live telemetry ribbon: MODE · PRIVACY · ADS · VAULT (tappable)
-            String mTag = actMode == null || actMode.isEmpty() ? "MODE: OFF" : "MODE: " + actMode;
-            String pTag = PrivacyShield.socialKilled(getContext()) ? "PRIV: KILL" : PrivacyShield.sensorRuleOn(getContext()) ? "PRIV: SENSORS" : "PRIV: OPEN";
-            String aTag = PrivacyShield.adShieldOn(getContext()) ? "ADS: BLOCKED" : "ADS: OPEN";
-            String vTag = Vault.on(getContext()) ? "VAULT: ON" : "VAULT: OFF";
-            text(c, mTag + " · " + pTag + " · " + aTag + " · " + vTag, m, y, 8.5f, Metro.SUB, Paint.Align.LEFT, 0);
-            hits.add(new Object[]{new RectF(m, y - 12 * dp, W - m, y + 8 * dp), new Runnable() { public void run() { ModeEngine.showSheet(AskAct.this); } }});
-            y += 22 * dp;
+            int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
+            int cyan = SubAppChrome.nightTint(getContext(), HomeData.CYAN);
+            int orange = SubAppChrome.nightTint(getContext(), HomeData.ORANGE);
+            int green = SubAppChrome.nightTint(getContext(), HomeData.GREEN);
+
             if (turns.isEmpty() && state == null) {
-                y = para(c, "GHOST online. Ask anything, run a daemon, or tap a mode below. Destructive actions always wait for DO IT.", m, y, iw, Metro.DIM, 13.5f);
+                // Tactical corner-bracketed GHOST Hero Card
+                float hy0 = y;
+                float arm = 10 * dp;
+                float hy = hy0 + 18 * dp;
+                text(c, "GHOST // LOCAL CONSTRUCT \u00b7 OFFLINE GPU", m + 12 * dp, hy, 9.5f, cyan, Paint.Align.LEFT, 0);
+                hy += 20 * dp;
+                hy = para(c, "Zero-LLM daemons fire instantly; neural bridges ground answers in your Obsidian vault and live phone state. Hold MIC for brain dump; hold NEW to archive.", m + 12 * dp, hy, iw - 24 * dp, Metro.SUB, 12.5f);
+                hy += 4 * dp;
+                RectF helpR = new RectF(m + 12 * dp, hy, m + 178 * dp, hy + 30 * dp);
+                plateLine(c, helpR, "WHAT CAN YOU DO?", true);
+                hits.add(new Object[]{helpR, new Runnable() { public void run() { ask("what can you do", false); } }});
+                hy += 42 * dp;
+                // Draw corner brackets around hero card
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.2f, 1.3f * dp)); q.setColor(cyan);
+                c.drawLine(m, hy0, m + arm, hy0, q); c.drawLine(m, hy0, m, hy0 + arm, q);
+                c.drawLine(W - m - arm, hy0, W - m, hy0, q); c.drawLine(W - m, hy0, W - m, hy0 + arm, q);
+                c.drawLine(m, hy - arm, m, hy, q); c.drawLine(m, hy, m + arm, hy, q);
+                c.drawLine(W - m - arm, hy, W - m, hy, q); c.drawLine(W - m, hy - arm, W - m, hy, q);
+                y = hy + 18 * dp;
+
+                // 2-column Neural Modes grid
+                text(c, "// NEURAL MODES", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
                 y += 12 * dp;
-                float gap = 6 * dp, cw = (iw - 3 * gap) / 4f, ch = 34 * dp;
-                String[] mLab = {"BRAIN DUMP", "VOCAB", "SPAR", "PLAYBOOKS"};
-                final Runnable[] mAct = {
+                float gap = 8 * dp, colW = (iw - gap) / 2f, tileH = 44 * dp;
+                String[][] modes = {
+                        {"BRAIN DUMP", "RAMBLE \u203a SORTED"},
+                        {"SPAR", "LANGUAGE ROLEPLAY"},
+                        {"VOCAB", "DAILY FLASH CARDS"},
+                        {"PLAYBOOKS", "PHONE/GEMMA SOPS"}
+                };
+                final Runnable[] mActs = {
                         new Runnable() { public void run() { startDump(); } },
-                        new Runnable() { public void run() { vocab(); } },
                         new Runnable() { public void run() { startSpar(""); } },
+                        new Runnable() { public void run() { vocab(); } },
                         new Runnable() { public void run() { ask("playbooks", false); } }
                 };
-                for (int i = 0; i < 4; i++) {
-                    RectF r = new RectF(m + i * (cw + gap), y, m + i * (cw + gap) + cw, y + ch);
-                    plateLine(c, r, mLab[i], false);
-                    hits.add(new Object[]{r, mAct[i]});
+                for (int i = 0; i < modes.length; i++) {
+                    float tx = m + (i % 2) * (colW + gap), ty = y + (i / 2) * (tileH + gap);
+                    RectF r = new RectF(tx, ty, tx + colW, ty + tileH);
+                    drawDeckTile(c, r, modes[i][0], modes[i][1], i == 0 ? acc : cyan);
+                    hits.add(new Object[]{r, mActs[i]});
                 }
-                y += ch + 8 * dp;
-                String[] dLab = {"PRIVACY", "DOCTOR", "DISTILL DAY", "TRIAGE"};
-                final String[] dCmd = {"privacy audit", "doctor", "distill today", "triage inbox"};
-                for (int i = 0; i < 4; i++) {
-                    RectF r = new RectF(m + i * (cw + gap), y, m + i * (cw + gap) + cw, y + ch);
-                    plateLine(c, r, dLab[i], false);
-                    final String cmd = dCmd[i];
+                y += 2 * (tileH + gap) + 12 * dp;
+
+                // 2-column Instant Daemons grid
+                text(c, "// INSTANT DAEMONS", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
+                y += 12 * dp;
+                String[][] daemons = {
+                        {"PRIVACY AUDIT", "SOCIAL + AD SHIELD"},
+                        {"SYSTEM DOCTOR", "BRIDGES & PERMS"},
+                        {"DISTILL TODAY", "CHRONICLE \u203a JOURNAL"},
+                        {"TRIAGE INBOX", "VIP + REPLY DRAFTS"}
+                };
+                final String[] dCmds = {"privacy audit", "doctor", "distill today", "triage inbox"};
+                int[] dCols = {SubAppChrome.nightTint(getContext(), HomeData.RED), green, orange, cyan};
+                for (int i = 0; i < daemons.length; i++) {
+                    float tx = m + (i % 2) * (colW + gap), ty = y + (i / 2) * (tileH + gap);
+                    RectF r = new RectF(tx, ty, tx + colW, ty + tileH);
+                    drawDeckTile(c, r, daemons[i][0], daemons[i][1], dCols[i]);
+                    final String cmd = dCmds[i];
                     hits.add(new Object[]{r, new Runnable() { public void run() { ask(cmd, false); } }});
                 }
-                y += ch + 14 * dp;
+                y += 2 * (tileH + gap) + 12 * dp;
             }
+
             for (final Turn t : turns) {
-                if (t.sys != null) { text(c, t.sys, m, y, 9, Metro.DIM, Paint.Align.LEFT, 0); y += 18 * dp; }
-                q.setTypeface(MetroShade.semi); q.setTextSize(18 * dp);
-                for (String s : wrap((t.spoken ? "● " : "") + t.q, iw, 8)) { text(c, s, m, y, 18, Metro.TEXT, Paint.Align.LEFT, 2); y += 24 * dp; }
+                // Runner prompt block
+                text(c, (t.spoken ? "\u25cf VOICE" : "RUNNER \u25b8"), m, y, 8.5f, Metro.DIM, Paint.Align.LEFT, 0);
+                y += 18 * dp;
+                q.setTypeface(MetroShade.semi); q.setTextSize(16.5f * dp);
+                for (String s : wrap(t.q, iw - 6 * dp, 8)) { text(c, s, m, y, 16.5f, Metro.TEXT, Paint.Align.LEFT, 2); y += 22 * dp; }
                 y += 6 * dp;
-                float ansTop = y - 12 * dp;
-                y = para(c, t.a, m + 10 * dp, y, iw - 10 * dp, Metro.SUB, 15);
-                if (t.a != null && !t.a.isEmpty()) {
-                    q.setStyle(Paint.Style.FILL);
-                    q.setColor(SubAppChrome.nightTint(getContext(), HomeData.CYAN));
-                    c.drawRect(m, ansTop, m + Math.max(2f, 2f * dp), Math.max(ansTop + 12 * dp, y - 6 * dp), q);
+
+                // GHOST reply chamfered card with glowing left signal rail
+                float cardTop = y;
+                int railCol = t.sys != null ? orange : cyan;
+                float cy = cardTop + 16 * dp;
+                String tag = t.sys != null ? "GHOST // " + t.sys : "GHOST";
+                text(c, tag, m + 12 * dp, cy, 8.5f, railCol, Paint.Align.LEFT, 0);
+                if (t.speed != null && t.done) {
+                    text(c, t.speed.toUpperCase(Locale.ROOT), W - m - 10 * dp, cy, 8f, Metro.DIM, Paint.Align.RIGHT, 0);
                 }
-                if (t.speed != null && t.done) { text(c, t.speed.toUpperCase(Locale.ROOT), m, y + 2 * dp, 9, Metro.DIM, Paint.Align.LEFT, 0); y += 16 * dp; }
-                if (t.cards != null) for (int i = 0; i < t.cards.size(); i++) {      // flash cards: the word, a tap shows the rest
+                cy += 18 * dp;
+                if (t.a != null && !t.a.isEmpty()) {
+                    cy = para(c, t.a, m + 12 * dp, cy, iw - 24 * dp, 0xFFE6ECFF, 14.5f);
+                }
+                if (t.cards != null) for (int i = 0; i < t.cards.size(); i++) {      // flash cards: chamfered
                     final int k = i; String[] cd = t.cards.get(i);
-                    float y0 = y;
-                    y += 8 * dp;
-                    q.setTypeface(MetroShade.semi); q.setTextSize(20 * dp);
-                    text(c, cd[0], m + 12 * dp, y + 18 * dp, 20, Metro.TEXT, Paint.Align.LEFT, 2);
-                    y += 30 * dp;
-                    if (t.shown[i]) { y = para(c, cd[1] + (cd[2].isEmpty() ? "" : "\n" + cd[2]), m + 12 * dp, y + 4 * dp, iw - 24 * dp, Metro.SUB, 14); }
-                    else { text(c, "TAP TO TURN", m + 12 * dp, y + 2 * dp, 9, Metro.DIM, Paint.Align.LEFT, 0); y += 14 * dp; }
-                    y += 6 * dp;
-                    RectF r = new RectF(m, y0, W - m, y);
-                    q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(t.shown[i] ? Metro.ACCENT : Metro.LINE); c.drawRect(r, q);
+                    float y0 = cy;
+                    cy += 8 * dp;
+                    q.setTypeface(MetroShade.semi); q.setTextSize(18 * dp);
+                    text(c, cd[0], m + 20 * dp, cy + 16 * dp, 18, Metro.TEXT, Paint.Align.LEFT, 2);
+                    cy += 26 * dp;
+                    if (t.shown[i]) { cy = para(c, cd[1] + (cd[2].isEmpty() ? "" : "\n" + cd[2]), m + 20 * dp, cy + 4 * dp, iw - 40 * dp, Metro.SUB, 13.5f); }
+                    else { text(c, "TAP TO TURN", m + 20 * dp, cy + 2 * dp, 8.5f, Metro.DIM, Paint.Align.LEFT, 0); cy += 14 * dp; }
+                    cy += 6 * dp;
+                    RectF r = new RectF(m + 12 * dp, y0, W - m - 12 * dp, cy);
+                    Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 1.5f * dp, r.width() * 0.25f);
+                    q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(t.shown[i] ? acc : Metro.LINE); c.drawPath(path, q);
                     hits.add(new Object[]{r, new Runnable() { public void run() { t.shown[k] = !t.shown[k]; invalidate(); requestLayout(); } }});
-                    y += 8 * dp;
+                    cy += 8 * dp;
                 }
                 if (t.items != null) for (final Object[] x : t.items) {          // a brain dump's parts: tap to untick
-                    float y0 = y;
+                    float y0 = cy;
                     boolean on = (Boolean) x[3];
-                    q.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setColor(on ? Metro.ACCENT : Metro.DIM);
-                    c.drawRect(m, y + 4 * dp, m + 14 * dp, y + 18 * dp, q);
-                    float yy = para(c, (String) x[1], m + 24 * dp, y + 16 * dp, iw - 24 * dp, on ? Metro.TEXT : Metro.DIM, 14);
-                    y = Math.max(yy, y + 26 * dp) + 4 * dp;
-                    if (!t.ran) hits.add(new Object[]{new RectF(m, y0, W - m, y), new Runnable() { public void run() { x[3] = !(Boolean) x[3]; invalidate(); } }});
+                    q.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setColor(on ? acc : Metro.DIM);
+                    c.drawRect(m + 12 * dp, cy + 4 * dp, m + 26 * dp, cy + 18 * dp, q);
+                    float yy = para(c, (String) x[1], m + 36 * dp, cy + 16 * dp, iw - 48 * dp, on ? Metro.TEXT : Metro.DIM, 13.5f);
+                    cy = Math.max(yy, cy + 26 * dp) + 4 * dp;
+                    if (!t.ran) hits.add(new Object[]{new RectF(m + 10 * dp, y0, W - m - 10 * dp, cy), new Runnable() { public void run() { x[3] = !(Boolean) x[3]; invalidate(); } }});
                 }
-                if (t.done && t.a.length() > 0) {
+                if (t.done && t.a != null && t.a.length() > 0) {
+                    cy += 4 * dp;
                     final String ansTxt = t.a;
-                    text(c, "COPY", m, y + 4 * dp, 9, Metro.DIM, Paint.Align.LEFT, 0);
-                    hits.add(new Object[]{new RectF(m, y - 12 * dp, m + 64 * dp, y + 14 * dp), new Runnable() { public void run() {
+                    float ax = m + 12 * dp;
+                    RectF cpR = new RectF(ax, cy, ax + 56 * dp, cy + 24 * dp);
+                    drawMiniChip(c, cpR, "COPY", Metro.SUB);
+                    hits.add(new Object[]{cpR, new Runnable() { public void run() {
                         try {
                             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("ask", ansTxt));
+                            ClipVault.add(AskAct.this, ansTxt, false);
                             Metro.toast(AskAct.this, "Copied answer");
                         } catch (Throwable ignored) { }
                     } }});
+                    ax = cpR.right + 8 * dp;
+                    RectF svR = new RectF(ax, cy, ax + 96 * dp, cy + 24 * dp);
+                    drawMiniChip(c, svR, "SAVE \u203a VAULT", green);
+                    hits.add(new Object[]{svR, new Runnable() { public void run() {
+                        Metro.toast(AskAct.this, GhostSkills.appendGemmaFile(AskAct.this, "Notes.md", "GHOST Saved Notes", ansTxt));
+                    } }});
                     if (t.chat && Assist.installed(getContext(), Assist.CLAUDE)) {
-                        final String qq = t.q;                               // too big for the model on the phone: hand it over
-                        text(c, "ASK CLAUDE INSTEAD \u203a", W - m, y + 4 * dp, 9, Metro.DIM, Paint.Align.RIGHT, 0);
-                        hits.add(new Object[]{new RectF(W / 2, y - 12 * dp, W, y + 14 * dp), new Runnable() { public void run() {
+                        final String qq = t.q;
+                        RectF clR = new RectF(W - m - 88 * dp, cy, W - m - 10 * dp, cy + 24 * dp);
+                        drawMiniChip(c, clR, "CLAUDE \u203a", SubAppChrome.nightTint(getContext(), HomeData.VIOLET));
+                        hits.add(new Object[]{clR, new Runnable() { public void run() {
                             Intent ci = Assist.claude(AskAct.this, qq); if (ci != null) try { startActivity(ci); } catch (Throwable ignored) { } } }});
                     }
-                    y += 18 * dp;
+                    cy += 32 * dp;
                 }
-                if (t.act != null && t.done) {                       // the confirmation: nothing has run yet
-                    y += 8 * dp;
-                    float bw = (iw - 8 * dp) / 2, bh = 44 * dp;
-                    RectF a = new RectF(m, y, m + bw, y + bh), b = new RectF(m + bw + 8 * dp, y, W - m, y + bh);
+                if (t.act != null && t.done) {                       // confirmation plates inside card
+                    cy += 4 * dp;
+                    float bw = (iw - 32 * dp) / 2, bh = 40 * dp;
+                    RectF a = new RectF(m + 12 * dp, cy, m + 12 * dp + bw, cy + bh);
+                    RectF b = new RectF(a.right + 8 * dp, cy, W - m - 12 * dp, cy + bh);
                     plateFilled(c, a, !t.ran, t.ran ? "DONE" : t.label);
                     plateFilled(c, b, false, "CANCEL");
                     if (!t.ran) {
-                        hits.add(new Object[]{a, new Runnable() { public void run() { t.ran = true; UnlockAct.run(AskAct.this, t.act); invalidate(); save(); } }});   // locked: unlock first
+                        hits.add(new Object[]{a, new Runnable() { public void run() { t.ran = true; UnlockAct.run(AskAct.this, t.act); invalidate(); save(); } }});
                         hits.add(new Object[]{b, new Runnable() { public void run() { t.act = null; t.a = t.a + "\n(cancelled)"; invalidate(); requestLayout(); save(); } }});
                     }
-                    y += bh + 8 * dp;
+                    cy += bh + 8 * dp;
                 }
-                y += 22 * dp;
+                float cardBot = cy + 6 * dp;
+                // Draw chamfered card frame + glowing left rail
+                Metro.ncShape(path, m, cardTop, W - m, cardBot, 8 * dp, 2 * dp, (W - 2 * m) * 0.25f);
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(Metro.LINE);
+                c.drawPath(path, q);
+                q.setStyle(Paint.Style.FILL); q.setColor(railCol);
+                c.drawRect(m, cardTop + 8 * dp, m + Math.max(2.5f, 2.5f * dp), cardBot - 8 * dp, q);
+                y = cardBot + 20 * dp;
             }
+
             String st = state;
-            if (st != null) y = para(c, st, m, y, iw, Metro.ACCENT, 12);
-            else if (busy) text(c, "▌", m, y, 14, Metro.ACCENT, Paint.Align.LEFT, 0);
-            fitHeight(y + 40 * dp);
+            if (st != null) {
+                RectF sr = new RectF(m, y, W - m, y + 32 * dp);
+                Metro.ncShape(path, sr.left, sr.top, sr.right, sr.bottom, 6 * dp, 1.5f * dp, sr.width() * 0.25f);
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(acc); c.drawPath(path, q);
+                text(c, "\u258c " + st, m + 12 * dp, y + 20 * dp, 10, acc, Paint.Align.LEFT, 0);
+                y += 42 * dp;
+            } else if (busy) {
+                text(c, "\u258c STREAMING\u2026", m, y + 12 * dp, 10, cyan, Paint.Align.LEFT, 0);
+                y += 24 * dp;
+            }
+            fitHeight(y + 28 * dp);
+        }
+
+        void drawDeckTile(Canvas c, RectF r, String title, String sub, int col) {
+            boolean down = pressedRect != null && RectF.intersects(pressedRect, r);
+            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 1.5f * dp, r.width() * 0.28f);
+            if (down) { q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.6f : 1.1f) * dp)); q.setColor(col);
+            c.drawPath(path, q);
+            text(c, title, r.left + 10 * dp, r.top + 19 * dp, 10.5f, col, Paint.Align.LEFT, 0);
+            text(c, sub, r.left + 10 * dp, r.top + 34 * dp, 8.5f, Metro.SUB, Paint.Align.LEFT, 0);
+        }
+
+        void drawMiniChip(Canvas c, RectF r, String label, int col) {
+            boolean down = pressedRect != null && RectF.intersects(pressedRect, r);
+            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 4 * dp, 1.2f * dp, r.width() * 0.25f);
+            if (down) { q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(down ? col : Metro.LINE);
+            c.drawPath(path, q);
+            text(c, label, r.centerX(), r.centerY() + 3.2f * dp, 8.5f, col, Paint.Align.CENTER, 0);
         }
     }
 }

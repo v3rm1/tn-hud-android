@@ -1289,3 +1289,10 @@ Unified gesture physics, thresholds, edge exclusions, and haptics across all TN-
 Fixed crash when opening Bluetooth, Wi-Fi, or any Glass quick-sheet from Panel Everywhere over another app:
 - Glass.sheet() now unwraps ContextWrapper/ContextThemeWrapper to detect AccessibilityService (setting TYPE_ACCESSIBILITY_OVERLAY) or non-Activity contexts (TYPE_APPLICATION_OVERLAY), fixing WindowManager$BadTokenException.
 - Removed blocking synchronous Shizuku dumpsys call on the UI thread in BtSheet.show(), and ensured BtSheet/WifiSheet close the Shade overlay cleanly before launching Android Wi-Fi/Bluetooth settings.
+
+
+503
+Redesigned Ask (GHOST) into a full pure-#000000 Netrunner / Avionics Console:
+- Sticky cockpit header (SubAppChrome.header with Hub Switcher + VOICE › DAILY pill) and sticky 4-pill interactive telemetry strip (MODE, PRIVACY, AD SHIELD, VAULT — individually colour-coded and tappable) with full status-bar/IME WindowInsets padding.
+- Tactical corner-bracketed GHOST welcome hero card with 1-tap WHAT CAN YOU DO? plus clean 2-column chamfered Neural Modes and Instant Daemons command tiles.
+- Chamfered GHOST response cards with 2.5 dp glowing left signal rails (Cyan for GHOST chat, Orange for daemon/system bridges), crisp high-contrast reply typography, chamfered COPY / SAVE › VAULT / CLAUDE › action chips, chamfered vocab cards, and a sticky bottom input dock with an inline ▸ SEND button.
