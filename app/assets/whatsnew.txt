@@ -1296,3 +1296,15 @@ Redesigned Ask (GHOST) into a full pure-#000000 Netrunner / Avionics Console:
 - Sticky cockpit header (SubAppChrome.header with Hub Switcher + VOICE › DAILY pill) and sticky 4-pill interactive telemetry strip (MODE, PRIVACY, AD SHIELD, VAULT — individually colour-coded and tappable) with full status-bar/IME WindowInsets padding.
 - Tactical corner-bracketed GHOST welcome hero card with 1-tap WHAT CAN YOU DO? plus clean 2-column chamfered Neural Modes and Instant Daemons command tiles.
 - Chamfered GHOST response cards with 2.5 dp glowing left signal rails (Cyan for GHOST chat, Orange for daemon/system bridges), crisp high-contrast reply typography, chamfered COPY / SAVE › VAULT / CLAUDE › action chips, chamfered vocab cards, and a sticky bottom input dock with an inline ▸ SEND button.
+
+
+504
+8 major Ask (GHOST) UI & UX upgrades:
+1. Slash-command autocomplete strip (/mode, /privacy, /kill, /ads, /rag, /remember, /paper, /db, /screen, /pilot, /distill, /brief, /triage, /doctor, /playbook, /receipt, /research, /travel).
+2. Multi-session thread switcher (THREADS chip in header; tapping NEW archives the current thread automatically into ask_sessions.json so you can switch back anytime).
+3. Rich Markdown & fenced code-block cards with dedicated JetBrains Mono chamfered sub-boxes and 1-tap COPY CODE buttons.
+4. Context-aware 1-tap follow-up chips under Privacy, Doctor, RAG/Research, Inbox, and DB Rail replies.
+5. Mid-stream ■ STOP abort button (Ask.abort() closes the active stream cleanly without hanging).
+6. 1-tap Context Attach bar (+ SCREEN, + CLIP, + VAULT) to inject live screen, clipboard, or Obsidian RAG into any normal question.
+7. PIN mini-chip on every reply card to pin answers directly to Scratchpad + ClipVault.
+8. Hands-free LIVE VOICE continuous conversation loop (speak -> GHOST answers aloud -> auto-listens until "stop").

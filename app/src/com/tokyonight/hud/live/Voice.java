@@ -88,23 +88,35 @@ final class Voice {
     static android.speech.tts.TextToSpeech tts;
     static boolean ttsReady;
 
-    static void speak(Context c, String text) {
+    static void speak(Context c, String text) { speak(c, text, null); }
+
+    static void speak(Context c, String text, final Runnable onDone) {
         final String s = text.replaceAll("[*_`#>]", "").replaceAll("\\s+", " ").trim();
-        if (s.isEmpty()) return;
+        if (s.isEmpty()) { if (onDone != null) onDone.run(); return; }
         final float rate = 0.85f;                                     // a little slower than the engine's default
         if (tts == null) {
             tts = new android.speech.tts.TextToSpeech(c.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
-                public void onInit(int st) { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) say(s, rate); }
+                public void onInit(int st) { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) say(s, rate, onDone); }
             });
             return;
         }
-        if (ttsReady) say(s, rate);
+        if (ttsReady) say(s, rate, onDone);
+        else if (onDone != null) onDone.run();
     }
 
-    static void say(String s, float rate) {
+    static void say(String s, float rate, final Runnable onDone) {
+        if (onDone != null) {
+            tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                public void onStart(String id) { }
+                public void onDone(String id) { new android.os.Handler(android.os.Looper.getMainLooper()).post(onDone); }
+                public void onError(String id) { new android.os.Handler(android.os.Looper.getMainLooper()).post(onDone); }
+            });
+        } else {
+            tts.setOnUtteranceProgressListener(null);
+        }
         tts.setSpeechRate(rate);
         tts.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tnhud-ask");
     }
 
-    static void hush() { if (tts != null) tts.stop(); }
+    static void hush() { if (tts != null) { tts.setOnUtteranceProgressListener(null); tts.stop(); } }
 }

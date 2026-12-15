@@ -397,15 +397,27 @@ final class Ask {
         }
     }
 
+    static volatile Local activeStream;
+    static volatile boolean aborted;
+
+    /** aborts an active streaming response immediately */
+    static void abort() {
+        aborted = true;
+        Local h = activeStream;
+        if (h != null) try { h.close(); } catch (Throwable ignored) { }
+    }
+
     /** stream an answer to the conversation (OpenAI-style messages); throws on failure */
     static void chat(Context c, org.json.JSONArray messages, Stream out) throws Exception {
+        aborted = false;
         org.json.JSONObject body = new org.json.JSONObject();
         body.put("messages", messages); body.put("stream", true); body.put("max_tokens", 700); body.put("temperature", 0.7);
         Local h = post(c, body);
+        activeStream = h;
         java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(h.in, "UTF-8"));
         try {
             String ln;
-            while ((ln = r.readLine()) != null) {
+            while (!aborted && (ln = r.readLine()) != null) {
                 if (!ln.startsWith("data:")) continue;
                 String d = ln.substring(5).trim();
                 if (d.equals("[DONE]")) break;
@@ -416,6 +428,11 @@ final class Ask {
                 String piece = delta == null ? null : delta.optString("content", null);
                 if (piece != null && !piece.equals("null") && !piece.isEmpty()) out.on(piece);
             }
-        } finally { h.close(); }
+        } catch (java.io.IOException io) {
+            if (!aborted) throw io;
+        } finally {
+            activeStream = null;
+            h.close();
+        }
     }
 }

@@ -35,11 +35,24 @@ public class AskAct extends Activity {
     android.widget.EditText field;
     android.widget.TextView mic, sendBtn;
     android.widget.TextView[] telPills = new android.widget.TextView[4];
+    android.widget.TextView[] ctxPills = new android.widget.TextView[4]; // +SCREEN, +CLIP, +VAULT, LIVE VOICE
+    android.widget.HorizontalScrollView slashScroll;
+    LinearLayout slashBox;
+    boolean attScreen, attClip, attVault, liveVoice;
     android.speech.SpeechRecognizer rec;
     final org.json.JSONArray msgs = new org.json.JSONArray();
     final ArrayList<Turn> turns = new ArrayList<Turn>();
     volatile String state;
     volatile boolean busy;
+
+    static final String[][] SLASH_CMDS = {
+            {"/mode", "mode ", "0"}, {"/privacy", "privacy audit", "1"}, {"/kill", "lock down social media", "1"},
+            {"/ads", "turn off targeted ads", "1"}, {"/rag", "rag ", "0"}, {"/remember", "remember ", "0"},
+            {"/paper", "paper ", "0"}, {"/db", "db ", "0"}, {"/screen", "summarise this screen", "1"},
+            {"/pilot", "pilot ", "0"}, {"/distill", "distill today", "1"}, {"/brief", "prep meeting", "1"},
+            {"/triage", "triage inbox", "1"}, {"/doctor", "doctor", "1"}, {"/playbook", "playbooks", "1"},
+            {"/receipt", "extract receipt", "1"}, {"/research", "research ", "0"}, {"/travel", "travel brief", "1"}
+    };
 
     static Intent open(Context c, String mode, String q) {
         return new Intent(c, AskAct.class).putExtra("mode", mode).putExtra("q", q).putExtra("tnhud.token", HudLauncher.TOKEN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -59,23 +72,44 @@ public class AskAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 14, 6, 14, 6);
 
-        // Sticky cockpit header with Hub Switcher + VOICE › DAILY pill
+        // Sticky cockpit header with Hub Switcher + SESSIONS + VOICE › DAILY pills
+        LinearLayout hdrRight = new LinearLayout(this);
+        hdrRight.setOrientation(LinearLayout.HORIZONTAL);
+        hdrRight.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.TextView sessChip = new android.widget.TextView(this);
+        sessChip.setText("THREADS");
+        sessChip.setTextColor(SubAppChrome.nightTint(this, HomeData.VIOLET));
+        sessChip.setTypeface(MetroShade.mono(this));
+        sessChip.setTextSize(9f);
+        sessChip.setLetterSpacing(0.10f);
+        sessChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
+        sessChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.VIOLET), Math.round(5 * dp), Math.max(1, Math.round(dp))));
+        sessChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
+            MetroFx.haptic(x, MetroFx.TICK);
+            showSessions();
+        } });
+        LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sclp.rightMargin = Math.round(6 * dp);
+        hdrRight.addView(sessChip, sclp);
+
         android.widget.TextView voiceChip = new android.widget.TextView(this);
-        voiceChip.setText("VOICE \u203a DAILY");
+        voiceChip.setText("VOICE");
         voiceChip.setTextColor(SubAppChrome.nightTint(this, HomeData.CYAN));
         voiceChip.setTypeface(MetroShade.mono(this));
-        voiceChip.setTextSize(9.5f);
+        voiceChip.setTextSize(9f);
         voiceChip.setLetterSpacing(0.10f);
-        voiceChip.setPadding(Math.round(9 * dp), Math.round(5 * dp), Math.round(9 * dp), Math.round(5 * dp));
+        voiceChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
         voiceChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.CYAN), Math.round(5 * dp), Math.max(1, Math.round(dp))));
         voiceChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
             MetroFx.haptic(x, MetroFx.TICK);
             startActivity(new Intent(AskAct.this, VoiceDailyAct.class));
         } });
+        hdrRight.addView(voiceChip);
+
         int headAcc = Metro.ACCENT;
         String am0 = ModeEngine.active(this);
         if (am0 != null && !am0.isEmpty()) headAcc = ModeEngine.colorOf(am0);
-        root.addView(SubAppChrome.header(this, "GHOST // " + Ask.model(this)[0].toUpperCase(Locale.ROOT), headAcc, voiceChip));
+        root.addView(SubAppChrome.header(this, "GHOST // " + Ask.model(this)[0].toUpperCase(Locale.ROOT), headAcc, hdrRight));
 
         // Sticky 4-pill interactive telemetry strip: MODE · PRIVACY · AD SHIELD · VAULT
         LinearLayout telRow = new LinearLayout(this);
@@ -114,19 +148,63 @@ public class AskAct extends Activity {
         sv.addView(v);
         root.addView(SubAppChrome.withScrollJump(this, sv, true), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Sticky pure-#000000 input dock with top accent rule, chamfered input, SEND, MIC, NEW/SAVE
+        // Slash-command autocomplete strip (shown when field starts with "/")
+        slashScroll = new android.widget.HorizontalScrollView(this);
+        slashScroll.setHorizontalScrollBarEnabled(false);
+        slashScroll.setVisibility(android.view.View.GONE);
+        slashBox = new LinearLayout(this);
+        slashBox.setOrientation(LinearLayout.HORIZONTAL);
+        slashBox.setPadding(0, Math.round(4 * dp), 0, Math.round(4 * dp));
+        slashScroll.addView(slashBox);
+        root.addView(slashScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 1-tap Context Attach & Live Voice bar (+SCREEN, +CLIP, +VAULT, LIVE)
+        LinearLayout ctxRow = new LinearLayout(this);
+        ctxRow.setOrientation(LinearLayout.HORIZONTAL);
+        ctxRow.setPadding(0, Math.round(4 * dp), 0, Math.round(4 * dp));
+        String[] ctxLbl = {"+ SCREEN", "+ CLIP", "+ VAULT", "LIVE VOICE"};
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            android.widget.TextView cp = new android.widget.TextView(this);
+            cp.setText(ctxLbl[i]);
+            cp.setTypeface(MetroShade.mono(this));
+            cp.setTextSize(8.5f);
+            cp.setLetterSpacing(0.08f);
+            cp.setGravity(android.view.Gravity.CENTER);
+            cp.setPadding(Math.round(6 * dp), Math.round(4 * dp), Math.round(6 * dp), Math.round(4 * dp));
+            cp.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
+                MetroFx.haptic(x, MetroFx.TICK);
+                if (idx == 0) attScreen = !attScreen;
+                else if (idx == 1) attClip = !attClip;
+                else if (idx == 2) attVault = !attVault;
+                else {
+                    liveVoice = !liveVoice;
+                    if (liveVoice && !busy && rec == null) listen();
+                    else if (!liveVoice) { stopListening(); Voice.hush(); }
+                }
+                refreshCtxBar();
+            } });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) clp.leftMargin = Math.round(5 * dp);
+            ctxRow.addView(cp, clp);
+            ctxPills[i] = cp;
+        }
+        root.addView(ctxRow);
+        refreshCtxBar();
+
+        // Sticky pure-#000000 input dock with top accent rule, chamfered input, SEND, MIC/STOP, NEW/SAVE
         android.view.View dockRule = new android.view.View(this);
         dockRule.setBackgroundColor(Metro.LINE);
         LinearLayout.LayoutParams drlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dp)));
-        drlp.topMargin = Math.round(4 * dp);
-        drlp.bottomMargin = Math.round(8 * dp);
+        drlp.topMargin = Math.round(2 * dp);
+        drlp.bottomMargin = Math.round(6 * dp);
         root.addView(dockRule, drlp);
 
         Glass g = new Glass(this, true, null);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         field = g.field("");
-        field.setHint("command or ask GHOST\u2026");
+        field.setHint("ask GHOST or type / …");
         field.setSingleLine(true); Metro.shrinkable(field);
         field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
         field.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
@@ -139,7 +217,9 @@ public class AskAct extends Activity {
             public void beforeTextChanged(CharSequence s, int a, int b0, int c0) { }
             public void onTextChanged(CharSequence s, int a, int b0, int c0) { }
             public void afterTextChanged(android.text.Editable e) {
-                if (sendBtn != null) sendBtn.setVisibility(e.toString().trim().isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                String s = e.toString();
+                if (sendBtn != null) sendBtn.setVisibility(s.trim().isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                updateSlash(s);
             }
         });
         bar.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -152,7 +232,12 @@ public class AskAct extends Activity {
         bar.addView(sendBtn, sl);
 
         mic = g.button("MIC", true);
-        mic.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { if (dumping) { dumping = false; stopListening(); if (rec == null) finishDump(); } else if (rec != null) stopListening(); else listen(); } });
+        mic.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
+            if (busy) { Ask.abort(); state = "ABORTED"; redraw(); return; }
+            if (dumping) { dumping = false; stopListening(); if (rec == null) finishDump(); }
+            else if (rec != null) { liveVoice = false; refreshCtxBar(); stopListening(); }
+            else listen();
+        } });
         mic.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View x) { if (rec == null && !busy) startDump(); return true; } });   // hold: brain dump
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ml.leftMargin = g.px(6);
@@ -182,7 +267,105 @@ public class AskAct extends Activity {
         String q = field.getText().toString().trim();
         if (q.isEmpty() || busy) return;
         field.setText("");
+        if (slashScroll != null) slashScroll.setVisibility(android.view.View.GONE);
         ask(q, false);
+    }
+
+    void refreshCtxBar() {
+        if (ctxPills[0] == null) return;
+        float dp = getResources().getDisplayMetrics().density;
+        boolean[] on = {attScreen, attClip, attVault, liveVoice};
+        int[] cols = {HomeData.CYAN, HomeData.ORANGE, HomeData.GREEN, HomeData.VIOLET};
+        String[] lbl = {"+ SCREEN", "+ CLIP", "+ VAULT", liveVoice ? "\u25cf LIVE" : "LIVE VOICE"};
+        for (int i = 0; i < 4; i++) {
+            int col = on[i] ? SubAppChrome.nightTint(this, cols[i]) : Metro.DIM;
+            ctxPills[i].setText(lbl[i]);
+            ctxPills[i].setTextColor(col);
+            ctxPills[i].setBackground(Glass.tactileCut(on[i] ? col : Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(on[i] ? 1.3f * dp : dp))));
+        }
+    }
+
+    void updateSlash(String raw) {
+        if (slashScroll == null || slashBox == null) return;
+        String s = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
+        if (!s.startsWith("/")) { slashScroll.setVisibility(android.view.View.GONE); return; }
+        slashBox.removeAllViews();
+        float dp = getResources().getDisplayMetrics().density;
+        int shown = 0;
+        for (final String[] cmd : SLASH_CMDS) {
+            if (!cmd[0].startsWith(s) && cmd[1].indexOf(s.substring(1)) < 0) continue;
+            android.widget.TextView chip = new android.widget.TextView(this);
+            chip.setText(cmd[0]);
+            int col = SubAppChrome.nightTint(this, "1".equals(cmd[2]) ? HomeData.CYAN : Metro.ACCENT);
+            chip.setTextColor(col);
+            chip.setTypeface(MetroShade.mono(this));
+            chip.setTextSize(10.5f);
+            chip.setPadding(Math.round(10 * dp), Math.round(6 * dp), Math.round(10 * dp), Math.round(6 * dp));
+            chip.setBackground(Glass.tactileCut(col, Math.round(5 * dp), Math.max(1, Math.round(dp))));
+            chip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
+                MetroFx.haptic(x, MetroFx.TICK);
+                slashScroll.setVisibility(android.view.View.GONE);
+                if ("1".equals(cmd[2])) { field.setText(""); ask(cmd[1], false); }
+                else { field.setText(cmd[1]); field.setSelection(cmd[1].length()); }
+            } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = Math.round(6 * dp);
+            slashBox.addView(chip, lp);
+            shown++;
+        }
+        slashScroll.setVisibility(shown > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+    }
+
+    // ---------------------------------------------------------------- multi-session thread switcher
+    java.io.File sessionsArchive() { return new java.io.File(getFilesDir(), "ask_sessions.json"); }
+
+    void archiveCurrentThread() {
+        if (turns.isEmpty()) return;
+        try {
+            org.json.JSONArray arr = sessionsArchive().exists() ? new org.json.JSONArray(Uni.read(sessionsArchive())) : new org.json.JSONArray();
+            org.json.JSONArray T = new org.json.JSONArray();
+            for (Turn t : turns) T.put(new org.json.JSONObject().put("q", t.q).put("a", t.a).put("sys", t.sys == null ? "" : t.sys).put("spoken", t.spoken));
+            String title = turns.get(0).q;
+            if (title.length() > 36) title = title.substring(0, 35) + "\u2026";
+            org.json.JSONObject entry = new org.json.JSONObject().put("title", title).put("at", System.currentTimeMillis()).put("turns", T);
+            org.json.JSONArray next = new org.json.JSONArray().put(entry);
+            for (int i = 0; i < arr.length() && next.length() < 12; i++) next.put(arr.get(i));
+            java.io.FileOutputStream o = new java.io.FileOutputStream(sessionsArchive());
+            o.write(next.toString().getBytes("UTF-8")); o.close();
+        } catch (Throwable ignored) { }
+    }
+
+    void showSessions() {
+        try {
+            final org.json.JSONArray arr = sessionsArchive().exists() ? new org.json.JSONArray(Uni.read(sessionsArchive())) : new org.json.JSONArray();
+            if (arr.length() == 0) { Metro.toast(this, "No archived threads yet — tap NEW after a chat to save it."); return; }
+            String[] labels = new String[arr.length()];
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject o = arr.getJSONObject(i);
+                int n = o.optJSONArray("turns") == null ? 0 : o.optJSONArray("turns").length();
+                labels[i] = o.optString("title", "Thread") + "  (" + n + ")";
+            }
+            new Glass(this, true, null).list("Saved Threads", "GHOST // SESSIONS", labels, -1, new Glass.Pick() {
+                public void on(int w) {
+                    if (w < 0 || w >= arr.length()) return;
+                    try {
+                        if (!turns.isEmpty()) archiveCurrentThread();
+                        org.json.JSONObject sel = arr.getJSONObject(w);
+                        org.json.JSONArray T = sel.getJSONArray("turns");
+                        turns.clear(); resetMsgs();
+                        for (int i = 0; i < T.length(); i++) {
+                            org.json.JSONObject x = T.getJSONObject(i);
+                            Turn t = new Turn(); t.q = x.optString("q"); t.a = x.optString("a");
+                            t.sys = x.optString("sys").isEmpty() ? null : x.optString("sys");
+                            t.spoken = x.optBoolean("spoken"); t.done = true;
+                            turns.add(t);
+                            remember(t.q, t.a);
+                        }
+                        save(); redraw();
+                    } catch (Throwable ignored) { }
+                }
+            }).show();
+        } catch (Throwable ignored) { }
     }
 
     void refreshTelemetry() {
@@ -257,6 +440,7 @@ public class AskAct extends Activity {
     }
 
     void clearSession() {
+        archiveCurrentThread();
         spar = null; Prefs.of(this).edit().remove("askSpar").apply();
         turns.clear(); resetMsgs(); state = null;
         sessionFile().delete();
@@ -475,13 +659,23 @@ public class AskAct extends Activity {
 
     void job(final Turn t, final Job j) {
         turns.add(t);
-        busy = true; redraw();
+        busy = true;
+        runOnUiThread(new Runnable() { public void run() { if (mic != null) { mic.setText("\u25a0 STOP"); mic.setTextColor(HomeData.RED); } } });
+        redraw();
         new Thread(new Runnable() { public void run() {
             try { ready(); j.run(t); }
             catch (Throwable e) { state = "NO ANSWER · " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
             finally {
-                busy = false; t.done = true; redraw(); save();
-                if (t.spoken && Prefs.of(AskAct.this).getBoolean("askSpeak", true) && !t.a.isEmpty()) Voice.speak(AskAct.this, t.label != null ? t.a + ". Tap do it to confirm." : t.a);
+                busy = false; t.done = true;
+                runOnUiThread(new Runnable() { public void run() { if (mic != null) { mic.setText("MIC"); mic.setTextColor(0xFF000000); } } });
+                redraw(); save();
+                final boolean speakNow = (t.spoken || liveVoice) && Prefs.of(AskAct.this).getBoolean("askSpeak", true) && !t.a.isEmpty();
+                if (speakNow) {
+                    Voice.speak(AskAct.this, t.label != null ? t.a + ". Tap do it to confirm." : t.a,
+                            liveVoice ? new Runnable() { public void run() { if (liveVoice && !busy && rec == null) listen(); } } : null);
+                } else if (liveVoice) {
+                    runOnUiThread(new Runnable() { public void run() { if (liveVoice && !busy && rec == null) listen(); } });
+                }
             }
         } }).start();
     }
@@ -546,6 +740,13 @@ public class AskAct extends Activity {
     }
 
     void ask(final String q, boolean spoken) {
+        if (liveVoice && q.trim().matches("(?i)stop|quit|exit|end live")) {
+            liveVoice = false; Voice.hush(); refreshCtxBar();
+            Turn st0 = new Turn(); st0.q = q; st0.a = "Live voice loop ended."; st0.done = true; turns.add(st0); redraw();
+            return;
+        }
+        final boolean useScreen = attScreen, useClip = attClip, useVault = attVault;
+        if (useScreen || useClip || useVault) { attScreen = false; attClip = false; attVault = false; refreshCtxBar(); }
         java.util.regex.Matcher dm = java.util.regex.Pattern.compile("(?i)^\\s*(?:brain ?)?dump\\b[:\\s]*(.+)$").matcher(q);
         if (dm.find()) { dump(dm.group(1).trim(), spoken); return; }
         java.util.regex.Matcher sm = java.util.regex.Pattern.compile("(?i)^\\s*(?:spar|practi[sc]e|role ?play)\\b[:\\s]*(.*)$").matcher(q);
@@ -598,7 +799,15 @@ public class AskAct extends Activity {
             if (bridge(t, r, in)) { remember(q, t.a); return; }
             if (act(t, r, in)) { remember(q, t.a); return; }       // what was done is part of the conversation too
             if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this, q), q, true); }
-            else { t.chat = true; stream(t, Brain.SELF + (Brain.viewNote().isEmpty() ? "" : "\n\n" + Brain.viewNote()), q, true); }
+            else {
+                StringBuilder extra = new StringBuilder();
+                if (useScreen) { String sc = AskBridges.screenDigest(); if (sc != null) extra.append("\n\n[ATTACHED SCREEN]\n").append(sc); }
+                if (useClip) extra.append("\n\n[ATTACHED CLIPBOARD]\n").append(AskBridges.clipDigest(AskAct.this, 5));
+                if (useVault) extra.append("\n\n[ATTACHED OBSIDIAN RAG]\n").append(VaultRag.retrieve(AskAct.this, q, 4));
+                if (extra.length() > 0) t.sys = "ATTACHED CONTEXT" + (useScreen ? " · SCREEN" : "") + (useClip ? " · CLIP" : "") + (useVault ? " · VAULT" : "");
+                t.chat = true;
+                stream(t, Brain.SELF + (Brain.viewNote().isEmpty() ? "" : "\n\n" + Brain.viewNote()) + extra, q, true);
+            }
         } });
     }
 
@@ -1746,7 +1955,7 @@ public class AskAct extends Activity {
                 }
                 cy += 18 * dp;
                 if (t.a != null && !t.a.isEmpty()) {
-                    cy = para(c, t.a, m + 12 * dp, cy, iw - 24 * dp, 0xFFE6ECFF, 14.5f);
+                    cy = drawRichReply(c, t.a, m + 12 * dp, cy, iw - 24 * dp, cyan);
                 }
                 if (t.cards != null) for (int i = 0; i < t.cards.size(); i++) {      // flash cards: chamfered
                     final int k = i; String[] cd = t.cards.get(i);
@@ -1788,19 +1997,41 @@ public class AskAct extends Activity {
                         } catch (Throwable ignored) { }
                     } }});
                     ax = cpR.right + 8 * dp;
-                    RectF svR = new RectF(ax, cy, ax + 96 * dp, cy + 24 * dp);
-                    drawMiniChip(c, svR, "SAVE \u203a VAULT", green);
+                    RectF svR = new RectF(ax, cy, ax + 88 * dp, cy + 24 * dp);
+                    drawMiniChip(c, svR, "VAULT \u203a", green);
                     hits.add(new Object[]{svR, new Runnable() { public void run() {
                         Metro.toast(AskAct.this, GhostSkills.appendGemmaFile(AskAct.this, "Notes.md", "GHOST Saved Notes", ansTxt));
                     } }});
+                    ax = svR.right + 8 * dp;
+                    RectF pinR = new RectF(ax, cy, ax + 50 * dp, cy + 24 * dp);
+                    drawMiniChip(c, pinR, "PIN", orange);
+                    hits.add(new Object[]{pinR, new Runnable() { public void run() {
+                        Prefs.of(AskAct.this).edit().putString("scratchDraft", ansTxt).apply();
+                        ClipVault.add(AskAct.this, ansTxt, false);
+                        Metro.toast(AskAct.this, "Pinned to Scratchpad");
+                    } }});
                     if (t.chat && Assist.installed(getContext(), Assist.CLAUDE)) {
                         final String qq = t.q;
-                        RectF clR = new RectF(W - m - 88 * dp, cy, W - m - 10 * dp, cy + 24 * dp);
+                        RectF clR = new RectF(W - m - 82 * dp, cy, W - m - 10 * dp, cy + 24 * dp);
                         drawMiniChip(c, clR, "CLAUDE \u203a", SubAppChrome.nightTint(getContext(), HomeData.VIOLET));
                         hits.add(new Object[]{clR, new Runnable() { public void run() {
                             Intent ci = Assist.claude(AskAct.this, qq); if (ci != null) try { startActivity(ci); } catch (Throwable ignored) { } } }});
                     }
-                    cy += 32 * dp;
+                    cy += 30 * dp;
+                    // Context-aware 1-tap follow-up chips
+                    String[][] fups = followUpsFor(t);
+                    if (fups != null) {
+                        float fx = m + 12 * dp;
+                        for (final String[] fu : fups) {
+                            float fw = Math.min(iw - 24 * dp, fu[0].length() * 6.5f * dp + 22 * dp);
+                            if (fx + fw > W - m - 10 * dp) { fx = m + 12 * dp; cy += 28 * dp; }
+                            RectF fr = new RectF(fx, cy, fx + fw, cy + 24 * dp);
+                            drawMiniChip(c, fr, fu[0], cyan);
+                            hits.add(new Object[]{fr, new Runnable() { public void run() { ask(fu[1], false); } }});
+                            fx = fr.right + 6 * dp;
+                        }
+                        cy += 28 * dp;
+                    }
                 }
                 if (t.act != null && t.done) {                       // confirmation plates inside card
                     cy += 4 * dp;
@@ -1856,6 +2087,60 @@ public class AskAct extends Activity {
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(down ? col : Metro.LINE);
             c.drawPath(path, q);
             text(c, label, r.centerX(), r.centerY() + 3.2f * dp, 8.5f, col, Paint.Align.CENTER, 0);
+        }
+
+        /** Renders Markdown replies with fenced code blocks (chamfered mono box + 1-tap COPY CODE) and crisp bullet indentation */
+        float drawRichReply(Canvas c, String body, float x, float y, float iw, int codeCol) {
+            String[] parts = body.split("```");
+            for (int i = 0; i < parts.length; i++) {
+                String seg = parts[i];
+                if (i % 2 == 1) {
+                    // fenced code block: strip optional language tag on first line
+                    int nl = seg.indexOf('\n');
+                    final String code = (nl >= 0 && nl < 16 && seg.substring(0, nl).trim().matches("[a-zA-Z0-9_+-]*"))
+                            ? seg.substring(nl + 1).trim() : seg.trim();
+                    if (code.isEmpty()) continue;
+                    float boxTop = y - 8 * dp;
+                    y += 14 * dp;
+                    q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(11.5f * dp);
+                    q.setStyle(Paint.Style.FILL); q.setColor(0xFFC0CAF5); q.setTextAlign(Paint.Align.LEFT);
+                    for (String ln : code.split("\n")) {
+                        for (String wln : wrap(ln, iw - 20 * dp, 40)) {
+                            c.drawText(wln, x + 10 * dp, y, q);
+                            y += 15.5f * dp;
+                        }
+                    }
+                    RectF cpR = new RectF(x + iw - 76 * dp, boxTop + 4 * dp, x + iw - 6 * dp, boxTop + 22 * dp);
+                    drawMiniChip(c, cpR, "COPY CODE", codeCol);
+                    hits.add(new Object[]{cpR, new Runnable() { public void run() {
+                        try {
+                            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("code", code));
+                            ClipVault.add(AskAct.this, code, false);
+                            Metro.toast(AskAct.this, "Copied code");
+                        } catch (Throwable ignored) { }
+                    } }});
+                    float boxBot = y + 4 * dp;
+                    RectF br = new RectF(x, boxTop, x + iw, boxBot);
+                    Metro.ncShape(path, br.left, br.top, br.right, br.bottom, 5 * dp, 1.2f * dp, br.width() * 0.2f);
+                    q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(codeCol);
+                    c.drawPath(path, q);
+                    y = boxBot + 12 * dp;
+                } else if (!seg.trim().isEmpty()) {
+                    y = para(c, seg.trim(), x, y, iw, 0xFFE6ECFF, 14.5f);
+                }
+            }
+            return y;
+        }
+
+        String[][] followUpsFor(Turn t) {
+            if (t.sys == null) return null;
+            if (t.sys.indexOf("PRIVACY") >= 0) return new String[][]{{"SOCIAL KILL", "lock down social media"}, {"AD SHIELD", "turn off targeted ads"}};
+            if (t.sys.indexOf("SYSTEM HEALTH") >= 0) return new String[][]{{"TRIM CACHES", "trim caches"}, {"REBIND LINK", "rebind link"}};
+            if (t.sys.indexOf("OBSIDIAN RAG") >= 0 || t.sys.indexOf("RESEARCH") >= 0) return new String[][]{{"GEMMA MEMORY", "gemma memory"}, {"PLAYBOOKS", "playbooks"}};
+            if (t.sys.indexOf("INBOX") >= 0) return new String[][]{{"OPEN INBOX", "open inbox"}};
+            if (t.sys.indexOf("DB LIVE") >= 0) return new String[][]{{"TRAVEL BRIEF", "travel brief"}};
+            return null;
         }
     }
 }
