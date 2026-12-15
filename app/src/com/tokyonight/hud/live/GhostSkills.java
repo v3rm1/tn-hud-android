@@ -254,4 +254,88 @@ final class GhostSkills {
                 ? "No playbooks found in " + VaultRag.GEMMA_REL + "/. Drop any Markdown checklist (e.g. Travel-Checklist.md) there."
                 : "No playbook matching \"" + name + "\" in " + VaultRag.GEMMA_REL + "/.";
     }
+
+    // ---------------------------------------------------------------- 9. Kitchen & Recipe Co-Pilot
+
+    static String kitchenCopilotContext(Context c, String query) {
+        StringBuilder sb = new StringBuilder();
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        ArrayList<String[]> pantry = Pantry.items(c);
+        if (!pantry.isEmpty()) {
+            sb.append("Pantry on hand: ");
+            for (int i = 0; i < pantry.size() && i < 20; i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(pantry.get(i)[0]);
+            }
+            sb.append('\n');
+        }
+        sb.append("In season: ").append(InSeason.line(java.util.Calendar.getInstance())).append('\n');
+        ArrayList<Recipe> all = Recipe.all(c);
+        if (!all.isEmpty()) {
+            sb.append("\nSaved / Obsidian recipes:\n");
+            int added = 0;
+            for (Recipe r : all) {
+                if (r.name == null) continue;
+                boolean hit = q.isEmpty() || q.indexOf("pantry") >= 0 || r.name.toLowerCase(Locale.ROOT).indexOf(q) >= 0;
+                if (!hit) {
+                    for (String ing : r.ingredients) {
+                        for (String tok : q.split("[,\\s]+")) {
+                            if (tok.length() >= 3 && ing.toLowerCase(Locale.ROOT).indexOf(tok) >= 0) { hit = true; break; }
+                        }
+                        if (hit) break;
+                    }
+                }
+                if (hit && added < 8) {
+                    sb.append("- ").append(r.name).append(" (serves ").append(Math.max(1, r.serves)).append(", ")
+                            .append(r.ingredients.size()).append(" ingredients: ");
+                    for (int j = 0; j < r.ingredients.size() && j < 6; j++) {
+                        if (j > 0) sb.append(", ");
+                        sb.append(r.ingredients.get(j));
+                    }
+                    sb.append(")\n");
+                    added++;
+                }
+            }
+        }
+        String rag = VaultRag.retrieve(c, "recipe cook " + q, 3);
+        if (!rag.startsWith("No Obsidian") && !rag.startsWith("Obsidian vault is not")) {
+            sb.append("\nObsidian recipe notes:\n").append(rag).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    // ---------------------------------------------------------------- 10. Fuji X-T50 Shoot Brief
+
+    static String fujiShootBriefContext(Context c) {
+        StringBuilder sb = new StringBuilder();
+        String light = Fuji.lightNow(c);
+        sb.append("Camera: ").append(Fuji.modelName(c)).append('\n');
+        sb.append("Light right now: ").append(light).append('\n');
+        HudRenderer.Data d = HudBus.data;
+        if (d != null) {
+            if (!Float.isNaN(d.wxTemp)) sb.append(String.format(Locale.US, "Weather: %.0f°C %s\n", d.wxTemp, MetroStart.wmo(d.wxCode)));
+            if (d.lkSun != null) sb.append("Sun window: ").append(d.lkSunLabel == null ? "Sun" : d.lkSunLabel).append(" ").append(d.lkSun).append('\n');
+        }
+        ArrayList<String[]> recs = Fuji.recipes(light);
+        if (!recs.isEmpty()) {
+            sb.append("Top built-in recipes for ").append(light).append(": ");
+            for (int i = 0; i < recs.size() && i < 3; i++) {
+                if (i > 0) sb.append("; ");
+                sb.append(recs.get(i)[0]);
+            }
+            sb.append('\n');
+        }
+        ArrayList<FilmRecipeVault.Recipe> custom = FilmRecipeVault.load(c);
+        if (!custom.isEmpty()) {
+            sb.append("Saved X-T50 custom recipes: ");
+            for (int i = 0; i < custom.size() && i < 5; i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(custom.get(i).name).append(" (").append(custom.get(i).sim).append(")");
+            }
+            sb.append('\n');
+        }
+        String exif = AskBridges.exifStats(c, "fuji");
+        if (exif != null && !exif.startsWith("No ")) sb.append('\n').append(exif).append('\n');
+        return sb.toString().trim();
+    }
 }

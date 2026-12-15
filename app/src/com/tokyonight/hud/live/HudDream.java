@@ -80,12 +80,12 @@ public class HudDream extends DreamService implements SensorEventListener {
         } catch (Throwable ignored) { }
     }
 
-    /** {"78%", "1h 20m" or "full" or "--", the charging line (watts, temperature), the battery's wear line} — cached 30 s */
+    /** {"78%", "1h 20m" or "full" or "--", "24.8 W · 34°", wear, smart-overnight/desk line, "24.8"} — cached 30 s */
     String[] charge() {
         long now = System.currentTimeMillis();
         if (chargeCache != null && now - chargeAt < 30000L) return chargeCache;
         chargeAt = now;
-        String a = "--%", b = "--", w = null, wear = null;
+        String a = "--%", b = "--", w = null, wear = null, desk = null, wNum = "0";
         Intent bi = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         try {
             int lvl = bi.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), sc = bi.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
@@ -100,13 +100,28 @@ public class HudDream extends DreamService implements SensorEventListener {
             float volts = bi.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) / 1000f, temp = bi.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
             int ua = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
             float watts = Math.abs(ua) / 1e6f * volts;
-            if (Math.abs(ua) > 1000 && Math.abs(ua) < 20000000) w = String.format(java.util.Locale.US, "%.1f W", watts);
-            if (temp > 0) w = (w == null ? "" : w + " · ") + String.format(java.util.Locale.US, "%.0f°", temp) + (temp >= 40 ? " · RUNNING HOT" : "");
+            if (Math.abs(ua) > 1000 && Math.abs(ua) < 20000000) {
+                w = String.format(java.util.Locale.US, "%.1f W", watts);
+                wNum = String.format(java.util.Locale.US, "%.1f", watts);
+            }
+            if (temp > 0) w = (w == null ? "" : w + " \u00b7 ") + String.format(java.util.Locale.US, "%.1f\u00b0C", temp) + (temp >= 40 ? " \u00b7 HOT" : "");
             int cyc = bi.getIntExtra("android.os.extra.CYCLE_COUNT", -1);
             long cc = bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
-            if (cyc > 0 || (cc > 0 && pct > 0)) wear = (cyc > 0 ? cyc + " CYCLES" : "") + (cc > 0 && pct > 0 ? (cyc > 0 ? " · " : "") + "ABOUT " + (cc / 10 / pct) + " MAH WHEN FULL" : "");
+            if (cyc > 0 || (cc > 0 && pct > 0)) wear = (cyc > 0 ? cyc + " CYCLES" : "") + (cc > 0 && pct > 0 ? (cyc > 0 ? " \u00b7 " : "") + "ABOUT " + (cc / 10 / pct) + " MAH WHEN FULL" : "");
+            boolean smart = Prefs.of(this).getBoolean("batOvernight", false);
+            int guard = -1;
+            try { guard = android.provider.Settings.Global.getInt(getContentResolver(), "protect_battery", -1); } catch (Throwable ignored) { }
+            long al = Moments.nextAlarm(this);
+            if (smart && al > now && al - now < 16 * 3600_000L) {
+                String alHm = new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date(al));
+                desk = (guard == 1 ? "SMART HOLD 80% \u203a " : "TOP-UP 100% BY ") + alHm;
+            } else if (guard == 1) {
+                desk = "80% CHARGE GUARD ACTIVE";
+            } else if (volts > 0) {
+                desk = String.format(java.util.Locale.US, "%.2f V \u00b7 %d MA", volts, Math.round(Math.abs(ua) / 1000f));
+            }
         } catch (Throwable ignored) { }
-        return chargeCache = new String[]{a, b, w, wear};
+        return chargeCache = new String[]{a, b, w, wear, desk, wNum};
     }
 
     @Override public void onAttachedToWindow() {

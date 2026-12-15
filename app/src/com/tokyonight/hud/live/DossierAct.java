@@ -262,11 +262,16 @@ public class DossierAct extends Activity {
             hits.add(new Object[]{new RectF(W - m - 178 * dp, ty - 22 * dp, W - m - 92 * dp, ty + 10 * dp), new Runnable() { public void run() {
                 start(AskAct.open(DossierAct.this, "text", "brief me on " + x.name));
             } }});
-            text(c, "LOG CATCH-UP", W - m, ty, 9, HomeData.GREEN, Paint.Align.RIGHT, 0);
-            hits.add(new Object[]{new RectF(W - m - 90 * dp, ty - 22 * dp, W, ty + 10 * dp), new Runnable() { public void run() {
-                Bonds.Pick pk = new Bonds.Pick(); pk.key = x.key;
-                Bonds.markDone(DossierAct.this, pk);
-                Metro.toast(DossierAct.this, "Logged catch-up with " + x.name);
+            text(c, "CALL NOTE", W - m, ty, 9, HomeData.GREEN, Paint.Align.RIGHT, 0);
+            hits.add(new Object[]{new RectF(W - m - 88 * dp, ty - 22 * dp, W, ty + 10 * dp), new Runnable() { public void run() {
+                PageView.ask(DossierAct.this, "Call note · " + x.name, "summary, follow-ups, next steps\u2026", "", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, new PageView.Got() {
+                    public void on(String note) {
+                        Bonds.Pick pk = new Bonds.Pick(); pk.key = x.key;
+                        Bonds.markDone(DossierAct.this, pk);
+                        String res = GhostSkills.appendGemmaFile(DossierAct.this, "Calls.md", "GHOST Call Notes", "**" + x.name + "** — " + note.trim());
+                        Metro.toast(DossierAct.this, res);
+                    }
+                });
             } }});
             y += ph + 28 * dp;
             // ---- groups of their own: a tap to change them

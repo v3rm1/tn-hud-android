@@ -98,19 +98,96 @@ final class PrivacyShield {
         return out;
     }
 
-    /** Blocks camera, audio (microphone), and location for Instagram, Facebook, Bluesky, Cosmos, Mastodon, Reddit, Threads */
+    static final int BIT_CAM = 1, BIT_MIC = 2, BIT_LOC = 4;
+
+    /** All apps in the Privacy Sensor Matrix: installed core 7 social apps + user-added custom apps */
+    static ArrayList<String[]> matrixApps(Context c) {
+        ArrayList<String[]> out = installedSensorRuleApps(c);
+        if (c == null) return out;
+        java.util.HashSet<String> seen = new java.util.HashSet<String>();
+        for (String[] a : out) seen.add(a[0]);
+        String raw = Prefs.of(c).getString("privCustomApps", "");
+        PackageManager pm = c.getPackageManager();
+        for (String ln : raw.split("\n")) {
+            int sep = ln.indexOf('|');
+            if (sep <= 0) continue;
+            String pkg = ln.substring(0, sep).trim(), lbl = ln.substring(sep + 1).trim();
+            if (pkg.isEmpty() || seen.contains(pkg) || !SAFE_PKG.matcher(pkg).matches()) continue;
+            try {
+                pm.getPackageInfo(pkg, 0);
+                out.add(new String[]{pkg, lbl.isEmpty() ? pkg : lbl});
+                seen.add(pkg);
+            } catch (Throwable ignored) { }
+        }
+        return out;
+    }
+
+    static boolean addMatrixApp(Context c, String pkg, String label) {
+        if (c == null || pkg == null || !SAFE_PKG.matcher(pkg).matches() || !NetCut.safe(pkg)) return false;
+        String raw = Prefs.of(c).getString("privCustomApps", "");
+        if (raw.indexOf(pkg + "|") >= 0) return false;
+        String clean = (label == null || label.trim().isEmpty() ? pkg : label.trim()).replace('|', ' ').replace('\n', ' ');
+        Prefs.of(c).edit().putString("privCustomApps", (raw.isEmpty() ? "" : raw + "\n") + pkg + "|" + clean).apply();
+        return true;
+    }
+
+    static int sensorMask(Context c, String pkg) {
+        return c == null || pkg == null ? (BIT_CAM | BIT_MIC | BIT_LOC) : Prefs.of(c).getInt("privMask_" + pkg, BIT_CAM | BIT_MIC | BIT_LOC);
+    }
+
+    static String sensorMaskCmd(String pkg, int mask, boolean active) {
+        if (pkg == null || !SAFE_PKG.matcher(pkg).matches()) return "";
+        String cam = active && (mask & BIT_CAM) != 0 ? "ignore" : "default";
+        String mic = active && (mask & BIT_MIC) != 0 ? "ignore" : "default";
+        String loc = active && (mask & BIT_LOC) != 0 ? "ignore" : "default";
+        return "cmd appops set " + pkg + " CAMERA " + cam + "; "
+                + "cmd appops set " + pkg + " RECORD_AUDIO " + mic + "; "
+                + "cmd appops set " + pkg + " FINE_LOCATION " + loc + "; "
+                + "cmd appops set " + pkg + " COARSE_LOCATION " + loc + "; "
+                + "cmd appops set " + pkg + " MONITOR_LOCATION " + loc + "; "
+                + "cmd appops set " + pkg + " MONITOR_HIGH_POWER_LOCATION " + loc + "; ";
+    }
+
+    /** Toggles one sensor bit (BIT_CAM, BIT_MIC, BIT_LOC) for a package and enforces immediately via Shizuku */
+    static String toggleSensor(final Context c, final String pkg, String label, int bit) {
+        if (c == null || pkg == null || !SAFE_PKG.matcher(pkg).matches()) return "Invalid package.";
+        final int next = sensorMask(c, pkg) ^ bit;
+        Prefs.of(c).edit().putInt("privMask_" + pkg, next).apply();
+        String what = bit == BIT_CAM ? "Camera" : bit == BIT_MIC ? "Mic" : "Location";
+        boolean blocked = (next & bit) != 0;
+        if (!Priv.ready()) return what + (blocked ? " marked BLOCKED" : " marked ALLOWED") + " for " + label + " (connect Shizuku to enforce).";
+        Priv.runAsync(sensorMaskCmd(pkg, next, true), null);
+        return what + (blocked ? " BLOCKED" : " ALLOWED") + " for " + label;
+    }
+
+    /** Temporarily allows CAM, MIC, LOC for an app for N minutes, then restores its stored matrix mask */
+    static String tempGrantAllSensors(final Context c, final String pkg, final String label, int minutes) {
+        if (!Priv.ready()) return "15m grant needs Shizuku running.";
+        if (pkg == null || !SAFE_PKG.matcher(pkg).matches()) return "Invalid package.";
+        final int mins = Math.max(1, Math.min(60, minutes));
+        Priv.runAsync(sensorMaskCmd(pkg, 0, false), null);
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            public void run() {
+                new Thread(new Runnable() { public void run() {
+                    if (!Priv.ready()) return;
+                    Priv.run(sensorMaskCmd(pkg, sensorMask(c, pkg), true));
+                    Metro.toast(c, "Auto-revoked 15m sensor grant for " + label);
+                } }, "priv-revoke-all").start();
+            }
+        }, mins * 60_000L);
+        return "Granted CAM/MIC/LOC to " + label + " for " + mins + " min (auto-revokes).";
+    }
+
+    /** Blocks camera, audio (microphone), and location for matrix apps per each app's sensor mask */
     static String applySensorRule(Context c, boolean block) {
         if (!Priv.ready()) return "Sensor privacy rule needs Shizuku running.";
-        ArrayList<String[]> apps = installedSensorRuleApps(c);
+        ArrayList<String[]> apps = matrixApps(c);
         Prefs.of(c).edit().putBoolean("privSensorRule", block).apply();
-        if (apps.isEmpty()) return "None of the 7 target social apps are installed.";
-        String mode = block ? "ignore" : "default";
+        if (apps.isEmpty()) return "None of the target apps are installed.";
         StringBuilder sh = new StringBuilder();
         StringBuilder names = new StringBuilder();
         for (String[] a : apps) {
-            for (String op : SENSOR_OPS) {
-                sh.append("cmd appops set ").append(a[0]).append(' ').append(op).append(' ').append(mode).append("; ");
-            }
+            sh.append(sensorMaskCmd(a[0], sensorMask(c, a[0]), block));
             if (names.length() > 0) names.append(", ");
             names.append(a[1]);
         }

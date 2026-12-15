@@ -50,9 +50,71 @@ public class AskAct extends Activity {
             {"/ads", "turn off targeted ads", "1"}, {"/rag", "rag ", "0"}, {"/remember", "remember ", "0"},
             {"/paper", "paper ", "0"}, {"/db", "db ", "0"}, {"/screen", "summarise this screen", "1"},
             {"/pilot", "pilot ", "0"}, {"/distill", "distill today", "1"}, {"/brief", "prep meeting", "1"},
-            {"/triage", "triage inbox", "1"}, {"/doctor", "doctor", "1"}, {"/playbook", "playbooks", "1"},
-            {"/receipt", "extract receipt", "1"}, {"/research", "research ", "0"}, {"/travel", "travel brief", "1"}
+            {"/triage", "triage inbox", "1"}, {"/digest", "digest notifications", "1"}, {"/shoot", "shoot brief", "1"},
+            {"/chef", "cook with ", "0"}, {"/callnote", "log call note ", "0"}, {"/doctor", "doctor", "1"},
+            {"/playbook", "playbooks", "1"}, {"/receipt", "extract receipt", "1"}, {"/research", "research ", "0"},
+            {"/travel", "travel brief", "1"}
     };
+
+    static final String[][] DEFAULT_MACROS = {
+            {"MORNING SWEEP", "daily brief then triage inbox then doctor"},
+            {"TRAVEL LOCKDOWN", "travel mode then lock down social media then turn off targeted ads"},
+            {"DEEP WORK", "deep work mode then block social sensors then 60 hz"}
+    };
+
+    /** Returns saved GHOST command-chain macros ({name, chain}) */
+    static ArrayList<String[]> macros(Context c) {
+        ArrayList<String[]> out = new ArrayList<String[]>();
+        try {
+            String raw = Prefs.of(c).getString("ghostMacros", "");
+            if (raw == null || raw.trim().isEmpty()) {
+                for (String[] m : DEFAULT_MACROS) out.add(m);
+                return out;
+            }
+            org.json.JSONArray arr = new org.json.JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject o = arr.getJSONObject(i);
+                String n = o.optString("name", "").trim(), s = o.optString("steps", "").trim();
+                if (!n.isEmpty() && !s.isEmpty()) out.add(new String[]{n, s});
+            }
+        } catch (Throwable ignored) { }
+        if (out.isEmpty()) for (String[] m : DEFAULT_MACROS) out.add(m);
+        return out;
+    }
+
+    static void saveMacros(Context c, ArrayList<String[]> list) {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray();
+            for (String[] m : list) arr.put(new org.json.JSONObject().put("name", m[0]).put("steps", m[1]));
+            Prefs.of(c).edit().putString("ghostMacros", arr.toString()).apply();
+        } catch (Throwable ignored) { }
+    }
+
+    void addMacroDialog() {
+        Glass g = new Glass(this, true, null);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.EditText nm = g.field("");
+        nm.setHint("Macro name (e.g. NIGHT RUN)");
+        final android.widget.EditText ch = g.field("");
+        ch.setHint("Commands joined with 'then' (e.g. nightstand mode then 60 hz)");
+        ch.setMinLines(2);
+        col.addView(g.padded(nm));
+        col.addView(g.padded(ch));
+        g.sheet("New GHOST Macro", "CHAIN", col, new String[]{"Cancel", "Save"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w != 1) return;
+                String n = nm.getText().toString().trim().toUpperCase(Locale.ROOT);
+                String s = ch.getText().toString().trim();
+                if (n.isEmpty() || s.isEmpty()) { Metro.toast(AskAct.this, "Enter name and commands"); return; }
+                ArrayList<String[]> list = macros(AskAct.this);
+                list.add(new String[]{n, s});
+                saveMacros(AskAct.this, list);
+                Metro.toast(AskAct.this, "Saved macro: " + n);
+                redraw();
+            }
+        }).show();
+    }
 
     static Intent open(Context c, String mode, String q) {
         return new Intent(c, AskAct.class).putExtra("mode", mode).putExtra("q", q).putExtra("tnhud.token", HudLauncher.TOKEN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -476,9 +538,13 @@ public class AskAct extends Activity {
             if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }   // over the lock screen; anything that acts unlocks first
             listen(); return;
         }
-        if (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_PROCESS_TEXT.equals(i.getAction())) {   // Share › Ask, or select text › Ask: you chose to hand it over
+        if (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_PROCESS_TEXT.equals(i.getAction())) {   // Share › Ask GHOST, or select text › Ask GHOST
             CharSequence s = Intent.ACTION_SEND.equals(i.getAction()) ? i.getCharSequenceExtra(Intent.EXTRA_TEXT) : i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
-            if (s != null && s.toString().trim().length() > 0) shared(s.toString().trim(), i.getStringExtra(Intent.EXTRA_SUBJECT));
+            String payload = s == null ? "" : s.toString().trim();
+            String subj = i.getStringExtra(Intent.EXTRA_SUBJECT);
+            android.net.Uri stream = i.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (payload.isEmpty() && stream != null) payload = describeSharedStream(stream, i.getType());
+            if (!payload.isEmpty()) showShareActions(payload, subj);
             return;
         }
         if (!HudLauncher.TOKEN.equals(i.getStringExtra("tnhud.token"))) return;   // only TN-HUD itself may hand over a question
@@ -998,13 +1064,79 @@ public class AskAct extends Activity {
         }
     }
 
-    /** text shared to Ask (or a link to a page, fetched over https and reduced to its text): the gist in a few points,
-     *  and the unusual terms in plain words. At most 6000 characters go to the model (its window is 8,192 tokens, shared with the instructions). */
-    void shared(final String text, final String subject) {
+    /** Extracts readable metadata/EXIF or text excerpt from a shared file/image/PDF URI */
+    String describeSharedStream(android.net.Uri u, String mime) {
+        StringBuilder sb = new StringBuilder();
+        String name = u.getLastPathSegment();
+        try {
+            android.database.Cursor q = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE}, null, null, null);
+            if (q != null) {
+                if (q.moveToFirst()) {
+                    String dn = q.getString(0);
+                    long sz = q.getLong(1);
+                    if (dn != null && !dn.isEmpty()) name = dn;
+                    sb.append("Shared file: ").append(name).append(" (").append(Math.max(1, sz / 1024)).append(" KB, ").append(mime == null ? "file" : mime).append(")\n");
+                }
+                q.close();
+            }
+        } catch (Throwable ignored) { }
+        if (mime != null && mime.startsWith("image/")) {
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(u);
+                if (in != null) {
+                    android.media.ExifInterface ex = new android.media.ExifInterface(in);
+                    in.close();
+                    String mod = ex.getAttribute(android.media.ExifInterface.TAG_MODEL);
+                    String dt = ex.getAttribute(android.media.ExifInterface.TAG_DATETIME);
+                    String fl = ex.getAttribute(android.media.ExifInterface.TAG_FOCAL_LENGTH);
+                    String iso = ex.getAttribute(android.media.ExifInterface.TAG_ISO_SPEED_RATINGS);
+                    String fn = ex.getAttribute(android.media.ExifInterface.TAG_F_NUMBER);
+                    String exp = ex.getAttribute(android.media.ExifInterface.TAG_EXPOSURE_TIME);
+                    if (mod != null) sb.append("Camera: ").append(mod).append('\n');
+                    if (dt != null) sb.append("Taken: ").append(dt).append('\n');
+                    if (fl != null || iso != null || fn != null) sb.append("EXIF: ").append(fl == null ? "" : fl + "mm ").append(fn == null ? "" : "f/" + fn + " ").append(exp == null ? "" : exp + "s ").append(iso == null ? "" : "ISO " + iso).append('\n');
+                }
+            } catch (Throwable ignored) { }
+        } else {
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(u);
+                if (in != null) {
+                    byte[] buf = new byte[4096];
+                    int n = in.read(buf); in.close();
+                    if (n > 0) {
+                        String raw = new String(buf, 0, n, "UTF-8").replaceAll("[^\\p{Print}\\n\\t\\u00C0-\\u024F]", " ").replaceAll("\\s{2,}", " ").trim();
+                        if (raw.length() > 30) sb.append("Content preview:\n").append(raw.length() > 2400 ? raw.substring(0, 2400) : raw);
+                    }
+                }
+            } catch (Throwable ignored) { }
+        }
+        return sb.toString().trim();
+    }
+
+    /** 1-tap Share-Sheet -> Ask GHOST action selector: Summarize, Translate, Critique, Save to Vault */
+    void showShareActions(final String text, final String subject) {
+        String preview = (subject != null && !subject.trim().isEmpty() ? subject.trim() : text);
+        if (preview.length() > 48) preview = preview.substring(0, 47) + "\u2026";
+        String[] acts = {"SUMMARIZE", "TRANSLATE (DE / EN)", "CRITIQUE & KEY CLAIMS", "SAVE TO OBSIDIAN VAULT"};
+        new Glass(this, true, null).list(preview, "SHARE \u203a GHOST", acts, -1, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 0) shared(text, subject, "summarize");
+                else if (w == 1) shared(text, subject, "translate");
+                else if (w == 2) shared(text, subject, "critique");
+                else if (w == 3) {
+                    String title = subject != null && !subject.trim().isEmpty() ? "**" + subject.trim() + "**\n" : "";
+                    Metro.toast(AskAct.this, GhostSkills.appendGemmaFile(AskAct.this, "Shared.md", "GHOST Shared Clips", title + text));
+                }
+            }
+        }).show();
+    }
+
+    /** text shared to Ask (or a link to a page, fetched over https and reduced to its text). */
+    void shared(final String text, final String subject, final String action) {
         Turn t0 = new Turn();
         boolean link = text.matches("(?s)\\s*https?://\\S+\\s*") || (text.length() < 400 && text.matches("(?s).*https://\\S+.*") && text.split("\\s+").length < 30);
         t0.q = link ? "this page" : (subject != null && !subject.trim().isEmpty() ? subject.trim() : text.length() > 70 ? text.substring(0, 70) + "\u2026" : text);
-        t0.sys = "SHARED \u00b7 SUMMARY ON THIS PHONE";
+        t0.sys = "SHARED \u00b7 " + action.toUpperCase(Locale.ROOT);
         final boolean isLink = link;
         job(t0, new Job() { public void run(Turn t) throws Exception {
             String body = text;
@@ -1018,9 +1150,17 @@ public class AskAct extends Activity {
                 body = pg[1];
                 if (body.trim().length() < 80) throw new Exception("the page has too little text to read (it may need a login or JavaScript)");
             }
-            if (body.length() > 6000) { body = body.substring(0, 6000); t.sys = "SHARED \u00b7 THE FIRST 6000 CHARACTERS"; }
-            stream(t, "Summarise the text the user shares in at most five short bullet points (\u2022), in English whatever its language. "
-                    + "Then, under \"Terms:\", explain up to three technical or unusual terms from it in plain words, one line each, or leave that out. Be brief.", body, false);
+            if (body.length() > 6000) { body = body.substring(0, 6000); t.sys = "SHARED \u00b7 " + action.toUpperCase(Locale.ROOT) + " (6K)"; }
+            String sysPrompt;
+            if ("translate".equals(action)) {
+                sysPrompt = "Translate the shared text cleanly: if it is in German (or another non-English language), translate to crisp British English; if it is in English, translate to natural German. Preserve key technical terms. Be concise.";
+            } else if ("critique".equals(action)) {
+                sysPrompt = "Critique the shared text sharply: list (1) core claim, (2) strongest evidence or point, (3) 2-3 weak spots, missing assumptions, or counter-arguments. Concise bullets.";
+            } else {
+                sysPrompt = "Summarise the text the user shares in at most five short bullet points (\u2022), in English whatever its language. "
+                        + "Then, under \"Terms:\", explain up to three technical or unusual terms from it in plain words, one line each, or leave that out. Be brief.";
+            }
+            stream(t, sysPrompt, body, false);
         } });
     }
 
@@ -1779,6 +1919,110 @@ public class AskAct extends Activity {
                 stream(t, "Walk the runner through this personal playbook cleanly as a numbered checklist, noting any TN-HUD Ask commands (modes, timers, Privacy Shield, Ad Shield, DB rail, X-T50) they can fire at each step.\n\n" + pb, "Run this playbook", true);
                 return true;
             }
+            case "notif_digest": {
+                t.sys = "NOTIFICATION DIGEST \u00b7 ACTION / FYI / NOISE";
+                String digest = AskBridges.allNotifDigest(c);
+                if (digest.startsWith("No active")) { t.a = digest; return true; }
+                stream(t, "Group these active phone notifications into three crisp sections: ACTION REQUIRED (VIP/urgent), FYI (worth reading), and NOISE (safe to dismiss). One short line per item.\n\n" + digest, "Digest my notifications", true);
+                t.label = "DISMISS NOISE";
+                t.act = new Runnable() { public void run() {
+                    int n = AskBridges.dismissNoise(c);
+                    Metro.toast(c, n == 0 ? "No noise notifications to clear" : "Dismissed " + n + " noise notifications");
+                } };
+                return true;
+            }
+            case "call_note": {
+                t.sys = "CALL LOG \u00b7 OBSIDIAN PHONE/GEMMA/CALLS.MD";
+                String body = r.optString("text", "").trim();
+                if (body.isEmpty()) return false;
+                t.a = GhostSkills.appendGemmaFile(c, "Calls.md", "GHOST Call Notes", body);
+                return true;
+            }
+            case "kitchen_chef": {
+                t.sys = "GHOST CHEF \u00b7 RECIPES + PANTRY";
+                state = "CHECKING RECIPES & PANTRY\u2026"; redraw();
+                String q0 = r.optString("q", "pantry");
+                String ctx = GhostSkills.kitchenCopilotContext(c, q0);
+                state = null;
+                stream(t, "Act as a concise kitchen co-pilot. Prefer matching saved/Obsidian recipes first; suggest a dish, scaled metric amounts, and a quick step plan with explicit cook time in minutes (e.g. '15 min').\n\n" + ctx, "Cook with: " + q0, true);
+                java.util.regex.Matcher tm = java.util.regex.Pattern.compile("(\\d{1,3})\\s*(?:min|mins|minutes?)").matcher(t.a.toLowerCase(Locale.ROOT));
+                if (tm.find()) {
+                    final int cookMin = Math.max(1, Math.min(240, Integer.parseInt(tm.group(1))));
+                    final String lbl = q0.length() > 24 ? q0.substring(0, 23) : q0;
+                    t.label = "START " + cookMin + "M COOK TIMER";
+                    t.act = new Runnable() { public void run() {
+                        Kitchen.add(c, System.currentTimeMillis() + cookMin * 60_000L, "timer", "GHOST: " + lbl, "");
+                        Metro.toast(c, "Kitchen timer started: " + cookMin + " min");
+                    } };
+                }
+                return true;
+            }
+            case "shoot_brief": {
+                t.sys = "FUJI X-T50 SHOOT BRIEF";
+                state = "READING LIGHT & EXIF\u2026"; redraw();
+                String ctx = GhostSkills.fujiShootBriefContext(c);
+                state = null;
+                stream(t, "Give a crisp 4-bullet Fujifilm X-T50 shoot brief for right now: (1) recommended film simulation/recipe, (2) starting exposure baseline (aperture, shutter, ISO), (3) light/golden-hour timing window, (4) one compositional prompt. Ground in this live context.\n\n" + ctx, "Give me a shoot brief", true);
+                t.label = "OPEN FUJI HUB";
+                t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
+                return true;
+            }
+            case "smart_alarm": {
+                t.sys = "SMART ALARM \u00b7 CALENDAR + OVERNIGHT CHARGE";
+                int before = Math.max(5, Math.min(180, r.optInt("before_min", 30)));
+                long nextStart = -1; String evTitle = "first meeting";
+                if (c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == 0) {
+                    android.database.Cursor q0 = null;
+                    try {
+                        long now0 = System.currentTimeMillis();
+                        android.net.Uri.Builder u = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
+                        android.content.ContentUris.appendId(u, now0 + 60_000L);
+                        android.content.ContentUris.appendId(u, now0 + 36 * 3600_000L);
+                        q0 = c.getContentResolver().query(u.build(), new String[]{android.provider.CalendarContract.Instances.BEGIN, android.provider.CalendarContract.Instances.TITLE, android.provider.CalendarContract.Instances.ALL_DAY},
+                                null, null, android.provider.CalendarContract.Instances.BEGIN);
+                        while (q0 != null && q0.moveToNext()) {
+                            if (q0.getInt(2) != 0) continue;
+                            nextStart = q0.getLong(0);
+                            evTitle = q0.getString(1) == null ? "meeting" : q0.getString(1);
+                            break;
+                        }
+                    } catch (Throwable ignored) { } finally { if (q0 != null) q0.close(); }
+                }
+                if (nextStart <= 0) { t.a = "No upcoming timed calendar event found in the next 36 hours."; return true; }
+                long wakeAt = nextStart - before * 60_000L;
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                cal.setTimeInMillis(wakeAt);
+                final int wh = cal.get(java.util.Calendar.HOUR_OF_DAY), wm = cal.get(java.util.Calendar.MINUTE);
+                t.a = String.format(Locale.ROOT, "Alarm %02d:%02d (%d min before %s) + Smart Overnight Charge ON.", wh, wm, before, evTitle);
+                t.label = "SET SMART ALARM";
+                t.act = new Runnable() { public void run() {
+                    Prefs.of(c).edit().putBoolean("batOvernight", true).apply();
+                    try {
+                        startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                                .putExtra(android.provider.AlarmClock.EXTRA_HOUR, wh)
+                                .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, wm)
+                                .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true));
+                        Metro.toast(c, String.format(Locale.ROOT, "Alarm %02d:%02d set · Overnight charge synced", wh, wm));
+                    } catch (Throwable e) { Metro.toast(c, "No clock app"); }
+                } };
+                return true;
+            }
+            case "focus_block": {
+                t.sys = "FOCUS BLOCK \u00b7 CALENDAR + SCHEDULE";
+                final int mins = Math.max(10, Math.min(360, r.optInt("minutes", 60)));
+                final int fh = r.optInt("hour", 14), fm = r.optInt("minute", 0);
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                cal.set(java.util.Calendar.HOUR_OF_DAY, fh); cal.set(java.util.Calendar.MINUTE, fm); cal.set(java.util.Calendar.SECOND, 0);
+                if (cal.getTimeInMillis() < System.currentTimeMillis() - 5 * 60_000L) cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+                final long startAt = cal.getTimeInMillis();
+                t.a = String.format(Locale.ROOT, "Block %d min Deep Focus at %02d:%02d in Calendar.", mins, fh, fm);
+                t.label = "BOOK FOCUS BLOCK";
+                t.act = new Runnable() { public void run() {
+                    addEvent("Deep Focus", startAt, mins, "");
+                    if (Math.abs(startAt - System.currentTimeMillis()) <= 5 * 60_000L) FocusTimer.start(c, mins);
+                } };
+                return true;
+            }
             default: return false;
         }
     }
@@ -1955,6 +2199,27 @@ public class AskAct extends Activity {
                     hits.add(new Object[]{r, new Runnable() { public void run() { ask(cmd, false); } }});
                 }
                 y += 2 * (tileH + gap) + 12 * dp;
+
+                // 2-column Saved GHOST Macros grid
+                text(c, "// SAVED MACROS (1-TAP CHAINS)", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
+                y += 12 * dp;
+                ArrayList<String[]> mList = macros(getContext());
+                int mCount = mList.size() + 1;
+                int violet = SubAppChrome.nightTint(getContext(), HomeData.VIOLET);
+                for (int i = 0; i < mCount; i++) {
+                    float tx = m + (i % 2) * (colW + gap), ty = y + (i / 2) * (tileH + gap);
+                    RectF r = new RectF(tx, ty, tx + colW, ty + tileH);
+                    if (i < mList.size()) {
+                        final String[] mc = mList.get(i);
+                        String sub = mc[1].length() > 24 ? mc[1].substring(0, 23) + "\u2026" : mc[1];
+                        drawDeckTile(c, r, mc[0], sub.toUpperCase(Locale.ROOT), violet);
+                        hits.add(new Object[]{r, new Runnable() { public void run() { ask(mc[1], false); } }});
+                    } else {
+                        drawDeckTile(c, r, "+ NEW MACRO", "CHAIN COMMANDS", Metro.DIM);
+                        hits.add(new Object[]{r, new Runnable() { public void run() { addMacroDialog(); } }});
+                    }
+                }
+                y += ((mCount + 1) / 2) * (tileH + gap) + 12 * dp;
             }
 
             for (final Turn t : turns) {

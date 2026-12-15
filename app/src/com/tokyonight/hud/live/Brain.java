@@ -84,6 +84,16 @@ final class Brain {
             String u = m.group(2) != null ? m.group(2) : m.group(4);
             return new Object[]{"intent", "timer", "minutes", u.startsWith("h") ? n * 60 : n};
         }
+        m = java.util.regex.Pattern.compile("^(?:wake me(?: up)?|set (?:an? )?alarm) (\\d{1,3}) ?(?:m|min|mins|minutes?) before (?:my )?(?:first |next )?(?:meeting|event|calendar)$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "smart_alarm", "before_min", Integer.parseInt(m.group(1))};
+        m = java.util.regex.Pattern.compile("^block (\\d{1,3}) ?(?:m|min|mins|minutes?) focus(?: at)? (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?$").matcher(l);
+        if (m.find()) {
+            int mins = Integer.parseInt(m.group(1));
+            int h = Integer.parseInt(m.group(2)), mi = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
+            String ap = m.group(4);
+            if ("pm".equals(ap) && h < 12) h += 12; else if ("am".equals(ap) && h == 12) h = 0;
+            if (h <= 23 && mi <= 59) return new Object[]{"intent", "focus_block", "minutes", mins, "hour", h, "minute", mi};
+        }
         m = java.util.regex.Pattern.compile("^(?:(?:set|add) )?(?:an? |my )?alarm (?:for |at )?(\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?$|^wake me (?:up )?at (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?$").matcher(l);
         if (m.find()) {
             int o = m.group(1) != null ? 0 : 3;
@@ -146,6 +156,12 @@ final class Brain {
         m = java.util.regex.Pattern.compile("^pilot[: ]+(.{2,160})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "pilot", "q", m.group(1).trim()};
         if (l.matches("^(?:triage inbox|inbox summary|summari[sz]e (?:unread|my unread|messages|my inbox))$")) return new Object[]{"intent", "triage"};
+        if (l.matches("^(?:digest notifications|notification digest|summari[sz]e notifications|ghost digest)$")) return new Object[]{"intent", "notif_digest"};
+        if (l.matches("^(?:shoot brief|fuji brief|photo brief|x-t50 brief|xt50 brief)$")) return new Object[]{"intent", "shoot_brief"};
+        m = java.util.regex.Pattern.compile("^(?:what can i )?cook with (.{2,120})$|^ghost chef[: ]+(.{2,120})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "kitchen_chef", "q", (m.group(1) != null ? m.group(1) : m.group(2)).trim()};
+        m = java.util.regex.Pattern.compile("^(?:log )?call note[: ]+(.{3,260})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "call_note", "text", said.trim().replaceFirst("(?i)^(?:log )?call note[:\\s]+", "")};
         if (l.matches("^(?:why is my battery draining|diagnose battery|battery drain cause|wakelocks)$")) return new Object[]{"intent", "diagnose", "kind", "battery"};
         if (l.matches("^(?:why is my phone hot|diagnose thermal|thermal check)$")) return new Object[]{"intent", "diagnose", "kind", "thermal"};
         if (l.matches("^(?:diagnose ram|diagnose memory|why is my phone slow)$")) return new Object[]{"intent", "diagnose", "kind", "mem"};

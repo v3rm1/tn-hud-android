@@ -272,7 +272,14 @@ public class KitchenAct extends Activity {
             y += 24 * dp;
             float bx = solid(c, "+ LINK", m, y, new Runnable() { public void run() { fromLink(); } });
             bx = button(c, "+ PASTE", bx + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() { fromPaste(); } });
-            button(c, "FERMENTS", bx + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() { startActivity(new Intent(x, FermentAct.class)); } });
+            button(c, "GHOST CHEF", bx + 8 * dp, y, HomeData.CYAN, new Runnable() { public void run() {
+                PageView.ask(KitchenAct.this, "GHOST Chef", "ingredients, scaling, or leave blank for pantry\u2026", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() {
+                    public void on(String s) {
+                        String q = s.trim().isEmpty() ? "cook with my pantry" : "cook with " + s.trim();
+                        startActivity(AskAct.open(KitchenAct.this, "text", q));
+                    }
+                });
+            } });
             y += 40 * dp;
             float fx = button(c, filterQ.isEmpty() ? "FILTER" : "\u00d7 " + filterQ.toUpperCase(Locale.getDefault()), m, y, filterQ.isEmpty() ? 0x99FFFFFF : HomeData.CYAN, new Runnable() { public void run() {
                 if (!filterQ.isEmpty()) { filterQ = ""; v.invalidate(); return; }

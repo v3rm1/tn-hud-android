@@ -97,6 +97,64 @@ public class RoutinesAct extends Activity {
                     } }).start();
                 } });
 
+        addSection("PRIVACY SENSOR MATRIX");
+        LinearLayout pTop = new LinearLayout(this);
+        pTop.setOrientation(LinearLayout.HORIZONTAL);
+        pTop.setPadding(0, Math.round(8 * dp), 0, Math.round(8 * dp));
+        final boolean killOn = PrivacyShield.socialKilled(this);
+        final boolean adOn = PrivacyShield.adShieldOn(this);
+        pTop.addView(matrixChip(killOn ? "KILL SWITCH: ON" : "KILL SWITCH: OFF", killOn ? HomeData.RED : Metro.DIM, new Runnable() {
+            public void run() {
+                new Thread(new Runnable() { public void run() {
+                    final String msg = killOn ? PrivacyShield.restoreSocial(RoutinesAct.this) : PrivacyShield.killSocial(RoutinesAct.this);
+                    runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, msg); rebuild(); } });
+                } }).start();
+            }
+        }));
+        pTop.addView(matrixChip(adOn ? "AD SHIELD: ON" : "AD SHIELD: OFF", adOn ? HomeData.GREEN : Metro.DIM, new Runnable() {
+            public void run() {
+                new Thread(new Runnable() { public void run() {
+                    final String msg = PrivacyShield.adShield(RoutinesAct.this, !adOn, null);
+                    runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, msg); rebuild(); } });
+                } }).start();
+            }
+        }));
+        body.addView(pTop);
+        ArrayList<String[]> mApps = PrivacyShield.matrixApps(this);
+        if (mApps.isEmpty()) {
+            addDim("No tracked social apps installed. Tap + ADD APP below to add any app.");
+        } else {
+            for (final String[] ap : mApps) {
+                int mask = PrivacyShield.sensorMask(this, ap[0]);
+                LinearLayout mRow = new LinearLayout(this);
+                mRow.setOrientation(LinearLayout.HORIZONTAL);
+                mRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                mRow.setPadding(0, Math.round(7 * dp), 0, Math.round(7 * dp));
+                TextView nm = tv(ap[1], 13, Metro.TEXT);
+                nm.setSingleLine(true);
+                mRow.addView(nm, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                boolean cam = (mask & PrivacyShield.BIT_CAM) != 0;
+                boolean mic = (mask & PrivacyShield.BIT_MIC) != 0;
+                boolean loc = (mask & PrivacyShield.BIT_LOC) != 0;
+                mRow.addView(matrixChip("CAM", cam ? HomeData.RED : Metro.DIM, new Runnable() {
+                    public void run() { Metro.toast(RoutinesAct.this, PrivacyShield.toggleSensor(RoutinesAct.this, ap[0], ap[1], PrivacyShield.BIT_CAM)); rebuild(); }
+                }));
+                mRow.addView(matrixChip("MIC", mic ? HomeData.RED : Metro.DIM, new Runnable() {
+                    public void run() { Metro.toast(RoutinesAct.this, PrivacyShield.toggleSensor(RoutinesAct.this, ap[0], ap[1], PrivacyShield.BIT_MIC)); rebuild(); }
+                }));
+                mRow.addView(matrixChip("LOC", loc ? HomeData.RED : Metro.DIM, new Runnable() {
+                    public void run() { Metro.toast(RoutinesAct.this, PrivacyShield.toggleSensor(RoutinesAct.this, ap[0], ap[1], PrivacyShield.BIT_LOC)); rebuild(); }
+                }));
+                mRow.addView(matrixChip("15M", HomeData.CYAN, new Runnable() {
+                    public void run() { Metro.toast(RoutinesAct.this, PrivacyShield.tempGrantAllSensors(RoutinesAct.this, ap[0], ap[1], 15)); }
+                }));
+                body.addView(mRow);
+            }
+        }
+        addRow("+ ADD APP TO MATRIX", "Pick any installed app to enforce CAM / MIC / LOC sensor blocks", HomeData.CYAN, new Runnable() {
+            public void run() { pickMatrixApp(); }
+        });
+
         addSection("SCHEDULED WINDOWS");
         final ArrayList<ScheduleRule.Rule> sch = ScheduleRule.all(this);
         for (int i = 0; i < sch.size(); i++) {
@@ -226,6 +284,57 @@ public class RoutinesAct extends Activity {
         TextView t = tv(msg, 12, Metro.DIM);
         t.setPadding(0, Math.round(8 * dp), 0, Math.round(6 * dp));
         body.addView(t);
+    }
+
+    private TextView matrixChip(String label, int col, final Runnable onTap) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTypeface(mono);
+        t.setTextSize(9f);
+        t.setLetterSpacing(0.08f);
+        int tinted = SubAppChrome.nightTint(this, col);
+        t.setTextColor(tinted);
+        t.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
+        t.setBackground(Glass.tactileCut(col == Metro.DIM ? Metro.LINE : tinted, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); onTap.run(); } });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = Math.round(5 * dp);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void pickMatrixApp() {
+        PackageManager pm = getPackageManager();
+        android.content.Intent main = new android.content.Intent(android.content.Intent.ACTION_MAIN, null);
+        main.addCategory(android.content.Intent.CATEGORY_LAUNCHER);
+        java.util.List<android.content.pm.ResolveInfo> ri = pm.queryIntentActivities(main, 0);
+        final ArrayList<String[]> choices = new ArrayList<String[]>();
+        java.util.HashSet<String> existing = new java.util.HashSet<String>();
+        for (String[] a : PrivacyShield.matrixApps(this)) existing.add(a[0]);
+        for (android.content.pm.ResolveInfo r : ri) {
+            String pkg = r.activityInfo.packageName;
+            if (existing.contains(pkg) || !NetCut.safe(pkg)) continue;
+            existing.add(pkg);
+            CharSequence l = r.loadLabel(pm);
+            choices.add(new String[]{pkg, l == null ? pkg : l.toString()});
+        }
+        java.util.Collections.sort(choices, new java.util.Comparator<String[]>() {
+            public int compare(String[] a, String[] b) { return a[1].compareToIgnoreCase(b[1]); }
+        });
+        if (choices.isEmpty()) { Metro.toast(this, "No additional apps available"); return; }
+        String[] labels = new String[choices.size()];
+        for (int i = 0; i < choices.size(); i++) labels[i] = choices.get(i)[1];
+        new Glass(this, true, null).list("Add to Privacy Matrix", "SENSORS", labels, -1, new Glass.Pick() {
+            public void on(int w) {
+                if (w < 0 || w >= choices.size()) return;
+                String[] pick = choices.get(w);
+                if (PrivacyShield.addMatrixApp(RoutinesAct.this, pick[0], pick[1])) {
+                    if (Priv.ready()) Priv.runAsync(PrivacyShield.sensorMaskCmd(pick[0], PrivacyShield.BIT_CAM | PrivacyShield.BIT_MIC | PrivacyShield.BIT_LOC, true), null);
+                    Metro.toast(RoutinesAct.this, "Added " + pick[1] + " (CAM/MIC/LOC blocked)");
+                    rebuild();
+                }
+            }
+        }).show();
     }
 
     private TextView tv(String s, float spSz, int col) {

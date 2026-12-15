@@ -133,11 +133,57 @@ final class DreamFace {
         float y = cy + 76 * dp;
         if (badge.length() > 0) {
             text(cv, fit(badge.toString(), 10, mono, w), x, cy + 52 * dp, 10, mono, ACC, false);
-            y = cy + 84 * dp;
+            y = cy + 80 * dp;
+        }
+        // Charging Desk Companion strip: live W, °C, Smart Overnight target ETA, 20-seg charge LED bar
+        if (charge != null && charge.length >= 6 && on("dsCharge")) {
+            y = drawDeskChargeBar(cv, x, y, w, charge, d, now);
         }
         if (night) y = nightBlocks(cv, d, x, y, w, charge, now);
         else y = dayBlocks(cv, d, x, y, w, H, charge, now);
         cv.restore();
+    }
+
+    /** Burn-in-safe Charging Desk Companion strip: live wattage, °C thermal, Smart Overnight target, 20-seg LED gauge */
+    float drawDeskChargeBar(Canvas cv, float x, float y, float w, String[] charge, HudRenderer.Data d, long now) {
+        int pct = -1;
+        try { pct = Integer.parseInt(charge[0].replace("%", "").trim()); } catch (Throwable ignored) { }
+        if (pct < 0) return y;
+        String top = "DESK CHARGE \u00b7 " + charge[0]
+                + (charge[2] != null ? " \u00b7 " + charge[2] : "")
+                + (!"--".equals(charge[1]) && !"full".equals(charge[1]) ? " \u00b7 ETA " + up(charge[1]) : "");
+        boolean hot = charge[2] != null && charge[2].indexOf("HOT") >= 0;
+        text(cv, fit(top, 9.5f, mono, w), x, y, 9.5f, mono, hot ? 0xFFF7768E : ACC, false);
+        y += 10 * dp;
+        // 20-segment pure-black LED charge bar
+        int segs = 20;
+        float gap = 3 * dp, sw = (w - (segs - 1) * gap) / segs, sh = 5 * dp;
+        int filled = Math.round(pct / 5f);
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < segs; i++) {
+            float sx = x + i * (sw + gap);
+            p.setColor(i < filled ? (hot ? 0xFFF7768E : ACC) : (DIM & 0x00FFFFFF) | 0x55000000);
+            cv.drawRect(sx, y, sx + sw, y + sh, p);
+        }
+        y += sh + 14 * dp;
+        String sub = charge[4] != null ? charge[4] : "";
+        if (d != null && d.calN > 0) {
+            for (int i = 0; i < Math.min(2, d.calN); i++) {
+                if (!d.calAll[i] && d.calE[i] > now && d.calT[i] != null) {
+                    long m = Math.max(0, (d.calB[i] - now) / 60000L);
+                    String ev = (d.calB[i] <= now ? "NOW " : m < 60 ? "IN " + m + "M " : hm(d.calB[i]) + " ") + up(d.calT[i]);
+                    sub = sub.isEmpty() ? "NEXT " + ev : sub + " \u00b7 NEXT " + ev;
+                    break;
+                }
+            }
+        }
+        if (!sub.isEmpty()) {
+            text(cv, fit(sub, 9.5f, mono, w), x, y, 9.5f, mono, SUB, false);
+            y += 20 * dp;
+        } else {
+            y += 8 * dp;
+        }
+        return y;
     }
 
     // ---------------------------------------------------------------- night
@@ -375,8 +421,8 @@ final class DreamFace {
     // ---------------------------------------------------------------- taps
     /** a tap at (x, y) on the shifted face: true when it hit something */
     boolean tap(float x, float y, final Runnable leave) {
-        long minute = System.currentTimeMillis() / 60000;
-        x -= (float) ((minute * 37 % 17) - 8) * dp; y -= (float) ((minute * 53 % 17) - 8) * dp;
+        long step5 = System.currentTimeMillis() / (5 * 60000L);
+        x -= (float) Math.sin(step5 * 0.7) * 8f * dp; y -= (float) Math.cos(step5 * 1.1) * 8f * dp;
         for (Object[] h : hits) {
             if (!((RectF) h[0]).contains(x, y)) continue;
             if ("media".equals(h[1])) { int k = (Integer) h[2]; Link.send(c, "media", k == 0 ? "prev" : k == 1 ? "toggle" : "next", 0); return true; }

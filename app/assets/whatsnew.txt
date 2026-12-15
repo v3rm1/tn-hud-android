@@ -1318,3 +1318,10 @@ Redesigned Ask (GHOST) into a full pure-#000000 Netrunner / Avionics Console:
 4. Live per-channel unread counts on InboxAct filter tabs (ALL · N, VIP · N, WA · N, etc.) plus a crisp active-mode & Privacy Kill status pill on MetroLock.
 5. Android Quick Settings tile for Privacy Shield (Tiles$PrivacyTile): 1-tap system-wide toggle for Social Kill Switch + Ad Shield from One UI Quick Settings.
 6. Smart Overnight Charge & Thermal Guardian (Care + BatteryAct): alerts at >= 41°C with optional auto-60 Hz cooldown, plus alarm-aware overnight 80% -> 100% top-up (holds protect_battery 1 overnight, releases 45 min before your next alarm).
+
+506
+Charging Desk Companion (HudDream): burn-in-safe 20-segment LED charge gauge, live wattage and °C thermal alert, Smart Overnight target ETA, and next calendar event strip.
+Privacy Sensor Matrix (Routines): visual per-app CAM/MIC/LOC toggles, 15-minute temporary sensor grants, and + ADD APP picker backed by Shizuku AppOps.
+GHOST Saved Macros (Ask + S-Pen): 1-tap chamfered command-chain deck (Morning Sweep, Travel Lockdown, Deep Work) plus custom macro builder.
+Share-Sheet › Ask GHOST: share URLs, text, PDFs, or images to GHOST with 1-tap Summarize, Translate (DE/EN), Critique, or Save to Vault.
+Ask deep integrations: Notification Digest (GHOST DIGEST in shade with 1-tap Dismiss Noise), Dossier CALL NOTE logging to phone/gemma/Calls.md, Kitchen GHOST CHEF with auto cook-timer chip, Fuji X-T50 Shoot Brief, and natural-language Smart Alarm ("wake me 30m before first meeting") + Focus Block calendar booking.

@@ -270,12 +270,12 @@ final class Actions {
                 + "• Modes: deep work, commute, home evening, photo walk, travel, nightstand, mode off\n"
                 + "• Privacy & Ads (Shizuku): lock down social media, block/restore social sensors (cam/mic/loc on IG, FB, Bluesky, Cosmos, Mastodon, Reddit, Threads), strip/restore <app>, allow <app> <perm> for <N> min, privacy audit, turn off targeted ads, ad shield mullvad/off\n"
                 + "• System (Shizuku): doctor, trim caches, rebind link, 60/120 hz, 80% charge guard on/off, power menu, volume/brightness, toggles, NetCut, Display profiles\n"
-                + "• Capture & Vault: paper <arxiv|doi>, remember <fact> (phone/gemma/Memory.md), gemma memory, log research <note>, export/restore snapshot, scratchpad, jot <text>\n"
-                + "• Live Lookups: next trains / db <station>, x-t50 recipes, x-t50 stats, golden hour, recipe <q>, daily brief, playbooks, open obsidian daily / wifi / bluetooth / whatsapp <person>\n"
-                + "• Everyday: timers, alarms, to-dos, calendar events, shopping list, calls/messages, directions, music mixes, Termux commands, uni GPU server\n\n"
+                + "• Capture & Vault: paper <arxiv|doi>, remember <fact> (phone/gemma/Memory.md), gemma memory, log research <note>, log call note <note>, export/restore snapshot, scratchpad, jot <text>\n"
+                + "• Live Lookups: next trains / db <station>, x-t50 recipes, x-t50 stats, shoot brief, golden hour, recipe <q>, cook with <ingredients>, daily brief, playbooks, open obsidian daily / wifi / bluetooth / whatsapp <person>\n"
+                + "• Everyday: timers, alarms, wake me <N>m before first meeting, block <N>m focus at <HH:MM>, to-dos, calendar events, shopping list, calls/messages, directions, music mixes, saved macros, Termux commands, uni GPU server\n\n"
                 + "NEURAL BRIDGES (Gemma 4 E2B + Obsidian Vault RAG):\n"
-                + "• Screen & UI: summarise/explain/translate this screen, pilot <goal>, extract receipt/bill/return\n"
-                + "• Comms & Briefs: triage inbox, draft reply to <person> (or GHOST chip in Inbox), prep meeting / brief me on <person>, distill today\n"
+                + "• Screen & Share: Share -> Ask GHOST (summarize/translate/critique/vault), summarise/explain/translate this screen, pilot <goal>, extract receipt/bill/return\n"
+                + "• Comms & Briefs: digest notifications (ACTION/FYI/NOISE + dismiss), triage inbox, draft reply to <person>, prep meeting / brief me on <person>, distill today\n"
                 + "• Knowledge & Analysis: rag/vault <query> (phone/gemma/ + full vault), research <query>, run playbook <name>, travel brief, sleep/habit analysis, summarise/rewrite clipboard, why is my battery draining / phone hot / slow (dumpsys), automate <rule>\n\n"
                 + "Open: " + pages + ".\nDo: " + dos + ".";
     }

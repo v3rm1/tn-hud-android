@@ -762,20 +762,28 @@ final class MetroShade {
             if (s == null) { s = new java.util.HashSet<String>(); personApps.put(who, s); }
             s.add(i < Link.nPkg.length ? Link.nPkg[i] : "");
         }
-        if (n >= 8 || !shadeFilter.isEmpty()) {
+        if (n >= 2 || !shadeFilter.isEmpty()) {
             LinearLayout fbar = new LinearLayout(c);
             fbar.setOrientation(LinearLayout.HORIZONTAL);
             fbar.setPadding(0, 0, 0, px(8));
-            fbar.addView(chip(shadeFilter.isEmpty() ? "FILTER (" + n + ")" : "\u00d7 " + shadeFilter.toUpperCase(Locale.getDefault()), new Runnable() { public void run() {
-                if (!shadeFilter.isEmpty()) { shadeFilter = ""; fill(); return; }
-                final android.widget.EditText et = new android.widget.EditText(c);
-                et.setHint("app, sender, or word\u2026"); et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM);
-                et.setTypeface(mono); et.setTextSize(14); et.setSingleLine(true); et.setBackground(null);
-                et.setPadding(px(14), px(8), px(14), px(8));
-                new Glass(c, true, null).sheet("Filter notifications", et, new String[]{"Cancel", "Filter"}, new Glass.Pick() {
-                    public void on(int w0) { if (w0 == 1) { shadeFilter = et.getText().toString().trim(); fill(); } }
-                }).show();
-            } }));
+            if (n >= 2) {
+                fbar.addView(chip("GHOST DIGEST", new Runnable() { public void run() {
+                    host.closeShade();
+                    try { c.startActivity(AskAct.open(c, "text", "digest notifications").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+                } }));
+            }
+            if (n >= 8 || !shadeFilter.isEmpty()) {
+                fbar.addView(chip(shadeFilter.isEmpty() ? "FILTER (" + n + ")" : "\u00d7 " + shadeFilter.toUpperCase(Locale.getDefault()), new Runnable() { public void run() {
+                    if (!shadeFilter.isEmpty()) { shadeFilter = ""; fill(); return; }
+                    final android.widget.EditText et = new android.widget.EditText(c);
+                    et.setHint("app, sender, or word\u2026"); et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM);
+                    et.setTypeface(mono); et.setTextSize(14); et.setSingleLine(true); et.setBackground(null);
+                    et.setPadding(px(14), px(8), px(14), px(8));
+                    new Glass(c, true, null).sheet("Filter notifications", et, new String[]{"Cancel", "Filter"}, new Glass.Pick() {
+                        public void on(int w0) { if (w0 == 1) { shadeFilter = et.getText().toString().trim(); fill(); } }
+                    }).show();
+                } }));
+            }
             if (!shadeFilter.isEmpty()) {
                 fbar.addView(chip("CLEAR MATCHING", new Runnable() { public void run() {
                     String fq = shadeFilter.toLowerCase(Locale.getDefault());

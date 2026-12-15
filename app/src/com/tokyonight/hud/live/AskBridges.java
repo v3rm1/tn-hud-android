@@ -84,6 +84,41 @@ final class AskBridges {
         return shown == 0 ? "No unread messages in Inbox." : sb.toString().trim();
     }
 
+    /** Full active notification digest (comms + system + noise) for GHOST ACTION / FYI / NOISE triage */
+    static String allNotifDigest(Context c) {
+        StringBuilder sb = new StringBuilder();
+        int n = Link.nKey.length, shown = 0;
+        for (int i = 0; i < n && shown < 25; i++) {
+            String app = i < Link.nApp.length && Link.nApp[i] != null ? Link.nApp[i] : "";
+            String title = i < Link.nTitle.length && Link.nTitle[i] != null ? Link.nTitle[i] : "";
+            String text = i < Link.nText.length && Link.nText[i] != null ? Link.nText[i] : "";
+            if (title.isEmpty() && text.isEmpty()) continue;
+            boolean vip = Vip.is(c, title);
+            boolean comms = HomeData.comms(i);
+            boolean clearable = i >= Link.nClear.length || Link.nClear[i];
+            if (text.length() > 110) text = text.substring(0, 109) + "\u2026";
+            sb.append(vip ? "[VIP] " : comms ? "[COMMS] " : clearable ? "[OTHER] " : "[ONGOING] ")
+                    .append(app.isEmpty() ? shortPkg(i < Link.nPkg.length ? Link.nPkg[i] : "") : app)
+                    .append(" — ").append(title).append(text.isEmpty() ? "" : ": " + text).append('\n');
+            shown++;
+        }
+        return shown == 0 ? "No active notifications." : sb.toString().trim();
+    }
+
+    /** Dismisses clearable non-VIP, non-comms notifications (noise) via TN-HUD Link */
+    static int dismissNoise(Context c) {
+        int cleared = 0;
+        for (int i = 0; i < Link.nKey.length; i++) {
+            if (i < Link.nClear.length && !Link.nClear[i]) continue;
+            if (HomeData.comms(i)) continue;
+            String title = i < Link.nTitle.length && Link.nTitle[i] != null ? Link.nTitle[i] : "";
+            if (Vip.is(c, title)) continue;
+            Link.send(c, "dismiss", Link.nKey[i], 0);
+            cleared++;
+        }
+        return cleared;
+    }
+
     private static String shortPkg(String p) {
         if (p == null) return "msg";
         if (p.indexOf("whatsapp") >= 0) return "WhatsApp";
