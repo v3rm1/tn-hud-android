@@ -246,8 +246,14 @@ final class Glass {
         });
         Window win = d.getWindow();
         if (win != null) {
-            if (c instanceof android.accessibilityservice.AccessibilityService) {
+            Context base = c;
+            while (base instanceof android.content.ContextWrapper && !(base instanceof android.app.Activity) && !(base instanceof android.accessibilityservice.AccessibilityService)) {
+                base = ((android.content.ContextWrapper) base).getBaseContext();
+            }
+            if (base instanceof android.accessibilityservice.AccessibilityService) {
                 win.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY);
+            } else if (!(base instanceof android.app.Activity)) {
+                win.setType(Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE);
             }
             win.setBackgroundDrawable(new Cut(fill, rim, px(18), Math.max(1, px(1)), accent, px(16), px(22)));
             DisplayMetrics m = c.getResources().getDisplayMetrics();

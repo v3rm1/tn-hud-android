@@ -75,19 +75,26 @@ final class WifiSheet {
         acts.add(new Runnable() { public void run() { DnsSwitch.showSheet(c); } });
         labels.add("Share Wi-Fi QR / Network settings");
         acts.add(new Runnable() { public void run() {
+            if (ShadeService.instance != null) try { ShadeService.instance.close(); } catch (Throwable ignored) { }
             try { c.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
             catch (Throwable ignored) { }
         } });
         labels.add("Internet panel");
         acts.add(new Runnable() { public void run() {
+            if (ShadeService.instance != null) try { ShadeService.instance.close(); } catch (Throwable ignored) { }
             try { c.startActivity(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
             catch (Throwable t) {
                 try { c.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
             }
         } });
 
-        new Glass(c, true, null).list(ssid, meta, labels.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
-            if (w >= 0 && w < acts.size()) acts.get(w).run();
-        } }).show();
+        try {
+            new Glass(c, true, null).list(ssid, meta, labels.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+                if (w >= 0 && w < acts.size()) acts.get(w).run();
+            } }).show();
+        } catch (Throwable t) {
+            if (ShadeService.instance != null) try { ShadeService.instance.close(); } catch (Throwable ignored) { }
+            try { c.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+        }
     }
 }

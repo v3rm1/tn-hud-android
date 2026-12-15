@@ -1283,3 +1283,9 @@ Unified gesture physics, thresholds, edge exclusions, and haptics across all TN-
 - Added 28 dp screen-edge guards to PageSwipe (Insights & paged hubs), TracksAct (Paths), ChronicleAct, InboxAct, and MetroShade so Android system Back swipes never fight in-app swipes.
 - Added angle guards (1.5× horizontal dominance) and consistent CLOCK_TICK haptics on page/week/day transitions and card-dismiss threshold crossings across InboxAct, MetroShade, TracksAct, ChronicleAct, PageSwipe, and SwitcherTape.
 - Unified InboxAct card swipe with MetroShade (requestDisallowInterceptTouchEvent, smooth alpha fade, 0.32× width threshold, threshold haptic).
+
+
+502
+Fixed crash when opening Bluetooth, Wi-Fi, or any Glass quick-sheet from Panel Everywhere over another app:
+- Glass.sheet() now unwraps ContextWrapper/ContextThemeWrapper to detect AccessibilityService (setting TYPE_ACCESSIBILITY_OVERLAY) or non-Activity contexts (TYPE_APPLICATION_OVERLAY), fixing WindowManager$BadTokenException.
+- Removed blocking synchronous Shizuku dumpsys call on the UI thread in BtSheet.show(), and ensured BtSheet/WifiSheet close the Shade overlay cleanly before launching Android Wi-Fi/Bluetooth settings.

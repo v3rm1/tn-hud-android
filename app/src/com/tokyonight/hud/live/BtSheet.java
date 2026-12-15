@@ -92,20 +92,15 @@ final class BtSheet {
         labels.add("Bluetooth settings…");
         acts.add(new Runnable() { public void run() { openSettings(c); } });
 
-        String codecSub = "DEVICES";
-        if (Priv.ready() && !seen.isEmpty()) {
-            try {
-                String out = Priv.run("dumpsys bluetooth_manager | grep -E 'mCodecType|mSampleRate|LDAC|aptX|AAC|SBC' | head -n 12");
-                String parsed = parseCodec(out);
-                if (!parsed.isEmpty()) codecSub = "A2DP \u00b7 " + parsed;
-            } catch (Throwable ignored) { }
-        }
-        new Glass(c, true, null).list("Bluetooth", codecSub, labels.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
-            if (w >= 0 && w < acts.size()) acts.get(w).run();
-        } }).show();
+        try {
+            new Glass(c, true, null).list("Bluetooth", "DEVICES", labels.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+                if (w >= 0 && w < acts.size()) acts.get(w).run();
+            } }).show();
+        } catch (Throwable t) { openSettings(c); }
     }
 
     private static void openSettings(Context c) {
+        if (ShadeService.instance != null) try { ShadeService.instance.close(); } catch (Throwable ignored) { }
         try { c.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
         catch (Throwable ignored) { }
     }
