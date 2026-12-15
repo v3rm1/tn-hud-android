@@ -50,12 +50,24 @@ final class VaultRag {
         }
     }
 
-    /** Reads compact recent entries from phone/gemma/Memory.md (cached 5 min) for prompt grounding */
-    static String memorySnippet(Context c) {
+    /** Reads compact recent entries from phone/gemma/Memory.md (cached 5 min; non-blocking on main thread) */
+    static String memorySnippet(final Context c) {
         long now = System.currentTimeMillis();
         if (now - cachedMemoryAt < 300_000L && !cachedMemory.isEmpty()) return cachedMemory;
         String raw = readDirect(new File(GEMMA_DIR + "Memory.md"), 1200);
         if ((raw == null || raw.isEmpty()) && Vault.on(c)) {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                cachedMemoryAt = now - 280_000L; // retry soon once async fetch lands
+                new Thread(new Runnable() { public void run() {
+                    String r = runTermuxSync(c, "tail -n 25 " + Vault.q(GEMMA_DIR + "Memory.md") + " 2>/dev/null", 4);
+                    if (r != null && !r.trim().isEmpty()) {
+                        String s = r.trim();
+                        cachedMemory = s.length() > 900 ? s.substring(s.length() - 900) : s;
+                        cachedMemoryAt = System.currentTimeMillis();
+                    }
+                } }, "rag-mem").start();
+                return cachedMemory;
+            }
             raw = runTermuxSync(c, "tail -n 25 " + Vault.q(GEMMA_DIR + "Memory.md") + " 2>/dev/null", 4);
         }
         if (raw != null && !raw.trim().isEmpty()) {
@@ -90,11 +102,6 @@ final class VaultRag {
         // 2. Full-vault Termux RAG (always has full read access to the entire Obsidian vault)
         if (!Vault.on(c)) {
             return "Obsidian vault is not accessible (enable Termux + vault sync in Settings).";
-        }
-        StringBuilder pyTerms = new StringBuilder();
-        for (int i = 0; i < terms.size() && i < 8; i++) {
-            if (i > 0) pyTerms.append(',');
-            pyTerms.append(terms.get(i).replace("'", "").replace("\"", ""));
         }
         // Fast POSIX grep across phone/gemma first (boosted), then full vault
         String pat = joinRegex(terms);
@@ -170,7 +177,7 @@ final class VaultRag {
         if (files == null) return;
         for (File f : files) {
             String nm = f.getName();
-            if (nm.startsWith(".")) continue;
+            if (nm.startsWith(".") || "node_modules".equals(nm) || "Backups".equals(nm)) continue;
             if (f.isDirectory()) { scanDir(f, base, terms, chunks, depth + 1); continue; }
             if (!nm.endsWith(".md") || f.length() > 300_000) continue;
             String rel = f.getAbsolutePath().replace(base + "/", "");

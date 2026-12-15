@@ -72,10 +72,16 @@ public class BatteryAct extends Activity implements App.FullBleed {
         powerTv = tv("-- W  \u00b7  -- mA  \u00b7  -- V", 13, HomeData.CYAN);
         powerTv.setFontFeatureSettings("tnum");
         View pCard = card("POWER DRAW / INPUT", HomeData.CYAN, powerTv);
-        SubAppChrome.copyOnLongPress(pCard, this, "Power", "");
         pCard.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
-            SubAppChrome.copyOnLongPress(v, BatteryAct.this, "Battery power", pctTv.getText() + " · " + powerTv.getText());
-            return false;
+            try {
+                String val = pctTv.getText() + " · " + powerTv.getText();
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Power", val));
+                ClipVault.add(BatteryAct.this, val, false);
+                MetroFx.haptic(v, MetroFx.TICK);
+                Metro.toast(BatteryAct.this, "Copied power telemetry");
+            } catch (Throwable ignored) { }
+            return true;
         } });
         body.addView(pCard);
 

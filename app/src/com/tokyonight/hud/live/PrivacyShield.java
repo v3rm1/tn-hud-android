@@ -151,8 +151,12 @@ final class PrivacyShield {
         return NetCut.app(c, name);
     }
 
+    static final java.util.regex.Pattern SAFE_PKG = java.util.regex.Pattern.compile("^[a-zA-Z0-9._]{3,120}$");
+    static final java.util.regex.Pattern SAFE_HOST = java.util.regex.Pattern.compile("^[a-zA-Z0-9.-]{3,100}$");
+
     /** builds one shell batch to lock or restore a single package */
     static String appCmd(String pkg, boolean lock) {
+        if (pkg == null || !SAFE_PKG.matcher(pkg).matches()) return "";
         String mode = lock ? "ignore" : "default";
         StringBuilder sh = new StringBuilder();
         for (String op : TRACK_OPS) {
@@ -228,7 +232,7 @@ final class PrivacyShield {
     static String tempGrant(final Context c, String appQuery, String permWord, int minutes) {
         if (!Priv.ready()) return "Temporary grant needs Shizuku running.";
         final String[] app = findSocial(c, appQuery);
-        if (app == null) return "No app found matching \"" + appQuery + "\".";
+        if (app == null || !SAFE_PKG.matcher(app[0]).matches()) return "No app found matching \"" + appQuery + "\".";
         final String op = mapOp(permWord);
         if (op == null) return "Unknown permission \"" + permWord + "\" (try camera, mic, location, clipboard, contacts).";
         final int mins = Math.max(1, Math.min(120, minutes));
@@ -251,7 +255,8 @@ final class PrivacyShield {
     static String adShield(Context c, boolean on, String customHost) {
         if (!Priv.ready()) return "Ad Shield needs Shizuku running.";
         SharedPreferences sp = Prefs.of(c);
-        String host = (customHost != null && !customHost.trim().isEmpty()) ? customHost.trim() : sp.getString("adShieldDns", DEFAULT_AD_DNS);
+        String cand = (customHost != null && !customHost.trim().isEmpty()) ? customHost.trim() : sp.getString("adShieldDns", DEFAULT_AD_DNS);
+        String host = cand != null && SAFE_HOST.matcher(cand).matches() ? cand : DEFAULT_AD_DNS;
         if (on) {
             String sh = "settings put global private_dns_mode hostname; "
                     + "settings put global private_dns_specifier " + host + "; "

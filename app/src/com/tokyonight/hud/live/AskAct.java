@@ -82,6 +82,13 @@ public class AskAct extends Activity {
         bar.addView(mic, ml);
         android.widget.TextView fresh = g.button("NEW", false);
         fresh.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) { if (!busy) clearSession(); } });
+        fresh.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View x) {
+            if (turns.isEmpty()) return true;
+            StringBuilder sb = new StringBuilder();
+            for (Turn t : turns) sb.append("**Q:** ").append(t.q).append("\n**GHOST:** ").append(t.a).append("\n\n");
+            Metro.toast(AskAct.this, GhostSkills.appendGemmaFile(AskAct.this, "Sessions.md", "GHOST Saved Sessions", sb.toString()));
+            return true;
+        } });
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nl.leftMargin = g.px(8);
         bar.addView(fresh, nl);
@@ -223,6 +230,7 @@ public class AskAct extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (v != null) v.invalidate();
         if (!handoffs.isEmpty()) { handoffs.remove(0); if (!handoffs.isEmpty()) v.postDelayed(new Runnable() { public void run() { nextHandoff(); } }, 400); }
     }
 

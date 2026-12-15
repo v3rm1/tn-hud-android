@@ -121,13 +121,21 @@ final class SubAppChrome {
         return wrap;
     }
 
-    /** Stealth Night accent attenuation: softly dims neon accents ~30% in NIGHTSTAND mode or after midnight when stealthNight is on */
+    private static volatile long nightCheckedAt;
+    private static volatile boolean nightCached;
+
+    /** Stealth Night accent attenuation: zero-allocation 60s-cached check, ~30% softer neon accents in NIGHTSTAND or after midnight */
     static int nightTint(Context c, int col) {
         if (c == null) return col;
-        boolean ns = "NIGHTSTAND".equals(ModeEngine.active(c));
-        boolean autoNight = Prefs.of(c).getBoolean("stealthNight", true);
-        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        if (!ns && !(autoNight && hr < 6)) return col;
+        long now = System.currentTimeMillis();
+        if (now - nightCheckedAt > 60_000L) {
+            nightCheckedAt = now;
+            boolean ns = "NIGHTSTAND".equals(ModeEngine.active(c));
+            boolean autoNight = Prefs.of(c).getBoolean("stealthNight", true);
+            int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            nightCached = ns || (autoNight && hr < 6);
+        }
+        if (!nightCached) return col;
         int a = (col >>> 24) & 0xFF;
         int r = Math.round(((col >> 16) & 0xFF) * 0.70f);
         int g = Math.round(((col >> 8) & 0xFF) * 0.70f);
@@ -151,12 +159,13 @@ final class SubAppChrome {
             r.setOrientation(LinearLayout.HORIZONTAL);
             for (int j = 0; j < 2 && i + j < names.length; j++) {
                 final int idx = i + j;
+                boolean cur = c.getClass().equals(cls[idx]);
                 int col = nightTint(c, cols[idx]);
-                TextView btn = g.text(names[idx], 10.5f, col);
+                TextView btn = g.text((cur ? "\u25cf " : "") + names[idx], 10.5f, col);
                 btn.setLetterSpacing(0.10f);
                 btn.setGravity(Gravity.CENTER);
                 btn.setPadding(g.px(8), g.px(11), g.px(8), g.px(11));
-                btn.setBackground(Glass.tactileCut(col, g.px(6), Math.max(1, g.px(1.1f))));
+                btn.setBackground(Glass.tactileCut(col, g.px(6), Math.max(1, g.px(cur ? 1.8f : 1.1f))));
                 btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                     MetroFx.haptic(v, MetroFx.TICK);
                     if (ref[0] != null) try { ref[0].dismiss(); } catch (Throwable ignored) { }

@@ -850,7 +850,17 @@ public class ShadeService extends AccessibilityService {
     static volatile String lastScreenText, lastScreenPkg;
     static volatile long lastScreenAt;
 
-    /** Walks the active window's AccessibilityNodeInfo tree once (on-demand only; zero idle polling). */
+    private static boolean sensitivePkg(String pkg) {
+        if (pkg == null) return false;
+        String p = pkg.toLowerCase(java.util.Locale.ROOT);
+        return p.indexOf("1password") >= 0 || p.indexOf("bitwarden") >= 0 || p.indexOf("keepass") >= 0
+                || p.indexOf("protonpass") >= 0 || p.indexOf("dashlane") >= 0 || p.indexOf("authenticator") >= 0
+                || p.indexOf("authy") >= 0 || p.indexOf("revolut") >= 0 || p.indexOf("sparkasse") >= 0
+                || p.indexOf("commerzbank") >= 0 || p.indexOf("paypal") >= 0 || p.indexOf("n26") >= 0
+                || p.indexOf("ing.diba") >= 0 || p.indexOf("bank") >= 0;
+    }
+
+    /** Walks the active window's AccessibilityNodeInfo tree once (on-demand only; zero idle polling; skips password/banking screens). */
     static String captureScreenText() {
         ShadeService s = instance;
         if (s == null) return null;
@@ -859,6 +869,13 @@ public class ShadeService extends AccessibilityService {
             if (root == null) return null;
             String pkg = root.getPackageName() == null ? "" : root.getPackageName().toString();
             if (pkg.equals(s.getPackageName())) { root.recycle(); return lastScreenText; }
+            if (sensitivePkg(pkg)) {
+                root.recycle();
+                lastScreenPkg = pkg;
+                lastScreenText = "";
+                lastScreenAt = 0L;
+                return null;
+            }
             StringBuilder sb = new StringBuilder();
             int[] count = {0};
             walkNode(root, sb, 0, count);
@@ -876,7 +893,7 @@ public class ShadeService extends AccessibilityService {
     }
 
     private static void walkNode(android.view.accessibility.AccessibilityNodeInfo n, StringBuilder sb, int depth, int[] count) {
-        if (n == null || depth > 14 || count[0] > 140 || sb.length() > 2400) return;
+        if (n == null || depth > 14 || count[0] > 140 || sb.length() > 2400 || n.isPassword()) return;
         count[0]++;
         CharSequence t = n.getText(), d = n.getContentDescription();
         String s = t != null && t.length() > 0 ? t.toString().trim() : d != null && d.length() > 0 ? d.toString().trim() : null;
@@ -934,8 +951,10 @@ public class ShadeService extends AccessibilityService {
                 || (d != null && d.toString().toLowerCase(java.util.Locale.ROOT).indexOf(needle) >= 0)) return n;
         for (int i = 0; i < n.getChildCount(); i++) {
             android.view.accessibility.AccessibilityNodeInfo c = n.getChild(i);
+            if (c == null) continue;
             android.view.accessibility.AccessibilityNodeInfo r = findNode(c, needle, depth + 1);
-            if (r != null) return r;
+            if (r != null) { if (r != c) c.recycle(); return r; }
+            c.recycle();
         }
         return null;
     }
@@ -944,7 +963,11 @@ public class ShadeService extends AccessibilityService {
         if (n == null) return false;
         if (n.isScrollable()) return n.performAction(down ? android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
         for (int i = 0; i < n.getChildCount(); i++) {
-            if (scrollNode(n.getChild(i), down)) return true;
+            android.view.accessibility.AccessibilityNodeInfo c = n.getChild(i);
+            if (c == null) continue;
+            boolean ok = scrollNode(c, down);
+            c.recycle();
+            if (ok) return true;
         }
         return false;
     }

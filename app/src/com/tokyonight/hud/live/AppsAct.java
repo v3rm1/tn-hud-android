@@ -91,6 +91,11 @@ public class AppsAct extends Activity {
         Motion.frameIn(list, 0);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (list != null) fill("");
+    }
+
     int px(float v) { return Math.round(v * dp); }
 
     TextView tv(String s, float sp, int col) {
