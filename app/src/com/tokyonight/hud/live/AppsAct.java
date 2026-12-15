@@ -25,17 +25,14 @@ public class AppsAct extends Activity {
     LinearLayout list;
     float dp;
 
-    /** {heading, entry ids} */
+    /** {heading, entry ids} — streamlined hubs, daemons, and standalone utilities (sub-tools live inside their parent hub and remain searchable) */
     static final String[][] GROUPS = {
-        {"CAMERA AND SKY", "fuji meter stars peak align summits"},
-        {"OUT AND ABOUT", "paths quests buzzhome buzzwork iso signal square scan rooms"},
-        {"FOOD AND SHOPPING", "kitchen groceries shop ferments errands"},
-        {"PLANS AND DAYS", "weekahead weekend trip postcard chronicle year"},
-        {"MUSIC AND GAMES", "musiclib rewind gamenight roulette radio"},
-        {"ASK AND LANGUAGE", "ask listen dump vocab spar"},
-        {"SECURITY", "access pwned"},
-        {"YOU AND THE PHONE", "insights card watch winddown dialler settings sys map"},
-        {"HOME AND SCENES", "view_now view_world view_focus view_ops scene_bed scene_door scene_desk"},
+        {"HUBS", "fuji kitchen chronicle paths inbox insights ask dialler settings"},
+        {"MODES & PRIVACY", "mode power privacy_kill privacy_sensors adshield_on access pwned"},
+        {"CAPTURE & AUTOMATION", "scratchpad voicedaily snapshot routines"},
+        {"MEDIA & LEISURE", "musiclib rewind radio gamenight roulette watch winddown"},
+        {"HAPTIC WALK", "buzzhome buzzwork"},
+        {"HOME VIEWS & SCENES", "view_now view_world view_focus view_ops scene_bed scene_door scene_desk map sys"},
     };
 
     @Override protected void onCreate(Bundle b) {
@@ -52,16 +49,26 @@ public class AppsAct extends Activity {
         TextView title = tv("apps", 34, Metro.TEXT);
         title.setTypeface(MetroShade.light);
         col.addView(title);
+        LinearLayout sRow = new LinearLayout(this);
+        sRow.setOrientation(LinearLayout.HORIZONTAL);
+        sRow.setGravity(Gravity.CENTER_VERTICAL);
+        sRow.setBackground(new Motion.Frame(0xFF000000, Metro.LINE, Math.max(1, px(1)), px(8), 0));
         final EditText q = new EditText(this);
-        q.setHint("find: fuji, peaks, recipe, password…");
+        q.setHint("search all tools: peaks, ferments, battery, privacy…");
         q.setHintTextColor(Metro.DIM); q.setTextColor(Metro.ACCENT); q.setTypeface(MetroShade.mono(this)); q.setTextSize(14);
         q.setSingleLine(true); Metro.shrinkable(q);
-        q.setBackground(new Motion.Frame(0xFF000000, Metro.LINE, Math.max(1, px(1)), px(8), 0));
-        q.setPadding(px(12), px(10), px(12), px(10));
+        q.setBackground(null);
+        q.setPadding(px(12), px(10), px(6), px(10));
         q.setContentDescription("Search TN-HUD apps");
+        sRow.addView(q, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView clr = tv("\u00d7", 18, Metro.DIM);
+        clr.setPadding(px(10), px(6), px(12), px(6));
+        clr.setVisibility(View.GONE);
+        clr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { q.setText(""); } });
+        sRow.addView(clr);
         LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ql.topMargin = px(8); ql.bottomMargin = px(8);
-        col.addView(q, ql);
+        col.addView(sRow, ql);
         ScrollView sv = new ScrollView(this);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -71,7 +78,11 @@ public class AppsAct extends Activity {
         q.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
             public void onTextChanged(CharSequence s, int a, int c, int d) { }
-            public void afterTextChanged(Editable e) { fill(e.toString()); }
+            public void afterTextChanged(Editable e) {
+                String s = e.toString();
+                clr.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);
+                fill(s);
+            }
         });
         q.setOnEditorActionListener(new TextView.OnEditorActionListener() { public boolean onEditorAction(TextView v, int act, android.view.KeyEvent ev) {
             java.util.ArrayList<Actions.A> hit = Actions.search(AppsAct.this, q.getText().toString(), 1);
@@ -101,15 +112,12 @@ public class AppsAct extends Activity {
             for (Actions.A a : hit) list.addView(row(a));
             return;
         }
-        java.util.HashSet<String> shown = new java.util.HashSet<String>();
-        java.util.ArrayList<Actions.A> rec = Actions.recent(this, 5);     // what you opened last, above the groups
+        java.util.ArrayList<Actions.A> rec = Actions.recent(this, 4);     // what you opened last, above the groups
         if (!rec.isEmpty()) { head("RECENT"); for (Actions.A a : rec) list.addView(row(a)); }
         for (String[] g : GROUPS) {
             head(g[0]);
-            for (String id : g[1].split(" ")) { Actions.A a = Actions.get(id); if (a != null) { list.addView(row(a)); shown.add(id); } }
+            for (String id : g[1].split(" ")) { Actions.A a = Actions.get(id); if (a != null) list.addView(row(a)); }
         }
-        boolean more = false;                                     // anything the groups don't name yet
-        for (Actions.A a : Actions.ALL) if (!shown.contains(a.id)) { if (!more) { head("MORE"); more = true; } list.addView(row(a)); }
     }
 
     void head(String s) {

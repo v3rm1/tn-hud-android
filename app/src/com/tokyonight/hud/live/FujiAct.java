@@ -52,6 +52,9 @@ public class FujiAct extends Activity {
         else if (a.equals("meter")) startActivity(new Intent(this, MeterAct.class));
         else if (a.equals("postcard")) startActivity(new Intent(this, PostcardAct.class));
         else if (a.equals("deck")) startActivity(new Intent(this, PhotoDeckAct.class));
+        else if (a.equals("align")) startActivity(new Intent(this, AlignAct.class));
+        else if (a.equals("peak")) startActivity(new Intent(this, PeakAct.class));
+        else if (a.equals("summits")) startActivity(new Intent(this, SummitAct.class));
         else if (a.equals("check")) check();
         else if (a.equals("page")) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Fuji.url(this)))); } catch (Throwable t) { Metro.toast(this, "No browser"); } }
         else if (a.equals("quest")) startActivity(new Intent(this, QuestAct.class));
@@ -115,6 +118,12 @@ public class FujiAct extends Activity {
             if (bx + 115 * dp > w) { bx = m; y += 42 * dp; }
             bx = chip(c, "LIGHT METER", bx, y, false, "meter");
             if (bx + 110 * dp > w) { bx = m; y += 42 * dp; }
+            bx = chip(c, "SUN & MOON", bx, y, false, "align");
+            if (bx + 115 * dp > w) { bx = m; y += 42 * dp; }
+            bx = chip(c, "PEAK FINDER", bx, y, false, "peak");
+            if (bx + 100 * dp > w) { bx = m; y += 42 * dp; }
+            bx = chip(c, "SUMMITS", bx, y, false, "summits");
+            if (bx + 105 * dp > w) { bx = m; y += 42 * dp; }
             chip(c, "POSTCARD", bx, y, false, "postcard");
             y += 70 * dp;
             // the week's assignment

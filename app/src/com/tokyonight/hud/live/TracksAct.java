@@ -32,12 +32,23 @@ public class TracksAct extends Activity {
     static final class V extends View {
         final float dp; int back; float x0; boolean months;           // months: every path of the last 120 days, as one heat map
         final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final ArrayList<Object[]> toolHits = new ArrayList<Object[]>();
+        static final String[] TOOL_LAB = {"QUESTS", "SUMMITS", "ISO", "SQUARE", "SIGNAL", "SCAN"};
+        static final Class<?>[] TOOL_CLS = {QuestAct.class, SummitAct.class, IsoAct.class, SquareAct.class, SignalAct.class, ScanAct.class};
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); return true; }
             if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                 float dx = e.getX() - x0;
+                if (Math.abs(dx) < 12 * dp) {
+                    for (Object[] h : toolHits) {
+                        if (((RectF) h[0]).contains(e.getX(), e.getY())) {
+                            try { getContext().startActivity(new android.content.Intent(getContext(), (Class<?>) h[1])); } catch (Throwable ignored) { }
+                            return true;
+                        }
+                    }
+                }
                 if (Math.abs(dx) < 12 * dp && e.getY() < 60 * dp && e.getX() > getWidth() - 120 * dp) { gpx(); return true; }   // SHARE GPX, top right
                 if (Math.abs(dx) < 12 * dp && e.getY() > 50 * dp && e.getY() < 100 * dp) { months = !months; invalidate(); return true; }   // the title: this week / the months
                 if (dx > 80 * dp) back++; else if (dx < -80 * dp && back > 0) back--;
@@ -124,7 +135,7 @@ public class TracksAct extends Activity {
                 paceLine = info.size();
                 info.add(String.format(Locale.US, "WALKING PACE %d:%02d /KM", (int) pace[0], Math.round((pace[0] % 1) * 60)) + tr); infoCol.add(acc);
             }
-            float lineH = 17 * dp, climbTop = h - 140 * dp;
+            float lineH = 17 * dp, climbTop = h - 172 * dp;
             float infoTop = climbTop - 30 * dp - info.size() * lineH;   // the first line's top
             RectF area = new RectF(m, 162 * dp, w - m, infoTop - 6 * dp);
             q.setXfermode(null); q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE);
@@ -177,7 +188,18 @@ public class TracksAct extends Activity {
                 if (day[i] > 0) text(c, String.valueOf(Math.round(day[i])), bx, top + bh - hh - 4 * dp, 9, MetroShade.mono(cx), Metro.TEXT, Paint.Align.LEFT);
                 text(c, dn[i], bx, top + bh + 14 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
-            text(c, months ? "tap the title for this week" : "← swipe for earlier weeks · tap the title for 120 days", w - m, h - 18 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
+            // ---- outdoor & map sibling tools strip
+            toolHits.clear();
+            float barY = h - 54 * dp, barH = 26 * dp, gap = 4 * dp;
+            float cellW = (w - 2 * m - (TOOL_LAB.length - 1) * gap) / TOOL_LAB.length;
+            for (int i = 0; i < TOOL_LAB.length; i++) {
+                RectF r = new RectF(m + i * (cellW + gap), barY, m + i * (cellW + gap) + cellW, barY + barH);
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(Metro.LINE);
+                c.drawRect(r, q);
+                text(c, TOOL_LAB[i], r.centerX(), r.centerY() + 3.5f * dp, 8.5f, MetroShade.mono(cx), Metro.SUB, Paint.Align.CENTER);
+                toolHits.add(new Object[]{r, TOOL_CLS[i]});
+            }
+            text(c, months ? "tap the title for this week" : "← swipe for earlier weeks · tap the title for 120 days", w - m, h - 14 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
         }
     }
 }

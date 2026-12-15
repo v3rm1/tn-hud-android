@@ -126,7 +126,17 @@ public class ChronicleAct extends Activity {
                 sb.append(")");
                 Metro.toast(ChronicleAct.this, Integrations.appendDaily(ChronicleAct.this, sb.toString()));
             } }});
-            y += 40 * dp;
+            y += 46 * dp;
+            float qW = (W - 2 * m - 3 * gap) / 4f;
+            String[] qLab = {"WEEK", "WEEKEND", "YEAR", "TRIP"};
+            final Class<?>[] qCls = {WeekAheadAct.class, WeekendAct.class, YearAct.class, TripAct.class};
+            for (int i = 0; i < 4; i++) {
+                RectF qr = new RectF(m + i * (qW + gap), y, m + i * (qW + gap) + qW, y + 32 * dp);
+                plateLine(c, qr, qLab[i], false);
+                final Class<?> cls = qCls[i];
+                hits.add(new Object[]{qr, new Runnable() { public void run() { startActivity(new Intent(ChronicleAct.this, cls)); } }});
+            }
+            y += 34 * dp;
             if (!played) return y;
             long a = Long.MAX_VALUE, b = 0;
             for (Object[] o : x.moments) { long t = (Long) o[0]; a = Math.min(a, t); b = Math.max(b, t); }

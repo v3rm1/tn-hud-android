@@ -236,7 +236,9 @@ public class KitchenAct extends Activity {
                 bx = (mode == to ? solid(c, T[i], bx, y, r) : button(c, T[i], bx, y, 0x99FFFFFF, r)) + 6 * dp;
             }
             if (bx + 82 * dp > w - 16 * dp) { bx = 16 * dp; y += 34 * dp; }
-            button(c, "FERMENTS", bx, y, HomeData.GREEN, new Runnable() { public void run() { startActivity(new Intent(KitchenAct.this, FermentAct.class)); } });
+            bx = button(c, "FERMENTS", bx, y, HomeData.GREEN, new Runnable() { public void run() { startActivity(new Intent(KitchenAct.this, FermentAct.class)); } }) + 6 * dp;
+            if (bx + 76 * dp > w - 16 * dp) { bx = 16 * dp; y += 34 * dp; }
+            button(c, "ERRANDS", bx, y, HomeData.CYAN, new Runnable() { public void run() { startActivity(new Intent(KitchenAct.this, ErrandAct.class)); } });
             return y + 34 * dp;
         }
 

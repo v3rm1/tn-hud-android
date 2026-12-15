@@ -138,6 +138,13 @@ public class InsightAct extends Activity {
             Object[] o = (Object[]) data;
             if (!Priv.ready()) { note("Needs Shizuku: Android's record of which app used what is read through its shell."); }
             ArrayList<Privacy.Access> acc = o == null ? new ArrayList<Privacy.Access>() : (ArrayList<Privacy.Access>) o[0];
+            LinearLayout pRow = new LinearLayout(this);
+            pRow.setOrientation(LinearLayout.HORIZONTAL);
+            pRow.addView(button("ACCESS AUDIT", new View.OnClickListener() { public void onClick(View v) { Guard.audit(InsightAct.this); } }));
+            TextView pwBtn = button("BREACH CHECK", new View.OnClickListener() { public void onClick(View v) { Guard.pwned(InsightAct.this); } });
+            ((LinearLayout.LayoutParams) pwBtn.getLayoutParams()).leftMargin = px(8);
+            pRow.addView(pwBtn);
+            col.addView(pRow);
             head("Background use, last 24 h");
             ArrayList<Privacy.Access> sn = Privacy.snooping(this);
             if (sn.isEmpty()) note("Nothing unexpected: no app used the camera, microphone or location in the background.");
@@ -200,13 +207,20 @@ public class InsightAct extends Activity {
             if (tr != null) { head("Trip"); row("You're away", tr.toUpperCase(Locale.getDefault())); }
             int[] cr = Senses.crowd(this);
             if (cr != null) { head("Around you"); row("Wi-Fi networks", cr[0] + " · " + cr[1] + " PHONE HOTSPOTS"); }
+            col.addView(button("Room sense", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, RoomsAct.class)); } }));
         } else if (k == 3) {
             Object[] o = (Object[]) data;
             head("TN-HUD itself");
             note(Care.health(this));
             String share = o == null || o.length < 5 ? null : (String) o[4];
             if (share != null) row("Battery", share.toUpperCase(Locale.getDefault()));
-            col.addView(button("Battery & thermal deck", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, BatteryAct.class)); } }));
+            LinearLayout phRow = new LinearLayout(this);
+            phRow.setOrientation(LinearLayout.HORIZONTAL);
+            phRow.addView(button("Battery & thermal", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, BatteryAct.class)); } }));
+            TextView rcBtn = button("Report card", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, CardAct.class)); } });
+            ((LinearLayout.LayoutParams) rcBtn.getLayoutParams()).leftMargin = px(8);
+            phRow.addView(rcBtn);
+            col.addView(phRow);
             ArrayList<String[]> cs = Cost.today(this);
             if (!cs.isEmpty()) { head("Work per feature today"); note("CPU time of TN-HUD's own tasks today (the minute tasks and composing now)."); for (String[] x : cs) row(x[0], x[1] + " MS"); }
             ArrayList<String[]> nb = Cost.netToday(this);

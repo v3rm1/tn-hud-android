@@ -1542,7 +1542,31 @@ public class AskAct extends Activity {
             } }});
             y += 34 * dp;
             if (turns.isEmpty() && state == null) {
-                y = para(c, "Ask a question, or say what to do: “remind me to buy milk when I get home”, “dinner with Anna Friday 7 pm”, “timer 12 minutes”, “how did I sleep this week?”, “largest files in Downloads”. Nothing runs until you tap DO IT.", m, y, iw, Metro.DIM, 14);
+                y = para(c, "GHOST online. Ask anything, run a daemon, or tap a mode below. Destructive actions always wait for DO IT.", m, y, iw, Metro.DIM, 13.5f);
+                y += 12 * dp;
+                float gap = 6 * dp, cw = (iw - 3 * gap) / 4f, ch = 34 * dp;
+                String[] mLab = {"BRAIN DUMP", "VOCAB", "SPAR", "PLAYBOOKS"};
+                final Runnable[] mAct = {
+                        new Runnable() { public void run() { startDump(); } },
+                        new Runnable() { public void run() { vocab(); } },
+                        new Runnable() { public void run() { startSpar(""); } },
+                        new Runnable() { public void run() { ask("playbooks", false); } }
+                };
+                for (int i = 0; i < 4; i++) {
+                    RectF r = new RectF(m + i * (cw + gap), y, m + i * (cw + gap) + cw, y + ch);
+                    plateLine(c, r, mLab[i], false);
+                    hits.add(new Object[]{r, mAct[i]});
+                }
+                y += ch + 8 * dp;
+                String[] dLab = {"PRIVACY", "DOCTOR", "DISTILL DAY", "TRIAGE"};
+                final String[] dCmd = {"privacy audit", "doctor", "distill today", "triage inbox"};
+                for (int i = 0; i < 4; i++) {
+                    RectF r = new RectF(m + i * (cw + gap), y, m + i * (cw + gap) + cw, y + ch);
+                    plateLine(c, r, dLab[i], false);
+                    final String cmd = dCmd[i];
+                    hits.add(new Object[]{r, new Runnable() { public void run() { ask(cmd, false); } }});
+                }
+                y += ch + 14 * dp;
             }
             for (final Turn t : turns) {
                 if (t.sys != null) { text(c, t.sys, m, y, 9, Metro.DIM, Paint.Align.LEFT, 0); y += 18 * dp; }

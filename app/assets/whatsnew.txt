@@ -1251,3 +1251,14 @@ Added default Shizuku + Gemma privacy sensor rule (PrivacyShield.applySensorRule
 
 497
 Updated Actions.summary() so asking "what can you do" / "help" / "commands" in Ask immediately lists every wired zero-LLM daemon (Modes, Privacy Shield, Social Sensor Rule, Ad Shield, Shizuku ops, Paper Capture, Obsidian memory/snapshot, DB Rail, X-T50, Deep-Links) and every Gemma 4 E2B neural bridge (Screen-Context, UI Pilot, Inbox Triage, Ghost Reply, Tactical Brief, Nightly Distiller, Obsidian RAG, Research Companion, Travel Co-Pilot, Habit/Sleep Analyst, Screen-to-Ledger, Playbooks, dumpsys Diagnostics, Routine Compiler).
+
+
+498
+Consolidated remaining fragmented tools into their parent hubs and streamlined TN-HUD apps (AppsAct):
+- Fuji camera (FujiAct): now holds X-T50 Deck, Light Meter, Sun & Moon lines, Peak Finder, Summits, Postcard, Stars Tonight, and Firmware in one place.
+- Kitchen (KitchenAct): added Errands alongside Kitchen, Groceries, Dinner, and Ferments.
+- Chronicle (ChronicleAct): added Week Ahead, Weekend, Year in Pixels, and Trip quick-launch row alongside Play Day, Daily Brief, and Obsidian export.
+- Paths (TracksAct): added bottom quick-tool strip for Quests, Summits, Isochrones, Max Square, Signal Map, and Area Scan.
+- Insights (InsightAct): added Access Audit & Breach Check on Privacy, Room Sense on Places, and Report Card alongside Battery & Thermal on Phone.
+- Ask (AskAct): added 2 rows of 1-tap mode & daemon chips (Brain Dump, Vocab, Spar, Playbooks, Privacy, Doctor, Distill Day, Triage) when empty.
+- TN-HUD apps (AppsAct): removed the unsorted MORE pile and hub duplicates, streamlined into 6 clean groups (Hubs, Modes & Privacy, Capture & Automation, Media & Leisure, Haptic Walk, Home Views & Scenes) with an inline × search clear button (search still indexes all sub-tools).
