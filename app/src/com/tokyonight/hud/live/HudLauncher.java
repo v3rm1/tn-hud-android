@@ -2019,6 +2019,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     void fillNow(ArrayList<App> L) {
         if (nowBox == null) return;
         nowList = L;
+        if (sp.getBoolean("lnTape", true)) { nowBox.removeAllViews(); nowBox.setVisibility(View.GONE); return; }
         nowBox.removeAllViews();
         nowBox.setVisibility(L.isEmpty() ? View.GONE : View.VISIBLE);
         if (L.isEmpty()) return;

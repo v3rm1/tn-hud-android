@@ -1373,3 +1373,6 @@ Cleanup: bumped TN-HUD Link to v15.1 (versionCode 17) so the updater delivers th
 
 515
 Expanded Samsung Debloat (assets/debloat.txt + Routines): added 24 visible Samsung/partner bloatware apps (Samsung Free, TV Plus, Global Goals, Members, Shop, Kids, Gaming Hub, Samsung Internet, Samsung Calendar/Messages, Galaxy Store, Checkout, Push, Smart Switch, Digital Wellbeing, Modes & Routines, Deco Pic, OneDrive, LinkedIn, Smart Tutor) while preserving Clock, Notes, Weather, Camera, Gallery, S-Pen, and Quick Share; added 1-tap Samsung Debloat control directly inside Routines.
+
+516
+Fixed Split-Pane Cyberdeck drawer height: prevented fillNow() from re-showing the 4x2 frequent-apps grid above the Cyberdeck, expanding the drawer to full height below the search bar.
