@@ -30,7 +30,10 @@ sha() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -c1-64; }
 echo "$ARTS" | while read -r want url; do
   [ -n "$url" ] || continue
   f="$D/dl/${url##*/}"
-  curl -sSfL --retry 3 -o "$f" "$url"
+  if ! curl -sSfL -A "tn-hud-build/1.0" --retry 5 --retry-delay 2 --retry-all-errors -o "$f" "$url"; then
+    alt="${url/$M/https://maven-central.storage-download.googleapis.com/maven2}"
+    [ "$alt" != "$url" ] && curl -sSfL -A "tn-hud-build/1.0" --retry 5 --retry-delay 2 --retry-all-errors -o "$f" "$alt" || exit 22
+  fi
   got=$(sha "$f")
   [ "$got" = "$want" ] || { echo "deps: ${url##*/}: SHA-256 $got, expected $want" >&2; exit 1; }
   case "$f" in

@@ -70,6 +70,12 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
 
+      - name: Cache build deps (LiteRT-LM & R8)
+        uses: actions/cache@v4
+        with:
+          path: build/deps
+          key: deps-${{ hashFiles('scripts/deps.sh') }}
+
       - name: Checks (SGP4, astronomy, NOAA parsing)
         run: ./test.sh
 
