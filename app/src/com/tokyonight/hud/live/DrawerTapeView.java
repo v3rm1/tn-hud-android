@@ -4,11 +4,14 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.os.SystemClock;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.HapticFeedbackConstants;
@@ -79,17 +82,88 @@ final class DrawerTapeView extends View {
     int pressedRail = -1;
     HudLauncher.App pressedApp;
 
+    // Cyberdeck animation clocks (uptimeMillis; 0 = inactive)
+    long openAnimAt;                  // staggered rail + card boot cascade & vertical cyan scanline
+    long switchAnimAt;                // sector switch slide + horizontal scanline + chromatic header glitch
+    int switchDir;                    // -1 up, +1 down, 0 search/filter pulse
+    int prevSecIdx = -1;              // for smooth rail indicator glide
+    long holdStartAt;                 // 450 ms press charge bar along card/rail bottom edge
+    long holdFlashAt;                 // 180 ms accent shockwave when long-press triggers
+    HudLauncher.App holdFlashApp;
+    long launchAnimAt;                // 95 ms target-lock reticle snap before launching app
+    HudLauncher.App launchApp;
+    final Runnable launchRun = new Runnable() {
+        public void run() {
+            HudLauncher.App target = launchApp;
+            launchApp = null;
+            launchAnimAt = 0;
+            if (target != null) l.launch(target);
+            invalidate();
+        }
+    };
+
+    private static final float OPEN_DUR = 320f;
+    private static final float SWITCH_DUR = 210f;
+    private static final float HOLD_DUR = 450f;
+    private static final float FLASH_DUR = 180f;
+    private static final float LAUNCH_DUR = 95f;
+    private static final char[] GLITCH_HEX = "0123456789ABCDEF/#>_".toCharArray();
+
+    private static float easeOutCubic(float t) {
+        if (t <= 0f) return 0f;
+        if (t >= 1f) return 1f;
+        float inv = 1f - t;
+        return 1f - inv * inv * inv;
+    }
+
+    private static int withAlpha(int col, int alpha) {
+        return (col & 0x00FFFFFF) | (Math.max(0, Math.min(255, alpha)) << 24);
+    }
+
+    /** Triggers full Cyberdeck boot-cascade animation when drawer opens */
+    void playOpenAnim() {
+        removeCallbacks(launchRun);
+        launchApp = null;
+        launchAnimAt = 0;
+        if (Metro.calm) {
+            openAnimAt = 0;
+            switchAnimAt = 0;
+            invalidate();
+            return;
+        }
+        openAnimAt = SystemClock.uptimeMillis();
+        switchAnimAt = 0;
+        postInvalidateOnAnimation();
+    }
+
+    /** Triggers sector-switch holographic scanline & card slide */
+    void playSectorSwitch(int fromIdx, int toIdx) {
+        if (Metro.calm) {
+            switchAnimAt = 0;
+            invalidate();
+            return;
+        }
+        prevSecIdx = fromIdx;
+        switchDir = Integer.compare(toIdx, fromIdx);
+        switchAnimAt = SystemClock.uptimeMillis();
+        postInvalidateOnAnimation();
+    }
+
     final Runnable holdRun = new Runnable() {
         public void run() {
             if (moved) return;
             if (dragZone == 2 && pressedApp != null) {
                 longFired = true;
+                holdStartAt = 0;
+                holdFlashApp = pressedApp;
+                holdFlashAt = Metro.calm ? 0 : SystemClock.uptimeMillis();
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 l.hold(pressedApp);
                 pressedApp = null;
                 invalidate();
             } else if (dragZone == 1 && pressedRail >= 0 && pressedRail < sectors.size() && searchQ.isEmpty()) {
                 longFired = true;
+                holdStartAt = 0;
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 openSectorMenu(pressedRail);
                 pressedRail = -1;
@@ -206,6 +280,7 @@ final class DrawerTapeView extends View {
 
     /** Rebuilds sectors from HudLauncher.apps; when query is non-empty, filters directly onto the right card pane */
     void syncData(String query) {
+        String prevQ = searchQ;
         searchQ = query == null ? "" : query.trim();
         refreshInstallTimes();
         if (!searchQ.isEmpty()) {
@@ -232,6 +307,11 @@ final class DrawerTapeView extends View {
             sectors.add(match);
             secIdx = 0;
             gridScroll = 0;
+            if (!searchQ.equals(prevQ) && !Metro.calm) {
+                switchDir = 0;
+                prevSecIdx = 0;
+                switchAnimAt = SystemClock.uptimeMillis();
+            }
             invalidate();
             return;
         }
@@ -337,15 +417,69 @@ final class DrawerTapeView extends View {
             return;
         }
 
+        long nowUp = SystemClock.uptimeMillis();
+        boolean keepAnimating = false;
+
+        // Evaluate active Cyberdeck animation phases
+        float openMs = (!Metro.calm && openAnimAt > 0) ? (nowUp - openAnimAt) : -1f;
+        if (openMs >= 0f && openMs < OPEN_DUR + 200f) {
+            keepAnimating = true;
+        } else {
+            openAnimAt = 0;
+            openMs = -1f;
+        }
+
+        float switchMs = (!Metro.calm && switchAnimAt > 0) ? (nowUp - switchAnimAt) : -1f;
+        float switchT = 1f;
+        if (switchMs >= 0f && switchMs < SWITCH_DUR) {
+            switchT = easeOutCubic(switchMs / SWITCH_DUR);
+            keepAnimating = true;
+        } else {
+            switchAnimAt = 0;
+            switchMs = -1f;
+        }
+
+        float holdFrac = 0f;
+        if (!Metro.calm && holdStartAt > 0 && !moved && !longFired && (pressedApp != null || pressedRail >= 0)) {
+            holdFrac = Math.min(1f, (nowUp - holdStartAt) / HOLD_DUR);
+            keepAnimating = true;
+        }
+
+        float flashT = -1f;
+        if (!Metro.calm && holdFlashAt > 0 && holdFlashApp != null) {
+            float fm = nowUp - holdFlashAt;
+            if (fm < FLASH_DUR) {
+                flashT = fm / FLASH_DUR;
+                keepAnimating = true;
+            } else {
+                holdFlashAt = 0;
+                holdFlashApp = null;
+            }
+        }
+
+        float launchT = -1f;
+        if (!Metro.calm && launchAnimAt > 0 && launchApp != null) {
+            float lm = nowUp - launchAnimAt;
+            if (lm < LAUNCH_DUR + 40f) {
+                launchT = easeOutCubic(Math.min(1f, lm / LAUNCH_DUR));
+                keepAnimating = true;
+            }
+        }
+
         float railW = Math.round(W * 0.22f);
         float sepX = railW;
         float gridX = sepX + 6 * dp;
         float gridW = W - gridX - 2 * dp;
 
-        // Vertical divider line between Sector Rail and Card Pane
+        // Vertical divider line between Sector Rail and Card Pane (illuminates during open scanline)
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x33FFFFFF);
         c.drawRect(sepX, 2 * dp, sepX + Math.max(1, dp), H - 4 * dp, p);
+        if (openMs >= 0f && openMs < OPEN_DUR) {
+            float scanY = easeOutCubic(openMs / OPEN_DUR) * H;
+            p.setColor(withAlpha(HomeData.CYAN, 220));
+            c.drawRect(sepX - 0.5f * dp, Math.max(0, scanY - 32 * dp), sepX + 1.5f * dp, Math.min(H, scanY + 4 * dp), p);
+        }
 
         // ---- LEFT 22% SECTOR RAIL (fills 100% of vertical height edge-to-edge)
         float rGap = 4 * dp;
@@ -357,50 +491,111 @@ final class DrawerTapeView extends View {
             Sector s = sectors.get(i);
             boolean sel = i == secIdx;
             boolean down = i == pressedRail;
-            RectF rr = new RectF(0, ry, railW - 5 * dp, ry + rItemH);
-            if (rr.bottom >= 0 && rr.top <= H) {
+
+            // Staggered boot cascade on open
+            float railAlpha = 1f;
+            float railDx = 0f;
+            if (openMs >= 0f) {
+                float rt = (openMs - i * 16f) / 200f;
+                if (rt <= 0f) {
+                    railAlpha = 0f;
+                    railDx = -18 * dp;
+                } else if (rt < 1f) {
+                    float e = easeOutCubic(rt);
+                    railAlpha = e;
+                    railDx = (1f - e) * (-18 * dp);
+                }
+            }
+
+            RectF rr = new RectF(railDx, ry, railW - 5 * dp + railDx, ry + rItemH);
+            if (rr.bottom >= 0 && rr.top <= H && railAlpha > 0.01f) {
+                int aFill = Math.round((sel ? 0x26 : 0x18) * railAlpha);
+                int aFull = Math.round(255 * railAlpha);
                 Metro.ncShape(path, rr.left, rr.top, rr.right, rr.bottom, 5 * dp, 1.5f * dp, rr.width() * 0.25f);
                 if (sel || down) {
                     p.setStyle(Paint.Style.FILL);
-                    p.setColor((s.col & 0x00FFFFFF) | (sel ? 0x26000000 : 0x18000000));
+                    p.setColor(withAlpha(s.col, aFill));
                     c.drawPath(path, p);
                 }
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(Math.max(1, (sel ? 1.5f : 0.9f) * dp));
-                p.setColor(sel ? s.col : Metro.LINE);
+                p.setColor(withAlpha(sel ? s.col : Metro.LINE, aFull));
                 c.drawPath(path, p);
-                if (sel) {
+
+                // Hold-to-organise charge bar on rail sector
+                if (down && holdFrac > 0.05f && searchQ.isEmpty()) {
                     p.setStyle(Paint.Style.FILL);
-                    p.setColor(s.col);
-                    c.drawRect(rr.left, rr.top + 6 * dp, rr.left + 2.5f * dp, rr.bottom - 6 * dp, p);
+                    p.setColor(withAlpha(s.col, 210));
+                    c.drawRect(rr.left + 2 * dp, rr.bottom - 2.5f * dp, rr.left + 2 * dp + (rr.width() - 4 * dp) * holdFrac, rr.bottom - 0.5f * dp, p);
                 }
+
                 float midY = rr.centerY();
                 tp.setTypeface(mono);
                 tp.setTextSize(9.5f * sd);
                 tp.setTextAlign(Paint.Align.LEFT);
-                tp.setColor(sel ? Metro.TEXT : ("NEW".equals(s.id) ? HomeData.CYAN : Metro.SUB));
+                tp.setColor(withAlpha(sel ? Metro.TEXT : ("NEW".equals(s.id) ? HomeData.CYAN : Metro.SUB), aFull));
                 c.drawText(s.code, rr.left + 8 * dp, midY - 2 * dp, tp);
 
                 tp.setTextSize(8f * sd);
-                tp.setColor(sel ? s.col : Metro.DIM);
+                tp.setColor(withAlpha(sel ? s.col : Metro.DIM, aFull));
                 String cnt = s.apps.size() + ("NEW".equals(s.id) ? " NEW" : "");
                 c.drawText(cnt, rr.left + 8 * dp, midY + 11 * dp, tp);
-                railHits.add(new Object[]{new RectF(rr), i});
+                railHits.add(new Object[]{new RectF(0, ry, railW - 5 * dp, ry + rItemH), i});
             }
             ry += rItemH + rGap;
+        }
+
+        // Gliding vertical accent indicator bar on active rail sector
+        if (secIdx >= 0 && secIdx < sectors.size()) {
+            Sector activeSec = sectors.get(secIdx);
+            float targetY = 2 * dp - railScroll + secIdx * (rItemH + rGap);
+            float barY = targetY;
+            if (switchMs >= 0f && prevSecIdx >= 0 && prevSecIdx < sectors.size() && prevSecIdx != secIdx) {
+                float fromY = 2 * dp - railScroll + prevSecIdx * (rItemH + rGap);
+                barY = fromY + (targetY - fromY) * switchT;
+            }
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(activeSec.col);
+            c.drawRect(0, barY + 6 * dp, 2.5f * dp, barY + rItemH - 6 * dp, p);
         }
         c.restore();
         float totalRailH = sectors.size() * (rItemH + rGap) + 12 * dp;
         maxRailScroll = Math.max(0, totalRailH - H);
 
-        // ---- RIGHT 76.5% LIVE 2-COL CARD PANE
+        // ---- RIGHT 78% LIVE 3-COL CARD PANE
         Sector sec = currentSector();
-        if (sec == null) return;
+        if (sec == null) {
+            if (keepAnimating) postInvalidateOnAnimation();
+            return;
+        }
 
-        // Top sector header
+        // Top sector header with subtle CP2077 chromatic glitch on open / sector switch
         float headerH = 26 * dp;
-        tp.setTypeface(mono); tp.setTextSize(9.5f * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(sec.col);
-        c.drawText("// " + sec.name, gridX, 16 * dp, tp);
+        String hdrText = "// " + sec.name;
+        float glitchMs = openMs >= 0f ? openMs : switchMs;
+        boolean glitching = glitchMs >= 0f && glitchMs < 150f;
+        if (glitching) {
+            float gAmt = (1f - glitchMs / 150f) * 2.5f * dp;
+            String scr = hdrText;
+            if (hdrText.length() > 5 && glitchMs < 95f) {
+                int step = (int) (glitchMs / 24f);
+                char[] ch = hdrText.toCharArray();
+                for (int k = ch.length - 1; k >= Math.max(3, ch.length - 3); k--) {
+                    ch[k] = GLITCH_HEX[(k * 7 + step * 5) % GLITCH_HEX.length];
+                }
+                scr = new String(ch);
+            }
+            tp.setTypeface(mono); tp.setTextSize(9.5f * sd); tp.setTextAlign(Paint.Align.LEFT);
+            tp.setColor(withAlpha(HomeData.RED, Math.round(135 * (1f - glitchMs / 150f))));
+            c.drawText(scr, gridX - gAmt, 16 * dp, tp);
+            tp.setColor(withAlpha(HomeData.CYAN, Math.round(165 * (1f - glitchMs / 150f))));
+            c.drawText(scr, gridX + gAmt, 16 * dp, tp);
+            tp.setColor(sec.col);
+            c.drawText(scr, gridX, 16 * dp, tp);
+        } else {
+            tp.setTypeface(mono); tp.setTextSize(9.5f * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(sec.col);
+            c.drawText(hdrText, gridX, 16 * dp, tp);
+        }
         tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);
         c.drawText(sec.apps.size() + " APPS", W - 6 * dp, 16 * dp, tp);
         p.setStyle(Paint.Style.FILL); p.setColor(0x28FFFFFF);
@@ -412,7 +607,8 @@ final class DrawerTapeView extends View {
         float gap = 6 * dp;
         float cardW = (gridW - (cols - 1) * gap) / cols;
         float cardH = 88 * dp;
-        float startY = headerH + 4 * dp - gridScroll;
+        float switchDy = (switchMs >= 0f && switchDir != 0) ? (1f - switchT) * (switchDir * 18 * dp) : 0f;
+        float startY = headerH + 4 * dp - gridScroll + switchDy;
 
         for (int i = 0; i < sec.apps.size(); i++) {
             HudLauncher.App a = sec.apps.get(i);
@@ -421,18 +617,60 @@ final class DrawerTapeView extends View {
             float cy = startY + row * (cardH + gap);
             if (cy + cardH < headerH || cy > H) continue;
 
-            RectF cr = new RectF(cx, cy, cx + cardW, cy + cardH);
+            // Per-card materialisation (open cascade or sector switch)
+            float cardAlpha = 1f;
+            float cardScale = 1f;
+            float cardDy = 0f;
+            if (openMs >= 0f) {
+                int capIdx = Math.min(i, 14);
+                float ct = (openMs - capIdx * 14f) / 190f;
+                if (ct <= 0f) {
+                    cardAlpha = 0f;
+                    cardScale = 0.90f;
+                    cardDy = 14 * dp;
+                } else if (ct < 1f) {
+                    float e = easeOutCubic(ct);
+                    cardAlpha = e;
+                    cardScale = 0.90f + 0.10f * e;
+                    cardDy = (1f - e) * 14 * dp;
+                }
+            } else if (switchMs >= 0f) {
+                cardAlpha = 0.25f + 0.75f * switchT;
+                cardScale = 0.96f + 0.04f * switchT;
+            }
+            if (cardAlpha <= 0.01f) continue;
+
+            RectF cr = new RectF(cx, cy + cardDy, cx + cardW, cy + cardH + cardDy);
             boolean isDown = a == pressedApp;
+            boolean isLaunching = a == launchApp && launchT >= 0f;
+            boolean isFlashing = a == holdFlashApp && flashT >= 0f;
             int badge = Link.badge(a.cn.getPackageName());
             boolean isNew = newPkgs.contains(a.cn.getPackageName());
+            int aFull = Math.round(255 * cardAlpha);
+
+            c.save();
+            if (cardScale < 0.999f || isLaunching) {
+                float sc = isLaunching ? (1f - 0.03f * launchT) : cardScale;
+                c.scale(sc, sc, cr.centerX(), cr.centerY());
+            }
 
             Metro.ncShape(path, cr.left, cr.top, cr.right, cr.bottom, 7 * dp, 1.5f * dp, cr.width() * 0.26f);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(isDown ? ((sec.col & 0x00FFFFFF) | 0x33000000) : 0xFF000000);
+            if (isLaunching) {
+                p.setColor(withAlpha(sec.col, Math.round(65 + 75 * (1f - launchT))));
+            } else if (isFlashing) {
+                p.setColor(withAlpha(sec.col, Math.round(120 * (1f - flashT))));
+            } else if (isDown) {
+                p.setColor(withAlpha(sec.col, 0x33));
+            } else {
+                p.setColor(withAlpha(0xFF000000, aFull));
+            }
             c.drawPath(path, p);
+
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(Math.max(1, (isDown ? 1.6f : 1f) * dp));
-            p.setColor(isDown ? sec.col : (badge > 0 ? HomeData.ORANGE : Metro.LINE));
+            p.setStrokeWidth(Math.max(1, ((isDown || isLaunching || isFlashing) ? 1.7f : 1f) * dp));
+            int borderCol = (isDown || isLaunching || isFlashing) ? sec.col : (badge > 0 ? HomeData.ORANGE : Metro.LINE);
+            p.setColor(withAlpha(borderCol, aFull));
             c.drawPath(path, p);
 
             // Large 44 dp crisp icon
@@ -442,21 +680,23 @@ final class DrawerTapeView extends View {
             Bitmap bmp = l.icons.get(a.key);
             if (bmp == null) {
                 l.loadIcon(a, null);
-                p.setStyle(Paint.Style.STROKE); p.setColor(sec.col);
+                p.setStyle(Paint.Style.STROKE); p.setColor(withAlpha(sec.col, aFull));
                 c.drawRect(ix, iy, ix + icoSz, iy + icoSz, p);
-                tp.setTypeface(mono); tp.setTextSize(14 * sd); tp.setTextAlign(Paint.Align.CENTER); tp.setColor(sec.col);
+                tp.setTypeface(mono); tp.setTextSize(14 * sd); tp.setTextAlign(Paint.Align.CENTER); tp.setColor(withAlpha(sec.col, aFull));
                 c.drawText(Metro.sym(a.label), ix + icoSz / 2f, iy + icoSz * 0.65f, tp);
             } else if (!bmp.isRecycled()) {
                 iconDst.set(ix, iy, ix + icoSz, iy + icoSz);
+                bmpP.setAlpha(aFull);
                 c.drawBitmap(bmp, null, iconDst, bmpP);
+                bmpP.setAlpha(255);
             }
 
             // Unread badge or NEW cyan pip in top-right corner
             if (badge > 0) {
-                tp.setTypeface(mono); tp.setTextSize(8.5f * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeData.ORANGE);
+                tp.setTypeface(mono); tp.setTextSize(8.5f * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(withAlpha(HomeData.ORANGE, aFull));
                 c.drawText(badge > 99 ? "99+" : String.valueOf(badge), cr.right - 6 * dp, cr.top + 14 * dp, tp);
             } else if (isNew && !"NEW".equals(sec.id)) {
-                p.setStyle(Paint.Style.FILL); p.setColor(HomeData.CYAN);
+                p.setStyle(Paint.Style.FILL); p.setColor(withAlpha(HomeData.CYAN, aFull));
                 c.drawCircle(cr.right - 9 * dp, cr.top + 10 * dp, 3 * dp, p);
             }
 
@@ -464,17 +704,80 @@ final class DrawerTapeView extends View {
             tp.setTypeface(reg);
             tp.setTextSize(11.5f * sd);
             tp.setTextAlign(Paint.Align.CENTER);
-            tp.setColor(Metro.TEXT);
+            tp.setColor(withAlpha(Metro.TEXT, aFull));
             String ell = TextUtils.ellipsize(a.label, tp, cardW - 8 * dp, TextUtils.TruncateAt.END).toString();
             c.drawText(ell, cr.centerX(), cr.bottom - 9 * dp, tp);
 
-            cardHits.add(new Object[]{new RectF(cr), a});
+            // Long-press charge progress bar along bottom edge of card
+            if (isDown && holdFrac > 0.05f) {
+                float bw = (cr.width() - 6 * dp) * holdFrac;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(withAlpha(sec.col, 225));
+                c.drawRect(cr.left + 3 * dp, cr.bottom - 3 * dp, cr.left + 3 * dp + bw, cr.bottom - 0.8f * dp, p);
+                p.setColor(0xFFFFFFFF);
+                c.drawRect(cr.left + 3 * dp + Math.max(0, bw - 4 * dp), cr.bottom - 3.5f * dp, cr.left + 3 * dp + bw, cr.bottom - 0.5f * dp, p);
+            }
+
+            // Tactical target-lock L-bracket reticle + scan sweep on app launch
+            if (isLaunching) {
+                float pad = (1f - launchT) * 7 * dp;
+                float arm = 10 * dp;
+                float lx = cr.left - pad, rx = cr.right + pad, ty = cr.top - pad, by = cr.bottom + pad;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.2f * dp);
+                p.setColor(HomeData.CYAN);
+                // top-left
+                c.drawLine(lx, ty + arm, lx, ty, p); c.drawLine(lx, ty, lx + arm, ty, p);
+                // top-right
+                c.drawLine(rx - arm, ty, rx, ty, p); c.drawLine(rx, ty, rx, ty + arm, p);
+                // bottom-left
+                c.drawLine(lx, by - arm, lx, by, p); c.drawLine(lx, by, lx + arm, by, p);
+                // bottom-right
+                c.drawLine(rx - arm, by, rx, by, p); c.drawLine(rx, by, rx, by - arm, p);
+                // horizontal laser sweep across card
+                float ly = cr.top + cr.height() * launchT;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(withAlpha(HomeData.CYAN, 200));
+                c.drawRect(cr.left + 2 * dp, ly - 1.5f * dp, cr.right - 2 * dp, ly + 1.5f * dp, p);
+            }
+
+            c.restore();
+            cardHits.add(new Object[]{new RectF(cx, cy, cx + cardW, cy + cardH), a});
         }
+
+        // Holographic vertical cyan scanline sweep on open
+        if (openMs >= 0f && openMs < OPEN_DUR) {
+            float scanY = headerH + easeOutCubic(openMs / OPEN_DUR) * (H - headerH);
+            float trail = 28 * dp;
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(0, scanY - trail, 0, scanY,
+                    0x00000000, withAlpha(HomeData.CYAN, 110), Shader.TileMode.CLAMP));
+            c.drawRect(gridX, scanY - trail, W - 2 * dp, scanY, p);
+            p.setShader(null);
+            p.setColor(withAlpha(HomeData.CYAN, 215));
+            c.drawRect(gridX, scanY - 1.5f * dp, W - 2 * dp, scanY + 0.5f * dp, p);
+        }
+
+        // Holographic horizontal scan-bar sweep on sector switch / search filter
+        if (switchMs >= 0f && switchMs < SWITCH_DUR) {
+            float scanX = gridX + switchT * gridW;
+            float trail = 32 * dp;
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(scanX - trail, 0, scanX, 0,
+                    0x00000000, withAlpha(sec.col, 90), Shader.TileMode.CLAMP));
+            c.drawRect(Math.max(gridX, scanX - trail), headerH, scanX, H, p);
+            p.setShader(null);
+            p.setColor(withAlpha(sec.col, 195));
+            c.drawRect(scanX - 1.5f * dp, headerH, scanX + 0.5f * dp, H, p);
+        }
+
         c.restore();
 
         int rows = (sec.apps.size() + cols - 1) / cols;
         float totalGridH = rows * (cardH + gap) + 36 * dp;
         maxGridScroll = Math.max(0, totalGridH - (H - headerH));
+
+        if (keepAnimating) postInvalidateOnAnimation();
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -494,6 +797,8 @@ final class DrawerTapeView extends View {
                 dragZone = 2;
                 for (Object[] h : cardHits) if (((RectF) h[0]).contains(x, y)) { pressedApp = (HudLauncher.App) h[1]; break; }
             }
+            holdStartAt = (!Metro.calm && (pressedApp != null || (pressedRail >= 0 && searchQ.isEmpty())))
+                    ? SystemClock.uptimeMillis() : 0;
             removeCallbacks(holdRun);
             postDelayed(holdRun, 450);
             invalidate();
@@ -503,6 +808,7 @@ final class DrawerTapeView extends View {
             float dy = y - lastY;
             if (!moved && Math.hypot(x - x0, y - y0) > PageSwipe.TAP_SLOP_DP * dp) {
                 moved = true;
+                holdStartAt = 0;
                 removeCallbacks(holdRun);
                 pressedRail = -1;
                 pressedApp = null;
@@ -520,20 +826,31 @@ final class DrawerTapeView extends View {
         }
         if (a == MotionEvent.ACTION_CANCEL) {
             removeCallbacks(holdRun);
+            holdStartAt = 0;
             pressedRail = -1; pressedApp = null; dragZone = 0;
             invalidate();
             return true;
         }
         if (a == MotionEvent.ACTION_UP) {
             removeCallbacks(holdRun);
+            holdStartAt = 0;
             if (!moved && !longFired) {
                 if (dragZone == 1 && pressedRail >= 0 && pressedRail < sectors.size()) {
+                    int oldIdx = secIdx;
                     secIdx = pressedRail;
                     gridScroll = 0;
                     MetroFx.haptic(this, MetroFx.TICK);
+                    if (oldIdx != secIdx) playSectorSwitch(oldIdx, secIdx);
                 } else if (dragZone == 2 && pressedApp != null) {
                     MetroFx.haptic(this, MetroFx.TICK);
-                    l.launch(pressedApp);
+                    if (Metro.calm) {
+                        l.launch(pressedApp);
+                    } else {
+                        removeCallbacks(launchRun);
+                        launchApp = pressedApp;
+                        launchAnimAt = SystemClock.uptimeMillis();
+                        postDelayed(launchRun, (long) LAUNCH_DUR);
+                    }
                 }
             }
             pressedRail = -1; pressedApp = null; dragZone = 0;

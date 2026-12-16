@@ -756,21 +756,28 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (drawerUp) {                                             // up: start pushed off the top by a screen, the list rising behind it
             float hgt = getResources().getDisplayMetrics().heightPixels;
             android.view.animation.DecelerateInterpolator dec = new android.view.animation.DecelerateInterpolator(2.2f);
-            drawer.setAlpha(1f); drawer.setTranslationX(0); drawer.setTranslationY(hgt);
+            drawer.setAlpha(1f); drawer.setScaleX(1f); drawer.setScaleY(1f); drawer.setTranslationX(0); drawer.setTranslationY(hgt);
             drawer.setVisibility(View.VISIBLE);
-            drawer.animate().translationY(0).setDuration(320).setInterpolator(dec).start();
+            drawer.animate().translationY(0).setDuration(280).setInterpolator(dec).start();
             if (start != null && start.view.getVisibility() == View.VISIBLE)
-                start.view.animate().translationY(-hgt).setDuration(320).setInterpolator(dec).start();
-            list.scheduleLayoutAnimation();
+                start.view.animate().translationY(-hgt).setDuration(280).setInterpolator(dec).start();
+            if (tapeView != null && tapeView.getVisibility() == View.VISIBLE) tapeView.playOpenAnim();
+            else list.scheduleLayoutAnimation();
             if (start != null) start.sensors(false);
         } else {
             float w = getResources().getDisplayMetrics().widthPixels;
-            drawer.setAlpha(0f); drawer.setTranslationY(0); drawer.setTranslationX(w * 0.35f);
+            boolean cyber = tapeView != null && tapeView.getVisibility() == View.VISIBLE && !Metro.calm;
+            drawer.setAlpha(0f); drawer.setTranslationY(0);
+            drawer.setTranslationX(cyber ? w * 0.14f : w * 0.35f);
+            drawer.setScaleX(cyber ? 0.96f : 1f); drawer.setScaleY(cyber ? 0.96f : 1f);
             drawer.setVisibility(View.VISIBLE);
-            drawer.animate().alpha(1f).translationX(0).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+            drawer.animate().alpha(1f).translationX(0).scaleX(1f).scaleY(1f)
+                    .setDuration(cyber ? 210 : 240)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2.2f)).start();
             if (start != null && start.view.getVisibility() == View.VISIBLE)
-                start.view.animate().translationX(-w * 0.18f).alpha(0.3f).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-            list.scheduleLayoutAnimation();
+                start.view.animate().translationX(-w * 0.18f).alpha(0.3f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+            if (tapeView != null && tapeView.getVisibility() == View.VISIBLE) tapeView.playOpenAnim();
+            else list.scheduleLayoutAnimation();
             if (start != null) start.sensors(false);
         }
         command("tnhud.drawer", 0, 0, 1);
@@ -798,8 +805,12 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             if (start != null) { start.view.animate().translationY(0).setDuration(260).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start(); start.sensors(true); }
         } else {
             float w = getResources().getDisplayMetrics().widthPixels;
-            drawer.animate().alpha(0f).translationX(w * 0.35f).setDuration(180).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() {
-                public void run() { drawer.setVisibility(View.GONE); drawer.setTranslationX(0); placeWidget(lastRect); }
+            boolean cyber = tapeView != null && tapeView.getVisibility() == View.VISIBLE && !Metro.calm;
+            drawer.animate().alpha(0f).translationX(cyber ? w * 0.14f : w * 0.35f)
+                    .scaleX(cyber ? 0.96f : 1f).scaleY(cyber ? 0.96f : 1f)
+                    .setDuration(cyber ? 160 : 180)
+                    .setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(new Runnable() {
+                public void run() { drawer.setVisibility(View.GONE); drawer.setTranslationX(0); drawer.setScaleX(1f); drawer.setScaleY(1f); placeWidget(lastRect); }
             }).start();
             if (start != null) { start.view.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start(); start.sensors(true); }
         }

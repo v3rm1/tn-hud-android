@@ -1,0 +1,13 @@
+-- TN-HUD Shard: Cyberpunk 2077 neural-shard / breach ping notification cue. Original composition.
+-- 128 BPM, 1 bar = 1.875 s (render.sh trims to 1.2 s crisp tail).
+-- Three crystalline ascending FM/chip data pulses with micro-bitcrush, stereo echo, and a subtle sub-thump.
+
+setcps (128/60/4)
+
+:{
+d1 $ seqP
+  [ (0, 1, s "superfm" # note "[d6 d6 a6 ~] ~ ~ ~" # sustain 0.045 # crush 6 # hpf 1200 # delay 0.38 # delaytime (1/16) # delayfeedback 0.32 # gain 0.78 # pan 0.46)
+  , (0, 1, s "superchip" # note "[~ d7 ~ a7] ~ ~ ~" # sustain 0.03 # hpf 2400 # delay 0.3 # delaytime (1/12) # gain 0.42 # pan 0.58)
+  , (0, 1, s "super808" # note "d3 ~ ~ ~" # sustain 0.14 # lpf 320 # gain 0.55)
+  ]
+:}

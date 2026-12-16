@@ -1,0 +1,42 @@
+-- TN-HUD Netrunner: sleek Tokyo Night / Night City neon-rain ringtone. Original composition.
+-- 122 BPM, C minor (Cm9  Abmaj7  Fm9  G7sus4), 12 bars = 23.61 s, loops cleanly.
+-- Crisp 16th-note cyberdeck synth arp interwoven with acoustic spiccato cello and a clean electro kit.
+--
+--   bars 1-2   crystalline FM synth arpeggio + warm spiccato cello counter-pulse
+--   bars 3-12  + deep sub-bass (super808) + tight minimal electro kick, rimshot, and 16th hats
+--   bars 5-12  + detuned Tokyo Night supersaw pad swelling through a resonant filter
+--   bars 7-12  + soaring legato cello lead + delicate high chime echoes
+
+:{
+let cellosAt = [36, 40, 43, 47, 50, 53, 57, 60, 64, 67, 71, 74, 77] :: [Double]
+    nearest at m = snd $ minimum [ (abs (x - m), (i, m - x)) | (i, x) <- zip [0 :: Int ..] at ]
+    sampled at name p = s name
+        # n (fmap (\v -> fromIntegral (fst (nearest at (unNote v + 60)))) p)
+        # note (fmap (\v -> Note (snd (nearest at (unNote v + 60)))) p)
+    cello = sampled cellosAt
+    prog  = "<c4 af3 f3 g3>" :: Pattern Note
+    arp   = "<[0 7 12 15 14 12 7 3] [0 7 12 16 14 12 7 4] [0 7 12 15 14 12 7 3] [0 5 7 12 10 7 5 2]>" :: Pattern Note
+    spic  = "0 ~ 7 0 ~ 12 7 ~" :: Pattern Note
+    lead  = "<[g5@2 ef5 d5] [c5@3 ef5] [f5@2 g5 af5] [g5@3 d5] [c6@2 bf5 g5] [f5@2 ef5 d5]>" :: Pattern Note
+:}
+
+setcps (122/60/4)
+
+:{
+d1 $ seqPLoop
+  [ -- Sleek neon-rain FM arpeggio + spiccato cello counter-pulse
+    (0, 12, s "superfm" # note (arp |+ prog |+ 12) # sustain 0.14 # lpf (range 1100 3600 $ slow 3 sine) # delay 0.32 # delaytime (3/16) # delayfeedback 0.35 # gain 0.56 # pan 0.38)
+  , (0, 12, cello "cellospicc" (spic |+ prog) # legato 2.0 # gain 0.92 # room 0.3 # size 0.65 # pan 0.62)
+    -- Clean 808 sub-bass + minimal electro rhythm section
+  , (2, 12, s "super808" # note (prog |- 24) # sustain 0.85 # lpf 420 # gain 0.78)
+  , (2, 12, s "bd:3 ~ [~ bd:3] ~" # lpf 1800 # gain 0.68)
+  , (2, 12, s "~ sn:1 ~ sn:1" # hpf 600 # room 0.25 # gain 0.42)
+  , (2, 12, s "hh*16" # hpf 6500 # gain ("0.34 0.16 0.26 0.14" :: Pattern Double) # pan (range 0.3 0.7 $ slow 2 sine))
+    -- Warm Tokyo Night pad
+  , (4, 12, s "supersaw" # note (prog |+ "[0,7,12]") # legato 1.0 # lpf (range 700 2200 $ slow 4 sine) # room 0.45 # size 0.85 # gain 0.34)
+    -- Soaring cello melody + sparse cyberdeck chime echoes
+  , (6, 12, cello "cellosus" lead # legato 1.25 # gain 0.98 # room 0.4 # size 0.85 # pan 0.52)
+  , (6, 12, cello "cellosus" (lead |- 12) # legato 1.25 # gain 0.72 # room 0.4 # size 0.85 # pan 0.48)
+  , (8, 12, degradeBy 0.5 $ s "superchip" # note (lead |+ 12) # sustain 0.06 # hpf 2200 # delay 0.4 # delaytime (1/8) # gain 0.28 # pan (range 0.2 0.8 rand))
+  ]
+:}

@@ -1,19 +1,43 @@
 #!/usr/bin/env bash
-# Render tones/tidal/breach.tidal to "TN-HUD Breach.ogg": boots SuperCollider with SuperDirt (recording to a
-# file), plays the pattern with Tidal for 12 bars (22.5 s), stops, trims to one loop and encodes Opus.
+# Render TidalCycles Cyberpunk 2077 tones (tones/tidal/*.tidal) to Opus .ogg in tones/.
+# Usage:
+#   tones/tidal/render.sh                       # renders breach.tidal -> "TN-HUD Breach.ogg"
+#   tones/tidal/render.sh tones/tidal/blackwall.tidal
+#   tones/tidal/render.sh --all                 # renders breach, blackwall, netrunner, shard
+#   OUT=... SECS=... TITLE=... tones/tidal/render.sh custom.tidal
 #
 # Needs (one-time): SuperCollider with the SuperDirt quark, GHC + cabal with the tidal library, ffmpeg.
 #   brew install --cask supercollider
 #   brew install ghcup && ghcup install ghc && ghcup install cabal && cabal update && cabal install --lib tidal
 #   echo 'Quarks.install("SuperDirt", "v1.7.3"); 0.exit;' > /tmp/q.scd && sclang /tmp/q.scd
-# Cello samples (optional but the point): VSCO-2 Community Edition (CC0), cello spiccato and sustain .wav files
-# copied into tones/tidal/samples/cellospicc and tones/tidal/samples/cellosus, named so they sort low to high
-# with one note per file; render.sh tells SuperDirt to treat them as pitched (note shifts the base note, C4).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-pat="${1:-$here/breach.tidal}"            # another pattern file to try ideas; OUT and SECS override the rest
-out="${OUT:-$here/../TN-HUD Breach}"
-wav="$(mktemp -d)/breach.wav"
+
+if [[ "${1:-}" == "--all" ]]; then
+    for f in breach blackwall netrunner shard; do
+        "$0" "$here/$f.tidal"
+    done
+    exit 0
+fi
+
+pat="${1:-$here/breach.tidal}"
+base="$(basename "$pat" .tidal)"
+
+case "$base" in
+    breach)    def_name="TN-HUD Breach";    def_secs="22.5";  def_ms="23500"; def_wait="55" ;;
+    blackwall) def_name="TN-HUD Blackwall"; def_secs="24.83"; def_ms="25800"; def_wait="58" ;;
+    netrunner) def_name="TN-HUD Netrunner"; def_secs="23.61"; def_ms="24600"; def_wait="56" ;;
+    shard)     def_name="TN-HUD Shard";     def_secs="1.2";   def_ms="2000";  def_wait="12" ;;
+    *)         def_name="TN-HUD $base";     def_secs="22.5";  def_ms="23500"; def_wait="55" ;;
+esac
+
+out="${OUT:-$here/../$def_name}"
+secs="${SECS:-$def_secs}"
+title="${TITLE:-$def_name}"
+ms="${MS:-$def_ms}"
+stop_wait="${STOP_WAIT:-$def_wait}"
+fade_out_st="$(awk -v s="$secs" 'BEGIN { v = s - 0.012; if (v < 0) v = 0; printf "%.3f", v }')"
+wav="$(mktemp -d)/${base}.wav"
 SCLANG="${SCLANG:-/Applications/SuperCollider.app/Contents/MacOS/sclang}"
 
 cat > "$here/.boot.scd" <<SC
@@ -27,7 +51,7 @@ s.waitForBoot {
     s.sync;
     s.record("$wav", numChannels: 2);
     "READY".postln;
-    fork { 55.wait; s.stopRecording; 2.wait; "DONE".postln; s.quit; 1.wait; 0.exit };   // 12 bars + tail, then finish the file
+    fork { ${stop_wait}.wait; s.stopRecording; 2.wait; "DONE".postln; s.quit; 1.wait; 0.exit };
 };
 SC
 "$SCLANG" "$here/.boot.scd" > "$here/.sclang.log" 2>&1 &
@@ -49,7 +73,7 @@ let p = streamReplace tidal
 :}
 streamResetCycles tidal
 :script $pat
-threadDelay ${MS:-23500}000
+threadDelay ${ms}000
 hush
 threadDelay 2000000
 HS
@@ -57,8 +81,8 @@ HS
 for i in $(seq 1 70); do grep -q DONE "$here/.sclang.log" && break; sleep 1; done
 kill "$scpid" 2>/dev/null || true
 sleep 1
-# one clean loop: 22.5 s from the first sound, 12 ms fades, mono, Opus
-ffmpeg -y -loglevel error -i "$wav" -af "silenceremove=start_periods=1:start_threshold=-50dB,atrim=0:22.5,afade=t=in:d=0.012,afade=t=out:st=22.488:d=0.012,loudnorm=I=-14:TP=-1" \
-    -ac 1 -c:a libopus -b:a 128k -metadata title="TN-HUD Breach" -metadata artist=TN-HUD "$out.ogg"
+# trim to exact loop length from first sound, 12 ms fades, mono, Opus
+ffmpeg -y -loglevel error -i "$wav" -af "silenceremove=start_periods=1:start_threshold=-50dB,atrim=0:${secs},afade=t=in:d=0.012,afade=t=out:st=${fade_out_st}:d=0.012,loudnorm=I=-14:TP=-1" \
+    -ac 1 -c:a libopus -b:a 128k -metadata title="$title" -metadata artist=TN-HUD "$out.ogg"
 rm -f "$here/.boot.scd"
 echo "$out.ogg"

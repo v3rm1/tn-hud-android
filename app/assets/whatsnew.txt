@@ -1382,3 +1382,10 @@ Maximised Split-Pane Cyberdeck drawer real estate: compacted the top header and 
 
 518
 Full-bleed Split-Pane Cyberdeck drawer: merged header and search into a single 36 dp top bar, removed bottom gesture-bar dead zone (bottom padding applies only when IME keyboard is open), stretched the 22% left sector rail to 100% height edge-to-edge, and upgraded the 78% right pane to dense 3-column chamfered cards with 44 dp icons.
+
+
+519
+Cyberdeck App Drawer animations + Cyberpunk 2077 TidalCycles tones:
+- Drawer boot sequence: staggered left-rail cascade, vertical cyan holographic scanline sweep, staggered card materialisation, and chromatic hex-decode glitch on sector headers (all bypassed when Calm mode is enabled).
+- Drawer action animations: gliding rail indicator + horizontal scan-bar on sector switch and search filtering, tactical L-bracket target-lock reticle + laser sweep on app tap, and bottom-edge charge progress bar + accent shockwave on long-press.
+- TidalCycles audio suite (tones/tidal/): upgraded breach.tidal with industrial Reese sub-bass, metallic glitch hats, snare/clap drop, and data-shard climax; added blackwall.tidal (dark Rogue-AI breach alarm), netrunner.tidal (sleek Tokyo Night synth-arp + cello ringtone), and shard.tidal (neural shard ping); parameterised render.sh with --all batch rendering.
