@@ -77,13 +77,13 @@ public final class AskService extends Service {
     }
 
     /** a new conversation; without the sampler, or with nothing else alive, when this build refuses either */
-    Conversation open(Contents sc, List<Message> opening, double temp, int max, boolean json) {
+    Conversation open(Contents sc, List<Message> opening, double temp, int max, boolean json, boolean think) {
         RuntimeException last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
-            SamplerConfig smp = noSampler ? null : new SamplerConfig(64, 0.95, temp, (int) (System.nanoTime() & 0x7FFFFFFF));
+            SamplerConfig smp = noSampler ? null : new SamplerConfig(32, 0.85, temp, (int) (System.nanoTime() & 0x7FFFFFFF));
             try {
                 return engine.createConversation(new ConversationConfig(sc, opening, Collections.<com.google.ai.edge.litertlm.ToolProvider>emptyList(), smp, true, null,
-                        Collections.<String, Object>emptyMap(), null, false, max, new ThinkingConfig(false, -1), json));   // no thinking aloud: quicker, and none of Ask's answers want it
+                        Collections.<String, Object>emptyMap(), null, false, max, new ThinkingConfig(think && !json, think && !json ? 512 : -1), json));
             } catch (RuntimeException t) {
                 last = t;
                 if (lastConv != null || baseConv != null) { oneOnly = true; dropKept(); android.util.Log.w("tnhud", "ask: one conversation at a time", t); }
@@ -221,8 +221,9 @@ public final class AskService extends Service {
             opening.add(0, t[0].equals("assistant") ? Message.Companion.model(t[1]) : Message.Companion.user(t[1]));
         }
         ResponseFormat rf = schema == null ? null : ResponseFormat.json(schema.toString());
-        double temp = Math.max(0, Math.min(1.5, body.optDouble("temperature", 0.7)));
-        String prefix = (rf != null ? "J" : "T") + Math.round(temp * 10) + "\u0000" + system;
+        double temp = Math.max(0, Math.min(1.5, body.optDouble("temperature", 0.45)));
+        boolean think = body.optBoolean("think", false) && rf == null;
+        String prefix = (rf != null ? "J" : think ? "R" : "T") + Math.round(temp * 10) + "\u0000" + system;
         boolean whole = opening.size() == turns.size();             // nothing cut: a kept chat can go on from here
         synchronized (lock) {
             if (engine == null) { reply(out, 503, "{\"error\":\"closed\"}"); return; }
@@ -242,7 +243,7 @@ public final class AskService extends Service {
                 if (baseConv == null || !bk.equals(baseKey)) {
                     try { if (baseConv != null) baseConv.close(); } catch (Throwable ignored) { }
                     baseConv = null; baseKey = null;
-                    baseConv = open(sc, opening, temp, max, rf != null); baseKey = bk;
+                    baseConv = open(sc, opening, temp, max, rf != null, think); baseKey = bk;
                 }
                 if (baseConv != null) {
                     try { conv = baseConv.clone(); try { reused = baseConv.getTokenCount(); } catch (Throwable ignored) { } }
@@ -251,7 +252,7 @@ public final class AskService extends Service {
             }
             if (conv == null) {
                 if (oneOnly) dropKept();
-                conv = open(sc, opening, temp, max, rf != null);
+                conv = open(sc, opening, temp, max, rf != null, think);
             }
             boolean keep = false;
             final long[] first = {0};

@@ -35,7 +35,7 @@ public class AskAct extends Activity {
     android.widget.EditText field;
     android.widget.TextView mic, sendBtn;
     android.widget.TextView[] telPills = new android.widget.TextView[4];
-    android.widget.TextView[] ctxPills = new android.widget.TextView[4]; // +SCREEN, +CLIP, +VAULT, LIVE VOICE
+    android.widget.TextView[] ctxPills = new android.widget.TextView[5]; // +SCR, +CLIP, +VLT, THINK, LIVE
     android.widget.HorizontalScrollView slashScroll;
     LinearLayout slashBox;
     boolean attScreen, attClip, attVault, liveVoice;
@@ -244,26 +244,31 @@ public class AskAct extends Activity {
         slashScroll.addView(slashBox);
         root.addView(slashScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 1-tap Context Attach & Live Voice bar (+SCREEN, +CLIP, +VAULT, LIVE)
+        // 1-tap Context Attach, THINK & Live Voice bar (+SCR, +CLIP, +VLT, THINK, LIVE)
         LinearLayout ctxRow = new LinearLayout(this);
         ctxRow.setOrientation(LinearLayout.HORIZONTAL);
         ctxRow.setPadding(0, Math.round(4 * dp), 0, Math.round(4 * dp));
-        String[] ctxLbl = {"+ SCREEN", "+ CLIP", "+ VAULT", "LIVE VOICE"};
-        for (int i = 0; i < 4; i++) {
+        String[] ctxLbl = {"+ SCR", "+ CLIP", "+ VLT", "THINK", "LIVE"};
+        for (int i = 0; i < 5; i++) {
             final int idx = i;
             android.widget.TextView cp = new android.widget.TextView(this);
             cp.setText(ctxLbl[i]);
             cp.setTypeface(MetroShade.mono(this));
-            cp.setTextSize(8.5f);
-            cp.setLetterSpacing(0.08f);
+            cp.setTextSize(8f);
+            cp.setLetterSpacing(0.06f);
             cp.setGravity(android.view.Gravity.CENTER);
-            cp.setPadding(Math.round(6 * dp), Math.round(4 * dp), Math.round(6 * dp), Math.round(4 * dp));
+            cp.setSingleLine(true);
+            cp.setPadding(Math.round(4 * dp), Math.round(4 * dp), Math.round(4 * dp), Math.round(4 * dp));
             cp.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
                 MetroFx.haptic(x, MetroFx.TICK);
                 if (idx == 0) attScreen = !attScreen;
                 else if (idx == 1) attClip = !attClip;
                 else if (idx == 2) attVault = !attVault;
-                else {
+                else if (idx == 3) {
+                    boolean next = !Prefs.of(AskAct.this).getBoolean("askThink", false);
+                    Prefs.of(AskAct.this).edit().putBoolean("askThink", next).apply();
+                    Metro.toast(AskAct.this, next ? "Gemma THINK mode ON" : "Gemma THINK mode OFF");
+                } else {
                     liveVoice = !liveVoice;
                     if (liveVoice && !busy && rec == null) listen();
                     else if (!liveVoice) { stopListening(); Voice.hush(); }
@@ -271,7 +276,7 @@ public class AskAct extends Activity {
                 refreshCtxBar();
             } });
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) clp.leftMargin = Math.round(5 * dp);
+            if (i > 0) clp.leftMargin = Math.round(4 * dp);
             ctxRow.addView(cp, clp);
             ctxPills[i] = cp;
         }
@@ -360,10 +365,11 @@ public class AskAct extends Activity {
     void refreshCtxBar() {
         if (ctxPills[0] == null) return;
         float dp = getResources().getDisplayMetrics().density;
-        boolean[] on = {attScreen, attClip, attVault, liveVoice};
-        int[] cols = {HomeData.CYAN, HomeData.ORANGE, HomeData.GREEN, HomeData.VIOLET};
-        String[] lbl = {"+ SCREEN", "+ CLIP", "+ VAULT", liveVoice ? "\u25cf LIVE" : "LIVE VOICE"};
-        for (int i = 0; i < 4; i++) {
+        boolean thOn = Ask.think(this);
+        boolean[] on = {attScreen, attClip, attVault, thOn, liveVoice};
+        int[] cols = {HomeData.CYAN, HomeData.ORANGE, HomeData.GREEN, Metro.ACCENT, HomeData.VIOLET};
+        String[] lbl = {"+ SCR", "+ CLIP", "+ VLT", thOn ? "\u25cf THINK" : "THINK", liveVoice ? "\u25cf LIVE" : "LIVE"};
+        for (int i = 0; i < 5; i++) {
             int col = on[i] ? SubAppChrome.nightTint(this, cols[i]) : Metro.DIM;
             ctxPills[i].setText(lbl[i]);
             ctxPills[i].setTextColor(col);
@@ -2550,17 +2556,24 @@ public class AskAct extends Activity {
                         Metro.toast(AskAct.this, GhostSkills.appendGemmaFile(AskAct.this, "Notes.md", "GHOST Saved Notes", ansTxt));
                     } }});
                     ax = svR.right + 8 * dp;
-                    RectF pinR = new RectF(ax, cy, ax + 50 * dp, cy + 24 * dp);
+                    RectF pinR = new RectF(ax, cy, ax + 46 * dp, cy + 24 * dp);
                     drawMiniChip(c, pinR, "PIN", orange);
                     hits.add(new Object[]{pinR, new Runnable() { public void run() {
                         Prefs.of(AskAct.this).edit().putString("scratchDraft", ansTxt).apply();
                         ClipVault.add(AskAct.this, ansTxt, false);
                         Metro.toast(AskAct.this, "Pinned to Scratchpad");
                     } }});
-                    if (t.chat && Assist.installed(getContext(), Assist.CLAUDE)) {
-                        final String qq = t.q;
-                        RectF clR = new RectF(W - m - 82 * dp, cy, W - m - 10 * dp, cy + 24 * dp);
-                        drawMiniChip(c, clR, "CLAUDE \u203a", SubAppChrome.nightTint(getContext(), HomeData.VIOLET));
+                    ax = pinR.right + 6 * dp;
+                    final String qq = t.q;
+                    if (ax + 58 * dp > W - m - 10 * dp) { ax = m + 12 * dp; cy += 28 * dp; }
+                    RectF webR = new RectF(ax, cy, ax + 56 * dp, cy + 24 * dp);
+                    drawMiniChip(c, webR, "WEB \u25b8", cyan);
+                    hits.add(new Object[]{webR, new Runnable() { public void run() { ask("web " + qq, false); } }});
+                    if (Assist.installed(getContext(), Assist.CLAUDE)) {
+                        ax = webR.right + 6 * dp;
+                        if (ax + 74 * dp > W - m - 10 * dp) { ax = m + 12 * dp; cy += 28 * dp; }
+                        RectF clR = new RectF(ax, cy, ax + 72 * dp, cy + 24 * dp);
+                        drawMiniChip(c, clR, "CLAUDE \u25b8", SubAppChrome.nightTint(getContext(), HomeData.VIOLET));
                         hits.add(new Object[]{clR, new Runnable() { public void run() {
                             Intent ci = Assist.claude(AskAct.this, qq); if (ci != null) try { startActivity(ci); } catch (Throwable ignored) { } } }});
                     }

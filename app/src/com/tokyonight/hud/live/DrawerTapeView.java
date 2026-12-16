@@ -1,5 +1,7 @@
 package com.tokyonight.hud.live;
 
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -7,71 +9,94 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.text.TextPaint;
+import android.text.TextUtils;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 
 /**
- * Concept 4 — Avionics Heading-Tape Carousel App Drawer:
- * Pure-#000000 AMOLED tactical canvas. Near the bottom thumb zone sits a curved fighter-jet
- * avionics heading tape with degree ticks and sector markers (LOADOUT, HUD, SAM, SOC, CAM, ...).
- * Above the tape, apps in the active sector fan as layered perspective chamfered cards:
- *   - Center hero card: L-shaped tactical corner brackets, crisp app icon, recency heat dot,
- *     unread badge, and mono telemetry.
- *   - Tap center card -> launch; tap flanking card -> snap to center;
- *     long-press center card (480 ms) -> HudLauncher.hold(app) full context menu.
- *   - Scrub cards OR scrub bottom heading tape -> smooth haptic-detent navigation.
- *   - 28 dp screen-edge guard keeps Android system Back gestures untouched.
+ * Split-Pane Cyberdeck App Drawer (pure-#000000 AMOLED):
+ *   - Left 25% vertical Sector Rail (12 redesigned sectors, hold any to reorder/hide):
+ *       NEW (installed/updated in last 14d), HUD (TN-HUD hubs), COMMS, BANK (banking & credit),
+ *       WORK, PHOTO, TRANSIT, MEDIA, LIFE, TOOLS, SAMSUNG (isolated bloatware), A-Z.
+ *     Prepends LOAD (active HUD mode loadout) when a mode is engaged.
+ *   - Right 75% scrollable 2-column chamfered Metro cards:
+ *       Large 40 dp crisp icons, full 2-line readable labels, unread badges, NEW cyan pips,
+ *       tap to launch, long-press (450 ms) for full HudLauncher.hold(app) context menu.
+ *   - Instant search filters directly onto the right pane with match ranking.
+ *   - Preserves 28 dp screen-edge Android Back gesture guard.
  */
 final class DrawerTapeView extends View {
     static final class Sector {
-        final int groupId;    // AppGroups index, or -1 for LOAD / FIND
-        final String code, name;
+        final String id;        // stable key for reorder/hide ("NEW", "HUD", "COMMS", "BANK", ...)
+        final String code;      // rail label
+        final String name;      // full header
         final int col;
         final ArrayList<HudLauncher.App> apps = new ArrayList<HudLauncher.App>();
-        Sector(int groupId, String code, String name, int col) { this.groupId = groupId; this.code = code; this.name = name; this.col = col; }
+        Sector(String id, String code, String name, int col) { this.id = id; this.code = code; this.name = name; this.col = col; }
     }
+
+    static final String[] DEFAULT_ORDER = {
+            "NEW", "HUD", "COMMS", "BANK", "WORK", "PHOTO", "TRANSIT", "MEDIA", "LIFE", "TOOLS", "SAMSUNG", "AZ"
+    };
 
     final HudLauncher l;
     final float dp, sd;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint bmpP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     final Path path = new Path();
     final RectF r = new RectF();
-    final RectF centerCardR = new RectF();
     final Rect iconDst = new Rect();
-    final Typeface mono;
+    final Typeface mono, reg;
 
     final ArrayList<Sector> sectors = new ArrayList<Sector>();
+    final HashMap<String, Long> installTimes = new HashMap<String, Long>();
+    final HashSet<String> newPkgs = new HashSet<String>();
+    long installCacheAt;
+
     String searchQ = "";
     int secIdx;
-    float cardPos;            // continuous index into current sector's apps
-    float cardTarget;
-    int lastCardTick = -1;
+    float railScroll, gridScroll;
+    float maxRailScroll, maxGridScroll;
+
+    // hit targets rebuilt on draw
+    final ArrayList<Object[]> railHits = new ArrayList<Object[]>();   // {RectF, Integer idx}
+    final ArrayList<Object[]> cardHits = new ArrayList<Object[]>();   // {RectF, HudLauncher.App}
 
     // touch state
-    int dragMode;             // 0 none, 1 cards, 2 tape
-    float x0, y0, lastX, secStart;
+    int dragZone;             // 0 none, 1 rail, 2 grid
+    float x0, y0, lastY;
     boolean moved, longFired;
-    final Runnable holdRun = new Runnable() { public void run() {
-        if (moved) return;
-        if (dragMode == 1) {
-            HudLauncher.App a = centerApp();
-            if (a == null) return;
-            longFired = true;
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            l.hold(a);
-        } else if (dragMode == 2 && searchQ.isEmpty()) {
-            longFired = true;
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            openSectorMenu();
+    int pressedRail = -1;
+    HudLauncher.App pressedApp;
+
+    final Runnable holdRun = new Runnable() {
+        public void run() {
+            if (moved) return;
+            if (dragZone == 2 && pressedApp != null) {
+                longFired = true;
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                l.hold(pressedApp);
+                pressedApp = null;
+                invalidate();
+            } else if (dragZone == 1 && pressedRail >= 0 && pressedRail < sectors.size() && searchQ.isEmpty()) {
+                longFired = true;
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                openSectorMenu(pressedRail);
+                pressedRail = -1;
+                invalidate();
+            }
         }
-    } };
+    };
 
     DrawerTapeView(HudLauncher launcher) {
         super(launcher);
@@ -80,14 +105,109 @@ final class DrawerTapeView extends View {
         sd = launcher.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(launcher);
         mono = MetroShade.mono(launcher);
+        reg = MetroShade.regular;
         tp.setTypeface(mono);
         tp.setFontFeatureSettings("tnum");
         setBackgroundColor(0xFF000000);
     }
 
-    /** rebuilds sectors from HudLauncher.apps; when query is non-empty, filters directly onto the carousel */
+    private void refreshInstallTimes() {
+        long now = System.currentTimeMillis();
+        if (!installTimes.isEmpty() && now - installCacheAt < 60_000L) return;
+        installCacheAt = now;
+        installTimes.clear();
+        newPkgs.clear();
+        long cutoff = now - 14L * 86400_000L;
+        PackageManager pm = l.getPackageManager();
+        for (HudLauncher.App a : l.apps) {
+            String pk = a.cn.getPackageName();
+            if (installTimes.containsKey(pk)) continue;
+            if (pk.equals(l.getPackageName())) { installTimes.put(pk, 0L); continue; }
+            try {
+                PackageInfo pi = pm.getPackageInfo(pk, 0);
+                long t = Math.max(pi.firstInstallTime, pi.lastUpdateTime);
+                installTimes.put(pk, t);
+                if (t >= cutoff) newPkgs.add(pk);
+            } catch (Throwable ignored) {
+                installTimes.put(pk, 0L);
+            }
+        }
+    }
+
+    /** Maps legacy 15 AppGroups into our 10 clean non-meta Cyberdeck sectors */
+    private static String sectorIdFor(int g) {
+        switch (g) {
+            case AppGroups.TNHUD: return "HUD";
+            case AppGroups.SOCIAL: return "COMMS";
+            case AppGroups.MONEY: return "BANK";
+            case AppGroups.WORK:
+            case AppGroups.AI: return "WORK";
+            case AppGroups.CAMERA: return "PHOTO";
+            case AppGroups.MAPS: return "TRANSIT";
+            case AppGroups.MEDIA:
+            case AppGroups.GAMES:
+            case AppGroups.NEWS: return "MEDIA";
+            case AppGroups.SHOP:
+            case AppGroups.HEALTH: return "LIFE";
+            case AppGroups.SAMSUNG: return "SAMSUNG";
+            default: return "TOOLS";
+        }
+    }
+
+    private static String[] metaFor(String id) {
+        switch (id) {
+            case "NEW": return new String[]{"NEW", "NEWLY INSTALLED (14D)"};
+            case "HUD": return new String[]{"HUD", "TN-HUD HUBS"};
+            case "COMMS": return new String[]{"COMMS", "SOCIAL & CHAT"};
+            case "BANK": return new String[]{"BANK", "BANKING & CREDIT"};
+            case "WORK": return new String[]{"WORK", "WORK · RESEARCH · AI"};
+            case "PHOTO": return new String[]{"PHOTO", "CAMERA & PHOTOS"};
+            case "TRANSIT": return new String[]{"TRANSIT", "MAPS & TRANSIT"};
+            case "MEDIA": return new String[]{"MEDIA", "MEDIA · GAMES · NEWS"};
+            case "LIFE": return new String[]{"LIFE", "SHOPPING · HEALTH · POST"};
+            case "TOOLS": return new String[]{"TOOLS", "TOOLS & UTILITIES"};
+            case "SAMSUNG": return new String[]{"SAM", "SAMSUNG SYSTEM"};
+            default: return new String[]{"A-Z", "ALL APPS (A-Z)"};
+        }
+    }
+
+    private int colorFor(String id) {
+        switch (id) {
+            case "NEW": return SubAppChrome.nightTint(l, HomeData.CYAN);
+            case "HUD": return SubAppChrome.nightTint(l, Metro.ACCENT);
+            case "COMMS": return SubAppChrome.nightTint(l, HomeData.GREEN);
+            case "BANK": return SubAppChrome.nightTint(l, HomeData.ORANGE);
+            case "WORK": return SubAppChrome.nightTint(l, HomeData.BLUE);
+            case "PHOTO": return SubAppChrome.nightTint(l, HomeData.VIOLET);
+            case "TRANSIT": return SubAppChrome.nightTint(l, HomeData.CYAN);
+            case "MEDIA": return SubAppChrome.nightTint(l, HomeData.RED);
+            case "LIFE": return SubAppChrome.nightTint(l, HomeData.YELLOW);
+            case "TOOLS": return SubAppChrome.nightTint(l, Metro.SUB);
+            case "SAMSUNG": return Metro.DIM;
+            default: return SubAppChrome.nightTint(l, Metro.TEXT);
+        }
+    }
+
+    private ArrayList<String> orderedIds() {
+        ArrayList<String> out = new ArrayList<String>();
+        String raw = Prefs.of(l).getString("cyberSecOrder", "");
+        for (String s : raw.split(",")) {
+            String t = s.trim();
+            if (!t.isEmpty() && !out.contains(t)) out.add(t);
+        }
+        for (String d : DEFAULT_ORDER) if (!out.contains(d)) out.add(d);
+        return out;
+    }
+
+    private boolean isHiddenSector(String id) {
+        if ("AZ".equals(id) || "HUD".equals(id)) return false;
+        return Prefs.of(l).getString("cyberSecHidden", "").indexOf("," + id + ",") >= 0;
+    }
+
+    /** Rebuilds sectors from HudLauncher.apps; when query is non-empty, filters directly onto the right card pane */
     void syncData(String query) {
         searchQ = query == null ? "" : query.trim();
+        refreshInstallTimes();
         if (!searchQ.isEmpty()) {
             sectors.clear();
             String qLow = searchQ.toLowerCase(Locale.ROOT);
@@ -104,51 +224,78 @@ final class DrawerTapeView extends View {
             }
             Integer[] idx = new Integer[hits.size()];
             for (int i = 0; i < idx.length; i++) idx[i] = i;
-            java.util.Arrays.sort(idx, new java.util.Comparator<Integer>() {
+            java.util.Arrays.sort(idx, new Comparator<Integer>() {
                 public int compare(Integer a, Integer b) { return sc.get(b) - sc.get(a); }
             });
-            Sector match = new Sector(-1, "FIND", "SEARCH \u00b7 \"" + searchQ.toUpperCase(Locale.ROOT) + "\"", HomeData.CYAN);
+            Sector match = new Sector("FIND", "FIND", "SEARCH \u00b7 \"" + searchQ.toUpperCase(Locale.ROOT) + "\" (" + hits.size() + ")", HomeData.CYAN);
             for (Integer i : idx) match.apps.add(hits.get(i));
             sectors.add(match);
-            secIdx = 0; cardPos = 0; cardTarget = 0; lastCardTick = 0;
+            secIdx = 0;
+            gridScroll = 0;
             invalidate();
             return;
         }
-        String prevCode = (secIdx >= 0 && secIdx < sectors.size()) ? sectors.get(secIdx).code : "HUD";
+
+        String prevId = (secIdx >= 0 && secIdx < sectors.size()) ? sectors.get(secIdx).id : "HUD";
         sectors.clear();
 
         // Contextual LOADOUT sector when a HUD Mode is active
         String mode = ModeEngine.active(l);
         if (!mode.isEmpty()) {
-            Sector ld = new Sector(-1, "LOAD", mode, ModeEngine.colorOf(mode));
+            Sector ld = new Sector("LOAD", "LOAD", "MODE // " + mode, ModeEngine.colorOf(mode));
             for (HudLauncher.App a : l.apps) {
-                if (l.hidden(a)) continue;
-                if (matchesLoadout(mode, a)) ld.apps.add(a);
+                if (!l.hidden(a) && matchesLoadout(mode, a)) ld.apps.add(a);
             }
             if (!ld.apps.isEmpty()) sectors.add(ld);
         }
 
-        ArrayList<ArrayList<HudLauncher.App>> grouped = new ArrayList<ArrayList<HudLauncher.App>>();
-        for (int g = 0; g < AppGroups.NAMES.length; g++) grouped.add(new ArrayList<HudLauncher.App>());
+        HashMap<String, ArrayList<HudLauncher.App>> buckets = new HashMap<String, ArrayList<HudLauncher.App>>();
+        for (String id : DEFAULT_ORDER) buckets.put(id, new ArrayList<HudLauncher.App>());
+        ArrayList<HudLauncher.App> allVisible = new ArrayList<HudLauncher.App>();
+        ArrayList<HudLauncher.App> recentNew = new ArrayList<HudLauncher.App>();
         for (HudLauncher.App a : l.apps) {
             if (l.hidden(a)) continue;
-            int g = AppGroups.of(l, a);
-            if (g >= 0 && g < grouped.size()) grouped.get(g).add(a);
+            allVisible.add(a);
+            String pk = a.cn.getPackageName();
+            if (newPkgs.contains(pk)) recentNew.add(a);
+            String sid = sectorIdFor(AppGroups.of(l, a));
+            buckets.get(sid).add(a);
         }
-        for (int g : AppGroups.order(l)) {
-            if (AppGroups.hidden(l, g) || grouped.get(g).isEmpty()) continue;
-            int col = g == AppGroups.TNHUD ? HomeData.CYAN : HudFrame.groupCol(g);
-            Sector s = new Sector(g, AppGroups.SHORT[g], AppGroups.NAMES[g].toUpperCase(Locale.ROOT), col);
-            s.apps.addAll(grouped.get(g));
+        Collections.sort(recentNew, new Comparator<HudLauncher.App>() {
+            public int compare(HudLauncher.App a, HudLauncher.App b) {
+                long ta = installTimes.containsKey(a.cn.getPackageName()) ? installTimes.get(a.cn.getPackageName()) : 0L;
+                long tb = installTimes.containsKey(b.cn.getPackageName()) ? installTimes.get(b.cn.getPackageName()) : 0L;
+                return Long.compare(tb, ta);
+            }
+        });
+        buckets.put("NEW", recentNew);
+        buckets.put("AZ", allVisible);
+
+        for (String id : orderedIds()) {
+            if (isHiddenSector(id)) continue;
+            ArrayList<HudLauncher.App> list = buckets.get(id);
+            if (list == null || list.isEmpty()) continue;
+            String[] meta = metaFor(id);
+            Sector s = new Sector(id, meta[0], meta[1], colorFor(id));
+            s.apps.addAll(list);
             sectors.add(s);
         }
 
         secIdx = 0;
         for (int i = 0; i < sectors.size(); i++) {
-            if (sectors.get(i).code.equals(prevCode)) { secIdx = i; break; }
+            if (sectors.get(i).id.equals(prevId)) { secIdx = i; break; }
         }
-        clampCard();
+        gridScroll = 0;
         invalidate();
+    }
+
+    static int heatCol(HudLauncher.App a, long now) {
+        if (a == null || a.last <= 0) return 0;
+        long age = now - a.last;
+        if (age < 3600_000L) return HomeData.CYAN;
+        if (age < 86400_000L) return HomeData.GREEN;
+        if (age < 7L * 86400_000L) return HomeData.ORANGE;
+        return 0;
     }
 
     static boolean matchesLoadout(String mode, HudLauncher.App a) {
@@ -159,379 +306,304 @@ final class DrawerTapeView extends View {
                     || lb.indexOf("paths") >= 0 || pk.indexOf("camera") >= 0 || pk.indexOf("gallery") >= 0 || pk.indexOf("maps") >= 0;
         }
         if ("DEEP WORK".equals(mode)) {
-            return pk.indexOf("obsidian") >= 0 || pk.indexOf("anthropic") >= 0 || pk.indexOf("bard") >= 0 || pk.indexOf("termux") >= 0
-                    || lb.indexOf("brief") >= 0 || lb.indexOf("inbox") >= 0 || pk.indexOf("gm") >= 0;
+            return lb.indexOf("obsidian") >= 0 || lb.indexOf("ask") >= 0 || lb.indexOf("claude") >= 0 || lb.indexOf("termux") >= 0
+                    || lb.indexOf("chronicle") >= 0 || lb.indexOf("insights") >= 0 || pk.indexOf("obsidian") >= 0;
         }
-        if ("COMMUTE".equals(mode)) {
-            return pk.indexOf("maps") >= 0 || pk.indexOf("bahn") >= 0 || pk.indexOf("hafas") >= 0 || pk.indexOf("spotify") >= 0
-                    || pk.indexOf("music") >= 0 || lb.indexOf("inbox") >= 0 || pk.indexOf("whatsapp") >= 0 || pk.indexOf("telegram") >= 0;
+        if ("COMMUTE".equals(mode) || "TRAVEL".equals(mode)) {
+            return lb.indexOf("maps") >= 0 || lb.indexOf("db") >= 0 || lb.indexOf("spotify") >= 0 || lb.indexOf("music") >= 0
+                    || lb.indexOf("paths") >= 0 || lb.indexOf("inbox") >= 0 || pk.indexOf("bahn") >= 0 || pk.indexOf("maps") >= 0;
         }
-        if ("TRAVEL".equals(mode)) {
-            return pk.indexOf("maps") >= 0 || pk.indexOf("bahn") >= 0 || pk.indexOf("booking") >= 0 || pk.indexOf("uber") >= 0
-                    || pk.indexOf("translate") >= 0 || lb.indexOf("trip") >= 0 || lb.indexOf("brief") >= 0;
+        if ("HOME EVENING".equals(mode)) {
+            return lb.indexOf("kitchen") >= 0 || lb.indexOf("spotify") >= 0 || lb.indexOf("youtube") >= 0
+                    || lb.indexOf("inbox") >= 0 || lb.indexOf("chronicle") >= 0;
         }
-        if ("NIGHTSTAND".equals(mode)) {
-            return lb.indexOf("battery") >= 0 || lb.indexOf("brief") >= 0 || lb.indexOf("settings") >= 0 || pk.indexOf("clock") >= 0;
-        }
-        return lb.indexOf("inbox") >= 0 || lb.indexOf("kitchen") >= 0 || lb.indexOf("brief") >= 0 || pk.indexOf("spotify") >= 0;
+        return lb.indexOf("clock") >= 0 || lb.indexOf("ask") >= 0 || lb.indexOf("settings") >= 0;
     }
 
-    private void clampCard() {
-        Sector s = currentSector();
-        int max = s == null ? 0 : Math.max(0, s.apps.size() - 1);
-        cardTarget = Math.max(0, Math.min(max, Math.round(cardTarget)));
-        cardPos = Math.max(0, Math.min(max, cardPos));
-    }
-
-    private Sector currentSector() {
+    Sector currentSector() {
         return (secIdx >= 0 && secIdx < sectors.size()) ? sectors.get(secIdx) : null;
     }
 
-    private HudLauncher.App centerApp() {
-        Sector s = currentSector();
-        if (s == null || s.apps.isEmpty()) return null;
-        int idx = Math.max(0, Math.min(s.apps.size() - 1, Math.round(cardPos)));
-        return s.apps.get(idx);
-    }
-
-    /** heat dot colour from recency: Cyan < 1h, Green < 24h, 0 older */
-    static int heatCol(HudLauncher.App a, long now) {
-        if (a == null || a.last <= 0) return 0;
-        long age = now - a.last;
-        if (age < 3600_000L) return HomeData.CYAN;
-        if (age < 86400_000L) return HomeData.GREEN;
-        return 0;
-    }
-
     @Override protected void onDraw(Canvas c) {
-        float W = getWidth(), H = getHeight();
+        int W = getWidth(), H = getHeight();
         if (W <= 0 || H <= 0) return;
         c.drawColor(0xFF000000);
+        railHits.clear();
+        cardHits.clear();
+
         if (sectors.isEmpty()) {
-            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(12 * sd); tp.setColor(Metro.DIM);
-            c.drawText("NO APPS IN SECTOR", W / 2f, H / 2f, tp);
+            tp.setTypeface(mono); tp.setTextSize(12 * sd); tp.setColor(Metro.DIM); tp.setTextAlign(Paint.Align.CENTER);
+            c.drawText("NO MATCHING APPS", W / 2f, H / 2f, tp);
             return;
         }
 
-        // smooth spring toward cardTarget when not actively dragging cards
-        if (dragMode != 1 && Math.abs(cardTarget - cardPos) > 0.004f) {
-            cardPos += (cardTarget - cardPos) * 0.28f;
-            if (Math.abs(cardTarget - cardPos) <= 0.004f) cardPos = cardTarget;
-            postInvalidateOnAnimation();
-        }
+        float railW = Math.round(W * 0.245f);
+        float sepX = railW;
+        float gridX = sepX + 10 * dp;
+        float gridW = W - gridX - 10 * dp;
 
+        // Vertical divider line between Sector Rail and Card Pane
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x33FFFFFF);
+        c.drawRect(sepX, 4 * dp, sepX + Math.max(1, dp), H - 8 * dp, p);
+
+        // ---- LEFT 25% SECTOR RAIL
+        float ry = 6 * dp - railScroll;
+        float rItemH = 42 * dp, rGap = 5 * dp;
+        c.save();
+        c.clipRect(0, 0, sepX, H);
+        for (int i = 0; i < sectors.size(); i++) {
+            Sector s = sectors.get(i);
+            boolean sel = i == secIdx;
+            boolean down = i == pressedRail;
+            RectF rr = new RectF(6 * dp, ry, railW - 8 * dp, ry + rItemH);
+            if (rr.bottom >= 0 && rr.top <= H) {
+                Metro.ncShape(path, rr.left, rr.top, rr.right, rr.bottom, 5 * dp, 1.5f * dp, rr.width() * 0.25f);
+                if (sel || down) {
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor((s.col & 0x00FFFFFF) | (sel ? 0x26000000 : 0x18000000));
+                    c.drawPath(path, p);
+                }
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(1, (sel ? 1.5f : 0.9f) * dp));
+                p.setColor(sel ? s.col : Metro.LINE);
+                c.drawPath(path, p);
+                if (sel) {
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(s.col);
+                    c.drawRect(rr.left, rr.top + 6 * dp, rr.left + 2.5f * dp, rr.bottom - 6 * dp, p);
+                }
+                tp.setTypeface(mono);
+                tp.setTextSize(9.5f * sd);
+                tp.setTextAlign(Paint.Align.LEFT);
+                tp.setColor(sel ? Metro.TEXT : ("NEW".equals(s.id) ? HomeData.CYAN : Metro.SUB));
+                c.drawText(s.code, rr.left + 8 * dp, rr.top + 18 * dp, tp);
+
+                tp.setTextSize(8f * sd);
+                tp.setColor(sel ? s.col : Metro.DIM);
+                String cnt = s.apps.size() + ("NEW".equals(s.id) ? " NEW" : "");
+                c.drawText(cnt, rr.left + 8 * dp, rr.top + 32 * dp, tp);
+                railHits.add(new Object[]{new RectF(rr), i});
+            }
+            ry += rItemH + rGap;
+        }
+        c.restore();
+        float totalRailH = sectors.size() * (rItemH + rGap) + 20 * dp;
+        maxRailScroll = Math.max(0, totalRailH - H);
+
+        // ---- RIGHT 75% LIVE 2-COL CARD PANE
         Sector sec = currentSector();
-        int col = sec.col;
-        long now = System.currentTimeMillis();
+        if (sec == null) return;
 
-        // Top sector telemetry header
-        tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(10 * sd); tp.setColor(col);
-        c.drawText("SECTOR // " + sec.name, 16 * dp, 20 * dp, tp);
-        int curIdx = Math.max(0, Math.min(sec.apps.size() - 1, Math.round(cardPos)));
-        tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.SUB);
-        c.drawText(String.format(Locale.US, "%02d / %02d", sec.apps.isEmpty() ? 0 : curIdx + 1, sec.apps.size()), W - 16 * dp, 20 * dp, tp);
+        // Top sector header
+        float headerH = 30 * dp;
+        tp.setTypeface(mono); tp.setTextSize(9.5f * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(sec.col);
+        c.drawText("// " + sec.name, gridX, 18 * dp, tp);
+        tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);
+        c.drawText(sec.apps.size() + " APPS", W - 10 * dp, 18 * dp, tp);
+        p.setStyle(Paint.Style.FILL); p.setColor(0x28FFFFFF);
+        c.drawRect(gridX, headerH - 4 * dp, W - 10 * dp, headerH - 3 * dp, p);
 
-        // Layout zones: compact tape (54 dp) when IME/keyboard shrinks H, roomy upper-centered cards
-        boolean tight = H < 420 * dp;
-        float tapeH = tight ? 54 * dp : 104 * dp;
-        float tapeTop = H - tapeH;
-        float cardCy = (22 * dp + tapeTop) * (tight ? 0.50f : 0.46f);
-        float baseW = Math.min(tight ? 184 * dp : 206 * dp, W * 0.54f);
-        float baseH = Math.min(tight ? 204 * dp : 236 * dp, Math.max(120 * dp, (tapeTop - 28 * dp) * 0.90f));
+        c.save();
+        c.clipRect(gridX - 2 * dp, headerH, W, H);
+        int cols = 2;
+        float gap = 8 * dp;
+        float cardW = (gridW - (cols - 1) * gap) / cols;
+        float cardH = 82 * dp;
+        float startY = headerH + 6 * dp - gridScroll;
 
-        // Draw cards back-to-front: offsets -2, +2, -1, +1, then 0 (center hero)
-        int[] order = {-2, 2, -1, 1, 0};
-        for (int off : order) {
-            int idx = curIdx + off;
-            if (idx < 0 || idx >= sec.apps.size()) continue;
-            float delta = idx - cardPos;
-            float absD = Math.abs(delta);
-            if (absD > 2.4f) continue;
+        for (int i = 0; i < sec.apps.size(); i++) {
+            HudLauncher.App a = sec.apps.get(i);
+            int row = i / cols, colIdx = i % cols;
+            float cx = gridX + colIdx * (cardW + gap);
+            float cy = startY + row * (cardH + gap);
+            if (cy + cardH < headerH || cy > H) continue;
 
-            float scale = Math.max(0.58f, 1f - absD * 0.20f);
-            float cw = baseW * scale, ch = baseH * scale;
-            float cx = W / 2f + delta * (baseW * 0.62f);
-            float cy = cardCy + absD * 10 * dp;
-            float alpha = Math.max(0.28f, 1f - absD * 0.34f);
+            RectF cr = new RectF(cx, cy, cx + cardW, cy + cardH);
+            boolean isDown = a == pressedApp;
+            int badge = Link.badge(a.cn.getPackageName());
+            boolean isNew = newPkgs.contains(a.cn.getPackageName());
 
-            r.set(cx - cw / 2f, cy - ch / 2f, cx + cw / 2f, cy + ch / 2f);
-            boolean isCenter = off == 0;
-            if (isCenter) centerCardR.set(r);
+            Metro.ncShape(path, cr.left, cr.top, cr.right, cr.bottom, 7 * dp, 1.5f * dp, cr.width() * 0.26f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(isDown ? ((sec.col & 0x00FFFFFF) | 0x33000000) : 0xFF000000);
+            c.drawPath(path, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1, (isDown ? 1.6f : 1f) * dp));
+            p.setColor(isDown ? sec.col : (badge > 0 ? HomeData.ORANGE : Metro.LINE));
+            c.drawPath(path, p);
 
-            HudLauncher.App a = sec.apps.get(idx);
-            drawCard(c, a, r, col, alpha, isCenter, now);
+            // Large 40 dp crisp icon
+            int icoSz = Math.round(40 * dp);
+            int ix = Math.round(cr.centerX() - icoSz / 2f);
+            int iy = Math.round(cr.top + 10 * dp);
+            Bitmap bmp = l.icons.get(a.key);
+            if (bmp == null) {
+                l.loadIcon(a, null);
+                // crisp mono placeholder tile while async decode finishes
+                p.setStyle(Paint.Style.STROKE); p.setColor(sec.col);
+                c.drawRect(ix, iy, ix + icoSz, iy + icoSz, p);
+                tp.setTypeface(mono); tp.setTextSize(14 * sd); tp.setTextAlign(Paint.Align.CENTER); tp.setColor(sec.col);
+                c.drawText(Metro.sym(a.label), ix + icoSz / 2f, iy + icoSz * 0.65f, tp);
+            } else if (!bmp.isRecycled()) {
+                iconDst.set(ix, iy, ix + icoSz, iy + icoSz);
+                c.drawBitmap(bmp, null, iconDst, bmpP);
+            }
+
+            // Unread badge or NEW cyan pip in top-right corner
+            if (badge > 0) {
+                tp.setTypeface(mono); tp.setTextSize(8.5f * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeData.ORANGE);
+                c.drawText(badge > 99 ? "99+" : String.valueOf(badge), cr.right - 6 * dp, cr.top + 13 * dp, tp);
+            } else if (isNew && !"NEW".equals(sec.id)) {
+                p.setStyle(Paint.Style.FILL); p.setColor(HomeData.CYAN);
+                c.drawCircle(cr.right - 9 * dp, cr.top + 10 * dp, 3 * dp, p);
+            }
+
+            // Full readable label below icon
+            tp.setTypeface(reg);
+            tp.setTextSize(11.5f * sd);
+            tp.setTextAlign(Paint.Align.CENTER);
+            tp.setColor(Metro.TEXT);
+            String ell = TextUtils.ellipsize(a.label, tp, cardW - 12 * dp, TextUtils.TruncateAt.END).toString();
+            c.drawText(ell, cr.centerX(), cr.bottom - 10 * dp, tp);
+
+            cardHits.add(new Object[]{new RectF(cr), a});
         }
+        c.restore();
 
-        // Bottom curved Avionics Heading Tape
-        drawTape(c, W, H, tapeTop, tight, col);
+        int rows = (sec.apps.size() + cols - 1) / cols;
+        float totalGridH = rows * (cardH + gap) + 36 * dp;
+        maxGridScroll = Math.max(0, totalGridH - (H - headerH));
     }
 
-    private void drawCard(Canvas c, HudLauncher.App a, RectF q, int col, float alpha, boolean center, long now) {
-        int aInt = Math.round(255 * alpha);
-        float k = 10 * dp;
-        path.reset();
-        path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
-        path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        int a = e.getActionMasked();
+        float x = e.getX(), y = e.getY();
+        float railW = getWidth() * 0.245f;
 
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
-
-        if (center) {
-            // Subtle inner outline + crisp tactical L-shaped corner brackets
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp));
-            p.setColor(HomeTimeline.withA(col, 0x55)); c.drawPath(path, p);
-            float arm = 12 * dp;
-            p.setStrokeWidth(Math.max(1.5f, 1.8f * dp)); p.setColor(col);
-            c.drawLine(q.left, q.top, q.left + arm, q.top, p); c.drawLine(q.left, q.top, q.left, q.top + arm, p);
-            c.drawLine(q.right - arm, q.bottom, q.right, q.bottom, p); c.drawLine(q.right, q.bottom - arm, q.right, q.bottom, p);
-        } else {
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp));
-            p.setColor((col & 0x00FFFFFF) | ((aInt / 2) << 24)); c.drawPath(path, p);
-        }
-
-        // App icon: native TN-HUD vector first, then cached bitmap, then async loadIcon + LauncherActivityInfo fallback
-        float icoSz = Math.min(q.width() * 0.42f, center ? 74 * dp : 52 * dp);
-        float icoCx = q.centerX(), icoCy = q.top + q.height() * 0.37f;
-        iconDst.set(Math.round(icoCx - icoSz / 2f), Math.round(icoCy - icoSz / 2f),
-                Math.round(icoCx + icoSz / 2f), Math.round(icoCy + icoSz / 2f));
-        try {
-            Drawable own = l.ownIcon(a.cn);
-            if (own != null) {
-                own.setBounds(iconDst);
-                own.setAlpha(aInt);
-                own.draw(c);
-                own.setAlpha(255);
+        if (a == MotionEvent.ACTION_DOWN) {
+            if (PageSwipe.isEdge(e.getRawX(), getResources().getDisplayMetrics().widthPixels, dp)) return false;
+            x0 = x; y0 = y; lastY = y;
+            moved = false; longFired = false;
+            pressedRail = -1; pressedApp = null;
+            if (x < railW) {
+                dragZone = 1;
+                for (Object[] h : railHits) if (((RectF) h[0]).contains(x, y)) { pressedRail = (Integer) h[1]; break; }
             } else {
-                Bitmap bm = l.icons.get(a.key);
-                if (bm != null) {
-                    p.setAlpha(aInt);
-                    c.drawBitmap(bm, null, iconDst, p);
-                    p.setAlpha(255);
-                } else {
-                    l.loadIcon(a, null);
-                    Drawable d = a.info != null ? a.info.getBadgedIcon(getResources().getDisplayMetrics().densityDpi) : null;
-                    if (d != null) {
-                        d.setBounds(iconDst);
-                        d.setAlpha(aInt);
-                        d.draw(c);
-                        d.setAlpha(255);
-                    }
+                dragZone = 2;
+                for (Object[] h : cardHits) if (((RectF) h[0]).contains(x, y)) { pressedApp = (HudLauncher.App) h[1]; break; }
+            }
+            removeCallbacks(holdRun);
+            postDelayed(holdRun, 450);
+            invalidate();
+            return true;
+        }
+        if (a == MotionEvent.ACTION_MOVE) {
+            float dy = y - lastY;
+            if (!moved && Math.hypot(x - x0, y - y0) > PageSwipe.TAP_SLOP_DP * dp) {
+                moved = true;
+                removeCallbacks(holdRun);
+                pressedRail = -1;
+                pressedApp = null;
+            }
+            if (moved) {
+                if (dragZone == 1) {
+                    railScroll = Math.max(0, Math.min(maxRailScroll, railScroll - dy));
+                } else if (dragZone == 2) {
+                    gridScroll = Math.max(0, Math.min(maxGridScroll, gridScroll - dy));
+                }
+                invalidate();
+            }
+            lastY = y;
+            return true;
+        }
+        if (a == MotionEvent.ACTION_CANCEL) {
+            removeCallbacks(holdRun);
+            pressedRail = -1; pressedApp = null; dragZone = 0;
+            invalidate();
+            return true;
+        }
+        if (a == MotionEvent.ACTION_UP) {
+            removeCallbacks(holdRun);
+            if (!moved && !longFired) {
+                if (dragZone == 1 && pressedRail >= 0 && pressedRail < sectors.size()) {
+                    secIdx = pressedRail;
+                    gridScroll = 0;
+                    MetroFx.haptic(this, MetroFx.TICK);
+                } else if (dragZone == 2 && pressedApp != null) {
+                    MetroFx.haptic(this, MetroFx.TICK);
+                    l.launch(pressedApp);
                 }
             }
-        } catch (Throwable ignored) { }
-
-        // Recency heat dot (top-left inside card)
-        int hc = heatCol(a, now);
-        if (hc != 0) {
-            p.setStyle(Paint.Style.FILL);
-            p.setColor((hc & 0x00FFFFFF) | (aInt << 24));
-            c.drawCircle(q.left + 12 * dp, q.top + 12 * dp, (center ? 3f : 2.2f) * dp, p);
+            pressedRail = -1; pressedApp = null; dragZone = 0;
+            invalidate();
+            return true;
         }
-
-        // Unread notification badge (top-right inside card)
-        String badge = l.badgeText(a);
-        if (badge != null && !badge.isEmpty()) {
-            tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize((center ? 10 : 8.5f) * sd);
-            tp.setColor((HomeData.ORANGE & 0x00FFFFFF) | (aInt << 24));
-            c.drawText(badge, q.right - 12 * dp, q.top + 16 * dp, tp);
-        }
-
-        // App label
-        tp.setTextAlign(Paint.Align.CENTER);
-        tp.setTextSize((center ? 13 : 10) * sd);
-        tp.setColor((Metro.TEXT & 0x00FFFFFF) | (aInt << 24));
-        String nm = a.label.toUpperCase(Locale.ROOT);
-        c.drawText(Metro.shrink(tp, nm, q.width() - 18 * dp), q.centerX(), q.top + q.height() * 0.72f, tp);
-
-        // Center card mono telemetry line
-        if (center) {
-            String sub = badge != null ? badge + " UNREAD  \u00b7  HOLD MENU"
-                    : hc == HomeData.CYAN ? "ACTIVE < 1H  \u00b7  HOLD MENU"
-                    : hc == HomeData.GREEN ? "USED TODAY  \u00b7  HOLD MENU"
-                    : "TAP LAUNCH  \u00b7  HOLD MENU";
-            tp.setTextSize(8.5f * sd); tp.setColor(Metro.SUB);
-            c.drawText(Metro.shrink(tp, sub, q.width() - 16 * dp), q.centerX(), q.bottom - 14 * dp, tp);
-        }
+        return true;
     }
 
-    private void drawTape(Canvas c, float W, float H, float top, boolean tight, int col) {
-        float midY = top + (tight ? 24 : 40) * dp;
-        // Subtle curved horizon rule
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.LINE);
-        path.reset();
-        path.moveTo(14 * dp, midY + (tight ? 5 : 10) * dp);
-        path.quadTo(W / 2f, midY - (tight ? 6 : 12) * dp, W - 14 * dp, midY + (tight ? 5 : 10) * dp);
-        c.drawPath(path, p);
-
-        // Central cyan reticle triangle
-        p.setStyle(Paint.Style.FILL); p.setColor(col);
-        path.reset();
-        path.moveTo(W / 2f, top + (tight ? 12 : 17) * dp);
-        path.lineTo(W / 2f - 5 * dp, top + (tight ? 5 : 9) * dp);
-        path.lineTo(W / 2f + 5 * dp, top + (tight ? 5 : 9) * dp);
-        path.close();
-        c.drawPath(path, p);
-
-        // Degree ticks & sector codes along the curved heading tape
-        float step = 58 * dp;
-        for (int i = 0; i < sectors.size(); i++) {
-            float dx = (i - secIdx) * step;
-            float x = W / 2f + dx;
-            if (x < 10 * dp || x > W - 10 * dp) continue;
-            float norm = (x - W / 2f) / (W / 2f);
-            float yCurve = midY - 1 * dp + norm * norm * (tight ? 5 : 11) * dp;
-            boolean on = i == secIdx;
-
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(on ? Math.max(1.5f, 1.6f * dp) : Math.max(1f, dp));
-            p.setColor(on ? col : Metro.LINE);
-            c.drawLine(x, yCurve - (on ? 7 : 4) * dp, x, yCurve + 3 * dp, p);
-
-            tp.setTextAlign(Paint.Align.CENTER);
-            tp.setTextSize((on ? 11f : 9.5f) * sd);
-            tp.setColor(on ? col : Metro.DIM);
-            c.drawText(sectors.get(i).code, x, yCurve + (tight ? 16 : 20) * dp, tp);
-        }
-
-        // Bottom hint (hidden in compact IME mode so cards have room)
-        if (!tight) {
-            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(8.5f * sd); tp.setColor(Metro.DIM);
-            String hint = !searchQ.isEmpty()
-                    ? (currentSector().apps.isEmpty() ? "NO MATCHING APPS  \u00b7  TAP \u00d7 TO CLEAR" : "FILTERED ON CAROUSEL  \u00b7  TAP \u00d7 TO RESTORE SECTORS")
-                    : "\u2039 SCRUB TAPE  \u00b7  HOLD TO ORGANISE SECTORS \u203a";
-            c.drawText(hint, W / 2f, H - 12 * dp, tp);
-        }
-    }
-
-    /** Glass organiser menu for the active sector: move left/right, hide/show, or reset order */
-    void openSectorMenu() {
-        final Sector sec = currentSector();
-        if (sec == null) return;
-        final ArrayList<Integer> shown = new ArrayList<Integer>();
-        for (Sector s : sectors) if (s.groupId >= 0) shown.add(s.groupId);
-        final int g = sec.groupId;
-        int pos = shown.indexOf(g);
-
-        final ArrayList<String> labels = new ArrayList<String>();
-        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
-        if (g >= 0 && pos > 0) {
-            labels.add("Move left (\u2039)");
-            acts.add(new Runnable() { public void run() { AppGroups.move(l, g, -1, shown); l.filter(); } });
-        }
-        if (g >= 0 && pos >= 0 && pos < shown.size() - 1) {
-            labels.add("Move right (\u203a)");
-            acts.add(new Runnable() { public void run() { AppGroups.move(l, g, 1, shown); l.filter(); } });
-        }
-        if (g >= 0) {
-            labels.add("Hide sector \"" + AppGroups.NAMES[g] + "\"");
-            acts.add(new Runnable() { public void run() { AppGroups.setHidden(l, g, true); l.filter(); } });
-        }
-        if (!l.sp.getString("lgHidden", "").isEmpty()) {
-            labels.add("Show all hidden sectors");
-            acts.add(new Runnable() { public void run() { l.sp.edit().remove("lgHidden").apply(); l.filter(); } });
-        }
-        if (!l.sp.getString("lgOrder", "").isEmpty()) {
-            labels.add("Reset default sector order");
-            acts.add(new Runnable() { public void run() { l.sp.edit().remove("lgOrder").apply(); l.filter(); } });
-        }
-        if (labels.isEmpty()) {
-            Metro.toast(l, "Scrub to a group sector to reorder");
+    /** Long-press rail organiser: move sector up/down, hide/show, or reset default order */
+    void openSectorMenu(final int idx) {
+        if (idx < 0 || idx >= sectors.size()) return;
+        final Sector sec = sectors.get(idx);
+        if ("LOAD".equals(sec.id) || "FIND".equals(sec.id)) {
+            Metro.toast(l, "System sector cannot be reordered");
             return;
         }
-        l.glass().list("Organise \u00b7 " + sec.name, "TAPE // SECTORS", labels.toArray(new String[0]), -1, new Glass.Pick() {
+        final ArrayList<String> ord = orderedIds();
+        final ArrayList<String> labels = new ArrayList<String>();
+        final ArrayList<Runnable> acts = new ArrayList<Runnable>();
+
+        final int pos = ord.indexOf(sec.id);
+        if (pos > 0) {
+            labels.add("Move \"" + sec.code + "\" UP");
+            acts.add(new Runnable() { public void run() {
+                Collections.swap(ord, pos, pos - 1);
+                saveOrder(ord);
+                syncData(searchQ);
+            } });
+        }
+        if (pos >= 0 && pos < ord.size() - 1) {
+            labels.add("Move \"" + sec.code + "\" DOWN");
+            acts.add(new Runnable() { public void run() {
+                Collections.swap(ord, pos, pos + 1);
+                saveOrder(ord);
+                syncData(searchQ);
+            } });
+        }
+        if (!"AZ".equals(sec.id) && !"HUD".equals(sec.id)) {
+            labels.add("Hide sector \"" + sec.code + "\"");
+            acts.add(new Runnable() { public void run() {
+                String cur = Prefs.of(l).getString("cyberSecHidden", "");
+                if (cur.indexOf("," + sec.id + ",") < 0) {
+                    Prefs.of(l).edit().putString("cyberSecHidden", (cur.isEmpty() ? "," : cur) + sec.id + ",").apply();
+                }
+                syncData(searchQ);
+            } });
+        }
+        if (!Prefs.of(l).getString("cyberSecHidden", "").isEmpty()) {
+            labels.add("Show all hidden sectors");
+            acts.add(new Runnable() { public void run() {
+                Prefs.of(l).edit().remove("cyberSecHidden").apply();
+                syncData(searchQ);
+            } });
+        }
+        labels.add("Reset default sector order");
+        acts.add(new Runnable() { public void run() {
+            Prefs.of(l).edit().remove("cyberSecOrder").remove("cyberSecHidden").apply();
+            syncData(searchQ);
+        } });
+        new Glass(l, true, null).list("Sector: " + sec.name, "ORGANISE RAIL", labels.toArray(new String[0]), -1, new Glass.Pick() {
             public void on(int w) { if (w >= 0 && w < acts.size()) acts.get(w).run(); }
         }).show();
     }
 
-    @Override public boolean onTouchEvent(MotionEvent e) {
-        float x = e.getX(), y = e.getY();
-        float W = getWidth(), H = getHeight();
-        float tapeTop = H - (H < 420 * dp ? 54 : 104) * dp;
-
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                if (x < 28 * dp || x > W - 28 * dp) return false;   // edge guard for Android system Back
-                x0 = x; y0 = y; lastX = x; moved = false; longFired = false;
-                dragMode = y >= tapeTop ? 2 : 1;
-                secStart = secIdx;
-                removeCallbacks(holdRun);
-                postDelayed(holdRun, 480L);
-                return true;
-
-            case MotionEvent.ACTION_MOVE:
-                if (Math.hypot(x - x0, y - y0) > 12 * dp) {
-                    moved = true;
-                    removeCallbacks(holdRun);
-                }
-                if (dragMode == 1) {
-                    Sector s = currentSector();
-                    if (s != null && s.apps.size() > 1) {
-                        float dx = x - lastX;
-                        lastX = x;
-                        cardPos = Math.max(-0.35f, Math.min(s.apps.size() - 0.65f, cardPos - dx / (115 * dp)));
-                        cardTarget = Math.max(0, Math.min(s.apps.size() - 1, Math.round(cardPos)));
-                        int tick = Math.round(cardPos);
-                        if (tick != lastCardTick && tick >= 0 && tick < s.apps.size()) {
-                            lastCardTick = tick;
-                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                        }
-                        invalidate();
-                    }
-                } else if (dragMode == 2 && sectors.size() > 1) {
-                    float deltaSec = -(x - x0) / (54 * dp);
-                    int want = Math.max(0, Math.min(sectors.size() - 1, Math.round(secStart + deltaSec)));
-                    if (want != secIdx) {
-                        secIdx = want;
-                        cardPos = 0; cardTarget = 0; lastCardTick = 0;
-                        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                        invalidate();
-                    }
-                }
-                return true;
-
-            case MotionEvent.ACTION_UP:
-                removeCallbacks(holdRun);
-                if (!moved && !longFired) {
-                    if (y < 32 * dp && searchQ.isEmpty()) {
-                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        openSectorMenu();
-                    } else if (dragMode == 1) {
-                        Sector s = currentSector();
-                        if (s != null && !s.apps.isEmpty()) {
-                            if (centerCardR.contains(x, y)) {
-                                HudLauncher.App a = centerApp();
-                                if (a != null) {
-                                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                                    l.launch(a);
-                                }
-                            } else {
-                                int dir = x < W / 2f ? -1 : 1;
-                                cardTarget = Math.max(0, Math.min(s.apps.size() - 1, Math.round(cardPos) + dir));
-                                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                                invalidate();
-                            }
-                        }
-                    } else if (dragMode == 2 && sectors.size() > 1) {
-                        int dir = x < W / 2f ? -1 : 1;
-                        int want = Math.max(0, Math.min(sectors.size() - 1, secIdx + dir));
-                        if (want != secIdx) {
-                            secIdx = want; cardPos = 0; cardTarget = 0;
-                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                            invalidate();
-                        }
-                    }
-                } else if (dragMode == 1) {
-                    clampCard();
-                    invalidate();
-                }
-                dragMode = 0;
-                return true;
-
-            case MotionEvent.ACTION_CANCEL:
-                removeCallbacks(holdRun);
-                dragMode = 0;
-                clampCard();
-                invalidate();
-                return true;
+    private void saveOrder(ArrayList<String> ord) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ord.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(ord.get(i));
         }
-        return true;
+        Prefs.of(l).edit().putString("cyberSecOrder", sb.toString()).apply();
     }
 }

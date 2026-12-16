@@ -1355,3 +1355,12 @@ New features (5-8, 10-13):
 - Max-Brightness QR & Ticket Wallet Sheet (pure-Java ISO 18004 QR encoder, 100% brightness boost while open) in Everywhere bar & Actions.
 - Pocket Haptic Cadence & HIIT Interval Pacer (screen-off vibration metronome) in Paths & Actions.
 - Live Flight & ICE Gate/Platform/Delay strip on Lock screen, Offline Image OCR (Termux Tesseract) in Ask & S-Pen deck, and opt-in Desk Lift-to-Glance in Routines & ShadeService.
+
+512
+Ask Intelligence Overhaul (1-5):
+- Trimmed Gemma 4 E2B system prompt from ~900 to ~180 tokens so the user's question dominates attention.
+- Bypassed the 30-intent 2B JSON router for pure general questions (2x faster, zero false-positive action misfires).
+- Enabled Gemma 4 THINK mode (1-tap THINK toggle in Ask + automatic in RESEARCH lens, 512-token reasoning budget).
+- Tightened sampling (top-k 32, top-p 0.85, temp 0.25 for factual/research/think, 0.45 for chat) and added 1-tap WEB ▸ & CLAUDE ▸ escalation chips on every reply card.
+Split-Pane Cyberdeck App Drawer:
+- Replaced the avionics heading tape with a pure-#000000 Split-Pane Cyberdeck: left 25% vertical Sector Rail with 12 redesigned sectors (NEW 14d, HUD, COMMS, BANK, WORK, PHOTO, TRANSIT, MEDIA, LIFE, TOOLS, SAMSUNG bloatware isolated at bottom, A-Z) + hold-to-reorder/hide, and right 75% 2-column chamfered cards with large 40 dp icons, full readable names, unread badges, and cyan NEW pips.

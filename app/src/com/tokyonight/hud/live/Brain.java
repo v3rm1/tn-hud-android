@@ -305,11 +305,23 @@ final class Brain {
 
     static org.json.JSONObject route(Context c, String said) throws Exception { return route(c, said, null); }
 
+    /** true only when a message carries an action/phone-data cue; pure general questions skip the 2B JSON router */
+    static boolean needsRouter(String said) {
+        if (said == null) return false;
+        String l = " " + said.toLowerCase(Locale.ROOT).trim() + " ";
+        if (l.matches(".*\\b(my|me|i|i'm|i've|today|tomorrow|tonight|yesterday|weekend|next week|this week|home|work)\\b.*")) return true;
+        if (l.matches(".*\\b(set|add|remind|create|schedule|book|turn|switch|start|stop|open|launch|call|ring|text|message|send|reply|play|pause|skip|buy|need|bought|got|remove|clear|focus|wind down|escape|plan|meet|shell|termux|command|gpu|server|sweep|claude|volume|brightness|battery|weather|rain|sleep|steps|calendar|alarm|timer|shopping|list|note|todo|to-do|task|bill|parcel|train|bus|flight|photo|x-t50|fuji)\\b.*")) return true;
+        return false;
+    }
+
     /** the request routed; earlier: the last exchanges of the conversation ("user: ...\nyou: ..."), so "add those" or
      *  "and tomorrow?" resolve against them; null for none */
     static org.json.JSONObject route(Context c, String said, String earlier) throws Exception {
         org.json.JSONObject q = earlier == null || earlier.isEmpty() || !refersBack(said) ? quick(said) : null;
         if (q != null) return q;
+        if (!needsRouter(said) && (earlier == null || earlier.isEmpty() || !refersBack(said))) {
+            return new org.json.JSONObject().put("intent", "answer");
+        }
         String sys = "You turn a phone user's request into JSON for their launcher." + " Their places: " + places(c) + ".\n"
                 + "intent: todo (a to-do; text, and place if tied to one of their places), event (a calendar entry; text = title, start = local ISO time like 2026-12-05T19:00, minutes = length, location),"
                 + " alarm (hour, minute), timer (minutes), remind (something to bring up with a person when they next get in touch; person, text),"
