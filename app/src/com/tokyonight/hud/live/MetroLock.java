@@ -800,6 +800,8 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (am != null && !am.isEmpty()) pill.append("\u25cf ").append(am);
         else if (!modeTag.isEmpty()) pill.append(modeTag);
         if (pKill) pill.append(pill.length() > 0 ? " \u00b7 PRIV KILL" : "\u25cf PRIV KILL");
+        String flightStrip = FlightRail.activeStrip(ctx, d);
+        if (flightStrip != null) pill.append(pill.length() > 0 ? " \u00b7 " + flightStrip : flightStrip);
         if (pill.length() > 0) {
             int pCol = am != null && !am.isEmpty() ? ModeEngine.colorOf(am) : pKill ? HomeData.RED : HomeData.ORANGE;
             String ps = pill.toString();

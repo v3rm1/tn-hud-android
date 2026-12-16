@@ -100,6 +100,9 @@ public class AskRouteTest {
         eq("cancel kitchen timers", "[intent, timers, how, cancel]");
         eq("dossier Alice", "[intent, dossier, q, alice]");
         eq("bluetooth devices", "[intent, bt]");
+        eq("silent mode", "[intent, ringer, mode, silent]");
+        eq("put phone on vibrate", "[intent, ringer, mode, vibrate]");
+        eq("loud mode", "[intent, ringer, mode, normal]");
         eq("deep work", "[intent, mode, mode, DEEP WORK]");
         eq("mode off", "[intent, mode, mode, OFF]");
         eq("doctor", "[intent, sysop, op, doctor]");

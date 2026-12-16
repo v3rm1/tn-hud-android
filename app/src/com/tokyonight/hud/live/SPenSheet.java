@@ -36,6 +36,7 @@ final class SPenSheet {
         String[] items = {
             "GHOST: Summarise this screen",
             "GHOST: Extract receipt / bill",
+            "GHOST: Scan / OCR image",
             "GHOST: Run saved macro",
             "Voice Ask (GHOST)",
             "Voice › Obsidian daily note",
@@ -52,6 +53,8 @@ final class SPenSheet {
             } else if (w == 1) {
                 try { c.startActivity(AskAct.open(c, "text", "extract receipt").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
             } else if (w == 2) {
+                try { c.startActivity(AskAct.open(c, "ocr", null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+            } else if (w == 3) {
                 final java.util.ArrayList<String[]> ms = AskAct.macros(c);
                 String[] mLabels = new String[ms.size()];
                 for (int i = 0; i < ms.size(); i++) mLabels[i] = ms.get(i)[0] + "  \u00b7  " + ms.get(i)[1];
@@ -60,33 +63,33 @@ final class SPenSheet {
                         try { c.startActivity(AskAct.open(c, "text", ms.get(mw)[1]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
                     }
                 } }).show();
-            } else if (w == 3) {
-                try { c.startActivity(AskAct.open(c, "listen", null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
             } else if (w == 4) {
-                try { c.startActivity(new Intent(c, VoiceDailyAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+                try { c.startActivity(AskAct.open(c, "listen", null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
             } else if (w == 5) {
+                try { c.startActivity(new Intent(c, VoiceDailyAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+            } else if (w == 6) {
                 promptLine(c, "Jot to Obsidian Notes", new LineCb() { public void on(String t) {
                     if (!Vault.on(c)) { Metro.toast(c, "Needs Termux + Obsidian vault"); return; }
                     Vault.note(c, t, null);
                     Metro.toast(c, "Saved to phone/Notes.md");
                 } });
-            } else if (w == 6) {
-                VaultRag.showReader(c);
             } else if (w == 7) {
+                VaultRag.showReader(c);
+            } else if (w == 8) {
                 try {
                     Intent i = c.getPackageManager().getLaunchIntentForPackage("com.samsung.android.app.notes");
                     if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(i); }
                     else Metro.toast(c, "Samsung Notes not found");
                 } catch (Throwable ignored) { }
-            } else if (w == 8) {
+            } else if (w == 9) {
                 promptLine(c, "New task", new LineCb() { public void on(String t) {
                     Tasks.add(c, t);
                     Metro.toast(c, "Task added");
                 } });
-            } else if (w == 9) {
+            } else if (w == 10) {
                 if (FocusTimer.running(c)) { FocusTimer.finish(c, false); Metro.toast(c, "Focus off"); }
                 else { boolean ok = FocusTimer.start(c, 25); Metro.toast(c, ok ? "Focus 25 min started" : "Needs DND access"); }
-            } else if (w == 10) {
+            } else if (w == 11) {
                 showRemotePill(ShadeService.instance != null ? ShadeService.instance : c);
             }
         } }).show();

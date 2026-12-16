@@ -53,7 +53,8 @@ public class AskAct extends Activity {
             {"/triage", "triage inbox", "1"}, {"/digest", "digest notifications", "1"}, {"/shoot", "shoot brief", "1"},
             {"/chef", "cook with ", "0"}, {"/callnote", "log call note ", "0"}, {"/web", "web ", "0"},
             {"/nearby", "shops open near me", "1"}, {"/timers", "active timers", "1"}, {"/bt", "bluetooth devices", "1"},
-            {"/dossier", "dossier ", "0"}, {"/doctor", "doctor", "1"},
+            {"/dossier", "dossier ", "0"}, {"/ocr", "ocr", "1"}, {"/silent", "silent mode", "1"},
+            {"/vibrate", "vibrate mode", "1"}, {"/loud", "loud mode", "1"}, {"/doctor", "doctor", "1"},
             {"/playbook", "playbooks", "1"}, {"/receipt", "extract receipt", "1"}, {"/research", "research ", "0"},
             {"/travel", "travel brief", "1"}
     };
@@ -424,32 +425,88 @@ public class AskAct extends Activity {
         try {
             final org.json.JSONArray arr = sessionsArchive().exists() ? new org.json.JSONArray(Uni.read(sessionsArchive())) : new org.json.JSONArray();
             if (arr.length() == 0) { Metro.toast(this, "No archived threads yet — tap NEW after a chat to save it."); return; }
-            String[] labels = new String[arr.length()];
+            final float dp = getResources().getDisplayMetrics().density;
+            final Glass gl = new Glass(this, true, null);
+            final LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
             for (int i = 0; i < arr.length(); i++) {
+                final int idx = i;
                 org.json.JSONObject o = arr.getJSONObject(i);
                 int n = o.optJSONArray("turns") == null ? 0 : o.optJSONArray("turns").length();
-                labels[i] = o.optString("title", "Thread") + "  (" + n + ")";
+                String lbl = o.optString("title", "Thread") + "  (" + n + ")";
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setPadding(Math.round(8 * dp), Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp));
+                android.widget.TextView tv = new android.widget.TextView(this);
+                tv.setText(lbl);
+                tv.setTextColor(Metro.TEXT);
+                tv.setTypeface(MetroShade.mono(this));
+                tv.setTextSize(12.5f);
+                tv.setSingleLine(true);
+                tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tv.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v0) {
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                    openArchivedThread(idx);
+                } });
+                row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                android.widget.TextView del = new android.widget.TextView(this);
+                del.setText("\u00d7");
+                del.setTextColor(HomeData.RED);
+                del.setTypeface(MetroShade.mono(this));
+                del.setTextSize(15f);
+                del.setPadding(Math.round(12 * dp), Math.round(4 * dp), Math.round(12 * dp), Math.round(4 * dp));
+                del.setBackground(Glass.tactileCut(HomeData.RED, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+                del.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v0) {
+                    MetroFx.haptic(v0, MetroFx.TICK);
+                    deleteArchivedThread(idx);
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                    showSessions();
+                } });
+                row.addView(del);
+                col.addView(row);
             }
-            new Glass(this, true, null).list("Saved Threads", "GHOST // SESSIONS", labels, -1, new Glass.Pick() {
+            dlgRef[0] = gl.sheet("Saved Threads", "GHOST // SESSIONS", col, new String[]{"Clear all", "Close"}, new Glass.Pick() {
                 public void on(int w) {
-                    if (w < 0 || w >= arr.length()) return;
-                    try {
-                        if (!turns.isEmpty()) archiveCurrentThread();
-                        org.json.JSONObject sel = arr.getJSONObject(w);
-                        org.json.JSONArray T = sel.getJSONArray("turns");
-                        turns.clear(); resetMsgs();
-                        for (int i = 0; i < T.length(); i++) {
-                            org.json.JSONObject x = T.getJSONObject(i);
-                            Turn t = new Turn(); t.q = x.optString("q"); t.a = x.optString("a");
-                            t.sys = x.optString("sys").isEmpty() ? null : x.optString("sys");
-                            t.spoken = x.optBoolean("spoken"); t.done = true;
-                            turns.add(t);
-                            remember(t.q, t.a);
-                        }
-                        save(); redraw();
-                    } catch (Throwable ignored) { }
+                    if (w == 0) {
+                        sessionsArchive().delete();
+                        Metro.toast(AskAct.this, "Cleared all saved threads");
+                    }
                 }
-            }).show();
+            });
+            dlgRef[0].show();
+        } catch (Throwable ignored) { }
+    }
+
+    void openArchivedThread(int w) {
+        try {
+            org.json.JSONArray arr = sessionsArchive().exists() ? new org.json.JSONArray(Uni.read(sessionsArchive())) : new org.json.JSONArray();
+            if (w < 0 || w >= arr.length()) return;
+            if (!turns.isEmpty()) archiveCurrentThread();
+            org.json.JSONObject sel = arr.getJSONObject(w);
+            org.json.JSONArray T = sel.getJSONArray("turns");
+            turns.clear(); resetMsgs();
+            for (int i = 0; i < T.length(); i++) {
+                org.json.JSONObject x = T.getJSONObject(i);
+                Turn t = new Turn(); t.q = x.optString("q"); t.a = x.optString("a");
+                t.sys = x.optString("sys").isEmpty() ? null : x.optString("sys");
+                t.spoken = x.optBoolean("spoken"); t.done = true;
+                turns.add(t);
+                remember(t.q, t.a);
+            }
+            save(); redraw();
+        } catch (Throwable ignored) { }
+    }
+
+    void deleteArchivedThread(int idx) {
+        try {
+            org.json.JSONArray arr = sessionsArchive().exists() ? new org.json.JSONArray(Uni.read(sessionsArchive())) : new org.json.JSONArray();
+            org.json.JSONArray next = new org.json.JSONArray();
+            for (int i = 0; i < arr.length(); i++) if (i != idx) next.put(arr.get(i));
+            if (next.length() == 0) { sessionsArchive().delete(); return; }
+            java.io.FileOutputStream o = new java.io.FileOutputStream(sessionsArchive());
+            o.write(next.toString().getBytes("UTF-8")); o.close();
         } catch (Throwable ignored) { }
     }
 
@@ -554,6 +611,7 @@ public class AskAct extends Activity {
         if ("vocab".equals(mode)) { vocab(); return; }
         if ("listen".equals(mode)) { listen(); return; }
         if ("dump".equals(mode)) { startDump(); return; }
+        if ("ocr".equals(mode)) { pickOcrImage(); return; }
         if ("spar".equals(mode)) { startSpar(q); return; }
         if ("ghost_reply".equals(mode)) {
             ghostReply(i.getStringExtra("who"), q, i.getStringExtra("key"), i.getBooleanExtra("canReply", false));
@@ -563,6 +621,65 @@ public class AskAct extends Activity {
         if ("explain".equals(mode)) explain(q.trim());
         else if ("shell".equals(mode)) ask("Give a Termux shell command to: " + q.trim(), false);
         else ask(q.trim(), false);
+    }
+
+    private static final int REQ_OCR_IMG = 84;
+
+    void pickOcrImage() {
+        try {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("image/*");
+            startActivityForResult(pick, REQ_OCR_IMG);
+        } catch (Throwable t) {
+            Metro.toast(this, "Could not open image picker");
+        }
+    }
+
+    @Override protected void onActivityResult(int rc, int res, Intent data) {
+        super.onActivityResult(rc, res, data);
+        if (rc == REQ_OCR_IMG && res == RESULT_OK && data != null && data.getData() != null) {
+            runOcr(data.getData());
+        }
+    }
+
+    void runOcr(final android.net.Uri uri) {
+        Turn t0 = new Turn(); t0.q = "Scan / OCR image"; t0.sys = "ON-DEVICE OCR \u00b7 TERMUX TESSERACT";
+        job(t0, new Job() { public void run(Turn t) throws Exception {
+            state = "EXTRACTING TEXT\u2026"; redraw();
+            java.io.File out = new java.io.File("/storage/emulated/0/Download/tnhud_ocr_tmp.jpg");
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(uri);
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+                byte[] buf = new byte[16384]; int n;
+                while (in != null && (n = in.read(buf)) > 0) fos.write(buf, 0, n);
+                if (in != null) in.close();
+                fos.close();
+            } catch (Throwable e) {
+                state = null;
+                t.a = "Could not copy image for OCR (storage access needed).";
+                return;
+            }
+            final String[] res = new String[1];
+            final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            String cmd = "command -v tesseract >/dev/null 2>&1 && tesseract /sdcard/Download/tnhud_ocr_tmp.jpg stdout 2>/dev/null || echo '__NO_TESS__'; rm -f /sdcard/Download/tnhud_ocr_tmp.jpg";
+            try {
+                Termux.run(AskAct.this, cmd, new Termux.Result() { public void on(String o, String err, int exit, String e2) { res[0] = o; latch.countDown(); } });
+                latch.await(20, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Throwable ignored) { }
+            state = null;
+            String txt = res[0] == null ? "" : res[0].trim();
+            if (txt.isEmpty() || txt.indexOf("__NO_TESS__") >= 0) {
+                t.a = "Install Tesseract once in Termux for 100% offline OCR:\n```sh\npkg install tesseract\n```";
+                return;
+            }
+            final String extracted = txt;
+            t.a = extracted;
+            t.label = "SAVE TO OBSIDIAN";
+            t.act = new Runnable() { public void run() {
+                Metro.toast(AskAct.this, GhostSkills.appendGemmaFile(AskAct.this, "OCR.md", "GHOST Scanned OCR Notes", extracted));
+            } };
+        } });
     }
 
     @Override protected void onDestroy() { stopListening(); Voice.hush(); super.onDestroy(); }
@@ -2131,6 +2248,31 @@ public class AskAct extends Activity {
                 t.sys = "BLUETOOTH AUDIO";
                 t.a = "Opening Bluetooth quick-switch sheet";
                 runOnUiThread(new Runnable() { public void run() { BtSheet.show(AskAct.this); } });
+                return true;
+            }
+            case "ringer": {
+                t.sys = "RINGER MODE";
+                String mode = r.optString("mode", "vibrate");
+                android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+                int target = "silent".equals(mode) ? android.media.AudioManager.RINGER_MODE_SILENT
+                        : "vibrate".equals(mode) ? android.media.AudioManager.RINGER_MODE_VIBRATE
+                        : android.media.AudioManager.RINGER_MODE_NORMAL;
+                boolean ok = false;
+                try {
+                    if (am != null) { am.setRingerMode(target); ok = true; }
+                } catch (Throwable e) {
+                    if (Priv.ready()) {
+                        Priv.run("cmd audio set-ringer-mode " + ("silent".equals(mode) ? "SILENT" : "vibrate".equals(mode) ? "VIBRATE" : "NORMAL"));
+                        ok = true;
+                    }
+                }
+                t.a = ok ? ("Ringer set to " + mode.toUpperCase(Locale.ROOT) + ".") : "Silent mode needs Do Not Disturb access or Shizuku.";
+                return true;
+            }
+            case "ocr": {
+                t.sys = "OFFLINE OCR";
+                t.a = "Opening image picker for on-device OCR\u2026";
+                runOnUiThread(new Runnable() { public void run() { pickOcrImage(); } });
                 return true;
             }
             default: return false;

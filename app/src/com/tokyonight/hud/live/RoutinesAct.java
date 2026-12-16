@@ -75,6 +75,12 @@ public class RoutinesAct extends Activity {
                 new Runnable() { public void run() { sp.edit().putBoolean("afOn", !sp.getBoolean("afOn", true)).apply(); rebuild(); } });
         addToggle("Smart wake alarm", "Wake earlier on heavy rain, snow or early events", sp.getBoolean("saOn", true),
                 new Runnable() { public void run() { sp.edit().putBoolean("saOn", !sp.getBoolean("saOn", true)).apply(); rebuild(); } });
+        addToggle("Morning GHOST brief", "Notify 07:00-09:30 with 1-tap daily brief + inbox triage", sp.getBoolean("ghostAutoMorn", false),
+                new Runnable() { public void run() { sp.edit().putBoolean("ghostAutoMorn", !sp.getBoolean("ghostAutoMorn", false)).apply(); rebuild(); } });
+        addToggle("Nightly GHOST distill (22:00)", "Notify at 22:00 to distil today's Chronicle to Journal.md", sp.getBoolean("ghostAutoNight", false),
+                new Runnable() { public void run() { sp.edit().putBoolean("ghostAutoNight", !sp.getBoolean("ghostAutoNight", false)).apply(); rebuild(); } });
+        addToggle("Desk lift-to-glance", "3s ultra-dim time + VIP peek when lifting phone flat off a desk", sp.getBoolean("deskGlance", false),
+                new Runnable() { public void run() { sp.edit().putBoolean("deskGlance", !sp.getBoolean("deskGlance", false)).apply(); rebuild(); } });
         addRow("Quiet timer", QuietSheet.active(this) ? "ACTIVE · until " + Day.hm(QuietSheet.until(this)) : "OFF · tap to start",
                 QuietSheet.active(this) ? Metro.ACCENT : Metro.DIM,
                 new Runnable() { public void run() { QuietSheet.show(RoutinesAct.this); } });
@@ -153,6 +159,77 @@ public class RoutinesAct extends Activity {
         }
         addRow("+ ADD APP TO MATRIX", "Pick any installed app to enforce CAM / MIC / LOC sensor blocks", HomeData.CYAN, new Runnable() {
             public void run() { pickMatrixApp(); }
+        });
+
+        addSection("FIREWALL & STANDBY (SHIZUKU)");
+        String fwRaw = sp.getString("fwApps", "");
+        boolean hasFw = false;
+        for (String ln : fwRaw.split("\n")) {
+            int sep = ln.indexOf('|');
+            if (sep <= 0) continue;
+            final String fpkg = ln.substring(0, sep).trim(), flbl = ln.substring(sep + 1).trim();
+            if (fpkg.isEmpty() || !PrivacyShield.SAFE_PKG.matcher(fpkg).matches()) continue;
+            hasFw = true;
+            final boolean netCut = sp.getBoolean("fwNet_" + fpkg, false);
+            final boolean bgRes = sp.getBoolean("fwBg_" + fpkg, false);
+            LinearLayout fRow = new LinearLayout(this);
+            fRow.setOrientation(LinearLayout.HORIZONTAL);
+            fRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            fRow.setPadding(0, Math.round(7 * dp), 0, Math.round(7 * dp));
+            TextView fnm = tv(flbl, 13, Metro.TEXT);
+            fnm.setSingleLine(true);
+            fRow.addView(fnm, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            fRow.addView(matrixChip(netCut ? "NET CUT" : "NET OK", netCut ? HomeData.RED : Metro.DIM, new Runnable() {
+                public void run() {
+                    if (!Priv.ready()) { Metro.toast(RoutinesAct.this, "Needs Shizuku"); return; }
+                    boolean next = !netCut;
+                    sp.edit().putBoolean("fwNet_" + fpkg, next).apply();
+                    Priv.runAsync("cmd connectivity set-package-networking-enabled " + fpkg + (next ? " false" : " true"), null);
+                    Metro.toast(RoutinesAct.this, flbl + (next ? ": network blocked" : ": network restored"));
+                    rebuild();
+                }
+            }));
+            fRow.addView(matrixChip(bgRes ? "BG RESTR" : "BG ACT", bgRes ? HomeData.ORANGE : Metro.DIM, new Runnable() {
+                public void run() {
+                    if (!Priv.ready()) { Metro.toast(RoutinesAct.this, "Needs Shizuku"); return; }
+                    boolean next = !bgRes;
+                    sp.edit().putBoolean("fwBg_" + fpkg, next).apply();
+                    Priv.runAsync("am set-standby-bucket " + fpkg + (next ? " restricted" : " active"), null);
+                    Metro.toast(RoutinesAct.this, flbl + (next ? ": standby restricted" : ": standby active"));
+                    rebuild();
+                }
+            }));
+            body.addView(fRow);
+        }
+        if (!hasFw) addDim("No firewalled apps yet. Tap + ADD APP below to cut network or restrict standby.");
+        addRow("+ ADD APP TO FIREWALL", "Pick any installed app for 1-tap NET CUT & BG RESTRICT", HomeData.ORANGE, new Runnable() {
+            public void run() { pickAppFor("fw"); }
+        });
+
+        addSection("COLD STORAGE (SHIZUKU FREEZER)");
+        ArrayList<String[]> frozen = ColdStorage.list(this);
+        if (frozen.isEmpty()) {
+            addDim("Quarantine rarely used battery-hog apps here. Tapping thaws & launches, then auto-refreezes in 10m.");
+        } else {
+            for (final String[] fr : frozen) {
+                LinearLayout cRow = new LinearLayout(this);
+                cRow.setOrientation(LinearLayout.HORIZONTAL);
+                cRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                cRow.setPadding(0, Math.round(7 * dp), 0, Math.round(7 * dp));
+                TextView cnm = tv(fr[1], 13, HomeData.CYAN);
+                cnm.setSingleLine(true);
+                cRow.addView(cnm, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                cRow.addView(matrixChip("THAW & OPEN", HomeData.GREEN, new Runnable() {
+                    public void run() { ColdStorage.launchThawed(RoutinesAct.this, fr[0], fr[1]); }
+                }));
+                cRow.addView(matrixChip("REMOVE", HomeData.RED, new Runnable() {
+                    public void run() { Metro.toast(RoutinesAct.this, ColdStorage.removeAndThaw(RoutinesAct.this, fr[0], fr[1])); rebuild(); }
+                }));
+                body.addView(cRow);
+            }
+        }
+        addRow("+ FREEZE APP IN COLD STORAGE", "Disable a battery-hog app until you explicitly thaw & open it", HomeData.CYAN, new Runnable() {
+            public void run() { pickAppFor("cold"); }
         });
 
         addSection("SCHEDULED WINDOWS");
@@ -333,6 +410,44 @@ public class RoutinesAct extends Activity {
                     Metro.toast(RoutinesAct.this, "Added " + pick[1] + " (CAM/MIC/LOC blocked)");
                     rebuild();
                 }
+            }
+        }).show();
+    }
+
+    private void pickAppFor(final String target) {
+        PackageManager pm = getPackageManager();
+        android.content.Intent main = new android.content.Intent(android.content.Intent.ACTION_MAIN, null);
+        main.addCategory(android.content.Intent.CATEGORY_LAUNCHER);
+        java.util.List<android.content.pm.ResolveInfo> ri = pm.queryIntentActivities(main, 0);
+        final ArrayList<String[]> choices = new ArrayList<String[]>();
+        java.util.HashSet<String> seen = new java.util.HashSet<String>();
+        for (android.content.pm.ResolveInfo r : ri) {
+            String pkg = r.activityInfo.packageName;
+            if (!seen.add(pkg) || !NetCut.safe(pkg) || !PrivacyShield.SAFE_PKG.matcher(pkg).matches()) continue;
+            CharSequence l = r.loadLabel(pm);
+            choices.add(new String[]{pkg, l == null ? pkg : l.toString()});
+        }
+        java.util.Collections.sort(choices, new java.util.Comparator<String[]>() {
+            public int compare(String[] a, String[] b) { return a[1].compareToIgnoreCase(b[1]); }
+        });
+        if (choices.isEmpty()) { Metro.toast(this, "No eligible apps found"); return; }
+        String[] labels = new String[choices.size()];
+        for (int i = 0; i < choices.size(); i++) labels[i] = choices.get(i)[1];
+        String title = "fw".equals(target) ? "Add to Firewall" : "Freeze in Cold Storage";
+        new Glass(this, true, null).list(title, "SHIZUKU", labels, -1, new Glass.Pick() {
+            public void on(int w) {
+                if (w < 0 || w >= choices.size()) return;
+                String[] pick = choices.get(w);
+                if ("fw".equals(target)) {
+                    String raw = Prefs.of(RoutinesAct.this).getString("fwApps", "");
+                    if (raw.indexOf(pick[0] + "|") < 0) {
+                        Prefs.of(RoutinesAct.this).edit().putString("fwApps", (raw.isEmpty() ? "" : raw + "\n") + pick[0] + "|" + pick[1].replace('|', ' ')).apply();
+                    }
+                    Metro.toast(RoutinesAct.this, "Added " + pick[1] + " to Firewall board");
+                } else {
+                    Metro.toast(RoutinesAct.this, ColdStorage.addAndFreeze(RoutinesAct.this, pick[0], pick[1]));
+                }
+                rebuild();
             }
         }).show();
     }

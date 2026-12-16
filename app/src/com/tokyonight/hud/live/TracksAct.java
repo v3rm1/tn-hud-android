@@ -35,8 +35,8 @@ public class TracksAct extends Activity {
         final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         final android.graphics.Path path = new android.graphics.Path();
         final ArrayList<Object[]> toolHits = new ArrayList<Object[]>();
-        static final String[] TOOL_LAB = {"QUESTS", "SUMMITS", "ISO", "SQUARE", "SIGNAL", "SCAN"};
-        static final Class<?>[] TOOL_CLS = {QuestAct.class, SummitAct.class, IsoAct.class, SquareAct.class, SignalAct.class, ScanAct.class};
+        static final String[] TOOL_LAB = {"QUESTS", "SUMMITS", "ISO", "SQUARE", "PACER", "SCAN"};
+        static final Class<?>[] TOOL_CLS = {QuestAct.class, SummitAct.class, IsoAct.class, SquareAct.class, null, ScanAct.class};
         int pressedTool = -1;
         final RectF mapToggleRect = new RectF();
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
@@ -68,6 +68,7 @@ public class TracksAct extends Activity {
                     for (Object[] h : toolHits) {
                         if (((RectF) h[0]).contains(e.getX(), e.getY())) {
                             MetroFx.haptic(this, MetroFx.TICK);
+                            if (h[1] == null) { Pacer.showSheet(getContext()); return true; }
                             try { getContext().startActivity(new android.content.Intent(getContext(), (Class<?>) h[1])); } catch (Throwable ignored) { }
                             return true;
                         }

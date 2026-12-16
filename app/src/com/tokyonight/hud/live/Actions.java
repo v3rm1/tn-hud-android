@@ -76,6 +76,8 @@ final class Actions {
             new A(DO, "privacy_restore", "Restore social apps", "restore default Android permissions for social media apps via Shizuku", "privacy social restore unblock"),
             new A(DO, "adshield_on", "Ad Shield on", "enable Private DNS ad blocking, disable Android Ad-ID, Privacy Sandbox and Samsung telemetry", "ads adblock ad shield private dns tracking"),
             new A(DO, "adshield_off", "Ad Shield off", "restore automatic Private DNS and Ad-ID settings", "ads adblock off dns"),
+            new A(DO, "qrwallet", "QR & Ticket Wallet", "max-brightness #000000 QR sheet for Wi-Fi, DB rail tickets, and boarding passes", "qr wallet ticket boarding pass wifi code"),
+            new A(DO, "pacer", "Haptic Pacer", "screen-off cadence metronome (SPM) and HIIT interval vibration pacer", "pacer metronome cadence spm hiit run"),
             // things to do
             new A(DO, "radio", "Morning radio", "your briefing read aloud now", "briefing tn-hud fm"),
             new A(DO, "winddown", "Wind down", "a minute of slow breathing, then night mode until the morning", "breathe sleep"),
@@ -251,6 +253,18 @@ final class Actions {
                 case "privacy_restore": return PrivacyShield.restoreSocial(c);
                 case "adshield_on": return PrivacyShield.adShield(c, true, null);
                 case "adshield_off": return PrivacyShield.adShield(c, false, null);
+                case "qrwallet": {
+                    final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
+                    if (act == null) { QrWallet.show(c); return a.title; }
+                    act.runOnUiThread(new Runnable() { public void run() { QrWallet.show(act); } });
+                    return a.title;
+                }
+                case "pacer": {
+                    final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
+                    if (act == null) { Pacer.showSheet(c); return a.title; }
+                    act.runOnUiThread(new Runnable() { public void run() { Pacer.showSheet(act); } });
+                    return a.title;
+                }
                 case "access": case "pwned": {                       // sheets: they need a screen to show on
                     final android.app.Activity act = c instanceof android.app.Activity ? (android.app.Activity) c : ms != null ? ms.l : null;
                     if (act == null) return null;

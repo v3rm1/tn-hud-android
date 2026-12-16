@@ -49,6 +49,7 @@ public class ShadeService extends AccessibilityService {
             if ("sbOn".equals(k)) addBar();
             if ("wtTouch".equals(k) && !Watch.touchOn(s)) timeTouch(false);
             if ("flFlip".equals(k)) { if (s.getBoolean("flFlip", true)) Flow.startFlip(ShadeService.this); else Flow.stopFlip(ShadeService.this); }
+            if ("deskGlance".equals(k)) DeskGlance.sync(ShadeService.this);
             if (k != null && (k.startsWith("tk") || "shOn".equals(k))) { Priv.takeovers(ShadeService.this); edgeSwipe(); if ("tkShade".equals(k)) addStrip(); }
         }
     };
@@ -147,6 +148,7 @@ public class ShadeService extends AccessibilityService {
                 Cost.run(cx, "Health Connect", new Runnable() { public void run() { Health.refresh(cx); } });
                 } });
                 Flow.startFlip(ShadeService.this);
+                DeskGlance.sync(ShadeService.this);
                 android.app.KeyguardManager km0 = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
                 if (km0 == null || !km0.isKeyguardLocked()) {
                     String[] hl = Flow.release(ShadeService.this, screenBack); screenBack = false;
@@ -689,6 +691,7 @@ public class ShadeService extends AccessibilityService {
         if (volRail != null) volRail.hide();
         if (edgePulse != null) edgePulse.detach();
         if (hudToast != null) hudToast.hide();
+        DeskGlance.stop();
         super.onDestroy();
     }
 

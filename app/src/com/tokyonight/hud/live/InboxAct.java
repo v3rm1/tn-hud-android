@@ -52,13 +52,27 @@ public class InboxAct extends Activity implements App.FullBleed {
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 16, 14, 16, 12);
 
+        LinearLayout hdrR = new LinearLayout(this);
+        hdrR.setOrientation(LinearLayout.HORIZONTAL);
+        hdrR.setGravity(Gravity.CENTER_VERTICAL);
+        TextView vipBtn = tv("+ VIP", 9.5f, HomeData.ORANGE);
+        vipBtn.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
+        vipBtn.setBackground(Glass.tactileCut(HomeData.ORANGE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        vipBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            MetroFx.haptic(v, MetroFx.TICK);
+            showVipManager();
+        } });
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        vlp.rightMargin = Math.round(6 * dp);
+        hdrR.addView(vipBtn, vlp);
         TextView hist = tv("HISTORY", 9.5f, Metro.SUB);
         hist.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
         hist.setBackground(Glass.tactileCut(Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
         hist.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             try { startActivity(new android.content.Intent(InboxAct.this, NoteHistoryAct.class)); } catch (Throwable ignored) { }
         } });
-        root.addView(SubAppChrome.header(this, "UNIFIED INBOX", HomeData.CYAN, hist));
+        hdrR.addView(hist);
+        root.addView(SubAppChrome.header(this, "UNIFIED INBOX", HomeData.CYAN, hdrR));
 
         countTv = tv("", 9f, Metro.DIM);
         countTv.setLetterSpacing(0.14f);
@@ -133,6 +147,79 @@ public class InboxAct extends Activity implements App.FullBleed {
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
         render();
+    }
+
+    private static final int REQ_VIP_CONTACT = 71;
+
+    private void showVipManager() {
+        final ArrayList<String> vips = Vip.all(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        final Glass gl = new Glass(this, true, null);
+        final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+        if (vips.isEmpty()) {
+            TextView em = tv("No VIP contacts yet. Pick from Contacts or type a name.", 12f, Metro.SUB);
+            em.setPadding(Math.round(8 * dp), Math.round(10 * dp), Math.round(8 * dp), Math.round(10 * dp));
+            col.addView(em);
+        } else {
+            for (final String name : vips) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Math.round(8 * dp), Math.round(6 * dp), Math.round(4 * dp), Math.round(6 * dp));
+                TextView t = tv("\u2605 " + name, 13f, HomeData.ORANGE);
+                row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView rm = tv("\u00d7", 14f, HomeData.RED);
+                rm.setPadding(Math.round(10 * dp), Math.round(4 * dp), Math.round(10 * dp), Math.round(4 * dp));
+                rm.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                    Vip.toggle(InboxAct.this, name);
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                    render();
+                    showVipManager();
+                } });
+                row.addView(rm);
+                col.addView(row);
+            }
+        }
+        dlgRef[0] = gl.sheet("VIP Contacts", "PRIORITY", col, new String[]{"Pick contact", "Type name"}, new Glass.Pick() {
+            public void on(int w) {
+                if (w == 0) {
+                    try {
+                        startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI), REQ_VIP_CONTACT);
+                    } catch (Throwable t) { Metro.toast(InboxAct.this, "No contacts picker"); }
+                } else if (w == 1) {
+                    PageView.ask(InboxAct.this, "Add VIP sender", "Contact or sender name\u2026", "", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS, new PageView.Got() {
+                        public void on(String s) {
+                            if (s != null && !s.trim().isEmpty()) {
+                                if (!Vip.is(InboxAct.this, s.trim())) Vip.toggle(InboxAct.this, s.trim());
+                                Metro.toast(InboxAct.this, "VIP added: " + s.trim());
+                                render();
+                            }
+                        }
+                    });
+                }
+            }
+        });
+        dlgRef[0].show();
+    }
+
+    @Override protected void onActivityResult(int rc, int res, android.content.Intent data) {
+        super.onActivityResult(rc, res, data);
+        if (rc == REQ_VIP_CONTACT && res == RESULT_OK && data != null && data.getData() != null) {
+            android.database.Cursor q = null;
+            try {
+                q = getContentResolver().query(data.getData(), new String[]{android.provider.ContactsContract.Contacts.DISPLAY_NAME}, null, null, null);
+                if (q != null && q.moveToFirst()) {
+                    String name = q.getString(0);
+                    if (name != null && !name.trim().isEmpty()) {
+                        if (!Vip.is(this, name.trim())) Vip.toggle(this, name.trim());
+                        Metro.toast(this, "VIP added: " + name.trim());
+                        render();
+                    }
+                }
+            } catch (Throwable t) { Metro.toast(this, "Could not read contact"); }
+            finally { if (q != null) q.close(); }
+        }
     }
 
     private final Link.Listener linkL = new Link.Listener() { public void onLink() { render(); } };

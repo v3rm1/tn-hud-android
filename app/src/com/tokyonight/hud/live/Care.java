@@ -74,6 +74,35 @@ final class Care {
                     if (cur != want) Priv.runAsync("settings put global protect_battery " + want, null);
                 }
             }
+            // 3. Scheduled GHOST Auto-Briefings (Morning Sweep 07:00-09:30, Nightly Chronicle Distill >= 22:00)
+            int today = Days.day(now);
+            int hrNow = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            if (sp.getBoolean("ghostAutoMorn", false) && hrNow >= 7 && hrNow < 10 && sp.getInt("ghostMornDay", 0) != today) {
+                sp.edit().putInt("ghostMornDay", today).apply();
+                postGhostBriefNotif(c, 5111, "GHOST // Morning Sweep Ready", "Tap to run daily brief + inbox triage", "daily brief then triage inbox");
+            }
+            if (sp.getBoolean("ghostAutoNight", false) && hrNow >= 22 && sp.getInt("ghostNightDay", 0) != today) {
+                sp.edit().putInt("ghostNightDay", today).apply();
+                postGhostBriefNotif(c, 5112, "GHOST // Nightly Distill Ready", "Tap to distil today's Chronicle to Journal.md", "distill today");
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private static void postGhostBriefNotif(Context c, int id, String title, String text, String askCmd) {
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            String ch = "ghost_brief";
+            if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
+                nm.createNotificationChannel(new android.app.NotificationChannel(ch, "GHOST Auto-Briefings", android.app.NotificationManager.IMPORTANCE_LOW));
+            }
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(c, id, AskAct.open(c, "text", askCmd),
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+            android.app.Notification.Builder nb = android.os.Build.VERSION.SDK_INT >= 26
+                    ? new android.app.Notification.Builder(c, ch) : new android.app.Notification.Builder(c);
+            int ico = c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName());
+            nb.setSmallIcon(ico != 0 ? ico : android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(text).setContentIntent(pi).setAutoCancel(true);
+            nm.notify(id, nb.build());
         } catch (Throwable ignored) { }
     }
 

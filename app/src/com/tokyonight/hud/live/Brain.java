@@ -283,6 +283,18 @@ final class Brain {
         if (l.matches("^(?:bluetooth devices|bt devices|bt sheet|switch audio|connect earbuds|connect headphones|audio devices)$")) {
             return new Object[]{"intent", "bt"};
         }
+        if (l.matches("^(?:(?:set |put |switch )?(?:phone |ringer )?(?:to |on )?)?(?:silent(?: mode)?|mute ringer|ringer silent|ringer off)$")) {
+            return new Object[]{"intent", "ringer", "mode", "silent"};
+        }
+        if (l.matches("^(?:(?:set |put |switch )?(?:phone |ringer )?(?:to |on )?)?(?:vibrate(?: mode)?|vibration(?: mode)?|ringer vibrate)$")) {
+            return new Object[]{"intent", "ringer", "mode", "vibrate"};
+        }
+        if (l.matches("^(?:(?:set |put |switch )?(?:phone |ringer )?(?:to |on )?)?(?:loud(?: mode)?|normal ringer|ring(?: mode)?|sound on|unmute ringer|ringer on|ringer loud)$")) {
+            return new Object[]{"intent", "ringer", "mode", "normal"};
+        }
+        if (l.matches("^(?:ocr|scan image|scan document|scan whiteboard|ocr image)$")) {
+            return new Object[]{"intent", "ocr"};
+        }
         // a question about the weather or the phone itself, with no request to do something
         boolean question = l.matches("^(what|what's|whats|when|how|how's|hows|is|are|will|do|does|did|am|any|which|where|should|can i)\\b.*") || said.trim().endsWith("?");
         boolean doing = l.matches(".*\\b(set|add|remind|create|schedule|book|turn|switch|start|stop|play|pause|send|text|call|message|plan|meet|run|make|write|tell me a|explain|translate)\\b.*");

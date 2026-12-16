@@ -772,6 +772,7 @@ final class MetroShade {
                     try { c.startActivity(AskAct.open(c, "text", "digest notifications").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
                 } }));
             }
+            fbar.addView(chip("QR WALLET", new Runnable() { public void run() { QrWallet.show(c); } }));
             if (n >= 8 || !shadeFilter.isEmpty()) {
                 fbar.addView(chip(shadeFilter.isEmpty() ? "FILTER (" + n + ")" : "\u00d7 " + shadeFilter.toUpperCase(Locale.getDefault()), new Runnable() { public void run() {
                     if (!shadeFilter.isEmpty()) { shadeFilter = ""; fill(); return; }

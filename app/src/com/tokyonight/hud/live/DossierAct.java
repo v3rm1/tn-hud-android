@@ -254,10 +254,17 @@ public class DossierAct extends Activity {
             ArrayList<String> nm = wrap(x.name, nw, 2);
             float ny = y + 28 * dp;
             for (String s : nm) { text(c, s, nx, ny, 26, Metro.TEXT, Paint.Align.LEFT, 1); ny += 30 * dp; }
-            String tag = (x.starred ? "\u2605 FAVOURITE \u00b7 " : "\u2606 \u00b7 ") + (x.primary != null ? x.primary : "NO NUMBER");
+            boolean isVip = Vip.is(DossierAct.this, x.name);
+            String tag = (x.starred ? "\u2605 FAV \u00b7 " : "\u2606 \u00b7 ") + (isVip ? "VIP \u00b7 " : "") + (x.primary != null ? x.primary : "NO NUMBER");
             float ty = Math.max(ny - 6 * dp, y + ph - 4 * dp);
-            text(c, tag, nx, ty, 10, x.starred ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT, 0);
-            hits.add(new Object[]{new RectF(nx - 8 * dp, ty - 22 * dp, nx + 60 * dp, ty + 10 * dp), new Runnable() { public void run() { star(); } }});   // the star: favourite or not
+            text(c, tag, nx, ty, 10, (x.starred || isVip) ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT, 0);
+            hits.add(new Object[]{new RectF(nx - 8 * dp, ty - 22 * dp, nx + 54 * dp, ty + 10 * dp), new Runnable() { public void run() { star(); } }});
+            text(c, isVip ? "\u2605 VIP" : "+ VIP", nx + 58 * dp, ty - 16 * dp, 8.5f, isVip ? HomeData.ORANGE : Metro.DIM, Paint.Align.LEFT, 0);
+            hits.add(new Object[]{new RectF(nx + 54 * dp, ty - 34 * dp, nx + 114 * dp, ty - 8 * dp), new Runnable() { public void run() {
+                boolean nowV = Vip.toggle(DossierAct.this, x.name);
+                Metro.toast(DossierAct.this, nowV ? "Added VIP: " + x.name : "Removed VIP: " + x.name);
+                v.invalidate();
+            } }});
             text(c, "GHOST BRIEF", W - m - 96 * dp, ty, 9, SubAppChrome.nightTint(getContext(), HomeData.CYAN), Paint.Align.RIGHT, 0);
             hits.add(new Object[]{new RectF(W - m - 178 * dp, ty - 22 * dp, W - m - 92 * dp, ty + 10 * dp), new Runnable() { public void run() {
                 start(AskAct.open(DossierAct.this, "text", "brief me on " + x.name));
