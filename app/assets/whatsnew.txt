@@ -1340,3 +1340,6 @@ Ask Web Search & 7 new intents (AskWeb):
 - Nearby Open Places ("what shops/cafes/pharmacies are open near me?" / /nearby): live OpenStreetMap Overpass query around GPS with opening_hours status and 1-tap Maps jump.
 - Instant Zero-LLM Calc: world time ("time in Tokyo"), unit conversions ("185 cm in ft"), percentages ("23% of 480"), and arithmetic.
 - Shizuku App Control ("force stop/clear cache/freeze/unfreeze <app>"), Kitchen Timer List/Cancel ("active timers" / "cancel timers"), Contact Dossier lookup ("dossier <name>"), and Bluetooth Quick-Switch ("bluetooth devices").
+
+510
+Updated Ask welcome deck & UI metadata: refreshed GHOST hero card (Local GPU · Live Web · Vault) with 1-tap WEB SEARCH button, updated Neural Modes (Brain Dump, Nearby Open, Spar, Playbooks), expanded Live Bridges & Daemons to 3x2 (Notif Digest, Shoot Brief, Ghost Chef, Privacy Audit, Distill Today, System Doctor), added smart follow-up chips for Nearby/Fuji/Chef/Digest, and updated Apps, Routines, and Actions descriptions.

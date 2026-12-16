@@ -2250,13 +2250,20 @@ public class AskAct extends Activity {
                 float hy0 = y;
                 float arm = 10 * dp;
                 float hy = hy0 + 18 * dp;
-                text(c, "GHOST // LOCAL CONSTRUCT \u00b7 OFFLINE GPU", m + 12 * dp, hy, 9.5f, cyan, Paint.Align.LEFT, 0);
+                text(c, "GHOST // LOCAL GPU \u00b7 LIVE WEB \u00b7 VAULT", m + 12 * dp, hy, 9.5f, cyan, Paint.Align.LEFT, 0);
                 hy += 20 * dp;
-                hy = para(c, "Zero-LLM daemons fire instantly; neural bridges ground answers in your Obsidian vault and live phone state. Hold MIC for brain dump; hold NEW to archive.", m + 12 * dp, hy, iw - 24 * dp, Metro.SUB, 12.5f);
+                hy = para(c, "Zero-LLM daemons, live Web & OSM Nearby, Obsidian RAG, and 1-tap macros. Type / for commands; hold MIC for brain dump; hold NEW to archive.", m + 12 * dp, hy, iw - 24 * dp, Metro.SUB, 12.5f);
                 hy += 4 * dp;
-                RectF helpR = new RectF(m + 12 * dp, hy, m + 178 * dp, hy + 30 * dp);
+                float hbW = (iw - 32 * dp) / 2f;
+                RectF helpR = new RectF(m + 12 * dp, hy, m + 12 * dp + hbW, hy + 30 * dp);
                 plateLine(c, helpR, "WHAT CAN YOU DO?", true);
                 hits.add(new Object[]{helpR, new Runnable() { public void run() { ask("what can you do", false); } }});
+                RectF webR = new RectF(helpR.right + 8 * dp, hy, W - m - 12 * dp, hy + 30 * dp);
+                plateLine(c, webR, "WEB SEARCH \u203a", false);
+                hits.add(new Object[]{webR, new Runnable() { public void run() {
+                    field.setText("web "); field.setSelection(4); field.requestFocus();
+                    try { ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field, 0); } catch (Throwable ignored) { }
+                } }});
                 hy += 42 * dp;
                 // Draw corner brackets around hero card
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.2f, 1.3f * dp)); q.setColor(cyan);
@@ -2272,35 +2279,37 @@ public class AskAct extends Activity {
                 float gap = 8 * dp, colW = (iw - gap) / 2f, tileH = 44 * dp;
                 String[][] modes = {
                         {"BRAIN DUMP", "RAMBLE \u203a SORTED"},
+                        {"NEARBY OPEN", "OSM SHOPS & HOURS"},
                         {"SPAR", "LANGUAGE ROLEPLAY"},
-                        {"VOCAB", "DAILY FLASH CARDS"},
                         {"PLAYBOOKS", "PHONE/GEMMA SOPS"}
                 };
                 final Runnable[] mActs = {
                         new Runnable() { public void run() { startDump(); } },
+                        new Runnable() { public void run() { ask("shops open near me", false); } },
                         new Runnable() { public void run() { startSpar(""); } },
-                        new Runnable() { public void run() { vocab(); } },
                         new Runnable() { public void run() { ask("playbooks", false); } }
                 };
                 for (int i = 0; i < modes.length; i++) {
                     float tx = m + (i % 2) * (colW + gap), ty = y + (i / 2) * (tileH + gap);
                     RectF r = new RectF(tx, ty, tx + colW, ty + tileH);
-                    drawDeckTile(c, r, modes[i][0], modes[i][1], i == 0 ? acc : cyan);
+                    drawDeckTile(c, r, modes[i][0], modes[i][1], i == 0 ? acc : i == 1 ? green : cyan);
                     hits.add(new Object[]{r, mActs[i]});
                 }
                 y += 2 * (tileH + gap) + 12 * dp;
 
-                // 2-column Instant Daemons grid
-                text(c, "// INSTANT DAEMONS", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
+                // 2-column Live Bridges & Daemons grid (3x2)
+                text(c, "// LIVE BRIDGES & DAEMONS", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
                 y += 12 * dp;
                 String[][] daemons = {
+                        {"NOTIF DIGEST", "ACTION \u00b7 FYI \u00b7 NOISE"},
+                        {"SHOOT BRIEF", "X-T50 LIGHT & EXIF"},
+                        {"GHOST CHEF", "RECIPES + PANTRY"},
                         {"PRIVACY AUDIT", "SOCIAL + AD SHIELD"},
-                        {"SYSTEM DOCTOR", "BRIDGES & PERMS"},
                         {"DISTILL TODAY", "CHRONICLE \u203a JOURNAL"},
-                        {"TRIAGE INBOX", "VIP + REPLY DRAFTS"}
+                        {"SYSTEM DOCTOR", "BRIDGES & PERMS"}
                 };
-                final String[] dCmds = {"privacy audit", "doctor", "distill today", "triage inbox"};
-                int[] dCols = {SubAppChrome.nightTint(getContext(), HomeData.RED), green, orange, cyan};
+                final String[] dCmds = {"digest notifications", "shoot brief", "cook with my pantry", "privacy audit", "distill today", "doctor"};
+                int[] dCols = {cyan, orange, green, SubAppChrome.nightTint(getContext(), HomeData.RED), orange, green};
                 for (int i = 0; i < daemons.length; i++) {
                     float tx = m + (i % 2) * (colW + gap), ty = y + (i / 2) * (tileH + gap);
                     RectF r = new RectF(tx, ty, tx + colW, ty + tileH);
@@ -2308,7 +2317,7 @@ public class AskAct extends Activity {
                     final String cmd = dCmds[i];
                     hits.add(new Object[]{r, new Runnable() { public void run() { ask(cmd, false); } }});
                 }
-                y += 2 * (tileH + gap) + 12 * dp;
+                y += 3 * (tileH + gap) + 12 * dp;
 
                 // 2-column Saved GHOST Macros grid
                 text(c, "// SAVED MACROS (1-TAP CHAINS)", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
@@ -2534,7 +2543,10 @@ public class AskAct extends Activity {
             if (t.sys.indexOf("PRIVACY") >= 0) return new String[][]{{"SOCIAL KILL", "lock down social media"}, {"AD SHIELD", "turn off targeted ads"}};
             if (t.sys.indexOf("SYSTEM HEALTH") >= 0) return new String[][]{{"TRIM CACHES", "trim caches"}, {"REBIND LINK", "rebind link"}};
             if (t.sys.indexOf("OBSIDIAN RAG") >= 0 || t.sys.indexOf("RESEARCH") >= 0) return new String[][]{{"GEMMA MEMORY", "gemma memory"}, {"PLAYBOOKS", "playbooks"}};
-            if (t.sys.indexOf("INBOX") >= 0) return new String[][]{{"OPEN INBOX", "open inbox"}};
+            if (t.sys.indexOf("INBOX") >= 0 || t.sys.indexOf("DIGEST") >= 0) return new String[][]{{"OPEN INBOX", "open inbox"}, {"TRIAGE INBOX", "triage inbox"}};
+            if (t.sys.indexOf("NEARBY") >= 0) return new String[][]{{"CAFES OPEN", "cafes open near me"}, {"PHARMACIES", "pharmacies open near me"}};
+            if (t.sys.indexOf("FUJI") >= 0) return new String[][]{{"X-T50 STATS", "x-t50 stats"}, {"GOLDEN HOUR", "golden hour"}};
+            if (t.sys.indexOf("CHEF") >= 0) return new String[][]{{"ACTIVE TIMERS", "active timers"}, {"OPEN KITCHEN", "open kitchen"}};
             if (t.sys.indexOf("DB LIVE") >= 0) return new String[][]{{"TRAVEL BRIEF", "travel brief"}};
             return null;
         }

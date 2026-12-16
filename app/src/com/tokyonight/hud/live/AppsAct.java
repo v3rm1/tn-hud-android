@@ -50,7 +50,7 @@ public class AppsAct extends Activity {
         sRow.setGravity(Gravity.CENTER_VERTICAL);
         sRow.setBackground(new Motion.Frame(0xFF000000, Metro.LINE, Math.max(1, px(1)), px(8), 0));
         final EditText q = new EditText(this);
-        q.setHint("search all tools: peaks, ferments, battery, privacy…");
+        q.setHint("search tools: web, map, privacy, x-t50, kitchen…");
         q.setHintTextColor(Metro.DIM); q.setTextColor(Metro.ACCENT); q.setTypeface(MetroShade.mono(this)); q.setTextSize(14);
         q.setSingleLine(true); Metro.shrinkable(q);
         q.setBackground(null);

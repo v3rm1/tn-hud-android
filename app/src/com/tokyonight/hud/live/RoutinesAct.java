@@ -53,7 +53,7 @@ public class RoutinesAct extends Activity {
 
         body.addView(SubAppChrome.header(this, "ROUTINES", HomeData.VIOLET, null));
         TextView sub0 = new TextView(this);
-        sub0.setText("AUTOMATION CONTROL BOARD");
+        sub0.setText("AUTOMATION & PRIVACY MATRIX");
         sub0.setTextSize(9f); sub0.setLetterSpacing(0.14f); sub0.setTextColor(Metro.DIM); sub0.setTypeface(mono);
         sub0.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         body.addView(sub0);
