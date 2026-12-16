@@ -701,7 +701,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         tapeView.setVisibility(showTape ? View.VISIBLE : View.GONE);
         drawerBody.setVisibility(showTape ? View.GONE : View.VISIBLE);
         if (nowBox != null && showTape) nowBox.setVisibility(View.GONE);
-        if (tapeToggle != null) tapeToggle.setText(showTape ? "LIST" : "TAPE");
+        if (tapeToggle != null) tapeToggle.setText(showTape ? "LIST" : "DECK");
         if (showTape) tapeView.syncData(search == null ? "" : search.getText().toString().trim());
     }
 
@@ -1817,7 +1817,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         count.setLetterSpacing(-0.02f);
         count.setSingleLine(true); Metro.shrinkable(count); count.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        tapeToggle = ctv(sp.getBoolean("lnTape", true) ? "LIST" : "TAPE", 10, Metro.ACCENT, MetroShade.mono(this));
+        tapeToggle = ctv(sp.getBoolean("lnTape", true) ? "LIST" : "DECK", 10, Metro.ACCENT, MetroShade.mono(this));
         tapeToggle.setGravity(Gravity.CENTER);
         tapeToggle.setPadding(px(10), px(6), px(10), px(6));
         tapeToggle.setBackground(Glass.tactileCut(Metro.ACCENT, px(5), Math.max(1, px(1))));

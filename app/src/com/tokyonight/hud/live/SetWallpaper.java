@@ -580,8 +580,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         cln.addView(rln);
 
         // ---- app drawer
-        LinearLayout cdr = card("App drawer", "Swipe up (by default). Choose between the Avionics Heading-Tape Carousel (scrub bottom sector tape, tap center card to launch, hold for menu) or the Metro list with collapsible group accordions and recency heat dots. Typing in search always searches everything.");
-        cdr.addView(switchItem("Avionics Heading-Tape Carousel", "Curved bottom sector tape with perspective app cards (also toggleable via TAPE / LIST in the drawer header).", "lnTape", true, null));
+        LinearLayout cdr = card("App drawer", "Swipe up (by default). Choose between the Split-Pane Cyberdeck (left 12-sector rail with NEW/HUD/COMMS/BANK/SAMSUNG/A-Z, right 2-col chamfered cards) or the classic Metro list. Typing in search always searches everything.");
+        cdr.addView(switchItem("Split-Pane Cyberdeck Drawer", "Left vertical sector rail with large 40 dp 2-column app cards (also toggleable via DECK / LIST in the drawer header).", "lnTape", true, null));
         cdr.addView(switchItem("Keyboard when it opens", "Off: the drawer opens for the thumb, the keyboard comes up when you tap the search field.", "lnKeyboard", false, null));
         cdr.addView(chipItem("Order", "A\u2013Z under letters, or by group (Samsung, social & chat, camera & photos, work, music & video, maps & travel, money, games, news & reading, tools), A\u2013Z inside each. Hold an app \u203a Move to group\u2026 when a guess is wrong; hold a group's header to move it up or down, or hide it.", "lnOrder", 0, new int[]{0, 1}, new String[]{"A\u2013Z", "By group"}));
         cdr.addView(switchItem("Apps with news", "Apps with something new (a badge) float into one section at the top of the drawer; tap a badge to see what is new.", "lnNews", true, null));

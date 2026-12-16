@@ -1364,3 +1364,6 @@ Ask Intelligence Overhaul (1-5):
 - Tightened sampling (top-k 32, top-p 0.85, temp 0.25 for factual/research/think, 0.45 for chat) and added 1-tap WEB ▸ & CLAUDE ▸ escalation chips on every reply card.
 Split-Pane Cyberdeck App Drawer:
 - Replaced the avionics heading tape with a pure-#000000 Split-Pane Cyberdeck: left 25% vertical Sector Rail with 12 redesigned sectors (NEW 14d, HUD, COMMS, BANK, WORK, PHOTO, TRANSIT, MEDIA, LIFE, TOOLS, SAMSUNG bloatware isolated at bottom, A-Z) + hold-to-reorder/hide, and right 75% 2-column chamfered cards with large 40 dp icons, full readable names, unread badges, and cyan NEW pips.
+
+513
+Cleaned up remaining Avionics Heading-Tape drawer labels in Settings and drawer header (now Split-Pane Cyberdeck / DECK).
