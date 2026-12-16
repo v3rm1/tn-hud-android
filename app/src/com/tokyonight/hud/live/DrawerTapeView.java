@@ -125,7 +125,7 @@ final class DrawerTapeView extends View {
             if (pk.equals(l.getPackageName())) { installTimes.put(pk, 0L); continue; }
             try {
                 PackageInfo pi = pm.getPackageInfo(pk, 0);
-                long t = Math.max(pi.firstInstallTime, pi.lastUpdateTime);
+                long t = pi.firstInstallTime;                        // newly installed only (Play Store auto-updates don't flood NEW)
                 installTimes.put(pk, t);
                 if (t >= cutoff) newPkgs.add(pk);
             } catch (Throwable ignored) {
@@ -337,26 +337,28 @@ final class DrawerTapeView extends View {
             return;
         }
 
-        float railW = Math.round(W * 0.245f);
+        float railW = Math.round(W * 0.235f);
         float sepX = railW;
-        float gridX = sepX + 10 * dp;
-        float gridW = W - gridX - 10 * dp;
+        float gridX = sepX + 8 * dp;
+        float gridW = W - gridX - 4 * dp;
 
         // Vertical divider line between Sector Rail and Card Pane
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x33FFFFFF);
-        c.drawRect(sepX, 4 * dp, sepX + Math.max(1, dp), H - 8 * dp, p);
+        c.drawRect(sepX, 4 * dp, sepX + Math.max(1, dp), H - 6 * dp, p);
 
-        // ---- LEFT 25% SECTOR RAIL
-        float ry = 6 * dp - railScroll;
-        float rItemH = 42 * dp, rGap = 5 * dp;
+        // ---- LEFT 23.5% SECTOR RAIL (dynamically fills full vertical height)
+        float rGap = 5 * dp;
+        float rItemH = Math.max(42 * dp, (H - 12 * dp - Math.max(0, sectors.size() - 1) * rGap) / Math.max(1, sectors.size()));
+        if (rItemH > 62 * dp) rItemH = 62 * dp;
+        float ry = 4 * dp - railScroll;
         c.save();
         c.clipRect(0, 0, sepX, H);
         for (int i = 0; i < sectors.size(); i++) {
             Sector s = sectors.get(i);
             boolean sel = i == secIdx;
             boolean down = i == pressedRail;
-            RectF rr = new RectF(6 * dp, ry, railW - 8 * dp, ry + rItemH);
+            RectF rr = new RectF(2 * dp, ry, railW - 6 * dp, ry + rItemH);
             if (rr.bottom >= 0 && rr.top <= H) {
                 Metro.ncShape(path, rr.left, rr.top, rr.right, rr.bottom, 5 * dp, 1.5f * dp, rr.width() * 0.25f);
                 if (sel || down) {
@@ -373,43 +375,44 @@ final class DrawerTapeView extends View {
                     p.setColor(s.col);
                     c.drawRect(rr.left, rr.top + 6 * dp, rr.left + 2.5f * dp, rr.bottom - 6 * dp, p);
                 }
+                float midY = rr.centerY();
                 tp.setTypeface(mono);
                 tp.setTextSize(9.5f * sd);
                 tp.setTextAlign(Paint.Align.LEFT);
                 tp.setColor(sel ? Metro.TEXT : ("NEW".equals(s.id) ? HomeData.CYAN : Metro.SUB));
-                c.drawText(s.code, rr.left + 8 * dp, rr.top + 18 * dp, tp);
+                c.drawText(s.code, rr.left + 8 * dp, midY - 2 * dp, tp);
 
                 tp.setTextSize(8f * sd);
                 tp.setColor(sel ? s.col : Metro.DIM);
                 String cnt = s.apps.size() + ("NEW".equals(s.id) ? " NEW" : "");
-                c.drawText(cnt, rr.left + 8 * dp, rr.top + 32 * dp, tp);
+                c.drawText(cnt, rr.left + 8 * dp, midY + 11 * dp, tp);
                 railHits.add(new Object[]{new RectF(rr), i});
             }
             ry += rItemH + rGap;
         }
         c.restore();
-        float totalRailH = sectors.size() * (rItemH + rGap) + 20 * dp;
+        float totalRailH = sectors.size() * (rItemH + rGap) + 12 * dp;
         maxRailScroll = Math.max(0, totalRailH - H);
 
-        // ---- RIGHT 75% LIVE 2-COL CARD PANE
+        // ---- RIGHT 76.5% LIVE 2-COL CARD PANE
         Sector sec = currentSector();
         if (sec == null) return;
 
         // Top sector header
-        float headerH = 30 * dp;
+        float headerH = 26 * dp;
         tp.setTypeface(mono); tp.setTextSize(9.5f * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(sec.col);
-        c.drawText("// " + sec.name, gridX, 18 * dp, tp);
+        c.drawText("// " + sec.name, gridX, 16 * dp, tp);
         tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);
-        c.drawText(sec.apps.size() + " APPS", W - 10 * dp, 18 * dp, tp);
+        c.drawText(sec.apps.size() + " APPS", W - 6 * dp, 16 * dp, tp);
         p.setStyle(Paint.Style.FILL); p.setColor(0x28FFFFFF);
-        c.drawRect(gridX, headerH - 4 * dp, W - 10 * dp, headerH - 3 * dp, p);
+        c.drawRect(gridX, headerH - 4 * dp, W - 6 * dp, headerH - 3 * dp, p);
 
         c.save();
         c.clipRect(gridX - 2 * dp, headerH, W, H);
         int cols = 2;
         float gap = 8 * dp;
         float cardW = (gridW - (cols - 1) * gap) / cols;
-        float cardH = 82 * dp;
+        float cardH = 96 * dp;
         float startY = headerH + 6 * dp - gridScroll;
 
         for (int i = 0; i < sec.apps.size(); i++) {
@@ -433,14 +436,13 @@ final class DrawerTapeView extends View {
             p.setColor(isDown ? sec.col : (badge > 0 ? HomeData.ORANGE : Metro.LINE));
             c.drawPath(path, p);
 
-            // Large 40 dp crisp icon
-            int icoSz = Math.round(40 * dp);
+            // Large 44 dp crisp icon
+            int icoSz = Math.round(44 * dp);
             int ix = Math.round(cr.centerX() - icoSz / 2f);
-            int iy = Math.round(cr.top + 10 * dp);
+            int iy = Math.round(cr.top + 13 * dp);
             Bitmap bmp = l.icons.get(a.key);
             if (bmp == null) {
                 l.loadIcon(a, null);
-                // crisp mono placeholder tile while async decode finishes
                 p.setStyle(Paint.Style.STROKE); p.setColor(sec.col);
                 c.drawRect(ix, iy, ix + icoSz, iy + icoSz, p);
                 tp.setTypeface(mono); tp.setTextSize(14 * sd); tp.setTextAlign(Paint.Align.CENTER); tp.setColor(sec.col);
@@ -453,7 +455,7 @@ final class DrawerTapeView extends View {
             // Unread badge or NEW cyan pip in top-right corner
             if (badge > 0) {
                 tp.setTypeface(mono); tp.setTextSize(8.5f * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeData.ORANGE);
-                c.drawText(badge > 99 ? "99+" : String.valueOf(badge), cr.right - 6 * dp, cr.top + 13 * dp, tp);
+                c.drawText(badge > 99 ? "99+" : String.valueOf(badge), cr.right - 6 * dp, cr.top + 14 * dp, tp);
             } else if (isNew && !"NEW".equals(sec.id)) {
                 p.setStyle(Paint.Style.FILL); p.setColor(HomeData.CYAN);
                 c.drawCircle(cr.right - 9 * dp, cr.top + 10 * dp, 3 * dp, p);
@@ -461,11 +463,11 @@ final class DrawerTapeView extends View {
 
             // Full readable label below icon
             tp.setTypeface(reg);
-            tp.setTextSize(11.5f * sd);
+            tp.setTextSize(12.5f * sd);
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setColor(Metro.TEXT);
             String ell = TextUtils.ellipsize(a.label, tp, cardW - 12 * dp, TextUtils.TruncateAt.END).toString();
-            c.drawText(ell, cr.centerX(), cr.bottom - 10 * dp, tp);
+            c.drawText(ell, cr.centerX(), cr.bottom - 12 * dp, tp);
 
             cardHits.add(new Object[]{new RectF(cr), a});
         }
@@ -479,7 +481,7 @@ final class DrawerTapeView extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         int a = e.getActionMasked();
         float x = e.getX(), y = e.getY();
-        float railW = getWidth() * 0.245f;
+        float railW = getWidth() * 0.235f;
 
         if (a == MotionEvent.ACTION_DOWN) {
             if (PageSwipe.isEdge(e.getRawX(), getResources().getDisplayMetrics().widthPixels, dp)) return false;

@@ -1376,3 +1376,6 @@ Expanded Samsung Debloat (assets/debloat.txt + Routines): added 24 visible Samsu
 
 516
 Fixed Split-Pane Cyberdeck drawer height: prevented fillNow() from re-showing the 4x2 frequent-apps grid above the Cyberdeck, expanding the drawer to full height below the search bar.
+
+517
+Maximised Split-Pane Cyberdeck drawer real estate: compacted the top header and outer padding (+75 dp vertical, +16 dp horizontal), stretched the left 12-sector rail dynamically to fill 100% of screen height, enlarged right-pane cards to 96 dp with 44 dp icons, and restricted NEW (14d) to firstInstallTime so Play Store auto-updates no longer flood NEW.

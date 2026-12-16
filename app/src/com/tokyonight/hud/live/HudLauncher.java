@@ -599,7 +599,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     void buildDrawerChrome() {
         drawer.removeAllViews();
         drawer.setBackgroundColor(0xFF000000);
-        Metro.insetPadding(drawer, px(16), px(2), px(16), 0);
+        Metro.insetPadding(drawer, px(8), px(2), px(8), 0);
         buildMetroTop();
 
         // shortcuts of the top match
@@ -1806,35 +1806,35 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         return t;
     }
 
-    /** Metro look: big light "apps" + dim count + gear, then the search field as a filled light bar */
+    /** Compact Metro/Cyberdeck top bar: crisp "apps · N" + DECK/LIST + gear, then slim search bar */
     void buildMetroTop() {
         LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.BOTTOM);
-        TextView title = ctv("apps", Metro.TITLE, FG, MetroShade.light);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(px(4), px(2), px(2), 0);
+        TextView title = ctv("apps", 24, FG, MetroShade.light);
         title.setLetterSpacing(-0.02f);
         top.addView(title);
-        count = ctv("", Metro.TITLE, LINE, MetroShade.light);
+        count = ctv("", 18, LINE, MetroShade.light);
         count.setLetterSpacing(-0.02f);
         count.setSingleLine(true); Metro.shrinkable(count); count.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tapeToggle = ctv(sp.getBoolean("lnTape", true) ? "LIST" : "DECK", 10, Metro.ACCENT, MetroShade.mono(this));
         tapeToggle.setGravity(Gravity.CENTER);
-        tapeToggle.setPadding(px(10), px(6), px(10), px(6));
+        tapeToggle.setPadding(px(10), px(5), px(10), px(5));
         tapeToggle.setBackground(Glass.tactileCut(Metro.ACCENT, px(5), Math.max(1, px(1))));
         tapeToggle.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             v.performHapticFeedback(1);
             sp.edit().putBoolean("lnTape", !sp.getBoolean("lnTape", true)).apply();
             filter();
         } });
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(30));
-        tl.bottomMargin = px(12); tl.rightMargin = px(6);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(28));
+        tl.rightMargin = px(6);
         top.addView(tapeToggle, tl);
-        TextView set = tv("\u2699", 22, COMMENT);
+        TextView set = tv("\u2699", 20, COMMENT);
         set.setContentDescription("HUD settings");
         set.setGravity(Gravity.CENTER);
         set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(px(44), px(44)); gl.bottomMargin = px(8);
-        top.addView(set, gl);
+        top.addView(set, new LinearLayout.LayoutParams(px(36), px(36)));
         drawer.addView(top);
 
         LinearLayout sWrap = new LinearLayout(this);
@@ -1870,8 +1870,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
             public void afterTextChanged(Editable s) { sClr.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE); }
         });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44));
-        slp.topMargin = px(14); slp.bottomMargin = px(4);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(38));
+        slp.topMargin = px(6); slp.bottomMargin = px(4);
         drawer.addView(sWrap, slp);
     }
 
