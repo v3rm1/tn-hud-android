@@ -253,10 +253,35 @@ final class Brain {
         if (m.find() && !m.group(1).equals("music")) return new Object[]{"intent", "music", "text", m.group(1)};
         m = java.util.regex.Pattern.compile("^ask claude:? (.{4,})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "claude", "text", said.trim().replaceFirst("(?i)^ask claude:?\\s*", "")};
-        // nearby / open-place questions must never be misrouted to shopping list ("shop") or app launch ("open")
-        if (l.matches(".*\\b(shops?|stores?|supermarkets?|markets?|pharmacies|cafes?|restaurants?|places?)\\b.*\\b(open|near|nearby|around|hours|close|closing)\\b.*")
-                || l.matches(".*\\b(open|near me|nearby)\\b.*\\b(shops?|stores?|supermarkets?|markets?|pharmacies|cafes?|restaurants?)\\b.*")) {
-            return new Object[]{"intent", "answer"};
+        // ---- Web search, Nearby open places (OSM Overpass), Instant unit/tz/math calc, Shizuku app_op, Timers, Dossier, Bluetooth
+        m = java.util.regex.Pattern.compile("^(?:web|web search|search(?: the web)?(?: for)?|look up|google)[: ]+(.{2,160})$").matcher(l);
+        if (m.find() && !l.startsWith("search vault") && !l.startsWith("search obsidian") && !l.startsWith("search notifications")) {
+            return new Object[]{"intent", "web", "q", said.trim().replaceFirst("(?i)^(?:web|web search|search(?: the web)?(?: for)?|look up|google)[:\\s]+", "")};
+        }
+        m = java.util.regex.Pattern.compile("^(?:what |which |any )?(shops?|stores?|supermarkets?|groceries|markets?|pharmacies|apotheke|cafes?|coffee|restaurants?|bakeries|atms?|banks?)\\b.*\\b(open|near|nearby|around|hours)\\b.*$|^nearby (shops?|stores?|supermarkets?|groceries|markets?|pharmacies|cafes?|coffee|restaurants?|bakeries|atms?|banks?)$").matcher(l);
+        if (m.find()) {
+            String kind = m.group(1) != null ? m.group(1) : m.group(3);
+            return new Object[]{"intent", "nearby", "kind", kind};
+        }
+        if (l.matches(".*\\b(open|near me|nearby)\\b.*\\b(shops?|stores?|supermarkets?|markets?|pharmacies|cafes?|restaurants?|bakeries)\\b.*")) {
+            java.util.regex.Matcher km = java.util.regex.Pattern.compile("\\b(shops?|stores?|supermarkets?|markets?|pharmacies|cafes?|restaurants?|bakeries)\\b").matcher(l);
+            return new Object[]{"intent", "nearby", "kind", km.find() ? km.group(1) : "shop"};
+        }
+        if (AskWeb.calc(said) != null) return new Object[]{"intent", "calc", "q", said.trim()};
+        m = java.util.regex.Pattern.compile("^(force stop|kill app|clear cache|freeze|disable|unfreeze|enable) (?:app )?([a-z0-9 ._'-]{2,32})$").matcher(l);
+        if (m.find() && !m.group(2).matches("^(?:wi-?fi|bluetooth|mobile data|airplane|location|auto.?rotate|torch|do not disturb|battery saver|ad shield|ads|targeted ads)$")) {
+            String op0 = m.group(1);
+            String op = op0.startsWith("force") || op0.startsWith("kill") ? "stop" : op0.startsWith("clear") ? "cache" : (op0.equals("freeze") || op0.equals("disable")) ? "freeze" : "unfreeze";
+            return new Object[]{"intent", "app_op", "op", op, "app", m.group(2).trim()};
+        }
+        if (l.matches("^(?:active|running|list|show|my) (?:kitchen )?timers?$|^timers$")) return new Object[]{"intent", "timers", "how", "list"};
+        if (l.matches("^(?:cancel|stop|clear) (?:all )?(?:kitchen )?timers?$")) return new Object[]{"intent", "timers", "how", "cancel"};
+        m = java.util.regex.Pattern.compile("^(?:(?:open )?dossier(?: for)?|last time i talked to|when did i last (?:talk|speak|message) (?:to|with)|who is) (.{2,50})$").matcher(l);
+        if (m.find() && !m.group(1).matches("^(?:the president|the prime minister|elon|trump|biden).*")) {
+            return new Object[]{"intent", "dossier", "q", m.group(1).trim()};
+        }
+        if (l.matches("^(?:bluetooth devices|bt devices|bt sheet|switch audio|connect earbuds|connect headphones|audio devices)$")) {
+            return new Object[]{"intent", "bt"};
         }
         // a question about the weather or the phone itself, with no request to do something
         boolean question = l.matches("^(what|what's|whats|when|how|how's|hows|is|are|will|do|does|did|am|any|which|where|should|can i)\\b.*") || said.trim().endsWith("?");

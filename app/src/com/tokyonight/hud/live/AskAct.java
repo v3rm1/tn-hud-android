@@ -51,7 +51,9 @@ public class AskAct extends Activity {
             {"/paper", "paper ", "0"}, {"/db", "db ", "0"}, {"/screen", "summarise this screen", "1"},
             {"/pilot", "pilot ", "0"}, {"/distill", "distill today", "1"}, {"/brief", "prep meeting", "1"},
             {"/triage", "triage inbox", "1"}, {"/digest", "digest notifications", "1"}, {"/shoot", "shoot brief", "1"},
-            {"/chef", "cook with ", "0"}, {"/callnote", "log call note ", "0"}, {"/doctor", "doctor", "1"},
+            {"/chef", "cook with ", "0"}, {"/callnote", "log call note ", "0"}, {"/web", "web ", "0"},
+            {"/nearby", "shops open near me", "1"}, {"/timers", "active timers", "1"}, {"/bt", "bluetooth devices", "1"},
+            {"/dossier", "dossier ", "0"}, {"/doctor", "doctor", "1"},
             {"/playbook", "playbooks", "1"}, {"/receipt", "extract receipt", "1"}, {"/research", "research ", "0"},
             {"/travel", "travel brief", "1"}
     };
@@ -2021,6 +2023,114 @@ public class AskAct extends Activity {
                     addEvent("Deep Focus", startAt, mins, "");
                     if (Math.abs(startAt - System.currentTimeMillis()) <= 5 * 60_000L) FocusTimer.start(c, mins);
                 } };
+                return true;
+            }
+            case "web": {
+                String q0 = r.optString("q", t.q).trim();
+                t.sys = "WEB SEARCH \u00b7 LIVE";
+                state = "SEARCHING WEB\u2026"; redraw();
+                final String[] res = AskWeb.webSearch(q0);
+                state = null;
+                if (res[0].startsWith("Web search returned no") || res[0].startsWith("Empty")) { t.a = res[0]; return true; }
+                stream(t, "Answer the runner's question concisely using only these live web search snippets. Cite the domain(s) in brackets. Never invent facts not in the snippets.\n\n" + res[0], q0, true);
+                if (res[1] != null && res[1].startsWith("http")) {
+                    t.label = "OPEN TOP LINK";
+                    t.act = new Runnable() { public void run() {
+                        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(res[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                        catch (Throwable e) { Metro.toast(c, "No browser"); }
+                    } };
+                }
+                return true;
+            }
+            case "nearby": {
+                String kind = r.optString("kind", "shop");
+                t.sys = "NEARBY LIVE \u00b7 OPENSTREETMAP";
+                state = "SCANNING NEARBY " + kind.toUpperCase(Locale.ROOT) + "\u2026"; redraw();
+                final String[] res = AskWeb.nearbyPlaces(c, kind);
+                state = null;
+                t.a = res[0];
+                if (res[1] != null && res[2] != null && res[3] != null) {
+                    t.label = "MAPS \u203a " + (res[3].length() > 16 ? res[3].substring(0, 15) + "\u2026" : res[3]).toUpperCase(Locale.ROOT);
+                    t.act = new Runnable() { public void run() {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:" + res[1] + "," + res[2] + "?q=" + res[1] + "," + res[2] + "(" + android.net.Uri.encode(res[3]) + ")")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (Throwable e) { Metro.toast(c, "No maps app"); }
+                    } };
+                }
+                return true;
+            }
+            case "calc": {
+                t.sys = "INSTANT CALC \u00b7 ZERO-LLM";
+                String ans = AskWeb.calc(r.optString("q", t.q));
+                if (ans == null) return false;
+                t.a = ans;
+                return true;
+            }
+            case "app_op": {
+                t.sys = "SHIZUKU APP CONTROL";
+                if (!Priv.ready()) { t.a = "App control needs Shizuku running."; return true; }
+                final String op = r.optString("op", "stop");
+                String appQ = r.optString("app", "").trim();
+                final String[] app = NetCut.app(c, appQ);
+                if (app == null || !PrivacyShield.SAFE_PKG.matcher(app[0]).matches()) { t.a = "No installed app found matching \"" + appQ + "\"."; return true; }
+                if (!NetCut.safe(app[0])) { t.a = "TN-HUD won't touch critical system package " + app[1] + "."; return true; }
+                final String cmd = "stop".equals(op) ? "am force-stop " + app[0]
+                        : "cache".equals(op) ? "pm clear --cache-only " + app[0] + " 2>/dev/null || rm -rf /data/user/0/" + app[0] + "/cache/*"
+                        : "freeze".equals(op) ? "pm disable-user --user 0 " + app[0]
+                        : "pm enable " + app[0];
+                final String verb = "stop".equals(op) ? "Force-stop" : "cache".equals(op) ? "Clear cache for" : "freeze".equals(op) ? "Freeze (disable)" : "Unfreeze (enable)";
+                t.a = verb + " " + app[1] + " (" + app[0] + ") via Shizuku?";
+                t.label = verb.toUpperCase(Locale.ROOT);
+                t.act = new Runnable() { public void run() {
+                    Priv.runAsync(cmd, null);
+                    Metro.toast(c, verb + ": " + app[1]);
+                } };
+                return true;
+            }
+            case "timers": {
+                t.sys = "KITCHEN TIMERS";
+                String how = r.optString("how", "list");
+                ArrayList<String[]> ts = Kitchen.timers(c);
+                if ("cancel".equals(how)) {
+                    if (ts.isEmpty()) { t.a = "No active Kitchen timers."; return true; }
+                    for (String[] x : ts) Kitchen.cancel(c, Integer.parseInt(x[0]));
+                    t.a = "Cancelled " + ts.size() + " Kitchen " + (ts.size() == 1 ? "timer." : "timers.");
+                } else {
+                    if (ts.isEmpty()) { t.a = "No active Kitchen timers."; return true; }
+                    long now0 = System.currentTimeMillis();
+                    StringBuilder sb = new StringBuilder("Active Kitchen timers (" + ts.size() + "):\n");
+                    for (String[] x : ts) sb.append("\u2022 ").append(x[3]).append(" — ").append(Kitchen.left(Long.parseLong(x[1]) - now0)).append(" left\n");
+                    t.a = sb.toString().trim();
+                    t.label = "CANCEL ALL";
+                    t.act = new Runnable() { public void run() {
+                        for (String[] x : Kitchen.timers(c)) Kitchen.cancel(c, Integer.parseInt(x[0]));
+                        Metro.toast(c, "Cancelled all Kitchen timers");
+                    } };
+                }
+                return true;
+            }
+            case "dossier": {
+                t.sys = "CONTACT DOSSIER";
+                String q0 = r.optString("q", "").trim();
+                final String[] p = People.person(c, q0);
+                if (p == null) { t.a = "No contact found matching \"" + q0 + "\"."; return true; }
+                final android.net.Uri u = android.provider.ContactsContract.Contacts.getLookupUri(0, p[0]);
+                StringBuilder sb = new StringBuilder(p[1]);
+                String num = Plan.number(c, p[0]);
+                if (num != null && !num.isEmpty()) sb.append(" \u00b7 ").append(num);
+                String note = Bonds.note(c, p[0]);
+                if (note != null && !note.isEmpty()) sb.append("\nNote: ").append(note);
+                t.a = sb.toString();
+                t.label = "OPEN DOSSIER";
+                t.act = new Runnable() { public void run() {
+                    startActivity(new Intent(c, DossierAct.class).putExtra("uri", u.toString()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } };
+                return true;
+            }
+            case "bt": {
+                t.sys = "BLUETOOTH AUDIO";
+                t.a = "Opening Bluetooth quick-switch sheet";
+                runOnUiThread(new Runnable() { public void run() { BtSheet.show(AskAct.this); } });
                 return true;
             }
             default: return false;

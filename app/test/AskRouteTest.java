@@ -90,8 +90,16 @@ public class AskRouteTest {
         eq("open peak finder", "[intent, open, app, peak finder]");
         eq("make a shopping list for lasagne", "[intent, shop, dish, lasagne]");
         eq("what's on my shopping list", "[intent, data]");
-        eq("what shops are open now near me?", "[intent, answer]");
-        eq("shops open near me", "[intent, answer]");
+        eq("what shops are open now near me?", "[intent, nearby, kind, shops]");
+        eq("shops open near me", "[intent, nearby, kind, shops]");
+        eq("web latest JAX release", "[intent, web, q, latest JAX release]");
+        eq("185 cm in ft", "[intent, calc, q, 185 cm in ft]");
+        eq("time in Tokyo", "[intent, calc, q, time in Tokyo]");
+        eq("force stop instagram", "[intent, app_op, op, stop, app, instagram]");
+        eq("active timers", "[intent, timers, how, list]");
+        eq("cancel kitchen timers", "[intent, timers, how, cancel]");
+        eq("dossier Alice", "[intent, dossier, q, alice]");
+        eq("bluetooth devices", "[intent, bt]");
         eq("deep work", "[intent, mode, mode, DEEP WORK]");
         eq("mode off", "[intent, mode, mode, OFF]");
         eq("doctor", "[intent, sysop, op, doctor]");

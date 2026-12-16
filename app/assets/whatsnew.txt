@@ -1333,3 +1333,10 @@ Instant notification clear sync: dismissing, snoozing, or clearing notifications
 Dark OSM Map Tiles in Paths & Chronicle (MapTiles): zero-dependency CartoDB Dark Matter @2x tiles crushed to pure #000000 AMOLED with 25 MB offline disk LRU cache and 1-tap MAP / TOPO toggle behind your glowing GPS tracks.
 Ask natural-language routing guardrail: fixed questions like "what shops are open now near me?" or "shops open near me" being misclassified as shopping-list additions; added Brain.sanitizeRoute post-filter and AskRouteTest regression cases.
 Launcher, Link & Icon optimisations: 40 ms Link.changed() burst coalescer (instant on user clears), delta-only album-art IPC via mArtHash + 80 ms/40 ms Link push debounce, persistent dominant-colour disk cache (tnhud_icon_cols), atomic icon disk cache writes, and optical safe-zone adaptive icon cropping + higher-contrast outline edges.
+
+509
+Ask Web Search & 7 new intents (AskWeb):
+- Live Web Search ("web <query>" / "search <query>" / /web): DuckDuckGo Lite + Wikipedia snippets synthesised by Gemma with 1-tap OPEN TOP LINK.
+- Nearby Open Places ("what shops/cafes/pharmacies are open near me?" / /nearby): live OpenStreetMap Overpass query around GPS with opening_hours status and 1-tap Maps jump.
+- Instant Zero-LLM Calc: world time ("time in Tokyo"), unit conversions ("185 cm in ft"), percentages ("23% of 480"), and arithmetic.
+- Shizuku App Control ("force stop/clear cache/freeze/unfreeze <app>"), Kitchen Timer List/Cancel ("active timers" / "cancel timers"), Contact Dossier lookup ("dossier <name>"), and Bluetooth Quick-Switch ("bluetooth devices").
