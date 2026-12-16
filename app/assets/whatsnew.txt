@@ -1370,3 +1370,6 @@ Cleaned up remaining Avionics Heading-Tape drawer labels in Settings and drawer 
 
 514
 Cleanup: bumped TN-HUD Link to v15.1 (versionCode 17) so the updater delivers the delta album-art IPC and fast dismiss push optimisations; removed dead Fmt.java and unused RoutinesAct.addHead().
+
+515
+Expanded Samsung Debloat (assets/debloat.txt + Routines): added 24 visible Samsung/partner bloatware apps (Samsung Free, TV Plus, Global Goals, Members, Shop, Kids, Gaming Hub, Samsung Internet, Samsung Calendar/Messages, Galaxy Store, Checkout, Push, Smart Switch, Digital Wellbeing, Modes & Routines, Deco Pic, OneDrive, LinkedIn, Smart Tutor) while preserving Clock, Notes, Weather, Camera, Gallery, S-Pen, and Quick Share; added 1-tap Samsung Debloat control directly inside Routines.

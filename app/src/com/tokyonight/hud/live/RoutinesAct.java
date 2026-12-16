@@ -102,6 +102,28 @@ public class RoutinesAct extends Activity {
                         runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, res); } });
                     } }).start();
                 } });
+        addRow("Samsung Debloat (Shizuku)", "Disable Samsung bloatware, Bixby, AR, ads & telemetry (keeps Clock, Notes, Weather)", HomeData.ORANGE,
+                new Runnable() { public void run() {
+                    if (!Priv.ready()) { Metro.toast(RoutinesAct.this, "Needs Shizuku running"); return; }
+                    new Glass(RoutinesAct.this, true, null).list("Samsung Debloat", "USER 0 · REVERSIBLE",
+                            new String[]{"Disable all bloatware (" + Debloat.list(RoutinesAct.this).size() + " pkgs)", "Check current status", "Restore all disabled packages"}, -1,
+                            new Glass.Pick() { public void on(int w) {
+                                new Thread(new Runnable() { public void run() {
+                                    final String msg;
+                                    if (w == 0) {
+                                        int n = Debloat.reapply(RoutinesAct.this);
+                                        msg = n < 0 ? "Debloat failed (Shizuku offline)" : (n == 0 ? "All listed bloatware already disabled" : "Disabled " + n + " bloatware packages");
+                                    } else if (w == 1) {
+                                        java.util.List<java.util.List<String>> st = Debloat.state(RoutinesAct.this);
+                                        msg = st == null ? "Shizuku offline" : (st.get(0).size() + " off · " + st.get(1).size() + " on · " + st.get(2).size() + " not installed");
+                                    } else {
+                                        Debloat.restore(RoutinesAct.this);
+                                        msg = "Restored all packages on the debloat list";
+                                    }
+                                    runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, msg); } });
+                                } }).start();
+                            } }).show();
+                } });
 
         addSection("PRIVACY SENSOR MATRIX");
         LinearLayout pTop = new LinearLayout(this);

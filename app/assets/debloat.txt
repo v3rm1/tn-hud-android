@@ -43,3 +43,29 @@ com.samsung.android.ardrawing                   # AR Doodle
 com.samsung.android.aremoji                     # AR Emoji
 com.samsung.android.aremojieditor               # AR Emoji editor
 com.samsung.android.app.camera.sticker.facearavatar.preload   # AR Emoji camera stickers
+com.samsung.android.livestickers                # Deco Pic
+
+# ---- Samsung bloatware apps (keeps Clock, Notes, Weather, Camera, Gallery, S-Pen, Quick Share)
+com.samsung.android.app.spage                   # Samsung Free / News
+com.samsung.android.tvplus                      # Samsung TV Plus
+com.samsung.sree                                # Samsung Global Goals
+com.samsung.android.voc                         # Samsung Members
+com.samsung.ecomm.global.in                     # Samsung Shop
+com.sec.android.app.kidshome                    # Samsung Kids
+com.samsung.android.kidsinstaller               # Samsung Kids installer
+com.samsung.android.game.gamehome               # Gaming Hub / Game Launcher
+com.samsung.android.app.sbrowser                # Samsung Internet (unused)
+com.sec.android.app.sbrowser                    # Samsung Internet (legacy pkg)
+com.samsung.android.calendar                    # Samsung Calendar (using Google Calendar)
+com.samsung.android.messaging                   # Samsung Messages (using Google Messages / TN-HUD)
+com.sec.android.app.samsungapps                 # Galaxy Store (re-enable anytime if needed)
+com.sec.android.app.billing                     # Samsung Checkout
+com.sec.spp.push                                # Samsung Push Service
+com.samsung.android.app.watchmanagerstub        # Galaxy Wearable stub
+com.samsung.android.smartswitchassistant        # Smart Switch assistant
+com.sec.android.easyMover.Agent                 # Smart Switch agent
+com.samsung.android.forest                      # Digital Wellbeing
+com.samsung.android.app.routines                # Modes & Routines (replaced by TN-HUD Modes & Routines)
+com.microsoft.skydrive                          # OneDrive preinstall
+com.linkedin.android                            # LinkedIn preinstall
+com.rsupport.rs.activity.rsupport.aas2          # Smart Tutor remote support
