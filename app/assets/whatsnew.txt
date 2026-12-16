@@ -1367,3 +1367,6 @@ Split-Pane Cyberdeck App Drawer:
 
 513
 Cleaned up remaining Avionics Heading-Tape drawer labels in Settings and drawer header (now Split-Pane Cyberdeck / DECK).
+
+514
+Cleanup: bumped TN-HUD Link to v15.1 (versionCode 17) so the updater delivers the delta album-art IPC and fast dismiss push optimisations; removed dead Fmt.java and unused RoutinesAct.addHead().
