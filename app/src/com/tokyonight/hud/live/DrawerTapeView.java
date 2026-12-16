@@ -337,28 +337,27 @@ final class DrawerTapeView extends View {
             return;
         }
 
-        float railW = Math.round(W * 0.235f);
+        float railW = Math.round(W * 0.22f);
         float sepX = railW;
-        float gridX = sepX + 8 * dp;
-        float gridW = W - gridX - 4 * dp;
+        float gridX = sepX + 6 * dp;
+        float gridW = W - gridX - 2 * dp;
 
         // Vertical divider line between Sector Rail and Card Pane
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x33FFFFFF);
-        c.drawRect(sepX, 4 * dp, sepX + Math.max(1, dp), H - 6 * dp, p);
+        c.drawRect(sepX, 2 * dp, sepX + Math.max(1, dp), H - 4 * dp, p);
 
-        // ---- LEFT 23.5% SECTOR RAIL (dynamically fills full vertical height)
-        float rGap = 5 * dp;
-        float rItemH = Math.max(42 * dp, (H - 12 * dp - Math.max(0, sectors.size() - 1) * rGap) / Math.max(1, sectors.size()));
-        if (rItemH > 62 * dp) rItemH = 62 * dp;
-        float ry = 4 * dp - railScroll;
+        // ---- LEFT 22% SECTOR RAIL (fills 100% of vertical height edge-to-edge)
+        float rGap = 4 * dp;
+        float rItemH = Math.max(40 * dp, (H - 4 * dp - Math.max(0, sectors.size() - 1) * rGap) / Math.max(1, sectors.size()));
+        float ry = 2 * dp - railScroll;
         c.save();
         c.clipRect(0, 0, sepX, H);
         for (int i = 0; i < sectors.size(); i++) {
             Sector s = sectors.get(i);
             boolean sel = i == secIdx;
             boolean down = i == pressedRail;
-            RectF rr = new RectF(2 * dp, ry, railW - 6 * dp, ry + rItemH);
+            RectF rr = new RectF(0, ry, railW - 5 * dp, ry + rItemH);
             if (rr.bottom >= 0 && rr.top <= H) {
                 Metro.ncShape(path, rr.left, rr.top, rr.right, rr.bottom, 5 * dp, 1.5f * dp, rr.width() * 0.25f);
                 if (sel || down) {
@@ -409,11 +408,11 @@ final class DrawerTapeView extends View {
 
         c.save();
         c.clipRect(gridX - 2 * dp, headerH, W, H);
-        int cols = 2;
-        float gap = 8 * dp;
+        int cols = gridW >= 270 * dp ? 3 : 2;
+        float gap = 6 * dp;
         float cardW = (gridW - (cols - 1) * gap) / cols;
-        float cardH = 96 * dp;
-        float startY = headerH + 6 * dp - gridScroll;
+        float cardH = 88 * dp;
+        float startY = headerH + 4 * dp - gridScroll;
 
         for (int i = 0; i < sec.apps.size(); i++) {
             HudLauncher.App a = sec.apps.get(i);
@@ -463,11 +462,11 @@ final class DrawerTapeView extends View {
 
             // Full readable label below icon
             tp.setTypeface(reg);
-            tp.setTextSize(12.5f * sd);
+            tp.setTextSize(11.5f * sd);
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setColor(Metro.TEXT);
-            String ell = TextUtils.ellipsize(a.label, tp, cardW - 12 * dp, TextUtils.TruncateAt.END).toString();
-            c.drawText(ell, cr.centerX(), cr.bottom - 12 * dp, tp);
+            String ell = TextUtils.ellipsize(a.label, tp, cardW - 8 * dp, TextUtils.TruncateAt.END).toString();
+            c.drawText(ell, cr.centerX(), cr.bottom - 9 * dp, tp);
 
             cardHits.add(new Object[]{new RectF(cr), a});
         }
@@ -481,7 +480,7 @@ final class DrawerTapeView extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         int a = e.getActionMasked();
         float x = e.getX(), y = e.getY();
-        float railW = getWidth() * 0.235f;
+        float railW = getWidth() * 0.22f;
 
         if (a == MotionEvent.ACTION_DOWN) {
             if (PageSwipe.isEdge(e.getRawX(), getResources().getDisplayMetrics().widthPixels, dp)) return false;
