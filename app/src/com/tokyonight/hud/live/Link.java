@@ -52,10 +52,27 @@ final class Link {
     static long mPos, mPosAt, mDur; static float mSpeed = 1f;
     static volatile android.graphics.Bitmap mArt;     // album art of the active session (TN-HUD Link 3+), null if none
     static byte[] mArtBytes;
+    static int mArtHash;
     static int dnd;                          // NotificationListenerService interruption filter (1 = all)
 
     private static final java.util.List<Listener> listeners = new java.util.ArrayList<Listener>();
     private static final HashMap<String, Long> recentDismissed = new HashMap<String, Long>();
+    private static android.os.Handler mainH;
+    private static final Runnable fireListeners = new Runnable() {
+        public void run() {
+            Listener[] ls;
+            synchronized (Link.class) { ls = listeners.toArray(new Listener[0]); }
+            for (Listener l : ls) try { l.onLink(); } catch (Throwable ignored) { }
+        }
+    };
+
+    private static android.os.Handler mainHandler() {
+        if (mainH == null) {
+            android.os.Looper lo = android.os.Looper.getMainLooper();
+            if (lo != null) mainH = new android.os.Handler(lo);
+        }
+        return mainH;
+    }
 
     static synchronized void listen(Listener l, boolean add) { if (add) { if (!listeners.contains(l)) listeners.add(l); } else listeners.remove(l); }
 
@@ -117,11 +134,15 @@ final class Link {
             mArtist = i.getStringExtra("mArtist"); mAlbum = i.getStringExtra("mAlbum");
             mState = i.getIntExtra("mState", 0); mPos = i.getLongExtra("mPos", 0); mPosAt = i.getLongExtra("mPosAt", 0);
             mDur = i.getLongExtra("mDur", 0); mSpeed = i.getFloatExtra("mSpeed", 1f);
-            byte[] art = i.getByteArrayExtra("mArt");              // TN-HUD Link 3+: album art as JPEG
-            if (art == null) { mArtBytes = null; mArt = null; }
-            else if (mArtBytes == null || !java.util.Arrays.equals(art, mArtBytes)) {
-                mArtBytes = art;
-                try { mArt = android.graphics.BitmapFactory.decodeByteArray(art, 0, art.length); } catch (Throwable t) { mArt = null; }
+            byte[] art = i.getByteArrayExtra("mArt");              // TN-HUD Link 3+: album art as JPEG (delta-skipped when mArtHash unchanged)
+            int artHash = i.getIntExtra("mArtHash", 0);
+            if (art != null) {
+                if (mArtBytes == null || !java.util.Arrays.equals(art, mArtBytes)) {
+                    mArtBytes = art; mArtHash = artHash != 0 ? artHash : java.util.Arrays.hashCode(art);
+                    try { mArt = android.graphics.BitmapFactory.decodeByteArray(art, 0, art.length); } catch (Throwable t) { mArt = null; }
+                }
+            } else if (!i.hasExtra("mArtHash") || artHash == 0 || artHash != mArtHash) {
+                mArtBytes = null; mArt = null; mArtHash = 0;
             }
             dnd = i.getIntExtra("dnd", 1);
             pruneRecentDismissed();
@@ -129,22 +150,26 @@ final class Link {
             synchronized (badges) { badges.clear(); }
             nActT = new String[0][]; nActI = new PendingIntent[0][];
             nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nPub = nKey; nVis = new int[0]; nWhen = new long[0]; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
-            mTitle = null; mPkg = null; mArt = null; mArtBytes = null; mAllPkg = new String[0]; mAllApp = new String[0];
+            mTitle = null; mPkg = null; mArt = null; mArtBytes = null; mArtHash = 0; mAllPkg = new String[0]; mAllApp = new String[0];
         }
-        changed();
+        changedCoalesced();
     }
 
-    /** tell the listeners (main thread): after a push, or when something about the notifications was worked out */
+    /** coalesced listener dispatch (40 ms) for background Link bursts so rapid storms trigger one UI pass */
+    static void changedCoalesced() {
+        android.os.Handler h = mainHandler();
+        if (h == null) { fireListeners.run(); return; }
+        h.removeCallbacks(fireListeners);
+        h.postDelayed(fireListeners, 40L);
+    }
+
+    /** immediate listener dispatch (main thread) for user-initiated clears/dismisses */
     static void changed() {
-        Runnable fire = new Runnable() {
-            public void run() {
-                Listener[] ls;
-                synchronized (Link.class) { ls = listeners.toArray(new Listener[0]); }
-                for (Listener l : ls) try { l.onLink(); } catch (Throwable ignored) { }
-            }
-        };
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) fire.run();
-        else new android.os.Handler(android.os.Looper.getMainLooper()).post(fire);
+        android.os.Handler h = mainHandler();
+        if (h == null) { fireListeners.run(); return; }
+        h.removeCallbacks(fireListeners);
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) fireListeners.run();
+        else h.post(fireListeners);
     }
 
     static String[] orEmpty(String[] a) { return a == null ? new String[0] : a; }

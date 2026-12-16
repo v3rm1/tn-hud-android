@@ -253,6 +253,11 @@ final class Brain {
         if (m.find() && !m.group(1).equals("music")) return new Object[]{"intent", "music", "text", m.group(1)};
         m = java.util.regex.Pattern.compile("^ask claude:? (.{4,})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "claude", "text", said.trim().replaceFirst("(?i)^ask claude:?\\s*", "")};
+        // nearby / open-place questions must never be misrouted to shopping list ("shop") or app launch ("open")
+        if (l.matches(".*\\b(shops?|stores?|supermarkets?|markets?|pharmacies|cafes?|restaurants?|places?)\\b.*\\b(open|near|nearby|around|hours|close|closing)\\b.*")
+                || l.matches(".*\\b(open|near me|nearby)\\b.*\\b(shops?|stores?|supermarkets?|markets?|pharmacies|cafes?|restaurants?)\\b.*")) {
+            return new Object[]{"intent", "answer"};
+        }
         // a question about the weather or the phone itself, with no request to do something
         boolean question = l.matches("^(what|what's|whats|when|how|how's|hows|is|are|will|do|does|did|am|any|which|where|should|can i)\\b.*") || said.trim().endsWith("?");
         boolean doing = l.matches(".*\\b(set|add|remind|create|schedule|book|turn|switch|start|stop|play|pause|send|text|call|message|plan|meet|run|make|write|tell me a|explain|translate)\\b.*");
@@ -280,7 +285,7 @@ final class Brain {
                 + " data (a question about their own phone, day or surroundings: weather, rain, sun, sleep, steps, screen time, walks, battery, storage, network, Bluetooth, music, alarms, routines, calendar, what is on, free time today, whether something fits before something else, when to leave, photos taken, the next bus or departure, aurora, satellites),"
                 + " open (open an app, or one of TN-HUD's own pages and actions: " + Actions.titles() + "; app = its name), call (phone someone; person), text (write someone a message; person, text = the message),"
                 + " navigate (directions; location, e.g. home, work or an address), music (play music in Samsung Music; text = a song, artist, album or mood like calm),"
-                + " task (a to-do for Google Tasks; text), shop (things to buy for the shopping list; text = the items, comma separated; or dish = a meal to buy the ingredients of),"
+                + " task (a to-do for Google Tasks; text), shop (ONLY when the user explicitly asks to ADD groceries or items to their shopping list — NEVER for questions about physical stores or what is open; text = the items, comma separated; or dish = a meal to buy the ingredients of),"
                 + " unshop (take things off the shopping list: bought, no longer needed, or clear it; text = the items, comma separated, or all; bought = true if they got or bought them), note (a note to keep; text),"
                 + " read (read out their latest messages; person if only from one), reply (answer the latest message from someone; person, text),"
                 + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"
@@ -294,7 +299,30 @@ final class Brain {
                 .put(new org.json.JSONObject().put("role", "system").put("content", sys))
                 .put(new org.json.JSONObject().put("role", "user").put("content", user));
         String out = Ask.complete(c, m, schema(), 200);
-        try { return new org.json.JSONObject(out); } catch (Throwable t) { return null; }
+        try { return sanitizeRoute(said, new org.json.JSONObject(out)); } catch (Throwable t) { return null; }
+    }
+
+    /** Guardrail against small-model intent misfires (e.g. "what shops are open near me" -> intent:"shop") */
+    static org.json.JSONObject sanitizeRoute(String said, org.json.JSONObject r) {
+        if (r == null || said == null) return r;
+        String in = r.optString("intent", "");
+        String l = said.toLowerCase(Locale.ROOT).trim();
+        if ("shop".equals(in) || "unshop".equals(in)) {
+            boolean explicitList = l.indexOf("shopping") >= 0 || l.indexOf("buy") >= 0 || l.indexOf("add ") >= 0
+                    || l.indexOf("need ") >= 0 || l.indexOf("ingredients") >= 0 || l.indexOf("bought") >= 0
+                    || l.indexOf("got the") >= 0 || l.indexOf("remove ") >= 0 || l.indexOf("clear ") >= 0;
+            boolean asksOpenOrPlace = l.indexOf("open") >= 0 || l.indexOf("near") >= 0 || l.indexOf("where") >= 0
+                    || l.indexOf("hours") >= 0 || l.indexOf("closing") >= 0 || l.startsWith("what ") || l.startsWith("which ");
+            String dish = r.optString("dish", "").trim().toLowerCase(Locale.ROOT);
+            boolean badDish = dish.equals("now") || dish.equals("today") || dish.equals("open") || dish.equals("near") || dish.equals("me") || dish.equals("shops") || dish.equals("shop");
+            if ((!explicitList && asksOpenOrPlace) || badDish) {
+                try { return new org.json.JSONObject().put("intent", "answer"); } catch (Throwable ignored) { }
+            }
+        }
+        if ("open".equals(in) && (l.startsWith("what ") || l.startsWith("which ") || l.startsWith("are ") || l.startsWith("is ") || l.endsWith("?"))) {
+            try { return new org.json.JSONObject().put("intent", "answer"); } catch (Throwable ignored) { }
+        }
+        return r;
     }
 
     /** a request that leans on what came before ("add those", "that", "it", "and tomorrow?", "same for", "also") */
@@ -314,6 +342,8 @@ final class Brain {
             + "\"can I fit the gym in before dinner\" -> {\"intent\":\"data\"}\n"
             + "\"remind me to call the bank at 3\" -> {\"intent\":\"todo\",\"text\":\"call the bank at 15:00\"}\n"
             + "\"what is a roux\" -> {\"intent\":\"answer\"}\n"
+            + "\"what shops are open now near me?\" -> {\"intent\":\"answer\"}\n"
+            + "\"shops open near me\" -> {\"intent\":\"answer\"}\n"
             + "(after a list of things to buy) \"add those\" -> {\"intent\":\"shop\",\"text\":\"the things from that list, comma separated\"}";
 
     /** a read-only sheet of what TN-HUD knows about you, for "data" questions */

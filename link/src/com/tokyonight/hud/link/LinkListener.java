@@ -190,7 +190,9 @@ public class LinkListener extends NotificationListenerService {
         schedule();
     }
 
-    void schedule() { h.removeCallbacks(push); h.postDelayed(push, 350); }
+    void schedule() { h.removeCallbacks(push); h.postDelayed(push, 80); }
+    void scheduleFast() { h.removeCallbacks(push); h.postDelayed(push, 40); }
+    void refreshNow() { lastSentArtHash = 0; scheduleFast(); }
 
     Intent base() {
         Intent i = new Intent(STATE).setComponent(new ComponentName(HUD, HUD + ".LinkRx"));
@@ -364,7 +366,14 @@ public class LinkListener extends NotificationListenerService {
                 i.putExtra("mTitle", md.getString(MediaMetadata.METADATA_KEY_TITLE)).putExtra("mArtist", firstNonNull(md.getString(MediaMetadata.METADATA_KEY_ARTIST), md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)))
                         .putExtra("mAlbum", md.getString(MediaMetadata.METADATA_KEY_ALBUM)).putExtra("mDur", md.getLong(MediaMetadata.METADATA_KEY_DURATION));
                 byte[] art = art(md);
-                if (art != null) i.putExtra("mArt", art);
+                int artHash = art == null ? 0 : java.util.Arrays.hashCode(art);
+                i.putExtra("mArtHash", artHash);
+                if (art != null && artHash != lastSentArtHash) {
+                    i.putExtra("mArt", art);
+                    lastSentArtHash = artHash;
+                } else if (art == null) {
+                    lastSentArtHash = 0;
+                }
             }
             if (ps != null) i.putExtra("mState", ps.getState()).putExtra("mPos", ps.getPosition()).putExtra("mPosAt", ps.getLastPositionUpdateTime()).putExtra("mSpeed", ps.getPlaybackSpeed());
         }
@@ -375,7 +384,7 @@ public class LinkListener extends NotificationListenerService {
     }
 
     // ---- album art: scaled to 320 px and sent as JPEG; recompressed only when the player's bitmap changes
-    android.graphics.Bitmap artSrc; byte[] artJpg;
+    android.graphics.Bitmap artSrc; byte[] artJpg; int lastSentArtHash;
 
     byte[] art(MediaMetadata md) {
         android.graphics.Bitmap b = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
@@ -445,7 +454,7 @@ public class LinkListener extends NotificationListenerService {
         schedule();
     }
 
-    void dismiss(String key) { try { if (key == null) cancelAllNotifications(); else cancelNotification(key); } catch (Throwable ignored) { } schedule(); }
+    void dismiss(String key) { try { if (key == null) cancelAllNotifications(); else cancelNotification(key); } catch (Throwable ignored) { } scheduleFast(); }
 
     /** atomically cancels all clearable notifications for one package */
     void cancelPkg(String pkg) {
@@ -456,8 +465,8 @@ public class LinkListener extends NotificationListenerService {
                 if (pkg.equals(s.getPackageName()) && s.isClearable()) cancelNotification(s.getKey());
             }
         } catch (Throwable ignored) { }
-        schedule();
+        scheduleFast();
     }
 
-    void dnd(int mode) { try { requestInterruptionFilter(mode); } catch (Throwable ignored) { } schedule(); }
+    void dnd(int mode) { try { requestInterruptionFilter(mode); } catch (Throwable ignored) { } scheduleFast(); }
 }

@@ -19,10 +19,26 @@ final class MetroIcons {
     static final class Art { int colour; }
 
     private static final HashMap<String, Integer> colours = new HashMap<String, Integer>();
+    private static volatile boolean diskLoaded;
+
+    private static void ensureDisk(Context c) {
+        if (diskLoaded || c == null) return;
+        diskLoaded = true;
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences("tnhud_icon_cols", Context.MODE_PRIVATE);
+            java.util.Map<String, ?> all = sp.getAll();
+            synchronized (colours) {
+                for (java.util.Map.Entry<String, ?> e : all.entrySet()) {
+                    if (e.getValue() instanceof Integer) colours.put(e.getKey(), (Integer) e.getValue());
+                }
+            }
+        } catch (Throwable ignored) { }
+    }
 
     /** the app's colour, or a Tokyo Night colour picked from the package name when its icon can't be read */
     static int colour(Context c, String pkg) {
         if (pkg == null) return Metro.PALETTE[0];
+        ensureDisk(c);
         synchronized (colours) { Integer k = colours.get(pkg); if (k != null) return k == 0 ? Metro.TILE_BG : k; }
         int col = 0;
         try {
@@ -34,6 +50,7 @@ final class MetroIcons {
             b.recycle();
         } catch (Throwable e) { col = Metro.colourFor(pkg); }
         synchronized (colours) { colours.put(pkg, col); }
+        try { c.getSharedPreferences("tnhud_icon_cols", Context.MODE_PRIVATE).edit().putInt(pkg, col).apply(); } catch (Throwable ignored) { }
         return col == 0 ? Metro.TILE_BG : col;
     }
 

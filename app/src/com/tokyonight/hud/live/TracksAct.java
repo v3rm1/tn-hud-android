@@ -32,11 +32,13 @@ public class TracksAct extends Activity {
     static final class V extends View {
         final float dp; int back; float x0, y0; boolean months, edgeDown;           // months: every path of the last 120 days, as one heat map
         final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         final android.graphics.Path path = new android.graphics.Path();
         final ArrayList<Object[]> toolHits = new ArrayList<Object[]>();
         static final String[] TOOL_LAB = {"QUESTS", "SUMMITS", "ISO", "SQUARE", "SIGNAL", "SCAN"};
         static final Class<?>[] TOOL_CLS = {QuestAct.class, SummitAct.class, IsoAct.class, SquareAct.class, SignalAct.class, ScanAct.class};
         int pressedTool = -1;
+        final RectF mapToggleRect = new RectF();
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -54,6 +56,13 @@ public class TracksAct extends Activity {
                 float dist = (float) Math.hypot(dx, dy);
                 if (dist < PageSwipe.TAP_SLOP_DP * dp && e.getY() < 56 * dp && e.getX() < 180 * dp) {
                     MetroFx.haptic(this, MetroFx.TICK); SubAppChrome.showHubSwitcher(getContext()); return true;
+                }
+                if (dist < PageSwipe.TAP_SLOP_DP * dp && !mapToggleRect.isEmpty() && mapToggleRect.contains(e.getX(), e.getY())) {
+                    MetroFx.haptic(this, MetroFx.TICK);
+                    boolean on = MapTiles.toggle(getContext());
+                    Metro.toast(getContext(), on ? "Map: Dark OSM" : "Map: Topo lines");
+                    invalidate();
+                    return true;
                 }
                 if (dist < PageSwipe.TAP_SLOP_DP * dp) {
                     for (Object[] h : toolHits) {
@@ -168,9 +177,13 @@ public class TracksAct extends Activity {
                 text(c, ln[1], area.centerX(), area.centerY() + (sz + 6) * dp, sz, MetroShade.light, Metro.SUB, Paint.Align.CENTER);
             }
             else {
-                double[] ex = Tracker.extent(area, box);             // the terrain behind the paths
-                Topo.Map0 tm = Topo.area(cx, ex[0], ex[1], ex[2], ex[3], (int) area.width(), (int) area.height(), acc, new Runnable() { public void run() { postInvalidate(); } });
-                if (tm != null) { android.graphics.Paint bp = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG); bp.setAlpha(170); c.drawBitmap(tm.bmp, null, area, bp); }
+                double[] ex = Tracker.extent(area, box);             // the map/terrain behind the paths
+                boolean useMap = MapTiles.enabled(cx);
+                boolean drewTiles = useMap && MapTiles.draw(cx, c, area, ex, new Runnable() { public void run() { postInvalidate(); } });
+                if (!useMap || !drewTiles) {
+                    Topo.Map0 tm = Topo.area(cx, ex[0], ex[1], ex[2], ex[3], (int) area.width(), (int) area.height(), acc, new Runnable() { public void run() { postInvalidate(); } });
+                    if (tm != null) { bmpPaint.setAlpha(170); c.drawBitmap(tm.bmp, null, area, bmpPaint); }
+                }
                 int lay = c.saveLayer(area, null, Canvas.ALL_SAVE_FLAG);
                 q.setStrokeCap(Paint.Cap.ROUND); q.setStrokeJoin(Paint.Join.ROUND);
                 q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));   // overlaps add up: the routes you take most glow
@@ -180,6 +193,11 @@ public class TracksAct extends Activity {
                 Tracker.draw(c, area, L.subList(0, 1), q, box);
                 c.restoreToCount(lay);
                 q.setXfermode(null);
+                // compact MAP / TOPO toggle pill in top-right of map area
+                mapToggleRect.set(area.right - 56 * dp, area.top + 6 * dp, area.right - 6 * dp, area.top + 26 * dp);
+                q.setStyle(Paint.Style.FILL); q.setColor(0xCC000000); c.drawRect(mapToggleRect, q);
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(useMap ? acc : Metro.LINE); c.drawRect(mapToggleRect, q);
+                text(c, useMap ? "MAP" : "TOPO", mapToggleRect.centerX(), mapToggleRect.centerY() + 3.5f * dp, 8.5f, MetroShade.mono(cx), useMap ? acc : Metro.SUB, Paint.Align.CENTER);
             }
             q.setTypeface(MetroShade.mono(cx)); q.setTextSize(10 * dp);
             for (int i = 0; i < info.size(); i++) {                   // each line fitted to the width (the pace line leaves room for its dots)

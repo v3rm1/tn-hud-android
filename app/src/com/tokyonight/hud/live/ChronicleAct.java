@@ -162,10 +162,25 @@ public class ChronicleAct extends Activity {
                 }
                 if (box != null) {
                     RectF in = new RectF(r); in.inset(12 * dp, 12 * dp);
-                    q.setColor((Metro.ACCENT & 0xFFFFFF) | 0x33000000); q.setStrokeWidth(2 * dp); q.setStrokeCap(Paint.Cap.ROUND); q.setStrokeJoin(Paint.Join.ROUND);
+                    boolean useMap = MapTiles.enabled(ChronicleAct.this);
+                    if (useMap) {
+                        double[] ex = Tracker.extent(in, box);
+                        MapTiles.draw(ChronicleAct.this, c, r, ex, new Runnable() { public void run() { postInvalidate(); } });
+                    }
+                    q.setStyle(Paint.Style.STROKE);
+                    q.setColor((Metro.ACCENT & 0xFFFFFF) | 0x44000000); q.setStrokeWidth(2 * dp); q.setStrokeCap(Paint.Cap.ROUND); q.setStrokeJoin(Paint.Join.ROUND);
                     Tracker.draw(c, in, x.tracks, q, box);                  // the whole day faint
                     q.setColor(Metro.ACCENT); q.setStrokeWidth(3 * dp);
                     if (!sofar.isEmpty()) Tracker.draw(c, in, sofar, q, box);   // up to now bright
+                    RectF mt = new RectF(r.right - 56 * dp, r.top + 6 * dp, r.right - 6 * dp, r.top + 26 * dp);
+                    q.setStyle(Paint.Style.FILL); q.setColor(0xCC000000); c.drawRect(mt, q);
+                    q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(useMap ? Metro.ACCENT : Metro.LINE); c.drawRect(mt, q);
+                    text(c, useMap ? "MAP" : "TOPO", mt.centerX(), mt.centerY() + 3.5f * dp, 8.5f, useMap ? Metro.ACCENT : Metro.SUB, Paint.Align.CENTER, 0);
+                    hits.add(new Object[]{mt, new Runnable() { public void run() {
+                        boolean on = MapTiles.toggle(ChronicleAct.this);
+                        Metro.toast(ChronicleAct.this, on ? "Map: Dark OSM" : "Map: Topo lines");
+                        invalidate();
+                    } }});
                 }
             }
             String clock = Days.hm(t);

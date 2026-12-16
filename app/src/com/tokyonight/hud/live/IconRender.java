@@ -24,7 +24,7 @@ final class IconRender {
         try {
             Drawable bg = ((android.graphics.drawable.AdaptiveIconDrawable) d).getBackground();
             Drawable fg = ((android.graphics.drawable.AdaptiveIconDrawable) d).getForeground();
-            float pad = r.width() * 0.25f;
+            float pad = r.width() * 0.21f;                          // optical safe-zone crop: uniform glyph weight without clipping wide logos
             int l = Math.round(r.left - pad), t = Math.round(r.top - pad), rr = Math.round(r.right + pad), bb = Math.round(r.bottom + pad);
             int n = c.saveLayer(r, p, Canvas.ALL_SAVE_FLAG);
             c.clipRect(r);
@@ -46,8 +46,14 @@ final class IconRender {
 
     static void saveIcon(File f, Bitmap b) {
         FileOutputStream o = null;
-        try { f.getParentFile().mkdirs(); o = new FileOutputStream(f); b.compress(Bitmap.CompressFormat.PNG, 100, o); }
-        catch (Throwable ignored) { }
+        try {
+            f.getParentFile().mkdirs();
+            File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
+            o = new FileOutputStream(tmp);
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+            o.close(); o = null;
+            tmp.renameTo(f);
+        } catch (Throwable ignored) { }
         finally { if (o != null) try { o.close(); } catch (Exception ignored) { } }
     }
 
@@ -80,7 +86,7 @@ final class IconRender {
             if (x == 0 || y == 0 || x == w - 1 || y == hh - 1) { px[i] = 0; continue; }
             float e = sob(lum, al, w, i, true);
             if (!framed) e = Math.max(e, sob(lum, al, w, i, false));
-            e = Math.min(1f, Math.max(0f, (e - 0.25f) / 0.8f));
+            e = Math.min(1f, Math.max(0f, (e - 0.18f) / 0.72f));
             px[i] = e <= 0.02f ? 0 : (Math.round(e * 255) << 24) | col;
         }
         b.setPixels(px, 0, w, 0, 0, w, hh);

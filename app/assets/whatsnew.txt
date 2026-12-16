@@ -1328,3 +1328,8 @@ Ask deep integrations: Notification Digest (GHOST DIGEST in shade with 1-tap Dis
 
 507
 Instant notification clear sync: dismissing, snoozing, or clearing notifications from the Everywhere bar (MetroShade) now immediately prunes Link's notification arrays and badges across home cards, shards, app drawer, lock screen, status bar, and Unified Inbox, with a 3-second stale-broadcast guard.
+
+508
+Dark OSM Map Tiles in Paths & Chronicle (MapTiles): zero-dependency CartoDB Dark Matter @2x tiles crushed to pure #000000 AMOLED with 25 MB offline disk LRU cache and 1-tap MAP / TOPO toggle behind your glowing GPS tracks.
+Ask natural-language routing guardrail: fixed questions like "what shops are open now near me?" or "shops open near me" being misclassified as shopping-list additions; added Brain.sanitizeRoute post-filter and AskRouteTest regression cases.
+Launcher, Link & Icon optimisations: 40 ms Link.changed() burst coalescer (instant on user clears), delta-only album-art IPC via mArtHash + 80 ms/40 ms Link push debounce, persistent dominant-colour disk cache (tnhud_icon_cols), atomic icon disk cache writes, and optical safe-zone adaptive icon cropping + higher-contrast outline edges.
