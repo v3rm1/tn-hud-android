@@ -787,14 +787,15 @@ final class MetroShade {
             if (!shadeFilter.isEmpty()) {
                 fbar.addView(chip("CLEAR MATCHING", new Runnable() { public void run() {
                     String fq = shadeFilter.toLowerCase(Locale.getDefault());
-                    int cleared = 0;
+                    ArrayList<String> keys = new ArrayList<String>();
                     for (int i = 0; i < Link.nKey.length; i++) {
                         if (i < Link.nClear.length && !Link.nClear[i]) continue;
                         String hay = (Moments.str(Link.nApp, i) + " " + Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i)).toLowerCase(Locale.getDefault());
-                        if (hay.contains(fq)) { Link.send(c, "dismiss", Link.nKey[i], 0); cleared++; }
+                        if (hay.contains(fq)) keys.add(Link.nKey[i]);
                     }
+                    for (String k : keys) Link.send(c, "dismiss", k, 0);
                     shadeFilter = "";
-                    Metro.toast(c, "Cleared " + cleared + " matching");
+                    Metro.toast(c, "Cleared " + keys.size() + " matching");
                     fill();
                 } }));
             }
@@ -1259,10 +1260,13 @@ final class MetroShade {
                             MetroFx.both(v, MetroFx.TICK);
                             v.performClick();                       // take the job: open it
                         } else if (e.getActionMasked() == MotionEvent.ACTION_UP && clearable && Math.abs(dx) > v.getWidth() * PageSwipe.DISMISS_FRAC) {
+                            String dKey = i < Link.nKey.length ? Link.nKey[i] : null;
+                            String dPkg = i < Link.nPkg.length ? Link.nPkg[i] : null;
+                            String dWords = Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i);
                             v.animate().translationX(Math.signum(dx) * v.getWidth()).alpha(0).setDuration(140).start();
-                            Link.send(c, "dismiss", Link.nKey[i], 0);
-                            Learn.noteDismiss(c, i < Link.nPkg.length ? Link.nPkg[i] : null);
-                            Habits.learnWords(c, Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i), false);
+                            if (dKey != null) Link.send(c, "dismiss", dKey, 0);
+                            Learn.noteDismiss(c, dPkg);
+                            Habits.learnWords(c, dWords, false);
                         } else {
                             v.animate().translationX(0).alpha(1).setDuration(140).start();
                             if (fixer) { v.setBackgroundColor(0); hint.set(null, 0); }

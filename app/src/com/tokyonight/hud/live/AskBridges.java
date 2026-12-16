@@ -107,16 +107,16 @@ final class AskBridges {
 
     /** Dismisses clearable non-VIP, non-comms notifications (noise) via TN-HUD Link */
     static int dismissNoise(Context c) {
-        int cleared = 0;
+        ArrayList<String> keys = new ArrayList<String>();
         for (int i = 0; i < Link.nKey.length; i++) {
             if (i < Link.nClear.length && !Link.nClear[i]) continue;
             if (HomeData.comms(i)) continue;
             String title = i < Link.nTitle.length && Link.nTitle[i] != null ? Link.nTitle[i] : "";
             if (Vip.is(c, title)) continue;
-            Link.send(c, "dismiss", Link.nKey[i], 0);
-            cleared++;
+            keys.add(Link.nKey[i]);
         }
-        return cleared;
+        for (String k : keys) Link.send(c, "dismiss", k, 0);
+        return keys.size();
     }
 
     private static String shortPkg(String p) {

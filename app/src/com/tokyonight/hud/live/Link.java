@@ -55,6 +55,7 @@ final class Link {
     static int dnd;                          // NotificationListenerService interruption filter (1 = all)
 
     private static final java.util.List<Listener> listeners = new java.util.ArrayList<Listener>();
+    private static final HashMap<String, Long> recentDismissed = new HashMap<String, Long>();
 
     static synchronized void listen(Listener l, boolean add) { if (add) { if (!listeners.contains(l)) listeners.add(l); } else listeners.remove(l); }
 
@@ -123,6 +124,7 @@ final class Link {
                 try { mArt = android.graphics.BitmapFactory.decodeByteArray(art, 0, art.length); } catch (Throwable t) { mArt = null; }
             }
             dnd = i.getIntExtra("dnd", 1);
+            pruneRecentDismissed();
         } else {
             synchronized (badges) { badges.clear(); }
             nActT = new String[0][]; nActI = new PendingIntent[0][];
@@ -134,9 +136,15 @@ final class Link {
 
     /** tell the listeners (main thread): after a push, or when something about the notifications was worked out */
     static void changed() {
-        Listener[] ls;
-        synchronized (Link.class) { ls = listeners.toArray(new Listener[0]); }
-        for (Listener l : ls) try { l.onLink(); } catch (Throwable ignored) { }
+        Runnable fire = new Runnable() {
+            public void run() {
+                Listener[] ls;
+                synchronized (Link.class) { ls = listeners.toArray(new Listener[0]); }
+                for (Listener l : ls) try { l.onLink(); } catch (Throwable ignored) { }
+            }
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) fire.run();
+        else new android.os.Handler(android.os.Looper.getMainLooper()).post(fire);
     }
 
     static String[] orEmpty(String[] a) { return a == null ? new String[0] : a; }
@@ -184,8 +192,7 @@ final class Link {
 
     static void cancelPkg(Context c, String pkg) {
         if (pkg == null || pkg.isEmpty()) return;
-        synchronized (badges) { badges.remove(pkg); }
-        changed();
+        optimisticCancelPkg(pkg);
         send(c, "cancel_pkg", pkg, 0);
     }
 
@@ -203,9 +210,9 @@ final class Link {
     }
 
     static void send(Context c, String cmd, String key, int mode, String text) {
-        if ("dismiss".equals(cmd) && key != null) {
+        if (("dismiss".equals(cmd) || "snooze".equals(cmd)) && key != null) {
             optimisticDismiss(key);
-        } else if ("clear_all".equals(cmd) || "clearAll".equals(cmd)) {
+        } else if ("clear".equals(cmd) || "clear_all".equals(cmd) || "clearAll".equals(cmd)) {
             optimisticClearAll();
         }
         try {
@@ -217,30 +224,121 @@ final class Link {
         } catch (Throwable ignored) { }
     }
 
-    /** immediately updates badge counts on dismiss so the app drawer doesn't lag behind MetroShade */
+    /** immediately removes a dismissed/snoozed notification from all Link arrays + badges across launcher, shade, lock & inbox */
     static void optimisticDismiss(String key) {
-        String pkg = null;
-        for (int i = 0; i < nKey.length && i < nPkg.length; i++) {
-            if (key.equals(nKey[i])) { pkg = nPkg[i]; break; }
-        }
-        if (pkg != null) {
-            synchronized (badges) {
-                Integer cur = badges.get(pkg);
-                if (cur != null) {
-                    if (cur <= 1) badges.remove(pkg);
-                    else badges.put(pkg, cur - 1);
-                }
-            }
+        if (key == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        synchronized (recentDismissed) { recentDismissed.put(key, now); }
+        java.util.HashSet<Integer> drop = new java.util.HashSet<Integer>();
+        for (int i = 0; i < nKey.length; i++) if (key.equals(nKey[i])) drop.add(i);
+        if (!drop.isEmpty()) {
+            removeIndices(drop, true);
             changed();
         }
     }
 
     static void optimisticClearAll() {
-        synchronized (badges) {
-            for (int i = 0; i < nPkg.length; i++) {
-                if (i < nClear.length && nClear[i]) badges.remove(nPkg[i]);
+        long now = android.os.SystemClock.uptimeMillis();
+        java.util.HashSet<Integer> drop = new java.util.HashSet<Integer>();
+        synchronized (recentDismissed) {
+            for (int i = 0; i < nKey.length; i++) {
+                if (i < nClear.length && nClear[i]) {
+                    drop.add(i);
+                    recentDismissed.put(nKey[i], now);
+                }
             }
         }
+        if (!drop.isEmpty()) {
+            removeIndices(drop, true);
+            changed();
+        }
+    }
+
+    static void optimisticCancelPkg(String pkg) {
+        if (pkg == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        java.util.HashSet<Integer> drop = new java.util.HashSet<Integer>();
+        synchronized (recentDismissed) {
+            for (int i = 0; i < nKey.length && i < nPkg.length; i++) {
+                if (pkg.equals(nPkg[i]) && (i >= nClear.length || nClear[i])) {
+                    drop.add(i);
+                    recentDismissed.put(nKey[i], now);
+                }
+            }
+        }
+        synchronized (badges) { badges.remove(pkg); }
+        if (!drop.isEmpty()) removeIndices(drop, false);
         changed();
+    }
+
+    /** suppresses stale in-flight Link broadcasts from briefly resurrecting a just-dismissed notification (3s window) */
+    private static void pruneRecentDismissed() {
+        long now = android.os.SystemClock.uptimeMillis();
+        java.util.HashSet<Integer> drop = new java.util.HashSet<Integer>();
+        synchronized (recentDismissed) {
+            if (recentDismissed.isEmpty()) return;
+            java.util.Iterator<Map.Entry<String, Long>> it = recentDismissed.entrySet().iterator();
+            while (it.hasNext()) {
+                if (now - it.next().getValue() > 3000L) it.remove();
+            }
+            if (recentDismissed.isEmpty()) return;
+            for (int i = 0; i < nKey.length; i++) {
+                if (recentDismissed.containsKey(nKey[i])) drop.add(i);
+            }
+        }
+        if (!drop.isEmpty()) removeIndices(drop, true);
+    }
+
+    private static void removeIndices(java.util.HashSet<Integer> drop, boolean updateBadges) {
+        int n = nKey.length, keep = n - drop.size();
+        if (keep < 0) keep = 0;
+        if (updateBadges) {
+            synchronized (badges) {
+                for (int idx : drop) {
+                    if (idx >= 0 && idx < nPkg.length && nPkg[idx] != null) {
+                        Integer cur = badges.get(nPkg[idx]);
+                        if (cur != null) {
+                            if (cur <= 1) badges.remove(nPkg[idx]);
+                            else badges.put(nPkg[idx], cur - 1);
+                        }
+                    }
+                }
+            }
+        }
+        String[] k2 = new String[keep], p2 = new String[keep], a2 = new String[keep], ti2 = new String[keep], tx2 = new String[keep];
+        String[] pub2 = new String[keep], sub2 = new String[keep];
+        long[] w2 = new long[keep];
+        boolean[] cl2 = new boolean[keep], rp2 = new boolean[keep], cv2 = new boolean[keep];
+        int[] imp2 = new int[keep], vis2 = new int[keep], rk2 = new int[keep];
+        String[][] sm2 = new String[keep][], th2 = new String[keep][], at2 = new String[keep][];
+        PendingIntent[][] ai2 = new PendingIntent[keep][];
+        PendingIntent[] in2 = new PendingIntent[keep];
+        int j = 0;
+        for (int i = 0; i < n && j < keep; i++) {
+            if (drop.contains(i)) continue;
+            k2[j] = nKey[i];
+            p2[j] = i < nPkg.length ? nPkg[i] : "";
+            a2[j] = i < nApp.length ? nApp[i] : "";
+            ti2[j] = i < nTitle.length ? nTitle[i] : "";
+            tx2[j] = i < nText.length ? nText[i] : "";
+            pub2[j] = i < nPub.length ? nPub[i] : "";
+            sub2[j] = i < nSub.length ? nSub[i] : "";
+            w2[j] = i < nWhen.length ? nWhen[i] : 0L;
+            cl2[j] = i < nClear.length && nClear[i];
+            rp2[j] = i < nReply.length && nReply[i];
+            cv2[j] = i < nConv.length && nConv[i];
+            imp2[j] = i < nImp.length ? nImp[i] : 3;
+            vis2[j] = i < nVis.length ? nVis[i] : 0;
+            rk2[j] = i < nRank.length ? nRank[i] : 0;
+            sm2[j] = i < nSmart.length ? nSmart[i] : new String[0];
+            th2[j] = i < nThread.length ? nThread[i] : new String[0];
+            at2[j] = i < nActT.length ? nActT[i] : new String[0];
+            ai2[j] = i < nActI.length ? nActI[i] : new PendingIntent[0];
+            in2[j] = i < nIntent.length ? nIntent[i] : null;
+            j++;
+        }
+        nKey = k2; nPkg = p2; nApp = a2; nTitle = ti2; nText = tx2; nPub = pub2; nSub = sub2;
+        nWhen = w2; nClear = cl2; nReply = rp2; nConv = cv2; nImp = imp2; nVis = vis2; nRank = rk2;
+        nSmart = sm2; nThread = th2; nActT = at2; nActI = ai2; nIntent = in2;
     }
 }

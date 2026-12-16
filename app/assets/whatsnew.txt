@@ -1325,3 +1325,6 @@ Privacy Sensor Matrix (Routines): visual per-app CAM/MIC/LOC toggles, 15-minute 
 GHOST Saved Macros (Ask + S-Pen): 1-tap chamfered command-chain deck (Morning Sweep, Travel Lockdown, Deep Work) plus custom macro builder.
 Share-Sheet › Ask GHOST: share URLs, text, PDFs, or images to GHOST with 1-tap Summarize, Translate (DE/EN), Critique, or Save to Vault.
 Ask deep integrations: Notification Digest (GHOST DIGEST in shade with 1-tap Dismiss Noise), Dossier CALL NOTE logging to phone/gemma/Calls.md, Kitchen GHOST CHEF with auto cook-timer chip, Fuji X-T50 Shoot Brief, and natural-language Smart Alarm ("wake me 30m before first meeting") + Focus Block calendar booking.
+
+507
+Instant notification clear sync: dismissing, snoozing, or clearing notifications from the Everywhere bar (MetroShade) now immediately prunes Link's notification arrays and badges across home cards, shards, app drawer, lock screen, status bar, and Unified Inbox, with a 3-second stale-broadcast guard.

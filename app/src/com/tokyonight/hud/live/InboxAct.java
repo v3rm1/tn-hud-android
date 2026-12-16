@@ -135,6 +135,10 @@ public class InboxAct extends Activity implements App.FullBleed {
         render();
     }
 
+    private final Link.Listener linkL = new Link.Listener() { public void onLink() { render(); } };
+
+    @Override protected void onStart() { super.onStart(); Link.listen(linkL, true); }
+    @Override protected void onStop() { Link.listen(linkL, false); super.onStop(); }
     @Override protected void onResume() { super.onResume(); render(); }
 
     private void styleTabs(TextView[] views, String[] tabs) {
