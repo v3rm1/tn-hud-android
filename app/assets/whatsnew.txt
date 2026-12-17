@@ -1437,3 +1437,7 @@ UI & Styling Unification Pass (v526):
 - Upgraded CallAct (removed scanline sweep, added tactical corner brackets + tnum call timer), AlarmAct (corner brackets, tnum clock, chamfered #000000 Stop/Snooze plates), EscapeAct (corner brackets, tnum timer, pure-black plates), and WindDownAct (stealth-night corner brackets, ring-only interior, tnum countdown).
 - Unified AppInspectAct, ExifFrameAct, VoiceDailyAct, InsightAct, and DialerAct onto SubAppChrome.header, and enabled tnum (+ chamfered chips) in MeterAct, WatchAct, and FujiAct.
 - Synced Wear OS companion (TN-HUD Deck / WatchHubAct) to pure-#000000 chamfered cards with left accent rails, underlined active tabs, and tnum numerals.
+
+
+527
+Removed the 4-segment battery bar and 5-tick signal bars from the everywhere status bar (HudBar), keeping clean text-only battery % and network readouts.
