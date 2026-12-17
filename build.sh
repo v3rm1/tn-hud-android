@@ -6,6 +6,7 @@
 #   ./build.sh icons      # icon pack      -> dist/TN-HUD-Icons.apk
 #   ./build.sh link       # notification companion -> dist/TN-HUD-Link.apk
 #   ./build.sh watch      # Wear OS WFF watchface  -> dist/TN-HUD-Watch.apk
+#   ./build.sh watchapp   # Wear OS companion hub  -> dist/TN-HUD-WatchApp.apk
 #   ./build.sh all
 #
 # Environment (defaults in brackets):
@@ -99,11 +100,23 @@ build_watch() {
   sign build/watch.apk dist/TN-HUD-Watch.apk
 }
 
+build_watchapp() {
+  rm -rf build/wclasses build/wdex && mkdir -p build/wclasses build/wdex
+  javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d build/wclasses $(find watch-app/src -name '*.java')
+  if [ -n "$D8" ]; then "$D8" --min-api 30 --lib "$AJ" --output build/wdex $(find build/wclasses -name '*.class')
+  else "$DX" --dex --output=build/wdex/classes.dex build/wclasses; fi
+  rm -f build/watchapp.apk
+  "$AAPT" package -f -M watch-app/AndroidManifest.xml -I "$AJ" -F build/watchapp.apk
+  (cd build/wdex && "$AAPT" add ../watchapp.apk classes.dex >/dev/null)
+  sign build/watchapp.apk dist/TN-HUD-WatchApp.apk
+}
+
 case "${1:-app}" in
   app) build_app ;;
   icons) build_icons ;;
   link) build_link ;;
   watch) build_watch ;;
-  all) build_app; build_icons; build_link; build_watch ;;
-  *) echo "usage: $0 [app|icons|link|watch|all]"; exit 1 ;;
+  watchapp) build_watchapp ;;
+  all) build_app; build_icons; build_link; build_watch; build_watchapp ;;
+  *) echo "usage: $0 [app|icons|link|watch|watchapp|all]"; exit 1 ;;
 esac

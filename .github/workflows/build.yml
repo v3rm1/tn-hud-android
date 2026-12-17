@@ -106,9 +106,9 @@ jobs:
           rm -f dist/*.idsig
           ls -la dist
 
-      - name: Check all four APKs exist
+      - name: Check all five APKs exist
         run: |
-          for f in TN-HUD-Live TN-HUD-Icons TN-HUD-Link TN-HUD-Watch; do
+          for f in TN-HUD-Live TN-HUD-Icons TN-HUD-Link TN-HUD-Watch TN-HUD-WatchApp; do
             [ -f "dist/$f.apk" ] || { echo "::error::dist/$f.apk was not built"; exit 1; }
           done
 
@@ -129,6 +129,10 @@ jobs:
         with:
           name: TN-HUD-Watch-${{ env.VER }}-${{ env.SIGNED_WITH }}
           path: dist/TN-HUD-Watch.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TN-HUD-WatchApp-${{ env.VER }}-${{ env.SIGNED_WITH }}
+          path: dist/TN-HUD-WatchApp.apk
 
       # Workflow artifacts always download as zip files. Every push to main also replaces a rolling "nightly"
       # pre-release holding the plain APKs, so the latest build is a direct .apk download at a fixed URL:
@@ -141,11 +145,11 @@ jobs:
         run: |
           # versions.txt: what the app's updater (Updates.java) compares with what is installed
           code() { sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' "$1" | head -1; }
-          printf 'live %s\nicons %s\nlink %s\nwatch %s\nsha %s\n' "$(code app/AndroidManifest.xml)" "$(code icons/AndroidManifest.xml)" \
-            "$(code link/AndroidManifest.xml)" "$(code watch/AndroidManifest.xml)" "$GITHUB_SHA" > dist/versions.txt
+          printf 'live %s\nicons %s\nlink %s\nwatch %s\nwatchapp %s\nsha %s\n' "$(code app/AndroidManifest.xml)" "$(code icons/AndroidManifest.xml)" \
+            "$(code link/AndroidManifest.xml)" "$(code watch/AndroidManifest.xml)" "$(code watch-app/AndroidManifest.xml)" "$GITHUB_SHA" > dist/versions.txt
           cat dist/versions.txt
           gh release delete nightly --yes --cleanup-tag || true
-          gh release create nightly dist/TN-HUD-Live.apk dist/TN-HUD-Icons.apk dist/TN-HUD-Link.apk dist/TN-HUD-Watch.apk dist/versions.txt \
+          gh release create nightly dist/TN-HUD-Live.apk dist/TN-HUD-Icons.apk dist/TN-HUD-Link.apk dist/TN-HUD-Watch.apk dist/TN-HUD-WatchApp.apk dist/versions.txt \
             --prerelease --target "$GITHUB_SHA" \
             --title "TN-HUD nightly ($VER, ${GITHUB_SHA::7})" \
             --notes "Latest build of main at ${GITHUB_SHA::7}, replaced on every push. Signed with the release key."
@@ -155,5 +159,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/TN-HUD-Live.apk dist/TN-HUD-Icons.apk dist/TN-HUD-Link.apk dist/TN-HUD-Watch.apk \
+          gh release create "$GITHUB_REF_NAME" dist/TN-HUD-Live.apk dist/TN-HUD-Icons.apk dist/TN-HUD-Link.apk dist/TN-HUD-Watch.apk dist/TN-HUD-WatchApp.apk \
             --title "TN-HUD $GITHUB_REF_NAME" --generate-notes

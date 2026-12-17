@@ -95,6 +95,13 @@ public class RoutinesAct extends Activity {
                 } });
         addToggle("Charging thermal guard (>39\u00b0C)", "Alert if battery reaches 39\u00b0C while charging", sp.getBoolean(BatteryGuard.PREF_THERMAL, true),
                 new Runnable() { public void run() { sp.edit().putBoolean(BatteryGuard.PREF_THERMAL, !sp.getBoolean(BatteryGuard.PREF_THERMAL, true)).apply(); rebuild(); } });
+        addToggle("Galaxy Watch 6 BT bridge", "Serve telemetry, GHOST voice, Obsidian notes & Kill Switch to TN-HUD Deck", sp.getBoolean(WatchServer.PREF_ON, true),
+                new Runnable() { public void run() {
+                    boolean next = !sp.getBoolean(WatchServer.PREF_ON, true);
+                    sp.edit().putBoolean(WatchServer.PREF_ON, next).apply();
+                    if (next) WatchServer.start(RoutinesAct.this); else WatchServer.stop();
+                    rebuild();
+                } });
         addRow("Quiet timer", QuietSheet.active(this) ? "ACTIVE · until " + Day.hm(QuietSheet.until(this)) : "OFF · tap to start",
                 QuietSheet.active(this) ? Metro.ACCENT : Metro.DIM,
                 new Runnable() { public void run() { QuietSheet.show(RoutinesAct.this); } });

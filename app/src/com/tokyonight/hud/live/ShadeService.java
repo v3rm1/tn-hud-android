@@ -63,6 +63,7 @@ public class ShadeService extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         Devices.start(this);                                       // device batteries, last seen, carry check
+        WatchServer.start(this);                                   // Galaxy Watch 6 Bluetooth RFCOMM companion bridge
         Fences.arm(this);                                          // arrivals and departures as they happen
         Situ.watchSteps(this, true);                               // step cadence for the walking / running lock screen
         instance = this;
@@ -676,6 +677,7 @@ public class ShadeService extends AccessibilityService {
 
     @Override public void onDestroy() {
         instance = null;
+        WatchServer.stop();
         Devices.stop(this);
         Situ.watchSteps(this, false);
         Priv.listeners.remove(privL);

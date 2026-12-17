@@ -1402,3 +1402,10 @@ Cyberdeck UX + Per-App Rules + Battery Guard + Tone Studio:
 - Instant Per-App Auto-Mute & Rotation Rules: wired AppRules into ShadeService accessibility window events for zero-delay enforcement, plus 1-tap Routines presets for Auto-mute social apps (Instagram/Reddit/Threads/TikTok/X) and Auto-rotate media & maps (YouTube/Gallery/Photos/Maps).
 - Battery Guard & Charging Telemetry: live charging wattage (+W) and temperature in Everywhere Shade and Routines, 1-tap Shizuku toggle between Samsung 80% Cap and 100% Full trip charge, plus a >39 C charging thermal guard alert.
 - Built-In Tone Studio (Settings -> Haptics & sounds): preview bundled CP2077 audio cues (Breach, Shard, plus any newly rendered TidalCycles cues in assets/tones/) and 1-tap install as Ringtone, Notification, or Alarm.
+
+
+522
+Galaxy Watch 6 Ecosystem (TN-HUD Null + TN-HUD Deck + Bluetooth RFCOMM Bridge):
+- WatchServer (phone-side BT RFCOMM daemon in ShadeService + Routines toggle): serves live S24 Ultra battery/watts/temp, Privacy Kill Switch, 80%/100% Charge Cap, Ringer Mode, Obsidian Voice Notes, GHOST Voice Queries, Remote Camera Shutter, and Find-Phone Ping over paired Bluetooth with zero GMS dependency.
+- TN-HUD Deck (watch-app/ -> dist/TN-HUD-WatchApp.apk): pure-#000000 rotary-bezel Wear OS companion hub with 4 tabs (DECK, GHOST, APPS mini-launcher, TOOLS remote shutter & wrist pacer).
+- Added watch/watch6-setup.sh for one-shot ADB installation, 0.5x animations, and optional reversible Samsung Watch debloat.
