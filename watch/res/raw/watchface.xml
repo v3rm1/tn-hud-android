@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  TN-HUD Null: Timeless Wear OS Watch Face Format (WFF v1) for Galaxy Watch 6 (450x450).
+  Pure #000000 AMOLED, zero clock digits, zero hands, zero time displayed anywhere.
+  Three on-watch customizable modes (long-press watch face -> Customize):
+    1. Cyberdeck Telemetry: outer daylight progress arc + steps/battery arcs + HR/BAT/Unread + 2 complications
+    2. Solar Minimal: pure abstract zero-digit daylight arc + orbiting solar pip + steps/battery arcs + crosshair
+    3. Stealth: pitch-black #000000 + faint reticle + unread notification dot + low-battery pip
+-->
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+    <Metadata key="PREVIEW_TIME" value="10:10:00" />
+    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+
+    <UserConfigurations>
+        <ListConfiguration id="face_mode" displayName="face_mode_name" defaultValue="cyberdeck">
+            <ListOption id="cyberdeck" displayName="mode_cyberdeck" />
+            <ListOption id="solar" displayName="mode_solar" />
+            <ListOption id="stealth" displayName="mode_stealth" />
+        </ListConfiguration>
+
+        <ColorConfiguration id="accent_color" displayName="accent_color_name" defaultValue="cyan">
+            <ColorOption id="cyan" displayName="color_cyan" colors="#FF7DCFFF" />
+            <ColorOption id="blue" displayName="color_blue" colors="#FF7AA2F7" />
+            <ColorOption id="amber" displayName="color_amber" colors="#FFE0AF68" />
+            <ColorOption id="crimson" displayName="color_crimson" colors="#FFF7768E" />
+            <ColorOption id="green" displayName="color_green" colors="#FF9ECE6A" />
+        </ColorConfiguration>
+    </UserConfigurations>
+
+    <Scene backgroundColor="#FF000000">
+        <ListConfiguration id="face_mode">
+
+            <!-- =================================================================
+                 MODE 1: CYBERDECK TELEMETRY (Daylight Arc + Biometrics + 2 Slots)
+                 ================================================================= -->
+            <ListOption id="cyberdeck">
+                <!-- Outer 360-deg Daylight Progress Track & Active Sweep (zero digits) -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="110" />
+                    <Arc centerX="225" centerY="225" width="430" height="430" startAngle="0" endAngle="360">
+                        <Stroke color="#FF161C2E" thickness="4" />
+                    </Arc>
+                    <Arc centerX="225" centerY="225" width="430" height="430" startAngle="0" endAngle="360">
+                        <Transform target="endAngle" value="([HOUR_0_23] * 60 + [MINUTE]) * 0.25" />
+                        <Stroke color="[CONFIGURATION.accent_color]" thickness="5" cap="ROUND" />
+                    </Arc>
+                </PartDraw>
+
+                <!-- Inner Left Steps Arc (205 deg -> 335 deg) & Right Battery Arc (155 deg -> 25 deg) -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <!-- Steps track & fill -->
+                    <Arc centerX="225" centerY="225" width="388" height="388" startAngle="205" endAngle="335">
+                        <Stroke color="#FF15201A" thickness="5" cap="ROUND" />
+                    </Arc>
+                    <Arc centerX="225" centerY="225" width="388" height="388" startAngle="205" endAngle="205">
+                        <Transform target="endAngle" value="205 + ([STEP_PERCENT] * 1.3)" />
+                        <Stroke color="#FF9ECE6A" thickness="5" cap="ROUND" />
+                    </Arc>
+                    <!-- Battery track & fill -->
+                    <Arc centerX="225" centerY="225" width="388" height="388" startAngle="25" endAngle="155">
+                        <Stroke color="#FF161E30" thickness="5" cap="ROUND" />
+                    </Arc>
+                    <Arc centerX="225" centerY="225" width="388" height="388" startAngle="155" endAngle="25" direction="COUNTER_CLOCKWISE">
+                        <Transform target="endAngle" value="155 - ([BATTERY_PERCENT] * 1.3)" />
+                        <Stroke color="#FF7AA2F7" thickness="5" cap="ROUND" />
+                    </Arc>
+                </PartDraw>
+
+                <!-- Cyberdeck Center Tactical Frame & Reticle -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="95" />
+                    <!-- Subtle horizontal divider hairlines -->
+                    <Line startX="88" startY="176" endX="362" endY="176">
+                        <Stroke color="#FF242B42" thickness="1.5" />
+                    </Line>
+                    <Line startX="88" startY="274" endX="362" endY="274">
+                        <Stroke color="#FF242B42" thickness="1.5" />
+                    </Line>
+                    <!-- Center vertical divider -->
+                    <Line startX="225" startY="188" endX="225" endY="262">
+                        <Stroke color="#FF242B42" thickness="1.5" />
+                    </Line>
+                    <!-- Center target reticle diamond -->
+                    <Ellipse x="221" y="221" width="8" height="8">
+                        <Fill color="[CONFIGURATION.accent_color]" />
+                    </Ellipse>
+                </PartDraw>
+
+                <!-- Left Telemetry: Heart Rate (BPM) -->
+                <Group x="84" y="184" width="134" height="84">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <PartText x="0" y="6" width="134" height="22">
+                        <Text align="CENTER">
+                            <Font family="SYNC_TO_DEVICE" size="14" weight="BOLD" color="#FF565F89">HR // BPM</Font>
+                        </Text>
+                    </PartText>
+                    <PartText x="0" y="30" width="134" height="46">
+                        <Text align="CENTER">
+                            <Font family="SYNC_TO_DEVICE" size="34" weight="BOLD" color="#FFF7768E">
+                                <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
+                            </Font>
+                        </Text>
+                    </PartText>
+                </Group>
+
+                <!-- Right Telemetry: Battery (%) -->
+                <Group x="232" y="184" width="134" height="84">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <PartText x="0" y="6" width="134" height="22">
+                        <Text align="CENTER">
+                            <Font family="SYNC_TO_DEVICE" size="14" weight="BOLD" color="#FF565F89">CELL // %</Font>
+                        </Text>
+                    </PartText>
+                    <PartText x="0" y="30" width="134" height="46">
+                        <Text align="CENTER">
+                            <Font family="SYNC_TO_DEVICE" size="34" weight="BOLD" color="#FF7DCFFF">
+                                <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+                            </Font>
+                        </Text>
+                    </PartText>
+                </Group>
+
+                <!-- Unread Notification Indicator (only visible when > 0) -->
+                <Group x="155" y="280" width="140" height="28">
+                    <Transform target="alpha" value="([UNREAD_NOTIFICATION_COUNT] > 0) ? 255 : 0" />
+                    <PartText x="0" y="2" width="140" height="24">
+                        <Text align="CENTER">
+                            <Font family="SYNC_TO_DEVICE" size="16" weight="BOLD" color="[CONFIGURATION.accent_color]">
+                                <Template>● %s UNREAD<Parameter expression="[UNREAD_NOTIFICATION_COUNT]" /></Template>
+                            </Font>
+                        </Text>
+                    </PartText>
+                </Group>
+
+                <!-- Top Complication Slot (user configurable: Weather, Steps, Calendar, etc.) -->
+                <ComplicationSlot x="125" y="74" width="200" height="86" slotId="1"
+                    supportedTypes="SHORT_TEXT RANGED_VALUE" displayName="slot_top">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <BoundingBox x="0" y="0" width="200" height="86" />
+                    <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
+                    <Complication type="SHORT_TEXT">
+                        <PartText x="0" y="8" width="200" height="26">
+                            <Text align="CENTER">
+                                <Font family="SYNC_TO_DEVICE" size="15" weight="NORMAL" color="#FF565F89">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="0" y="34" width="200" height="44">
+                            <Text align="CENTER">
+                                <Font family="SYNC_TO_DEVICE" size="28" weight="BOLD" color="#FFC0CAF5">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Complication>
+                    <Complication type="RANGED_VALUE">
+                        <PartText x="0" y="8" width="200" height="26">
+                            <Text align="CENTER">
+                                <Font family="SYNC_TO_DEVICE" size="15" weight="NORMAL" color="#FF565F89">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="0" y="34" width="200" height="44">
+                            <Text align="CENTER">
+                                <Font family="SYNC_TO_DEVICE" size="28" weight="BOLD" color="#FFC0CAF5">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Complication>
+                </ComplicationSlot>
+
+                <!-- Bottom Complication Slot -->
+                <ComplicationSlot x="125" y="314" width="200" height="74" slotId="2"
+                    supportedTypes="SHORT_TEXT RANGED_VALUE" displayName="slot_bottom">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <BoundingBox x="0" y="0" width="200" height="74" />
+                    <DefaultProviderPolicy defaultSystemProvider="SUNRISE_SUNSET" defaultSystemProviderType="SHORT_TEXT" />
+                    <Complication type="SHORT_TEXT">
+                        <PartText x="0" y="4" width="200" height="24">
+                            <Text align="CENTER">
+                                <Font family="SYNC_TO_DEVICE" size="14" weight="NORMAL" color="#FF565F89">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="0" y="28" width="200" height="40">
+                            <Text align="CENTER">
+                                <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFC0CAF5">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Complication>
+                    <Complication type="RANGED_VALUE">
+                        <PartText x="0" y="4" width="200" height="24">
+                            <Text align="CENTER">
+                                <Font family="SYNC_TO_DEVICE" size="14" weight="NORMAL" color="#FF565F89">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="0" y="28" width="200" height="40">
+                            <Text align="CENTER">
+                                <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFC0CAF5">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Complication>
+                </ComplicationSlot>
+            </ListOption>
+
+            <!-- =================================================================
+                 MODE 2: SOLAR MINIMAL (Zero Digits, Pure Geometry & Day-Arc)
+                 ================================================================= -->
+            <ListOption id="solar">
+                <!-- Outer Day Progress Arc -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="105" />
+                    <Arc centerX="225" centerY="225" width="416" height="416" startAngle="0" endAngle="360">
+                        <Stroke color="#FF141926" thickness="4" />
+                    </Arc>
+                    <Arc centerX="225" centerY="225" width="416" height="416" startAngle="0" endAngle="360">
+                        <Transform target="endAngle" value="([HOUR_0_23] * 60 + [MINUTE]) * 0.25" />
+                        <Stroke color="[CONFIGURATION.accent_color]" thickness="6" cap="ROUND" />
+                    </Arc>
+                </PartDraw>
+
+                <!-- Orbiting Solar Position Pip along outer ring -->
+                <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+                    <Variant mode="AMBIENT" target="alpha" value="140" />
+                    <Transform target="angle" value="([HOUR_0_23] * 60 + [MINUTE]) * 0.25" />
+                    <PartDraw x="217" y="9" width="16" height="16">
+                        <Ellipse x="0" y="0" width="16" height="16">
+                            <Fill color="#FFFFFFFF" />
+                        </Ellipse>
+                    </PartDraw>
+                </Group>
+
+                <!-- Subtle Steps (left) & Battery (right) Inner Arcs -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Arc centerX="225" centerY="225" width="320" height="320" startAngle="210" endAngle="330">
+                        <Stroke color="#FF121C16" thickness="4" cap="ROUND" />
+                    </Arc>
+                    <Arc centerX="225" centerY="225" width="320" height="320" startAngle="210" endAngle="210">
+                        <Transform target="endAngle" value="210 + ([STEP_PERCENT] * 1.2)" />
+                        <Stroke color="#FF9ECE6A" thickness="4" cap="ROUND" />
+                    </Arc>
+                    <Arc centerX="225" centerY="225" width="320" height="320" startAngle="30" endAngle="150">
+                        <Stroke color="#FF141A2C" thickness="4" cap="ROUND" />
+                    </Arc>
+                    <Arc centerX="225" centerY="225" width="320" height="320" startAngle="150" endAngle="30" direction="COUNTER_CLOCKWISE">
+                        <Transform target="endAngle" value="150 - ([BATTERY_PERCENT] * 1.2)" />
+                        <Stroke color="#FF7AA2F7" thickness="4" cap="ROUND" />
+                    </Arc>
+                </PartDraw>
+
+                <!-- Center Minimalist Reticle + Unread Pip -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="90" />
+                    <Line startX="205" startY="225" endX="245" endY="225">
+                        <Stroke color="#FF2A324B" thickness="1.5" />
+                    </Line>
+                    <Line startX="225" startY="205" endX="225" endY="245">
+                        <Stroke color="#FF2A324B" thickness="1.5" />
+                    </Line>
+                    <Ellipse x="219" y="219" width="12" height="12">
+                        <Stroke color="[CONFIGURATION.accent_color]" thickness="2" />
+                    </Ellipse>
+                </PartDraw>
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Transform target="alpha" value="([UNREAD_NOTIFICATION_COUNT] > 0) ? 235 : 0" />
+                    <Ellipse x="220" y="264" width="10" height="10">
+                        <Fill color="[CONFIGURATION.accent_color]" />
+                    </Ellipse>
+                </PartDraw>
+            </ListOption>
+
+            <!-- =================================================================
+                 MODE 3: STEALTH (Pitch-Black #000000 + Faint Reticle + Alert Pips)
+                 ================================================================= -->
+            <ListOption id="stealth">
+                <!-- Ultra-faint center crosshair -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="45" />
+                    <Line startX="211" startY="225" endX="239" endY="225">
+                        <Stroke color="#FF242B42" thickness="1.5" />
+                    </Line>
+                    <Line startX="225" startY="211" endX="225" endY="239">
+                        <Stroke color="#FF242B42" thickness="1.5" />
+                    </Line>
+                </PartDraw>
+                <!-- Cyan unread notification dot (invisible when 0 unread) -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Transform target="alpha" value="([UNREAD_NOTIFICATION_COUNT] > 0) ? 230 : 0" />
+                    <Ellipse x="220" y="220" width="10" height="10">
+                        <Fill color="[CONFIGURATION.accent_color]" />
+                    </Ellipse>
+                </PartDraw>
+                <!-- Crimson low-battery warning pip (invisible when battery > 20%) -->
+                <PartDraw x="0" y="0" width="450" height="450">
+                    <Transform target="alpha" value="([BATTERY_PERCENT] &lt;= 20) ? 230 : 0" />
+                    <Ellipse x="220" y="370" width="10" height="10">
+                        <Fill color="#FFF7768E" />
+                    </Ellipse>
+                </PartDraw>
+            </ListOption>
+
+        </ListConfiguration>
+    </Scene>
+</WatchFace>

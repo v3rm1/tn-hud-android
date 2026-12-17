@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_face_name">TN-HUD Null</string>
+    <string name="face_mode_name">Display Mode</string>
+    <string name="mode_cyberdeck">Cyberdeck Telemetry</string>
+    <string name="mode_solar">Solar Minimal</string>
+    <string name="mode_stealth">Stealth</string>
+    <string name="accent_color_name">Accent Color</string>
+    <string name="color_cyan">Tokyo Cyan</string>
+    <string name="color_blue">Neon Blue</string>
+    <string name="color_amber">Cyber Amber</string>
+    <string name="color_crimson">Crimson Breach</string>
+    <string name="color_green">Matrix Green</string>
+    <string name="slot_top">Top Complication</string>
+    <string name="slot_bottom">Bottom Complication</string>
+</resources>
