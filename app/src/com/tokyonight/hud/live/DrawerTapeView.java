@@ -448,7 +448,11 @@ final class DrawerTapeView extends View {
     @Override protected void onDraw(Canvas c) {
         int W = getWidth(), H = getHeight();
         if (W <= 0 || H <= 0) return;
-        c.drawColor(0xFF000000);
+        c.save();
+        c.clipRect(0, 0, W, H);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF000000);
+        c.drawRect(0, 0, W, H, p);
         railHits.clear();
         cardHits.clear();
         inlineHits.clear();
@@ -456,6 +460,7 @@ final class DrawerTapeView extends View {
         if (sectors.isEmpty()) {
             tp.setTypeface(mono); tp.setTextSize(12 * sd); tp.setColor(Metro.DIM); tp.setTextAlign(Paint.Align.CENTER);
             c.drawText("NO MATCHING APPS", W / 2f, H / 2f, tp);
+            c.restore();
             return;
         }
 
@@ -603,6 +608,7 @@ final class DrawerTapeView extends View {
         Sector sec = currentSector();
         if (sec == null) {
             if (keepAnimating) postInvalidateOnAnimation();
+            c.restore();
             return;
         }
 
@@ -839,6 +845,7 @@ final class DrawerTapeView extends View {
         }
 
         if (keepAnimating) postInvalidateOnAnimation();
+        c.restore();
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {

@@ -599,16 +599,26 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     void buildDrawerChrome() {
         drawer.removeAllViews();
         drawer.setBackgroundColor(0xFF000000);
-        // Edge-to-edge horizontally and bottom-safe (status bar top inset only, zero 48 dp bottom dead zone)
+        // Edge-to-edge horizontally and bottom-safe (status bar/cutout top inset only, zero 48 dp bottom dead zone)
         drawer.setFitsSystemWindows(false);
-        drawer.setPadding(px(4), px(4), px(4), px(4));
+        int sbRes = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        final int fallbackTop = sbRes > 0 ? getResources().getDimensionPixelSize(sbRes) : px(28);
+        drawer.setPadding(px(4), fallbackTop + px(2), px(4), px(4));
         drawer.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             public android.view.WindowInsets onApplyWindowInsets(View x, android.view.WindowInsets in) {
-                int topI = in.getSystemWindowInsetTop();
-                int botI = in.getSystemWindowInsetBottom();
-                // only reserve bottom padding when the soft keyboard is actually open (> 120 dp), not for the gesture bar
-                int padB = botI > px(120) ? botI : px(4);
-                x.setPadding(px(4), topI + px(2), px(4), padB);
+                int topI;
+                int botI;
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets sb = in.getInsets(android.view.WindowInsets.Type.statusBars() | android.view.WindowInsets.Type.displayCutout());
+                    android.graphics.Insets ime = in.getInsets(android.view.WindowInsets.Type.ime());
+                    topI = sb.top > 0 ? sb.top : fallbackTop;
+                    botI = ime.bottom;
+                } else {
+                    topI = in.getSystemWindowInsetTop() > 0 ? in.getSystemWindowInsetTop() : fallbackTop;
+                    int b0 = in.getSystemWindowInsetBottom();
+                    botI = b0 > px(120) ? b0 : 0;
+                }
+                x.setPadding(px(4), topI + px(2), px(4), botI > 0 ? botI : px(4));
                 return in;
             }
         });
@@ -677,7 +687,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         body.addView(list, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         scrub = new Scrub(this);                                    // A-Z down the right edge: slide to filter, slide left onto an app and lift to open
         body.addView(scrub, new LinearLayout.LayoutParams(px(28), ViewGroup.LayoutParams.MATCH_PARENT));
-        body.setClipChildren(false); drawer.setClipChildren(false);
+        body.setClipChildren(false); drawer.setClipChildren(true);
         {                                                          // rows sweep in from the right, one after another
             android.view.animation.AnimationSet in = new android.view.animation.AnimationSet(true);
             in.addAnimation(new android.view.animation.AlphaAnimation(0f, 1f));
@@ -751,6 +761,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         search.setText("");
         filter();
         drawerOpening = false;
+        drawer.requestApplyInsets();
         checkIconSig();
         if (sp.getBoolean("msDrawerIcons", false)) prefetchIcons();
         if (drawerUp) {                                             // up: start pushed off the top by a screen, the list rising behind it
