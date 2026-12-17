@@ -9,7 +9,6 @@ import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
@@ -48,7 +47,7 @@ public class ExifFrameAct extends Activity {
     private int style = STYLE_WHITE;
     private ImageView previewIv;
     private TextView metaTv;
-    private TextView[] styleBtns = new TextView[4];
+    private LinearLayout styleSlot;
     private float dp;
 
     static String cleanModel(String make, String model) {
@@ -129,9 +128,7 @@ public class ExifFrameAct extends Activity {
         SubAppChrome.pad(root, 14, 10, 14, 14);
         style = Math.max(0, Math.min(3, Prefs.num(this, "efStyle", STYLE_WHITE)));
 
-        TextView head = monoTv("TN-HUD // EXIF FRAME", 12, Metro.ACCENT);
-        head.setLetterSpacing(0.10f);
-        root.addView(head);
+        root.addView(SubAppChrome.header(this, "EXIF FRAME", HomeData.ORANGE, null));
 
         metaTv = monoTv("Reading EXIF\u2026", 10, Metro.DIM);
         metaTv.setPadding(0, px(4), 0, px(10));
@@ -143,25 +140,11 @@ public class ExifFrameAct extends Activity {
         plp.bottomMargin = px(12);
         root.addView(previewIv, plp);
 
-        LinearLayout styleRow = new LinearLayout(this);
-        styleRow.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < 4; i++) {
-            final int st = i;
-            TextView btn = monoTv(STYLE_NAMES[i], 10, Metro.SUB);
-            btn.setGravity(Gravity.CENTER);
-            btn.setPadding(px(8), px(10), px(8), px(10));
-            btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                style = st; Prefs.of(ExifFrameAct.this).edit().putInt("efStyle", st).apply();
-                updateStyleBtns(); renderPreview();
-            } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.leftMargin = px(8);
-            styleRow.addView(btn, lp);
-            styleBtns[i] = btn;
-        }
+        styleSlot = new LinearLayout(this);
+        styleSlot.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams srlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         srlp.bottomMargin = px(10);
-        root.addView(styleRow, srlp);
+        root.addView(styleSlot, srlp);
 
         LinearLayout actRow = new LinearLayout(this);
         actRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -404,23 +387,21 @@ public class ExifFrameAct extends Activity {
     }
 
     private void updateStyleBtns() {
-        for (int i = 0; i < 4; i++) {
-            boolean on = i == style;
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(0xFF000000);
-            g.setStroke(Math.max(1, px(1)), on ? Metro.ACCENT : Metro.LINE);
-            styleBtns[i].setBackground(g);
-            styleBtns[i].setTextColor(on ? Metro.ACCENT : Metro.SUB);
-        }
+        if (styleSlot == null) return;
+        styleSlot.removeAllViews();
+        styleSlot.addView(SubAppChrome.tabStrip(this, STYLE_NAMES, style, HomeData.ORANGE, new SubAppChrome.TabPick() {
+            public void on(int st) {
+                style = st; Prefs.of(ExifFrameAct.this).edit().putInt("efStyle", st).apply();
+                updateStyleBtns(); renderPreview();
+            }
+        }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private TextView makeBtn(String label, int col, View.OnClickListener oc) {
         TextView t = monoTv(label, 11, col);
         t.setGravity(Gravity.CENTER);
         t.setPadding(px(12), px(12), px(12), px(12));
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF000000); g.setStroke(Math.max(1, px(1)), col);
-        t.setBackground(g);
+        t.setBackground(Glass.tactileCut(col, px(6), Math.max(1, px(1))));
         t.setOnClickListener(oc);
         return t;
     }
@@ -428,6 +409,7 @@ public class ExifFrameAct extends Activity {
     private TextView monoTv(String s, float sp, int col) {
         TextView t = new TextView(this);
         t.setText(s); t.setTextSize(sp); t.setTextColor(col); t.setTypeface(MetroShade.mono(this));
+        t.setFontFeatureSettings("tnum");
         return t;
     }
 

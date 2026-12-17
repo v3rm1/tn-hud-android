@@ -68,26 +68,45 @@ public class AlarmAct extends Activity {
     @Override protected void onDestroy() { if (mp != null) { try { mp.release(); } catch (Throwable ignored) { } mp = null; } super.onDestroy(); }
 
     final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final android.graphics.Path path = new android.graphics.Path();
+        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
 
         void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) {
             q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(Paint.Align.CENTER);
+            q.setLetterSpacing(mono ? 0.14f : 0f);
             c.drawText(s, x, y, q);
+            q.setLetterSpacing(0f);
+        }
+
+        void plate(Canvas c, float l, float t0, float r, float b, int col, String lbl, String sub) {
+            Metro.ncShape(path, l, t0, r, b, 10 * dp, 2 * dp, (r - l) * 0.25f);
+            q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(path, q);
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, 1.4f * dp)); q.setColor(col); c.drawPath(path, q);
+            text(c, lbl, (l + r) / 2f, (t0 + b) / 2f - 2 * dp, 14, col, true);
+            text(c, sub, (l + r) / 2f, (t0 + b) / 2f + 16 * dp, 9.5f, Metro.SUB, true);
         }
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h0 = getHeight();
-            text(c, "TN-HUD // EARLY ALARM", w / 2, 60 * dp, 11, Metro.ACCENT, true);
-            text(c, new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date()), w / 2, h0 * 0.3f, 72, 0xFFFFFFFF, false);
-            if (why != null) text(c, why.toUpperCase(Locale.UK), w / 2, h0 * 0.3f + 40 * dp, 13, 0xCCFFFFFF, true);
-            q.setColor(0x33FFFFFF); c.drawLine(32 * dp, h0 / 2, w - 32 * dp, h0 / 2, q);
-            text(c, "TAP ABOVE TO STOP", w / 2, h0 / 2 - 24 * dp, 12, Metro.ACCENT, true);
-            text(c, "TAP BELOW TO SNOOZE 5 MIN", w / 2, h0 / 2 + 40 * dp, 12, 0x99FFFFFF, true);
+            int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
+            float bm = 16 * dp, bl = 18 * dp;
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, 1.5f * dp)); q.setColor((acc & 0xFFFFFF) | 0x88000000);
+            c.drawLine(bm, bm + bl, bm, bm, q); c.drawLine(bm, bm, bm + bl, bm, q);
+            c.drawLine(w - bm - bl, bm, w - bm, bm, q); c.drawLine(w - bm, bm, w - bm, bm + bl, q);
+            c.drawLine(bm, h0 - bm - bl, bm, h0 - bm, q); c.drawLine(bm, h0 - bm, bm + bl, h0 - bm, q);
+            c.drawLine(w - bm - bl, h0 - bm, w - bm, h0 - bm, q); c.drawLine(w - bm, h0 - bm - bl, w - bm, h0 - bm, q);
+
+            text(c, "TN-HUD // EARLY ALARM", w / 2, 64 * dp, 11, acc, true);
+            text(c, new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date()), w / 2, h0 * 0.30f, 76, 0xFFFFFFFF, false);
+            if (why != null) text(c, why.toUpperCase(Locale.UK), w / 2, h0 * 0.30f + 40 * dp, 12, Metro.SUB, true);
+
+            float px = 28 * dp, ph = 74 * dp;
+            plate(c, px, h0 * 0.50f - ph - 14 * dp, w - px, h0 * 0.50f - 14 * dp, acc, "STOP ALARM", "TAP TOP HALF");
+            plate(c, px, h0 * 0.50f + 14 * dp, w - px, h0 * 0.50f + 14 * dp + ph, Metro.SUB, "SNOOZE 5 MIN", "TAP BOTTOM HALF");
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() == MotionEvent.ACTION_UP) { if (e.getY() < getHeight() / 2f) stop(); else snooze(); }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) { MetroFx.haptic(this, MetroFx.TICK); if (e.getY() < getHeight() / 2f) stop(); else snooze(); }
             return true;
         }
     }

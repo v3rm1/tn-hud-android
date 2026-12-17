@@ -108,9 +108,7 @@ final class SPenSheet {
         android.widget.LinearLayout row = new android.widget.LinearLayout(c);
         row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         row.setPadding(pad, Math.round(6 * dp), pad, Math.round(6 * dp));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xFF000000); bg.setStroke(Math.max(1, Math.round(dp)), Metro.ACCENT); bg.setCornerRadius(12 * dp);
-        row.setBackground(bg);
+        row.setBackground(new Glass.Cut(0xFF000000, Metro.ACCENT, Math.round(7 * dp), Math.max(1, Math.round(dp)), 0, 0, 0));
         String[] lbls = {"PREV", "SHUTTER", "NEXT", "\u00d7"};
         final int[] keys = {21, 25, 22, -1};
         int[] cols = {Metro.TEXT, HomeData.GREEN, Metro.TEXT, HomeData.RED};

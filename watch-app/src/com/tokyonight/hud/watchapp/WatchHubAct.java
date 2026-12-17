@@ -6,9 +6,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -175,8 +180,8 @@ public final class WatchHubAct extends Activity {
     private void rebuild() {
         for (int i = 0; i < TABS.length; i++) {
             boolean sel = i == tabIdx;
-            tabViews[i].setTextColor(sel ? CYAN : DIM);
-            tabViews[i].setBackground(chipBg(sel ? CYAN : LINE, sel ? 0x227DCFFF : BG));
+            tabViews[i].setTextColor(sel ? TEXT : DIM);
+            tabViews[i].setBackground(cutBg(sel ? CYAN : LINE, sel ? CYAN : 0, 0, Math.round(4 * dp)));
         }
         content.removeAllViews();
         if (tabIdx == 0) buildDeck();
@@ -223,7 +228,7 @@ public final class WatchHubAct extends Activity {
         if (!lastReply.isEmpty()) {
             TextView tv = mono(lastReply, 11f, TEXT, false);
             tv.setPadding(Math.round(10 * dp), Math.round(8 * dp), Math.round(10 * dp), Math.round(8 * dp));
-            tv.setBackground(chipBg(CYAN, CARD));
+            tv.setBackground(cutBg(CYAN, 0, CYAN, Math.round(6 * dp)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = Math.round(6 * dp);
             content.addView(tv, lp);
@@ -316,8 +321,8 @@ public final class WatchHubAct extends Activity {
     private void addCard(String title, String sub, int accent, final Runnable onTap) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Math.round(10 * dp), Math.round(8 * dp), Math.round(10 * dp), Math.round(8 * dp));
-        box.setBackground(chipBg(accent, CARD));
+        box.setPadding(Math.round(12 * dp), Math.round(8 * dp), Math.round(10 * dp), Math.round(8 * dp));
+        box.setBackground(cutBg(LINE, 0, accent, Math.round(6 * dp)));
         box.addView(mono(title, 11.5f, accent, true));
         TextView st = mono(sub, 9.5f, DIM, false);
         st.setPadding(0, Math.round(2 * dp), 0, 0);
@@ -334,15 +339,37 @@ public final class WatchHubAct extends Activity {
         tv.setTextSize(sp);
         tv.setTextColor(col);
         tv.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
+        tv.setFontFeatureSettings("tnum");
         return tv;
     }
 
-    private GradientDrawable chipBg(int strokeCol, int fillCol) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setColor(fillCol);
-        gd.setCornerRadius(Math.round(6 * dp));
-        gd.setStroke(Math.max(1, Math.round(dp)), strokeCol);
-        return gd;
+    /** Pure-#000000 chamfered plate with optional bottom tab bar or left signal rail */
+    private Drawable cutBg(final int strokeCol, final int botBarCol, final int leftRailCol, final float cutPx) {
+        final float sw = Math.max(1f, dp);
+        return new Drawable() {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            final Path path = new Path();
+            @Override public void draw(Canvas c) {
+                Rect r = getBounds();
+                float h = sw / 2f, l = r.left + h, t = r.top + h, rr = r.right - h, b = r.bottom - h;
+                path.reset();
+                path.moveTo(l, t); path.lineTo(rr - cutPx, t); path.lineTo(rr, t + cutPx);
+                path.lineTo(rr, b); path.lineTo(l, b); path.close();
+                p.setStyle(Paint.Style.FILL); p.setColor(BG); c.drawPath(path, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(sw); p.setColor(strokeCol); c.drawPath(path, p);
+                if (leftRailCol != 0) {
+                    p.setStyle(Paint.Style.FILL); p.setColor(leftRailCol);
+                    c.drawRect(r.left, r.top, r.left + Math.max(2f, 2.5f * dp), r.bottom, p);
+                }
+                if (botBarCol != 0) {
+                    p.setStyle(Paint.Style.FILL); p.setColor(botBarCol);
+                    c.drawRect(r.left, r.bottom - Math.max(2f, 2f * dp), r.right, r.bottom, p);
+                }
+            }
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(ColorFilter cf) { }
+            @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+        };
     }
 
     private void buzz(long[] pattern) {

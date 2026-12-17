@@ -68,7 +68,7 @@ public class AppInspectAct extends Activity {
             if (pi.applicationInfo != null) label = pm.getApplicationLabel(pi.applicationInfo).toString();
         } catch (Throwable ignored) { }
 
-        body.addView(tv("TN-HUD // APP INSPECTOR", 11, Metro.ACCENT));
+        body.addView(SubAppChrome.header(this, "APP INSPECTOR", HomeData.BLUE, null));
         TextView head = tv(label, 22, Metro.TEXT);
         head.setPadding(0, Math.round(4 * dp), 0, Math.round(2 * dp));
         body.addView(head);

@@ -30,27 +30,21 @@ public class VoiceDailyAct extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(0xFF000000);
-        SubAppChrome.pad(root, 24, 24, 24, 24);
-        int pad = Math.round(24 * getResources().getDisplayMetrics().density);
+        SubAppChrome.pad(root, 16, 12, 16, 24);
+        root.addView(SubAppChrome.header(this, "VOICE TO DAILY", HomeData.CYAN, null));
 
-        TextView hdr = new TextView(this);
-        hdr.setText("TN-HUD // VOICE TO DAILY");
-        hdr.setTypeface(MetroShade.mono(this));
-        hdr.setTextSize(11);
-        hdr.setTextColor(Metro.ACCENT);
-        hdr.setGravity(Gravity.CENTER);
-        root.addView(hdr);
-
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setGravity(Gravity.CENTER);
         status = new TextView(this);
-        status.setText("Listening…");
+        status.setText("Listening\u2026");
         status.setTypeface(MetroShade.mono(this));
         status.setTextSize(18);
         status.setTextColor(Metro.TEXT);
         status.setGravity(Gravity.CENTER);
-        status.setPadding(0, pad / 2, 0, 0);
-        root.addView(status);
+        mid.addView(status);
+        root.addView(mid, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
 
         if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) {

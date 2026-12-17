@@ -103,10 +103,14 @@ public class CallAct extends Activity implements App.FullBleed {
             Call ring = ringing();
             boolean incoming = ring != null;
             int col = incoming ? Metro.ACCENT : st == Call.STATE_HOLDING ? Metro.ORANGE : Metro.GREEN;
-            float by = (t % 3200) / 3200f * H;
-            p.setShader(new LinearGradient(0, by - 120 * dp, 0, by, 0, (0x28 << 24) | (col & 0xFFFFFF), Shader.TileMode.CLAMP));
-            c.drawRect(0, by - 120 * dp, W, by, p);
-            p.setShader(null);
+            // Tactical L-shaped viewport corner brackets
+            float bm = 14 * dp, bl = 18 * dp;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, 1.5f * dp)); p.setColor((col & 0xFFFFFF) | 0x88000000);
+            c.drawLine(bm, bm + bl, bm, bm, p); c.drawLine(bm, bm, bm + bl, bm, p);
+            c.drawLine(W - bm - bl, bm, W - bm, bm, p); c.drawLine(W - bm, bm, W - bm, bm + bl, p);
+            c.drawLine(bm, H - bm - bl, bm, H - bm, p); c.drawLine(bm, H - bm, bm + bl, H - bm, p);
+            c.drawLine(W - bm - bl, H - bm, W - bm, H - bm, p); c.drawLine(W - bm, H - bm - bl, W - bm, H - bm, p);
+            p.setStyle(Paint.Style.FILL);
             Call shown = incoming ? ring : call;
             int legs = shown.getChildren() == null ? 0 : shown.getChildren().size();
             String who = legs > 0 ? "conference \u00b7 " + (legs + 1) + " on the line" : InCall.name(getContext(), shown), num = legs > 0 ? "" : InCall.number(shown);
@@ -158,7 +162,12 @@ public class CallAct extends Activity implements App.FullBleed {
                 long ct = 0; try { ct = call.getDetails().getConnectTimeMillis(); } catch (Throwable ignored) { }
                 long s = ct > 0 ? (System.currentTimeMillis() - ct) / 1000 : 0;
                 int lines = InCall.lines().size();
-                np.text(c, String.format(Locale.US, "%02d:%02d", s / 60, s % 60) + (lines > 1 ? "   · " + (lines - 1) + " ON HOLD" : ""), x, sy, 16, null, Metro.GREEN);
+                Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+                tp.setTypeface(MetroShade.mono(getContext()));
+                tp.setTextSize(16 * getResources().getDisplayMetrics().scaledDensity);
+                tp.setColor(Metro.GREEN);
+                tp.setFontFeatureSettings("tnum");
+                c.drawText(String.format(Locale.US, "%02d:%02d", s / 60, s % 60) + (lines > 1 ? "   \u00b7 " + (lines - 1) + " ON HOLD" : ""), x, sy, tp);
             }
             float ph = 92 * dp, gap = 14 * dp, bottom = H - 64 * dp;
             if (incoming) {

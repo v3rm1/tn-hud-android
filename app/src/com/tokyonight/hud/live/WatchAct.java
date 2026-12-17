@@ -48,8 +48,11 @@ public class WatchAct extends Activity {
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();   // {RectF, String action}
         RectF tapZone = new RectF();
 
+        final android.graphics.Path path = new android.graphics.Path();
+
         V(Context c) {
             super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c);
+            q.setFontFeatureSettings("tnum");
             pos = Prefs.of(c).getInt("wtPos", 0);
         }
 
@@ -64,8 +67,9 @@ public class WatchAct extends Activity {
             float w = q.measureText(s) + 20 * dp, h = 30 * dp;
             RectF r = new RectF(x, y, x + w, y + h);
             int acc = Metro.ACCENT;
-            q.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(1 * dp); q.setColor(on ? acc : 0x66FFFFFF);
-            c.drawRect(r, q);
+            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 5 * dp, 0, 0);
+            q.setStyle(Paint.Style.FILL); q.setColor(on ? acc : 0xFF000000); c.drawPath(path, q);
+            if (!on) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(0xFF242B42); c.drawPath(path, q); }
             text(c, s, x + 10 * dp, y + 20 * dp, 12, on ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;

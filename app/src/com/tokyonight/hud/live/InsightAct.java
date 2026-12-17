@@ -36,18 +36,15 @@ public class InsightAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         root.setPadding(px(16), px(28), px(16), 0);
         SubAppChrome.pad(root, 16, 8, 16, 8);
-        TextView crumb = t("TN-HUD // INSIGHTS \u25be", 11, SubAppChrome.nightTint(this, Metro.ACCENT), MetroShade.mono(this));
-        crumb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); SubAppChrome.showHubSwitcher(InsightAct.this); } });
-        root.addView(crumb);
+        TextView batBtn = button("BATTERY \u203a", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, BatteryAct.class)); } });
+        ((LinearLayout.LayoutParams) batBtn.getLayoutParams()).topMargin = 0;
+        root.addView(SubAppChrome.header(this, "INSIGHTS", HomeData.VIOLET, batBtn));
         tabs = new LinearLayout(this);                               // one title: the page you're on (swipe or tap bottom bar)
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        tabs.setPadding(0, px(8), 0, px(10));
+        tabs.setPadding(0, px(4), 0, px(8));
         title = t("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true); Metro.shrinkable(title);
         title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % PAGES.length, 1); } });
         tabs.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView batBtn = button("BATTERY \u203a", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, BatteryAct.class)); } });
-        ((LinearLayout.LayoutParams) batBtn.getLayoutParams()).topMargin = 0;
-        tabs.addView(batBtn);
         root.addView(tabs);
         rootView = root;
         ScrollView sv = new ScrollView(this);
@@ -55,28 +52,14 @@ public class InsightAct extends Activity {
         col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); col.setPadding(0, 0, 0, px(40));
         sv.addView(col);
         root.addView(SubAppChrome.withScrollJump(this, sv, false), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        // Thumb-reachable bottom tab bar for all 6 Insights pages
         botBar = new LinearLayout(this);
         botBar.setOrientation(LinearLayout.HORIZONTAL);
-        botBar.setPadding(0, px(8), 0, px(6));
-        botTabs = new TextView[PAGES.length];
-        for (int i = 0; i < PAGES.length; i++) {
-            final int idx = i;
-            TextView bt = t(PAGES[i], 8.5f, Metro.SUB, MetroShade.mono(this));
-            bt.setGravity(Gravity.CENTER);
-            bt.setPadding(px(2), px(8), px(2), px(8));
-            bt.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); go(idx, idx > page ? 1 : -1); } });
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) blp.leftMargin = px(4);
-            botBar.addView(bt, blp);
-            botTabs[i] = bt;
-        }
+        botBar.setPadding(0, px(8), 0, px(4));
         root.addView(botBar);
         setContentView(root);
         show(page);
     }
     LinearLayout botBar;
-    TextView[] botTabs;
 
     int px(float v) { return Math.round(v * dp); }
 
@@ -121,13 +104,11 @@ public class InsightAct extends Activity {
 
     void show(int k) {
         page = k;
-        if (botTabs != null) {
-            int acc = SubAppChrome.nightTint(this, Metro.ACCENT);
-            for (int i = 0; i < botTabs.length; i++) {
-                boolean on = i == k;
-                botTabs[i].setTextColor(on ? acc : Metro.DIM);
-                botTabs[i].setBackground(Glass.tactileCut(on ? acc : Metro.LINE, px(4), Math.max(1, px(on ? 1.3f : 0.8f))));
-            }
+        if (botBar != null) {
+            botBar.removeAllViews();
+            botBar.addView(SubAppChrome.tabStrip(this, PAGES, k, HomeData.VIOLET, new SubAppChrome.TabPick() {
+                public void on(int idx) { go(idx, idx > page ? 1 : -1); }
+            }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         String nm = PAGES[k].toLowerCase(java.util.Locale.ROOT);
         if (title != null && !nm.contentEquals(title.getText())) { if (title.getText().length() == 0) title.setText(nm); else Metro.decode(title, nm, 0); }

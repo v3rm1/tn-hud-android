@@ -63,10 +63,10 @@ public class MeterAct extends Activity implements SensorEventListener {
     @Override public void onAccuracyChanged(Sensor s, int a) { }
 
     final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final android.graphics.Path path = new android.graphics.Path();
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();
 
-        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
+        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
 
         void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
             q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
@@ -76,7 +76,9 @@ public class MeterAct extends Activity implements SensorEventListener {
         float chip(Canvas c, String s, float x, float y, boolean on, Object act) {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 20 * dp, y + 34 * dp);
-            q.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(on ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
+            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 0, 0);
+            q.setStyle(Paint.Style.FILL); q.setColor(on ? Metro.ACCENT : 0xFF000000); c.drawPath(path, q);
+            if (!on) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(0xFF242B42); c.drawPath(path, q); }
             text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 6 * dp;

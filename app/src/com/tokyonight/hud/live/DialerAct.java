@@ -103,11 +103,17 @@ public class DialerAct extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
-        root.setPadding(px(16), px(44), px(16), px(30));        // under the status bar, above the gesture bar
-        head = new LinearLayout(this);                               // one title: the page you're on (swipe for the others)
+        SubAppChrome.pad(root, 16, 8, 16, 8);
+        root.addView(SubAppChrome.header(this, "DIALLER", HomeData.GREEN, null));
+        head = new LinearLayout(this);                               // one title: the page you're on (swipe or tap tabs)
+        head.setOrientation(LinearLayout.VERTICAL);
         title = tv("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true); Metro.shrinkable(title);
         title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % 3, 1); } });
         head.addView(title);
+        tabSlot = new LinearLayout(this);
+        tabSlot.setOrientation(LinearLayout.HORIZONTAL);
+        tabSlot.setPadding(0, px(6), 0, px(6));
+        head.addView(tabSlot);
         root.addView(head);
         rootView = root;
         body = new FrameLayout(this);
@@ -218,7 +224,8 @@ public class DialerAct extends Activity {
     }
 
     static final String[] NAMES = {"keypad", "recent", "contacts"};
-    TextView title; View rootView;
+    static final String[] TAB_LABELS = {"KEYPAD", "RECENT", "CONTACTS"};
+    TextView title; View rootView; LinearLayout tabSlot;
 
     PageSwipe sw;
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
@@ -233,6 +240,12 @@ public class DialerAct extends Activity {
         page = pg;
         openedAt = android.os.SystemClock.uptimeMillis(); decN = 0;
         if (title != null && !NAMES[pg].contentEquals(title.getText())) Metro.decode(title, NAMES[pg], 0);
+        if (tabSlot != null) {
+            tabSlot.removeAllViews();
+            tabSlot.addView(SubAppChrome.tabStrip(this, TAB_LABELS, pg, HomeData.GREEN, new SubAppChrome.TabPick() {
+                public void on(int idx) { go(idx, idx > page ? 1 : -1); }
+            }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         body.removeAllViews();
         if (pg == 0) keypad(); else if (pg == 1) recent(); else contacts("");
     }
@@ -246,6 +259,7 @@ public class DialerAct extends Activity {
         sugg.setOrientation(LinearLayout.VERTICAL);
         col.addView(sugg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         number = tv("", 40, Metro.TEXT, MetroShade.light);
+        number.setFontFeatureSettings("tnum");
         number.setGravity(Gravity.CENTER);
         number.setHint("enter a number");
         number.setHintTextColor(Metro.LINE);

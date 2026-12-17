@@ -1971,35 +1971,40 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             } });
             box.addView(t);
         }
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this).setTitle(place.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + place.substring(1)).setView(box)
-                .setPositiveButton("Done", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { after.run(); } });
-        if (!"home".equals(place) && !"work".equals(place))
-            b.setNeutralButton("Forget place", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { Spots.remove(SetWallpaper.this, place); after.run(); } });
-        b.show();
+        final Glass g = new Glass(this, true, null);
+        String ttl = place.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + place.substring(1);
+        final boolean canForget = !"home".equals(place) && !"work".equals(place);
+        String[] btns = canForget ? new String[]{"Forget place", "Done"} : new String[]{"Done"};
+        g.sheet(ttl, "PLACE PROFILE", box, btns, new Glass.Pick() { public void on(int w) {
+            if (canForget && w == 0) Spots.remove(SetWallpaper.this, place);
+            after.run();
+        } }).show();
     }
 
     /** home or work from a typed address (Android's geocoder) */
     void placeAddress(final String which, final Runnable after) {
-        final android.widget.EditText e = new android.widget.EditText(this);
-        e.setSingleLine(true); Metro.shrinkable(e); e.setHint("street, town");
-        e.setPadding(px(20), px(12), px(20), px(12));
-        new android.app.AlertDialog.Builder(this).setTitle(which.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + which.substring(1) + " address").setView(e)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Set", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int b) {
-                    final String q = e.getText().toString().trim();
-                    if (q.isEmpty()) return;
-                    new Thread(new Runnable() { public void run() {
-                        android.location.Address a = null;
-                        try { java.util.List<android.location.Address> L = new android.location.Geocoder(SetWallpaper.this, java.util.Locale.getDefault()).getFromLocationName(q, 1); if (L != null && !L.isEmpty()) a = L.get(0); } catch (Throwable ignored) { }
-                        final android.location.Address f = a;
-                        runOnUiThread(new Runnable() { public void run() {
-                            if (f == null) { Metro.toast(SetWallpaper.this, "Address not found"); return; }
-                            Places.set(SetWallpaper.this, which, f.getLatitude(), f.getLongitude());
-                            Metro.toast(SetWallpaper.this, "Set: " + (f.getMaxAddressLineIndex() >= 0 ? f.getAddressLine(0) : q));
-                            after.run();
-                        } });
-                    } }).start();
-                } }).show();
+        final Glass g = new Glass(this, true, null);
+        final android.widget.EditText e = g.field("");
+        e.setHint("street, town");
+        e.setSingleLine(true); Metro.shrinkable(e);
+        LinearLayout wrap = new LinearLayout(this); wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(px(16), px(8), px(16), px(8)); wrap.addView(e);
+        g.sheet(which.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + which.substring(1) + " address", "PLACE // ADDRESS", wrap, new String[]{"Cancel", "Set"}, new Glass.Pick() { public void on(int b) {
+            if (b != 1) return;
+            final String q = e.getText().toString().trim();
+            if (q.isEmpty()) return;
+            new Thread(new Runnable() { public void run() {
+                android.location.Address a = null;
+                try { java.util.List<android.location.Address> L = new android.location.Geocoder(SetWallpaper.this, java.util.Locale.getDefault()).getFromLocationName(q, 1); if (L != null && !L.isEmpty()) a = L.get(0); } catch (Throwable ignored) { }
+                final android.location.Address f = a;
+                runOnUiThread(new Runnable() { public void run() {
+                    if (f == null) { Metro.toast(SetWallpaper.this, "Address not found"); return; }
+                    Places.set(SetWallpaper.this, which, f.getLatitude(), f.getLongitude());
+                    Metro.toast(SetWallpaper.this, "Set: " + (f.getMaxAddressLineIndex() >= 0 ? f.getAddressLine(0) : q));
+                    after.run();
+                } });
+            } }).start();
+        } }).show();
     }
 
     View multiItem(final String headline, String supporting, final String[] labels, final String[] keys, final boolean[] defs, final Runnable after) {

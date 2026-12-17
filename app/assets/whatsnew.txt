@@ -1428,3 +1428,12 @@ Smarter adaptive keyboard dictionary (TnKeyboard):
 - Faster, reliable personal learning: persists learned words every 5 words + on keyboard close, surfaces personal completions after first use, and immediately locks words into your personal lexicon when tapping "typed" or undoing an autocorrect.
 - Eliminated aggressive wrong autocorrections: never autocorrects <=3-char words, ALL-CAPS acronyms, CamelCase, mid-sentence proper nouns, or words with digits/symbols; checks your own personal vocabulary first for 1-typo fixes and requires matching first letter (or first-two-letter transposition) for static dictionary fixes.
 - Permanent rejection memory: hitting Backspace right after an autocorrect restores your word, locks it in your dictionary, and permanently blocks that wrong pair; long-pressing any suggestion chip suppresses it from future suggestions.
+
+
+526
+UI & Styling Unification Pass (v526):
+- Replaced the final 3 stock Android AlertDialogs (SetWallpaper place profile/address and SettingsSystem backup password) with pure-#000000 chamfered Glass sheets, and converted the S-Pen remote pill to chamfered Glass.Cut.
+- Wired SubAppChrome.tabStrip (with single-line tabular numerals) into InsightAct, DialerAct, InboxAct, and ExifFrameAct.
+- Upgraded CallAct (removed scanline sweep, added tactical corner brackets + tnum call timer), AlarmAct (corner brackets, tnum clock, chamfered #000000 Stop/Snooze plates), EscapeAct (corner brackets, tnum timer, pure-black plates), and WindDownAct (stealth-night corner brackets, ring-only interior, tnum countdown).
+- Unified AppInspectAct, ExifFrameAct, VoiceDailyAct, InsightAct, and DialerAct onto SubAppChrome.header, and enabled tnum (+ chamfered chips) in MeterAct, WatchAct, and FujiAct.
+- Synced Wear OS companion (TN-HUD Deck / WatchHubAct) to pure-#000000 chamfered cards with left accent rails, underlined active tabs, and tnum numerals.

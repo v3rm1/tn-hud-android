@@ -144,6 +144,8 @@ final class SubAppChrome {
                 }
             };
             tv.setText(labels[i]);
+            tv.setSingleLine(true);
+            tv.setFontFeatureSettings("tnum");
             tv.setTypeface(MetroShade.mono(c));
             tv.setTextSize(9.5f);
             tv.setLetterSpacing(0.12f);

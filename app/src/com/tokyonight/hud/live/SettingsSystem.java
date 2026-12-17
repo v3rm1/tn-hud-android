@@ -1,7 +1,6 @@
 package com.tokyonight.hud.live;
 
 import android.app.Activity;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Build;
 import android.widget.LinearLayout;
@@ -17,18 +16,24 @@ final class SettingsSystem {
     private SettingsSystem() { }
 
     static void askPassword(final SetWallpaper a, final String title, final boolean twice, final Backup.Pass then) {
-        final LinearLayout box = new LinearLayout(a); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(a.px(20), a.px(8), a.px(20), 0);
-        final android.widget.EditText e1 = new android.widget.EditText(a), e2 = new android.widget.EditText(a);
-        for (android.widget.EditText e : new android.widget.EditText[]{e1, e2}) e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        final Glass g = new Glass(a, true, null);
+        final LinearLayout box = new LinearLayout(a); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(a.px(16), a.px(8), a.px(16), a.px(8));
+        final android.widget.EditText e1 = g.field(""), e2 = g.field("");
         e1.setHint("password"); e2.setHint("again");
-        box.addView(e1); if (twice) box.addView(e2);
-        new android.app.AlertDialog.Builder(a).setTitle(title).setView(box).setNegativeButton("Cancel", null)
-                .setPositiveButton("OK", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
-                    String p = e1.getText().toString();
-                    if (p.length() < 8) { if (a.backupStatus != null) a.backupStatus.setText("A password of eight characters or more."); return; }
-                    if (twice && !p.equals(e2.getText().toString())) { if (a.backupStatus != null) a.backupStatus.setText("The two passwords differ."); return; }
-                    then.on(p.toCharArray());
-                } }).show();
+        for (android.widget.EditText e : new android.widget.EditText[]{e1, e2}) e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        box.addView(e1);
+        if (twice) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = a.px(8);
+            box.addView(e2, lp);
+        }
+        g.sheet(title, "BACKUP // AES-256", box, new String[]{"Cancel", "OK"}, new Glass.Pick() { public void on(int w) {
+            if (w != 1) return;
+            String p = e1.getText().toString();
+            if (p.length() < 8) { if (a.backupStatus != null) a.backupStatus.setText("A password of eight characters or more."); return; }
+            if (twice && !p.equals(e2.getText().toString())) { if (a.backupStatus != null) a.backupStatus.setText("The two passwords differ."); return; }
+            then.on(p.toCharArray());
+        } }).show();
     }
 
     static void handleActivityResult(final SetWallpaper a, int rc, int res, Intent data) {

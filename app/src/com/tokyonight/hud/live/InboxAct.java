@@ -9,7 +9,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -28,9 +27,8 @@ import java.util.Locale;
 public class InboxAct extends Activity implements App.FullBleed {
     private float dp;
     private Typeface mono;
-    private LinearLayout list;
+    private LinearLayout list, tabSlot;
     private TextView countTv;
-    private TextView[] tabViews;
     private static final String[] TABS = {"ALL", "VIP", "WA", "TG", "MAIL", "MSG"};
     private String filter = "ALL", query = "";
 
@@ -111,32 +109,11 @@ public class InboxAct extends Activity implements App.FullBleed {
         });
         root.addView(sWrap);
 
-        // filter pills
-        HorizontalScrollView hsv = new HorizontalScrollView(this);
-        hsv.setHorizontalScrollBarEnabled(false);
-        final LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setPadding(0, Math.round(8 * dp), 0, Math.round(6 * dp));
-        final String[] tabs = TABS;
-        tabViews = new TextView[tabs.length];
-        for (int i = 0; i < tabs.length; i++) {
-            final String f = tabs[i];
-            TextView t = tv(f, 10, Metro.SUB);
-            t.setPadding(Math.round(10 * dp), Math.round(5 * dp), Math.round(10 * dp), Math.round(5 * dp));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = Math.round(6 * dp);
-            t.setLayoutParams(lp);
-            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                filter = f;
-                styleTabs(tabViews, tabs);
-                render();
-            } });
-            tabViews[i] = t;
-            bar.addView(t);
-        }
-        styleTabs(tabViews, tabs);
-        hsv.addView(bar);
-        root.addView(hsv);
+        // unified chamfered tab strip
+        tabSlot = new LinearLayout(this);
+        tabSlot.setOrientation(LinearLayout.HORIZONTAL);
+        tabSlot.setPadding(0, Math.round(8 * dp), 0, Math.round(6 * dp));
+        root.addView(tabSlot);
 
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -228,12 +205,21 @@ public class InboxAct extends Activity implements App.FullBleed {
     @Override protected void onStop() { Link.listen(linkL, false); super.onStop(); }
     @Override protected void onResume() { super.onResume(); render(); }
 
-    private void styleTabs(TextView[] views, String[] tabs) {
-        for (int i = 0; i < views.length; i++) {
-            boolean on = tabs[i].equals(filter);
-            views[i].setTextColor(on ? Metro.ACCENT : Metro.SUB);
-            views[i].setBackground(Glass.tactileCut(on ? Metro.ACCENT : Metro.LINE, Math.round(4 * dp), on ? Math.max(2, Math.round(1.3f * dp)) : Math.max(1, Math.round(dp))));
+    private void rebuildTabs(int[] chCounts) {
+        if (tabSlot == null) return;
+        String[] labels = new String[TABS.length];
+        int active = 0;
+        for (int i = 0; i < TABS.length; i++) {
+            if (TABS[i].equals(filter)) active = i;
+            labels[i] = chCounts != null && chCounts[i] > 0 ? TABS[i] + "\u00b7" + chCounts[i] : TABS[i];
         }
+        tabSlot.removeAllViews();
+        tabSlot.addView(SubAppChrome.tabStrip(this, labels, active, HomeData.CYAN, new SubAppChrome.TabPick() {
+            public void on(int idx) {
+                filter = TABS[idx];
+                render();
+            }
+        }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private static String tagFor(String pkg) {
@@ -291,11 +277,7 @@ public class InboxAct extends Activity implements App.FullBleed {
             }
         }
 
-        if (tabViews != null) {
-            for (int ti = 0; ti < TABS.length && ti < tabViews.length; ti++) {
-                tabViews[ti].setText(chCounts[ti] > 0 ? TABS[ti] + " \u00b7 " + chCounts[ti] : TABS[ti]);
-            }
-        }
+        rebuildTabs(chCounts);
         countTv.setText(grouped.size() + (grouped.size() == 1 ? " ACTIVE THREAD" : " ACTIVE THREADS") + "  \u00b7  " + filter);
         if (grouped.isEmpty()) {
             list.addView(SubAppChrome.emptyCard(this, "INBOX CLEAR · " + filter,

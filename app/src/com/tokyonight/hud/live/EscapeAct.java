@@ -145,7 +145,7 @@ public class EscapeAct extends Activity {
         final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final Path path = new Path();
         RectF left = new RectF(), right = new RectF();
 
-        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
+        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
 
         void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) {
             q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(Paint.Align.CENTER); q.setTextSize(sz * dp);
@@ -154,8 +154,8 @@ public class EscapeAct extends Activity {
         }
 
         void plate(Canvas c, RectF r, int col, String s) {
-            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, r.height() * 0.3f, 2 * dp, r.width() * 0.3f);
-            q.setStyle(Paint.Style.FILL); q.setColor((col & 0xFFFFFF) | 0x33000000); c.drawPath(path, q);
+            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, r.height() * 0.25f, 2 * dp, r.width() * 0.3f);
+            q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(path, q);
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 1.5f * dp)); q.setColor(col); c.drawPath(path, q);
             text(c, s, r.centerX(), r.centerY() + 5 * dp, 13, col, true);
         }
@@ -163,7 +163,14 @@ public class EscapeAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), H = getHeight(), cx = W / 2;
             long t = SystemClock.uptimeMillis();
-            text(c, answered ? "TRANSMISSION OPEN" : "INCOMING TRANSMISSION", cx, H * 0.2f, 12, Metro.ACCENT, true);
+            int bc = answered ? Metro.GREEN : Metro.ACCENT;
+            float bm = 16 * dp, bl = 18 * dp;
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, 1.5f * dp)); q.setColor((bc & 0xFFFFFF) | 0x88000000);
+            c.drawLine(bm, bm + bl, bm, bm, q); c.drawLine(bm, bm, bm + bl, bm, q);
+            c.drawLine(W - bm - bl, bm, W - bm, bm, q); c.drawLine(W - bm, bm, W - bm, bm + bl, q);
+            c.drawLine(bm, H - bm - bl, bm, H - bm, q); c.drawLine(bm, H - bm, bm + bl, H - bm, q);
+            c.drawLine(W - bm - bl, H - bm, W - bm, H - bm, q); c.drawLine(W - bm, H - bm - bl, W - bm, H - bm, q);
+            text(c, answered ? "TRANSMISSION OPEN" : "INCOMING TRANSMISSION", cx, H * 0.2f, 12, bc, true);
             String n = name.toUpperCase(Locale.getDefault());
             float sz = 44;
             q.setTypeface(MetroShade.light); q.setTextSize(sz * dp);
