@@ -103,15 +103,15 @@ final class SubAppChrome {
         if (rightAction != null) row.addView(rightAction);
         wrap.addView(row);
 
-        // notched accent hairline: 36 dp accent notch on the left + 1 dp Metro.LINE sweep
+        // accent-weighted header divider: 28% left accent segment transitioning into #1C2233
         View rule = new View(a) {
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas c) {
                 float w = getWidth(), h = getHeight();
-                p.setColor(Metro.LINE);
+                p.setColor(0xFF1C2233);
                 c.drawRect(0, h - Math.max(1f, dp), w, h, p);
                 p.setColor(acc);
-                c.drawRect(0, h - Math.max(2f, 2f * dp), Math.min(w, 36 * dp), h, p);
+                c.drawRect(0, h - Math.max(2f, 2f * dp), w * 0.28f, h, p);
             }
         };
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(6 * dp));
@@ -119,6 +119,46 @@ final class SubAppChrome {
         rlp.bottomMargin = Math.round(4 * dp);
         wrap.addView(rule, rlp);
         return wrap;
+    }
+
+    interface TabPick { void on(int idx); }
+
+    /** Unified pure-#000000 chamfered tab strip with 2 dp bottom accent underline on active tab */
+    static LinearLayout tabStrip(final Context c, String[] labels, int activeIdx, int accentCol, final TabPick onPick) {
+        final float dp = c.getResources().getDisplayMetrics().density;
+        final int acc = nightTint(c, accentCol);
+        MetroShade.fonts(c);
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            final boolean sel = i == activeIdx;
+            TextView tv = new TextView(c) {
+                final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(Canvas cv) {
+                    super.onDraw(cv);
+                    if (sel) {
+                        p.setColor(acc);
+                        cv.drawRect(0, getHeight() - Math.max(2f, 2f * dp), getWidth(), getHeight(), p);
+                    }
+                }
+            };
+            tv.setText(labels[i]);
+            tv.setTypeface(MetroShade.mono(c));
+            tv.setTextSize(9.5f);
+            tv.setLetterSpacing(0.12f);
+            tv.setGravity(Gravity.CENTER);
+            tv.setTextColor(sel ? 0xFFE2E8FF : Metro.DIM);
+            tv.setPadding(Math.round(6 * dp), Math.round(7 * dp), Math.round(6 * dp), Math.round(8 * dp));
+            tv.setBackground(Glass.tactileCut(sel ? acc : 0xFF1C2233, Math.round(5 * dp), Math.max(1, Math.round(dp))));
+            tv.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); if (onPick != null) onPick.on(idx); }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.leftMargin = Math.round(6 * dp);
+            row.addView(tv, lp);
+        }
+        return row;
     }
 
     private static volatile long nightCheckedAt;

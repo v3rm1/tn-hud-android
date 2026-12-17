@@ -217,6 +217,8 @@ final class Metro {
 
     /** Metro toast: a full-width black band with an accent edge that drops in from the top of the activity
      *  and leaves after 2 s; outside an activity (the panel over apps) it falls back to Android's toast */
+    static final int BRIGHT = 0xFFE2E8FF;
+
     static void toast(android.content.Context c, String msg) {
         if (!(c instanceof android.app.Activity)) {
             if (ShadeService.instance != null) { ShadeService.instance.showHudToast(msg); return; }
@@ -228,27 +230,22 @@ final class Metro {
         float dp = c.getResources().getDisplayMetrics().density;
         MetroShade.fonts(c);
         final android.widget.TextView t = new android.widget.TextView(c);
-        t.setText(msg); t.setTextColor(TEXT); t.setTypeface(MetroShade.regular);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
-        int sb = 0, id = c.getResources().getIdentifier("status_bar_height", "dimen", "android");
-        if (id > 0) sb = c.getResources().getDimensionPixelSize(id);
-        t.setPadding(Math.round(20 * dp), sb + Math.round(12 * dp), Math.round(20 * dp), Math.round(14 * dp));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xF5000000);
-        android.graphics.drawable.GradientDrawable edge = new android.graphics.drawable.GradientDrawable();
-        edge.setColor(ACCENT);
-        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg, edge});
-        ld.setLayerInset(1, 0, 0, 0, 0);
-        ld.setLayerHeight(1, Math.max(1, Math.round(2 * dp))); ld.setLayerGravity(1, android.view.Gravity.BOTTOM);
-        t.setBackground(ld);
-        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP);
+        t.setText("// " + msg); t.setTextColor(BRIGHT); t.setTypeface(MetroShade.mono(c));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        t.setLetterSpacing(0.05f);
+        t.setPadding(Math.round(14 * dp), Math.round(10 * dp), Math.round(14 * dp), Math.round(10 * dp));
+        t.setBackground(new Glass.Cut(0xFF000000, ACCENT, Math.round(8 * dp), Math.max(1, Math.round(dp)), ACCENT, Math.round(4 * dp), Math.round(14 * dp)));
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+        lp.bottomMargin = Math.round(74 * dp);
+        lp.leftMargin = Math.round(16 * dp);
+        lp.rightMargin = Math.round(16 * dp);
         root.addView(t, lp);
-        t.setTranslationY(-200 * dp);
-        t.animate().translationY(0).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        t.setAlpha(0f); t.setTranslationY(10 * dp);
+        t.animate().alpha(1f).translationY(0).setDuration(150).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         t.postDelayed(new Runnable() { public void run() {
-            t.animate().translationY(-t.getHeight()).alpha(0).setDuration(180).withEndAction(new Runnable() { public void run() { root.removeView(t); } }).start();
-        } }, 2000);
+            t.animate().translationY(8 * dp).alpha(0).setDuration(150).withEndAction(new Runnable() { public void run() { root.removeView(t); } }).start();
+        } }, 2200);
     }
 
     /** the accent with the given alpha (0..255) */

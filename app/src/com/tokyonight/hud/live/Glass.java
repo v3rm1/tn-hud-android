@@ -50,10 +50,10 @@ final class Glass {
         this.c = c;
         this.tf = MetroShade.regular; this.mono = MetroShade.mono(c); this.title = MetroShade.semi;
         dp = c.getResources().getDisplayMetrics().density;
-        blur = blurAvailable(c);
-        accent = Metro.ACCENT; fg = Metro.TEXT; dim = Metro.SUB; rule = Metro.LINE; rim = Metro.LINE; onAccent = 0xFF000000;
+        blur = false; // pure-#000000 AMOLED: zero GPU cross-window blur passes
+        accent = Metro.ACCENT; fg = 0xFFE2E8FF; dim = Metro.SUB; rule = 0xFF1E2538; rim = 0xFF1E2538; onAccent = 0xFF000000;
         press = (Metro.ACCENT & 0x00FFFFFF) | 0x24000000; ok = 0xFF9ECE6A;
-        fill = 0xFA000000;
+        fill = 0xFF000000;
     }
 
     int px(float v) { return Math.round(v * dp); }
@@ -114,6 +114,8 @@ final class Glass {
             if (edge != 0) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(sw); q.setColor(edge); cv.drawPath(p, q); }
             if (tickC != 0) {
                 q.setStyle(Paint.Style.FILL); q.setColor(tickC);
+                // 2 dp top accent bar across the chamfered top edge + left accent tick
+                cv.drawRect(l, r.top, Math.max(l, rr - cut), r.top + Math.max(2f, 2f * sw), q);
                 cv.drawRect(r.left, r.top + tickY, r.left + 2.5f * sw, r.top + tickY + tickH, q);
                 float arm = Math.min(cut * 0.65f, 14f);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, sw * 1.4f)); q.setColor(tickC);
@@ -262,17 +264,9 @@ final class Glass {
             lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
             lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;   // in thumb reach
             lp.y = px(28);
-            lp.dimAmount = blur ? 0.35f : 0.55f;
+            lp.dimAmount = 0.65f;
             win.setAttributes(lp);
             win.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            if (blur) {
-                try {
-                    win.addFlags(0x4 /* FLAG_BLUR_BEHIND */);
-                    WindowManager.LayoutParams a = win.getAttributes();
-                    a.setBlurBehindRadius(px(8));
-                    win.setAttributes(a);
-                } catch (Throwable ignored) { }
-            }
         }
         return d;
     }

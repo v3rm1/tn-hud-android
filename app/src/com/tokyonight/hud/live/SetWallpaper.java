@@ -1776,8 +1776,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             @Override public void draw(android.graphics.Canvas c) {
                 android.graphics.Rect r = getBounds();
                 android.graphics.Path p = Metro.ncShape(new android.graphics.Path(), r.left + 1, r.top + 1, r.right - 1, r.bottom - 1, 14 * dp, 4 * dp, 28 * dp);
-                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(surf); c.drawPath(p, q);
-                q.setStyle(android.graphics.Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(outlineVar); c.drawPath(p, q);
+                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(p, q);
+                q.setStyle(android.graphics.Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(0xFF1E2538); c.drawPath(p, q);
+                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(primary); c.drawRect(r.left + 1, r.top + 1, Math.max(r.left + 1, r.right - 15 * dp), r.top + 2.5f * dp, q);
                 q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(primary); c.drawRect(r.left + 1, r.top + 18 * dp, r.left + 1 + 2.5f * dp, r.top + 40 * dp, q);
             }
             @Override public void setAlpha(int a) { }
@@ -1803,7 +1804,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout hdr = new LinearLayout(this);
         hdr.setOrientation(LinearLayout.HORIZONTAL);
         hdr.setGravity(Gravity.CENTER_VERTICAL);
-        TextView ct0 = text(title.toUpperCase(Locale.getDefault()), 15, onSurface, true);
+        TextView ct0 = text("// " + title.toUpperCase(Locale.getDefault()), 14, Metro.BRIGHT, true);
         ct0.setTypeface(MetroShade.mono(this));
         ct0.setLetterSpacing(0.08f);
         final TextView chev = text("\u25be", 14, primary, false);

@@ -433,15 +433,18 @@ final class Switcher extends View {
         int col = kill ? Metro.RED : it.col;
         int al = Math.round(255 * a * fade);
         boolean ol = Metro.outline(getContext());
-        float cut = Math.min(r.width(), r.height()) * 0.18f;
+        float cut = Math.min(r.width(), r.height()) * 0.14f;
         path.reset();
         path.moveTo(r.left, r.top); path.lineTo(r.right - cut, r.top); path.lineTo(r.right, r.top + cut); path.lineTo(r.right, r.bottom); path.lineTo(r.left, r.bottom); path.close();
-        if (ol) {
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth((1 + 2 * ht) * dp); p.setColor((al << 24) | (col & 0xFFFFFF));
-            c.drawPath(path, p);
-        } else {
-            p.setStyle(Paint.Style.FILL); p.setColor((Math.round(al * (0.30f + 0.70f * ht)) << 24) | (col & 0xFFFFFF));
-            c.drawPath(path, p);
+        // Pure-#000000 AMOLED Cyberdeck window frame with tactical accent top-bar
+        p.setStyle(Paint.Style.FILL); p.setColor((al << 24)); c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth((h ? 2.2f : (1f + 1.2f * ht)) * dp); p.setColor((al << 24) | (col & 0xFFFFFF));
+        c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL); p.setColor((al << 24) | (col & 0xFFFFFF));
+        c.drawRect(r.left, r.top, Math.max(r.left, r.right - cut), r.top + 2 * dp, p);
+        if (r.height() >= 76 * dp && r.width() >= 92 * dp) {
+            String tag = (now - it.last) < 60_000L ? "ACTIVE" : ((now - it.last) < 3600_000L ? ((now - it.last) / 60_000L) + "M" : "IDLE");
+            text(c, "// " + tag, r.left + 8 * dp, r.top + 14 * dp, 8.5f, MetroShade.mono(getContext()), (al << 24) | (col & 0xFFFFFF), false);
         }
         if (it.pkg2 != null) {                                    // a pair: the second app's colour as the right half
             int c2 = kill ? Metro.RED : it.col2;

@@ -575,13 +575,23 @@ final class DrawerTapeView extends View {
                 tp.setTypeface(mono);
                 tp.setTextSize(9.5f * sd);
                 tp.setTextAlign(Paint.Align.LEFT);
-                tp.setColor(withAlpha(sel ? Metro.TEXT : ("NEW".equals(s.id) ? HomeData.CYAN : Metro.SUB), aFull));
+                tp.setColor(withAlpha(sel ? Metro.BRIGHT : ("NEW".equals(s.id) ? HomeData.CYAN : 0xFF4B5478), aFull));
                 c.drawText(s.code, rr.left + 8 * dp, midY - 2 * dp, tp);
 
-                tp.setTextSize(8f * sd);
-                tp.setColor(withAlpha(sel ? s.col : Metro.DIM, aFull));
+                tp.setTextSize(7.5f * sd);
                 String cnt = s.apps.size() + ("NEW".equals(s.id) ? " NEW" : "");
-                c.drawText(cnt, rr.left + 8 * dp, midY + 11 * dp, tp);
+                if (sel) {
+                    float cw = tp.measureText(cnt) + 8 * dp;
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(Math.max(1, 0.9f * dp));
+                    p.setColor(withAlpha(s.col, Math.round(180 * railAlpha)));
+                    c.drawRect(rr.left + 7 * dp, midY + 3 * dp, rr.left + 7 * dp + cw, midY + 15 * dp, p);
+                    tp.setColor(withAlpha(s.col, aFull));
+                    c.drawText(cnt, rr.left + 11 * dp, midY + 12 * dp, tp);
+                } else {
+                    tp.setColor(withAlpha(0xFF3A425E, aFull));
+                    c.drawText(cnt, rr.left + 8 * dp, midY + 11 * dp, tp);
+                }
                 railHits.add(new Object[]{new RectF(0, ry, railW - 5 * dp, ry + rItemH), i});
             }
             ry += rItemH + rGap;
@@ -712,9 +722,14 @@ final class DrawerTapeView extends View {
 
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Math.max(1, ((isDown || isLaunching || isFlashing) ? 1.7f : 1f) * dp));
-            int borderCol = (isDown || isLaunching || isFlashing) ? sec.col : (badge > 0 ? HomeData.ORANGE : Metro.LINE);
+            int borderCol = (isDown || isLaunching || isFlashing) ? sec.col : (badge > 0 ? HomeData.ORANGE : 0xFF1E2538);
             p.setColor(withAlpha(borderCol, aFull));
             c.drawPath(path, p);
+
+            // Subtle 1 dp top specular highlight + corner notch for unread/NEW cards (pure-#000000 interior)
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(withAlpha((badge > 0 ? HomeData.ORANGE : (isNew ? HomeData.CYAN : sec.col)), Math.round((badge > 0 || isNew ? 160 : 55) * cardAlpha)));
+            c.drawRect(cr.left + 2 * dp, cr.top + 0.5f * dp, cr.right - 9 * dp, cr.top + 1.5f * dp, p);
 
             // Large 44 dp crisp icon
             int icoSz = Math.round(44 * dp);
@@ -815,7 +830,7 @@ final class DrawerTapeView extends View {
             c.translate(0, dy);
             Metro.ncShape(path, barL, barT, barR, barB, 7 * dp, 1.5f * dp, (barR - barL) * 0.14f);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(withAlpha(0xFF080A12, Math.round(245 * inT)));
+            p.setColor(withAlpha(0xFF000000, Math.round(255 * inT)));
             c.drawPath(path, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.4f * dp);

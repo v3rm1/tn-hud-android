@@ -94,10 +94,10 @@ final class HudToast extends View {
         path.reset();
         path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k);
         path.lineTo(r.right, r.bottom); path.lineTo(r.left + k, r.bottom); path.lineTo(r.left, r.bottom - k); path.close();
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFA000000); c.drawPath(path, p);
-        p.setColor(col); c.drawRect(r.left, r.top + dp, r.left + 3 * dp, r.bottom - k, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.1f * dp)); p.setColor((col & 0x00FFFFFF) | 0xAA000000); c.drawPath(path, p);
-        tp.setTextSize(11 * sd); tp.setColor(Metro.TEXT); tp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(Metro.shrink(tp, text, W - 26 * dp), W / 2f + 1.5f * dp, Metro.mid(tp, H / 2f), tp);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+        p.setColor(col); c.drawRect(r.left, r.top + dp, r.left + 2.5f * dp, r.bottom - k, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.1f * dp)); p.setColor(col); c.drawPath(path, p);
+        tp.setTextSize(10.5f * sd); tp.setColor(0xFFE2E8FF); tp.setTextAlign(Paint.Align.CENTER);
+        c.drawText(Metro.shrink(tp, "// " + text, W - 26 * dp), W / 2f + 1.5f * dp, Metro.mid(tp, H / 2f), tp);
     }
 }

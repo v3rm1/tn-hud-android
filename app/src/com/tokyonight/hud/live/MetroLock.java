@@ -494,6 +494,22 @@ final class MetroLock implements HudRenderer.LockPainter {
             card(c, x, Math.max(40, tilesTop - 60), wd);
             schedule(cardUntil - android.os.SystemClock.uptimeMillis());
         }
+        // Razor-thin 2 dp daylight horizon bar at bottom (ties lock screen to TN-HUD Null watch face)
+        {
+            Calendar hc = Calendar.getInstance();
+            hc.setTimeInMillis(clock);
+            float dayFrac = Math.max(0f, Math.min(1f, (hc.get(Calendar.HOUR_OF_DAY) * 60 + hc.get(Calendar.MINUTE)) / 1440f));
+            float hy = c.getHeight() - u(8);
+            float hl = u(x), hr = u(x + wd);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF161C2E);
+            c.drawRect(hl, hy, hr, hy + Math.max(2f, u(2)), p);
+            float hx = hl + (hr - hl) * dayFrac;
+            p.setColor(SubAppChrome.nightTint(ctx, HomeData.CYAN));
+            c.drawRect(hl, hy, hx, hy + Math.max(2f, u(2)), p);
+            p.setColor(Metro.BRIGHT);
+            c.drawRect(hx - Math.max(1f, u(1)), hy - u(2), hx + Math.max(1f, u(1)), hy + u(4), p);
+        }
         d.lockFrameMs = next;
     }
 

@@ -83,7 +83,7 @@ final class MetroShade {
 
         view = new LinearLayout(c);
         view.setOrientation(LinearLayout.VERTICAL);
-        view.setBackgroundColor(0xF5000000);                       // black, like the sys sheet
+        view.setBackgroundColor(0xFF000000);                       // pure #000000 AMOLED black
         if (!overlay) Metro.insetPadding(view, px(16), topPad, px(16), 0); else view.setPadding(px(16), topPad, px(16), 0);
         view.setClickable(true);
 
@@ -438,12 +438,12 @@ final class MetroShade {
         st = null;
         boolean ol = Metro.outline(c);
         int idleFg = kind == Metro.I_RED ? RED : FG;
-        int stroke = on ? Metro.ACCENT : (kind == Metro.I_RED ? RED : LINE);
-        int fg = on ? Metro.TEXT : idleFg, labelFg = on ? Metro.ACCENT : fg;
+        int stroke = on ? Metro.ACCENT : (kind == Metro.I_RED ? RED : 0xFF1E2538);
+        int fg = on ? Metro.BRIGHT : idleFg, labelFg = on ? Metro.ACCENT : fg;
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(LinearLayout.VERTICAL);
         q.setPadding(px(8), px(6), px(8), px(6));
-        q.setBackground(Glass.tactileCut(stroke, px(7), on ? Math.max(2, Math.round(1.4f * dp)) : Math.max(1, px(1))));
+        q.setBackground(new Glass.Cut(0xFF000000, stroke, px(7), on ? Math.max(2, Math.round(1.6f * dp)) : Math.max(1, px(1)), on ? stroke : 0, px(5), px(12)));
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
         int is = px(16);
@@ -710,11 +710,14 @@ final class MetroShade {
             mr.addView(chip(Link.mState == 3 ? "\u275a\u275a" : "\u25b6", new Runnable() { public void run() { Link.send(c, "media", "toggle", 0); refillSoon(); } }));
             mr.addView(chip("\u25ba", new Runnable() { public void run() { Link.send(c, "media", "next", 0); } }));
             mr.addView(chip("OUT", new Runnable() { public void run() { MediaOut.show(c); } }));
-            mb.setBackground(Glass.tactileCut(HomeData.CYAN, px(6), Math.max(1, px(1))));
+            int mCol = (Link.mPkg != null && !Link.mPkg.isEmpty()) ? MetroIcons.colour(c, Link.mPkg) : HomeData.CYAN;
+            if (MetroIcons.lum(mCol) < 0.25f) mCol = HomeData.CYAN;
+            int mAccent = SubAppChrome.nightTint(c, mCol);
+            mb.setBackground(new Glass.Cut(0xFF000000, mAccent, px(6), Math.max(1, px(1)), mAccent, px(6), px(20)));
             mb.addView(mr);
-            SubAppChrome.SegBar seg = new SubAppChrome.SegBar(c, 20, SubAppChrome.nightTint(c, HomeData.CYAN));
+            SubAppChrome.SegBar seg = new SubAppChrome.SegBar(c, 20, mAccent);
             float frac = Link.mDur > 0 ? Math.max(0.05f, Math.min(1f, Link.mPos / (float) Link.mDur)) : 0.35f;
-            seg.set(frac, SubAppChrome.nightTint(c, HomeData.CYAN));
+            seg.set(frac, mAccent);
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(8));
             plp.topMargin = px(7);
             mb.addView(seg, plp);
@@ -869,7 +872,8 @@ final class MetroShade {
                     : (colPkg != null && (colPkg.indexOf("revolut") >= 0 || colPkg.indexOf("bank") >= 0 || colPkg.indexOf("dhl") >= 0 || colPkg.indexOf("amazon") >= 0)) ? HomeData.GREEN
                     : Metro.LINE;
             View edgeBar = new View(c);
-            edgeBar.setBackgroundColor(SubAppChrome.nightTint(c, priCol));
+            int barCol = isVip0 ? HomeData.ORANGE : (MetroIcons.lum(col) > 0.22f ? col : priCol);
+            edgeBar.setBackgroundColor(SubAppChrome.nightTint(c, barCol));
             LinearLayout.LayoutParams eblp = new LinearLayout.LayoutParams(Math.max(3, px(3)), ViewGroup.LayoutParams.MATCH_PARENT);
             eblp.rightMargin = px(8);
             g.addView(edgeBar, eblp);

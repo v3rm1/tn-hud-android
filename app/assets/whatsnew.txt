@@ -1413,3 +1413,11 @@ Galaxy Watch 6 Ecosystem (TN-HUD Null + TN-HUD Deck + Bluetooth RFCOMM Bridge):
 
 523
 Fixed missing search bar & top controls in Cyberdeck drawer: removed drawer.setClipChildren(false) and replaced Canvas.drawColor() with bounded drawRect() inside DrawerTapeView so the Cyberdeck canvas no longer overdraws the top search/LIST/settings bar; also added API 30+ statusBar/cutout WindowInsets handling with status_bar_height fallback.
+
+
+524
+Full Pure-#000000 AMOLED UI Design Overhaul (all 22 visual refinements):
+- Purged legacy Glass cross-window blur and dark-gray/translucent card fills across Glass, MetroShade, SetWallpaper, TnKeyboard, HudToast, Metro.toast, DrawerTapeView, and WatchHubAct — unified true #000000 AMOLED everywhere with crisp 1 dp hairlines and 2 dp top accent strips.
+- Cyberdeck Drawer & CLI Top Bar: netrunner '>_ ' chamfered search prompt with cyan focus border, chamfered LIST/settings caps, brighter active rail badges, muted inactive rail contrast, and top specular highlights on cards.
+- Status Bar & Lock Screen & Desk Companion: 4-segment battery + 5-tick signal micro-gauges in HudBar, razor-thin 2 dp bottom daylight horizon line on MetroLock (matching TN-HUD Null watch face), and burn-in-safe corner framing + wattage/charge progress bar on HudDream.
+- Everywhere Shade, Switcher, Sub-Apps & Ask: album-colour media rail, sender-colour notification edge bars, pure-black active tile outlines, tactical Switcher window frames with ACTIVE/recency tags, 28% accent-weighted sub-app header dividers + unified tabStrip helper, right-aligned cyan '>' user prompt rail + emerald/cyan GHOST reply gutters in Ask, and centered cyan spacebar notch on TnKeyboard.

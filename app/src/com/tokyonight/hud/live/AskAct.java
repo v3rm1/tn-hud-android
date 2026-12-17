@@ -2490,18 +2490,22 @@ public class AskAct extends Activity {
             }
 
             for (final Turn t : turns) {
-                // Runner prompt block
-                text(c, (t.spoken ? "\u25cf VOICE" : "RUNNER \u25b8"), m, y, 8.5f, Metro.DIM, Paint.Align.LEFT, 0);
+                // Runner prompt block — right-aligned cyan '>' terminal rail (pure #000000)
+                float qTop = y - 8 * dp;
+                text(c, (t.spoken ? "VOICE \u25cf" : "> RUNNER"), W - m - 8 * dp, y, 8.5f, cyan, Paint.Align.RIGHT, 0);
                 y += 18 * dp;
-                q.setTypeface(MetroShade.semi); q.setTextSize(16.5f * dp);
-                for (String s : wrap(t.q, iw - 6 * dp, 8)) { text(c, s, m, y, 16.5f, Metro.TEXT, Paint.Align.LEFT, 2); y += 22 * dp; }
-                y += 6 * dp;
+                q.setTypeface(MetroShade.semi); q.setTextSize(16f * dp);
+                for (String s : wrap(t.q, iw - 18 * dp, 8)) { text(c, s, W - m - 8 * dp, y, 16f, Metro.BRIGHT, Paint.Align.RIGHT, 2); y += 21 * dp; }
+                q.setStyle(Paint.Style.FILL); q.setColor(cyan);
+                c.drawRect(W - m - 2.5f * dp, qTop, W - m, y - 8 * dp, q);
+                y += 8 * dp;
 
-                // GHOST reply chamfered card with glowing left signal rail
+                // GHOST reply chamfered card with emerald/violet/orange left signal rail
                 float cardTop = y;
-                int railCol = t.sys != null ? orange : cyan;
+                boolean isWeb = t.sys != null && t.sys.indexOf("WEB") >= 0;
+                int railCol = isWeb ? cyan : (t.sys != null ? orange : green);
                 float cy = cardTop + 16 * dp;
-                String tag = t.sys != null ? "GHOST // " + t.sys : "GHOST";
+                String tag = t.sys != null ? "GHOST // " + t.sys : "GHOST // LOCAL";
                 text(c, tag, m + 12 * dp, cy, 8.5f, railCol, Paint.Align.LEFT, 0);
                 if (t.speed != null && t.done) {
                     text(c, t.speed.toUpperCase(Locale.ROOT), W - m - 10 * dp, cy, 8f, Metro.DIM, Paint.Align.RIGHT, 0);

@@ -429,7 +429,7 @@ public class TnKeyboard extends InputMethodService {
 
     @Override public InlineSuggestionsRequest onCreateInlineSuggestionsRequest(Bundle uiExtras) {
         try {
-            ViewStyle chip = new ViewStyle.Builder().setBackgroundColor(0xFF1A1B26).build();
+            ViewStyle chip = new ViewStyle.Builder().setBackgroundColor(0xFF000000).build();
             TextViewStyle title = new TextViewStyle.Builder().setTextColor(0xFFC0CAF5).setTextSize(14).build();
             TextViewStyle sub = new TextViewStyle.Builder().setTextColor(0xFF7A82AA).setTextSize(11).build();
             Bundle style = UiVersions.newStylesBuilder().addStyle(InlineSuggestionUi.newStyleBuilder().setChipStyle(chip).setTitleStyle(title).setSubtitleStyle(sub).build()).build();
@@ -998,8 +998,12 @@ public class TnKeyboard extends InputMethodService {
                         : k.kind == SHIFT && shift != 0 ? HomeData.VIOLET
                         : k.kind == DEL ? HomeTimeline.withA(HomeData.RED, 0x88)
                         : (k.kind == SYM || k.kind == LETTERS || k.kind == MORE) ? HomeTimeline.withA(HomeData.BLUE, 0x88)
-                        : 0xFF292E42;
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(k.kind == SPACE && cursorMode ? HomeData.CYAN : keyBorder); c.drawPath(path, p);
+                        : 0xFF1A2034;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, (k.kind == ENTER ? 1.4f : 1f) * dp)); p.setColor(k.kind == SPACE && cursorMode ? HomeData.CYAN : keyBorder); c.drawPath(path, p);
+                if (k.kind == SPACE && !cursorMode) {
+                    p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(HomeData.CYAN, 0xAA));
+                    c.drawRect(r.centerX() - 12 * dp, r.bottom - 3.5f * dp, r.centerX() + 12 * dp, r.bottom - 2 * dp, p);
+                }
                 String t = k.kind == SPACE && cursorMode ? "\u25c0 CURSOR \u25b6" : k.label;
                 if (k.kind == CHAR && layer == 0 && shift != 0 && t.length() == 1) t = t.toUpperCase(Locale.getDefault());
                 tp.setStyle(Paint.Style.FILL);

@@ -1847,29 +1847,33 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
 
-        LinearLayout sWrap = new LinearLayout(this);
+        final LinearLayout sWrap = new LinearLayout(this);
         sWrap.setOrientation(LinearLayout.HORIZONTAL);
         sWrap.setGravity(Gravity.CENTER_VERTICAL);
-        boolean sOl = Metro.outline(this);
-        GradientDrawable bd = new GradientDrawable(); bd.setColor(sOl ? 0xFF000000 : FG); bd.setCornerRadius(0);
-        if (sOl) bd.setStroke(Math.max(1, px(1)), Metro.LINE);
-        sWrap.setBackground(bd);
+        sWrap.setBackground(new Glass.Cut(0xFF000000, Metro.LINE, px(6), Math.max(1, px(1)), 0, 0, 0));
+
+        TextView prompt = ctv(">_", 11.5f, HomeData.CYAN, MetroShade.mono(this));
+        prompt.setPadding(px(9), 0, px(5), 0);
+        sWrap.addView(prompt);
 
         search = new EditText(this);
         search.setSingleLine(true); Metro.shrinkable(search);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);
         search.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        search.setTypeface(MetroShade.regular);
-        search.setTextColor(sOl ? Metro.TEXT : 0xFF000000);
-        search.setHintTextColor(sOl ? Metro.DIM : 0xFF565F89);
-        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        search.setTypeface(MetroShade.mono(this));
+        search.setTextColor(Metro.BRIGHT);
+        search.setHintTextColor(Metro.DIM);
+        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         search.setBackground(null);
-        search.setCompoundDrawablesWithIntrinsicBounds(new Metro.Ico(Metro.I_GLASS, sOl ? Metro.TEXT : 0xFF000000, px(16)), null, null, null);
-        search.setCompoundDrawablePadding(px(8));
-        search.setPadding(px(8), 0, px(4), 0);
+        search.setPadding(px(2), 0, px(4), 0);
+        search.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            public void onFocusChange(View v, boolean hasFocus) {
+                sWrap.setBackground(new Glass.Cut(0xFF000000, hasFocus ? HomeData.CYAN : Metro.LINE, px(6), Math.max(1, px(hasFocus ? 1.4f : 1f)), 0, 0, 0));
+            }
+        });
         sWrap.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
-        final TextView sClr = tv("\u00d7", 17, sOl ? Metro.DIM : 0xFF565F89);
+        final TextView sClr = tv("\u00d7", 17, Metro.DIM);
         sClr.setGravity(Gravity.CENTER);
         sClr.setPadding(px(8), 0, px(10), 0);
         sClr.setVisibility(View.GONE);
@@ -1887,8 +1891,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
         tapeToggle = ctv(sp.getBoolean("lnTape", true) ? "LIST" : "DECK", 10, Metro.ACCENT, MetroShade.mono(this));
         tapeToggle.setGravity(Gravity.CENTER);
-        tapeToggle.setPadding(px(8), px(4), px(8), px(4));
-        tapeToggle.setBackground(Glass.tactileCut(Metro.ACCENT, px(4), Math.max(1, px(1))));
+        tapeToggle.setPadding(px(9), px(4), px(9), px(4));
+        tapeToggle.setBackground(new Glass.Cut(0xFF000000, Metro.ACCENT, px(5), Math.max(1, px(1)), 0, 0, 0));
         tapeToggle.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             v.performHapticFeedback(1);
             sp.edit().putBoolean("lnTape", !sp.getBoolean("lnTape", true)).apply();
@@ -1898,12 +1902,13 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         tl.leftMargin = px(6);
         bar.addView(tapeToggle, tl);
 
-        TextView set = tv("\u2699", 20, COMMENT);
+        TextView set = tv("\u2699", 18, Metro.SUB);
         set.setContentDescription("HUD settings");
         set.setGravity(Gravity.CENTER);
+        set.setBackground(new Glass.Cut(0xFF000000, Metro.LINE, px(5), Math.max(1, px(1)), 0, 0, 0));
         set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(px(34), px(34));
-        gl.leftMargin = px(2);
+        gl.leftMargin = px(4);
         bar.addView(set, gl);
 
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

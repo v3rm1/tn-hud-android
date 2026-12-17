@@ -169,13 +169,34 @@ final class HudBar extends View {
             c.drawCircle(pad + bw + 6 * dp + cntW + 6 * dp, H / 2f, 2.5f * dp, p);
             if (Motion.on(getContext())) postInvalidateDelayed(80L);
         }
-        // right, from the edge inwards: battery %, network type, flags (no data rate: noise that pushed the flags out)
+        // right, from the edge inwards: 4-segment battery micro-gauge + %, 5-tick signal gauge + network, flags
         float r = W - pad;
         int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED
-                : Layers.on(getContext()) && HudBus.data != null && Layers.shortOfBed(getContext(), HudBus.data) ? 0xFFE0AF68 : Metro.TEXT;   // won't last until bedtime (yellow)
+                : Layers.on(getContext()) && HudBus.data != null && Layers.shortOfBed(getContext(), HudBus.data) ? 0xFFE0AF68 : Metro.BRIGHT;
+        // 4-segment battery cell bar
+        float segW = 2.5f * dp, segGap = 1.5f * dp, cellH = 8 * dp, cellY = H / 2f - cellH / 2f;
+        int filled = battery < 0 ? 0 : Math.min(4, (battery + 15) / 25);
+        r -= 4 * segW + 3 * segGap;
+        for (int s = 0; s < 4; s++) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(s < filled ? bc : 0xFF242B42);
+            c.drawRect(r + s * (segW + segGap), cellY, r + s * (segW + segGap) + segW, cellY + cellH, p);
+        }
+        r -= 5 * dp;
         String bt = android.os.SystemClock.uptimeMillis() < timeUntil ? batteryTime() : null;
-        if (bt != null) r -= text(c, bt, r, base, 10, mono, bc, true) + 12 * dp;
-        else r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + "%" + (charging ? "+" : ""), r, base + 1 * sd, 15, MetroShade.semi, bc, true) + 12 * dp;
+        if (bt != null) r -= text(c, bt, r, base, 10, mono, bc, true) + 10 * dp;
+        else r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + "%" + (charging ? "+" : ""), r, base + 1 * sd, 14.5f, MetroShade.semi, bc, true) + 10 * dp;
+        // 5-tick micro signal bars beside network label
+        float barW = 1.8f * dp, barGap = 1.4f * dp, barMaxH = 9 * dp, barBot = H / 2f + 4.5f * dp;
+        int sigLvl = wifi ? 5 : ("5G".equals(net) || "LTE".equals(net) ? 4 : "CELL".equals(net) ? 2 : 3);
+        r -= 5 * barW + 4 * barGap;
+        for (int s = 0; s < 5; s++) {
+            float bh0 = barMaxH * (0.28f + 0.18f * s);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(s < sigLvl ? (wifi ? HomeData.CYAN : Metro.SUB) : 0xFF1C2233);
+            c.drawRect(r + s * (barW + barGap), barBot - bh0, r + s * (barW + barGap) + barW, barBot, p);
+        }
+        r -= 4 * dp;
         r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 9 * dp;
         String apTag = apOn ? (apClients > 0 ? "AP\u00b7" + apClients : "AP") : null;
         String[] flags = {roam ? "ROAM" : null, apTag, saver ? "SAVER" : metered ? "METERED" : null, vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};

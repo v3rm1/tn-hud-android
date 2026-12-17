@@ -44,9 +44,9 @@ import java.util.Locale;
  */
 public final class WatchHubAct extends Activity {
     private static final int BG = 0xFF000000;
-    private static final int CARD = 0xFF0A0D16;
-    private static final int LINE = 0xFF242B42;
-    private static final int TEXT = 0xFFC0CAF5;
+    private static final int CARD = 0xFF000000;
+    private static final int LINE = 0xFF1E2538;
+    private static final int TEXT = 0xFFE2E8FF;
     private static final int DIM = 0xFF565F89;
     private static final int CYAN = 0xFF7DCFFF;
     private static final int BLUE = 0xFF7AA2F7;

@@ -140,7 +140,11 @@ public class HudDream extends DreamService implements SensorEventListener {
                 if (near && Prefs.of(HudDream.this).getBoolean("dsPocket", true)) return;   // face down: nothing lit
                 if (paths != null && pathsNow()) lifeNext = paths.draw(c, getWidth(), getHeight(), dark() && System.currentTimeMillis() >= brightUntil);
                 else if (lifeNow()) lifeNext = life.draw(c, getWidth(), getHeight(), dark() && System.currentTimeMillis() >= brightUntil);
-                else face.draw(c, getWidth(), getHeight(), HudBus.data, dark() && System.currentTimeMillis() >= brightUntil, charge());
+                else {
+                    String[] ch = charge();
+                    face.draw(c, getWidth(), getHeight(), HudBus.data, dark() && System.currentTimeMillis() >= brightUntil, ch);
+                    drawTelemetryFrame(c, getWidth(), getHeight(), ch, dark() && System.currentTimeMillis() >= brightUntil);
+                }
                 float s = sunrise();
                 if (s > 0) {                                      // dawn from the bottom of the screen: deep red, then amber, then warm white
                     int col = s < 0.4f ? 0xFFB3343F : s < 0.8f ? 0xFFFF9E64 : 0xFFFFE3B0;
@@ -204,6 +208,38 @@ public class HudDream extends DreamService implements SensorEventListener {
     }
 
     @Override public void onAccuracyChanged(Sensor s, int a) { }
+
+    /** Faint corner framing ticks + razor-thin wattage/charge progress bar (cyan -> green 80% -> amber >38 C, burn-in safe) */
+    private void drawTelemetryFrame(Canvas c, int W, int H, String[] ch, boolean dimMode) {
+        if (W <= 0 || H <= 0) return;
+        float dp0 = getResources().getDisplayMetrics().density;
+        float[] orb = LockHome.orbitPx(System.currentTimeMillis(), dp0);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        int al = dimMode ? 55 : 135;
+        float pad = 18 * dp0, arm = 12 * dp0;
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1f, 1.2f * dp0));
+        p.setColor((al << 24) | (HomeData.CYAN & 0xFFFFFF));
+        float l = pad + orb[0], r = W - pad + orb[0], t = pad + orb[1], b = H - pad + orb[1];
+        c.drawLine(l, t + arm, l, t, p); c.drawLine(l, t, l + arm, t, p);
+        c.drawLine(r - arm, t, r, t, p); c.drawLine(r, t, r, t + arm, p);
+        c.drawLine(l, b - arm, l, b, p); c.drawLine(l, b, l + arm, b, p);
+        c.drawLine(r - arm, b, r, b, p); c.drawLine(r, b, r, b - arm, p);
+
+        // Razor-thin charge progress bar near bottom
+        BatteryGuard.Telemetry tel = BatteryGuard.read(this);
+        if (tel.level >= 0) {
+            boolean cap80 = BatteryGuard.isProtect80(this);
+            int barCol = (!Float.isNaN(tel.tempC) && tel.tempC >= 38f) ? HomeData.ORANGE
+                    : (cap80 && tel.level >= 80) ? HomeData.GREEN : HomeData.CYAN;
+            float bw = W - 2 * pad, by = H - 28 * dp0 + orb[1];
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(((dimMode ? 35 : 70) << 24) | 0x242B42);
+            c.drawRect(l, by, l + bw, by + 2 * dp0, p);
+            p.setColor(((dimMode ? 95 : 210) << 24) | (barCol & 0xFFFFFF));
+            c.drawRect(l, by, l + bw * Math.max(0.02f, Math.min(1f, tel.level / 100f)), by + 2 * dp0, p);
+        }
+    }
 
     void stopAll() { active = false; h.removeCallbacks(tick); if (sm != null) sm.unregisterListener(this); }
 
