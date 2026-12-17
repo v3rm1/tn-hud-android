@@ -1389,3 +1389,7 @@ Cyberdeck App Drawer animations + Cyberpunk 2077 TidalCycles tones:
 - Drawer boot sequence: staggered left-rail cascade, vertical cyan holographic scanline sweep, staggered card materialisation, and chromatic hex-decode glitch on sector headers (all bypassed when Calm mode is enabled).
 - Drawer action animations: gliding rail indicator + horizontal scan-bar on sector switch and search filtering, tactical L-bracket target-lock reticle + laser sweep on app tap, and bottom-edge charge progress bar + accent shockwave on long-press.
 - TidalCycles audio suite (tones/tidal/): upgraded breach.tidal with industrial Reese sub-bass, metallic glitch hats, snare/clap drop, and data-shard climax; added blackwall.tidal (dark Rogue-AI breach alarm), netrunner.tidal (sleek Tokyo Night synth-arp + cello ringtone), and shard.tidal (neural shard ping); parameterised render.sh with --all batch rendering.
+
+
+520
+Removed scanline and laser sweep overlays from the Cyberdeck app drawer while keeping the staggered rail/card boot cascade, gliding sector rail indicator, chromatic header glitch, target-lock reticle, and long-press charge bar.

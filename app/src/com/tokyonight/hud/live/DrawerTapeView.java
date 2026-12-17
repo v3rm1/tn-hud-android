@@ -4,12 +4,10 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.text.TextPaint;
@@ -471,15 +469,10 @@ final class DrawerTapeView extends View {
         float gridX = sepX + 6 * dp;
         float gridW = W - gridX - 2 * dp;
 
-        // Vertical divider line between Sector Rail and Card Pane (illuminates during open scanline)
+        // Vertical divider line between Sector Rail and Card Pane
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x33FFFFFF);
         c.drawRect(sepX, 2 * dp, sepX + Math.max(1, dp), H - 4 * dp, p);
-        if (openMs >= 0f && openMs < OPEN_DUR) {
-            float scanY = easeOutCubic(openMs / OPEN_DUR) * H;
-            p.setColor(withAlpha(HomeData.CYAN, 220));
-            c.drawRect(sepX - 0.5f * dp, Math.max(0, scanY - 32 * dp), sepX + 1.5f * dp, Math.min(H, scanY + 4 * dp), p);
-        }
 
         // ---- LEFT 22% SECTOR RAIL (fills 100% of vertical height edge-to-edge)
         float rGap = 4 * dp;
@@ -718,7 +711,7 @@ final class DrawerTapeView extends View {
                 c.drawRect(cr.left + 3 * dp + Math.max(0, bw - 4 * dp), cr.bottom - 3.5f * dp, cr.left + 3 * dp + bw, cr.bottom - 0.5f * dp, p);
             }
 
-            // Tactical target-lock L-bracket reticle + scan sweep on app launch
+            // Tactical target-lock L-bracket reticle on app launch
             if (isLaunching) {
                 float pad = (1f - launchT) * 7 * dp;
                 float arm = 10 * dp;
@@ -734,41 +727,10 @@ final class DrawerTapeView extends View {
                 c.drawLine(lx, by - arm, lx, by, p); c.drawLine(lx, by, lx + arm, by, p);
                 // bottom-right
                 c.drawLine(rx - arm, by, rx, by, p); c.drawLine(rx, by, rx, by - arm, p);
-                // horizontal laser sweep across card
-                float ly = cr.top + cr.height() * launchT;
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(withAlpha(HomeData.CYAN, 200));
-                c.drawRect(cr.left + 2 * dp, ly - 1.5f * dp, cr.right - 2 * dp, ly + 1.5f * dp, p);
             }
 
             c.restore();
             cardHits.add(new Object[]{new RectF(cx, cy, cx + cardW, cy + cardH), a});
-        }
-
-        // Holographic vertical cyan scanline sweep on open
-        if (openMs >= 0f && openMs < OPEN_DUR) {
-            float scanY = headerH + easeOutCubic(openMs / OPEN_DUR) * (H - headerH);
-            float trail = 28 * dp;
-            p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(0, scanY - trail, 0, scanY,
-                    0x00000000, withAlpha(HomeData.CYAN, 110), Shader.TileMode.CLAMP));
-            c.drawRect(gridX, scanY - trail, W - 2 * dp, scanY, p);
-            p.setShader(null);
-            p.setColor(withAlpha(HomeData.CYAN, 215));
-            c.drawRect(gridX, scanY - 1.5f * dp, W - 2 * dp, scanY + 0.5f * dp, p);
-        }
-
-        // Holographic horizontal scan-bar sweep on sector switch / search filter
-        if (switchMs >= 0f && switchMs < SWITCH_DUR) {
-            float scanX = gridX + switchT * gridW;
-            float trail = 32 * dp;
-            p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(scanX - trail, 0, scanX, 0,
-                    0x00000000, withAlpha(sec.col, 90), Shader.TileMode.CLAMP));
-            c.drawRect(Math.max(gridX, scanX - trail), headerH, scanX, H, p);
-            p.setShader(null);
-            p.setColor(withAlpha(sec.col, 195));
-            c.drawRect(scanX - 1.5f * dp, headerH, scanX + 0.5f * dp, H, p);
         }
 
         c.restore();
