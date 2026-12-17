@@ -107,7 +107,18 @@ final class MetroShade {
             host.closeShade();
             try { c.startActivity(new Intent(c, BatteryAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
         } };
-        bat1.setOnClickListener(openBat); bat2.setOnClickListener(openBat);
+        bat1.setOnClickListener(openBat);
+        bat2.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            MetroFx.haptic(v, MetroFx.TICK);
+            if (Priv.ready()) {
+                new Thread(new Runnable() { public void run() {
+                    final String msg = BatteryGuard.toggleProtect80(c);
+                    bat2.post(new Runnable() { public void run() { Metro.toast(c, msg); status(); } });
+                } }).start();
+            } else {
+                openBat.onClick(v);
+            }
+        } });
         right.addView(bat1); right.addView(bat2);
         top.addView(right);
         view.addView(top);
@@ -314,24 +325,29 @@ final class MetroShade {
             android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(lvl < 0 ? "" : Math.round(100f * lvl / Math.max(1, sc)) + "%");
             android.os.BatteryManager bm = (android.os.BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
             int cur = bm == null ? Integer.MIN_VALUE : bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+            int mv = b.getIntExtra("voltage", 0);
             if (cur != Integer.MIN_VALUE && cur != 0) {
                 int ma = Math.abs(cur) > 20000 ? cur / 1000 : cur;  // most devices report microamps, some milliamps
                 int st = sb.length() + 1;
-                sb.append(" ").append((ma < 0 ? "\u2212" : "+") + Math.abs(ma) + " mA");
+                if (plugged && mv > 0) {
+                    float w = (mv / 1000f) * (Math.abs(ma) / 1000f);
+                    sb.append(String.format(Locale.US, " +%.1fW", w));
+                } else {
+                    sb.append(" ").append((ma < 0 ? "\u2212" : "+") + Math.abs(ma) + " mA");
+                }
                 sb.setSpan(new android.text.style.ForegroundColorSpan(plugged ? Metro.GREEN : Metro.ORANGE), st, sb.length(), 0);
             }
             bat1.setFontFeatureSettings("tnum");
             bat1.setText(sb);
             int temp10 = b.getIntExtra("temperature", -1);
             float tempC = temp10 > 0 ? temp10 / 10f : Float.NaN;
-            int guard = -1;
-            try { guard = android.provider.Settings.Global.getInt(c.getContentResolver(), "protect_battery", -1); } catch (Throwable ignored) { }
+            boolean cap80 = BatteryGuard.isProtect80(c);
             StringBuilder b2 = new StringBuilder(plugged ? "CHG" : "BAT");
-            if (!Float.isNaN(tempC)) b2.append(" \u00b7 ").append(String.format(Locale.US, "%.0f\u00b0C", tempC));
-            if (guard > 0) b2.append(" \u00b7 80%");
+            if (!Float.isNaN(tempC)) b2.append(" \u00b7 ").append(String.format(Locale.US, "%.1f\u00b0C", tempC));
+            b2.append(cap80 ? " \u00b7 80% CAP" : " \u00b7 100%");
             bat2.setFontFeatureSettings("tnum");
             bat2.setText(b2.toString());
-            bat2.setTextColor(!Float.isNaN(tempC) && tempC >= 41f ? HomeData.RED : !Float.isNaN(tempC) && tempC >= 38f ? HomeData.ORANGE : DIM);
+            bat2.setTextColor(!Float.isNaN(tempC) && tempC >= 39f ? HomeData.RED : !Float.isNaN(tempC) && tempC >= 37f ? HomeData.ORANGE : (cap80 ? HomeData.CYAN : DIM));
         } catch (Throwable ignored) { }
     }
 

@@ -125,7 +125,9 @@ public class ShadeService extends AccessibilityService {
         @Override public void onReceive(Context c, Intent i) {
             if (bar != null) bar.refresh();
             String a = i.getAction();
-            if (android.media.AudioManager.RINGER_MODE_CHANGED_ACTION.equals(a)) {
+            if (Intent.ACTION_BATTERY_CHANGED.equals(a)) {
+                BatteryGuard.checkThermal(ShadeService.this, i);
+            } else if (android.media.AudioManager.RINGER_MODE_CHANGED_ACTION.equals(a)) {
                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
                 if (am != null) { Habits.ringer(ShadeService.this, am.getRingerMode()); Spots.ringerChanged(ShadeService.this, am.getRingerMode()); }   // learnt quiet routines; a place's learnt ringer
             } else if (Intent.ACTION_TIME_TICK.equals(a)) {
@@ -649,7 +651,11 @@ public class ShadeService extends AccessibilityService {
         int type = e.getEventType();
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             CharSequence p0 = e.getPackageName();
-            if (p0 != null) FocusShield.intercept(this, p0.toString());
+            if (p0 != null) {
+                String pk = p0.toString();
+                FocusShield.intercept(this, pk);
+                AppRules.onForegroundFast(this, pk);
+            }
             return;
         }
         if (type != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return;

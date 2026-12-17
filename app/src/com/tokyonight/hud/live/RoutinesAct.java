@@ -81,6 +81,20 @@ public class RoutinesAct extends Activity {
                 new Runnable() { public void run() { sp.edit().putBoolean("ghostAutoNight", !sp.getBoolean("ghostAutoNight", false)).apply(); rebuild(); } });
         addToggle("Desk lift-to-glance", "3s ultra-dim time + VIP peek when lifting phone flat off a desk", sp.getBoolean("deskGlance", false),
                 new Runnable() { public void run() { sp.edit().putBoolean("deskGlance", !sp.getBoolean("deskGlance", false)).apply(); rebuild(); } });
+        addToggle("Auto-mute social apps", "Mute media volume on Instagram, Reddit, Threads, TikTok, X; restore on exit", AppRules.socialAutoMuteOn(this),
+                new Runnable() { public void run() { Metro.toast(RoutinesAct.this, AppRules.toggleSocialAutoMute(RoutinesAct.this)); rebuild(); } });
+        addToggle("Auto-rotate media & maps", "Allow landscape in YouTube, Gallery, Photos, Maps & video; restore on exit", AppRules.mediaAutoRotateOn(this),
+                new Runnable() { public void run() { Metro.toast(RoutinesAct.this, AppRules.toggleMediaAutoRotate(RoutinesAct.this)); rebuild(); } });
+        addRow("Battery Protect 80%/100% (Shizuku)", BatteryGuard.summary(this) + " (tap to switch)",
+                BatteryGuard.isProtect80(this) ? HomeData.CYAN : HomeData.ORANGE,
+                new Runnable() { public void run() {
+                    new Thread(new Runnable() { public void run() {
+                        final String msg = BatteryGuard.toggleProtect80(RoutinesAct.this);
+                        runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, msg); rebuild(); } });
+                    } }).start();
+                } });
+        addToggle("Charging thermal guard (>39\u00b0C)", "Alert if battery reaches 39\u00b0C while charging", sp.getBoolean(BatteryGuard.PREF_THERMAL, true),
+                new Runnable() { public void run() { sp.edit().putBoolean(BatteryGuard.PREF_THERMAL, !sp.getBoolean(BatteryGuard.PREF_THERMAL, true)).apply(); rebuild(); } });
         addRow("Quiet timer", QuietSheet.active(this) ? "ACTIVE · until " + Day.hm(QuietSheet.until(this)) : "OFF · tap to start",
                 QuietSheet.active(this) ? Metro.ACCENT : Metro.DIM,
                 new Runnable() { public void run() { QuietSheet.show(RoutinesAct.this); } });

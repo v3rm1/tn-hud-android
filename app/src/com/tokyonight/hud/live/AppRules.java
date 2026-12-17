@@ -17,6 +17,77 @@ final class AppRules {
     private AppRules() { }
 
     static final String LIST = "arList";
+    static final String[] SOCIAL_MUTE_PKGS = {
+        "com.instagram.android", "com.facebook.katana", "com.reddit.frontpage",
+        "com.instagram.barcelona", "com.zhiliaoapp.musically", "com.twitter.android",
+        "xyz.blueskyweb.app", "org.joinmastodon.android", "so.cosmos.app"
+    };
+    static final String[] ROTATE_MEDIA_PKGS = {
+        "com.google.android.youtube", "com.sec.android.gallery3d", "com.google.android.apps.photos",
+        "com.google.android.apps.maps", "org.videolan.vlc", "com.netflix.mediaclient",
+        "com.amazon.avod.thirdpartyclient", "com.disney.disneyplus"
+    };
+
+    static int count(Context c) {
+        int n = 0;
+        for (String s : Prefs.str(c, LIST, "").split("\n")) if (!s.trim().isEmpty()) n++;
+        return n;
+    }
+
+    static boolean socialAutoMuteOn(Context c) {
+        return Prefs.of(c).getBoolean("arSocialMute", false);
+    }
+
+    static boolean mediaAutoRotateOn(Context c) {
+        return Prefs.of(c).getBoolean("arMediaRot", false);
+    }
+
+    /** 1-tap toggle: auto-mute media volume on social apps (Reels/Shorts), restoring volume on exit */
+    static String toggleSocialAutoMute(Context c) {
+        boolean next = !socialAutoMuteOn(c);
+        Prefs.of(c).edit().putBoolean("arSocialMute", next).apply();
+        int n = 0;
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        for (String pk : SOCIAL_MUTE_PKGS) {
+            try { pm.getPackageInfo(pk, 0); } catch (Throwable ignored) { continue; }
+            Rule r = get(c, pk);
+            r.vol = next ? 0 : -1;
+            save(c, pk, r);
+            n++;
+        }
+        return next ? ("Social auto-mute ON (" + n + " apps)") : ("Social auto-mute OFF (" + n + " apps)");
+    }
+
+    /** 1-tap toggle: auto-enable landscape rotation in YouTube, Gallery, Photos, Maps & video apps */
+    static String toggleMediaAutoRotate(Context c) {
+        boolean next = !mediaAutoRotateOn(c);
+        Prefs.of(c).edit().putBoolean("arMediaRot", next).apply();
+        int n = 0;
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        for (String pk : ROTATE_MEDIA_PKGS) {
+            try { pm.getPackageInfo(pk, 0); } catch (Throwable ignored) { continue; }
+            Rule r = get(c, pk);
+            r.rot = next ? 1 : -1;
+            save(c, pk, r);
+            n++;
+        }
+        return next ? ("Media/Maps auto-rotate ON (" + n + " apps)") : ("Media/Maps auto-rotate OFF (" + n + " apps)");
+    }
+
+    private static volatile String lastFastPkg = "";
+    private static final java.util.concurrent.ExecutorService EXEC = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /** Instant accessibility-driven foreground hook (zero polling delay) */
+    static void onForegroundFast(final Context c, final String pkg) {
+        if (pkg == null || pkg.isEmpty() || pkg.equals(lastFastPkg)) return;
+        if (pkg.equals("com.android.systemui") || pkg.equals("com.samsung.android.honeyboard")) return;
+        if (!any(c) && !hzChanged && !rotChanged && !volChanged) return;
+        final String prev = lastFastPkg;
+        lastFastPkg = pkg;
+        EXEC.execute(new Runnable() {
+            public void run() { onForeground(c.getApplicationContext(), prev, pkg); }
+        });
+    }
 
     static final class Rule {
         int hz = -1, rot = -1, vol = -1;

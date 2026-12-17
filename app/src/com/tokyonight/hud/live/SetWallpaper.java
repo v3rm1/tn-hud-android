@@ -554,6 +554,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         feel.addView(button("Hear the motion sounds", 1, new View.OnClickListener() { public void onClick(View v) {
             glass().list("Motion sounds", "HAPTICS & SOUNDS", MetroFx.CUES, -1, new Glass.Pick() { public void on(int w) { MetroFx.previewCue(SetWallpaper.this, w); } }).show();
         } }));
+        feel.addView(button("Tone Studio (CP2077 ringtones & pings)", 1, new View.OnClickListener() { public void onClick(View v) {
+            ToneStudio.open(SetWallpaper.this);
+        } }));
         if (sndPreview == null) {
             sndPreview = new SharedPreferences.OnSharedPreferenceChangeListener() {
                 public void onSharedPreferenceChanged(SharedPreferences p, String k) {

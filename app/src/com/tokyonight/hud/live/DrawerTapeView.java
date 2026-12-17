@@ -72,11 +72,18 @@ final class DrawerTapeView extends View {
     // hit targets rebuilt on draw
     final ArrayList<Object[]> railHits = new ArrayList<Object[]>();   // {RectF, Integer idx}
     final ArrayList<Object[]> cardHits = new ArrayList<Object[]>();   // {RectF, HudLauncher.App}
+    final ArrayList<Object[]> inlineHits = new ArrayList<Object[]>(); // {RectF, Integer actionIdx}
+
+    // inline card quick-action strip (opened on 450 ms long-press)
+    HudLauncher.App inlineApp;
+    final RectF inlineAnchor = new RectF();
+    long inlineAnimAt;
+    private static final String[] INLINE_LABELS = {"RULES", "PRIV", "INFO", "HIDE", "MORE \u203a"};
 
     // touch state
-    int dragZone;             // 0 none, 1 rail, 2 grid
+    int dragZone;             // 0 none, 1 rail, 2 grid, 3 inline bar
     float x0, y0, lastY;
-    boolean moved, longFired;
+    boolean moved, longFired, railScrubbed;
     int pressedRail = -1;
     HudLauncher.App pressedApp;
 
@@ -123,6 +130,7 @@ final class DrawerTapeView extends View {
         removeCallbacks(launchRun);
         launchApp = null;
         launchAnimAt = 0;
+        inlineApp = null;
         if (Metro.calm) {
             openAnimAt = 0;
             switchAnimAt = 0;
@@ -134,8 +142,9 @@ final class DrawerTapeView extends View {
         postInvalidateOnAnimation();
     }
 
-    /** Triggers sector-switch holographic scanline & card slide */
+    /** Triggers sector-switch card slide */
     void playSectorSwitch(int fromIdx, int toIdx) {
+        inlineApp = null;
         if (Metro.calm) {
             switchAnimAt = 0;
             invalidate();
@@ -155,13 +164,19 @@ final class DrawerTapeView extends View {
                 holdStartAt = 0;
                 holdFlashApp = pressedApp;
                 holdFlashAt = Metro.calm ? 0 : SystemClock.uptimeMillis();
+                inlineApp = pressedApp;
+                inlineAnimAt = Metro.calm ? 0 : SystemClock.uptimeMillis();
+                inlineAnchor.setEmpty();
+                for (Object[] h : cardHits) {
+                    if (h[1] == pressedApp) { inlineAnchor.set((RectF) h[0]); break; }
+                }
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                l.hold(pressedApp);
                 pressedApp = null;
                 invalidate();
             } else if (dragZone == 1 && pressedRail >= 0 && pressedRail < sectors.size() && searchQ.isEmpty()) {
                 longFired = true;
                 holdStartAt = 0;
+                inlineApp = null;
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 openSectorMenu(pressedRail);
                 pressedRail = -1;
@@ -169,6 +184,34 @@ final class DrawerTapeView extends View {
             }
         }
     };
+
+    private void runInlineAction(HudLauncher.App a, int actionIdx) {
+        if (a == null) return;
+        inlineApp = null;
+        MetroFx.haptic(this, MetroFx.TICK);
+        String pk = a.cn.getPackageName();
+        switch (actionIdx) {
+            case 0: // RULES
+                AppRules.pick(l, a);
+                break;
+            case 1: // PRIV
+                AppInspectAct.open(l, pk);
+                break;
+            case 2: // INFO
+                try { l.la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { }
+                break;
+            case 3: // HIDE
+                boolean hid = l.hidden(a);
+                l.sp.edit().putBoolean("lh_" + a.key, !hid).apply();
+                Metro.toast(l, (hid ? "Unhidden: " : "Hidden: ") + a.label);
+                l.filter();
+                break;
+            default: // MORE
+                l.appMenu(a);
+                break;
+        }
+        invalidate();
+    }
 
     DrawerTapeView(HudLauncher launcher) {
         super(launcher);
@@ -408,6 +451,7 @@ final class DrawerTapeView extends View {
         c.drawColor(0xFF000000);
         railHits.clear();
         cardHits.clear();
+        inlineHits.clear();
 
         if (sectors.isEmpty()) {
             tp.setTypeface(mono); tp.setTextSize(12 * sd); tp.setColor(Metro.DIM); tp.setTextAlign(Paint.Align.CENTER);
@@ -739,6 +783,61 @@ final class DrawerTapeView extends View {
         float totalGridH = rows * (cardH + gap) + 36 * dp;
         maxGridScroll = Math.max(0, totalGridH - (H - headerH));
 
+        // ---- INLINE CARD QUICK-ACTION STRIP (anchored near held card)
+        if (inlineApp != null && !inlineAnchor.isEmpty()) {
+            float inT = 1f;
+            if (!Metro.calm && inlineAnimAt > 0) {
+                float im = nowUp - inlineAnimAt;
+                if (im < 160f) {
+                    inT = easeOutCubic(im / 160f);
+                    keepAnimating = true;
+                } else {
+                    inlineAnimAt = 0;
+                }
+            }
+            float barH = 44 * dp;
+            float barL = gridX;
+            float barR = W - 4 * dp;
+            float barT = (inlineAnchor.bottom + 6 * dp + barH <= H - 4 * dp)
+                    ? (inlineAnchor.bottom + 6 * dp)
+                    : Math.max(headerH + 4 * dp, inlineAnchor.top - barH - 6 * dp);
+            float barB = barT + barH;
+            float dy = (1f - inT) * 8 * dp;
+            int aBar = Math.round(255 * inT);
+
+            c.save();
+            c.translate(0, dy);
+            Metro.ncShape(path, barL, barT, barR, barB, 7 * dp, 1.5f * dp, (barR - barL) * 0.14f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(withAlpha(0xFF080A12, Math.round(245 * inT)));
+            c.drawPath(path, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.4f * dp);
+            p.setColor(withAlpha(sec.col, aBar));
+            c.drawPath(path, p);
+
+            // Title badge on top border
+            float cellW = (barR - barL - 8 * dp) / INLINE_LABELS.length;
+            tp.setTypeface(mono);
+            tp.setTextSize(9f * sd);
+            tp.setTextAlign(Paint.Align.CENTER);
+            for (int k = 0; k < INLINE_LABELS.length; k++) {
+                float xl = barL + 4 * dp + k * cellW;
+                float xr = xl + cellW;
+                if (k > 0) {
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(withAlpha(Metro.LINE, aBar));
+                    c.drawRect(xl, barT + 10 * dp, xl + dp, barB - 10 * dp, p);
+                }
+                int col = (k == 4) ? sec.col : (k == 3 ? HomeData.RED : Metro.TEXT);
+                tp.setColor(withAlpha(col, aBar));
+                String lbl = (k == 3 && l.hidden(inlineApp)) ? "SHOW" : INLINE_LABELS[k];
+                c.drawText(lbl, (xl + xr) / 2f, barT + barH * 0.58f, tp);
+                inlineHits.add(new Object[]{new RectF(xl, barT, xr, barB), k});
+            }
+            c.restore();
+        }
+
         if (keepAnimating) postInvalidateOnAnimation();
     }
 
@@ -750,8 +849,23 @@ final class DrawerTapeView extends View {
         if (a == MotionEvent.ACTION_DOWN) {
             if (PageSwipe.isEdge(e.getRawX(), getResources().getDisplayMetrics().widthPixels, dp)) return false;
             x0 = x; y0 = y; lastY = y;
-            moved = false; longFired = false;
+            moved = false; longFired = false; railScrubbed = false;
             pressedRail = -1; pressedApp = null;
+
+            // Check inline quick-action bar first if open
+            if (inlineApp != null) {
+                for (Object[] h : inlineHits) {
+                    if (((RectF) h[0]).contains(x, y)) {
+                        dragZone = 3;
+                        runInlineAction(inlineApp, (Integer) h[1]);
+                        return true;
+                    }
+                }
+                // Tap outside inline bar dismisses it
+                inlineApp = null;
+                invalidate();
+            }
+
             if (x < railW) {
                 dragZone = 1;
                 for (Object[] h : railHits) if (((RectF) h[0]).contains(x, y)) { pressedRail = (Integer) h[1]; break; }
@@ -767,6 +881,7 @@ final class DrawerTapeView extends View {
             return true;
         }
         if (a == MotionEvent.ACTION_MOVE) {
+            if (dragZone == 3) return true;
             float dy = y - lastY;
             if (!moved && Math.hypot(x - x0, y - y0) > PageSwipe.TAP_SLOP_DP * dp) {
                 moved = true;
@@ -777,7 +892,23 @@ final class DrawerTapeView extends View {
             }
             if (moved) {
                 if (dragZone == 1) {
-                    railScroll = Math.max(0, Math.min(maxRailScroll, railScroll - dy));
+                    // Thumb-scrub live through sectors along the left rail
+                    int hitIdx = -1;
+                    for (Object[] h : railHits) {
+                        RectF hr = (RectF) h[0];
+                        if (y >= hr.top && y <= hr.bottom) { hitIdx = (Integer) h[1]; break; }
+                    }
+                    if (hitIdx >= 0 && hitIdx < sectors.size() && hitIdx != secIdx) {
+                        int oldIdx = secIdx;
+                        secIdx = hitIdx;
+                        gridScroll = 0;
+                        railScrubbed = true;
+                        MetroFx.haptic(this, MetroFx.TICK);
+                        playSectorSwitch(oldIdx, secIdx);
+                    }
+                    if (maxRailScroll > 1f) {
+                        railScroll = Math.max(0, Math.min(maxRailScroll, railScroll - dy));
+                    }
                 } else if (dragZone == 2) {
                     gridScroll = Math.max(0, Math.min(maxGridScroll, gridScroll - dy));
                 }
@@ -789,14 +920,15 @@ final class DrawerTapeView extends View {
         if (a == MotionEvent.ACTION_CANCEL) {
             removeCallbacks(holdRun);
             holdStartAt = 0;
-            pressedRail = -1; pressedApp = null; dragZone = 0;
+            pressedRail = -1; pressedApp = null; dragZone = 0; railScrubbed = false;
             invalidate();
             return true;
         }
         if (a == MotionEvent.ACTION_UP) {
             removeCallbacks(holdRun);
             holdStartAt = 0;
-            if (!moved && !longFired) {
+            if (dragZone == 3) { dragZone = 0; return true; }
+            if (!moved && !longFired && !railScrubbed) {
                 if (dragZone == 1 && pressedRail >= 0 && pressedRail < sectors.size()) {
                     int oldIdx = secIdx;
                     secIdx = pressedRail;
@@ -815,7 +947,7 @@ final class DrawerTapeView extends View {
                     }
                 }
             }
-            pressedRail = -1; pressedApp = null; dragZone = 0;
+            pressedRail = -1; pressedApp = null; dragZone = 0; railScrubbed = false;
             invalidate();
             return true;
         }

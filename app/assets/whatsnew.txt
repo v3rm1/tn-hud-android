@@ -1393,3 +1393,12 @@ Cyberdeck App Drawer animations + Cyberpunk 2077 TidalCycles tones:
 
 520
 Removed scanline and laser sweep overlays from the Cyberdeck app drawer while keeping the staggered rail/card boot cascade, gliding sector rail indicator, chromatic header glitch, target-lock reticle, and long-press charge bar.
+
+
+521
+Cyberdeck UX + Per-App Rules + Battery Guard + Tone Studio:
+- Thumb-Scrub Sector Rail: dragging vertically along the left 22% Cyberdeck rail scrubs live through sectors with haptic ticks per boundary.
+- Inline Card Quick-Actions: long-pressing any app card opens a chamfered inline action strip right beside your thumb (RULES, PRIV, INFO, HIDE/SHOW, MORE) instead of a distant modal.
+- Instant Per-App Auto-Mute & Rotation Rules: wired AppRules into ShadeService accessibility window events for zero-delay enforcement, plus 1-tap Routines presets for Auto-mute social apps (Instagram/Reddit/Threads/TikTok/X) and Auto-rotate media & maps (YouTube/Gallery/Photos/Maps).
+- Battery Guard & Charging Telemetry: live charging wattage (+W) and temperature in Everywhere Shade and Routines, 1-tap Shizuku toggle between Samsung 80% Cap and 100% Full trip charge, plus a >39 C charging thermal guard alert.
+- Built-In Tone Studio (Settings -> Haptics & sounds): preview bundled CP2077 audio cues (Breach, Shard, plus any newly rendered TidalCycles cues in assets/tones/) and 1-tap install as Ringtone, Notification, or Alarm.
