@@ -180,11 +180,99 @@ public class TnKeyboard extends InputMethodService {
         Prefs.of(c).edit().putString("kbWords", b.toString()).apply();
     }
 
-    /** a finished word is learnt (letters only, two or more) */
+    // ---- rejected autocorrect pairs & suppressed suggestions (persisted in pref kbReject / kbSuppress)
+    static final java.util.HashSet<String> rejectPairs = new java.util.HashSet<String>();
+    static final java.util.HashSet<String> suppressed = new java.util.HashSet<String>();
+    static boolean rejectLoaded;
+
+    static synchronized void loadRejects(Context c) {
+        if (rejectLoaded) return;
+        rejectLoaded = true;
+        for (String ln : Prefs.of(c).getString("kbReject", "").split("\n")) {
+            String t = ln.trim();
+            if (!t.isEmpty()) rejectPairs.add(t);
+        }
+        for (String ln : Prefs.of(c).getString("kbSuppress", "").split("\n")) {
+            String t = ln.trim();
+            if (!t.isEmpty()) suppressed.add(t);
+        }
+    }
+
+    static synchronized void saveRejects(Context c) {
+        StringBuilder r = new StringBuilder();
+        int n = 0;
+        for (String s : rejectPairs) { if (++n > 800) break; r.append(s).append('\n'); }
+        StringBuilder sup = new StringBuilder();
+        n = 0;
+        for (String s : suppressed) { if (++n > 800) break; sup.append(s).append('\n'); }
+        Prefs.of(c).edit().putString("kbReject", r.toString()).putString("kbSuppress", sup.toString()).apply();
+    }
+
+    /** a finished word is learnt immediately (letters only, two or more) */
     void learn(String w) {
         if (noLearn || password || w == null || w.length() < 2 || !w.matches("\\p{L}[\\p{L}'\\u2019-]*")) return;
         String k = w.toLowerCase(Locale.getDefault());
-        synchronized (TnKeyboard.class) { Integer n = words(this).get(k); words.put(k, n == null ? 1 : Math.min(n + 1, 1000)); if (++sinceSave >= 25) { sinceSave = 0; saveWords(this); } }
+        synchronized (TnKeyboard.class) {
+            loadRejects(this);
+            suppressed.remove(k);
+            Integer n = words(this).get(k);
+            words.put(k, n == null ? 1 : Math.min(n + 1, 1000));
+            if (++sinceSave >= 5) { sinceSave = 0; saveWords(this); }
+        }
+    }
+
+    /** explicitly lock a typed word into personal dictionary and persist immediately */
+    void learnStrong(String w) {
+        if (noLearn || password || w == null || w.length() < 2) return;
+        String k = w.toLowerCase(Locale.getDefault());
+        synchronized (TnKeyboard.class) {
+            loadRejects(this);
+            suppressed.remove(k);
+            Integer n = words(this).get(k);
+            words.put(k, Math.max(4, n == null ? 4 : Math.min(n + 2, 1000)));
+            sinceSave = 0;
+            saveWords(this);
+            saveRejects(this);
+        }
+    }
+
+    /** forget/suppress a bad suggestion chip (long-press chip) */
+    void suppressWord(String w) {
+        if (w == null || w.trim().isEmpty()) return;
+        String k = w.trim().toLowerCase(Locale.getDefault());
+        synchronized (TnKeyboard.class) {
+            loadRejects(this);
+            words(this).remove(k);
+            suppressed.add(k);
+            saveWords(this);
+            saveRejects(this);
+        }
+    }
+
+    /** nearest 1-edit-distance match from YOUR OWN personal dictionary first */
+    String personalCorrect(String w) {
+        String fold = Dict.fold(w);
+        if (fold.length() < 4) return null;
+        String best = null;
+        int bestFreq = 0;
+        synchronized (TnKeyboard.class) {
+            loadRejects(this);
+            for (java.util.Map.Entry<String, Integer> e : words(this).entrySet()) {
+                int freq = e.getValue();
+                if (freq < 2) continue;
+                String cand = e.getKey();
+                if (suppressed.contains(cand)) continue;
+                if (Math.abs(cand.length() - fold.length()) > 1) continue;
+                String cf = Dict.fold(cand);
+                if (cf.equals(fold)) continue;
+                if (Dict.distance(fold, cf, 1) == 1 && freq > bestFreq) {
+                    if (rejectPairs.contains(fold + "\t" + cf)) continue;
+                    best = cand;
+                    bestFreq = freq;
+                }
+            }
+        }
+        return best;
     }
 
     /** up to three of your own words that start with what is typed, the commonest first */
@@ -193,9 +281,9 @@ public class TnKeyboard extends InputMethodService {
         if (prefix.length() < 1 || noLearn || password) return out;
         final String p = prefix.toLowerCase(Locale.getDefault());
         final HashMap<String, Integer> m;
-        synchronized (TnKeyboard.class) { m = new HashMap<String, Integer>(words(this)); }
+        synchronized (TnKeyboard.class) { loadRejects(this); m = new HashMap<String, Integer>(words(this)); }
         ArrayList<String> L = new ArrayList<String>();
-        for (String w : m.keySet()) if (w.startsWith(p) && !w.equals(p) && m.get(w) >= 2) L.add(w);
+        for (String w : m.keySet()) if (w.startsWith(p) && !w.equals(p) && m.get(w) >= 1 && !suppressed.contains(w)) L.add(w);
         java.util.Collections.sort(L, new java.util.Comparator<String>() { public int compare(String a, String b) { return m.get(b) - m.get(a); } });
         for (String w : L) { if (out.size() >= 3) break; out.add(w); }
         return out;
@@ -203,16 +291,36 @@ public class TnKeyboard extends InputMethodService {
 
     static String cased(String w, String typed) { return Dict.cased(w, typed); }
 
-    /** what to offer while a word is being typed: your own words, then the commonest words of the layout's language, then the other two languages' words (for text that mixes them),
-     *  then, when there are few, the nearest words to what was typed (a slip of a key); at most three */
+    /** what to offer while a word is being typed: your own words first (including personal typo match), then language dicts */
     ArrayList<String> suggest(String prefix) {
         ArrayList<String> out = new ArrayList<String>();
         if (prefix.isEmpty() || noLearn || password || numeric) return out;
+        synchronized (TnKeyboard.class) { loadRejects(this); }
         ArrayList<String> mine = candidates(prefix);
         for (String m : mine) if (out.size() < 2) out.add(cased(m, prefix));
-        for (String d : Dict.of(this, lang).complete(prefix, 3)) { String c = cased(d, prefix); if (out.size() < 3 && !out.contains(c)) out.add(c); }
-        for (int k = 1; k <= 2 && out.size() < 3; k++) for (String d : Dict.of(this, (lang + k) % 3).complete(prefix, 2)) { String c = cased(d, prefix); if (out.size() < 3 && !out.contains(c)) out.add(c); }
-        if (out.size() < 3 && prefix.length() >= 3) for (String d : Dict.of(this, lang).correct(prefix, 2)) { String c = cased(d, prefix); if (out.size() < 3 && !out.contains(c)) out.add(c); }
+        if (prefix.length() >= 4 && !known(prefix)) {
+            String pc = personalCorrect(prefix);
+            if (pc != null) {
+                String c = cased(pc, prefix);
+                if (out.size() < 3 && !out.contains(c)) out.add(0, c);
+            }
+        }
+        for (String d : Dict.of(this, lang).complete(prefix, 3)) {
+            if (suppressed.contains(d.toLowerCase(Locale.getDefault()))) continue;
+            String c = cased(d, prefix);
+            if (out.size() < 3 && !out.contains(c)) out.add(c);
+        }
+        for (int k = 1; k <= 2 && out.size() < 3; k++) for (String d : Dict.of(this, (lang + k) % 3).complete(prefix, 2)) {
+            if (suppressed.contains(d.toLowerCase(Locale.getDefault()))) continue;
+            String c = cased(d, prefix);
+            if (out.size() < 3 && !out.contains(c)) out.add(c);
+        }
+        if (out.size() < 3 && prefix.length() >= 3) for (String d : Dict.of(this, lang).correct(prefix, 2)) {
+            String dl = d.toLowerCase(Locale.getDefault());
+            if (suppressed.contains(dl) || rejectPairs.contains(Dict.fold(prefix) + "\t" + Dict.fold(dl))) continue;
+            String c = cased(d, prefix);
+            if (out.size() < 3 && !out.contains(c)) out.add(c);
+        }
         return out;
     }
 
@@ -276,29 +384,77 @@ public class TnKeyboard extends InputMethodService {
 
     String autoOrig = "", autoNew = ""; long autoAt;
 
-    /** called before a separator is committed: corrects the word before the cursor when it should */
+    /** true for ALL-CAPS acronyms (HUD, SSH) or CamelCase/internal-caps (OneUI, GitHub) that should never be autocorrected */
+    private static boolean isSpecialCasing(String w) {
+        boolean allUpper = true;
+        int uppers = 0;
+        for (int i = 0; i < w.length(); i++) {
+            char ch = w.charAt(i);
+            if (!Character.isLetter(ch)) return true; // apostrophes, hyphens, digits -> never auto-mangle
+            if (Character.isUpperCase(ch)) {
+                uppers++;
+                if (i > 0) return true; // internal capital (CamelCase or ALL-CAPS)
+            } else {
+                allUpper = false;
+            }
+        }
+        return allUpper && uppers >= 2;
+    }
+
+    /** called before a separator is committed: conservative autocorrect that respects your personal lexicon & rejections */
     void autoCorrect() {
         if (!sp.getBoolean("kbAuto", false) || noLearn || password || numeric || email || termux) return;
         InputConnection ic = getCurrentInputConnection();
         String w = wordBefore();
-        if (ic == null || w.length() < 3 || known(w)) return;
-        ArrayList<String> c = Dict.of(this, lang).correct(w, 1);
-        if (c.isEmpty()) return;
-        String fix = cased(c.get(0), w);
-        if (Dict.distance(Dict.fold(w), Dict.fold(fix), 2) > 1) return;
+        if (ic == null || w.length() < 4 || known(w) || isSpecialCasing(w)) return;
+        // Skip mid-sentence capitalized proper nouns (names, brands, places)
+        if (Character.isUpperCase(w.charAt(0))) {
+            String ln = lineBefore();
+            String beforeW = ln.substring(0, Math.max(0, ln.length() - w.length())).trim();
+            if (!beforeW.isEmpty()) {
+                char prevCh = beforeW.charAt(beforeW.length() - 1);
+                if (prevCh != '.' && prevCh != '!' && prevCh != '?' && prevCh != '\n') return;
+            }
+        }
+        synchronized (TnKeyboard.class) { loadRejects(this); }
+        String foldW = Dict.fold(w);
+        // 1. Prefer your own personal vocabulary for 1-typo fixes
+        String pick = personalCorrect(w);
+        // 2. Otherwise check static dictionary, requiring same first letter (or clear 1-edit transposition) & not rejected
+        if (pick == null) {
+            ArrayList<String> c = Dict.of(this, lang).correct(w, 2);
+            for (String cand : c) {
+                String fc = Dict.fold(cand);
+                if (suppressed.contains(cand.toLowerCase(Locale.getDefault()))) continue;
+                if (rejectPairs.contains(foldW + "\t" + fc)) continue;
+                if (Dict.distance(foldW, fc, 2) > 1) continue;
+                boolean sameFirst = !foldW.isEmpty() && !fc.isEmpty() && foldW.charAt(0) == fc.charAt(0);
+                boolean swapFirst = foldW.length() >= 2 && fc.length() >= 2 && foldW.charAt(0) == fc.charAt(1) && foldW.charAt(1) == fc.charAt(0);
+                if (!sameFirst && !swapFirst) continue;
+                pick = cand;
+                break;
+            }
+        }
+        if (pick == null) return;
+        String fix = cased(pick, w);
+        if (fix.equals(w)) return;
         ic.beginBatchEdit(); ic.deleteSurroundingText(w.length(), 0); ic.commitText(fix, 1); ic.endBatchEdit();
         autoOrig = w; autoNew = fix; autoAt = System.currentTimeMillis();
     }
 
-    /** backspace right after an autocorrect: the word as typed comes back (and is learnt, so it is left alone) */
+    /** backspace right after an autocorrect: restores your typed word, locks it in your dictionary, and permanently blocks that wrong pair */
     boolean undoAuto() {
-        if (autoNew.isEmpty() || System.currentTimeMillis() - autoAt > 6000L) { autoNew = ""; return false; }
+        if (autoNew.isEmpty() || System.currentTimeMillis() - autoAt > 8000L) { autoNew = ""; return false; }
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return false;
         CharSequence b = ic.getTextBeforeCursor(autoNew.length() + 1, 0);
         if (b == null || b.length() < autoNew.length() + 1 || !b.subSequence(0, autoNew.length()).toString().equals(autoNew)) { autoNew = ""; return false; }
         ic.beginBatchEdit(); ic.deleteSurroundingText(autoNew.length() + 1, 0); ic.commitText(autoOrig + b.subSequence(autoNew.length(), b.length()), 1); ic.endBatchEdit();
-        synchronized (TnKeyboard.class) { String k = autoOrig.toLowerCase(Locale.getDefault()); words(this).put(k, 3); }
+        synchronized (TnKeyboard.class) {
+            loadRejects(this);
+            rejectPairs.add(Dict.fold(autoOrig) + "\t" + Dict.fold(autoNew));
+        }
+        learnStrong(autoOrig);
         autoNew = ""; autoOrig = "";
         afterText();
         return true;
@@ -405,7 +561,7 @@ public class TnKeyboard extends InputMethodService {
     @Override public void onFinishInputView(boolean finishingInput) {
         voice.stop(null); voice.macroMode = false;
         super.onFinishInputView(finishingInput);
-        synchronized (TnKeyboard.class) { saveWords(this); sinceSave = 0; }
+        synchronized (TnKeyboard.class) { saveWords(this); saveRejects(this); sinceSave = 0; }
         Typing.save(this);
         h.removeCallbacks(pauseRun);
         synchronized (TnKeyboard.class) { saveBi(this); }
@@ -573,11 +729,15 @@ public class TnKeyboard extends InputMethodService {
             afterText();
         } }));
         ArrayList<String> L = suggest(w);
-        if (!L.isEmpty() && w.length() >= 1) {                                  // the word as typed first (a tap keeps it and learns it), then what it could be
+        if (!L.isEmpty() && w.length() >= 1) {                                  // the word as typed first (tap locks it into personal dictionary immediately)
             final String typed = w;
-            stripBox.addView(chipView("\u201c" + w + "\u201d", Metro.DIM, new Runnable() { public void run() { learn(typed); replaceWord(typed + " "); } }));
+            stripBox.addView(chipView("\u201c" + w + "\u201d", Metro.DIM, new Runnable() { public void run() { learnStrong(typed); replaceWord(typed + " "); } }));
         }
-        for (final String c : L) stripBox.addView(chipView(c, Metro.TEXT, new Runnable() { public void run() { replaceWord(c + " "); } }));
+        for (final String c : L) stripBox.addView(chipView(c, Metro.TEXT, new Runnable() { public void run() { replaceWord(c + " "); } }, new Runnable() { public void run() {
+            suppressWord(c);
+            Metro.toast(TnKeyboard.this, "Won't suggest \"" + c + "\"");
+            refreshStrip();
+        } }));
         if (w.isEmpty() && line.endsWith(" ") && !numeric && !password) {                // a word is done: the words that came next before, then the model's
             for (final String nx : nextWords(lastWord(line))) stripBox.addView(chipView(nx, Metro.TEXT, new Runnable() { public void run() { insert(nx + " "); } }));
             if (modelFor.equals(line)) for (final String mw : modelChips) stripBox.addView(chipView("\u203a " + mw, Metro.ACCENT, new Runnable() { public void run() { insert(mw + " "); } }));

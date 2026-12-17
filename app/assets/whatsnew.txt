@@ -1421,3 +1421,10 @@ Full Pure-#000000 AMOLED UI Design Overhaul (all 22 visual refinements):
 - Cyberdeck Drawer & CLI Top Bar: netrunner '>_ ' chamfered search prompt with cyan focus border, chamfered LIST/settings caps, brighter active rail badges, muted inactive rail contrast, and top specular highlights on cards.
 - Status Bar & Lock Screen & Desk Companion: 4-segment battery + 5-tick signal micro-gauges in HudBar, razor-thin 2 dp bottom daylight horizon line on MetroLock (matching TN-HUD Null watch face), and burn-in-safe corner framing + wattage/charge progress bar on HudDream.
 - Everywhere Shade, Switcher, Sub-Apps & Ask: album-colour media rail, sender-colour notification edge bars, pure-black active tile outlines, tactical Switcher window frames with ACTIVE/recency tags, 28% accent-weighted sub-app header dividers + unified tabStrip helper, right-aligned cyan '>' user prompt rail + emerald/cyan GHOST reply gutters in Ask, and centered cyan spacebar notch on TnKeyboard.
+
+
+525
+Smarter adaptive keyboard dictionary (TnKeyboard):
+- Faster, reliable personal learning: persists learned words every 5 words + on keyboard close, surfaces personal completions after first use, and immediately locks words into your personal lexicon when tapping "typed" or undoing an autocorrect.
+- Eliminated aggressive wrong autocorrections: never autocorrects <=3-char words, ALL-CAPS acronyms, CamelCase, mid-sentence proper nouns, or words with digits/symbols; checks your own personal vocabulary first for 1-typo fixes and requires matching first letter (or first-two-letter transposition) for static dictionary fixes.
+- Permanent rejection memory: hitting Backspace right after an autocorrect restores your word, locks it in your dictionary, and permanently blocks that wrong pair; long-pressing any suggestion chip suppresses it from future suggestions.
