@@ -378,8 +378,19 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         super.onPause();
     }
 
+    /** coming home from an app: stateHidden only applies to forward navigation, so the app's keyboard would stay up */
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus && (search == null || !search.hasFocus())) {
+            InputMethodManager im = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null) im.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
+        }
+    }
+
     @Override protected void onNewIntent(Intent i) {          // home pressed while we are in front
         super.onNewIntent(i);
+        InputMethodManager imh = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imh != null && (search == null || !search.hasFocus())) imh.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
         if (handleOpen(i)) return;
         if (panelOpen()) closePanel();
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();

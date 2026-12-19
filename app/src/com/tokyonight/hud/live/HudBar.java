@@ -171,7 +171,7 @@ final class HudBar extends View {
         }
         // right, from the edge inwards: battery %, network, flags
         float r = W - pad;
-        int bc = charging ? Metro.ACCENT : battery >= 0 && battery <= 15 ? Metro.RED
+        int bc = charging ? Metro.GREEN : battery >= 0 && battery <= 15 ? Metro.RED : battery >= 0 && battery <= 30 ? Metro.ORANGE
                 : Layers.on(getContext()) && HudBus.data != null && Layers.shortOfBed(getContext(), HudBus.data) ? 0xFFE0AF68 : Metro.BRIGHT;
         String bt = android.os.SystemClock.uptimeMillis() < timeUntil ? batteryTime() : null;
         if (bt != null) r -= text(c, bt, r, base, 10, mono, bc, true) + 10 * dp;

@@ -581,7 +581,7 @@ final class MetroShade {
     /** a shell command through Shizuku, then the squares again */
     View.OnClickListener shell(final String cmd) {
         return new View.OnClickListener() { public void onClick(View v) {
-            Priv.runAsync(cmd, new Runnable() { public void run() { view.postDelayed(refill, 600); } });
+            Priv.runAsync(cmd, new Runnable() { public void run() { view.postDelayed(refill, 600); view.postDelayed(refill, 1600); view.postDelayed(refill, 3200); } });   // radios take a second or more to settle
         } };
     }
 
@@ -682,7 +682,8 @@ final class MetroShade {
         boolean nfc0 = false;
         try { android.nfc.NfcAdapter na = android.nfc.NfcAdapter.getDefaultAdapter(c); nfc0 = na != null && na.isEnabled(); } catch (Throwable ignored) { }
         final boolean nfc = nfc0;
-        square(-1, "\u2261", "NFC", nfc, Priv.ready() ? shell("svc nfc " + (nfc ? "disable" : "enable")) : panelIntent("android.settings.panel.action.NFC"));
+        square(-1, "\u2261", "NFC", nfc, Priv.ready() ? shell("svc nfc " + (nfc ? "disable" : "enable")) : panelIntent("android.settings.NFC_SETTINGS"));
+        hold("android.settings.NFC_SETTINGS");
         final int red = sp.getInt("redMode", 0);
         square(Metro.I_RED, "RED MODE", red != 0, new View.OnClickListener() { public void onClick(View v) {
             if (red != 0) sp.edit().putInt("redModeLast", red).putInt("redMode", 0).apply();     // off; remembers the mode
