@@ -31,7 +31,7 @@ public class PeakAct extends Activity implements SensorEventListener {
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(SubAppChrome.withHubTap(this, v));
+        setContentView(SubAppChrome.deckFrame(this, "PEAKS", Metro.ACCENT, v));
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         android.location.Location f = Places.fix;
         if (f != null) decl = new android.hardware.GeomagneticField((float) f.getLatitude(), (float) f.getLongitude(), (float) f.getAltitude(), System.currentTimeMillis()).getDeclination();
@@ -75,7 +75,6 @@ public class PeakAct extends Activity implements SensorEventListener {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
             int acc = Metro.ACCENT;
-            text(c, "TN-HUD // PEAKS \u25be", m, 40 * dp, 11, acc, Paint.Align.LEFT, true);
             Terrain.Horizon hz = Terrain.horizon(getContext());
             if (hz == null || Float.isNaN(az)) {
                 text(c, Places.fix == null ? "waiting for a location fix" : "reading the terrain…", w / 2, h / 2, 14, Metro.SUB, Paint.Align.CENTER, false);

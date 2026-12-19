@@ -25,7 +25,7 @@ public class CardAct extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(0xFF000000);
         sv.addView(new V(this));
-        setContentView(SubAppChrome.withHubTap(this, sv));
+        setContentView(SubAppChrome.deckFrame(this, "MODEL REPORT CARD", Metro.ACCENT, sv));
     }
 
     static String pct(float f) { return Math.round(f * 100) + " %"; }
@@ -44,9 +44,8 @@ public class CardAct extends Activity {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float W = getWidth(), m = 16 * dp, y = 40 * dp, iw = W - 2 * m;
+            float W = getWidth(), m = 16 * dp, y = 18 * dp, iw = W - 2 * m;
             int acc0 = Metro.ACCENT, alt = 0xFFBB9AF7;
-            text(c, "TN-HUD // MODEL REPORT CARD \u25be", m, y, 11, acc0, Paint.Align.LEFT, 0);
             y += 46 * dp;
             // ---- today's guesses
             int today = Days.day(System.currentTimeMillis());

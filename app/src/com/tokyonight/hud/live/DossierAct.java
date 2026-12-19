@@ -37,7 +37,7 @@ public class DossierAct extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(SubAppChrome.withHubTap(this, sv));
+        setContentView(SubAppChrome.deckFrame(this, "DOSSIER", Metro.ACCENT, sv));
         final String u = uri();
         if (u == null) { pick(); return; }
         if (checkSelfPermission("android.permission.READ_CONTACTS") != 0) { requestPermissions(new String[]{"android.permission.READ_CONTACTS"}, 1); }
@@ -239,7 +239,6 @@ public class DossierAct extends Activity {
             float W = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT;
             hits.clear();
-            text(c, "TN-HUD // SCAN \u25be", m, y, 11, acc, Paint.Align.LEFT, 0);
             text(c, "CONTACTS \u203a", W - m, y, 11, acc, Paint.Align.RIGHT, 0);                // the contacts to pick or search, in the dialler
             hits.add(new Object[]{new RectF(W - m - 120 * dp, y - 26 * dp, W, y + 14 * dp), new Runnable() { public void run() { contactList(); } }});
             People.Dossier x = d;

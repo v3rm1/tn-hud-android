@@ -26,7 +26,7 @@ public class SignalAct extends Activity {
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(SubAppChrome.withHubTap(this, v));
+        setContentView(SubAppChrome.deckFrame(this, "SIGNAL MAP", Metro.ACCENT, v));
         Places.now(this, new Places.Got() { public void on(final android.location.Location l) {
             if (l == null) { status = "No location"; v.invalidate(); return; }
             status = "Kriging…"; v.invalidate();
@@ -57,7 +57,6 @@ public class SignalAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
-            text(c, "TN-HUD // SIGNAL MAP \u25be", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             if (map == null) { text(c, status, m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
             if (map.z == null) {
                 text(c, map.pts.length + " samples here so far", m, 90 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);

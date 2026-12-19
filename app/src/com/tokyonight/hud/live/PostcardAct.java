@@ -225,9 +225,8 @@ public class PostcardAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             hits.clear();
-            float w = getWidth(), m = 16 * dp, y = 40 * dp;
+            float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
-            text(c, "TN-HUD // POSTCARD", m, y, 11, acc, true);
             y += 46 * dp;
             if (photo == null) {
                 text(c, gridTrip != null ? "from " + gridTrip.dest : "pick a photo", m, y, 26, 0xFFFFFFFF, false); y += 22 * dp;

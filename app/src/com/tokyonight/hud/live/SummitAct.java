@@ -26,7 +26,7 @@ public class SummitAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(SubAppChrome.withHubTap(this, sv));
+        setContentView(SubAppChrome.deckFrame(this, "SUMMIT LOG", Metro.ACCENT, sv));
         new Thread(new Runnable() { public void run() {
             final ArrayList<Object[]> L = Summits.table(SummitAct.this);
             runOnUiThread(new Runnable() { public void run() { rows = L; v.requestLayout(); v.invalidate(); } });
@@ -50,11 +50,10 @@ public class SummitAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             hits.clear();
-            float w = getWidth(), m = 16 * dp, y = 40 * dp;
+            float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
             int reached = 0, near = 0, top = 0;
             for (Object[] r : rows) { if ((Integer) r[2] > 0) { reached++; top = Math.max(top, (Integer) r[1]); } else near++; }
-            text(c, "TN-HUD // SUMMIT LOG \u25be", m, y, 11, acc, Paint.Align.LEFT, true);
             y += 46 * dp;
             text(c, String.valueOf(reached), m, y, 44, 0xFFFFFFFF, Paint.Align.LEFT, false);
             text(c, (reached == 1 ? "PEAK" : "PEAKS") + (top > 0 ? String.format(Locale.ROOT, " · HIGHEST %,d M", top) : ""), m + 70 * dp, y, 11, dim, Paint.Align.LEFT, true);

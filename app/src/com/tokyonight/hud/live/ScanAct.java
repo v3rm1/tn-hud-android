@@ -39,7 +39,7 @@ public class ScanAct extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(SubAppChrome.withHubTap(this, sv));
+        setContentView(SubAppChrome.deckFrame(this, "AREA SCAN", Metro.ACCENT, sv));
         double[] at = here(this);
         if (at == null) { state = "NO POSITION YET · location is off or not found"; return; }
         lat = at[0]; lon = at[1];
@@ -132,10 +132,9 @@ public class ScanAct extends Activity {
         V(Context c) { super(c); }
 
         @Override protected void onDraw(Canvas c) {
-            float W = getWidth(), m = 16 * dp, y = 40 * dp;
+            float W = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT;
             hits.clear();
-            text(c, "TN-HUD // AREA SCAN \u25be", m, y, 11, acc, Paint.Align.LEFT, 0);
             y += 26 * dp;
             if (!Double.isNaN(lat)) {
                 text(c, String.format(Locale.US, "%.3f° %s  %.3f° %s", Math.abs(lat), lat >= 0 ? "N" : "S", Math.abs(lon), lon >= 0 ? "E" : "W"), m, y, 10, Metro.DIM, Paint.Align.LEFT, 0);

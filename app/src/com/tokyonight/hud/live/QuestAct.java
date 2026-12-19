@@ -33,7 +33,7 @@ public class QuestAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(SubAppChrome.withHubTap(this, sv));
+        setContentView(SubAppChrome.deckFrame(this, "SIDE QUESTS", Metro.ACCENT, sv));
         String said = getIntent().getStringExtra("mood");
         if (said != null && !said.trim().isEmpty()) typed(said);
         else if (Quests.on(this) && Quests.current(this) == null && Quests.done(this).isEmpty()) find(false);   // the first weekly one, now
@@ -162,9 +162,8 @@ public class QuestAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             hits.clear();
-            float w = getWidth(), m = 16 * dp, y = 40 * dp;
+            float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99E2E8FF;
-            text(c, "TN-HUD // SIDE QUESTS \u25be", m, y, 11, acc, Paint.Align.LEFT, true);
             Context cx = getContext();
             if (!Quests.on(cx)) { text(c, "Side quests are off (Settings › Days & errands)", m, y + 40 * dp, 13, dim, Paint.Align.LEFT, true); return; }
             Location f = Places.fix;

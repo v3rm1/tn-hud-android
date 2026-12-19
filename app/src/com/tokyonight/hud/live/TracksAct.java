@@ -112,7 +112,6 @@ public class TracksAct extends Activity {
             long t0 = Moments.weekStart() - back * 7 * 86400000L;
             if (months) { L = new ArrayList<Tracker.Track>(); for (Tracker.Track t : Tracker.tracks(cx)) if (System.currentTimeMillis() - t.start < 120 * 86400000L) L.add(t); }
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.getDefault());
-            text(c, "TN-HUD // PATHS \u25be", m, 40 * dp, 11, MetroShade.mono(cx), acc, Paint.Align.LEFT);
             text(c, "SHARE GPX \u203a", w - m, 40 * dp, 11, MetroShade.mono(cx), L.isEmpty() ? Metro.LINE : acc, Paint.Align.RIGHT);
             if (months) text(c, "120 days", m, 86 * dp, Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);
             else text(c, (back == 0 ? "this week" : back == 1 ? "last week" : df.format(new java.util.Date(t0)).toLowerCase(Locale.getDefault())), m, 86 * dp, Metro.TITLE, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);   // the page title, as everywhere

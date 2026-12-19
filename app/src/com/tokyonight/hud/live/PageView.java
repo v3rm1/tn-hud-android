@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 
@@ -110,25 +111,13 @@ abstract class PageView extends View {
         return foldY0;
     }
 
+    TextView deckTitle;                                          // the shared header's title (host() sets it)
+
+    /** the page's title goes to the deck header above it (pages that show several views retitle it); returns the y the body starts at */
     float header(Canvas c, String s) {
-        text(c, "TN-HUD // " + s + " \u25be", 16 * dp, 26 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
-        hits.add(new Object[]{new RectF(0, 6 * dp, Math.min(getWidth() > 0 ? getWidth() - 64 * dp : 240 * dp, 280 * dp), 38 * dp),
-                new Runnable() { public void run() { SubAppChrome.showHubSwitcher(getContext()); } }});     // the breadcrumb opens the hub switcher, as a headed screen's title does
-        if (settingsGroup != null && getWidth() > 0) {
-            final String grp = settingsGroup;
-            float r = getWidth() - 16 * dp;
-            text(c, "SET", r, 26 * dp, 11, Metro.DIM, Paint.Align.RIGHT, true);
-            hits.add(new Object[]{new RectF(r - 44 * dp, 6 * dp, getWidth() - 4 * dp, 38 * dp),
-                    new Runnable() { public void run() { SetWallpaper.openGroup(getContext(), grp); } }});
-        }
-        if (getWidth() > 0) {
-            float ry = 34 * dp;
-            q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE);
-            c.drawRect(16 * dp, ry, getWidth() - 16 * dp, ry + Math.max(1f, dp), q);
-            q.setColor(Metro.ACCENT);
-            c.drawRect(16 * dp, ry, 40 * dp, ry + Math.max(1.5f, 1.5f * dp), q);
-        }
-        return 34 * dp;
+        final String t = s + " \u25be";
+        if (deckTitle != null && !t.contentEquals(deckTitle.getText())) post(new Runnable() { public void run() { deckTitle.setText(t); } });
+        return 10 * dp;
     }
 
     /** an outlined chamfered mono button with its left edge at x and its top at y; returns its right edge */
@@ -194,7 +183,21 @@ abstract class PageView extends View {
         android.widget.ScrollView sv = new android.widget.ScrollView(a);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        a.setContentView(sv);
+        View set = null;
+        if (v.settingsGroup != null) {
+            final String grp = v.settingsGroup;
+            android.widget.TextView t = new android.widget.TextView(a);
+            t.setText("SET"); t.setTextColor(Metro.SUB); t.setTypeface(MetroShade.mono(a)); t.setTextSize(10); t.setLetterSpacing(0.10f);
+            float dp = a.getResources().getDisplayMetrics().density;
+            t.setPadding(Math.round(9 * dp), Math.round(6 * dp), Math.round(9 * dp), Math.round(6 * dp));
+            t.setBackground(Glass.tactileCut(Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
+            t.setContentDescription("Settings for this page");
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { MetroFx.haptic(x, MetroFx.TICK); SetWallpaper.openGroup(x.getContext(), grp); } });
+            set = t;
+        }
+        android.widget.LinearLayout frame = SubAppChrome.deckFrame(a, String.valueOf(a.getTitle()).toUpperCase(java.util.Locale.getDefault()), Metro.ACCENT, sv, set);
+        v.deckTitle = (android.widget.TextView) frame.getChildAt(0).getTag();
+        a.setContentView(frame);
         return sv;
     }
 

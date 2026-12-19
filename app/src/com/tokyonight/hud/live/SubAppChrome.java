@@ -122,8 +122,25 @@ final class SubAppChrome {
         rlp.topMargin = Math.round(4 * dp);
         rlp.bottomMargin = Math.round(4 * dp);
         wrap.addView(rule, rlp);
+        wrap.setTag(ttl);                                        // deckFrame's owner can retitle it (a page with several views)
         return wrap;
     }
+
+    /** the deck frame every screen shares: the cockpit header (back, title, hub switcher, mode pip, an optional action) over the content,
+     *  so a canvas-drawn screen has the same top as the deck and needs no breadcrumb of its own */
+    static LinearLayout deckFrame(Activity a, String title, int accent, View content, View rightAction) {
+        float dp = a.getResources().getDisplayMetrics().density;
+        LinearLayout root = new LinearLayout(a);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF000000);
+        LinearLayout h = header(a, title, accent, rightAction);
+        Metro.insetPadding(h, Math.round(16 * dp), Math.round(8 * dp), Math.round(16 * dp), 0);
+        root.addView(h, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return root;
+    }
+
+    static LinearLayout deckFrame(Activity a, String title, int accent, View content) { return deckFrame(a, title, accent, content, null); }
 
     interface TabPick { void on(int idx); }
 
@@ -196,34 +213,17 @@ final class SubAppChrome {
         apply.run();
     }
 
-    /** a canvas screen that draws its own "TN-HUD // NAME" line: a tap on that line opens the hub switcher, as the title of a
-     *  headed screen does. The touches pass through to the screen unchanged. */
-    static android.widget.FrameLayout withHubTap(final Activity a, View content) {
-        final float dp = a.getResources().getDisplayMetrics().density;
-        android.widget.FrameLayout f = new android.widget.FrameLayout(a) {
-            float dx, dy; long dt;
-            @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-                int m = e.getActionMasked();
-                if (m == android.view.MotionEvent.ACTION_DOWN) { dx = e.getX(); dy = e.getY(); dt = e.getEventTime(); }
-                else if (m == android.view.MotionEvent.ACTION_UP && dx < 280 * dp && dy < 64 * dp && e.getEventTime() - dt < 350
-                        && Math.hypot(e.getX() - dx, e.getY() - dy) < 10 * dp) { MetroFx.haptic(this, MetroFx.TICK); showHubSwitcher(a); }
-                return super.dispatchTouchEvent(e);
-            }
-        };
-        f.setBackgroundColor(0xFF000000);
-        f.setContentDescription(a.getTitle() + ", tap the top left to switch hub");
-        f.addView(content, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        return f;
-    }
-
     /** a camera screen without a header of its own: the shared tabs above its content */
     static LinearLayout withCameraTabs(Activity a, View content, int active) {
         float dp = a.getResources().getDisplayMetrics().density;
         LinearLayout w = new LinearLayout(a);
         w.setOrientation(LinearLayout.VERTICAL);
         w.setBackgroundColor(0xFF000000);
+        LinearLayout h = header(a, "CAMERA", HomeData.ORANGE, null);
+        Metro.insetPadding(h, Math.round(16 * dp), Math.round(8 * dp), Math.round(16 * dp), 0);
+        w.addView(h, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout t = cameraTabs(a, active);
-        Metro.insetPadding(t, Math.round(12 * dp), Math.round(6 * dp), Math.round(12 * dp), Math.round(4 * dp));
+        t.setPadding(Math.round(16 * dp), 0, Math.round(16 * dp), Math.round(4 * dp));
         w.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         w.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return w;

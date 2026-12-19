@@ -26,7 +26,7 @@ public class TripAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(SubAppChrome.withHubTap(this, sv));
+        setContentView(SubAppChrome.deckFrame(this, "TRIP", Metro.ACCENT, sv));
         load(false);
     }
 
@@ -105,9 +105,8 @@ public class TripAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             hits.clear();
-            float w = getWidth(), m = 16 * dp, y = 40 * dp;
+            float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
-            text(c, "TN-HUD // TRIP \u25be", m, y, 11, acc, Paint.Align.LEFT, true);
             long trSaved = Prefs.lng(getContext(), "trSavedAt", 0);
             if (trSaved > 0 && !loading) {
                 text(c, "CACHED " + Ops.dur(Math.max(60000L, System.currentTimeMillis() - trSaved)).toUpperCase(Locale.ROOT) + " AGO", w - m, y, 10, dim, Paint.Align.RIGHT, true);

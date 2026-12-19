@@ -25,7 +25,7 @@ public class SquareAct extends Activity {
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(SubAppChrome.withHubTap(this, v));
+        setContentView(SubAppChrome.deckFrame(this, "MAX SQUARE", Metro.ACCENT, v));
         new Thread(new Runnable() { public void run() {
             final HashSet<Long> C = new HashSet<Long>(Explore.seen(SquareAct.this));
             final long[] B = Squares.max(C);
@@ -52,7 +52,6 @@ public class SquareAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
-            text(c, "TN-HUD // MAX SQUARE \u25be", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             if (cells == null) { text(c, "…", m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
             if (best[0] == 0) { text(c, "Nothing explored yet", m, 90 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false); return; }
             int s = (int) best[0];

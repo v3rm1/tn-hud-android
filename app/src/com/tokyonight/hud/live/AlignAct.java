@@ -147,9 +147,8 @@ public class AlignAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             hits.clear();
-            float w = getWidth(), m = 16 * dp, y = 40 * dp;
+            float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF, SUN = 0xFFE0AF68, MOON = 0xFFC0CAF5;
-            text(c, "TN-HUD // SUN & MOON LINES", m, y, 11, acc, Paint.Align.LEFT, true);
             y += 22 * dp;
             if (Double.isNaN(lat())) { text(c, "Waiting for a location fix", m, y + 30 * dp, 18, dim, Paint.Align.LEFT, false); bottom = y + 60 * dp; return; }
             text(c, (fromThere ? "FROM " + spotName.toUpperCase(Locale.getDefault()) : "FROM WHERE YOU ARE") + String.format(Locale.ROOT, " · %.4f, %.4f", lat(), lon()), m, y, 10, dim, Paint.Align.LEFT, true);

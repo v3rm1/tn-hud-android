@@ -28,7 +28,7 @@ public class WatchAct extends Activity {
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(SubAppChrome.withHubTap(this, v));
+        setContentView(SubAppChrome.deckFrame(this, "WATCH", Metro.ACCENT, v));
     }
 
     @Override protected void onResume() {
@@ -79,7 +79,6 @@ public class WatchAct extends Activity {
             hits.clear();
             float w = getWidth(), h = getHeight(), m = 16 * dp;
             int acc = Metro.ACCENT, dim = 0x99E2E8FF;
-            text(c, "TN-HUD // WATCH \u25be", m, 40 * dp, 11, acc, Paint.Align.LEFT, true);
 
             // the true time, to the tenth
             long t = Watch.now();

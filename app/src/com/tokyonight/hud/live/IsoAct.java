@@ -27,7 +27,7 @@ public class IsoAct extends Activity {
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(SubAppChrome.withHubTap(this, v));
+        setContentView(SubAppChrome.deckFrame(this, "ISOCHRONES", Metro.ACCENT, v));
         Places.now(this, new Places.Got() { public void on(final android.location.Location l) {
             if (l == null) { status = "No location"; v.invalidate(); return; }
             status = "Asking Transitous…"; v.invalidate();
@@ -56,7 +56,6 @@ public class IsoAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
-            text(c, "TN-HUD // ISOCHRONES \u25be", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             if (f == null) { text(c, status, m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
             float top = 70 * dp, size = Math.min(w, h - top - 150 * dp), left = (w - size) / 2, cs = size / f.n;
             int[] band = {0x553D59A1 | 0, 0x447AA2F7, 0x33BB9AF7};

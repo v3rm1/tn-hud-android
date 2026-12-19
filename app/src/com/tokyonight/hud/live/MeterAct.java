@@ -97,9 +97,8 @@ public class MeterAct extends Activity implements SensorEventListener {
 
         @Override protected void onDraw(Canvas c) {
             hits.clear();
-            float w = getWidth(), m = 16 * dp, y = 40 * dp;
+            float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
-            text(c, "TN-HUD // LIGHT METER", m, y, 11, acc, Paint.Align.LEFT, true);
             y += 22 * dp;
             text(c, "INCIDENT: AT THE SUBJECT, SCREEN TOWARDS THE CAMERA", m, y, 10, dim, Paint.Align.LEFT, true);
             y += 80 * dp;

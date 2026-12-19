@@ -37,7 +37,7 @@ public class YearAct extends Activity {
         today = Days.day(System.currentTimeMillis());
         layer = Math.max(0, Math.min(LAYERS.length - 1, Prefs.of(this).getInt("yrLayer", 0)));
         v = new V(this); v.setBackgroundColor(0xFF000000);
-        setContentView(SubAppChrome.withHubTap(this, v));
+        setContentView(SubAppChrome.deckFrame(this, "YEAR IN PIXELS", Metro.ACCENT, v));
         load();
     }
 
@@ -161,10 +161,9 @@ public class YearAct extends Activity {
         void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al) { text(c, s, x, y, sz, col, al, 0); }
 
         @Override protected void onDraw(Canvas c) {
-            float W = getWidth(), m = 16 * dp, y = 40 * dp;
+            float W = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT;
             hits.clear();
-            text(c, "TN-HUD // YEAR IN PIXELS \u25be", m, y, 11, acc, Paint.Align.LEFT);
             y += 22 * dp;
             // the layers as chips
             float cx = m;

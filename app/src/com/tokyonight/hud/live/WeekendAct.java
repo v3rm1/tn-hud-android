@@ -26,7 +26,7 @@ public class WeekendAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(SubAppChrome.withHubTap(this, sv));
+        setContentView(SubAppChrome.deckFrame(this, "WEEKEND", Metro.ACCENT, sv));
         if (Weekend.plan(this) == null) replan();
     }
 
@@ -108,9 +108,8 @@ public class WeekendAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             hits.clear();
-            float w = getWidth(), m = 16 * dp, y = 40 * dp;
+            float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99E2E8FF;
-            text(c, "TN-HUD // WEEKEND \u25be", m, y, 11, acc, Paint.Align.LEFT, true);
             org.json.JSONObject pl = Weekend.plan(getContext());
             y += 46 * dp;
             if (pl == null) {
