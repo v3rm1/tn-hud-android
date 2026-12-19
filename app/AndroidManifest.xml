@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="549" android:versionName="56.46">
+    package="com.tokyonight.hud.live" android:versionCode="550" android:versionName="56.47">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -207,7 +207,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar" android:windowSoftInputMode="stateHidden">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
-    <activity android:name=".FujiAct" android:exported="true" android:label="Fuji camera" android:icon="@drawable/ic_app_camera"
+    <activity android:name=".FujiAct" android:exported="true" android:label="Camera" android:icon="@drawable/ic_app_camera"
         android:taskAffinity="com.tokyonight.hud.live.camera" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>

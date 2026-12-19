@@ -1441,3 +1441,91 @@ UI & Styling Unification Pass (v526):
 
 527
 Removed the 4-segment battery bar and 5-tick signal bars from the everywhere status bar (HudBar), keeping clean text-only battery % and network readouts.
+
+
+528
+The everywhere bar's battery is green while charging, orange at 30 % and red at 15 %. NFC in the quick settings opens its settings page when Shizuku is off and reads its state again after a tap. The keyboard no longer stays open when you leave an app for home.
+
+
+529
+One Camera hub: recipe, deck, frame, light, sky and card are tabs of one page. Four tiles under the dock opened the camera, kitchen, paths and dossier.
+
+
+530
+The switcher opens on the previous app, closing an app needs a longer pull, and the close-others menu names its count.
+
+
+531
+The heading-tape switcher is removed.
+
+
+532
+A new app switcher: a stack of plate cards with the previous app as a large key at the bottom. Pull a card sideways to close it (4 s to undo); hold it for more.
+
+
+533
+Systemwide pass: one white, one corner size, 10 sp minimum text, 44 dp targets, quick settings show a pending state, reduce-motion honoured, accessibility labels on the switcher and app list.
+
+
+534
+Ask understands loose wishes ("I'm hosting on Saturday") by splitting them into steps you confirm, and attaches the screen or clipboard when you refer to it.
+
+
+535
+The shopping list holds household, health, tech, clothes and gifts as well as groceries, in sections, with a nudge only for what the shop sells. Ask answers offer KEEP AS NOTE and TO TASKS.
+
+
+536
+Dossier is searchable: a Dossier page in search and Ask, and contacts found by email, work, nickname, address, note or number.
+
+
+537
+Fix: plan parsing in plain Java so the checks pass in CI.
+
+
+538
+Dependency bumps: gson, autofill, R8 and the CI actions.
+
+
+539
+The Frame tab picks a photo when opened without one. Back from a dossier goes to the contact list.
+
+
+540
+The four hub tiles are gone from home. The bottom bar is now dialler, ask, apps, mail and messages (hold a side key to change it).
+
+
+541
+Dependency bumps: Kotlin 2.5.0, LiteRT-LM 0.21.0, LiteRT and LiteRT-GPU 2.5.0. Check that Ask still loads.
+
+
+542
+The camera DECK is one page: the full recipe for the light now beside your recipe vault, the calculators, the assignment, stars and firmware.
+
+
+543
+Tap a section heading to fold it, on the camera deck, kitchen, dossier and others.
+
+
+544
+Every screen drawn on a canvas has the deck's header.
+
+
+545
+Sections of the canvas screens sit in deck cards.
+
+
+546
+The switcher's swipe closes at 30 % of the width or on a flick, and works on the previous-app key. Map screens sit in a card.
+
+
+547
+One deck kit for type sizes, chips, cards and back; one empty and loading card; hold a heading to fold every section.
+
+
+548
+The everywhere bar's battery number matches the notification count in size and has no percent sign.
+
+
+549
+The everywhere bar's battery number and notification count are 12 sp.
