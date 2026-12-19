@@ -99,7 +99,7 @@ public class BriefAct extends Activity implements App.FullBleed {
                 + (d.wxCity != null && !d.wxCity.isEmpty() ? "  (" + d.wxCity + ")" : "");
         mdExport.append("- Weather: ").append(wx).append("\n");
         body.addView(card("WEATHER & LIGHT", HomeData.ORANGE, wx, "X-T50 DECK", new Runnable() { public void run() {
-            try { startActivity(new Intent(BriefAct.this, PhotoDeckAct.class)); } catch (Throwable ignored) { }
+            try { startActivity(new Intent(BriefAct.this, FujiAct.class)); } catch (Throwable ignored) { }
         } }));
 
         // 3. Obsidian Open Tasks

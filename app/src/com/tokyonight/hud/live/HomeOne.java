@@ -395,7 +395,7 @@ final class HomeOne {
             c.startActivity(new android.content.Intent(c, InboxAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             return "Opening Unified Inbox.";
         } else if (w.equals("photo") || w.equals("xt50")) {
-            c.startActivity(new android.content.Intent(c, PhotoDeckAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            c.startActivity(new android.content.Intent(c, FujiAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             return "Opening X-T50 Field Deck.";
         } else if (w.equals("brief")) {
             c.startActivity(new android.content.Intent(c, BriefAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));

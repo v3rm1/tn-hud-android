@@ -35,7 +35,7 @@ final class Actions {
             new A(PAGE, "weekend", "Weekend plan", "a walk in the dry hours, dinner, someone to ask; from the forecast and your free time", "saturday sunday"),
             new A(PAGE, "weekahead", "Week ahead", "each day's events and weather, bins, bills, birthdays, trips; join buttons for online meetings", "week calendar"),
             new A(PAGE, "postcard", "Postcard", "a photo from your trip and a few lines, sent to someone", "send photo"),
-            new A(PAGE, "fuji", "Fuji camera", "film recipes, X-T50 field deck, light meter, sun & moon, peak finder, summits, postcard, stars, firmware", "fuji fujifilm camera x-t50 recipe film simulation meter peak align stars postcard"),
+            new A(PAGE, "fuji", "Camera deck", "film recipe for the light now, your recipes, DOF, ND, sunpath, NPF, timelapse, golden hour, peak finder, summits, stars, firmware", "fuji fujifilm camera deck x-t50 xt50 photo photography recipe recipes film simulation dof nd golden hour stars firmware"),
             new A(PAGE, "meter", "Light meter", "the phone's light sensor as an incident meter: shutter for your aperture, ISO and ND filter", "exposure"),
             new A(PAGE, "stars", "Stars tonight", "the dark, moonless, clear hours tonight, the Milky Way's core, exposure for the X-T50", "astro milky way night sky"),
             new A(PAGE, "buzzhome", "Buzz me home", "walk home with the phone in your pocket: two short buzzes left, one long right", "walk home haptic"),
@@ -66,7 +66,6 @@ final class Actions {
             new A(PAGE, "dossier", "Dossier", "what you know about a person: last talked, notes, birthday, shared plans; opens on the last one shown, or search a name, number, email or company", "contact contacts person people who dossier profile last talked address book"),
             new A(PAGE, "exifframe", "Photo frame", "put a photo's EXIF (camera, lens, settings) in a frame under it, to share", "exif frame border caption photo metadata"),
             new A(PAGE, "apps", "TN-HUD apps", "every hub, mode and tool in one list", "apps hubs list everything launcher"),
-            new A(PAGE, "photodeck", "X-T50 field deck", "DOF, ND, Sunpath, NPF, Timelapse, Golden Hour and X-T50 film recipes", "xt50 photo photography recipes dof nd golden hour"),
             new A(PAGE, "brief", "Daily brief", "today's timeline, 0m gaps, weather, Obsidian tasks, VIP comms and daily export", "briefing morning evening summary"),
             new A(PAGE, "battery", "Battery & thermal", "live wattage, voltage, temperature, drain rates and 80% charge guard", "battery thermal charge wattage protect health"),
             new A(DO, "voicedaily", "Voice to Obsidian daily", "speak a note directly into today's Obsidian daily file", "voice obsidian daily dictate"),
@@ -191,7 +190,7 @@ final class Actions {
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
             case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;
             case "routines": k = RoutinesAct.class; break; case "notehistory": k = NoteHistoryAct.class; break;
-            case "dossier": k = DossierAct.class; break; case "exifframe": k = ExifFrameAct.class; break; case "apps": k = AppsAct.class; break; case "inbox": k = InboxAct.class; break; case "photodeck": k = PhotoDeckAct.class; break;
+            case "dossier": k = DossierAct.class; break; case "exifframe": k = ExifFrameAct.class; break; case "apps": k = AppsAct.class; break; case "inbox": k = InboxAct.class; break; case "photodeck": k = FujiAct.class; break;
             case "brief": k = BriefAct.class; break; case "battery": k = BatteryAct.class; break;
             case "voicedaily": k = VoiceDailyAct.class; break;
             case "ask": return AskAct.open(c, "text", null);

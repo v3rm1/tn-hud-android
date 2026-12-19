@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="541" android:versionName="56.38">
+    package="com.tokyonight.hud.live" android:versionCode="542" android:versionName="56.39">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -335,7 +335,6 @@
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity-alias>
     <activity android:name=".InboxAct" android:exported="false" android:label="Inbox" android:theme="@android:style/Theme.Material.NoActionBar"/>
-    <activity android:name=".PhotoDeckAct" android:exported="false" android:label="X-T50 Deck" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".BriefAct" android:exported="false" android:label="Daily Brief" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".BatteryAct" android:exported="false" android:label="Battery" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity-alias android:name=".Inbox" android:targetActivity=".InboxAct" android:label="Inbox" android:icon="@drawable/ic_app_inbox" android:exported="true">

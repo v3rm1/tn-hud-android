@@ -1782,15 +1782,15 @@ public class AskAct extends Activity {
                     HudRenderer.Data d = HudBus.data;
                     String sun = d != null && d.lkSun != null ? " · " + (d.lkSunLabel == null ? "Sun" : d.lkSunLabel) + " " + d.lkSun : "";
                     t.a = "Light now: " + lt + pick + sun;
-                    t.label = "OPEN X-T50 DECK";
-                    t.act = new Runnable() { public void run() { startActivity(new Intent(c, PhotoDeckAct.class)); } };
+                    t.label = "OPEN CAMERA DECK";
+                    t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
                 } else {
                     ArrayList<FilmRecipeVault.Recipe> list = FilmRecipeVault.load(c);
                     StringBuilder sb = new StringBuilder("X-T50 film recipes (" + list.size() + "):\n");
                     for (FilmRecipeVault.Recipe fr : list) sb.append("\u2022 ").append(fr.name).append(" — ").append(fr.sim).append(" · ").append(fr.wb).append('\n');
                     t.a = sb.toString().trim();
-                    t.label = "OPEN X-T50 DECK";
-                    t.act = new Runnable() { public void run() { startActivity(new Intent(c, PhotoDeckAct.class)); } };
+                    t.label = "OPEN CAMERA DECK";
+                    t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
                 }
                 return true;
             }

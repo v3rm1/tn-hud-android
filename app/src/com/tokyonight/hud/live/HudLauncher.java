@@ -1543,7 +1543,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 : c.endsWith(".Kitchen") || c.endsWith(".KitchenAct") ? "ic_app_kitchen"
                 : c.endsWith(".Ferments") || c.endsWith(".FermentAct") ? "ic_app_ferments"
                 : c.endsWith(".Inbox") || c.endsWith(".InboxAct") ? "ic_app_inbox"
-                : c.endsWith(".PhotoDeck") || c.endsWith(".PhotoDeckAct") ? "ic_app_xt50"
+                : c.endsWith(".PhotoDeck") ? "ic_app_xt50"
                 : c.endsWith(".DailyBrief") || c.endsWith(".BriefAct") ? "ic_app_brief"
                 : c.endsWith(".BatteryDeck") || c.endsWith(".BatteryAct") ? "ic_app_battery"
                 : c.endsWith(".Routines") || c.endsWith(".RoutinesAct") ? "ic_app_routines"

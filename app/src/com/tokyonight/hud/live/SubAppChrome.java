@@ -127,18 +127,18 @@ final class SubAppChrome {
 
     interface TabPick { void on(int idx); }
 
-    /** the camera hub's screens, in tab order: the recipe page, the body's deck, the EXIF frame, the light meter, sun and moon lines, postcards */
-    static final Class<?>[] CAMERA = {FujiAct.class, PhotoDeckAct.class, ExifFrameAct.class, MeterAct.class, AlignAct.class, PostcardAct.class};
-    static final String[] CAMERA_TABS = {"RECIPE", "DECK", "FRAME", "LIGHT", "SKY", "CARD"};
+    /** the camera hub's screens, in tab order: the deck, the EXIF frame, the light meter, sun and moon lines, postcards */
+    static final Class<?>[] CAMERA = {FujiAct.class, ExifFrameAct.class, MeterAct.class, AlignAct.class, PostcardAct.class};
+    static final String[] CAMERA_TABS = {"DECK", "FRAME", "LIGHT", "SKY", "CARD"};
 
-    /** one tab strip shared by every camera screen, so they read as one hub; the recipe page is its root */
+    /** one tab strip shared by every camera screen, so they read as one hub; the deck is its root */
     static LinearLayout cameraTabs(final Activity a, final int active) {
         return tabStrip(a, CAMERA_TABS, active, HomeData.ORANGE, new TabPick() { public void on(int i) {
             if (i == active) return;
             android.content.Intent in = new android.content.Intent(a, CAMERA[i]);
             if (i == 0) in.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
             a.startActivity(in);
-            if (i != 0 && active != 0) a.finish();               // siblings replace each other; the recipe page stays under them
+            if (i != 0 && active != 0) a.finish();               // siblings replace each other; the deck stays under them
         } });
     }
 

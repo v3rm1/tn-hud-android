@@ -44,7 +44,7 @@ public class MeterAct extends Activity implements SensorEventListener {
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         light = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_LIGHT);
         v = new V(this);
-        setContentView(SubAppChrome.withCameraTabs(this, v, 3));
+        setContentView(SubAppChrome.withCameraTabs(this, v, 2));
     }
 
     @Override protected void onResume() { super.onResume(); if (light != null) sm.registerListener(this, light, SensorManager.SENSOR_DELAY_UI); }
