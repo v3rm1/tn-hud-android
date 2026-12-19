@@ -118,7 +118,7 @@ public class KitchenAct extends Activity {
         final android.widget.EditText et = new android.widget.EditText(this);
         et.setText(clip); et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM);
         et.setHint("Paste recipe text or Markdown\u2026");
-        et.setTypeface(MetroShade.mono(this)); et.setTextSize(13);
+        et.setTypeface(MetroShade.mono(this)); et.setTextSize(14);
         et.setMinLines(6); et.setMaxLines(12); et.setBackground(null);
         int pad = Math.round(14 * getResources().getDisplayMetrics().density);
         et.setPadding(pad, pad / 2, pad, pad / 2);

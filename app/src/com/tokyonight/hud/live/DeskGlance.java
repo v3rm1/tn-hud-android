@@ -111,7 +111,7 @@ final class DeskGlance implements SensorEventListener {
             TextView sub = new TextView(svc);
             sub.setText(subTxt);
             sub.setTextColor(Metro.ACCENT);
-            sub.setTextSize(11f);
+            sub.setTextSize(12f);
             sub.setGravity(Gravity.CENTER);
             sub.setTypeface(MetroShade.mono(svc));
             sub.setPadding(0, Math.round(8 * dp), 0, 0);

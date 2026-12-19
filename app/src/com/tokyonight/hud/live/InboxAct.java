@@ -87,7 +87,7 @@ public class InboxAct extends Activity implements App.FullBleed {
         search.setHintTextColor(Metro.DIM);
         search.setTextColor(Metro.TEXT);
         search.setTypeface(mono);
-        search.setTextSize(13);
+        search.setTextSize(14);
         search.setSingleLine(true);
         search.setBackground(null);
         int sp0 = Math.round(9 * dp);

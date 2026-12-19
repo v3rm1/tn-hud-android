@@ -2134,7 +2134,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         e.setImeOptions(EditorInfo.IME_ACTION_DONE);
         e.setTextColor(onSurface); e.setHintTextColor(onSurfaceVar);
-        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         e.setHint("e.g. Sandefjord");
         e.setPadding(px(16), 0, px(16), 0);
         final GradientDrawable bg = (GradientDrawable) shape(Color.TRANSPARENT, 4, outline, 1);

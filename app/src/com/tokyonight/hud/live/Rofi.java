@@ -84,7 +84,7 @@ final class Rofi {
         prompt.addView(ps);
         in = new EditText(l);
         in.setTypeface(l.mono); in.setTextColor(g.fg); in.setHintTextColor(g.dim);
-        in.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        in.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         in.setHint("run · > for commands");
         in.setSingleLine(true); Metro.shrinkable(in);
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);

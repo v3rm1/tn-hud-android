@@ -80,7 +80,7 @@ final class SubAppChrome {
         ttl.setText(title + " \u25be");
         ttl.setTextColor(acc);
         ttl.setTypeface(MetroShade.mono(a));
-        ttl.setTextSize(11);
+        ttl.setTextSize(12);
         ttl.setLetterSpacing(0.14f);
         ttl.setMinHeight(Math.round(44 * dp)); ttl.setGravity(Gravity.CENTER_VERTICAL);
         ttl.setContentDescription(title + ", switch hub");
@@ -157,6 +157,7 @@ final class SubAppChrome {
             }
         };
         f.setBackgroundColor(0xFF000000);
+        f.setContentDescription(a.getTitle() + ", tap the top left to switch hub");
         f.addView(content, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return f;
     }
@@ -293,11 +294,11 @@ final class SubAppChrome {
         box.setPadding(Math.round(14 * dp), Math.round(14 * dp), Math.round(14 * dp), Math.round(14 * dp));
         TextView t1 = new TextView(c);
         t1.setText(title.toUpperCase(java.util.Locale.ROOT));
-        t1.setTextColor(ac); t1.setTypeface(MetroShade.mono(c)); t1.setTextSize(10.5f); t1.setLetterSpacing(0.14f);
+        t1.setTextColor(ac); t1.setTypeface(MetroShade.mono(c)); t1.setTextSize(10f); t1.setLetterSpacing(0.14f);
         box.addView(t1);
         TextView t2 = new TextView(c);
         t2.setText(sub);
-        t2.setTextColor(Metro.SUB); t2.setTypeface(MetroShade.mono(c)); t2.setTextSize(11.5f);
+        t2.setTextColor(Metro.SUB); t2.setTypeface(MetroShade.mono(c)); t2.setTextSize(12f);
         t2.setPadding(0, Math.round(6 * dp), 0, action != null ? Math.round(12 * dp) : 0);
         box.addView(t2);
         if (action != null && actionLabel != null) {

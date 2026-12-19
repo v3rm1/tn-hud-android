@@ -293,7 +293,7 @@ final class HomeOne {
     static void type(final Context c, final String key, String name) {
         final android.widget.EditText et = new android.widget.EditText(c);
         et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM); et.setHint("reply");
-        et.setTypeface(MetroShade.mono(c)); et.setTextSize(15);
+        et.setTypeface(MetroShade.mono(c)); et.setTextSize(14);
         et.setPadding(Math.round(18 * c.getResources().getDisplayMetrics().density), 0, Math.round(18 * c.getResources().getDisplayMetrics().density), 0);
         et.setBackground(null);
         android.app.Dialog d = new Glass(c, true, null).sheet("Reply to " + name, et, new String[]{"Send", "Cancel"}, new Glass.Pick() { public void on(int w) {

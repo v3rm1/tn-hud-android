@@ -1874,7 +1874,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         search.setTypeface(MetroShade.mono(this));
         search.setTextColor(Metro.BRIGHT);
         search.setHintTextColor(Metro.DIM);
-        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         search.setBackground(null);
         search.setPadding(px(2), 0, px(4), 0);
         search.setOnFocusChangeListener(new View.OnFocusChangeListener() {

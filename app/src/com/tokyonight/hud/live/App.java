@@ -97,7 +97,7 @@ public class App extends Application {
             MetroFx.both(v, MetroFx.TICK); a.onBackPressed(); } }));
         final android.widget.EditText q = new android.widget.EditText(a);   // find on this page: hidden until "find"
         q.setHint("find on this page"); q.setHintTextColor(Metro.DIM); q.setTextColor(Metro.ACCENT); q.setTypeface(MetroShade.mono(a));
-        q.setTextSize(13); q.setSingleLine(true); q.setBackground(null); q.setVisibility(View.GONE);
+        q.setTextSize(14); q.setSingleLine(true); q.setBackground(null); q.setVisibility(View.GONE);
         q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         q.setContentDescription("Find on this page");
         bar.addView(q, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f));
@@ -131,7 +131,7 @@ public class App extends Application {
     static android.widget.TextView barText(Activity a, String s, int col, String desc, View.OnClickListener l) {
         float dp = a.getResources().getDisplayMetrics().density;
         android.widget.TextView t = new android.widget.TextView(a);
-        t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.mono(a)); t.setTextSize(13); t.setLetterSpacing(0.06f);
+        t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.mono(a)); t.setTextSize(14); t.setLetterSpacing(0.06f);
         t.setGravity(android.view.Gravity.CENTER_VERTICAL);
         t.setPadding(Math.round(16 * dp), 0, Math.round(16 * dp), 0);
         t.setMinWidth(Math.round(48 * dp));

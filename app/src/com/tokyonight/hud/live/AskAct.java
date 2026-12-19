@@ -391,7 +391,7 @@ public class AskAct extends Activity {
             int col = SubAppChrome.nightTint(this, "1".equals(cmd[2]) ? HomeData.CYAN : Metro.ACCENT);
             chip.setTextColor(col);
             chip.setTypeface(MetroShade.mono(this));
-            chip.setTextSize(10.5f);
+            chip.setTextSize(10f);
             chip.setPadding(Math.round(10 * dp), Math.round(6 * dp), Math.round(10 * dp), Math.round(6 * dp));
             chip.setBackground(Glass.tactileCut(col, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
             chip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
@@ -449,7 +449,7 @@ public class AskAct extends Activity {
                 tv.setText(lbl);
                 tv.setTextColor(Metro.TEXT);
                 tv.setTypeface(MetroShade.mono(this));
-                tv.setTextSize(12.5f);
+                tv.setTextSize(12f);
                 tv.setSingleLine(true);
                 tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 tv.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v0) {
@@ -461,7 +461,7 @@ public class AskAct extends Activity {
                 del.setText("\u00d7");
                 del.setTextColor(HomeData.RED);
                 del.setTypeface(MetroShade.mono(this));
-                del.setTextSize(15f);
+                del.setTextSize(14f);
                 del.setPadding(Math.round(12 * dp), Math.round(4 * dp), Math.round(12 * dp), Math.round(4 * dp));
                 del.setBackground(Glass.tactileCut(HomeData.RED, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
                 del.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v0) {
@@ -957,6 +957,9 @@ public class AskAct extends Activity {
             Turn st0 = new Turn(); st0.q = q; st0.a = "Live voice loop ended."; st0.done = true; turns.add(st0); redraw();
             return;
         }
+        int cues = Brain.contextCues(q);                              // "summarise this page", "what did I copy": the screen or clipboard is attached without asking
+        if ((cues & 1) != 0 && !attScreen && ShadeService.instance != null) attScreen = true;
+        if ((cues & 2) != 0) attClip = true;
         final boolean useScreen = attScreen, useClip = attClip, useVault = attVault;
         if (useScreen || useClip || useVault) { attScreen = false; attClip = false; attVault = false; refreshCtxBar(); }
         java.util.regex.Matcher dm = java.util.regex.Pattern.compile("(?i)^\\s*(?:brain ?)?dump\\b[:\\s]*(.+)$").matcher(q);
@@ -1007,6 +1010,13 @@ public class AskAct extends Activity {
             org.json.JSONObject r = Brain.route(AskAct.this, q, earlier());
             state = null;
             String in = r == null ? "answer" : r.optString("intent", "answer");
+            if ("goal".equals(in)) {                               // a loose wish: broken into steps, each routed, run together on DO ALL
+                state = "PLANNING\u2026"; redraw();
+                String[] st = Brain.plan(AskAct.this, q, earlier());
+                state = null;
+                if (st != null) { t.sys = "PLAN \u00b7 " + st.length + (st.length == 1 ? " STEP" : " STEPS"); chain(t, st); if (t.act != null) remember(q, t.a); return; }
+                in = "answer";
+            }
             if ("server".equals(in)) { server(t, r.optString("check", "status"), q); remember(q, t.a); return; }
             if (bridge(t, r, in)) { remember(q, t.a); return; }
             if (act(t, r, in)) { remember(q, t.a); return; }       // what was done is part of the conversation too

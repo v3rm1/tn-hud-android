@@ -193,11 +193,11 @@ public class ExifFrameAct extends Activity {
         final android.widget.EditText et = new android.widget.EditText(this);
         et.setText(meta.filmSim); et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM);
         et.setHint("Caption / Film Sim (e.g. CLASSIC NEG)");
-        et.setTypeface(MetroShade.mono(this)); et.setTextSize(13); et.setBackground(null);
+        et.setTypeface(MetroShade.mono(this)); et.setTextSize(14); et.setBackground(null);
         final android.widget.EditText sigEt = new android.widget.EditText(this);
         sigEt.setText(meta.sig); sigEt.setTextColor(Metro.TEXT); sigEt.setHintTextColor(Metro.DIM);
         sigEt.setHint("Signature (saved, e.g. \u00a9 VARUN)");
-        sigEt.setTypeface(MetroShade.mono(this)); sigEt.setTextSize(13); sigEt.setBackground(null);
+        sigEt.setTypeface(MetroShade.mono(this)); sigEt.setTextSize(14); sigEt.setBackground(null);
         box.addView(et); box.addView(sigEt);
         new Glass(this, true, null).sheet("Caption & Signature", box, new String[]{"Clear", "Apply"}, new Glass.Pick() {
             public void on(int w) {

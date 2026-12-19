@@ -165,7 +165,7 @@ final class HomeTerminal extends HomeView {
         final EditText f = new EditText(ms.l);
         f.setHint("ask> filter, or ask anything");
         f.setHintTextColor(HomeData.VIOLET); f.setTextColor(HomeData.CYAN);
-        f.setTypeface(MetroShade.mono(ms.l)); f.setTextSize(13);
+        f.setTypeface(MetroShade.mono(ms.l)); f.setTextSize(14);
         f.setSingleLine(true); Metro.shrinkable(f);
         f.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         f.setGravity(Gravity.CENTER_VERTICAL);

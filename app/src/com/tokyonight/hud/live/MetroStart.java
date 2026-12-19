@@ -166,7 +166,7 @@ final class MetroStart {
         scroll.requestDisallowInterceptTouchEvent(on);
         if (revealAnim != null) revealAnim.cancel();
         revealAnim = android.animation.ValueAnimator.ofFloat(Topo.reveal, on ? 1f : 0f);
-        revealAnim.setDuration(on ? 260 : 200);
+        revealAnim.setDuration(Motion.dur(l, on ? 260 : 200));
         revealAnim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
         revealAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(android.animation.ValueAnimator a) {
             float v = (Float) a.getAnimatedValue();

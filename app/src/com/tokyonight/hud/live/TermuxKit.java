@@ -88,7 +88,7 @@ final class TermuxKit {
         TextView t = new TextView(l);
         t.setText(plain(text));
         t.setTypeface(l.mono);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         t.setTextColor(Metro.TEXT);
         t.setHorizontallyScrolling(true);
         android.widget.HorizontalScrollView h = new android.widget.HorizontalScrollView(l);

@@ -603,7 +603,7 @@ public class DialerAct extends Activity {
         fWrap.setBackground(bg);
         final EditText f = new EditText(this);
         f.setHint("search contacts"); f.setTextColor(ol ? Metro.TEXT : 0xFF000000); f.setHintTextColor(ol ? Metro.DIM : 0xFF565F89); f.setSingleLine(true); Metro.shrinkable(f);
-        f.setTypeface(MetroShade.regular); f.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        f.setTypeface(MetroShade.regular); f.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         f.setBackground(null); f.setPadding(px(12), px(10), px(6), px(10));
         fWrap.addView(f, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView fClr = new TextView(this);

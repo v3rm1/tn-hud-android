@@ -201,7 +201,7 @@ final class Cyber {
         col.addView(t);
         TextView pr = new TextView(l);
         pr.setText("tn@" + Build.MODEL.toLowerCase(Locale.ROOT).replace(' ', '-') + ":~$ " + prompt);
-        pr.setTextColor(Metro.ACCENT); pr.setTypeface(l.mono); pr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        pr.setTextColor(Metro.ACCENT); pr.setTypeface(l.mono); pr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         pr.setPadding(0, Math.round(6 * dp), 0, Math.round(18 * dp));
         col.addView(pr);
         sv.addView(col);

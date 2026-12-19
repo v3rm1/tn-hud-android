@@ -453,7 +453,7 @@ final class MetroShade {
             top.addView(iv, new LinearLayout.LayoutParams(is, is));
         } else {
             TextView g = new TextView(c);
-            g.setText(glyph); g.setTextColor(on ? Metro.ACCENT : fg); g.setTypeface(semi); g.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15); g.setIncludeFontPadding(false);
+            g.setText(glyph); g.setTextColor(on ? Metro.ACCENT : fg); g.setTypeface(semi); g.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14); g.setIncludeFontPadding(false);
             top.addView(g, new LinearLayout.LayoutParams(is + px(2), ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         String stText = state.toUpperCase(Locale.getDefault()) + (on ? " \u25aa" : " \u25ab");
@@ -524,7 +524,7 @@ final class MetroShade {
             r.setPadding(0, px(6), 0, px(2));
             final android.widget.EditText e = new android.widget.EditText(c);
             e.setTypeface(regular); e.setTextColor(Metro.TEXT); e.setHintTextColor(DIM);
-            e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             e.setHint("reply to " + (i < Link.nTitle.length ? Link.nTitle[i] : ""));
             e.setText(replyDraft); e.setSelection(e.length());
             e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);

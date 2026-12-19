@@ -31,12 +31,12 @@ final class Undo {
         s.setGravity(Gravity.CENTER_VERTICAL);
         s.setBackground(new Motion.Frame(0xFF000000, Metro.ACCENT, Math.max(1, Math.round(dp)), Math.round(8 * dp), 0));
         TextView t = new TextView(a);
-        t.setText(what); t.setTextColor(Metro.TEXT); t.setTypeface(MetroShade.mono(a)); t.setTextSize(13);
+        t.setText(what); t.setTextColor(Metro.TEXT); t.setTypeface(MetroShade.mono(a)); t.setTextSize(14);
         t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setPadding(Math.round(14 * dp), 0, Math.round(8 * dp), 0);
         s.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView u = new TextView(a);
-        u.setText("undo"); u.setTextColor(Metro.ACCENT); u.setTypeface(MetroShade.mono(a)); u.setTextSize(13);
+        u.setText("undo"); u.setTextColor(Metro.ACCENT); u.setTypeface(MetroShade.mono(a)); u.setTextSize(14);
         u.setGravity(Gravity.CENTER); u.setMinWidth(Math.round(64 * dp));
         u.setPadding(Math.round(14 * dp), 0, Math.round(14 * dp), 0);
         u.setContentDescription("Undo: " + what);

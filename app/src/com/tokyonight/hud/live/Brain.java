@@ -21,7 +21,7 @@ final class Brain {
 
     static final String[] INTENTS = {"answer", "data", "todo", "event", "alarm", "timer", "remind", "shell",
             "scene", "focus", "winddown", "escape", "plan", "toggle", "media", "server",
-            "open", "call", "text", "navigate", "music", "task", "shop", "unshop", "note", "read", "reply", "level", "claude", "help"};
+            "open", "call", "text", "navigate", "music", "task", "shop", "unshop", "note", "read", "reply", "level", "claude", "help", "goal"};
 
     static org.json.JSONObject schema() throws org.json.JSONException {
         org.json.JSONObject p = new org.json.JSONObject();
@@ -306,10 +306,56 @@ final class Brain {
     static org.json.JSONObject route(Context c, String said) throws Exception { return route(c, said, null); }
 
     /** true only when a message carries an action/phone-data cue; pure general questions skip the 2B JSON router */
+    /** loose phrasings with no command word: wishes, plans, worries and states ("I'm heading out", "getting ready for Friday", "too bright in here", "don't let me forget") */
+    static final java.util.regex.Pattern LOOSE = java.util.regex.Pattern.compile("\\b(we|we're|let's|lets|going to|gonna|heading|leaving|leave|getting ready|get ready|ready for|prep|prepare|sort out|sort|organi[sz]e|arrange|handle|take care|help me|can you|could you|would you|please|don't forget|dont forget|remember to|make sure|need to|have to|should|want to|wanna|i'd like|trying to|running late|late for|too (?:loud|bright|dark|cold|hot|quiet)|can't|cannot|dinner|lunch|breakfast|trip|travel|pack|party|guests|hosting|having|people|friends|family|monday|tuesday|wednesday|thursday|friday|saturday|sunday|visit|before|after|later|soon|tonight|morning|evening)\\b");
+
+    /** what an instruction points at on the phone: bit 1 the screen in front of Ask ("summarise this page", "what's on screen"), bit 2 the clipboard ("what I copied") */
+    static int contextCues(String said) {
+        if (said == null) return 0;
+        String l = " " + said.toLowerCase(Locale.ROOT).trim() + " ";
+        int m = 0;
+        if (l.matches(".*\\b(on (?:my |the )?screen|this (?:page|screen|article|post|mail|email|message|thread|text|recipe|photo|picture|site|website|tweet|listing)|these (?:results|comments)|what am i (?:looking at|seeing|reading)|what is this|what's this|read this|summari[sz]e this|translate this|explain this|reply to this)\\b.*")) m |= 1;
+        if (l.matches(".*\\b(clipboard|what i copied|what i just copied|the copied|paste)\\b.*")) m |= 2;
+        return m;
+    }
+
+    /** the steps of a plan from the model's JSON ({"steps":[...]}): one to four of two words or more, else null */
+    static String[] parseSteps(String json) {
+        try {
+            org.json.JSONArray a = new org.json.JSONObject(json).optJSONArray("steps");
+            if (a == null) return null;
+            java.util.ArrayList<String> out = new java.util.ArrayList<String>();
+            for (int i = 0; i < a.length() && out.size() < 4; i++) {
+                String s = a.optString(i, "").trim();
+                if (s.split("\\s+").length >= 2 && !out.contains(s)) out.add(s);
+            }
+            return out.isEmpty() ? null : out.toArray(new String[0]);
+        } catch (Throwable t) { return null; }
+    }
+
+    /** a loose wish broken into steps the router can each take ("get ready for Friday's trip" -> a list, a to-do, the packing page); null if it can't */
+    static String[] plan(Context c, String said, String earlier) throws Exception {
+        String sys = "You break a phone user's loose wish into one to four short, concrete steps that their phone assistant can each do alone. Each step is one plain imperative sentence of at least two words, in the user's language, using only these abilities:"
+                + " set a timer or alarm, add a to-do or a calendar event, add or remove shopping-list items, open an app or one of TN-HUD's pages (" + Actions.titles() + "), call or text someone, get directions, play music,"
+                + " switch a setting (wifi, bluetooth, do not disturb, torch, location, auto rotate), set volume or brightness, start a focus session or wind down, keep a note. Never invent times, places or people the user did not give or imply."
+                + " If the wish needs none of these, return an empty list. Places they know: " + places(c) + ". Output JSON only: {\"steps\":[\"...\"]}.\n"
+                + "Examples:\n\"I'm cooking lasagne tonight\" -> {\"steps\":[\"Add lasagne ingredients to the shopping list\",\"Open the kitchen\",\"Play something for cooking\"]}\n"
+                + "\"get me ready for bed\" -> {\"steps\":[\"Start wind down\",\"Turn on do not disturb\",\"Set an alarm for 7:00\"]}\n"
+                + "\"what is a roux\" -> {\"steps\":[]}";
+        String user = "[" + now() + "]" + (earlier == null || earlier.isEmpty() ? "" : "\nEarlier in this conversation:\n" + earlier + "\nNow the user says:") + "\n" + said;
+        org.json.JSONArray m = new org.json.JSONArray()
+                .put(new org.json.JSONObject().put("role", "system").put("content", sys))
+                .put(new org.json.JSONObject().put("role", "user").put("content", user));
+        org.json.JSONObject schema = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()
+                .put("steps", new org.json.JSONObject().put("type", "array").put("items", new org.json.JSONObject().put("type", "string")))).put("required", new org.json.JSONArray().put("steps"));
+        return parseSteps(Ask.complete(c, m, schema, 260));
+    }
+
     static boolean needsRouter(String said) {
         if (said == null) return false;
         String l = " " + said.toLowerCase(Locale.ROOT).trim() + " ";
         if (l.matches(".*\\b(my|me|i|i'm|i've|today|tomorrow|tonight|yesterday|weekend|next week|this week|home|work)\\b.*")) return true;
+        if (LOOSE.matcher(l).find()) return true;
         if (l.matches(".*\\b(set|add|remind|create|schedule|book|turn|switch|start|stop|open|launch|call|ring|text|message|send|reply|play|pause|skip|buy|need|bought|got|remove|clear|focus|wind down|escape|plan|meet|shell|termux|command|gpu|server|sweep|claude|volume|brightness|battery|weather|rain|sleep|steps|calendar|alarm|timer|shopping|list|note|todo|to-do|task|bill|parcel|train|bus|flight|photo|x-t50|fuji)\\b.*")) return true;
         return false;
     }
@@ -338,7 +384,7 @@ final class Brain {
                 + " unshop (take things off the shopping list: bought, no longer needed, or clear it; text = the items, comma separated, or all; bought = true if they got or bought them), note (a note to keep; text),"
                 + " read (read out their latest messages; person if only from one), reply (answer the latest message from someone; person, text),"
                 + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"
-                + " help (what TN-HUD or you can do), answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
+                + " help (what TN-HUD or you can do), goal (a loose or broad wish that needs several of the above, like getting ready for something; ONLY when no single intent above fits), answer (anything else: a general question or chat). Only use fields that apply. Output JSON only."
                 + (viewNote().isEmpty() ? "" : " They asked from their home screen's \"" + viewName + "\" view: a question about what it shows (a line, the weather, what is next) is data.");
         sys += "\n" + ROUTE_EXAMPLES;
         // the system text stays the same from request to request (the model's process keeps it read in); the time and
@@ -391,6 +437,8 @@ final class Brain {
             + "\"can I fit the gym in before dinner\" -> {\"intent\":\"data\"}\n"
             + "\"remind me to call the bank at 3\" -> {\"intent\":\"todo\",\"text\":\"call the bank at 15:00\"}\n"
             + "\"what is a roux\" -> {\"intent\":\"answer\"}\n"
+            + "\"I'm hosting five people on Saturday\" -> {\"intent\":\"goal\"}\n"
+            + "\"get me ready for the trip\" -> {\"intent\":\"goal\"}\n"
             + "\"what shops are open now near me?\" -> {\"intent\":\"answer\"}\n"
             + "\"shops open near me\" -> {\"intent\":\"answer\"}\n"
             + "(after a list of things to buy) \"add those\" -> {\"intent\":\"shop\",\"text\":\"the things from that list, comma separated\"}";

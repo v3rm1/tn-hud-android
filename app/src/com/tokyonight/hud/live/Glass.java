@@ -359,7 +359,7 @@ final class Glass {
         android.widget.EditText e = new android.widget.EditText(c);
         e.setText(s); e.setTextColor(fg); e.setHintTextColor(dim);
         e.setTypeface(mono);
-        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         StateListDrawable bg = new StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_focused}, plate(0xFF000000, accent, 10));
         bg.addState(new int[]{}, plate(0xFF000000, rim, 10));

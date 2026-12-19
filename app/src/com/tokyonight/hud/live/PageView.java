@@ -80,7 +80,9 @@ abstract class PageView extends View {
     String settingsGroup;
 
     float header(Canvas c, String s) {
-        text(c, "TN-HUD // " + s, 16 * dp, 26 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+        text(c, "TN-HUD // " + s + " \u25be", 16 * dp, 26 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+        hits.add(new Object[]{new RectF(0, 6 * dp, Math.min(getWidth() > 0 ? getWidth() - 64 * dp : 240 * dp, 280 * dp), 38 * dp),
+                new Runnable() { public void run() { SubAppChrome.showHubSwitcher(getContext()); } }});     // the breadcrumb opens the hub switcher, as a headed screen's title does
         if (settingsGroup != null && getWidth() > 0) {
             final String grp = settingsGroup;
             float r = getWidth() - 16 * dp;

@@ -117,7 +117,7 @@ final class QrWallet {
         txt.setText(payload);
         txt.setTextColor(Metro.SUB);
         txt.setTypeface(MetroShade.mono(c));
-        txt.setTextSize(11f);
+        txt.setTextSize(12f);
         txt.setGravity(Gravity.CENTER);
         txt.setPadding(0, Math.round(12 * dp), 0, Math.round(4 * dp));
         box.addView(txt);

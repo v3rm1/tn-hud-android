@@ -115,7 +115,7 @@ final class SPenSheet {
         for (int i = 0; i < lbls.length; i++) {
             final int kc = keys[i];
             android.widget.TextView tv = new android.widget.TextView(c);
-            tv.setText(lbls[i]); tv.setTextColor(cols[i]); tv.setTextSize(11);
+            tv.setText(lbls[i]); tv.setTextColor(cols[i]); tv.setTextSize(12);
             tv.setTypeface(MetroShade.mono(c));
             tv.setPadding(Math.round(10 * dp), Math.round(6 * dp), Math.round(10 * dp), Math.round(6 * dp));
             tv.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) {
@@ -147,7 +147,7 @@ final class SPenSheet {
     private static void promptLine(final Context c, String title, final LineCb cb) {
         final android.widget.EditText et = new android.widget.EditText(c);
         et.setTextColor(Metro.TEXT); et.setHintTextColor(Metro.DIM); et.setHint("type or write…");
-        et.setTypeface(MetroShade.mono(c)); et.setTextSize(15);
+        et.setTypeface(MetroShade.mono(c)); et.setTextSize(14);
         int p = Math.round(16 * c.getResources().getDisplayMetrics().density);
         et.setPadding(p, p / 2, p, p / 2);
         et.setBackground(null);

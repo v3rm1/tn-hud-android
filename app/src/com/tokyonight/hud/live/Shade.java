@@ -526,7 +526,7 @@ final class Shade {
         r.setPadding(0, px(8), 0, 0);
         final EditText e = new EditText(c);
         e.setTypeface(mono); e.setTextColor(FG); e.setHintTextColor(COMMENT);
-        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         e.setHint("reply");
         e.setText(replyDraft);
         e.setSelection(e.length());

@@ -8,6 +8,7 @@ public class AskRouteTest {
         String got = r == null ? "null" : java.util.Arrays.toString(r);
         if (!got.equals(want)) { fail++; System.out.println("FAIL " + said + ": " + got + " (want " + want + ")"); }
     }
+    static void chk(String what, boolean ok) { if (!ok) { fail++; System.out.println("FAIL " + what); } }
     public static void main(String[] a) {
         eq("What's the weather", "[intent, data]");
         eq("will it rain today?", "[intent, data]");
@@ -157,6 +158,24 @@ public class AskRouteTest {
         int t = Brain.topics("will it rain");
         if (t != Brain.WX) { fail++; System.out.println("FAIL topics rain " + t); }
         if (Brain.topics("tell me a joke") != Brain.ALL) { fail++; System.out.println("FAIL topics joke"); }
+        // loose instructions: the screen or clipboard they point at, the router cue, a plan's steps
+        chk("summarise this page", Brain.contextCues("summarise this page") == 1);
+        chk("what's on my screen", Brain.contextCues("what's on my screen") == 1);
+        chk("translate this", Brain.contextCues("translate this") == 1);
+        chk("what did I copy: clipboard", Brain.contextCues("what's in my clipboard") == 2);
+        chk("no cue for a plain question", Brain.contextCues("what is a roux") == 0);
+        chk("router for a loose wish", Brain.needsRouter("hosting five people on saturday"));
+        chk("router for getting ready", Brain.needsRouter("getting ready for the trip"));
+        chk("router: too bright in here", Brain.needsRouter("too bright in here"));
+        chk("no router for a bare fact question", !Brain.needsRouter("what is a roux"));
+        String[] st = Brain.parseSteps("{\"steps\":[\"Add milk to the shopping list\",\"x\",\"Open the kitchen\",\"Open the kitchen\"]}");
+        chk("plan keeps two-word steps, drops one-word and duplicates", st != null && st.length == 2 && st[1].equals("Open the kitchen"));
+        chk("empty plan is null", Brain.parseSteps("{\"steps\":[]}") == null);
+        chk("bad plan is null", Brain.parseSteps("nonsense") == null);
+        java.util.ArrayList<String> five = new java.util.ArrayList<String>();
+        for (int i = 0; i < 7; i++) five.add("\"Do thing number " + i + "\"");
+        String[] cap = Brain.parseSteps("{\"steps\":[" + String.join(",", five) + "]}");
+        chk("plan capped at four steps", cap != null && cap.length == 4);
         System.out.println(fail == 0 ? "ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

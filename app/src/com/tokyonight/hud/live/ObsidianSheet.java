@@ -49,16 +49,16 @@ final class ObsidianSheet {
             tv.setPadding(0, Math.round(5 * dp), 0, Math.round(5 * dp));
             if (ln.startsWith("# ")) {
                 tv.setText(ln.substring(2));
-                tv.setTextSize(15);
+                tv.setTextSize(14);
                 tv.setTextColor(HomeData.CYAN);
             } else if (ln.startsWith("## ")) {
                 tv.setText(ln.substring(3));
-                tv.setTextSize(13);
+                tv.setTextSize(14);
                 tv.setTextColor(HomeData.VIOLET);
             } else if (ln.startsWith("- [ ] ")) {
                 final String task = ln.substring(6).trim();
                 tv.setText("[ ]  " + task);
-                tv.setTextSize(13);
+                tv.setTextSize(14);
                 tv.setTextColor(Metro.TEXT);
                 tv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                     Vault.done(c, task);

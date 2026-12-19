@@ -587,7 +587,7 @@ public class TnKeyboard extends InputMethodService {
         try {
             ViewStyle chip = new ViewStyle.Builder().setBackgroundColor(0xFF000000).build();
             TextViewStyle title = new TextViewStyle.Builder().setTextColor(0xFFC0CAF5).setTextSize(14).build();
-            TextViewStyle sub = new TextViewStyle.Builder().setTextColor(0xFF7A82AA).setTextSize(11).build();
+            TextViewStyle sub = new TextViewStyle.Builder().setTextColor(0xFF7A82AA).setTextSize(12).build();
             Bundle style = UiVersions.newStylesBuilder().addStyle(InlineSuggestionUi.newStyleBuilder().setChipStyle(chip).setTitleStyle(title).setSubtitleStyle(sub).build()).build();
             InlinePresentationSpec spec = new InlinePresentationSpec.Builder(new Size(Math.round(80 * dp), Math.round(36 * dp)), new Size(Math.round(360 * dp), Math.round(44 * dp))).setStyle(style).build();
             ArrayList<InlinePresentationSpec> specs = new ArrayList<InlinePresentationSpec>();
@@ -621,7 +621,7 @@ public class TnKeyboard extends InputMethodService {
         TextView t = new TextView(this);
         if (hold != null) t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); hold.run(); return true; } });
         int c0 = SubAppChrome.nightTint(this, col);
-        t.setText(text); t.setTextColor(c0); t.setTypeface(MetroShade.mono(this)); t.setTextSize(12.5f);
+        t.setText(text); t.setTextColor(c0); t.setTypeface(MetroShade.mono(this)); t.setTextSize(12f);
         t.setPadding(Math.round(10 * dp), Math.round(5 * dp), Math.round(10 * dp), Math.round(5 * dp));
         t.setGravity(android.view.Gravity.CENTER);
         t.setSingleLine(true);

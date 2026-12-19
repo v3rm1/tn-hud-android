@@ -71,7 +71,7 @@ public class VoiceDailyAct extends Activity {
                 if (text.isEmpty()) { finish(); return; }
                 final android.widget.EditText et = new android.widget.EditText(VoiceDailyAct.this);
                 et.setText(text); et.setSelection(text.length());
-                et.setTextColor(Metro.TEXT); et.setTypeface(MetroShade.mono(VoiceDailyAct.this)); et.setTextSize(15);
+                et.setTextColor(Metro.TEXT); et.setTypeface(MetroShade.mono(VoiceDailyAct.this)); et.setTextSize(14);
                 et.setBackground(null);
                 int ep = Math.round(14 * getResources().getDisplayMetrics().density);
                 et.setPadding(ep, ep / 2, ep, ep / 2);
