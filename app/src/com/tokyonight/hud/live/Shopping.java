@@ -33,18 +33,82 @@ final class Shopping {
 
     static void save(Context c, ArrayList<String[]> L) {
         StringBuilder b = new StringBuilder();
-        for (int i = Math.max(0, L.size() - 60); i < L.size(); i++) { String[] f = L.get(i); b.append(f[0]).append('\t').append(f[1]).append('\t').append(f[2]).append('\n'); }
+        for (int i = Math.max(0, L.size() - 60); i < L.size(); i++) { String[] f = L.get(i); b.append(f[0]).append('\t').append(f[1]).append('\t').append(f[2]); if (f.length > 3 && !f[3].isEmpty()) b.append('\t').append(f[3]); b.append('\n'); }
         sp(c).edit().putString("shopList", b.toString()).apply();
     }
 
+    // ---------------------------------------------------------------- what kind of thing: the list is for more than groceries
+    /** FOOD groceries, HOME household and tools, HEALTH pharmacy and care, TECH electronics, WEAR clothes and shoes, GIFTS presents and cards */
+    static final String[] KINDS = {"FOOD", "HOME", "HEALTH", "TECH", "WEAR", "GIFTS"};
+    static final String[] KIND_LABELS = {"GROCERIES", "HOUSEHOLD & TOOLS", "HEALTH & CARE", "TECH", "CLOTHES & SHOES", "GIFTS & CARDS"};
+    static final java.util.regex.Pattern[] KIND_RX = {
+            null,
+            java.util.regex.Pattern.compile("(?iu)\\b(?:batter(?:y|ies)|light ?bulbs?|bulbs?|screws?|nails?|bolts?|drill|tape|glue|paint|brush|cable ties?|extension (?:lead|cord)|hooks?|hammer|wrench|tools?|filters?|detergent|washing (?:powder|liquid)|laundry|dishwasher|bin bags?|bin liners?|bin|sponges?|bleach|cleaner|cleaning|toilet (?:paper|roll)s?|kitchen roll|foil|candles?|matches|lighter|plants?|soil|fertili[sz]er|seeds|mop|broom|bucket|towels?|bedding|sheets|pillow|duvet|curtains?|lamp|fuse|plug|socket|hardware|diy"
+                    + "|batterien|gl\u00fchbirne|schrauben?|n\u00e4gel|werkzeug|klebeband|farbe|waschmittel|m\u00fcllbeutel|putzmittel|spiilmittel|kerzen?|streichh\u00f6lzer|handtuch|pærer?|skruer?|verkt\u00f8y|vaskemiddel|s\u00e6pe)\\w*"),
+            java.util.regex.Pattern.compile("(?iu)\\b(?:ibuprofen|paracetamol|aspirin|plasters?|bandages?|vitamins?|tablets|medicine|medication|painkillers?|antihistamines?|cough|cold remedy|throat|toothpaste|toothbrush|mouthwash|floss|shampoo|conditioner|shower gel|deodorant|razors?|shaving|sunscreen|suncream|lotion|moisturi[sz]er|tampons?|pads|condoms?|contact lens|nasal|eye drops|lip balm|pharmacy|chemist|first aid|thermometer"
+                    + "|tabletten|pflaster|zahnpasta|zahnb\u00fcrste|hustensaft|apotheke|sonnencreme|tannkrem|tannb\u00f8rste|ibux|paracet|plaster)\\w*"),
+            java.util.regex.Pattern.compile("(?iu)\\b(?:usb|chargers?|cables?|hdmi|adapters?|headphones|earbuds|keyboard|mouse|sd card|memory card|ssd|hard drive|laptop|phone case|screen protector|power ?bank|router|printer|ink|toner|webcam|monitor|speaker|smart ?plug|airtag|lightning|usb-c|ladeger\u00e4t|kabel|speicherkarte|tastatur|maus|ladekabel|lader|h\u00f8yttalere)\\w*"),
+            java.util.regex.Pattern.compile("(?iu)\\b(?:socks?|shirts?|t-shirts?|jeans|jackets?|coats?|shoes?|boots?|trainers|sneakers|hats?|gloves|scarf|dress|underwear|trousers|pants|sweater|jumper|hoodie|belt|swimsuit|swim trunks|pyjamas|schuhe|jacke|hose|socken|str\u00fcmpfe|m\u00fctze|handschuhe|pullover|genser|sko|bukse|lue|votter)\\w*"),
+            java.util.regex.Pattern.compile("(?iu)\\b(?:presents?|gifts?|birthday|cards? for|greeting cards?|wrapping|bouquet|flowers? for|souvenirs?|geschenk|geburtstag|gl\u00fcckwunschkarte|geschenkpapier|blumenstrau\u00df|gave|bursdag|presang)\\w*")};
+
+    /** the kind an item belongs to by its words (FOOD when nothing says otherwise) */
+    static String kind(String item) {
+        if (item == null) return KINDS[0];
+        for (int i = 1; i < KIND_RX.length; i++) if (KIND_RX[i].matcher(item).find()) return KINDS[i];
+        return KINDS[0];
+    }
+
+    static final java.util.regex.Pattern KIND_PREFIX = java.util.regex.Pattern.compile("(?iu)^\\s*(food|groceries|grocery|home|house(?:hold)?|hardware|diy|tools|health|pharmacy|chemist|beauty|care|tech|electronics|clothes|clothing|wear|shoes|gifts?|presents?)\\s*[:\\-\u2013]\\s*(.+)$");
+
+    /** "pharmacy: ibuprofen" names the kind outright: {kind or null, the item} */
+    static String[] prefixed(String raw) {
+        java.util.regex.Matcher m = raw == null ? null : KIND_PREFIX.matcher(raw);
+        if (m == null || !m.find()) return new String[]{null, raw};
+        String w = m.group(1).toLowerCase(Locale.ROOT);
+        String k = w.startsWith("food") || w.startsWith("groc") ? "FOOD" : w.startsWith("home") || w.startsWith("house") || w.equals("hardware") || w.equals("diy") || w.equals("tools") ? "HOME"
+                : w.equals("health") || w.equals("pharmacy") || w.equals("chemist") || w.equals("beauty") || w.equals("care") ? "HEALTH" : w.equals("tech") || w.equals("electronics") ? "TECH"
+                : w.startsWith("cloth") || w.equals("wear") || w.equals("shoes") ? "WEAR" : "GIFTS";
+        return new String[]{k, m.group(2)};
+    }
+
+    /** an entry's kind: the one it was filed under, else by its words */
+    static String kindOf(String[] f) { return f.length > 3 && !f[3].isEmpty() ? f[3] : kind(f[0]); }
+
+    static String label(String kind) { for (int i = 0; i < KINDS.length; i++) if (KINDS[i].equals(kind)) return KIND_LABELS[i]; return KIND_LABELS[0]; }
+
+    /** the kinds a shop (OpenStreetMap shop= tag) sells, as a set of kind names */
+    static java.util.Set<String> kindsAt(String shop) {
+        java.util.HashSet<String> s = new java.util.HashSet<String>();
+        String t = shop == null ? "" : shop;
+        if (t.matches("supermarket|convenience|greengrocer|grocery|bakery|butcher|deli|farm|health_food|beverages|general")) { s.add("FOOD"); s.add("HOME"); }
+        if (t.matches("chemist|drugstore|pharmacy|beauty|cosmetics|perfumery|medical_supply|optician")) { s.add("HEALTH"); s.add("HOME"); }
+        if (t.matches("doityourself|hardware|trade|houseware|garden_centre|paint|electrical|furniture")) s.add("HOME");
+        if (t.matches("electronics|mobile_phone|computer|hifi|telecommunication")) s.add("TECH");
+        if (t.matches("clothes|shoes|fashion|boutique|bag|sports|outdoor")) s.add("WEAR");
+        if (t.matches("gift|books|toys|stationery|florist|jewelry|art|variety_store")) s.add("GIFTS");
+        if (t.matches("department_store|mall|supermarket_large")) { for (String k : KINDS) s.add(k); }
+        return s;
+    }
+
+    /** the entries of the list that are of one of these kinds */
+    static ArrayList<String[]> ofKinds(ArrayList<String[]> L, java.util.Set<String> kinds) {
+        ArrayList<String[]> out = new ArrayList<String[]>();
+        for (String[] f : L) if (kinds.contains(kindOf(f))) out.add(f);
+        return out;
+    }
+
     /** false when it is already on the list */
-    static synchronized boolean add(Context c, String item, String who) {
+    static synchronized boolean add(Context c, String item, String who) { return add(c, item, who, null); }
+
+    static synchronized boolean add(Context c, String item, String who, String kind) {
+        String[] pk = prefixed(item);
+        if (pk[0] != null) { if (kind == null) kind = pk[0]; item = pk[1]; }
         item = norm(item);
         if (item.isEmpty() || item.length() > 50) return false;
         ArrayList<String[]> L = list(c);
         String k = key(item);
         for (String[] f : L) if (key(f[0]).equals(k)) return false;
-        L.add(new String[]{item, who == null ? "" : Bonds.clean(who), String.valueOf(Days.day(System.currentTimeMillis()))});
+        L.add(new String[]{item, who == null ? "" : Bonds.clean(who), String.valueOf(Days.day(System.currentTimeMillis())), kind == null ? "" : kind});
         save(c, L);
         return true;
     }
@@ -206,10 +270,13 @@ final class Shopping {
         if (now - stayFrom < 3 * 60000L) return;
         SharedPreferences p = sp(c);
         if (cell.equals(p.getString("shopToldCell", "")) && now - p.getLong("shopToldAt", 0) < 3 * 3600000L) return;
-        String name = shopAt(c, cell, f);
-        if (name == null) return;
+        String at = shopAt(c, cell, f);
+        if (at == null) return;
+        String[] na = at.split("\t", 2);
+        String name = na[0];
+        ArrayList<String[]> L = ofKinds(list(c), kindsAt(na.length > 1 ? na[1] : "supermarket"));     // only what this kind of shop sells
+        if (L.isEmpty()) return;
         p.edit().putString("shopToldCell", cell).putLong("shopToldAt", now).apply();
-        ArrayList<String[]> L = list(c);
         Alerts.notify(c, NOTE_ID, "At " + name + ": " + L.size() + (L.size() == 1 ? " thing" : " things") + " to get", joined(L, 20),
                 new android.content.Intent(c, ShopAct.class));
     }
@@ -219,7 +286,7 @@ final class Shopping {
         String v = Cache.get(c, "shops", cell);
         if (v != null) return v.isEmpty() ? null : v;
         try {
-            String q = String.format(Locale.US, "[out:json][timeout:15];nwr(around:80,%.5f,%.5f)[shop~\"^(supermarket|convenience|greengrocer|grocery|bakery|chemist)$\"];out tags 1;",
+            String q = String.format(Locale.US, "[out:json][timeout:15];nwr(around:80,%.5f,%.5f)[shop~\"^(supermarket|convenience|greengrocer|grocery|bakery|chemist|drugstore|beauty|doityourself|hardware|houseware|garden_centre|electronics|mobile_phone|computer|clothes|shoes|gift|books|toys|stationery|florist|department_store|mall)$\"];out tags 1;",
                     f.getLatitude(), f.getLongitude());
             String body = Osm.query(q);
             org.json.JSONArray el = new org.json.JSONObject(body).optJSONArray("elements");
@@ -227,6 +294,7 @@ final class Shopping {
             if (el != null && el.length() > 0) {
                 org.json.JSONObject t = el.getJSONObject(0).optJSONObject("tags");
                 name = t == null ? "the shop" : t.optString("name", t.optString("brand", "the shop"));
+                name += "\t" + (t == null ? "supermarket" : t.optString("shop", "supermarket"));            // the name, a tab and what it sells
             }
             Cache.put(c, "shops", cell, name, 800);
             return name.isEmpty() ? null : name;

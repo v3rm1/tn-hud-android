@@ -154,6 +154,11 @@ public class AskRouteTest {
         eq("what's on tomorrow", "null");
         eq("when is the next bus", "null");
         eq("alarm 25:00", "null");
+        eq("dossier of Anna", "[intent, dossier, q, anna]");
+        eq("what do I know about Tom", "[intent, dossier, q, tom]");
+        eq("dossier on Maria Keller", "[intent, dossier, q, maria keller]");
+        eq("note: buy a gift", "[intent, note, text, buy a gift]");
+        eq("task: call the bank", "[intent, task, text, call the bank]");
         eq("why is the sky blue", "null");
         int t = Brain.topics("will it rain");
         if (t != Brain.WX) { fail++; System.out.println("FAIL topics rain " + t); }

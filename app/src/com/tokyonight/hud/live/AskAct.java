@@ -2708,6 +2708,13 @@ public class AskAct extends Activity {
         }
 
         String[][] followUpsFor(Turn t) {
+            if (t.chat && t.done && t.a != null && t.a.length() > 12 && (t.sys == null || t.sys.startsWith("ATTACHED"))) {   // an answer you may want to keep: a note or a task, in one tap
+                String one = t.a.replaceAll("\\s+", " ").trim();
+                String keep = one.length() > 380 ? one.substring(0, 380) : one;
+                int dot = one.indexOf(". ");
+                String head = (dot > 12 && dot < 120 ? one.substring(0, dot) : one.length() > 100 ? one.substring(0, 100) : one).replaceAll("[:\\n]", " ");
+                return new String[][]{{"KEEP AS NOTE", "note: " + keep}, {"TO TASKS", "task: " + head}};
+            }
             if (t.sys == null) return null;
             if (t.sys.indexOf("PRIVACY") >= 0) return new String[][]{{"SOCIAL KILL", "lock down social media"}, {"AD SHIELD", "turn off targeted ads"}};
             if (t.sys.indexOf("SYSTEM HEALTH") >= 0) return new String[][]{{"TRIM CACHES", "trim caches"}, {"REBIND LINK", "rebind link"}};

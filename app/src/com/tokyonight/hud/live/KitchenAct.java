@@ -164,7 +164,7 @@ public class KitchenAct extends Activity {
     }
 
     void addItems() {
-        PageView.ask(this, "Add to the list", "milk, 2 lemons…", "", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, new PageView.Got() { public void on(String s) {
+        PageView.ask(this, "Add to the list", "milk, ibuprofen, AA batteries, gift: card…", "", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, new PageView.Got() { public void on(String s) {
             for (String it : s.split(",")) Shopping.add(KitchenAct.this, it, "");
             v.invalidate();
         } });
@@ -232,7 +232,7 @@ public class KitchenAct extends Activity {
 
         /** KITCHEN · GROCERIES · DINNER · FERMENTS across the top; returns the y below */
         float tabs(Canvas c, float w, float y) {
-            String[] T = {"KITCHEN", "GROCERIES", "DINNER"};
+            String[] T = {"KITCHEN", "SHOPPING", "DINNER"};
             int[] M = {LIST, GROCERIES, DINNER};
             float bx = 16 * dp;
             for (int i = 0; i < 3; i++) {
@@ -341,25 +341,32 @@ public class KitchenAct extends Activity {
         float groceries(Canvas c, float w) {
             final Context x = getContext();
             long now = System.currentTimeMillis();
-            float m = 16 * dp, y = header(c, "KITCHEN · GROCERIES");
+            float m = 16 * dp, y = header(c, "KITCHEN · SHOPPING");
             y = tabs(c, w, y + 16 * dp);
             ArrayList<String[]> L0 = Shopping.list(x);
             String shop = Pantry.orderShop(x);
             ArrayList<String[]> L = shop.isEmpty() ? L0 : Pantry.sorted(L0, Pantry.order(x, shop));
             y += 50 * dp;
             text(c, String.valueOf(L.size()), m, y, 44, Metro.BRIGHT, Paint.Align.LEFT, false);
-            text(c, (L.size() == 1 ? "THING TO GET" : "THINGS TO GET") + (shop.isEmpty() || L.isEmpty() ? "" : " · IN " + shop.toUpperCase(Locale.getDefault()) + "'S ORDER"), m + 70 * dp, y, 10, 0x99E2E8FF, Paint.Align.LEFT, true);
+            text(c, (L.size() == 1 ? "THING TO GET" : "THINGS TO GET") + (shop.isEmpty() || L.isEmpty() ? "" : " · GROCERIES IN " + shop.toUpperCase(Locale.getDefault()) + "'S ORDER"), m + 70 * dp, y, 10, 0x99E2E8FF, Paint.Align.LEFT, true);
             android.content.SharedPreferences p = Prefs.of(x);
             if (!p.getString("slWho", "").isEmpty() && now - p.getLong("slAt", 0) < 3 * 86400000L) {
                 y += 20 * dp;
                 text(c, "SENT TO " + p.getString("slWho", "").toUpperCase(Locale.getDefault()) + " · THEIR \"GOT …\" TICKS THINGS OFF", m, y, 10, Metro.ACCENT, Paint.Align.LEFT, true);
             }
             y += 12 * dp;
-            for (final String[] f : L) {
-                y += 40 * dp;
-                row(c, f[0], m, y, 18, Metro.BRIGHT, false, f[1].isEmpty() ? "" : "FOR " + f[1].split(" ")[0].toUpperCase(Locale.getDefault()), 10, 0x99E2E8FF, w);
-                rule(c, y + 14 * dp, w);
-                tap(0, y - 26 * dp, w, y + 14 * dp, new Runnable() { public void run() { Pantry.ticked(x, f[0], ""); } });
+            int nKinds = 0;                                          // sections by kind when the list holds more than one: groceries first, then the rest
+            for (String k : Shopping.KINDS) { for (String[] f : L) if (Shopping.kindOf(f).equals(k)) { nKinds++; break; } }
+            for (String kind : Shopping.KINDS) {
+                boolean head = false;
+                for (final String[] f : L) {
+                    if (!Shopping.kindOf(f).equals(kind)) continue;
+                    if (!head && nKinds > 1) { head = true; y += 34 * dp; text(c, Shopping.label(kind), m, y, 10, Metro.ACCENT, Paint.Align.LEFT, true); y -= 6 * dp; }
+                    y += 40 * dp;
+                    row(c, f[0], m, y, 18, Metro.BRIGHT, false, f[1].isEmpty() ? "" : "FOR " + f[1].split(" ")[0].toUpperCase(Locale.getDefault()), 10, 0x99E2E8FF, w);
+                    rule(c, y + 14 * dp, w);
+                    tap(0, y - 26 * dp, w, y + 14 * dp, new Runnable() { public void run() { Pantry.ticked(x, f[0], ""); } });
+                }
             }
             y += 30 * dp;
             float bx = solid(c, "+ ADD", m, y, new Runnable() { public void run() { addItems(); } });
@@ -367,7 +374,7 @@ public class KitchenAct extends Activity {
                 try { startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQ_SEND); } catch (Throwable t) { Metro.toast(x, "No contacts app"); }
             } });
             y += 34 * dp;
-            if (!L.isEmpty()) { y += 20 * dp; text(c, "TAP A THING ONCE IT'S IN THE BASKET: IT MOVES TO THE PANTRY", m, y, 10, 0x66FFFFFF, Paint.Align.LEFT, true); }
+            if (!L.isEmpty()) { y += 20 * dp; text(c, "TAP A THING ONCE IT'S IN THE BASKET: FOOD MOVES TO THE PANTRY", m, y, 10, 0x66FFFFFF, Paint.Align.LEFT, true); }
             // pantry
             ArrayList<String[]> P = Pantry.items(x);
             y += 44 * dp;

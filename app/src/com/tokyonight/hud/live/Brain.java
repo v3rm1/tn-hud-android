@@ -86,6 +86,10 @@ final class Brain {
         }
         m = java.util.regex.Pattern.compile("^(?:wake me(?: up)?|set (?:an? )?alarm) (\\d{1,3}) ?(?:m|min|mins|minutes?) before (?:my )?(?:first |next )?(?:meeting|event|calendar)$").matcher(l);
         if (m.find()) return new Object[]{"intent", "smart_alarm", "before_min", Integer.parseInt(m.group(1))};
+        m = java.util.regex.Pattern.compile("^(?:keep )?note[:,] ?(.{3,400})$").matcher(said.trim().replaceAll("\\s+", " "));
+        if (m.find()) return new Object[]{"intent", "note", "text", m.group(1).trim()};
+        m = java.util.regex.Pattern.compile("^(?:add )?task[:,] ?(.{3,400})$").matcher(said.trim().replaceAll("\\s+", " "));
+        if (m.find()) return new Object[]{"intent", "task", "text", m.group(1).trim()};
         m = java.util.regex.Pattern.compile("^block (\\d{1,3}) ?(?:m|min|mins|minutes?) focus(?: at)? (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?$").matcher(l);
         if (m.find()) {
             int mins = Integer.parseInt(m.group(1));
@@ -276,7 +280,7 @@ final class Brain {
         }
         if (l.matches("^(?:active|running|list|show|my) (?:kitchen )?timers?$|^timers$")) return new Object[]{"intent", "timers", "how", "list"};
         if (l.matches("^(?:cancel|stop|clear) (?:all )?(?:kitchen )?timers?$")) return new Object[]{"intent", "timers", "how", "cancel"};
-        m = java.util.regex.Pattern.compile("^(?:(?:open )?dossier(?: for)?|last time i talked to|when did i last (?:talk|speak|message) (?:to|with)|who is) (.{2,50})$").matcher(l);
+        m = java.util.regex.Pattern.compile("^(?:(?:open |show )?(?:the |my )?(?:dossier|profile)(?: of| on| for)?|what do i know about|last time i talked to|when did i last (?:talk|speak|message) (?:to|with)|who is) (.{2,50})$").matcher(l);
         if (m.find() && !m.group(1).matches("^(?:the president|the prime minister|elon|trump|biden).*")) {
             return new Object[]{"intent", "dossier", "q", m.group(1).trim()};
         }
@@ -380,7 +384,7 @@ final class Brain {
                 + " data (a question about their own phone, day or surroundings: weather, rain, sun, sleep, steps, screen time, walks, battery, storage, network, Bluetooth, music, alarms, routines, calendar, what is on, free time today, whether something fits before something else, when to leave, photos taken, the next bus or departure, aurora, satellites),"
                 + " open (open an app, or one of TN-HUD's own pages and actions: " + Actions.titles() + "; app = its name), call (phone someone; person), text (write someone a message; person, text = the message),"
                 + " navigate (directions; location, e.g. home, work or an address), music (play music in Samsung Music; text = a song, artist, album or mood like calm),"
-                + " task (a to-do for Google Tasks; text), shop (ONLY when the user explicitly asks to ADD groceries or items to their shopping list — NEVER for questions about physical stores or what is open; text = the items, comma separated; or dish = a meal to buy the ingredients of),"
+                + " task (a to-do for Google Tasks; text), shop (ONLY when the user explicitly asks to ADD groceries or any thing to buy (household, tools, pharmacy, tech, clothes, gifts) to their shopping list; keep a kind word the user gives, like \"pharmacy: ibuprofen\" — NEVER for questions about physical stores or what is open; text = the items, comma separated; or dish = a meal to buy the ingredients of),"
                 + " unshop (take things off the shopping list: bought, no longer needed, or clear it; text = the items, comma separated, or all; bought = true if they got or bought them), note (a note to keep; text),"
                 + " read (read out their latest messages; person if only from one), reply (answer the latest message from someone; person, text),"
                 + " level (set volume or brightness; control, level 0 to 100), claude (hand the question to the Claude app; text = the question),"

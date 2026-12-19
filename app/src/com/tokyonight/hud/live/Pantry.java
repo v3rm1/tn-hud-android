@@ -97,7 +97,10 @@ final class Pantry {
     /** a thing on the list is in the basket: off the list, into the pantry, its place in this shop's order learnt */
     static void ticked(Context c, String item, String who) {
         int startSize = Shopping.list(c).size();
+        String kind = Shopping.KINDS[0];
+        for (String[] f : Shopping.list(c)) if (f[0].equals(item)) { kind = Shopping.kindOf(f); break; }
         Shopping.remove(c, item);
+        if (!"FOOD".equals(kind)) return;                         // a battery or a plaster is not kept in the pantry
         add(c, item, shelf(item), who);
         String shop = shopHere(c);
         if (shop == null) return;

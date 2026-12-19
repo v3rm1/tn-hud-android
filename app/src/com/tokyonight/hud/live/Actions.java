@@ -29,7 +29,7 @@ final class Actions {
             new A(PAGE, "peak", "Peak finder", "name the hills you look at", "mountains hills peaks peakfinder skyline view"),
             new A(PAGE, "settings", "TN-HUD settings", "look, tiles, lock screen, permissions", "preferences options"),
             new A(PAGE, "watch", "Watch accuracy", "time your wrist watch against network time, s/day", "wristwatch timegrapher"),
-            new A(PAGE, "shop", "Shopping list", "what to get; from your messages, and at the shop", "groceries buy"),
+            new A(PAGE, "shop", "Shopping list", "what to get, groceries or anything else (household, pharmacy, tech, clothes, gifts); from your messages, and at the right shop", "groceries buy pharmacy hardware household gifts clothes electronics diy"),
             new A(PAGE, "quests", "Side quests", "a place near you you've never been, every Saturday; your unlocked map", "explore"),
             new A(PAGE, "trip", "Trip & packing", "your next trip from the calendar: brief, weather, holidays, packing list", "travel pack"),
             new A(PAGE, "weekend", "Weekend plan", "a walk in the dry hours, dinner, someone to ask; from the forecast and your free time", "saturday sunday"),
