@@ -35,7 +35,7 @@ jobs:
     outputs:
       build: ${{ steps.g.outputs.build }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: github.event_name == 'push' && github.ref_type == 'branch'
         with:
           sparse-checkout: .github
@@ -57,9 +57,9 @@ jobs:
     if: needs.gate.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"                # LiteRT-LM's classes (Ask's model) are Java 25 class files
@@ -71,7 +71,7 @@ jobs:
           "$SDKM" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
 
       - name: Cache build deps (LiteRT-LM & R8)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/deps
           key: deps-${{ hashFiles('scripts/deps.sh') }}
@@ -113,23 +113,23 @@ jobs:
           done
 
       # one artifact per APK, so each shows up separately on the run page
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: TN-HUD-Live-${{ env.VER }}-${{ env.SIGNED_WITH }}
           path: dist/TN-HUD-Live.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: TN-HUD-Icons-${{ env.VER }}-${{ env.SIGNED_WITH }}
           path: dist/TN-HUD-Icons.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: TN-HUD-Link-${{ env.VER }}-${{ env.SIGNED_WITH }}
           path: dist/TN-HUD-Link.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: TN-HUD-Watch-${{ env.VER }}-${{ env.SIGNED_WITH }}
           path: dist/TN-HUD-Watch.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: TN-HUD-WatchApp-${{ env.VER }}-${{ env.SIGNED_WITH }}
           path: dist/TN-HUD-WatchApp.apk
