@@ -12,14 +12,14 @@ M=https://repo1.maven.org/maven2
 G=https://dl.google.com/android/maven2
 # sha256  url
 ARTS="
-ccb14ff83fabcb11458b798dbc9824748ccdffeec79c9aba789e6ed1cda86b1c $M/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
-f0d8e8908624eb4478bb131e9f887366680d2e239741195e548fa5c906963b90 $M/org/jetbrains/kotlin/kotlin-reflect/2.4.0/kotlin-reflect-2.4.0.jar
+6163cdd7e635d01bf9f0329f9b4e7f67bb46454497c235e82d129fee470183a7 $M/org/jetbrains/kotlin/kotlin-stdlib/2.5.0/kotlin-stdlib-2.5.0.jar
+ab765c9368e133d98b6de21f90c629248733b1a844147d0631321e4a79d8ca75 $M/org/jetbrains/kotlin/kotlin-reflect/2.5.0/kotlin-reflect-2.5.0.jar
 d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa $M/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.jar
 c2cb206d27017c7d1bf5ff179787397543d13748dbabb0d7237e1585e0b29044 $M/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.11.0/kotlinx-coroutines-android-1.11.0.jar
 96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d $M/com/google/code/gson/gson/2.15.0/gson-2.15.0.jar
-39aadcadd85b1e3b21059b283b91f27bd61e0c27554ef224f97378523f927c6d $G/com/google/ai/edge/litertlm/litertlm-android/0.20.1/litertlm-android-0.20.1.aar
-0d49ab9546289cba4fd3124fcb4fdec000b782735e666bed4941968e26e73373 $G/com/google/ai/edge/litert/litert/2.4.1/litert-2.4.1.aar
-6364a5376c5e5634730dd3b937fc15826e3942ef5ceb7587be2a8b4b06fe6481 $G/com/google/ai/edge/litert/litert-gpu/2.4.1/litert-gpu-2.4.1.aar
+d1a875b6087d9eacbc9bc08a8e516f3a4165184ab65b0a31cb4dfc22f086650b $G/com/google/ai/edge/litertlm/litertlm-android/0.21.0/litertlm-android-0.21.0.aar
+c78466c9da615542e4cc81e785f3f89392f464bd9093e94f8e2d66f6be8a96a8 $G/com/google/ai/edge/litert/litert/2.5.0/litert-2.5.0.aar
+9556fb717c5b250be58ec49ddfc7f8e50b987ebc085ccaa11ee0a05b57a77cd6 $G/com/google/ai/edge/litert/litert-gpu/2.5.0/litert-gpu-2.5.0.aar
 b5a217cee7724ea42a382965a9b22a330b988d62cb97abe1b1af50e54370c322 $G/androidx/autofill/autofill/1.3.0/autofill-1.3.0.aar
 1b6a1ae2e088c7821256c71e1e5df7b0d0b1e4ed397bede779bfe116754895ac $G/com/android/tools/r8/9.6.3/r8-9.6.3.jar
 "
