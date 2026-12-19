@@ -34,7 +34,7 @@ public class SummitAct extends Activity {
     }
 
     final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final DeckCards cards = new DeckCards();
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();
 
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
@@ -52,6 +52,7 @@ public class SummitAct extends Activity {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
+            y = cards.next(c, y - 12 * dp, w, m, dp, q) - 16 * dp;
             int reached = 0, near = 0, top = 0;
             for (Object[] r : rows) { if ((Integer) r[2] > 0) { reached++; top = Math.max(top, (Integer) r[1]); } else near++; }
             y += 46 * dp;
@@ -80,6 +81,7 @@ public class SummitAct extends Activity {
                 hits.add(new Object[]{new RectF(0, y - 24 * dp, w, y + 28 * dp), r});
                 y += 56 * dp;
             }
+            cards.end(c, y, dp, q);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {

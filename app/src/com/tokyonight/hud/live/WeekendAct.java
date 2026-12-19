@@ -71,7 +71,7 @@ public class WeekendAct extends Activity {
     }
 
     final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final DeckCards cards = new DeckCards();
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();
         float drawnH;
 
@@ -110,12 +110,13 @@ public class WeekendAct extends Activity {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99E2E8FF;
+            y = cards.next(c, y - 12 * dp, w, m, dp, q) - 16 * dp;
             org.json.JSONObject pl = Weekend.plan(getContext());
             y += 46 * dp;
             if (pl == null) {
                 text(c, busy ? "planning…" : "no plan yet", m, y, 26, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp;
                 if (!busy) chip(c, "PLAN MY WEEKEND", m, y, true, "replan");
-                drawnH = y + 60 * dp;
+                cards.end(c, y, dp, q); drawnH = y + 60 * dp;
                 return;
             }
             for (String s : wrap(pl.optString("headline"), w - 2 * m, 26)) { text(c, s, m, y, 26, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp; }
@@ -142,7 +143,7 @@ public class WeekendAct extends Activity {
                 y += 62 * dp;
             }
             chip(c, busy ? "PLANNING…" : "REPLAN", m, y, false, "replan");
-            drawnH = y + 60 * dp;
+            cards.end(c, y, dp, q); drawnH = y + 60 * dp;
             if (Math.abs(getHeight() - Math.max(getResources().getDisplayMetrics().heightPixels, drawnH + 24 * dp)) > dp) post(new Runnable() { public void run() { requestLayout(); } });
         }
 

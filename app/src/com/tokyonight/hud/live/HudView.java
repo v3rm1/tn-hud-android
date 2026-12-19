@@ -73,6 +73,7 @@ abstract class HudView extends View {
 
     /** a rule with a 28dp accent notch and an accent heading; returns the y for the first line under it */
     float section(final Canvas c, String s, float y, float W, float m) {
+        if (cardC != c) cardOn = false;
         if (foldOn && foldC != c) foldOn = false;                 // a frame that ended inside a folded section
         y = foldEnd(y);                                           // the section before this one ends here
         int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
@@ -80,6 +81,7 @@ abstract class HudView extends View {
         q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(m, y, W - m, y + Math.max(1, dp), q);
         q.setColor(acc); c.drawRect(m, y, m + 28 * dp, y + Math.max(2, 1.8f * dp), q);
         float head = y;
+        cardOn = true; cardTop = head; cardC = c; cardX0 = Math.max(4 * dp, m - 8 * dp); cardX1 = W - cardX0;   // the deck card this section sits in, outlined at its end
         y += 26 * dp;
         text(c, s, m, y, 10, acc, Paint.Align.LEFT, 0);
         final String key = "fold|" + getContext().getClass().getSimpleName() + "|" + s.split(" \u00b7 ")[0];
@@ -100,12 +102,24 @@ abstract class HudView extends View {
 
     /** where the page ends once a folded section's body is taken out; call with the last y (and at the end of onDraw) */
     float foldEnd(float y) {
-        if (!foldOn) return y;
-        foldOn = false;
-        foldC.restore();
-        while (hits.size() > foldHit0) hits.remove(hits.size() - 1);
-        return foldY0;
+        if (foldOn) {
+            foldOn = false;
+            foldC.restore();
+            while (hits.size() > foldHit0) hits.remove(hits.size() - 1);
+            y = foldY0;
+        }
+        if (cardOn) {
+            cardOn = false;
+            Paint.Style st = q.getStyle();
+            Metro.ncShape(path, cardX0, cardTop, cardX1, y + 8 * dp, 8 * dp, 2 * dp, (cardX1 - cardX0) * 0.3f);
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(Metro.LINE);
+            cardC.drawPath(path, q);
+            q.setStyle(st);
+        }
+        return y;
     }
+
+    private boolean cardOn; private float cardTop, cardX0, cardX1; private Canvas cardC;
 
     /** a cut-corner plate: filled in the accent when on (a chosen option), else outlined; glows on touch-down */
     void plateFilled(Canvas c, RectF r, boolean on, String label) {

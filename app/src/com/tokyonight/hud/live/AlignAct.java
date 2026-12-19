@@ -111,7 +111,7 @@ public class AlignAct extends Activity {
     }
 
     final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final DeckCards cards = new DeckCards();
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();
         float bottom;
 
@@ -156,6 +156,7 @@ public class AlignAct extends Activity {
             long d0 = day0();
             double[] sun = Align.riseSet(Astro.SUN, d0, lat(), lon()), moon = Align.riseSet(Astro.MOON, d0, lat(), lon());
             // the dial
+            y = cards.next(c, y, w, m, dp, q);
             float cx = w / 2, R = Math.min(w / 2 - 50 * dp, 150 * dp), cy = y + R + 30 * dp;
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(0x44FFFFFF); c.drawCircle(cx, cy, R, q);
             if (Terrain.peaks == null || Terrain.hz == null) { Terrain.peaks(getContext()); postInvalidateDelayed(1500); }   // the skyline and peaks arrive later
@@ -183,6 +184,7 @@ public class AlignAct extends Activity {
             }
             y = cy + R + 40 * dp;
             // the day
+            y = cards.next(c, y, w, m, dp, q);
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK);
             float x = chip(c, "◀", m, y, false, "prev");
             x = chip(c, dayOff == 0 ? "TODAY" : df.format(new java.util.Date(d0)).toUpperCase(Locale.UK), x, y, dayOff == 0, "today");
@@ -196,6 +198,7 @@ public class AlignAct extends Activity {
             text(c, "MOON " + Math.round(lit * 100) + " % LIT", m, y, 11, dim, Paint.Align.LEFT, true);
             y += 36 * dp;
             // the target
+            y = cards.next(c, y, w, m, dp, q);
             text(c, "LINE UP BEHIND", m, y, 11, acc, Paint.Align.LEFT, true);
             y += 10 * dp;
             if (!Double.isNaN(spotLat)) {
@@ -218,6 +221,7 @@ public class AlignAct extends Activity {
                     y = ups(c, "FULL MOON", moonUps, MOON, m, y);
                 }
             }
+            cards.end(c, y, dp, q);
             if (Math.abs(bottom - (y + 40 * dp)) > 2 * dp) { bottom = y + 40 * dp; post(new Runnable() { public void run() { requestLayout(); } }); }
         }
 

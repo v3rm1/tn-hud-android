@@ -68,7 +68,7 @@ public class TripAct extends Activity {
     }
 
     final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final DeckCards cards = new DeckCards();
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();
         float drawnH; long downAt; float dx, dy;
 
@@ -135,6 +135,7 @@ public class TripAct extends Activity {
             text(c, facts.toUpperCase(Locale.UK), m, y, 11, dim, Paint.Align.LEFT, true); y += 28 * dp;
 
             // ---- the brief
+            y = cards.next(c, y, w, m, dp, q);
             if (brief != null && !brief.isEmpty()) {
                 for (String ln : brief.split("\n")) {
                     for (String s : wrap(ln, w - 2 * m, 15, false)) { text(c, s, m, y, 15, 0xDDFFFFFF, Paint.Align.LEFT, false); y += 20 * dp; }
@@ -146,6 +147,7 @@ public class TripAct extends Activity {
             if (!hols.isEmpty()) y += 8 * dp;
 
             // ---- travel apps
+            y = cards.next(c, y, w, m, dp, q);
             if (!apps.isEmpty()) {
                 float px = m;
                 for (int i = 0; i < apps.size() && i < 8; i++) {
@@ -158,6 +160,7 @@ public class TripAct extends Activity {
             }
 
             // ---- packing
+            y = cards.next(c, y, w, m, dp, q);
             ArrayList<String[]> L = Trips.packing(cx, t);
             int left = 0; for (String[] i : L) if (!"1".equals(i[1])) left++;
             text(c, "PACKING · " + (left == 0 ? "ALL PACKED" : left + " TO GO") + " · HOLD TO DROP", m, y, 11, left == 0 ? acc : dim, Paint.Align.LEFT, true); y += 10 * dp;
@@ -173,6 +176,7 @@ public class TripAct extends Activity {
             }
             y += 12 * dp;
             chip(c, "+ ADD", m, y, false, "add");
+            cards.end(c, y, dp, q);
             drawnH = y + 60 * dp;
             if (Math.abs(getHeight() - Math.max(getResources().getDisplayMetrics().heightPixels, drawnH + 24 * dp)) > dp) post(new Runnable() { public void run() { requestLayout(); } });
         }

@@ -43,7 +43,7 @@ public class WeekAheadAct extends Activity {
     }
 
     final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final DeckCards cards = new DeckCards();
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();
         float drawnH;
 
@@ -80,6 +80,7 @@ public class WeekAheadAct extends Activity {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
+            y = cards.next(c, y - 12 * dp, w, m, dp, q) - 16 * dp;
             y += 46 * dp;
             if (week == null) { text(c, busy ? "reading the week…" : "nothing to read", m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); drawnH = y + 40 * dp; return; }
             for (String s : wrap(week.optString("line"), w - 2 * m, 24)) { text(c, s, m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 30 * dp; }
@@ -125,6 +126,7 @@ public class WeekAheadAct extends Activity {
                 }
             }
             if (busy) { text(c, "UPDATING…", m, y + 10 * dp, 10, dim, Paint.Align.LEFT, true); y += 20 * dp; }
+            cards.end(c, y, dp, q);
             drawnH = y + 30 * dp;
             if (Math.abs(getHeight() - Math.max(getResources().getDisplayMetrics().heightPixels, drawnH + 24 * dp)) > dp) post(new Runnable() { public void run() { requestLayout(); } });
         }

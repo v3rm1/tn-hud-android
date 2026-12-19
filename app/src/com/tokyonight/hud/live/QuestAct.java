@@ -124,7 +124,7 @@ public class QuestAct extends Activity {
     }
 
     final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final DeckCards cards = new DeckCards();
         final ArrayList<Object[]> hits = new ArrayList<Object[]>();
         float drawnH;
 
@@ -169,6 +169,7 @@ public class QuestAct extends Activity {
             Location f = Places.fix;
 
             // ---- a quest for a mood, now
+            y = cards.next(c, y, w, m, dp, q);
             y += 30 * dp;
             text(c, "IN THE MOOD FOR", m, y, 11, dim, Paint.Align.LEFT, true);
             y += 10 * dp;
@@ -207,6 +208,7 @@ public class QuestAct extends Activity {
             }
 
             // ---- this week's quest
+            y = cards.next(c, y, w, m, dp, q);
             Quests.Q cur = Quests.current(cx);
             text(c, "THIS WEEK", m, y, 11, dim, Paint.Align.LEFT, true); y += 34 * dp;
             if (cur == null) {
@@ -225,6 +227,7 @@ public class QuestAct extends Activity {
             }
 
             // ---- the map: unlocked places (dots), the quests (rings), you (cross)
+            y = cards.next(c, y, w, m, dp, q);
             ArrayList<Quests.Q> done = Quests.done(cx);
             text(c, "UNLOCKED · " + done.size(), m, y, 11, dim, Paint.Align.LEFT, true);
             y += 10 * dp;
@@ -263,6 +266,7 @@ public class QuestAct extends Activity {
                 text(c, (d.kind + " · " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(d.at))).toUpperCase(Locale.ROOT), w - m, y, 10, dim, Paint.Align.RIGHT, true);
                 y += 20 * dp;
             }
+            cards.end(c, y, dp, q);
             if (Math.abs(y - drawnH) > dp) { drawnH = y; post(new Runnable() { public void run() { requestLayout(); } }); }
         }
 

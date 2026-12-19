@@ -33,7 +33,7 @@ abstract class PageView extends View {
 
     @Override protected final void onDraw(Canvas c) {
         hits.clear();
-        foldOn = false;
+        foldOn = false; cardOn = false;
         int h = (int) (foldEnd(draw(c, getWidth())) + 60 * dp);
         if (h != contentH) { contentH = h; post(new Runnable() { public void run() { requestLayout(); } }); }
     }
@@ -88,8 +88,10 @@ abstract class PageView extends View {
     /** the heading of a section at baseline y (the page then draws its body as before); key names the fold, kept between visits.
      *  Returns the baseline to go on from: y, or higher up when the section before this one is folded. */
     float fold(Canvas c, final String key, String title, float m, float y, float w) {
+        if (cardC != c) cardOn = false;
         if (foldOn && foldC != c) foldOn = false;
-        if (foldOn) y = foldEnd(y) + 8 * dp;
+        if (foldOn || cardOn) y = foldEnd(y) + 16 * dp;            // the section before ends here (its card is closed), a little lower
+        cardOn = true; cardTop = y - 22 * dp; cardC = c; cardX0 = Math.max(4 * dp, m - 8 * dp); cardX1 = w - cardX0;
         text(c, title, m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
         final String pk = "fold|" + getContext().getClass().getSimpleName() + "|" + key;
         boolean shut = Prefs.of(getContext()).getBoolean(pk, false);
@@ -104,12 +106,22 @@ abstract class PageView extends View {
     /** the y after a folded section's body is taken out (y itself when the section is open) */
 
     float foldEnd(float y) {
-        if (!foldOn) return y;
-        foldOn = false;
-        foldC.restore();
-        while (hits.size() > foldHit0) hits.remove(hits.size() - 1);
-        return foldY0;
+        if (foldOn) {
+            foldOn = false;
+            foldC.restore();
+            while (hits.size() > foldHit0) hits.remove(hits.size() - 1);
+            y = foldY0;
+        }
+        if (cardOn) {                                                   // the deck card around the section
+            cardOn = false;
+            Metro.ncShape(bp, cardX0, cardTop, cardX1, y + 4 * dp, 8 * dp, 2 * dp, (cardX1 - cardX0) * 0.3f);
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(Metro.LINE);
+            cardC.drawPath(bp, q);
+        }
+        return y;
     }
+
+    private boolean cardOn; private float cardTop, cardX0, cardX1; private Canvas cardC;
 
     TextView deckTitle;                                          // the shared header's title (host() sets it)
 

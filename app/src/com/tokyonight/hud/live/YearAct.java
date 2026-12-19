@@ -153,6 +153,7 @@ public class YearAct extends Activity {
     static int shade(float v, float[] q) { int s = 1; for (float c : q) if (v > c) s++; return s; }   // 1..5
 
     final class V extends HudView {
+        final DeckCards cards = new DeckCards();
         final Paint p = q;
         int sel = -1;
 
@@ -166,6 +167,7 @@ public class YearAct extends Activity {
             hits.clear();
             y += 22 * dp;
             // the layers as chips
+            y = cards.next(c, y, W, m, dp, this.q);
             float cx = m;
             p.setTextSize(11 * dp);
             for (int i = 0; i < LAYERS.length; i++) {
@@ -185,6 +187,7 @@ public class YearAct extends Activity {
             if (x == null) { text(c, "READING…", m, y, 12, Metro.SUB, Paint.Align.LEFT); return; }
             float[] q = cuts(x);
             // a row a month, a square a day
+            y = cards.next(c, y, W, m, dp, this.q);
             float lab = 34 * dp, gap = Math.max(1, 1.5f * dp), cell = (W - 2 * m - lab - 30 * gap) / 31;
             Calendar k = Calendar.getInstance(); k.setTimeInMillis(Days.start(today - 364) + 3600000L);
             k.set(Calendar.DAY_OF_MONTH, 1);
@@ -221,6 +224,7 @@ public class YearAct extends Activity {
                 if (Days.of(k) > today) break;
             }
             // the legend, the selected day and the sums
+            y = cards.next(c, y, W, m, dp, this.q);
             y += 18 * dp;
             text(c, "LESS", m, y + 9 * dp, 10, Metro.DIM, Paint.Align.LEFT);
             for (int s = 0; s < 5; s++) { p.setStyle(Paint.Style.FILL); p.setColor((acc & 0xFFFFFF) | (new int[]{0x33, 0x55, 0x88, 0xBB, 0xFF}[s] << 24)); c.drawRect(m + 40 * dp + s * 16 * dp, y, m + 52 * dp + s * 16 * dp, y + 12 * dp, p); }
@@ -238,6 +242,7 @@ public class YearAct extends Activity {
                 if (layer == 5 || layer == 6) text(c, "ONLY THE LAST 60 DAYS ARE KEPT FOR THIS LAYER", m, y + 40 * dp, 10, Metro.DIM, Paint.Align.LEFT);
                 if (layer == 0) text(c, "MESSAGES COUNT FROM WHEN TN-HUD STARTED KEEPING THEM", m, y + 40 * dp, 10, Metro.DIM, Paint.Align.LEFT);
             } else text(c, "NO DATA FOR THIS LAYER YET", m, y, 10, Metro.DIM, Paint.Align.LEFT);
+            cards.end(c, y, dp, this.q);
         }
 
         String fmt(float f) { return f >= 100 || f == Math.round(f) ? String.format(Locale.UK, "%,d", Math.round(f)) : String.format(Locale.UK, "%.1f", f); }
