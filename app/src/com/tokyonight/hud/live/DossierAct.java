@@ -44,6 +44,16 @@ public class DossierAct extends Activity {
         load(u);
     }
 
+    /** back from a dossier opened on its own (its own task) goes to the contact list, not out of the app */
+    @Override public void onBackPressed() {
+        if (isTaskRoot()) {
+            try { startActivity(new Intent(this, DialerAct.class).putExtra("tab", "contacts")); } catch (Throwable ignored) { }
+            finish();
+            return;
+        }
+        super.onBackPressed();
+    }
+
     /** opened again for someone else (singleTask: one dossier task): show them; from the app list with nobody named,
      *  stay on the one shown */
     @Override protected void onNewIntent(Intent i) {

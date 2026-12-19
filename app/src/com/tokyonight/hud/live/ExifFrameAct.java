@@ -116,12 +116,26 @@ public class ExifFrameAct extends Activity {
         if (in != null && Intent.ACTION_SEND.equals(in.getAction())) {
             srcUri = in.getParcelableExtra(Intent.EXTRA_STREAM);
         }
-        if (srcUri == null) {
-            Metro.toast(this, "No photo shared");
-            finish();
-            return;
-        }
+        if (srcUri == null) { pickPhoto(); return; }          // opened from the camera hub's FRAME tab: choose the photo to frame
+        build();
+    }
 
+    static final int REQ_PHOTO = 41;
+
+    void pickPhoto() {
+        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), REQ_PHOTO); }
+        catch (Throwable t) { Metro.toast(this, "No photo picker"); finish(); }
+    }
+
+    @Override protected void onActivityResult(int rc, int res, Intent data) {
+        super.onActivityResult(rc, res, data);
+        if (rc != REQ_PHOTO) return;
+        if (res != RESULT_OK || data == null || data.getData() == null) { finish(); return; }
+        srcUri = data.getData();
+        build();
+    }
+
+    void build() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF000000);
