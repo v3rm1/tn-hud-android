@@ -158,7 +158,7 @@ final class HudBar extends View {
         float bw = 3 * dp, bh = 12 * dp, by = H / 2 - bh / 2;
         p.setStyle(Paint.Style.FILL); p.setColor(sev);
         c.drawRoundRect(pad, by, pad + bw, by + bh, 1.5f * dp, 1.5f * dp, p);
-        float cntW = text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 14, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
+        float cntW = text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 12, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
         // 3 dp camera/mic privacy dot beside notification count when sensing is active (soft breathing pulse)
         boolean camOn = Cyber.Netwatch.camActive, micOn = Cyber.Netwatch.micActive;
         if (camOn || micOn) {
@@ -175,7 +175,7 @@ final class HudBar extends View {
                 : Layers.on(getContext()) && HudBus.data != null && Layers.shortOfBed(getContext(), HudBus.data) ? 0xFFE0AF68 : Metro.BRIGHT;
         String bt = android.os.SystemClock.uptimeMillis() < timeUntil ? batteryTime() : null;
         if (bt != null) r -= text(c, bt, r, base, 10, mono, bc, true) + 10 * dp;
-        else r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + (charging ? "+" : ""), r, base + 1 * sd, 14, MetroShade.semi, bc, true) + 10 * dp;
+        else r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + (charging ? "+" : ""), r, base + 1 * sd, 12, MetroShade.semi, bc, true) + 10 * dp;
         r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 9 * dp;
         String apTag = apOn ? (apClients > 0 ? "AP\u00b7" + apClients : "AP") : null;
         String[] flags = {roam ? "ROAM" : null, apTag, saver ? "SAVER" : metered ? "METERED" : null, vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};
