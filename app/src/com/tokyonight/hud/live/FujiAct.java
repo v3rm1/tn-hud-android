@@ -32,7 +32,7 @@ public class FujiAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withCameraTabs(this, sv, 0));
     }
 
     void check() {
@@ -130,17 +130,9 @@ public class FujiAct extends Activity {
             float bx = chip(c, "NEXT RECIPE " + (idx + 1) + "/" + list.size(), m, y, true, "next");
             bx = chip(c, "GHOST BRIEF", bx, y, false, "brief");
             if (bx + 115 * dp > w) { bx = m; y += 42 * dp; }
-            bx = chip(c, "X-T50 DECK", bx, y, false, "deck");
-            if (bx + 115 * dp > w) { bx = m; y += 42 * dp; }
-            bx = chip(c, "LIGHT METER", bx, y, false, "meter");
-            if (bx + 110 * dp > w) { bx = m; y += 42 * dp; }
-            bx = chip(c, "SUN & MOON", bx, y, false, "align");
-            if (bx + 115 * dp > w) { bx = m; y += 42 * dp; }
             bx = chip(c, "PEAK FINDER", bx, y, false, "peak");
             if (bx + 100 * dp > w) { bx = m; y += 42 * dp; }
-            bx = chip(c, "SUMMITS", bx, y, false, "summits");
-            if (bx + 105 * dp > w) { bx = m; y += 42 * dp; }
-            chip(c, "POSTCARD", bx, y, false, "postcard");
+            chip(c, "SUMMITS", bx, y, false, "summits");
             y += 70 * dp;
             // the week's assignment
             text(c, "THIS WEEK'S ASSIGNMENT", m, y, 11, acc, Paint.Align.LEFT, true); y += 34 * dp;

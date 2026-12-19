@@ -40,7 +40,7 @@ public class AlignAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withCameraTabs(this, sv, 4));
         Terrain.peaks(this);
         shared(getIntent());
     }

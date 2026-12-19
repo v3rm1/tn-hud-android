@@ -45,7 +45,8 @@ public class PhotoDeckAct extends Activity implements App.FullBleed {
                 runOnUiThread(new Runnable() { public void run() { Metro.toast(PhotoDeckAct.this, msg); renderRecipes(); } });
             } }, "xt50-sync").start();
         } });
-        root.addView(SubAppChrome.header(this, "X-T50 FIELD DECK", HomeData.ORANGE, sync));
+        root.addView(SubAppChrome.header(this, "CAMERA", HomeData.ORANGE, sync));
+        root.addView(SubAppChrome.cameraTabs(this, 1));
 
         TextView sub = tv("40.2 MP APS-C (1.5x)  \u00b7  TOOLS & FILM RECIPES", 9f, Metro.DIM);
         sub.setLetterSpacing(0.14f);

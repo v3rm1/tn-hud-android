@@ -123,6 +123,34 @@ final class SubAppChrome {
 
     interface TabPick { void on(int idx); }
 
+    /** the camera hub's screens, in tab order: the recipe page, the body's deck, the EXIF frame, the light meter, sun and moon lines, postcards */
+    static final Class<?>[] CAMERA = {FujiAct.class, PhotoDeckAct.class, ExifFrameAct.class, MeterAct.class, AlignAct.class, PostcardAct.class};
+    static final String[] CAMERA_TABS = {"RECIPE", "DECK", "FRAME", "LIGHT", "SKY", "CARD"};
+
+    /** one tab strip shared by every camera screen, so they read as one hub; the recipe page is its root */
+    static LinearLayout cameraTabs(final Activity a, final int active) {
+        return tabStrip(a, CAMERA_TABS, active, HomeData.ORANGE, new TabPick() { public void on(int i) {
+            if (i == active) return;
+            android.content.Intent in = new android.content.Intent(a, CAMERA[i]);
+            if (i == 0) in.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            a.startActivity(in);
+            if (i != 0 && active != 0) a.finish();               // siblings replace each other; the recipe page stays under them
+        } });
+    }
+
+    /** a camera screen without a header of its own: the shared tabs above its content */
+    static LinearLayout withCameraTabs(Activity a, View content, int active) {
+        float dp = a.getResources().getDisplayMetrics().density;
+        LinearLayout w = new LinearLayout(a);
+        w.setOrientation(LinearLayout.VERTICAL);
+        w.setBackgroundColor(0xFF000000);
+        LinearLayout t = cameraTabs(a, active);
+        Metro.insetPadding(t, Math.round(12 * dp), Math.round(6 * dp), Math.round(12 * dp), Math.round(4 * dp));
+        w.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        w.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return w;
+    }
+
     /** Unified pure-#000000 chamfered tab strip with 2 dp bottom accent underline on active tab */
     static LinearLayout tabStrip(final Context c, String[] labels, int activeIdx, int accentCol, final TabPick onPick) {
         final float dp = c.getResources().getDisplayMetrics().density;

@@ -44,7 +44,7 @@ public class PostcardAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withCameraTabs(this, sv, 5));
         Intent i = getIntent();
         Uri shared = null;
         if (Intent.ACTION_SEND.equals(i.getAction())) {
