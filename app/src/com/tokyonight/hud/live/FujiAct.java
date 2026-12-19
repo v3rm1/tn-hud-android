@@ -177,13 +177,7 @@ public class FujiAct extends Activity implements App.FullBleed {
         Motion.stagger(body);
     }
 
-    private LinearLayout card(int edge) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(new Glass.Cut(0xFF000000, edge, Math.round(7 * dp), Math.max(1, Math.round(dp)), 0, 0, 0));
-        c.setPadding(Math.round(12 * dp), Math.round(10 * dp), Math.round(12 * dp), Math.round(10 * dp));
-        return c;
-    }
+    private LinearLayout card(int edge) { return Deck.card(this, edge); }
 
     /** the built-in recipe for the light now: its settings in camera menu order, NEXT for the others, SAVE into the vault */
     private void renderPick() {
@@ -361,24 +355,15 @@ public class FujiAct extends Activity implements App.FullBleed {
         b.setOrientation(LinearLayout.VERTICAL);
         b.setBackground(Glass.tactileCut(col, Math.round(Glass.CUT * dp), Math.max(1, Math.round(1.2f * dp))));
         b.setPadding(Math.round(12 * dp), Math.round(10 * dp), Math.round(12 * dp), Math.round(10 * dp));
-        b.addView(tv(title, 11.5f, col));
-        TextView s = tv(sub, 9, Metro.SUB);
+        b.addView(tv(title, 12f, col));
+        TextView s = tv(sub, 10f, Metro.SUB);
         s.setPadding(0, Math.round(2 * dp), 0, 0);
         b.addView(s);
         b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
         return b;
     }
 
-    private TextView chip(String label, int col, final Runnable tap) {
-        TextView t = tv(label, 9.5f, col);
-        t.setPadding(Math.round(9 * dp), Math.round(6 * dp), Math.round(9 * dp), Math.round(6 * dp));
-        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = Math.round(6 * dp);
-        t.setLayoutParams(lp);
-        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
-        return t;
-    }
+    private TextView chip(String label, int col, final Runnable tap) { return Deck.chip(this, label, col, tap); }
 
     private TextView sec(String title) {
         TextView t = tv(title, 10, Metro.DIM);

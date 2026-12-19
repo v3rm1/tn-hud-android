@@ -137,12 +137,12 @@ abstract class PageView extends View {
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
         RectF a = new RectF(x, y, x + q.measureText(label) + 24 * dp, y + 34 * dp);
         Metro.ncShape(bp, a.left, a.top, a.right, a.bottom, 6 * dp, 2 * dp, 8 * dp);
-        if (pressed != null && pressed.equals(a)) {
+        if (pressed != null && pressed.top == a.top - 5 * dp && pressed.left == a.left) {
             q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x2E000000); c.drawPath(bp, q);
         }
         q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(col); c.drawPath(bp, q);
         text(c, label, a.left + 12 * dp, a.top + 22 * dp, 12, col, Paint.Align.LEFT, true);
-        hits.add(new Object[]{a, r});
+        hits.add(new Object[]{new RectF(a.left, a.top - 5 * dp, a.right, a.bottom + 5 * dp), r});   // drawn 34 dp, taps from 44 dp
         return a.right;
     }
 
@@ -151,9 +151,9 @@ abstract class PageView extends View {
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
         RectF a = new RectF(x, y, x + q.measureText(label) + 24 * dp, y + 34 * dp);
         Metro.ncShape(bp, a.left, a.top, a.right, a.bottom, 6 * dp, 2 * dp, 8 * dp);
-        q.setStyle(Paint.Style.FILL); q.setColor(pressed != null && pressed.equals(a) ? HomeData.CYAN : Metro.ACCENT); c.drawPath(bp, q);
+        q.setStyle(Paint.Style.FILL); q.setColor(pressed != null && pressed.top == a.top - 5 * dp && pressed.left == a.left ? HomeData.CYAN : Metro.ACCENT); c.drawPath(bp, q);
         text(c, label, a.left + 12 * dp, a.top + 22 * dp, 12, 0xFF000000, Paint.Align.LEFT, true);
-        hits.add(new Object[]{a, r});
+        hits.add(new Object[]{new RectF(a.left, a.top - 5 * dp, a.right, a.bottom + 5 * dp), r});   // drawn 34 dp, taps from 44 dp
         return a.right;
     }
 

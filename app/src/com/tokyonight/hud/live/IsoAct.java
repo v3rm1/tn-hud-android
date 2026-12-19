@@ -57,7 +57,7 @@ public class IsoAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
             DeckCards.frame(c, 6 * dp, h - 8 * dp, w, m, dp, q);
-            if (f == null) { text(c, status, m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
+            if (f == null) { DeckCards.state(c, q, dp, w, 60 * dp, "READING", status); return; }
             float top = 70 * dp, size = Math.min(w, h - top - 150 * dp), left = (w - size) / 2, cs = size / f.n;
             int[] band = {0x553D59A1 | 0, 0x447AA2F7, 0x33BB9AF7};
             int[] col = {0xFF7DCFFF, 0xFF7AA2F7, 0xFFBB9AF7};

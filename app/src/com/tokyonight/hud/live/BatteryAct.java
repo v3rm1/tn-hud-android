@@ -45,7 +45,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
         root.addView(SubAppChrome.header(this, "BATTERY & THERMAL", HomeData.GREEN,
                 chip("POWER", HomeData.CYAN, new Runnable() { public void run() { PowerSheet.show(BatteryAct.this); } })));
 
-        TextView sub = tv("LIVE HARDWARE TELEMETRY  \u00b7  2 S REFRESH", 9f, Metro.DIM);
+        TextView sub = tv("LIVE HARDWARE TELEMETRY  \u00b7  2 S REFRESH", 10f, Metro.DIM);
         sub.setLetterSpacing(0.14f);
         sub.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(sub);
@@ -101,14 +101,14 @@ public class BatteryAct extends Activity implements App.FullBleed {
         } });
         body.addView(tCard);
 
-        stateTv = tv("--", 11.5f, Metro.SUB);
+        stateTv = tv("--", 12f, Metro.SUB);
         stateTv.setFontFeatureSettings("tnum");
         body.addView(card("STATUS & HEALTH", HomeData.BLUE, stateTv));
 
         // 80% Charge Guard card
         LinearLayout gBox = new LinearLayout(this);
         gBox.setOrientation(LinearLayout.VERTICAL);
-        guardTv = tv("Checking protect_battery\u2026", 11.5f, Metro.TEXT);
+        guardTv = tv("Checking protect_battery\u2026", 12f, Metro.TEXT);
         gBox.addView(guardTv);
         LinearLayout gRow = new LinearLayout(this);
         gRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -224,7 +224,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Math.round(10 * dp);
         box.setLayoutParams(lp);
-        TextView h = tv(title, 9f, col);
+        TextView h = tv(title, 10f, col);
         h.setLetterSpacing(0.14f);
         h.setPadding(0, 0, 0, Math.round(6 * dp));
         box.addView(h);
@@ -233,16 +233,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
         return box;
     }
 
-    private TextView chip(String label, int col, final Runnable tap) {
-        TextView t = tv(label, 9.5f, col);
-        t.setPadding(Math.round(9 * dp), Math.round(6 * dp), Math.round(9 * dp), Math.round(6 * dp));
-        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = Math.round(8 * dp);
-        t.setLayoutParams(lp);
-        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
-        return t;
-    }
+    private TextView chip(String label, int col, final Runnable tap) { return Deck.chip(this, label, col, tap); }
 
     private TextView tv(String s, float sp, int col) {
         TextView t = new TextView(this);

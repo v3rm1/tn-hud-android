@@ -293,7 +293,7 @@ public class DialerAct extends Activity {
                 dg.setGravity(Gravity.CENTER);
                 key.addView(dg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 if (!k[1].isEmpty()) {
-                    TextView lt = tv(k[1], 9, Metro.DIM, MetroShade.mono(this));
+                    TextView lt = tv(k[1], 10f, Metro.DIM, MetroShade.mono(this));
                     lt.setGravity(Gravity.CENTER);
                     key.addView(lt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 }
@@ -727,7 +727,7 @@ public class DialerAct extends Activity {
 
     /** "3 d" at the end of a contact's name line (red when overdue) */
     void addAge(LinearLayout row, int[] t) {
-        TextView a = tv(t[2] == 0 ? "TODAY" : t[2] < 14 ? t[2] + " D" : t[2] < 60 ? t[2] / 7 + " W" : t[2] / 30 + " MO", 9, People.overdue(t) ? 0xFFF7768E : Metro.DIM, MetroShade.mono(this));
+        TextView a = tv(t[2] == 0 ? "TODAY" : t[2] < 14 ? t[2] + " D" : t[2] < 60 ? t[2] / 7 + " W" : t[2] / 30 + " MO", 10f, People.overdue(t) ? 0xFFF7768E : Metro.DIM, MetroShade.mono(this));
         a.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.leftMargin = px(8);
         row.addView(a, 1, lp);
@@ -739,7 +739,7 @@ public class DialerAct extends Activity {
         String sub = has ? L.get(0)[0] + " \u00b7 " + L.get(0)[1] + (L.size() > 1 ? "  \u00b7 +" + (L.size() - 1) + " MORE" : "") : "NO NUMBER";
         LinearLayout r = (LinearLayout) row(nm, sub, Metro.DIM, has ? L.get(0)[1] : null, new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); dossier(id); } });
         if (has) {
-            TextView cb = tv("CALL", 9, Metro.ACCENT, MetroShade.mono(this));   // text, not a ☎ that One UI draws as an emoji
+            TextView cb = tv("CALL", 10f, Metro.ACCENT, MetroShade.mono(this));   // text, not a ☎ that One UI draws as an emoji
             cb.setGravity(Gravity.CENTER);
             cb.setBackground(new Metro.Cut(Metro.LINE, px(9), Math.max(1, px(1))));
             cb.setContentDescription("Call " + nm);

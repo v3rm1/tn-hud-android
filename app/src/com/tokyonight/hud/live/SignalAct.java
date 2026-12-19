@@ -58,7 +58,7 @@ public class SignalAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
             DeckCards.frame(c, 6 * dp, h - 8 * dp, w, m, dp, q);
-            if (map == null) { text(c, status, m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
+            if (map == null) { DeckCards.state(c, q, dp, w, 60 * dp, "READING", status); return; }
             if (map.z == null) {
                 text(c, map.pts.length + " samples here so far", m, 90 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);
                 text(c, "The phone logs the signal as you move (good fixes only).", m, 116 * dp, 13, 0x99FFFFFF, Paint.Align.LEFT, false);

@@ -53,7 +53,7 @@ public class InboxAct extends Activity implements App.FullBleed {
         LinearLayout hdrR = new LinearLayout(this);
         hdrR.setOrientation(LinearLayout.HORIZONTAL);
         hdrR.setGravity(Gravity.CENTER_VERTICAL);
-        TextView vipBtn = tv("+ VIP", 9.5f, HomeData.ORANGE);
+        TextView vipBtn = tv("+ VIP", 10f, HomeData.ORANGE);
         vipBtn.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
         vipBtn.setBackground(Glass.tactileCut(HomeData.ORANGE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         vipBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -63,7 +63,7 @@ public class InboxAct extends Activity implements App.FullBleed {
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         vlp.rightMargin = Math.round(6 * dp);
         hdrR.addView(vipBtn, vlp);
-        TextView hist = tv("HISTORY", 9.5f, Metro.SUB);
+        TextView hist = tv("HISTORY", 10f, Metro.SUB);
         hist.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
         hist.setBackground(Glass.tactileCut(Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         hist.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -72,7 +72,7 @@ public class InboxAct extends Activity implements App.FullBleed {
         hdrR.addView(hist);
         root.addView(SubAppChrome.header(this, "UNIFIED INBOX", HomeData.CYAN, hdrR));
 
-        countTv = tv("", 9f, Metro.DIM);
+        countTv = tv("", 10f, Metro.DIM);
         countTv.setLetterSpacing(0.14f);
         countTv.setPadding(0, Math.round(2 * dp), 0, Math.round(8 * dp));
         root.addView(countTv);
@@ -299,13 +299,13 @@ public class InboxAct extends Activity implements App.FullBleed {
             LinearLayout top = new LinearLayout(this);
             top.setOrientation(LinearLayout.HORIZONTAL);
             String badge = it.appTag + (it.count > 1 ? " \u00b7" + it.count : "") + (it.vip ? " \u2605" : "");
-            TextView bTv = tv(badge, 9, it.col);
+            TextView bTv = tv(badge, 10f, it.col);
             bTv.setPadding(0, 0, Math.round(8 * dp), 0);
             top.addView(bTv);
             TextView sTv = tv(it.sender, 12, Metro.TEXT);
             sTv.setSingleLine(true);
             top.addView(sTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView tm = tv(hm.format(new Date(it.at)), 9, Metro.DIM);
+            TextView tm = tv(hm.format(new Date(it.at)), 10f, Metro.DIM);
             tm.setFontFeatureSettings("tnum");
             top.addView(tm);
             card.addView(top);
@@ -401,7 +401,7 @@ public class InboxAct extends Activity implements App.FullBleed {
     }
 
     private View actChip(String label, int col, final Runnable tap) {
-        TextView t = tv(label, 9, col);
+        TextView t = tv(label, 10f, col);
         t.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
         t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

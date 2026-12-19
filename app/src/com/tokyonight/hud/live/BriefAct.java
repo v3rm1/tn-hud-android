@@ -48,7 +48,7 @@ public class BriefAct extends Activity implements App.FullBleed {
                 } })));
 
         String mode = ModeEngine.active(this);
-        TextView sub = tv(dateStr + (mode.isEmpty() ? "" : "  \u00b7  MODE: " + mode), 9f, Metro.SUB);
+        TextView sub = tv(dateStr + (mode.isEmpty() ? "" : "  \u00b7  MODE: " + mode), 10f, Metro.SUB);
         sub.setLetterSpacing(0.14f);
         sub.setFontFeatureSettings("tnum");
         sub.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
@@ -158,13 +158,13 @@ public class BriefAct extends Activity implements App.FullBleed {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView h = tv(title, 9f, col);
+        TextView h = tv(title, 10f, col);
         h.setLetterSpacing(0.14f);
         top.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (actLabel != null && act != null) top.addView(chip(actLabel, col, act));
         box.addView(top);
 
-        TextView b = tv(content, 11.5f, Metro.TEXT);
+        TextView b = tv(content, 12f, Metro.TEXT);
         b.setFontFeatureSettings("tnum");
         b.setLineSpacing(0, 1.25f);
         b.setPadding(0, Math.round(6 * dp), 0, 0);
@@ -173,13 +173,7 @@ public class BriefAct extends Activity implements App.FullBleed {
         return box;
     }
 
-    private TextView chip(String label, int col, final Runnable tap) {
-        TextView t = tv(label, 9, col);
-        t.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
-        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
-        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
-        return t;
-    }
+    private TextView chip(String label, int col, final Runnable tap) { return Deck.chip(this, label, col, tap); }
 
     private TextView tv(String s, float sp, int col) {
         TextView t = new TextView(this);

@@ -30,6 +30,8 @@ public class AlignAct extends Activity {
     volatile ArrayList<double[]> sunUps, moonUps; volatile boolean busy;
     V v;
 
+    @Override public void onBackPressed() { if (!Deck.back(this)) super.onBackPressed(); }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
@@ -150,7 +152,7 @@ public class AlignAct extends Activity {
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF, SUN = 0xFFE0AF68, MOON = 0xFFC0CAF5;
             y += 22 * dp;
-            if (Double.isNaN(lat())) { text(c, "Waiting for a location fix", m, y + 30 * dp, 18, dim, Paint.Align.LEFT, false); bottom = y + 60 * dp; return; }
+            if (Double.isNaN(lat())) { DeckCards.state(c, q, dp, w, y + 6 * dp, "WAITING", "Waiting for a location fix"); bottom = y + 60 * dp; return; }
             text(c, (fromThere ? "FROM " + spotName.toUpperCase(Locale.getDefault()) : "FROM WHERE YOU ARE") + String.format(Locale.ROOT, " · %.4f, %.4f", lat(), lon()), m, y, 10, dim, Paint.Align.LEFT, true);
             y += 14 * dp;
             long d0 = day0();

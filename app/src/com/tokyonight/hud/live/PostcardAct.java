@@ -183,7 +183,7 @@ public class PostcardAct extends Activity {
         else if (a.equals("back")) { photo = null; pic = null; cardBm = null; text = null; if (grid.isEmpty()) loadGrid(); }
     }
 
-    @Override public void onBackPressed() { if (photo != null && !grid.isEmpty()) act("back"); else super.onBackPressed(); }
+    @Override public void onBackPressed() { if (photo != null && !grid.isEmpty()) act("back"); else if (!Deck.back(this)) super.onBackPressed(); }
 
     final class V extends View {
         final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);

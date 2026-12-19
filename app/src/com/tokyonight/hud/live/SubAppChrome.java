@@ -67,7 +67,7 @@ final class SubAppChrome {
         back.setPadding(0, 0, Math.round(8 * dp), 0);
         back.setMinWidth(Math.round(36 * dp)); back.setMinHeight(Math.round(44 * dp)); back.setGravity(Gravity.CENTER_VERTICAL);
         back.setContentDescription("Back");
-        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); a.finish(); } });
+        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); a.onBackPressed(); } });
         row.addView(back);
 
         View tick = new View(a);
@@ -161,7 +161,7 @@ final class SubAppChrome {
 
     // ---- foldable sections for the screens built from views: a heading folds what follows it, the state kept between visits
 
-    private static final Object FOLD_HEAD = new Object();
+    private static final class FoldTag { final String key; Runnable apply; FoldTag(String k) { key = k; } }
 
     private static boolean shut(Activity a, String key) { return Prefs.of(a).getBoolean("fold|" + a.getClass().getSimpleName() + "|" + key, false); }
 
@@ -173,7 +173,8 @@ final class SubAppChrome {
      *  next heading; the views are in place a moment after this is called */
     static void foldHead(final Activity a, final TextView head, final View anchor, final String key) {
         final String base = head.getText().toString();
-        anchor.setTag(FOLD_HEAD);
+        final FoldTag tag = new FoldTag(key);
+        anchor.setTag(tag);
         head.setClickable(true);
         head.setMinHeight(Math.round(40 * a.getResources().getDisplayMetrics().density));
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -187,12 +188,24 @@ final class SubAppChrome {
             if (s) {
                 for (int i = p.indexOfChild(anchor) + 1; i < p.getChildCount(); i++) {
                     View c = p.getChildAt(i);
-                    if (c.getTag() == FOLD_HEAD) break;
+                    if (c.getTag() instanceof FoldTag) break;
                     if (c.getVisibility() == View.VISIBLE) { c.setVisibility(View.GONE); hid.add(c); }
                 }
             } else { for (View c : hid) c.setVisibility(View.VISIBLE); hid.clear(); }
         } };
+        tag.apply = apply;
         head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); shutSet(a, key, !shut(a, key)); apply.run(); } });
+        head.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {       // a hold folds every section of the page, or unfolds them all
+            if (!(anchor.getParent() instanceof ViewGroup)) return false;
+            ViewGroup p = (ViewGroup) anchor.getParent();
+            boolean target = !shut(a, key);
+            MetroFx.haptic(v, MetroFx.TICK);
+            for (int i = 0; i < p.getChildCount(); i++) {
+                Object t = p.getChildAt(i).getTag();
+                if (t instanceof FoldTag && ((FoldTag) t).apply != null) { shutSet(a, ((FoldTag) t).key, target); ((FoldTag) t).apply.run(); }
+            }
+            return true;
+        } });
         anchor.post(apply);
     }
 

@@ -53,8 +53,8 @@ public class SquareAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
             DeckCards.frame(c, 6 * dp, h - 8 * dp, w, m, dp, q);
-            if (cells == null) { text(c, "…", m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
-            if (best[0] == 0) { text(c, "Nothing explored yet", m, 90 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false); return; }
+            if (cells == null) { DeckCards.state(c, q, dp, w, 60 * dp, "READING", "Reading the map\u2026"); return; }
+            if (best[0] == 0) { DeckCards.state(c, q, dp, w, 60 * dp, "NOTHING YET", "Nothing explored yet. Walk somewhere new and it fills in."); return; }
             int s = (int) best[0];
             text(c, s + " × " + s, m, 96 * dp, 44, 0xFFFFFFFF, Paint.Align.LEFT, false);
             double km = s * Explore.DY * 110.54;

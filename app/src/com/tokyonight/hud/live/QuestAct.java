@@ -165,7 +165,7 @@ public class QuestAct extends Activity {
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
             int acc = Metro.ACCENT, dim = 0x99E2E8FF;
             Context cx = getContext();
-            if (!Quests.on(cx)) { text(c, "Side quests are off (Settings › Days & errands)", m, y + 40 * dp, 13, dim, Paint.Align.LEFT, true); return; }
+            if (!Quests.on(cx)) { DeckCards.state(c, q, dp, w, y + 6 * dp, "OFF", "Side quests are off (Settings \u203a Days & errands)"); return; }
             Location f = Places.fix;
 
             // ---- a quest for a mood, now

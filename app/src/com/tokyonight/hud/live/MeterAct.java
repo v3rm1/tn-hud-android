@@ -33,6 +33,8 @@ public class MeterAct extends Activity implements SensorEventListener {
     boolean hold;
     int ap = 4, iso = 0, nd = 0;                                       // f/5.6, ISO 125, no filter
 
+    @Override public void onBackPressed() { if (!Deck.back(this)) super.onBackPressed(); }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);

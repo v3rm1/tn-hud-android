@@ -105,6 +105,8 @@ public class ExifFrameAct extends Activity {
         return "";
     }
 
+    @Override public void onBackPressed() { if (!Deck.back(this)) super.onBackPressed(); }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         dp = getResources().getDisplayMetrics().density;
