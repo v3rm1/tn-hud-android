@@ -1782,14 +1782,14 @@ public class AskAct extends Activity {
                     HudRenderer.Data d = HudBus.data;
                     String sun = d != null && d.lkSun != null ? " · " + (d.lkSunLabel == null ? "Sun" : d.lkSunLabel) + " " + d.lkSun : "";
                     t.a = "Light now: " + lt + pick + sun;
-                    t.label = "OPEN CAMERA DECK";
+                    t.label = "OPEN PHOTO ASSIST";
                     t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
                 } else {
                     ArrayList<FilmRecipeVault.Recipe> list = FilmRecipeVault.load(c);
                     StringBuilder sb = new StringBuilder("X-T50 film recipes (" + list.size() + "):\n");
                     for (FilmRecipeVault.Recipe fr : list) sb.append("\u2022 ").append(fr.name).append(" — ").append(fr.sim).append(" · ").append(fr.wb).append('\n');
                     t.a = sb.toString().trim();
-                    t.label = "OPEN CAMERA DECK";
+                    t.label = "OPEN PHOTO ASSIST";
                     t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
                 }
                 return true;
@@ -2408,7 +2408,7 @@ public class AskAct extends Activity {
                 float hy0 = y;
                 float arm = 10 * dp;
                 float hy = hy0 + 18 * dp;
-                text(c, "GHOST // LOCAL GPU \u00b7 LIVE WEB \u00b7 VAULT", m + 12 * dp, hy, 9.5f, cyan, Paint.Align.LEFT, 0);
+                text(c, "GHOST // LOCAL GPU \u00b7 LIVE WEB \u00b7 VAULT", m + 12 * dp, hy, 10f, cyan, Paint.Align.LEFT, 0);
                 hy += 20 * dp;
                 hy = para(c, "Zero-LLM daemons, live Web & OSM Nearby, Obsidian RAG, and 1-tap macros. Type / for commands; hold MIC for brain dump; hold NEW to archive.", m + 12 * dp, hy, iw - 24 * dp, Metro.SUB, 12.5f);
                 hy += 4 * dp;
@@ -2432,7 +2432,7 @@ public class AskAct extends Activity {
                 y = hy + 18 * dp;
 
                 // 2-column Neural Modes grid
-                text(c, "// NEURAL MODES", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
+                text(c, "// NEURAL MODES", m, y, 10f, orange, Paint.Align.LEFT, 0);
                 y += 12 * dp;
                 float gap = 8 * dp, colW = (iw - gap) / 2f, tileH = 44 * dp;
                 String[][] modes = {
@@ -2456,7 +2456,7 @@ public class AskAct extends Activity {
                 y += 2 * (tileH + gap) + 12 * dp;
 
                 // 2-column Live Bridges & Daemons grid (3x2)
-                text(c, "// LIVE BRIDGES & DAEMONS", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
+                text(c, "// LIVE BRIDGES & DAEMONS", m, y, 10f, orange, Paint.Align.LEFT, 0);
                 y += 12 * dp;
                 String[][] daemons = {
                         {"NOTIF DIGEST", "ACTION \u00b7 FYI \u00b7 NOISE"},
@@ -2478,7 +2478,7 @@ public class AskAct extends Activity {
                 y += 3 * (tileH + gap) + 12 * dp;
 
                 // 2-column Saved GHOST Macros grid
-                text(c, "// SAVED MACROS (1-TAP CHAINS)", m, y, 9.5f, orange, Paint.Align.LEFT, 0);
+                text(c, "// SAVED MACROS (1-TAP CHAINS)", m, y, 10f, orange, Paint.Align.LEFT, 0);
                 y += 12 * dp;
                 ArrayList<String[]> mList = macros(getContext());
                 int mCount = mList.size() + 1;
@@ -2502,7 +2502,7 @@ public class AskAct extends Activity {
             for (final Turn t : turns) {
                 // Runner prompt block — right-aligned cyan '>' terminal rail (pure #000000)
                 float qTop = y - 8 * dp;
-                text(c, (t.spoken ? "VOICE \u25cf" : "> RUNNER"), W - m - 8 * dp, y, 8.5f, cyan, Paint.Align.RIGHT, 0);
+                text(c, (t.spoken ? "VOICE \u25cf" : "> RUNNER"), W - m - 8 * dp, y, 10f, cyan, Paint.Align.RIGHT, 0);
                 y += 18 * dp;
                 q.setTypeface(MetroShade.semi); q.setTextSize(16f * dp);
                 for (String s : wrap(t.q, iw - 18 * dp, 8)) { text(c, s, W - m - 8 * dp, y, 16f, Metro.BRIGHT, Paint.Align.RIGHT, 2); y += 21 * dp; }
@@ -2660,7 +2660,7 @@ public class AskAct extends Activity {
             if (down) { q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(down ? col : Metro.LINE);
             c.drawPath(path, q);
-            text(c, label, r.centerX(), r.centerY() + 3.2f * dp, 8.5f, col, Paint.Align.CENTER, 0);
+            text(c, label, r.centerX(), r.centerY() + 3.6f * dp, 10f, col, Paint.Align.CENTER, 0);
         }
 
         /** Renders Markdown replies with fenced code blocks (chamfered mono box + 1-tap COPY CODE) and crisp bullet indentation */

@@ -1181,7 +1181,7 @@ public class TnKeyboard extends InputMethodService {
                 tp.setTextSize(size * dp);
                 c.drawText(t, r.centerX(), r.centerY() + tp.getTextSize() * 0.35f, tp);
                 if (k.kind == SHIFT && shift == 2) { p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(r.centerX() - 8 * dp, r.bottom - 6 * dp, r.centerX() + 8 * dp, r.bottom - 4 * dp, p); }
-                if (k.alt.length() > 0 && k.kind == CHAR && !on) { tp.setTextSize(8 * dp); tp.setColor(Metro.DIM); c.drawText(k.alt.substring(0, 1), r.right - 7 * dp, r.top + 11 * dp, tp); }
+                if (k.alt.length() > 0 && k.kind == CHAR && !on) { tp.setTextSize(10 * dp); tp.setColor(Metro.DIM); c.drawText(k.alt.substring(0, 1), r.right - 7 * dp, r.top + 11 * dp, tp); }
             }
             if (!popUp && !password && !emojiMode && down.size() == 1 && Prefs.bool(sp, "kbPreview", true)) {
                 Key pk = down.valueAt(0);

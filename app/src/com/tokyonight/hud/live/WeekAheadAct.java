@@ -79,11 +79,11 @@ public class WeekAheadAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF;
+            int acc = Metro.ACCENT, dim = Metro.DIM;
             y = cards.next(c, y - 12 * dp, w, m, dp, q) - 16 * dp;
             y += 46 * dp;
             if (week == null) { DeckCards.state(c, q, dp, w, y - 30 * dp, busy ? "READING" : "NOTHING YET", busy ? "Reading the week\u2026" : "Nothing to read for the week yet."); y += 80 * dp; drawnH = y + 40 * dp; return; }
-            for (String s : wrap(week.optString("line"), w - 2 * m, 24)) { text(c, s, m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 30 * dp; }
+            for (String s : wrap(week.optString("line"), w - 2 * m, 24)) { text(c, s, m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp; }
             y += 10 * dp;
             org.json.JSONArray days = week.optJSONArray("days");
             double most = 0.1;
@@ -97,7 +97,7 @@ public class WeekAheadAct extends Activity {
                 q.setStyle(Paint.Style.FILL); q.setColor(0x22FFFFFF); c.drawRect(m, y + 6 * dp, w - m, y + 9 * dp, q);
                 q.setColor(acc); c.drawRect(m, y + 6 * dp, m + (float) ((w - 2 * m) * Math.min(1, load / most)), y + 9 * dp, q);   // how full the day is
                 y += 28 * dp;
-                if (ev.length() == 0) { text(c, "free", m, y, 13, 0x66FFFFFF, Paint.Align.LEFT, false); y += 22 * dp; }
+                if (ev.length() == 0) { text(c, "free", m, y, 13, Metro.SUB, Paint.Align.LEFT, false); y += 22 * dp; }
                 for (int j = 0; j < ev.length() && j < 6; j++) {
                     org.json.JSONObject e = ev.optJSONObject(j);
                     float right = w - m;
@@ -111,7 +111,7 @@ public class WeekAheadAct extends Activity {
                     }
                     String at = e.optString("at");
                     text(c, at, m, y, 12, dim, Paint.Align.LEFT, true);
-                    text(c, fit(e.optString("t"), right - m - 64 * dp, 15, false), m + 64 * dp, y, 15, 0xFFFFFFFF, Paint.Align.LEFT, false);
+                    text(c, fit(e.optString("t"), right - m - 64 * dp, 15, false), m + 64 * dp, y, 15, Metro.BRIGHT, Paint.Align.LEFT, false);
                     y += 26 * dp;
                 }
                 if (ev.length() > 6) { text(c, "+" + (ev.length() - 6) + " more", m + 64 * dp, y, 12, dim, Paint.Align.LEFT, true); y += 20 * dp; }
@@ -121,7 +121,7 @@ public class WeekAheadAct extends Activity {
             if (ex != null && ex.length() > 0) {
                 y += 6 * dp;
                 for (int i = 0; i < ex.length(); i++) {
-                    for (String s : wrap(ex.optString(i), w - 2 * m, 14)) { text(c, s, m, y, 14, 0xDDFFFFFF, Paint.Align.LEFT, false); y += 20 * dp; }
+                    for (String s : wrap(ex.optString(i), w - 2 * m, 14)) { text(c, s, m, y, 14, Metro.TEXT, Paint.Align.LEFT, false); y += 20 * dp; }
                     y += 4 * dp;
                 }
             }

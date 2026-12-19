@@ -113,8 +113,8 @@ public class RoomsAct extends Activity {
             ArrayList<Rooms.Sample> S = Rooms.samples(x);
             ArrayList<String> R = Rooms.rooms(S);
             y += 54 * dp;
-            text(c, now == null ? "—" : Rooms.pretty((String) now[0]), m, y, 40, 0xFFFFFFFF, Paint.Align.LEFT, false);
-            text(c, now == null ? (R.size() < 2 ? "TEACH TWO ROOMS OR MORE" : "NO SCAN YET") : "NOW · " + now[1] + " OF " + Math.min(Rooms.K, S.size()) + " NEIGHBOURS AGREE", m, y + 22 * dp, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, now == null ? "—" : Rooms.pretty((String) now[0]), m, y, 40, Metro.BRIGHT, Paint.Align.LEFT, false);
+            text(c, now == null ? (R.size() < 2 ? "TEACH TWO ROOMS OR MORE" : "NO SCAN YET") : "NOW · " + now[1] + " OF " + Math.min(Rooms.K, S.size()) + " NEIGHBOURS AGREE", m, y + 22 * dp, 10, Metro.DIM, Paint.Align.LEFT, true);
             y += 40 * dp;
             if (status != null) { y += 20 * dp; y = wrap(c, status, m, y, w - 2 * m, 14, Metro.ACCENT, false) - 14 * 1.3f * dp; }
             y += 20 * dp;
@@ -125,8 +125,8 @@ public class RoomsAct extends Activity {
                 int right = (Integer) cc[0], total = (Integer) cc[1];
                 y = fold(c, "LEAVE", "LEAVE-ONE-OUT ACCURACY", m, y, w);
                 y += 30 * dp;
-                text(c, total == 0 ? "—" : Math.round(100f * right / total) + " %", m, y, 28, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                text(c, right + " OF " + total + " SAMPLES TOLD RIGHT BY THE OTHERS", m + 90 * dp, y, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
+                text(c, total == 0 ? "—" : Math.round(100f * right / total) + " %", m, y, 28, Metro.BRIGHT, Paint.Align.LEFT, false);
+                text(c, right + " OF " + total + " SAMPLES TOLD RIGHT BY THE OTHERS", m + 90 * dp, y, 10, Metro.DIM, Paint.Align.LEFT, true);
                 @SuppressWarnings("unchecked") HashMap<String, Integer> conf = (HashMap<String, Integer>) cc[2];
                 for (Map.Entry<String, Integer> e : conf.entrySet()) {
                     String[] tf = e.getKey().split(">");
@@ -140,15 +140,15 @@ public class RoomsAct extends Activity {
             for (final String r : R) {
                 int n = 0; for (Rooms.Sample s : S) if (s.room.equals(r)) n++;
                 y += 34 * dp;
-                text(c, Rooms.pretty(r), m, y, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);
+                text(c, Rooms.pretty(r), m, y, 18, Metro.BRIGHT, Paint.Align.LEFT, false);
                 String app = p.getString("rmApp_" + r, "");
                 String sub = n + (n == 1 ? " SAMPLE" : " SAMPLES") + (app.isEmpty() ? "" : " · OPENS " + label(app).toUpperCase(Locale.getDefault())) + (p.getBoolean("rmFocus_" + r, false) ? " · FOCUS" : "");
-                text(c, sub, m, y + 16 * dp, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
+                text(c, sub, m, y + 16 * dp, 10, Metro.SUB, Paint.Align.LEFT, true);
                 tap(0, y - 24 * dp, w, y + 22 * dp, new Runnable() { public void run() { roomMenu(r); } });
                 y += 10 * dp;
             }
             y += 30 * dp;
-            y = wrap(c, "Teach each room 3 to 5 times, from different spots in it. Only at home; the samples stay on this phone.", m, y, w - 2 * m, 13, 0x77FFFFFF, false);
+            y = wrap(c, "Teach each room 3 to 5 times, from different spots in it. Only at home; the samples stay on this phone.", m, y, w - 2 * m, 13, Metro.SUB, false);
             return y;
         }
     }

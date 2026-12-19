@@ -1529,3 +1529,7 @@ The everywhere bar's battery number matches the notification count in size and h
 
 549
 The everywhere bar's battery number and notification count are 12 sp.
+
+
+551
+The Camera app is now Photo Assist (it clashed with the phone's camera). One heading style on every screen (a hairline with an accent notch, the title in 10 sp mono, a chevron at the right), palette greys instead of raw whites, and no text below 10 sp.

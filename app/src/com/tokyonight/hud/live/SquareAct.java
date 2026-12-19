@@ -56,9 +56,9 @@ public class SquareAct extends Activity {
             if (cells == null) { DeckCards.state(c, q, dp, w, 60 * dp, "READING", "Reading the map\u2026"); return; }
             if (best[0] == 0) { DeckCards.state(c, q, dp, w, 60 * dp, "NOTHING YET", "Nothing explored yet. Walk somewhere new and it fills in."); return; }
             int s = (int) best[0];
-            text(c, s + " × " + s, m, 96 * dp, 44, 0xFFFFFFFF, Paint.Align.LEFT, false);
+            text(c, s + " × " + s, m, 96 * dp, 44, Metro.BRIGHT, Paint.Align.LEFT, false);
             double km = s * Explore.DY * 110.54;
-            text(c, String.format(Locale.ROOT, "MAX SQUARE · %.1f KM A SIDE · CLUSTER %d CELLS · %d EXPLORED", km, cluster.size(), cells.size()), m, 118 * dp, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, String.format(Locale.ROOT, "MAX SQUARE · %.1f KM A SIDE · CLUSTER %d CELLS · %d EXPLORED", km, cluster.size(), cells.size()), m, 118 * dp, 10, Metro.DIM, Paint.Align.LEFT, true);
             wn = Math.max(24, 3 * (s + 1));
             wx0 = best[1] + s / 2 - wn / 2; wy0 = best[2] + s / 2 - wn / 2;
             top = 140 * dp; float size = Math.min(w - 2 * m, h - top - 110 * dp); left = (w - size) / 2; cs = size / wn;
@@ -91,7 +91,7 @@ public class SquareAct extends Activity {
             if (!next.isEmpty()) {
                 text(c, next.get(0)[0] + (next.get(0)[0] == 1 ? " CELL" : " CELLS") + " TO " + (s + 1) + " × " + (s + 1), m, y, 14, 0xFFE0AF68, Paint.Align.LEFT, true);
                 y += 20 * dp;
-                text(c, "TAP AN AMBER CELL TO BE BUZZED TO IT", m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
+                text(c, "TAP AN AMBER CELL TO BE BUZZED TO IT", m, y, 10, Metro.SUB, Paint.Align.LEFT, true);
             }
             if (!miss.isEmpty()) postInvalidateDelayed(60);
         }

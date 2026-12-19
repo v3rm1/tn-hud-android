@@ -89,7 +89,7 @@ public class GameNightAct extends Activity {
         @Override float draw(Canvas c, float w) {
             final android.content.SharedPreferences p = Prefs.of(getContext());
             float m = 16 * dp, y = header(c, "GAME NIGHT");
-            if (status != null) { y += 28 * dp; y = wrap(c, status, m, y, w - 2 * m, 14, 0x99FFFFFF, false) - 14 * 1.3f * dp; }
+            if (status != null) { y += 28 * dp; y = wrap(c, status, m, y, w - 2 * m, 14, Metro.DIM, false) - 14 * 1.3f * dp; }
             if (p.getString("bggToken", "").isEmpty()) {
                 y = wrap(c, "Your BoardGameGeek collection decides what fits tonight. BGG wants an application token for this: register one (free) at boardgamegeek.com/applications, then enter your user name and the token.",
                         m, y + 40 * dp, w - 2 * m, 16, 0xCCFFFFFF, false);
@@ -101,8 +101,8 @@ public class GameNightAct extends Activity {
             }
             final int n = p.getInt("gnPlayers", 4), t = p.getInt("gnTime", 120);
             y += 56 * dp;
-            text(c, String.valueOf(n), m + 60 * dp, y, 44, 0xFFFFFFFF, Paint.Align.CENTER, false);
-            text(c, "PLAYERS", m + 110 * dp, y, 11, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, String.valueOf(n), m + 60 * dp, y, 44, Metro.BRIGHT, Paint.Align.CENTER, false);
+            text(c, "PLAYERS", m + 110 * dp, y, 11, Metro.DIM, Paint.Align.LEFT, true);
             button(c, "−", m, y - 28 * dp, Metro.ACCENT, new Runnable() { public void run() { p.edit().putInt("gnPlayers", Math.max(1, n - 1)).apply(); } });
             button(c, "+", w - m - 40 * dp, y - 28 * dp, Metro.ACCENT, new Runnable() { public void run() { p.edit().putInt("gnPlayers", Math.min(12, n + 1)).apply(); } });
             y += 24 * dp;
@@ -111,7 +111,7 @@ public class GameNightAct extends Activity {
                 String lab = tt < 60 ? tt + "M" : tt % 60 == 0 ? (tt / 60) + "H" : (tt / 60) + "½H";
                 if (bx + 60 * dp > w - m) { bx = m; y += 42 * dp; }
                 Runnable r = new Runnable() { public void run() { p.edit().putInt("gnTime", tt).apply(); } };
-                bx = (tt == t ? solid(c, lab, bx, y, r) : button(c, lab, bx, y, 0x99FFFFFF, r)) + 6 * dp;
+                bx = (tt == t ? solid(c, lab, bx, y, r) : button(c, lab, bx, y, Metro.DIM, r)) + 6 * dp;
             }
             y += 40 * dp;
             ArrayList<Bgg.Game> F = Bgg.fit(games, n, t);
@@ -120,20 +120,20 @@ public class GameNightAct extends Activity {
             for (int i = 0; i < Math.min(12, F.size()); i++) {
                 final Bgg.Game g = F.get(i);
                 y += 34 * dp;
-                text(c, g.name, m, y, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);
+                text(c, g.name, m, y, 18, Metro.BRIGHT, Paint.Align.LEFT, false);
                 String tm = g.minT == g.maxT ? g.maxT + " MIN" : g.minT + "–" + g.maxT + " MIN";
                 StringBuilder sub = new StringBuilder(g.minP + "–" + g.maxP + " · " + tm);
                 if (Bgg.in(g.best, n)) sub.append(" · BEST WITH ").append(n);
                 else if (Bgg.in(g.rec, n)) sub.append(" · GOOD WITH ").append(n);
                 if (g.weight > 0) sub.append(String.format(Locale.ROOT, " · WEIGHT %.1f", g.weight));
                 sub.append(g.plays == 0 ? " · NEVER PLAYED" : " · PLAYED " + g.plays + "×");
-                text(c, sub.toString(), m, y + 17 * dp, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
+                text(c, sub.toString(), m, y + 17 * dp, 10, Metro.DIM, Paint.Align.LEFT, true);
                 tap(0, y - 24 * dp, w, y + 24 * dp, new Runnable() { public void run() { chosen(g); } });
                 y += 12 * dp;
             }
             y += 44 * dp;
-            float b2 = button(c, "REFRESH", m, y, 0x99FFFFFF, new Runnable() { public void run() { refresh(); } });
-            button(c, "ACCOUNT", b2 + 8 * dp, y, 0x99FFFFFF, new Runnable() { public void run() { setup(); } });
+            float b2 = button(c, "REFRESH", m, y, Metro.DIM, new Runnable() { public void run() { refresh(); } });
+            button(c, "ACCOUNT", b2 + 8 * dp, y, Metro.DIM, new Runnable() { public void run() { setup(); } });
             long at = p.getLong("bggAt", 0);
             if (at > 0) text(c, "UPDATED " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(at)).toUpperCase(Locale.UK), w - m, y + 22 * dp, 10, 0x55FFFFFF, Paint.Align.RIGHT, true);
             return y + 34 * dp;

@@ -138,13 +138,13 @@ final class HomeDeck extends HomeView {
         actRect.set(r.right - aw - 8 * dp, H / 2f - ah / 2f, r.right - 8 * dp, H / 2f + ah / 2f);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(col);
         c.drawRect(actRect, p);
-        tp.setTextSize(9.5f * sd); tp.setColor(col); tp.setTextAlign(Paint.Align.CENTER);
+        tp.setTextSize(10 * sd); tp.setColor(col); tp.setTextAlign(Paint.Align.CENTER);
         c.drawText(info[2], actRect.centerX(), Metro.mid(tp, actRect.centerY()), tp);
 
         // badge + text
         float tx = r.left + 11 * dp;
         tp.setTextAlign(Paint.Align.LEFT);
-        tp.setTextSize(9f * sd); tp.setColor(col);
+        tp.setTextSize(10 * sd); tp.setColor(col);
         c.drawText(info[0], tx, H / 2f - 4 * dp, tp);
 
         // page dots beside badge

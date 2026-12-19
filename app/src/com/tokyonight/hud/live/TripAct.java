@@ -97,8 +97,8 @@ public class TripAct extends Activity {
         float chip(Canvas c, String s, float x, float y, boolean primary, Object act) {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 24 * dp, y + 34 * dp);
-            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
-            text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
+            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : Metro.SUB); c.drawRect(r, q);
+            text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
         }
@@ -106,7 +106,7 @@ public class TripAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF;
+            int acc = Metro.ACCENT, dim = Metro.DIM;
             long trSaved = Prefs.lng(getContext(), "trSavedAt", 0);
             if (trSaved > 0 && !loading) {
                 text(c, "CACHED " + Ops.dur(Math.max(60000L, System.currentTimeMillis() - trSaved)).toUpperCase(Locale.ROOT) + " AGO", w - m, y, 10, dim, Paint.Align.RIGHT, true);
@@ -116,14 +116,14 @@ public class TripAct extends Activity {
             Trips.Trip t = Trips.next(cx);
             y += 48 * dp;
             if (t == null) {
-                text(c, loading ? "reading your calendar…" : "no trip in the next 3 weeks", m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 26 * dp;
+                text(c, loading ? "reading your calendar…" : "no trip in the next 3 weeks", m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 26 * dp;
                 for (String s : wrap("A trip is a multi-day all-day event, or one that looks like travel: a flight, a train, a hotel, “to Oslo”.", w - 2 * m, 13, false)) { text(c, s, m, y, 13, dim, Paint.Align.LEFT, false); y += 18 * dp; }
                 y += 10 * dp;
                 if (!loading) chip(c, "LOOK AGAIN", m, y, false, "look");
                 drawnH = y + 60 * dp;
                 return;
             }
-            for (String s : wrap(t.dest, w - 2 * m, 34, false)) { text(c, s, m, y, 34, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 38 * dp; }
+            for (String s : wrap(t.dest, w - 2 * m, 34, false)) { text(c, s, m, y, 34, Metro.BRIGHT, Paint.Align.LEFT, false); y += 38 * dp; }
             java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK);
             int in = t.start - Days.day(System.currentTimeMillis());
             String when = f.format(new java.util.Date(t.start * 86400000L + 43200000L)) + " – " + f.format(new java.util.Date(t.end * 86400000L + 43200000L))
@@ -138,10 +138,10 @@ public class TripAct extends Activity {
             y = cards.next(c, y, w, m, dp, q);
             if (brief != null && !brief.isEmpty()) {
                 for (String ln : brief.split("\n")) {
-                    for (String s : wrap(ln, w - 2 * m, 15, false)) { text(c, s, m, y, 15, 0xDDFFFFFF, Paint.Align.LEFT, false); y += 20 * dp; }
+                    for (String s : wrap(ln, w - 2 * m, 15, false)) { text(c, s, m, y, 15, Metro.TEXT, Paint.Align.LEFT, false); y += 20 * dp; }
                     y += 4 * dp;
                 }
-                text(c, Ask.on(cx) ? "FROM WIKIVOYAGE, TOLD BY THE ON-DEVICE MODEL" : "FROM WIKIVOYAGE", m, y, 10, 0x66FFFFFF, Paint.Align.LEFT, true); y += 22 * dp;
+                text(c, Ask.on(cx) ? "FROM WIKIVOYAGE, TOLD BY THE ON-DEVICE MODEL" : "FROM WIKIVOYAGE", m, y, 10, Metro.SUB, Paint.Align.LEFT, true); y += 22 * dp;
             } else if (loading) { text(c, "READING THE GUIDE…", m, y, 11, dim, Paint.Align.LEFT, true); y += 24 * dp; }
             for (String h : hols) { text(c, ("HOLIDAY THERE · " + h).toUpperCase(Locale.UK), m, y, 11, 0xFFF7768E, Paint.Align.LEFT, true); y += 18 * dp; }
             if (!hols.isEmpty()) y += 8 * dp;
@@ -167,10 +167,10 @@ public class TripAct extends Activity {
             for (String[] i : L) {
                 boolean done = "1".equals(i[1]);
                 RectF r = new RectF(0, y, w, y + 40 * dp);
-                q.setStyle(done ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setColor(done ? acc : 0x99FFFFFF);
+                q.setStyle(done ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setColor(done ? acc : Metro.DIM);
                 c.drawRect(m, y + 12 * dp, m + 16 * dp, y + 28 * dp, q);
-                text(c, i[0], m + 28 * dp, y + 26 * dp, 16, done ? 0x66FFFFFF : 0xFFFFFFFF, Paint.Align.LEFT, false);
-                if (done) { q.setColor(0x66FFFFFF); q.setStrokeWidth(dp); q.setTextSize(16 * dp); q.setTypeface(MetroShade.light); c.drawLine(m + 28 * dp, y + 21 * dp, m + 28 * dp + q.measureText(i[0]), y + 21 * dp, q); }
+                text(c, i[0], m + 28 * dp, y + 26 * dp, 16, done ? Metro.SUB : Metro.BRIGHT, Paint.Align.LEFT, false);
+                if (done) { q.setColor(Metro.SUB); q.setStrokeWidth(dp); q.setTextSize(16 * dp); q.setTypeface(MetroShade.light); c.drawLine(m + 28 * dp, y + 21 * dp, m + 28 * dp + q.measureText(i[0]), y + 21 * dp, q); }
                 hits.add(new Object[]{r, i[0]});
                 y += 40 * dp;
             }

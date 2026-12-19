@@ -366,7 +366,7 @@ final class HomeDial extends HomeView {
         long legLeft = legendUntil - android.os.SystemClock.uptimeMillis();
         if (legLeft > 0) {                                                                 // 2.5s 3-letter ring labels on view switch
             int la = Math.round(255 * Math.min(1f, legLeft / 500f));
-            tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(7.5f * sd); tp.setTextAlign(Paint.Align.CENTER);
+            tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.CENTER);
             float[] rr = {100 * dp, 84 * dp, 68 * dp};
             for (int ri = 0; ri < 3; ri++) {
                 if (f.ringTag[ri] == null || f.ringTag[ri].isEmpty()) continue;
@@ -425,7 +425,7 @@ final class HomeDial extends HomeView {
                 }
             }
             if (zoom) {                                                              // the zoomed ring's hours
-                tp.setTextAlign(Paint.Align.CENTER); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+                tp.setTextAlign(Paint.Align.CENTER); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
                 for (long h = (zoomFrom / 3600000L + 1) * 3600000L; h < zoomFrom + ZOOM; h += 3600000L) {
                     float a = degAt(h);
                     tickT(c, h, 73, 78, Metro.DIM, 1, 360);
@@ -494,7 +494,7 @@ final class HomeDial extends HomeView {
             label = st.label; big = st.kind == Stage.MUSIC && mode == 7 && musicF >= 0 ? Stage.mmss((long) (musicF * Link.mDur)) : st.big; sub = st.sub;
         } else if (f.scrub && scrubAt < 0 && moving == null && !reading && "NOTHING NEXT".equals(sub) && HomeData.topMoment != null) sub = HomeData.topMoment;   // the moment that fits now
         heard = (label + ". " + big + ". " + sub).toLowerCase(Locale.getDefault());   // what TalkBack reads for the centre
-        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(worldSnap != null ? worldSnap.tint : staged ? st.col : reading || moving != null || (scrubAt >= 0 && f.scrub) ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(worldSnap != null ? worldSnap.tint : staged ? st.col : reading || moving != null || (scrubAt >= 0 && f.scrub) ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
         // the centre's three lines, stacked on the big one's capitals so they stay centred at any text size
         int labelCol = tp.getColor();
         boolean deck = staged && st.kind == Stage.MUSIC;                         // the player's time: mono, a counter
@@ -508,9 +508,9 @@ final class HomeDial extends HomeView {
             if (oq < 1) postInvalidateOnAnimation();
             Motion.odometer(c, tp, big, bigWas, oq, cx, bigBase);
         } else c.drawText(scrubAt >= 0 ? big : Motion.decode(big, Motion.boot(120, 520)), cx, bigBase, tp);
-        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(labelCol);
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(labelCol);
         c.drawText(Metro.shrink(tp, label.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase - capB - 8 * dp, tp);
-        tp.setColor(Metro.DIM); tp.setTextSize(9 * sd);             // the label may have shrunk the paint
+        tp.setColor(Metro.DIM); tp.setTextSize(10 * sd);             // the label may have shrunk the paint
         c.drawText(Metro.shrink(tp, sub.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase + 8 * dp + small, tp);
         if (!staged && HomeViews.of(ms.l) == HomeViews.WORLD && !reading) moon(c, cx, bigBase + 8 * dp + small + 14 * dp, 6 * dp);
         // the four view chips
@@ -530,7 +530,7 @@ final class HomeDial extends HomeView {
             p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);   // pure #000000 AMOLED
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(on || pointed ? vCol : Metro.LINE, on || pointed ? 0xCC : mode == 1 ? 0x55 : 0x88)); c.drawPath(path, p);
             if (on || pointed) HudFrame.drawBrackets(c, p, r, 5 * dp, 1.8f * dp, vCol);
-            tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8 * sd); tp.setColor(on || pointed ? vCol : Metro.DIM);
+            tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(on || pointed ? vCol : Metro.DIM);
             c.drawText(HomeViews.NAMES[i], r.left + 9 * dp, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);   // the key's capitals 7 dp from the top
             String val = lens[i];
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(11 * sd);

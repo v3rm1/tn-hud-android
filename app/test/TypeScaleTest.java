@@ -20,6 +20,21 @@ public class TypeScaleTest {
             Matcher m = small.matcher(s);
             while (m.find()) chk(false, n + ": a label under 10 sp: " + m.group());
         }
+        // anywhere in the app: no text under 10 sp (a size given as a plain number to text(), tv(), ctv(), bold() or setTextSize())
+        Pattern[] tiny = {
+            Pattern.compile("\\b(?:tv|ctv|bold)\\([^;()]*?, ([0-9](?:\\.[0-9]+)?)f?,"),
+            Pattern.compile("setTextSize\\((?:TypedValue\\.COMPLEX_UNIT_SP, )?([0-9](?:\\.[0-9]+)?)f?(?: \\* \\w+)?\\)"),
+            Pattern.compile("\\btext\\(c, [^;\\n]*?, ([0-9](?:\\.[0-9]+)?)f?, (?:Metro\\.[A-Z]+|HomeData\\.[A-Z]+|[a-z]\\w*|0x[0-9A-Fa-f]+|[A-Za-z.]+\\[[a-z]\\]), (?:Paint\\.Align\\.[A-Z]+|true|false|m\\.mono)")};
+        File[] all = dir.listFiles();
+        java.util.Arrays.sort(all);
+        for (File f : all) {
+            if (!f.getName().endsWith(".java")) continue;
+            String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            for (Pattern t : tiny) {
+                Matcher m = t.matcher(s);
+                while (m.find()) if (Float.parseFloat(m.group(1)) < 10f) chk(false, f.getName() + ": text under 10 sp: " + m.group().trim());
+            }
+        }
         chk(Deck.T_LABEL >= 10f && Deck.T_BODY > Deck.T_LABEL && Deck.T_LEAD > Deck.T_BODY && Deck.T_TITLE > Deck.T_LEAD, "type scale ascending, label at least 10 sp");
         chk(Deck.TARGET_DP >= 44, "touch target at least 44 dp");
         System.out.println(failed == 0 ? "TypeScaleTest ok" : failed + " failed");

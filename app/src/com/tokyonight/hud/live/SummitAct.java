@@ -51,12 +51,12 @@ public class SummitAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF;
+            int acc = Metro.ACCENT, dim = Metro.DIM;
             y = cards.next(c, y - 12 * dp, w, m, dp, q) - 16 * dp;
             int reached = 0, near = 0, top = 0;
             for (Object[] r : rows) { if ((Integer) r[2] > 0) { reached++; top = Math.max(top, (Integer) r[1]); } else near++; }
             y += 46 * dp;
-            text(c, String.valueOf(reached), m, y, 44, 0xFFFFFFFF, Paint.Align.LEFT, false);
+            text(c, String.valueOf(reached), m, y, 44, Metro.BRIGHT, Paint.Align.LEFT, false);
             text(c, (reached == 1 ? "PEAK" : "PEAKS") + (top > 0 ? String.format(Locale.ROOT, " · HIGHEST %,d M", top) : ""), m + 70 * dp, y, 11, dim, Paint.Align.LEFT, true);
             y += 34 * dp;
             if (rows.isEmpty()) {
@@ -73,7 +73,7 @@ public class SummitAct extends Activity {
                     text(c, "NEAR MISSES · " + near, m, y, 11, acc, Paint.Align.LEFT, true); y += 26 * dp;
                 }
                 String name = (String) r[0]; int ele = (Integer) r[1];
-                text(c, name, m, y, 18, times > 0 ? 0xFFFFFFFF : 0xCCFFFFFF, Paint.Align.LEFT, false);
+                text(c, name, m, y, 18, times > 0 ? Metro.BRIGHT : 0xCCFFFFFF, Paint.Align.LEFT, false);
                 if (ele > 0) text(c, String.format(Locale.ROOT, "%,d m", ele), w - m, y, 14, times > 0 ? acc : dim, Paint.Align.RIGHT, true);
                 String sub = times > 0 ? (times == 1 ? "ONCE" : times + " TIMES") + " · LAST " + df.format(new java.util.Date((Long) r[3])).toUpperCase(Locale.UK)
                         : "CLOSEST " + r[4] + " M · " + df.format(new java.util.Date((Long) r[3])).toUpperCase(Locale.UK);

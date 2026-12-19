@@ -167,7 +167,10 @@ final class SubAppChrome {
 
     private static void shutSet(Activity a, String key, boolean v) { Prefs.of(a).edit().putBoolean("fold|" + a.getClass().getSimpleName() + "|" + key, v).apply(); }
 
-    private static void mark(TextView head, String base, boolean shut) { head.setText(base + (shut ? "  \u25b8" : "  \u25be")); }
+    private static void mark(TextView head, String base, boolean shut) {
+        if (head instanceof Deck.Head) { ((Deck.Head) head).chev = shut ? "\u25b8" : "\u25be"; head.invalidate(); }      // the deck heading draws its chevron at the right
+        else head.setText(base + (shut ? "  \u25b8" : "  \u25be"));
+    }
 
     /** a section heading in a flat list (anchor is the heading, or the row that holds it): a tap hides or shows every view after it up to the
      *  next heading; the views are in place a moment after this is called */
@@ -232,7 +235,7 @@ final class SubAppChrome {
         LinearLayout w = new LinearLayout(a);
         w.setOrientation(LinearLayout.VERTICAL);
         w.setBackgroundColor(0xFF000000);
-        LinearLayout h = header(a, "CAMERA", HomeData.ORANGE, null);
+        LinearLayout h = header(a, "PHOTO ASSIST", HomeData.ORANGE, null);
         Metro.insetPadding(h, Math.round(16 * dp), Math.round(8 * dp), Math.round(16 * dp), 0);
         w.addView(h, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout t = cameraTabs(a, active);
@@ -313,7 +316,7 @@ final class SubAppChrome {
         LinearLayout body = new LinearLayout(c);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(g.px(12), g.px(4), g.px(12), g.px(6));
-        final String[] names = {"FUJI CAMERA", "KITCHEN", "CHRONICLE", "PATHS", "INBOX", "INSIGHTS", "ASK (GHOST)", "DIALLER", "DOSSIER", "TN-HUD APPS"};
+        final String[] names = {"PHOTO ASSIST", "KITCHEN", "CHRONICLE", "PATHS", "INBOX", "INSIGHTS", "ASK (GHOST)", "DIALLER", "DOSSIER", "TN-HUD APPS"};
         final Class<?>[] cls = {FujiAct.class, KitchenAct.class, ChronicleAct.class, TracksAct.class, InboxAct.class, InsightAct.class, AskAct.class, DialerAct.class, DossierAct.class, AppsAct.class};
         final int[] cols = {HomeData.ORANGE, HomeData.GREEN, HomeData.CYAN, HomeData.BLUE, HomeData.CYAN, HomeData.VIOLET, Metro.ACCENT, HomeData.GREEN, HomeData.ORANGE, Metro.SUB};
         final android.app.Dialog[] ref = new android.app.Dialog[1];

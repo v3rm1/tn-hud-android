@@ -85,14 +85,14 @@ public class ErrandAct extends Activity {
                 q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
                 if (bx + q.measureText(lab) + 24 * dp > w - m) { bx = m; y += 42 * dp; }
                 Runnable r = new Runnable() { public void run() { toggle(k); } };
-                bx = (K.contains(i) ? solid(c, lab, bx, y, r) : button(c, lab, bx, y, 0x77FFFFFF, r)) + 6 * dp;
+                bx = (K.contains(i) ? solid(c, lab, bx, y, r) : button(c, lab, bx, y, Metro.SUB, r)) + 6 * dp;
             }
             y += 52 * dp;
             final boolean back = p.getBoolean("erBack", true);
             float b2 = solid(c, "PLAN", m, y, new Runnable() { public void run() { plan(); } });
             button(c, back ? "THERE AND BACK" : "END AT THE LAST", b2 + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() { p.edit().putBoolean("erBack", !back).apply(); route = null; } });
             y += 40 * dp;
-            if (status != null) { y += 24 * dp; y = wrap(c, status, m, y, w - 2 * m, 15, 0x99FFFFFF, false) - 15 * 1.3f * dp; }
+            if (status != null) { y += 24 * dp; y = wrap(c, status, m, y, w - 2 * m, 15, Metro.DIM, false) - 15 * 1.3f * dp; }
             if (route == null) return y + 20 * dp;
             // the route, drawn
             y += 24 * dp;
@@ -118,18 +118,18 @@ public class ErrandAct extends Activity {
                 text(c, String.valueOf(i++), x, yy + 4 * dp, 11, 0xFF000000, Paint.Align.CENTER, true);
             }
             y += side + 30 * dp;
-            text(c, Math.round(finish) + " MIN", m, y, 28, 0xFFFFFFFF, Paint.Align.LEFT, false);
-            text(c, "BACK BY " + Days.hm(startMs + Math.round(finish * 60000)), m + 110 * dp, y, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, Math.round(finish) + " MIN", m, y, 28, Metro.BRIGHT, Paint.Align.LEFT, false);
+            text(c, "BACK BY " + Days.hm(startMs + Math.round(finish * 60000)), m + 110 * dp, y, 10, Metro.DIM, Paint.Align.LEFT, true);
             double t = 0, la = oLat, lo = oLon;
             i = 1;
             for (Errands.Stop s : route) {
                 t += Errands.minutes(la, lo, s.lat, s.lon);
                 y += 30 * dp;
-                text(c, i++ + "  " + s.name, m, y, 16, 0xFFFFFFFF, Paint.Align.LEFT, false);
+                text(c, i++ + "  " + s.name, m, y, 16, Metro.BRIGHT, Paint.Align.LEFT, false);
                 java.util.Calendar k = java.util.Calendar.getInstance(); k.setTimeInMillis(startMs + Math.round(t * 60000));
                 String until = Moods.until(s.oh, k);
                 text(c, Days.hm(startMs + Math.round(t * 60000)) + " · " + Errands.KINDS[s.kind][0].toUpperCase(Locale.UK) + (until.isEmpty() ? (s.oh.isEmpty() ? " · HOURS UNKNOWN" : "") : " · " + until.toUpperCase(Locale.ROOT)),
-                        m + 22 * dp, y + 15 * dp, 9, 0x99FFFFFF, Paint.Align.LEFT, true);
+                        m + 22 * dp, y + 15 * dp, 9, Metro.DIM, Paint.Align.LEFT, true);
                 y += 8 * dp;
                 t += Errands.DWELL; la = s.lat; lo = s.lon;
             }
@@ -137,7 +137,7 @@ public class ErrandAct extends Activity {
             final ArrayList<Errands.Stop> R = route;
             solid(c, "BUZZ ME THROUGH IT", m, y, new Runnable() { public void run() { Errands.walk(getContext(), R); Metro.toast(getContext(), "Buzz guidance to " + R.get(0).name); } });
             y += 50 * dp;
-            y = wrap(c, route.size() <= 10 ? "Exact: every order and branch weighed (dynamic programming)." : "Simulated annealing: more than 10 kinds.", m, y, w - 2 * m, 11, 0x66FFFFFF, false);
+            y = wrap(c, route.size() <= 10 ? "Exact: every order and branch weighed (dynamic programming)." : "Simulated annealing: more than 10 kinds.", m, y, w - 2 * m, 11, Metro.SUB, false);
             return y;
         }
     }

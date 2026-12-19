@@ -92,7 +92,11 @@ abstract class PageView extends View {
         if (foldOn && foldC != c) foldOn = false;
         if (foldOn || cardOn) y = foldEnd(y) + 16 * dp;            // the section before ends here (its card is closed), a little lower
         cardOn = true; cardTop = y - 22 * dp; cardC = c; cardX0 = Math.max(4 * dp, m - 8 * dp); cardX1 = w - cardX0;
-        text(c, title, m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+        q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(cardX0, cardTop, cardX1, cardTop + Math.max(1f, dp), q);       // the deck heading: a hairline and an accent notch above
+        q.setColor(Metro.ACCENT); c.drawRect(cardX0, cardTop, cardX0 + 28 * dp, cardTop + Math.max(2f, 1.8f * dp), q);
+        q.setLetterSpacing(0.12f);
+        text(c, title, m, y, 10, Metro.ACCENT, Paint.Align.LEFT, true);
+        q.setLetterSpacing(0);
         final String pk = "fold|" + getContext().getClass().getSimpleName() + "|" + key;
         boolean shut = Prefs.of(getContext()).getBoolean(pk, false);
         text(c, shut ? "\u25b8" : "\u25be", w - m, y, 12, Metro.DIM, Paint.Align.RIGHT, true);

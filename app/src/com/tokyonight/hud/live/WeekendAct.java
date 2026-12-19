@@ -100,7 +100,7 @@ public class WeekendAct extends Activity {
         float chip(Canvas c, String s, float x, float y, boolean primary, Object act) {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 24 * dp, y + 34 * dp);
-            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
+            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : Metro.SUB); c.drawRect(r, q);
             text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
@@ -109,7 +109,7 @@ public class WeekendAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
-            int acc = Metro.ACCENT, dim = 0x99E2E8FF;
+            int acc = Metro.ACCENT, dim = Metro.DIM;
             y = cards.next(c, y - 12 * dp, w, m, dp, q) - 16 * dp;
             org.json.JSONObject pl = Weekend.plan(getContext());
             y += 46 * dp;

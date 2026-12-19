@@ -261,17 +261,17 @@ public class DossierAct extends Activity {
             float ty = Math.max(ny - 6 * dp, y + ph - 4 * dp);
             text(c, tag, nx, ty, 10, (x.starred || isVip) ? Metro.ACCENT : Metro.SUB, Paint.Align.LEFT, 0);
             hits.add(new Object[]{new RectF(nx - 8 * dp, ty - 22 * dp, nx + 54 * dp, ty + 10 * dp), new Runnable() { public void run() { star(); } }});
-            text(c, isVip ? "\u2605 VIP" : "+ VIP", nx + 58 * dp, ty - 16 * dp, 8.5f, isVip ? HomeData.ORANGE : Metro.DIM, Paint.Align.LEFT, 0);
+            text(c, isVip ? "\u2605 VIP" : "+ VIP", nx + 58 * dp, ty - 16 * dp, 10f, isVip ? HomeData.ORANGE : Metro.DIM, Paint.Align.LEFT, 0);
             hits.add(new Object[]{new RectF(nx + 54 * dp, ty - 34 * dp, nx + 114 * dp, ty - 8 * dp), new Runnable() { public void run() {
                 boolean nowV = Vip.toggle(DossierAct.this, x.name);
                 Metro.toast(DossierAct.this, nowV ? "Added VIP: " + x.name : "Removed VIP: " + x.name);
                 v.invalidate();
             } }});
-            text(c, "GHOST BRIEF", W - m - 96 * dp, ty, 9, SubAppChrome.nightTint(getContext(), HomeData.CYAN), Paint.Align.RIGHT, 0);
+            text(c, "GHOST BRIEF", W - m - 96 * dp, ty, 10, SubAppChrome.nightTint(getContext(), HomeData.CYAN), Paint.Align.RIGHT, 0);
             hits.add(new Object[]{new RectF(W - m - 178 * dp, ty - 22 * dp, W - m - 92 * dp, ty + 10 * dp), new Runnable() { public void run() {
                 start(AskAct.open(DossierAct.this, "text", "brief me on " + x.name));
             } }});
-            text(c, "CALL NOTE", W - m, ty, 9, HomeData.GREEN, Paint.Align.RIGHT, 0);
+            text(c, "CALL NOTE", W - m, ty, 10, HomeData.GREEN, Paint.Align.RIGHT, 0);
             hits.add(new Object[]{new RectF(W - m - 88 * dp, ty - 22 * dp, W, ty + 10 * dp), new Runnable() { public void run() {
                 PageView.ask(DossierAct.this, "Call note · " + x.name, "summary, follow-ups, next steps\u2026", "", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, new PageView.Got() {
                     public void on(String note) {

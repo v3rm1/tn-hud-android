@@ -238,7 +238,7 @@ public class KitchenAct extends Activity {
             for (int i = 0; i < 3; i++) {
                 final int to = M[i];
                 Runnable r = new Runnable() { public void run() { go(to); } };
-                bx = (mode == to ? solid(c, T[i], bx, y, r) : button(c, T[i], bx, y, 0x99E2E8FF, r)) + 6 * dp;
+                bx = (mode == to ? solid(c, T[i], bx, y, r) : button(c, T[i], bx, y, Metro.DIM, r)) + 6 * dp;
             }
             if (bx + 82 * dp > w - 16 * dp) { bx = 16 * dp; y += 34 * dp; }
             bx = button(c, "FERMENTS", bx, y, HomeData.GREEN, new Runnable() { public void run() { startActivity(new Intent(KitchenAct.this, FermentAct.class)); } }) + 6 * dp;
@@ -256,8 +256,8 @@ public class KitchenAct extends Activity {
                 long left = Long.parseLong(t[1]) - now;
                 y += 34 * dp;
                 text(c, Kitchen.left(left), m, y, 28, left < 60000 ? 0xFFFF7A93 : Metro.BRIGHT, Paint.Align.LEFT, false);
-                text(c, t[3].toUpperCase(Locale.getDefault()), m + 110 * dp, y - 4 * dp, 11, 0x99E2E8FF, Paint.Align.LEFT, true);
-                text(c, "×", w - m, y, 22, 0x99E2E8FF, Paint.Align.RIGHT, false);
+                text(c, t[3].toUpperCase(Locale.getDefault()), m + 110 * dp, y - 4 * dp, 11, Metro.DIM, Paint.Align.LEFT, true);
+                text(c, "×", w - m, y, 22, Metro.DIM, Paint.Align.RIGHT, false);
                 tap(w - 56 * dp, y - 30 * dp, w, y + 8 * dp, new Runnable() { public void run() { Kitchen.cancel(x, Integer.parseInt(t[0])); } });
             }
             return y;
@@ -267,7 +267,7 @@ public class KitchenAct extends Activity {
             final Context x = getContext();
             float m = 16 * dp, y = header(c, "KITCHEN");
             y = tabs(c, w, y + 16 * dp);
-            if (busy != null) { y += 30 * dp; text(c, busy, m, y, 16, 0x99E2E8FF, Paint.Align.LEFT, false); }
+            if (busy != null) { y += 30 * dp; text(c, busy, m, y, 16, Metro.DIM, Paint.Align.LEFT, false); }
             y = timers(c, w, y);
             y += 24 * dp;
             float bx = solid(c, "+ LINK", m, y, new Runnable() { public void run() { fromLink(); } });
@@ -281,12 +281,12 @@ public class KitchenAct extends Activity {
                 });
             } });
             y += 40 * dp;
-            float fx = button(c, filterQ.isEmpty() ? "FILTER" : "\u00d7 " + filterQ.toUpperCase(Locale.getDefault()), m, y, filterQ.isEmpty() ? 0x99E2E8FF : HomeData.CYAN, new Runnable() { public void run() {
+            float fx = button(c, filterQ.isEmpty() ? "FILTER" : "\u00d7 " + filterQ.toUpperCase(Locale.getDefault()), m, y, filterQ.isEmpty() ? Metro.DIM : HomeData.CYAN, new Runnable() { public void run() {
                 if (!filterQ.isEmpty()) { filterQ = ""; v.invalidate(); return; }
                 PageView.ask(KitchenAct.this, "Filter recipes", "ingredient, name, or tag\u2026", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String s) { filterQ = s.trim(); v.invalidate(); } });
             } });
             fx = (quickOnly ? solid(c, "< 30M", fx + 8 * dp, y, new Runnable() { public void run() { quickOnly = false; } })
-                    : button(c, "< 30M", fx + 8 * dp, y, 0x99E2E8FF, new Runnable() { public void run() { quickOnly = true; } }));
+                    : button(c, "< 30M", fx + 8 * dp, y, Metro.DIM, new Runnable() { public void run() { quickOnly = true; } }));
             if (Vault.on(x)) {
                 button(c, "OBSIDIAN SYNC", fx + 8 * dp, y, HomeData.VIOLET, new Runnable() { public void run() {
                     Metro.toast(x, "Syncing Obsidian Recipes/\u2026");
@@ -296,7 +296,7 @@ public class KitchenAct extends Activity {
             y += 56 * dp;
             Calendar k = Calendar.getInstance();
             y = fold(c, "IN_SEASON", "IN SEASON · " + new java.text.SimpleDateFormat("MMMM", Locale.UK).format(k.getTime()).toUpperCase(Locale.UK), m, y, w);
-            y = wrap(c, InSeason.line(k), m, y + 22 * dp, w - 2 * m, 15, 0xDDFFFFFF, false);
+            y = wrap(c, InSeason.line(k), m, y + 22 * dp, w - 2 * m, 15, Metro.TEXT, false);
             double[] h = Places.place(x, "home");
             if (h != null) {
                 ArrayList<Object[]> N = InSeason.near(x, h[0], h[1], k);
@@ -309,7 +309,7 @@ public class KitchenAct extends Activity {
                         y += 26 * dp;
                         String u = Moods.until(p[4], k);                   // "until 20:00", or "open 24/7" already saying open
                         String st = open == 1 ? (u.startsWith("open") ? u : "open " + u).trim().toUpperCase(Locale.ROOT) : open == -1 ? "CLOSED" : "";
-                        row(c, p[0], m, y, 16, Metro.BRIGHT, false, Buzz.dist((Double) N.get(i)[1]) + (st.isEmpty() ? "" : " · " + st), 10, open == 1 ? Metro.ACCENT : 0x77E2E8FF, w);
+                        row(c, p[0], m, y, 16, Metro.BRIGHT, false, Buzz.dist((Double) N.get(i)[1]) + (st.isEmpty() ? "" : " · " + st), 10, open == 1 ? Metro.ACCENT : Metro.SUB, w);
                         tap(0, y - 20 * dp, w, y + 8 * dp, new Runnable() { public void run() {
                             try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:" + p[2] + "," + p[3] + "?q=" + p[2] + "," + p[3] + "(" + android.net.Uri.encode(p[0]) + ")"))); }
                             catch (Throwable t) { Metro.toast(x, "No maps app"); }
@@ -322,7 +322,7 @@ public class KitchenAct extends Activity {
             for (Recipe r : allR) if (RecipeVault.matches(r, filterQ, quickOnly)) R.add(r);
             y += 36 * dp;
             text(c, R.isEmpty() ? "NO RECIPES MATCH" : "RECIPES \u00b7 " + R.size() + (R.size() != allR.size() ? " / " + allR.size() : ""), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
-            if (R.isEmpty()) { y = wrap(c, "Share a link or text to Kitchen, tap + PASTE, or add Markdown files to Obsidian Recipes/.", m, y + 24 * dp, w - 2 * m, 15, 0x99E2E8FF, false); return y; }
+            if (R.isEmpty()) { y = wrap(c, "Share a link or text to Kitchen, tap + PASTE, or add Markdown files to Obsidian Recipes/.", m, y + 24 * dp, w - 2 * m, 15, Metro.DIM, false); return y; }
             java.util.List<String> din = Dinner.ids(x);
             ArrayList<String> pNorm = RecipeVault.pantryNorm(x);
             for (final Recipe r : R) {
@@ -331,7 +331,7 @@ public class KitchenAct extends Activity {
                 int[] pm = RecipeVault.pantryMatch(r, pNorm);
                 String pTag = pm[1] == 0 ? "" : (pm[0] == pm[1] ? "READY" : pm[0] + "/" + pm[1] + " PANTRY");
                 String right = (t > 0 ? Recipe.dur(t) : "") + (!pTag.isEmpty() ? (t > 0 ? " \u00b7 " : "") + pTag : "") + (din.contains(r.id) ? " \u00b7 DINNER" : "");
-                int rCol = din.contains(r.id) ? Metro.ACCENT : (pm[1] > 0 && pm[0] == pm[1] ? HomeData.GREEN : 0x77E2E8FF);
+                int rCol = din.contains(r.id) ? Metro.ACCENT : (pm[1] > 0 && pm[0] == pm[1] ? HomeData.GREEN : Metro.SUB);
                 row(c, r.name, m, y, 18, Metro.BRIGHT, false, right, 10, rCol, w);
                 tap(0, y - 24 * dp, w, y + 10 * dp, new Runnable() { public void run() { open(r); } });
             }
@@ -348,7 +348,7 @@ public class KitchenAct extends Activity {
             ArrayList<String[]> L = shop.isEmpty() ? L0 : Pantry.sorted(L0, Pantry.order(x, shop));
             y += 50 * dp;
             text(c, String.valueOf(L.size()), m, y, 44, Metro.BRIGHT, Paint.Align.LEFT, false);
-            text(c, (L.size() == 1 ? "THING TO GET" : "THINGS TO GET") + (shop.isEmpty() || L.isEmpty() ? "" : " · GROCERIES IN " + shop.toUpperCase(Locale.getDefault()) + "'S ORDER"), m + 70 * dp, y, 10, 0x99E2E8FF, Paint.Align.LEFT, true);
+            text(c, (L.size() == 1 ? "THING TO GET" : "THINGS TO GET") + (shop.isEmpty() || L.isEmpty() ? "" : " · GROCERIES IN " + shop.toUpperCase(Locale.getDefault()) + "'S ORDER"), m + 70 * dp, y, 10, Metro.DIM, Paint.Align.LEFT, true);
             android.content.SharedPreferences p = Prefs.of(x);
             if (!p.getString("slWho", "").isEmpty() && now - p.getLong("slAt", 0) < 3 * 86400000L) {
                 y += 20 * dp;
@@ -363,7 +363,7 @@ public class KitchenAct extends Activity {
                     if (!Shopping.kindOf(f).equals(kind)) continue;
                     if (!head && nKinds > 1) { head = true; y += 34 * dp; text(c, Shopping.label(kind), m, y, 10, Metro.ACCENT, Paint.Align.LEFT, true); y -= 6 * dp; }
                     y += 40 * dp;
-                    row(c, f[0], m, y, 18, Metro.BRIGHT, false, f[1].isEmpty() ? "" : "FOR " + f[1].split(" ")[0].toUpperCase(Locale.getDefault()), 10, 0x99E2E8FF, w);
+                    row(c, f[0], m, y, 18, Metro.BRIGHT, false, f[1].isEmpty() ? "" : "FOR " + f[1].split(" ")[0].toUpperCase(Locale.getDefault()), 10, Metro.DIM, w);
                     rule(c, y + 14 * dp, w);
                     tap(0, y - 26 * dp, w, y + 14 * dp, new Runnable() { public void run() { Pantry.ticked(x, f[0], ""); } });
                 }
@@ -374,7 +374,7 @@ public class KitchenAct extends Activity {
                 try { startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQ_SEND); } catch (Throwable t) { Metro.toast(x, "No contacts app"); }
             } });
             y += 34 * dp;
-            if (!L.isEmpty()) { y += 20 * dp; text(c, "TAP A THING ONCE IT'S IN THE BASKET: FOOD MOVES TO THE PANTRY", m, y, 10, 0x66FFFFFF, Paint.Align.LEFT, true); }
+            if (!L.isEmpty()) { y += 20 * dp; text(c, "TAP A THING ONCE IT'S IN THE BASKET: FOOD MOVES TO THE PANTRY", m, y, 10, Metro.SUB, Paint.Align.LEFT, true); }
             // pantry
             ArrayList<String[]> P = Pantry.items(x);
             y += 44 * dp;
@@ -384,10 +384,10 @@ public class KitchenAct extends Activity {
                 int dl = Pantry.daysLeft(Long.parseLong(f[2]), now);
                 y += 30 * dp;
                 String lab = dl < 0 ? "PAST" : dl == 0 ? "TODAY" : dl == 1 ? "TOMORROW" : dl >= 300 ? "" : dl + " DAYS";
-                row(c, f[0], m, y, 16, dl <= 1 ? Metro.BRIGHT : 0xCCE2E8FF, false, lab + (f[3].isEmpty() ? "" : (lab.isEmpty() ? "" : " · ") + "FROM " + f[3].split(" ")[0].toUpperCase(Locale.getDefault())), 10, dl <= 1 ? 0xFFFF9E64 : 0x77E2E8FF, w);
+                row(c, f[0], m, y, 16, dl <= 1 ? Metro.BRIGHT : 0xCCE2E8FF, false, lab + (f[3].isEmpty() ? "" : (lab.isEmpty() ? "" : " · ") + "FROM " + f[3].split(" ")[0].toUpperCase(Locale.getDefault())), 10, dl <= 1 ? 0xFFFF9E64 : Metro.SUB, w);
                 tap(0, y - 22 * dp, w, y + 8 * dp, new Runnable() { public void run() { Pantry.remove(x, f[0]); Metro.toast(x, "Used up: " + f[0]); } });
             }
-            if (!P.isEmpty()) { y += 20 * dp; text(c, "TAP WHEN IT'S USED UP", m, y, 10, 0x66FFFFFF, Paint.Align.LEFT, true); }
+            if (!P.isEmpty()) { y += 20 * dp; text(c, "TAP WHEN IT'S USED UP", m, y, 10, Metro.SUB, Paint.Align.LEFT, true); }
             // cook from what you have
             ArrayList<Recipe> R = Recipe.all(x);
             if (!R.isEmpty() && !P.isEmpty()) {
@@ -403,7 +403,8 @@ public class KitchenAct extends Activity {
                     StringBuilder sb = new StringBuilder(miss.isEmpty() ? "NOTHING TO BUY" : "MISSING " + miss.size() + ": ");
                     for (int k = 0; k < Math.min(4, miss.size()); k++) { if (k > 0) sb.append(", "); sb.append(String.valueOf(miss.get(k)).toUpperCase(Locale.getDefault())); }
                     if (soon > 0) sb.append(" · USES ").append(soon).append(" DUE SOON");
-                    text(c, sb.toString(), m, y + 15 * dp, 9, miss.isEmpty() ? Metro.ACCENT : 0x77E2E8FF, Paint.Align.LEFT, true);
+                    float ey = wrap(c, sb.toString(), m, y + 15 * dp, w - 2 * m, 10, miss.isEmpty() ? Metro.ACCENT : Metro.DIM, true);
+                    y += Math.max(0, ey - (y + 28 * dp));                       // a long list wraps instead of being cut
                     tap(0, y - 22 * dp, w, y + 20 * dp, new Runnable() { public void run() { open(r); } });
                     y += 10 * dp;
                 }
@@ -417,14 +418,14 @@ public class KitchenAct extends Activity {
             float m = 16 * dp, y = header(c, "KITCHEN · RECIPE");
             y = wrap(c, r.name, m, y + 40 * dp, w - 2 * m, 26, Metro.BRIGHT, false);
             int t = r.totalMin > 0 ? r.totalMin : r.prepMin + r.cookMin;
-            text(c, (t > 0 ? Recipe.dur(t) + " · " : "") + r.steps.size() + " STEPS" + (r.serves > 0 ? " · FOR " + r.serves : ""), m, y, 10, 0x99E2E8FF, Paint.Align.LEFT, true);
+            text(c, (t > 0 ? Recipe.dur(t) + " · " : "") + r.steps.size() + " STEPS" + (r.serves > 0 ? " · FOR " + r.serves : ""), m, y, 10, Metro.DIM, Paint.Align.LEFT, true);
             y += 40 * dp;
             text(c, "SERVES", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             text(c, String.valueOf(servings), m + 120 * dp, y + 4 * dp, 26, Metro.BRIGHT, Paint.Align.CENTER, false);
             button(c, "−", m + 64 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { servings = Math.max(1, servings - 1); } });
             button(c, "+", m + 150 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { servings = Math.min(40, servings + 1); } });
             if (metricMode) solid(c, "METRIC", w - m - 84 * dp, y - 22 * dp, new Runnable() { public void run() { metricMode = false; Prefs.of(x).edit().putBoolean("kcMetric", false).apply(); } });
-            else button(c, "METRIC", w - m - 84 * dp, y - 22 * dp, 0x99E2E8FF, new Runnable() { public void run() { metricMode = true; Prefs.of(x).edit().putBoolean("kcMetric", true).apply(); } });
+            else button(c, "METRIC", w - m - 84 * dp, y - 22 * dp, Metro.DIM, new Runnable() { public void run() { metricMode = true; Prefs.of(x).edit().putBoolean("kcMetric", true).apply(); } });
             double k = r.serves > 0 ? servings / (double) r.serves : 1;
             y += 30 * dp;
             for (int i = 0; i < r.ingredients.size(); i++) {
@@ -434,12 +435,12 @@ public class KitchenAct extends Activity {
                 float top = y;
                 String ingLine = Recipe.scale(r.ingredients.get(i), k);
                 if (metricMode) ingLine = RecipeVault.toMetric(ingLine);
-                y = wrap(c, ingLine, m, y + 18 * dp, w - 2 * m - 60 * dp, 16, n ? Metro.ACCENT : 0xDDFFFFFF, false) - 16 * 1.3f * dp;
+                y = wrap(c, ingLine, m, y + 18 * dp, w - 2 * m - 60 * dp, 16, n ? Metro.ACCENT : Metro.TEXT, false) - 16 * 1.3f * dp;
                 if (n) text(c, "NEED", w - m, y, 10, Metro.ACCENT, Paint.Align.RIGHT, true);
                 tap(0, top, w, y + 8 * dp, new Runnable() { public void run() { if (!need.remove(idx)) need.add(idx); } });
                 y += 8 * dp;
             }
-            if (r.serves == 0) { y += 18 * dp; text(c, "THE PAGE GIVES NO SERVINGS: AMOUNTS AS WRITTEN", m, y, 10, 0x77E2E8FF, Paint.Align.LEFT, true); }
+            if (r.serves == 0) { y += 18 * dp; text(c, "THE PAGE GIVES NO SERVINGS: AMOUNTS AS WRITTEN", m, y, 10, Metro.SUB, Paint.Align.LEFT, true); }
             y += 24 * dp;
             float bx = solid(c, "COOK", m, y, new Runnable() { public void run() { step = 0; go(COOK); } });
             final int cookT = r.cookMin > 0 ? r.cookMin : r.totalMin;
@@ -466,11 +467,11 @@ public class KitchenAct extends Activity {
                 Metro.toast(x, Integrations.sendToAi(x, Integrations.PKG_CLAUDE, "Claude", "Help me with this recipe:\n" + RecipeVault.toMarkdown(r)));
             } });
             if (r.url != null && !r.url.isEmpty()) {
-                b2 = button(c, "PAGE", b2 + 8 * dp, y, 0x99E2E8FF, new Runnable() { public void run() {
+                b2 = button(c, "PAGE", b2 + 8 * dp, y, Metro.DIM, new Runnable() { public void run() {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.url))); } catch (Throwable t) { Metro.toast(x, "No browser"); }
                 } });
             }
-            button(c, "DELETE", b2 + 8 * dp, y, 0x99E2E8FF, new Runnable() { public void run() {
+            button(c, "DELETE", b2 + 8 * dp, y, Metro.DIM, new Runnable() { public void run() {
                 new Glass(x, true, null).message("Delete recipe?", r.name + " will be removed from Kitchen.", new String[]{"Cancel", "Delete"}, new Glass.Pick() {
                     public void on(int w0) {
                         if (w0 != 1) return;
@@ -487,7 +488,7 @@ public class KitchenAct extends Activity {
             final Context x = getContext();
             final Recipe r = cur;
             float m = 16 * dp, y = header(c, "KITCHEN · " + r.name.toUpperCase(Locale.getDefault()));
-            if (r.steps.isEmpty()) { wrap(c, "This recipe has no steps on its page.", m, y + 40 * dp, w - 2 * m, 18, 0x99E2E8FF, false); return y + 60 * dp; }
+            if (r.steps.isEmpty()) { wrap(c, "This recipe has no steps on its page.", m, y + 40 * dp, w - 2 * m, 18, Metro.DIM, false); return y + 60 * dp; }
             step = Math.max(0, Math.min(step, r.steps.size() - 1));
             y += 40 * dp;
             text(c, "STEP " + (step + 1) + " / " + r.steps.size(), m, y, 12, Metro.ACCENT, Paint.Align.LEFT, true);
@@ -549,7 +550,7 @@ public class KitchenAct extends Activity {
             y += 50 * dp;
             text(c, serve > now ? Days.hm(serve) : "--:--", m, y, 44, Metro.BRIGHT, Paint.Align.LEFT, false);
             text(c, serve > now ? ("SERVE · " + new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date(serve)).toUpperCase(Locale.UK)) : "TAP TO SET THE TIME TO SERVE",
-                    m + 140 * dp, y - 6 * dp, 10, 0x99E2E8FF, Paint.Align.LEFT, true);
+                    m + 140 * dp, y - 6 * dp, 10, Metro.DIM, Paint.Align.LEFT, true);
             tap(0, y - 50 * dp, w, y + 10 * dp, new Runnable() { public void run() { serveTime(); } });
             String ev = p.getString("dnEvent", "");
             int guests = p.getInt("dnGuests", 0);
@@ -558,7 +559,7 @@ public class KitchenAct extends Activity {
             text(c, guests > 0 ? String.valueOf(guests) : "–", m + 120 * dp, y + 4 * dp, 26, Metro.BRIGHT, Paint.Align.CENTER, false);
             button(c, "−", m + 64 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { Prefs.of(x).edit().putInt("dnGuests", Math.max(1, Prefs.of(x).getInt("dnGuests", 2) - 1)).apply(); } });
             button(c, "+", m + 150 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { Prefs.of(x).edit().putInt("dnGuests", Math.min(40, Math.max(1, Prefs.of(x).getInt("dnGuests", 1)) + 1)).apply(); } });
-            if (!ev.isEmpty()) { y += 24 * dp; text(c, "FROM THE CALENDAR: " + ev.toUpperCase(Locale.getDefault()), m, y, 10, 0x99E2E8FF, Paint.Align.LEFT, true); }
+            if (!ev.isEmpty()) { y += 24 * dp; text(c, "FROM THE CALENDAR: " + ev.toUpperCase(Locale.getDefault()), m, y, 10, Metro.DIM, Paint.Align.LEFT, true); }
             ArrayList<String[]> G = Guests.dinner(x);
             ArrayList<Recipe> picked = Dinner.dishes(x);
             y += 34 * dp;
@@ -568,7 +569,7 @@ public class KitchenAct extends Activity {
                 String al = Guests.allergy(x, g[0]), dl = Guests.dislike(x, g[0]);
                 y += 26 * dp;
                 text(c, g[1], m, y, 16, Metro.BRIGHT, Paint.Align.LEFT, false);
-                text(c, "×", w - m, y, 20, 0x77E2E8FF, Paint.Align.RIGHT, false);
+                text(c, "×", w - m, y, 20, Metro.SUB, Paint.Align.RIGHT, false);
                 tap(w - 50 * dp, y - 24 * dp, w, y + 8 * dp, new Runnable() { public void run() { Guests.removeGuest(x, g[0]); } });
                 tap(0, y - 20 * dp, w - 60 * dp, y + 8 * dp, new Runnable() { public void run() {
                     startActivity(new Intent(x, DossierAct.class).putExtra("uri", android.net.Uri.withAppendedPath(android.provider.ContactsContract.Contacts.CONTENT_LOOKUP_URI, g[0]).toString()));
@@ -576,7 +577,7 @@ public class KitchenAct extends Activity {
                 String sub = (dt > 0 ? Guests.DIETS[dt].toUpperCase(Locale.UK) : "") + (al.isEmpty() ? "" : (dt > 0 ? " · " : "") + "ALLERGIES: " + al.toUpperCase(Locale.getDefault()))
                         + (dl.isEmpty() ? "" : " · NO " + dl.toUpperCase(Locale.getDefault()));
                 if (sub.isEmpty()) sub = "NOTHING NOTED · TAP FOR THE DOSSIER";
-                y = wrap(c, sub, m, y + 16 * dp, w - 2 * m - 40 * dp, 10, al.isEmpty() ? 0x99E2E8FF : 0xFFFF7A93, true) - 10 * 1.3f * dp;
+                y = wrap(c, sub, m, y + 16 * dp, w - 2 * m - 40 * dp, 10, al.isEmpty() ? Metro.DIM : 0xFFFF7A93, true) - 10 * 1.3f * dp;
                 for (Recipe r : picked) {
                     ArrayList<String> cl = Guests.clash(r, dt, al, dl);
                     if (cl.isEmpty()) continue;
@@ -600,11 +601,11 @@ public class KitchenAct extends Activity {
             y = fold(c, "DISHES", "DISHES · TAP TO ADD OR TAKE OFF", m, y, w);
             java.util.List<String> ids = Dinner.ids(x);
             ArrayList<Recipe> all = Recipe.all(x);
-            if (all.isEmpty()) { y = wrap(c, "Save a recipe first: share its page to Kitchen deck.", m, y + 26 * dp, w - 2 * m, 15, 0x99E2E8FF, false); return y; }
+            if (all.isEmpty()) { y = wrap(c, "Save a recipe first: share its page to Kitchen deck.", m, y + 26 * dp, w - 2 * m, 15, Metro.DIM, false); return y; }
             for (final Recipe r : all) {
                 boolean on = ids.contains(r.id);
                 y += 30 * dp;
-                text(c, (on ? "■ " : "□ ") + r.name, m, y, 16, on ? Metro.BRIGHT : 0x77E2E8FF, Paint.Align.LEFT, false);
+                text(c, (on ? "■ " : "□ ") + r.name, m, y, 16, on ? Metro.BRIGHT : Metro.SUB, Paint.Align.LEFT, false);
                 tap(0, y - 22 * dp, w, y + 8 * dp, new Runnable() { public void run() { Dinner.toggle(x, r.id); } });
             }
             ArrayList<Recipe> dishes = Dinner.dishes(x);
@@ -620,7 +621,7 @@ public class KitchenAct extends Activity {
                 Prefs.of(x).edit().putLong("dnArmed", Prefs.of(x).getLong("dnServe", 0)).apply();
                 Metro.toast(x, n + " steps will buzz");
             } });
-            if (armed) button(c, "STOP", bx + 8 * dp, y, 0x99E2E8FF, new Runnable() { public void run() {
+            if (armed) button(c, "STOP", bx + 8 * dp, y, Metro.DIM, new Runnable() { public void run() {
                 Kitchen.cancelKind(x, "step", null); Prefs.of(x).edit().putLong("dnArmed", 0).apply();
             } });
             y += 54 * dp;
@@ -629,8 +630,8 @@ public class KitchenAct extends Activity {
                 long at = (Long) s[0];
                 y += 26 * dp;
                 text(c, Days.hm(at), m, y, 14, at < now ? 0x55FFFFFF : Metro.ACCENT, Paint.Align.LEFT, true);
-                text(c, ((String) s[1]).toUpperCase(Locale.getDefault()) + " · " + s[4] + " MIN", m + 64 * dp, y, 10, 0x99E2E8FF, Paint.Align.LEFT, true);
-                y = wrap(c, Dinner.gist((String) s[3]), m + 64 * dp, y + 18 * dp, w - 2 * m - 64 * dp, 14, at < now ? 0x66FFFFFF : 0xDDFFFFFF, false) - 14 * 1.3f * dp;
+                text(c, ((String) s[1]).toUpperCase(Locale.getDefault()) + " · " + s[4] + " MIN", m + 64 * dp, y, 10, Metro.DIM, Paint.Align.LEFT, true);
+                y = wrap(c, Dinner.gist((String) s[3]), m + 64 * dp, y + 18 * dp, w - 2 * m - 64 * dp, 14, at < now ? Metro.SUB : Metro.TEXT, false) - 14 * 1.3f * dp;
             }
             y += 30 * dp;
             text(c, Days.hm(serve), m, y, 14, Metro.BRIGHT, Paint.Align.LEFT, true);

@@ -175,7 +175,7 @@ public class ChronicleAct extends Activity {
                     RectF mt = new RectF(r.right - 56 * dp, r.top + 6 * dp, r.right - 6 * dp, r.top + 26 * dp);
                     q.setStyle(Paint.Style.FILL); q.setColor(0xCC000000); c.drawRect(mt, q);
                     q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(useMap ? Metro.ACCENT : Metro.LINE); c.drawRect(mt, q);
-                    text(c, useMap ? "MAP" : "TOPO", mt.centerX(), mt.centerY() + 3.5f * dp, 8.5f, useMap ? Metro.ACCENT : Metro.SUB, Paint.Align.CENTER, 0);
+                    text(c, useMap ? "MAP" : "TOPO", mt.centerX(), mt.centerY() + 3.6f * dp, 10f, useMap ? Metro.ACCENT : Metro.SUB, Paint.Align.CENTER, 0);
                     hits.add(new Object[]{mt, new Runnable() { public void run() {
                         boolean on = MapTiles.toggle(ChronicleAct.this);
                         Metro.toast(ChronicleAct.this, on ? "Map: Dark OSM" : "Map: Topo lines");

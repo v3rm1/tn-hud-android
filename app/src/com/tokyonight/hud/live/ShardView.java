@@ -89,7 +89,7 @@ final class ShardView extends View {
         float x = 16 * dp, tw = w - 32 * dp;
         q.setTypeface(MetroShade.semi); q.setTextSize(11 * sd); q.setColor(col);
         c.drawText(clip("breach".equals(key) ? app : app.toUpperCase(Locale.getDefault()), tw * 0.6f), x, 20 * dp, q);
-        q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(9 * sd); q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.RIGHT);
+        q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(10 * sd); q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.RIGHT);
         c.drawText(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " · " + Days.hm(at), w - cut - 4 * dp, 20 * dp, q);
         q.setTextAlign(Paint.Align.LEFT);
         q.setTypeface(MetroShade.semi); q.setTextSize(16 * sd); q.setColor(Metro.TEXT);
@@ -109,7 +109,7 @@ final class ShardView extends View {
         }
         if (n < body.length()) { q.setColor(col); c.drawRect(x + tw - 6 * dp, 54 * dp, x + tw, 64 * dp, q); postInvalidateOnAnimation(); }
         if (reply) chipsRow(c, x, h - 40 * dp, tw);
-        q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(8.5f * sd); q.setColor(Metro.LINE); q.setTextAlign(Paint.Align.RIGHT);
+        q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(10 * sd); q.setColor(Metro.LINE); q.setTextAlign(Paint.Align.RIGHT);
         c.drawText(reply ? "↑ collect · ↔ clear" : "tap open · ↑ collect · ↔ clear", w - 10 * dp, h - 10 * dp, q);
         q.setTextAlign(Paint.Align.LEFT);
     }

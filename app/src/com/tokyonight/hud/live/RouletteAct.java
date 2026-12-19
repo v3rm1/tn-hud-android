@@ -84,7 +84,7 @@ public class RouletteAct extends Activity {
         @Override float draw(Canvas c, float w) {
             android.content.SharedPreferences p = Prefs.of(getContext());
             float m = 16 * dp, y = header(c, "BACKLOG ROULETTE");
-            if (status != null) { y += 28 * dp; y = wrap(c, status, m, y, w - 2 * m, 14, 0x99FFFFFF, false) - 14 * 1.3f * dp; }
+            if (status != null) { y += 28 * dp; y = wrap(c, status, m, y, w - 2 * m, 14, Metro.DIM, false) - 14 * 1.3f * dp; }
             if (p.getString("stKey", "").isEmpty()) {
                 y = wrap(c, "Your Steam library and tonight's free time pick a game. Steam wants a Web API key for the library (steamcommunity.com/dev/apikey, any domain name will do), and your profile's game details set to public.",
                         m, y + 40 * dp, w - 2 * m, 16, 0xCCFFFFFF, false);
@@ -93,8 +93,8 @@ public class RouletteAct extends Activity {
             }
             long nowSec = System.currentTimeMillis() / 1000;
             y += 56 * dp;
-            text(c, free < 0 ? "…" : Steam.hours(free).toLowerCase(Locale.ROOT), m, y, 44, 0xFFFFFFFF, Paint.Align.LEFT, false);
-            text(c, "FREE TONIGHT", w - m, y, 11, 0x99FFFFFF, Paint.Align.RIGHT, true);
+            text(c, free < 0 ? "…" : Steam.hours(free).toLowerCase(Locale.ROOT), m, y, 44, Metro.BRIGHT, Paint.Align.LEFT, false);
+            text(c, "FREE TONIGHT", w - m, y, 11, Metro.DIM, Paint.Align.RIGHT, true);
             y += 30 * dp;
             ArrayList<Steam.Game> R = free < 0 ? new ArrayList<Steam.Game>() : Steam.ranked(games, free, nowSec);
             boolean spinning = System.currentTimeMillis() < spinUntil;
@@ -102,12 +102,12 @@ public class RouletteAct extends Activity {
                 y += 40 * dp;
                 Steam.Game show = pick;
                 if (spinning && !R.isEmpty()) { show = R.get(rnd.nextInt(Math.min(10, R.size()))); postInvalidateDelayed(70); }
-                y = wrap(c, show.name, m, y, w - 2 * m, 30, spinning ? 0x99FFFFFF : Metro.ACCENT, false);
+                y = wrap(c, show.name, m, y, w - 2 * m, 30, spinning ? Metro.DIM : Metro.ACCENT, false);
                 if (!spinning) {
-                    text(c, Steam.why(pick, free, nowSec), m, y, 11, 0xDDFFFFFF, Paint.Align.LEFT, true);
+                    text(c, Steam.why(pick, free, nowSec), m, y, 11, Metro.TEXT, Paint.Align.LEFT, true);
                     y += 20 * dp;
                     String ach = pick.ach >= 0 ? " · ACHIEVEMENTS " + pick.ach + " %" : pick.ach == -1 ? " · ACHIEVEMENTS …" : "";
-                    text(c, Steam.hours(pick.playMin) + " PLAYED" + (pick.ttbMin > 0 ? " OF ~" + Steam.hours(pick.ttbMin) : "") + ach, m, y, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
+                    text(c, Steam.hours(pick.playMin) + " PLAYED" + (pick.ttbMin > 0 ? " OF ~" + Steam.hours(pick.ttbMin) : "") + ach, m, y, 10, Metro.DIM, Paint.Align.LEFT, true);
                     if (pick.ttbMin > 0) {
                         y += 14 * dp;
                         q.setStyle(Paint.Style.FILL); q.setColor(0x22FFFFFF); c.drawRect(m, y, w - m, y + 6 * dp, q);
@@ -116,7 +116,7 @@ public class RouletteAct extends Activity {
                     }
                     final long app = pick.appid;
                     y += 18 * dp;
-                    button(c, "STORE PAGE", m, y, 0x99FFFFFF, new Runnable() { public void run() {
+                    button(c, "STORE PAGE", m, y, Metro.DIM, new Runnable() { public void run() {
                         try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://store.steampowered.com/app/" + app))); } catch (Throwable ignored) { }
                     } });
                     y += 34 * dp;
@@ -130,14 +130,14 @@ public class RouletteAct extends Activity {
                 for (int i = 0; i < Math.min(10, R.size()); i++) {
                     Steam.Game g = R.get(i);
                     y += 30 * dp;
-                    text(c, g.name, m, y, 16, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                    text(c, Steam.why(g, free, nowSec), m, y + 15 * dp, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
+                    text(c, g.name, m, y, 16, Metro.BRIGHT, Paint.Align.LEFT, false);
+                    text(c, Steam.why(g, free, nowSec), m, y + 15 * dp, 10, Metro.SUB, Paint.Align.LEFT, true);
                     y += 8 * dp;
                 }
             }
             y += 44 * dp;
-            float b2 = button(c, "REFRESH", m, y, 0x99FFFFFF, new Runnable() { public void run() { refresh(); } });
-            button(c, "ACCOUNT", b2 + 8 * dp, y, 0x99FFFFFF, new Runnable() { public void run() { setup(); } });
+            float b2 = button(c, "REFRESH", m, y, Metro.DIM, new Runnable() { public void run() { refresh(); } });
+            button(c, "ACCOUNT", b2 + 8 * dp, y, Metro.DIM, new Runnable() { public void run() { setup(); } });
             return y + 34 * dp;
         }
     }

@@ -81,7 +81,7 @@ public class MeterAct extends Activity implements SensorEventListener {
             Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 0, 0);
             q.setStyle(Paint.Style.FILL); q.setColor(on ? Metro.ACCENT : 0xFF000000); c.drawPath(path, q);
             if (!on) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(0xFF242B42); c.drawPath(path, q); }
-            text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
+            text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 6 * dp;
         }
@@ -100,15 +100,15 @@ public class MeterAct extends Activity implements SensorEventListener {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF;
+            int acc = Metro.ACCENT, dim = Metro.DIM;
             y += 22 * dp;
             text(c, "INCIDENT: AT THE SUBJECT, SCREEN TOWARDS THE CAMERA", m, y, 10, dim, Paint.Align.LEFT, true);
             y += 80 * dp;
-            if (light == null) { text(c, "This phone has no light sensor.", m, y, 20, 0xFFFFFFFF, Paint.Align.LEFT, false); return; }
+            if (light == null) { text(c, "This phone has no light sensor.", m, y, 20, Metro.BRIGHT, Paint.Align.LEFT, false); return; }
             if (Double.isNaN(shown)) { text(c, "reading…", m, y, 26, dim, Paint.Align.LEFT, false); return; }
             double ev = Fuji.ev100(shown);
             double t = Fuji.shutter(ev, APERTURES[ap], ISOS[iso], NDS[nd]);
-            text(c, Fuji.speed(t), w / 2, y, 72, 0xFFFFFFFF, Paint.Align.CENTER, false);
+            text(c, Fuji.speed(t), w / 2, y, 72, Metro.BRIGHT, Paint.Align.CENTER, false);
             y += 34 * dp;
             String fs = APERTURES[ap] == Math.rint(APERTURES[ap]) ? String.valueOf((int) APERTURES[ap]) : String.valueOf(APERTURES[ap]);
             text(c, "f/" + fs + " · ISO " + ISOS[iso] + (NDS[nd] > 0 ? " · ND " + NDS[nd] + " STOPS" : "") + (hold ? " · HELD" : ""), w / 2, y, 12, acc, Paint.Align.CENTER, true);

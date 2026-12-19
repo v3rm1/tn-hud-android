@@ -173,7 +173,7 @@ final class Topo {
         for (double n : nice) if (n * 111320 >= target) { step = n; break; }
         int dec = step >= 0.1 ? 1 : step >= 0.01 ? 2 : step >= 0.001 ? 3 : 4;
         Paint lp = new Paint(Paint.ANTI_ALIAS_FLAG); lp.setStyle(Paint.Style.STROKE); lp.setStrokeWidth(LINE_DP * dpx);
-        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setTextSize(8 * dpx); tp.setTypeface(MetroShade.mono(c));
+        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setTextSize(10 * dpx); tp.setTypeface(MetroShade.mono(c));
         int col = mapCol(accent);
         for (double lat = Math.ceil(m.lat0 / step) * step; lat <= m.lat1; lat += step) {
             float y = (float) ((m.lat1 - lat) / (m.lat1 - m.lat0) * m.h);

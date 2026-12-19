@@ -22,7 +22,7 @@ final class IconStyle {
     static final int LINE = 0, BLUEPRINT = 1, DUOTONE = 2;
     static final String[] NAMES = {"Line-art", "Blueprint", "Duotone"};
 
-    static final String[] OV_LABELS = {"Default icon", "Monogram sigil", "Camera", "Kitchen", "Dossier", "Chronicle", "Insights", "Paths", "Ask"};
+    static final String[] OV_LABELS = {"Default icon", "Monogram sigil", "Photo Assist", "Kitchen", "Dossier", "Chronicle", "Insights", "Paths", "Ask"};
     static final String[] OV_VALS = {"", "sigil", "res:ic_app_camera", "res:ic_app_kitchen", "res:ic_app_dossier", "res:ic_app_chronicle", "res:ic_app_insights", "res:ic_app_paths", "res:ic_app_ask"};
 
     static int mode(Context c) { return Math.max(0, Math.min(2, Prefs.num(c, "lnIconMode", LINE))); }

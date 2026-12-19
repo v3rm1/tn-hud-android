@@ -110,7 +110,7 @@ final class Cyber {
         @Override protected void onDraw(Canvas c) {
             float x = xp(getContext()), W = getWidth();
             int lv = level(x);
-            p.setTypeface(l.mono); p.setTextSize(9 * dp); p.setTextAlign(Paint.Align.RIGHT);
+            p.setTypeface(l.mono); p.setTextSize(10 * dp); p.setTextAlign(Paint.Align.RIGHT);
             p.setColor(Metro.ACCENT);
             c.drawText("LEVEL " + lv, W, 10 * dp, p);
             float bw = 72 * dp, y = 14 * dp;

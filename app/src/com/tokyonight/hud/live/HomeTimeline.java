@@ -83,7 +83,7 @@ final class HomeTimeline extends HomeView {
     void drawWeek(Canvas c, float w) {
         if (week == null) return;
         float lx = 34 * dp, cw = (w - lx - 4 * dp) / 24f, ch = 12 * dp, y0 = 18 * dp;
-        tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(Metro.DIM);
+        tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
         c.drawText("WEEK \u00b7 TAP A FREE HOUR TO BLOCK IT", 2 * dp, 10 * dp, tp);
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEE", Locale.UK);
         p.setStyle(Paint.Style.FILL);
@@ -310,7 +310,7 @@ final class HomeTimeline extends HomeView {
                     cut(r, 7 * dp);
                     p.setStyle(Paint.Style.FILL); p.setColor(withA(Metro.ACCENT, swX >= 60 * dp ? 0x44 : 0x22)); c.drawPath(path, p);
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
-                    tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(9 * sd); tp.setColor(Metro.ACCENT);
+                    tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
                     c.drawText(fit(act, Math.max(0, r.width() - 10 * dp)), r.left + 6 * dp, Metro.mid(tp, top + h / 2), tp);
                 }
             }
@@ -344,7 +344,7 @@ final class HomeTimeline extends HomeView {
             if (gk > 0) {
                 String gTag = gk == 2 ? "OVERLAP" : "0m GAP";
                 int gCol = gk == 2 ? HomeData.RED : HomeData.ORANGE;
-                tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(8.5f * sd); tp.setColor(gCol); tp.setTextAlign(Paint.Align.RIGHT);
+                tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(gCol); tp.setTextAlign(Paint.Align.RIGHT);
                 c.drawText(gTag, cr - 8 * dp, top + 11 * dp, tp);
                 tp.setTextAlign(Paint.Align.LEFT);
             }

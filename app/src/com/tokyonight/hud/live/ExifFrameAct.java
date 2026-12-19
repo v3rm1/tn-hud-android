@@ -144,7 +144,7 @@ public class ExifFrameAct extends Activity {
         SubAppChrome.pad(root, 14, 10, 14, 14);
         style = Math.max(0, Math.min(3, Prefs.num(this, "efStyle", STYLE_WHITE)));
 
-        root.addView(SubAppChrome.header(this, "CAMERA", HomeData.ORANGE, null));
+        root.addView(SubAppChrome.header(this, "PHOTO ASSIST", HomeData.ORANGE, null));
         root.addView(SubAppChrome.cameraTabs(this, 1));
 
         metaTv = monoTv("Reading EXIF\u2026", 10, Metro.DIM);

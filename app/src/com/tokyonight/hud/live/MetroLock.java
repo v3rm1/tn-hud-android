@@ -954,7 +954,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 Motion.odometer(c, p, fb, bigWas, oq, u(cx), u(cy + bs * 0.36f));
                 schedule(16);
             } else text(c, fb, cx, cy + bs * 0.36f, bs, light, TEXT, Paint.Align.CENTER, false);
-            text(c, fit(sg.sub.toUpperCase(Locale.getDefault()), 10, mono, 2 * (R - 24)), cx, cy + bs * 0.36f + 16, 9, mono, SUB, Paint.Align.CENTER, false);
+            text(c, fit(sg.sub.toUpperCase(Locale.getDefault()), 10, mono, 2 * (R - 24)), cx, cy + bs * 0.36f + 16, 10, mono, SUB, Paint.Align.CENTER, false);
         } else if (LockHome.sidePeekActive()) {                   // side box tapped: 4s expanded telemetry peek
             text(c, LockHome.sidePeekHead, cx, cy - 14, 10, mono, vHue, Paint.Align.CENTER, true);
             ArrayList<String> L = wrap(LockHome.sidePeekBody, 11, mono, 2 * (R - 26), 2);
@@ -973,7 +973,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             } else {
                 String who = People.msgSender(nj);
                 String head = appNm + (who != null ? " \u00b7 " + who : "");
-                text(c, fit(head.toUpperCase(Locale.ROOT), 10, mono, 2 * (R - 30)), cx, cy - (small ? 22 : 34), 9, mono, Metro.ACCENT, Paint.Align.CENTER, true);
+                text(c, fit(head.toUpperCase(Locale.ROOT), 10, mono, 2 * (R - 30)), cx, cy - (small ? 22 : 34), 10, mono, Metro.ACCENT, Paint.Align.CENTER, true);
                 String body = (nj < Link.nTitle.length && who == null ? Link.nTitle[nj] + ": " : "") + (nj < Link.nText.length ? Link.nText[nj] : "");
                 ArrayList<String> L = wrap(body, small ? 11 : 13, light, small ? 2 * (R - 30) : 170, small ? 3 : 4);
                 for (int i = 0; i < L.size(); i++) text(c, L.get(i), cx, cy - (small ? 6 : 12) + i * (small ? 13 : 17), small ? 11 : 13, light, TEXT, Paint.Align.CENTER, false);

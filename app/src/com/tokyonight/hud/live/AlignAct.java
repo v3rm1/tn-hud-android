@@ -128,8 +128,8 @@ public class AlignAct extends Activity {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 20 * dp, y + 34 * dp);
             if (r.right > getWidth() - 16 * dp && x > 16 * dp) return chip(c, s, 16 * dp, y + 40 * dp, on, act);
-            q.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(on ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
-            text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
+            q.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(on ? Metro.ACCENT : Metro.SUB); c.drawRect(r, q);
+            text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             lastY = r.top;
             return r.right + 6 * dp;
@@ -150,7 +150,7 @@ public class AlignAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF, SUN = 0xFFE0AF68, MOON = 0xFFC0CAF5;
+            int acc = Metro.ACCENT, dim = Metro.DIM, SUN = 0xFFE0AF68, MOON = 0xFFC0CAF5;
             y += 22 * dp;
             if (Double.isNaN(lat())) { DeckCards.state(c, q, dp, w, y + 6 * dp, "WAITING", "Waiting for a location fix"); bottom = y + 60 * dp; return; }
             text(c, (fromThere ? "FROM " + spotName.toUpperCase(Locale.getDefault()) : "FROM WHERE YOU ARE") + String.format(Locale.ROOT, " · %.4f, %.4f", lat(), lon()), m, y, 10, dim, Paint.Align.LEFT, true);
@@ -229,17 +229,17 @@ public class AlignAct extends Activity {
 
         float line(Canvas c, String what, double t, double az, int col, float m, float y) {
             text(c, what, m, y, 11, col, Paint.Align.LEFT, true);
-            text(c, t == 0 ? "—" : Days.hm((long) t) + String.format(Locale.ROOT, "  %.0f° %s", az, compass(az)), getWidth() - m, y, 14, 0xFFFFFFFF, Paint.Align.RIGHT, true);
+            text(c, t == 0 ? "—" : Days.hm((long) t) + String.format(Locale.ROOT, "  %.0f° %s", az, compass(az)), getWidth() - m, y, 14, Metro.BRIGHT, Paint.Align.RIGHT, true);
             return y + 26 * dp;
         }
 
         float ups(Canvas c, String what, ArrayList<double[]> L, int col, float m, float y) {
-            if (L == null || L.isEmpty()) { text(c, what + ": NOT IN THE NEXT YEAR", m, y, 11, 0x99FFFFFF, Paint.Align.LEFT, true); return y + 26 * dp; }
+            if (L == null || L.isEmpty()) { text(c, what + ": NOT IN THE NEXT YEAR", m, y, 11, Metro.DIM, Paint.Align.LEFT, true); return y + 26 * dp; }
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE d MMM yyyy HH:mm", Locale.UK);
             for (int i = 0; i < Math.min(4, L.size()); i++) {
                 double[] u = L.get(i);
                 text(c, what + (u[1] == 1 ? " RISES" : " SETS"), m, y, 11, col, Paint.Align.LEFT, true);
-                text(c, df.format(new java.util.Date((long) u[0])) + String.format(Locale.ROOT, "  %.1f° OFF", Math.abs(u[2])), getWidth() - m, y, 12, 0xFFFFFFFF, Paint.Align.RIGHT, true);
+                text(c, df.format(new java.util.Date((long) u[0])) + String.format(Locale.ROOT, "  %.1f° OFF", Math.abs(u[2])), getWidth() - m, y, 12, Metro.BRIGHT, Paint.Align.RIGHT, true);
                 y += 24 * dp;
             }
             return y + 8 * dp;

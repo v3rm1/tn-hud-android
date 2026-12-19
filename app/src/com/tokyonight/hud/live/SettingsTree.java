@@ -35,7 +35,7 @@ final class SettingsTree {
             {"Notifications", "cards and pop-ups, busy and quiet, sky alerts, haptics and history", "Cards & pop-ups", "Busy & quiet", "Alerts", "Feel and history"},
             {"Ask & learning", "the on-device model, what TN-HUD learnt", "On-device model", "Learning"},
             {"Days & notes", "plans, errands and money, notes in Obsidian, integrations, kitchen, music and games", "Days & plans", "Everyday", "Notes & screen time", "Integrations", "Kitchen, music & games"},
-            {"Places & outdoors", "home, work and named places, weather, paths and the world around, camera and photos", "Places", "Weather & location", "Paths & the world around", "Camera & photos"},
+            {"Places & outdoors", "home, work and named places, weather, paths and the world around, Photo Assist", "Places", "Weather & location", "Paths & the world around", "Photo Assist"},
             {"Devices & calls", "Bluetooth devices, headphones, watch, the phone's sensors, dialler and calls", "Devices", "Headphones", "Watch", "Sensors", "Phone & calls"},
             {"Security & permissions", "what is flagged, access audit, breached passwords, notification link, location, data", "Security", "Notification link", "Location", "Notifications", "Data on this phone", "Always granted"},
             {"System", "One UI takeovers and debloat through Shizuku, the screen saver", "One UI takeovers", "Debloat", "TN-HUD screen saver"},

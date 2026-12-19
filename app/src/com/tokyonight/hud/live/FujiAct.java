@@ -54,7 +54,7 @@ public class FujiAct extends Activity implements App.FullBleed {
                 runOnUiThread(new Runnable() { public void run() { Metro.toast(FujiAct.this, msg); renderRecipes(); } });
             } }, "xt50-sync").start();
         } });
-        root.addView(SubAppChrome.header(this, "CAMERA", HomeData.ORANGE, sync));
+        root.addView(SubAppChrome.header(this, "PHOTO ASSIST", HomeData.ORANGE, sync));
         root.addView(SubAppChrome.cameraTabs(this, 0));
 
         HudRenderer.Data d = HudBus.data;
@@ -365,12 +365,7 @@ public class FujiAct extends Activity implements App.FullBleed {
 
     private TextView chip(String label, int col, final Runnable tap) { return Deck.chip(this, label, col, tap); }
 
-    private TextView sec(String title) {
-        TextView t = tv(title, 10, Metro.DIM);
-        t.setLetterSpacing(0.12f);
-        t.setPadding(0, Math.round(6 * dp), 0, Math.round(6 * dp));
-        return t;
-    }
+    private TextView sec(String title) { return Deck.head(this, title); }
 
     /** a heading that folds the cards under it */
     private TextView fsec(String title) {

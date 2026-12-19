@@ -36,7 +36,7 @@ final class DialSide {
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(d.ms.l));
         if (lb.kind == LeftBox.SPEND && lb.spend != null) {
             Object[] sp = lb.spend;
-            tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+            tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
             String[] nt = sp.length > 3 ? (String[]) sp[3] : null;
             int bar = d.spBar >= 0 && d.spBar < 7 && nt != null ? d.spBar : -1;
             String dn = bar < 0 ? null : new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(Spend.weekStart(System.currentTimeMillis()) + bar * 86400000L + 43200000L)).toUpperCase(Locale.getDefault());
@@ -46,7 +46,7 @@ final class DialSide {
             String big = dn != null ? nt[bar] : (String) sp[0];
             int dot = big.indexOf(" \u00b7 ");
             c.drawText(Metro.shrink(tp, dot > 0 ? big.substring(0, dot) : big, inner), lx, vy, tp);
-            tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+            tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
             c.drawText(Metro.shrink(tp, (dn != null ? (dot > 0 ? big.substring(dot + 3) : "") : "today " + sp[1]).toUpperCase(Locale.getDefault()), inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
             long[] by = (long[]) sp[2];
             long max = 1; for (long v : by) max = Math.max(max, v);
@@ -78,12 +78,12 @@ final class DialSide {
                 bigCol = HomeData.ORANGE;
                 sub = ix >= 0 ? "ACTIVITY" : lb.totalUnlocks + " EVENTS";
             }
-            tp.setTextSize(8 * sd); tp.setColor(ix >= 0 ? Metro.ACCENT : Metro.DIM);
+            tp.setTextSize(10 * sd); tp.setColor(ix >= 0 ? Metro.ACCENT : Metro.DIM);
             c.drawText(Metro.shrink(tp, head.toUpperCase(Locale.getDefault()), inner), lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
             tp.setTextSize(11 * sd); tp.setColor(bigCol);
             float vy = r.top + 7 * dp + 8 * sd * 0.73f + 6 * dp + 11 * sd * 0.73f;
             c.drawText(Metro.shrink(tp, big, inner), lx, vy, tp);
-            tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+            tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
             c.drawText(Metro.shrink(tp, sub, inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
             float top = vy + 9 * dp + 8 * sd * 0.73f, bot = r.bottom - 7 * dp;
             if (bot - top >= 4 * dp && n > 0) {
@@ -172,12 +172,12 @@ final class DialSide {
             }
         }
         tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.mono(d.ms.l));
-        tp.setTextSize(8 * sd); tp.setColor(ix >= 0 ? Metro.ACCENT : Metro.DIM);
+        tp.setTextSize(10 * sd); tp.setColor(ix >= 0 ? Metro.ACCENT : Metro.DIM);
         c.drawText(Metro.shrink(tp, head.toUpperCase(Locale.getDefault()), inner), lx, r.top + 7 * dp + tp.getTextSize() * 0.73f, tp);
         tp.setTextSize(11 * sd); tp.setColor(bigCol);
         float vy = r.top + 7 * dp + 8 * sd * 0.73f + 6 * dp + 11 * sd * 0.73f;
         c.drawText(Metro.shrink(tp, big, inner), lx, vy, tp);
-        tp.setTextSize(8 * sd); tp.setColor(Metro.DIM);
+        tp.setTextSize(10 * sd); tp.setColor(Metro.DIM);
         c.drawText(Metro.shrink(tp, sub, inner), lx, vy + 5 * dp + 8 * sd * 0.73f, tp);
         float top = vy + 9 * dp + 8 * sd * 0.73f, bot = r.bottom - 7 * dp;
         if (bot - top >= 4 * dp && n > 0) {

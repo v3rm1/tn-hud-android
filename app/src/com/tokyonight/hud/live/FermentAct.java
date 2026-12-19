@@ -51,8 +51,8 @@ public class FermentAct extends Activity {
             int going = 0;
             for (String[] f : L) if ("0".equals(f[4])) going++;
             y += 46 * dp;
-            text(c, String.valueOf(going), m, y, 44, 0xFFFFFFFF, Paint.Align.LEFT, false);
-            text(c, "GOING", m + 60 * dp, y, 11, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, String.valueOf(going), m, y, 44, Metro.BRIGHT, Paint.Align.LEFT, false);
+            text(c, "GOING", m + 60 * dp, y, 11, Metro.DIM, Paint.Align.LEFT, true);
             final String tl = String.format(Locale.ROOT, "KITCHEN %.0f °C", Ferment.temp(x));
             text(c, tl, w - m, y, 11, Metro.ACCENT, Paint.Align.RIGHT, true);
             tap(w / 2, y - 30 * dp, w, y + 10 * dp, new Runnable() { public void run() { temp(); } });
@@ -63,7 +63,7 @@ public class FermentAct extends Activity {
                 int kind = Integer.parseInt(f[1]);
                 long st = Long.parseLong(f[2]);
                 y += 26 * dp;
-                row(c, (String) Ferment.KINDS[kind][0], m, y, 20, 0xFFFFFFFF, false, Ferment.ago(now - st), 11, 0x99FFFFFF, w);
+                row(c, (String) Ferment.KINDS[kind][0], m, y, 20, 0xFFFFFFFF, false, Ferment.ago(now - st), 11, Metro.DIM, w);
                 y += 8 * dp;
                 double t = Double.parseDouble(f[3]);
                 for (Object[] p : Ferment.timeline(kind, st, t)) {
@@ -72,10 +72,10 @@ public class FermentAct extends Activity {
                     y += 20 * dp;
                     text(c, (at - now > 86400000L ? new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(at)).toUpperCase(Locale.UK) : Days.hm(at)),
                             m, y, 11, past ? 0x55FFFFFF : Metro.ACCENT, Paint.Align.LEFT, true);
-                    y = wrap(c, (String) p[1], m + 80 * dp, y, w - 2 * m - 80 * dp, 14, past ? 0x66FFFFFF : 0xDDFFFFFF, false) - 14 * 1.3f * dp;
+                    y = wrap(c, (String) p[1], m + 80 * dp, y, w - 2 * m - 80 * dp, 14, past ? Metro.SUB : Metro.TEXT, false) - 14 * 1.3f * dp;
                 }
                 String g = Ferment.lastGood(L, kind);
-                if (!g.isEmpty()) { y += 22 * dp; y = wrap(c, g, m, y, w - 2 * m, 12, 0x99FFFFFF, false) - 12 * 1.3f * dp; }
+                if (!g.isEmpty()) { y += 22 * dp; y = wrap(c, g, m, y, w - 2 * m, 12, Metro.DIM, false) - 12 * 1.3f * dp; }
                 y += 14 * dp;
                 float fb = button(c, "DONE", m, y, Metro.ACCENT, new Runnable() { public void run() { done(f[0]); } });
                 final String fname = (String) Ferment.KINDS[kind][0];
@@ -101,11 +101,11 @@ public class FermentAct extends Activity {
                 long h = Long.parseLong(f[4]) - Long.parseLong(f[2]);
                 y += 24 * dp;
                 String r = "2".equals(f[5]) ? "GOOD" : f[6].startsWith("thrown out") ? "BINNED" : "MEH";
-                text(c, (String) Ferment.KINDS[kind][0], m, y, 16, 0xDDFFFFFF, Paint.Align.LEFT, false);
-                text(c, r, w - m, y, 11, "GOOD".equals(r) ? Metro.ACCENT : 0x99FFFFFF, Paint.Align.RIGHT, true);
+                text(c, (String) Ferment.KINDS[kind][0], m, y, 16, Metro.TEXT, Paint.Align.LEFT, false);
+                text(c, r, w - m, y, 11, "GOOD".equals(r) ? Metro.ACCENT : Metro.DIM, Paint.Align.RIGHT, true);
                 y += 16 * dp;
                 text(c, new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(Long.parseLong(f[2]))).toUpperCase(Locale.UK) + " · " + f[3] + " °C · " + Ferment.ago(h)
-                        + (f[6].isEmpty() ? "" : " · " + f[6]), m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
+                        + (f[6].isEmpty() ? "" : " · " + f[6]), m, y, 10, Metro.SUB, Paint.Align.LEFT, true);
             }
             return y;
         }

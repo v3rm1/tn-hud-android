@@ -42,6 +42,31 @@ final class Deck {
         return t;
     }
 
+    /** the section heading every screen uses: a hairline with a 28 dp accent notch above, the title in 10 sp mono accent, a chevron at the right
+     *  when the section folds (SubAppChrome.foldHead sets it) */
+    static final class Head extends TextView {
+        String chev = "";
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        Head(Context c, String s) {
+            super(c);
+            setText(s); setTextColor(SubAppChrome.nightTint(c, Metro.ACCENT)); setTypeface(MetroShade.mono(c)); setTextSize(T_LABEL); setLetterSpacing(0.12f);
+            setPadding(0, px(c, 22), px(c, 28), px(c, 8));
+        }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float dp = getResources().getDisplayMetrics().density, w = getWidth(), y = 10 * dp;
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(Metro.LINE); c.drawRect(0, y, w, y + Math.max(1f, dp), p);
+            p.setColor(SubAppChrome.nightTint(getContext(), Metro.ACCENT)); c.drawRect(0, y, 28 * dp, y + Math.max(2f, 1.8f * dp), p);
+            super.onDraw(c);
+            if (!chev.isEmpty()) {
+                p.setTypeface(getTypeface()); p.setTextSize(12 * dp); p.setColor(Metro.DIM); p.setTextAlign(android.graphics.Paint.Align.RIGHT);
+                c.drawText(chev, w, getBaseline(), p);
+            }
+        }
+    }
+
+    static TextView head(Context c, String s) { return new Head(c, s); }
+
     /** the card: black, a 1 dp cut-corner outline in edge, 12 by 10 dp inside */
     static LinearLayout card(Context c, int edge) {
         LinearLayout k = new LinearLayout(c);

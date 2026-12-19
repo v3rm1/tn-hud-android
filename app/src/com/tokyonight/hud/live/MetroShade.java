@@ -209,7 +209,7 @@ final class MetroShade {
         qsv.addView(quick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         rightCol.addView(qsv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        TextView brtLbl = tv("BRT", 9, DIM);
+        TextView brtLbl = tv("BRT", 10, DIM);
         brtLbl.setLetterSpacing(0.14f);
         brtLbl.setGravity(Gravity.CENTER);
         brtLbl.setPadding(0, px(8), 0, px(3));
@@ -238,7 +238,7 @@ final class MetroShade {
         sysBtn.setPadding(0, px(8), px(10), px(8));
         sysBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { host.closeShade(); Shade.statusBar(c, false); } });
         foot.addView(sysBtn);
-        TextView hintTv = tv("swipe \u2194 dismiss \u00b7 \u2191 close", 9, DIM);
+        TextView hintTv = tv("swipe \u2194 dismiss \u00b7 \u2191 close", 10, DIM);
         hintTv.setGravity(Gravity.CENTER);
         foot.addView(hintTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView setBtn = bold("SETTINGS \u203a", 10, Metro.ACCENT);
@@ -457,12 +457,12 @@ final class MetroShade {
             top.addView(g, new LinearLayout.LayoutParams(is + px(2), ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         String stText = state.toUpperCase(Locale.getDefault()) + (on ? " \u25aa" : " \u25ab");
-        TextView sv = ctv(stText, 8, on ? Metro.ACCENT : DIM, mono);
+        TextView sv = ctv(stText, 10, on ? Metro.ACCENT : DIM, mono);
         sv.setSingleLine(true); Metro.shrinkable(sv); sv.setEllipsize(TextUtils.TruncateAt.END); sv.setGravity(Gravity.END); sv.setIncludeFontPadding(false);
         top.addView(sv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         q.addView(top);
         q.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
-        TextView t = bold(label, 9, labelFg);
+        TextView t = bold(label, 10, labelFg);
         t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false);
         q.addView(t);
         q.setContentDescription(label + ", " + state);

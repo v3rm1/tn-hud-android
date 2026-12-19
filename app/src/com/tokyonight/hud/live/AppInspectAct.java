@@ -201,13 +201,9 @@ public class AppInspectAct extends Activity {
     }
 
     private void addSection(String name) {
-        TextView t = tv(name, 11, Metro.ACCENT);
-        t.setPadding(0, Math.round(18 * dp), 0, Math.round(6 * dp));
+        TextView t = Deck.head(this, name.toUpperCase(java.util.Locale.getDefault()));
         body.addView(t);
         SubAppChrome.foldHead(this, t, name);
-        View line = new View(this);
-        line.setBackgroundColor(0x33FFFFFF);
-        body.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dp))));
     }
 
     private void addKV(String k, String v) {

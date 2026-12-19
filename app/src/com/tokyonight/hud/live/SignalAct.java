@@ -60,9 +60,9 @@ public class SignalAct extends Activity {
             DeckCards.frame(c, 6 * dp, h - 8 * dp, w, m, dp, q);
             if (map == null) { DeckCards.state(c, q, dp, w, 60 * dp, "READING", status); return; }
             if (map.z == null) {
-                text(c, map.pts.length + " samples here so far", m, 90 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                text(c, "The phone logs the signal as you move (good fixes only).", m, 116 * dp, 13, 0x99FFFFFF, Paint.Align.LEFT, false);
-                text(c, "The map needs 5 or more within 1.5 km.", m, 136 * dp, 13, 0x99FFFFFF, Paint.Align.LEFT, false);
+                text(c, map.pts.length + " samples here so far", m, 90 * dp, 18, Metro.BRIGHT, Paint.Align.LEFT, false);
+                text(c, "The phone logs the signal as you move (good fixes only).", m, 116 * dp, 13, Metro.DIM, Paint.Align.LEFT, false);
+                text(c, "The map needs 5 or more within 1.5 km.", m, 136 * dp, 13, Metro.DIM, Paint.Align.LEFT, false);
                 return;
             }
             float top = 90 * dp, size = Math.min(w - 2 * m, h - top - 170 * dp), left = (w - size) / 2, cs = size / map.n;
@@ -95,8 +95,8 @@ public class SignalAct extends Activity {
             text(c, unc ? "[ UNCERTAINTY ]  SIGNAL" : "[ SIGNAL ]  UNCERTAINTY", m, 70 * dp, 11, 0xCCFFFFFF, Paint.Align.LEFT, true);
             float y = top + size + 26 * dp;
             Object[] now = Signal.now(getContext());
-            text(c, now == null ? "—" : now[0] + " dBm", m, y, 22, 0xFFFFFFFF, Paint.Align.LEFT, false);
-            text(c, now == null ? "" : "NOW · " + now[1], m + 120 * dp, y, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, now == null ? "—" : now[0] + " dBm", m, y, 22, Metro.BRIGHT, Paint.Align.LEFT, false);
+            text(c, now == null ? "" : "NOW · " + now[1], m + 120 * dp, y, 10, Metro.DIM, Paint.Align.LEFT, true);
             y += 24 * dp;
             if (best != null) {
                 double d = Math.hypot(best[0], best[1]);
@@ -104,9 +104,9 @@ public class SignalAct extends Activity {
                         : String.format(Locale.ROOT, "BEST FOR A CALL: %d M %s · %.0f dBm", Math.round(d / 10) * 10, Signal.compass(best[0], best[1]), best[2]), m, y, 10, 0xFF9ECE6A, Paint.Align.LEFT, true);
                 y += 18 * dp;
             }
-            text(c, map.pts.length + " SAMPLES · " + dead + " DEAD SPOTS (< -110 dBm) · " + all.size() + " LOGGED IN ALL", m, y, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, map.pts.length + " SAMPLES · " + dead + " DEAD SPOTS (< -110 dBm) · " + all.size() + " LOGGED IN ALL", m, y, 10, Metro.DIM, Paint.Align.LEFT, true);
             y += 16 * dp;
-            text(c, String.format(Locale.ROOT, "VARIOGRAM: NUGGET %.1f · SILL %.1f · RANGE %.0f M (EXPONENTIAL)", map.v[0], map.v[1], map.v[2]), m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
+            text(c, String.format(Locale.ROOT, "VARIOGRAM: NUGGET %.1f · SILL %.1f · RANGE %.0f M (EXPONENTIAL)", map.v[0], map.v[1], map.v[2]), m, y, 10, Metro.SUB, Paint.Align.LEFT, true);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {

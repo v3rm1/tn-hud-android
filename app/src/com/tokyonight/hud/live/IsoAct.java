@@ -98,21 +98,21 @@ public class IsoAct extends Activity {
             }
             float y = top + size + 26 * dp;
             for (int l = 0; l < 3; l++) text(c, "— " + Iso.LEVELS[l] + " MIN", m + l * 90 * dp, y, 10, col[l], Paint.Align.LEFT, true);
-            text(c, stops.size() + " STOPS", w - m, y, 10, 0x77FFFFFF, Paint.Align.RIGHT, true);
+            text(c, stops.size() + " STOPS", w - m, y, 10, Metro.SUB, Paint.Align.RIGHT, true);
             y += 30 * dp;
             if (touched != null) {
                 int i = touched[0], j = touched[1];
                 float t = f.at(i, j);
                 int via = f.via[j * f.n + i];
                 q.setColor(0xFFFFFFFF); c.drawCircle(left + (i + 0.5f) * cs, top + (j + 0.5f) * cs, 5 * dp, q);
-                text(c, t > 90 ? "BEYOND 45 MIN" : Math.round(t) + " MIN", m, y, 22, 0xFFFFFFFF, Paint.Align.LEFT, false);
+                text(c, t > 90 ? "BEYOND 45 MIN" : Math.round(t) + " MIN", m, y, 22, Metro.BRIGHT, Paint.Align.LEFT, false);
                 if (via >= 0) {
                     Iso.Stop s = stops.get(via);
                     int walk = Math.round(t - s.min);
                     text(c, "TO " + s.name.toUpperCase(Locale.getDefault()) + " IN " + s.min + " MIN" + (s.k > 0 ? ", " + s.k + (s.k == 1 ? " CHANGE" : " CHANGES") : "") + " · THEN " + walk + " MIN ON FOOT",
-                            m, y + 20 * dp, 9, 0x99FFFFFF, Paint.Align.LEFT, true);
-                } else text(c, "ON FOOT ALL THE WAY", m, y + 20 * dp, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
-            } else text(c, "TOUCH THE MAP FOR THE TIME THERE", m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
+                            m, y + 20 * dp, 9, Metro.DIM, Paint.Align.LEFT, true);
+                } else text(c, "ON FOOT ALL THE WAY", m, y + 20 * dp, 10, Metro.DIM, Paint.Align.LEFT, true);
+            } else text(c, "TOUCH THE MAP FOR THE TIME THERE", m, y, 10, Metro.SUB, Paint.Align.LEFT, true);
             text(c, "TIMETABLES: TRANSITOUS (MOTIS) · WALK 80 M/MIN", m, h - 20 * dp, 10, 0x55FFFFFF, Paint.Align.LEFT, true);
         }
 

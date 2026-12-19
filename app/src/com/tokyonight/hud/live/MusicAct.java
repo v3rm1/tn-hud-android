@@ -155,7 +155,7 @@ public class MusicAct extends Activity {
             float m = 16 * dp, y = header(c, "MUSIC LIBRARY");
             y += 14 * dp;
             float mb = button(c, "OUT", m, y, Metro.ACCENT, new Runnable() { public void run() { MediaOut.show(x); } });
-            button(c, SleepFade.active() ? "CANCEL SLEEP" : "SLEEP 20M", mb + 8 * dp, y, SleepFade.active() ? HomeData.ORANGE : 0x99FFFFFF, new Runnable() { public void run() {
+            button(c, SleepFade.active() ? "CANCEL SLEEP" : "SLEEP 20M", mb + 8 * dp, y, SleepFade.active() ? HomeData.ORANGE : Metro.DIM, new Runnable() { public void run() {
                 Metro.toast(x, SleepFade.active() ? SleepFade.stop(x) : SleepFade.start(x, 20));
             } });
             y += 34 * dp;
@@ -166,18 +166,18 @@ public class MusicAct extends Activity {
                 } });
                 return y + 48 * dp;
             }
-            if (status != null) { y += 30 * dp; y = wrap(c, status, m, y, w - 2 * m, 15, 0x99FFFFFF, false); }
+            if (status != null) { y += 30 * dp; y = wrap(c, status, m, y, w - 2 * m, 15, Metro.DIM, false); }
             if (lib == null) return y;
             y += 40 * dp;
             int issues = (covers == null ? 0 : covers.size()) + variants.size() + feats.size() + dups.size();
-            text(c, String.valueOf(issues), m, y, 44, 0xFFFFFFFF, Paint.Align.LEFT, false);
-            text(c, "TO FIX · " + lib.size() + " TRACKS", m + 80 * dp, y, 11, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, String.valueOf(issues), m, y, 44, Metro.BRIGHT, Paint.Align.LEFT, false);
+            text(c, "TO FIX · " + lib.size() + " TRACKS", m + 80 * dp, y, 11, Metro.DIM, Paint.Align.LEFT, true);
             // covers
             y += 44 * dp;
             y = fold(c, "NO_COVER", "NO COVER · " + (covers == null ? "…" : covers.size()), m, y, w);
             if (covers != null) {
                 for (int i = 0; i < Math.min(6, covers.size()); i++) { y += 22 * dp; text(c, covers.get(i).album + " · " + covers.get(i).artist, m, y, 14, 0xCCFFFFFF, Paint.Align.LEFT, false); }
-                if (covers.size() > 6) { y += 20 * dp; text(c, "+ " + (covers.size() - 6) + " MORE", m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true); }
+                if (covers.size() > 6) { y += 20 * dp; text(c, "+ " + (covers.size() - 6) + " MORE", m, y, 10, Metro.SUB, Paint.Align.LEFT, true); }
                 if (!covers.isEmpty()) { y += 14 * dp; solid(c, "FIND COVERS", m, y, new Runnable() { public void run() { fixCovers(); } }); y += 34 * dp; }
             }
             // spellings
@@ -190,8 +190,8 @@ public class MusicAct extends Activity {
                 StringBuilder sb = new StringBuilder();
                 for (Map.Entry<String, Integer> s : e.getValue().entrySet()) { if (sb.length() > 0) sb.append(" · "); sb.append(s.getKey()).append(" ").append(s.getValue()); }
                 y += 26 * dp;
-                text(c, best, m, y, 16, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                y = wrap(c, sb.toString(), m, y + 18 * dp, w - 2 * m - 90 * dp, 11, 0x99FFFFFF, true) - 11 * 1.3f * dp;
+                text(c, best, m, y, 16, Metro.BRIGHT, Paint.Align.LEFT, false);
+                y = wrap(c, sb.toString(), m, y + 18 * dp, w - 2 * m - 90 * dp, 11, Metro.DIM, true) - 11 * 1.3f * dp;
                 button(c, "PICK", w - m - 70 * dp, y - 40 * dp, Metro.ACCENT, new Runnable() { public void run() {
                     final String[] names = e.getValue().keySet().toArray(new String[0]);
                     PageView.pick(MusicAct.this, "Write as", names, new Glass.Pick() { public void on(int k) { fixArtist(names[k], e.getValue().keySet()); } });
@@ -222,7 +222,7 @@ public class MusicAct extends Activity {
                 text(c, e.getKey(), m, y, 13, 0xCCFFFFFF, Paint.Align.LEFT, false);
                 StringBuilder sb = new StringBuilder();
                 for (String s : e.getValue()) { if (sb.length() > 0) sb.append(", "); sb.append(s); }
-                y += 16 * dp; text(c, "MISSING " + sb.toString().toUpperCase(Locale.ROOT), m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
+                y += 16 * dp; text(c, "MISSING " + sb.toString().toUpperCase(Locale.ROOT), m, y, 10, Metro.SUB, Paint.Align.LEFT, true);
             }
             y += 36 * dp;
             button(c, "REWIND: WHAT YOU PLAY", m, y, Metro.ACCENT, new Runnable() { public void run() { startActivity(new Intent(MusicAct.this, RewindAct.class)); } });

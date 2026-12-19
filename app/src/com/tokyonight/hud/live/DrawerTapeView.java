@@ -276,7 +276,7 @@ final class DrawerTapeView extends View {
             case "COMMS": return new String[]{"COMMS", "SOCIAL & CHAT"};
             case "BANK": return new String[]{"BANK", "BANKING & CREDIT"};
             case "WORK": return new String[]{"WORK", "WORK · RESEARCH · AI"};
-            case "PHOTO": return new String[]{"PHOTO", "CAMERA & PHOTOS"};
+            case "PHOTO": return new String[]{"PHOTO", "PHOTO ASSIST"};
             case "TRANSIT": return new String[]{"TRANSIT", "MAPS & TRANSIT"};
             case "MEDIA": return new String[]{"MEDIA", "MEDIA · GAMES · NEWS"};
             case "LIFE": return new String[]{"LIFE", "SHOPPING · HEALTH · POST"};
@@ -423,7 +423,7 @@ final class DrawerTapeView extends View {
         String pk = a.cn.getPackageName().toLowerCase(Locale.ROOT);
         String lb = a.label.toLowerCase(Locale.ROOT);
         if ("PHOTO WALK".equals(mode)) {
-            return lb.indexOf("x-t50") >= 0 || lb.indexOf("fuji") >= 0 || lb.indexOf("camera") >= 0 || lb.indexOf("gallery") >= 0
+            return lb.indexOf("x-t50") >= 0 || lb.indexOf("fuji") >= 0 || lb.indexOf("camera") >= 0 || lb.indexOf("photo assist") >= 0 || lb.indexOf("gallery") >= 0
                     || lb.indexOf("paths") >= 0 || pk.indexOf("camera") >= 0 || pk.indexOf("gallery") >= 0 || pk.indexOf("maps") >= 0;
         }
         if ("DEEP WORK".equals(mode)) {
@@ -573,12 +573,12 @@ final class DrawerTapeView extends View {
 
                 float midY = rr.centerY();
                 tp.setTypeface(mono);
-                tp.setTextSize(9.5f * sd);
+                tp.setTextSize(10 * sd);
                 tp.setTextAlign(Paint.Align.LEFT);
                 tp.setColor(withAlpha(sel ? Metro.BRIGHT : ("NEW".equals(s.id) ? HomeData.CYAN : 0xFF4B5478), aFull));
                 c.drawText(s.code, rr.left + 8 * dp, midY - 2 * dp, tp);
 
-                tp.setTextSize(7.5f * sd);
+                tp.setTextSize(10 * sd);
                 String cnt = s.apps.size() + ("NEW".equals(s.id) ? " NEW" : "");
                 if (sel) {
                     float cw = tp.measureText(cnt) + 8 * dp;
@@ -638,7 +638,7 @@ final class DrawerTapeView extends View {
                 }
                 scr = new String(ch);
             }
-            tp.setTypeface(mono); tp.setTextSize(9.5f * sd); tp.setTextAlign(Paint.Align.LEFT);
+            tp.setTypeface(mono); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.LEFT);
             tp.setColor(withAlpha(HomeData.RED, Math.round(135 * (1f - glitchMs / 150f))));
             c.drawText(scr, gridX - gAmt, 16 * dp, tp);
             tp.setColor(withAlpha(HomeData.CYAN, Math.round(165 * (1f - glitchMs / 150f))));
@@ -646,7 +646,7 @@ final class DrawerTapeView extends View {
             tp.setColor(sec.col);
             c.drawText(scr, gridX, 16 * dp, tp);
         } else {
-            tp.setTypeface(mono); tp.setTextSize(9.5f * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(sec.col);
+            tp.setTypeface(mono); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(sec.col);
             c.drawText(hdrText, gridX, 16 * dp, tp);
         }
         tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);
@@ -751,7 +751,7 @@ final class DrawerTapeView extends View {
 
             // Unread badge or NEW cyan pip in top-right corner
             if (badge > 0) {
-                tp.setTypeface(mono); tp.setTextSize(8.5f * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(withAlpha(HomeData.ORANGE, aFull));
+                tp.setTypeface(mono); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(withAlpha(HomeData.ORANGE, aFull));
                 c.drawText(badge > 99 ? "99+" : String.valueOf(badge), cr.right - 6 * dp, cr.top + 14 * dp, tp);
             } else if (isNew && !"NEW".equals(sec.id)) {
                 p.setStyle(Paint.Style.FILL); p.setColor(withAlpha(HomeData.CYAN, aFull));
@@ -840,7 +840,7 @@ final class DrawerTapeView extends View {
             // Title badge on top border
             float cellW = (barR - barL - 8 * dp) / INLINE_LABELS.length;
             tp.setTypeface(mono);
-            tp.setTextSize(9f * sd);
+            tp.setTextSize(10 * sd);
             tp.setTextAlign(Paint.Align.CENTER);
             for (int k = 0; k < INLINE_LABELS.length; k++) {
                 float xl = barL + 4 * dp + k * cellW;

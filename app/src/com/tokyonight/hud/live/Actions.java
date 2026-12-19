@@ -35,7 +35,7 @@ final class Actions {
             new A(PAGE, "weekend", "Weekend plan", "a walk in the dry hours, dinner, someone to ask; from the forecast and your free time", "saturday sunday"),
             new A(PAGE, "weekahead", "Week ahead", "each day's events and weather, bins, bills, birthdays, trips; join buttons for online meetings", "week calendar"),
             new A(PAGE, "postcard", "Postcard", "a photo from your trip and a few lines, sent to someone", "send photo"),
-            new A(PAGE, "fuji", "Camera deck", "film recipe for the light now, your recipes, DOF, ND, sunpath, NPF, timelapse, golden hour, peak finder, summits, stars, firmware", "fuji fujifilm camera deck x-t50 xt50 photo photography recipe recipes film simulation dof nd golden hour stars firmware"),
+            new A(PAGE, "fuji", "Photo Assist", "film recipe for the light now, your recipes, DOF, ND, sunpath, NPF, timelapse, golden hour, peak finder, summits, stars, firmware", "fuji fujifilm camera deck x-t50 xt50 photo photography recipe recipes film simulation dof nd golden hour stars firmware"),
             new A(PAGE, "meter", "Light meter", "the phone's light sensor as an incident meter: shutter for your aperture, ISO and ND filter", "exposure"),
             new A(PAGE, "stars", "Stars tonight", "the dark, moonless, clear hours tonight, the Milky Way's core, exposure for the X-T50", "astro milky way night sky"),
             new A(PAGE, "buzzhome", "Buzz me home", "walk home with the phone in your pocket: two short buzzes left, one long right", "walk home haptic"),

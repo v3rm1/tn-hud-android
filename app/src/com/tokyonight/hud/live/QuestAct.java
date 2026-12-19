@@ -143,7 +143,7 @@ public class QuestAct extends Activity {
         float chip(Canvas c, String s, float x, float y, boolean primary, Object act) {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 24 * dp, y + 34 * dp);
-            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
+            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : Metro.SUB); c.drawRect(r, q);
             text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
@@ -163,7 +163,7 @@ public class QuestAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 18 * dp;
-            int acc = Metro.ACCENT, dim = 0x99E2E8FF;
+            int acc = Metro.ACCENT, dim = Metro.DIM;
             Context cx = getContext();
             if (!Quests.on(cx)) { DeckCards.state(c, q, dp, w, y + 6 * dp, "OFF", "Side quests are off (Settings \u203a Days & errands)"); return; }
             Location f = Places.fix;
@@ -262,7 +262,7 @@ public class QuestAct extends Activity {
             y = box.bottom + 24 * dp;
             for (int i = done.size() - 1; i >= 0 && i >= done.size() - 30; i--) {
                 Quests.Q d = done.get(i);
-                text(c, d.name, m, y, 13, 0xDDFFFFFF, Paint.Align.LEFT, false);
+                text(c, d.name, m, y, 13, Metro.TEXT, Paint.Align.LEFT, false);
                 text(c, (d.kind + " · " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(d.at))).toUpperCase(Locale.ROOT), w - m, y, 10, dim, Paint.Align.RIGHT, true);
                 y += 20 * dp;
             }

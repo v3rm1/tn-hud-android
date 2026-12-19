@@ -79,7 +79,7 @@ public class WatchAct extends Activity {
             hits.clear();
             float w = getWidth(), h = getHeight(), m = 16 * dp;
             DeckCards.frame(c, 6 * dp, h - 8 * dp, w, m, dp, q);
-            int acc = Metro.ACCENT, dim = 0x99E2E8FF;
+            int acc = Metro.ACCENT, dim = Metro.DIM;
 
             // the true time, to the tenth
             long t = Watch.now();
