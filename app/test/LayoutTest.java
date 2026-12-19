@@ -6,8 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Layout checks that need no device: the switcher's grid (sizes by rank, nothing overlapping, nothing past the
- * columns), the settings tree (every card built in SetWallpaper belongs to exactly one group, and every card a group
+ * Layout checks that need no device: the settings tree (every card built in SetWallpaper belongs to exactly one group, and every card a group
  * names is built, so none falls into "More"; read from the source, as SetWallpaper is an activity) and the feed's
  * label for a weather app's card. Run by test.sh from the repository root. Exits 1 on any failure.
  */
@@ -19,41 +18,7 @@ public class LayoutTest {
         if (!ok) fails++;
     }
 
-    /** true when no two packed spans share a cell and all lie within cols */
-    static String overlap(int[][] sp, int[][] at, int cols) {
-        HashSet<String> cells = new HashSet<String>();
-        for (int i = 0; i < sp.length; i++) {
-            if (at[i] == null) return "span " + i + " not placed";
-            if (at[i][0] < 0 || at[i][0] + Math.min(cols, sp[i][0]) > cols) return "span " + i + " past the columns";
-            for (int y = at[i][1]; y < at[i][1] + sp[i][1]; y++)
-                for (int x = at[i][0]; x < at[i][0] + Math.min(cols, sp[i][0]); x++)
-                    if (!cells.add(x + "," + y)) return "cell " + x + "," + y + " twice";
-        }
-        return null;
-    }
-
     public static void main(String[] a) throws Exception {
-        // ---- the switcher's grid
-        for (int n = 0; n <= 9; n++) for (int pairAt = -1; pairAt < n; pairAt++) for (int eq = 0; eq < 2; eq++) {
-            boolean[] pair = new boolean[n];
-            if (pairAt >= 0) pair[pairAt] = true;
-            int[][] sp = Switcher.spans(pair, eq == 1), at = Switcher.pack(sp, Switcher.COLS);
-            String bad = overlap(sp, at, Switcher.COLS);
-            if (bad != null) { check("switcher: " + n + " apps, pair at " + pairAt + (eq == 1 ? ", equal" : "") + " packs cleanly", false, bad); continue; }
-            int rows = 0; for (int i = 0; i < n; i++) rows = Math.max(rows, at[i][1] + sp[i][1]);
-            if (rows != at[n][0]) check("switcher: rows reported for " + n + " apps", false, at[n][0] + " vs " + rows);
-        }
-        check("switcher: every size and pair position packs without overlap", fails == 0, fails);
-        int[][] sp = Switcher.spans(new boolean[]{false, false, false, false, false, false, false, false}, false);
-        check("switcher: hottest 4 x 2", sp[0][0] == 4 && sp[0][1] == 2, sp[0][0] + "x" + sp[0][1]);
-        check("switcher: next two 2 x 2", sp[1][0] == 2 && sp[1][1] == 2 && sp[2][0] == 2 && sp[2][1] == 2, sp[1][0] + "x" + sp[1][1]);
-        check("switcher: then 2 x 1, last 1 x 1", sp[3][1] == 1 && sp[3][0] == 2 && sp[7][0] == 1 && sp[7][1] == 1, sp[7][0] + "x" + sp[7][1]);
-        int[][] at = Switcher.pack(sp, Switcher.COLS);
-        check("switcher: hottest at the top left", at[0][0] == 0 && at[0][1] == 0, at[0][0] + "," + at[0][1]);
-        check("switcher: 8 apps in 7 rows (2 + 2 + 2 + 1)", at[8][0] == 7, at[8][0]);
-        int[][] eq = Switcher.spans(new boolean[]{false, true, false}, true);
-        check("switcher: equal sizes are 2 x 1, a pair 4 x 1", eq[0][0] == 2 && eq[0][1] == 1 && eq[1][0] == 4 && eq[2][0] == 2, eq[1][0]);
-
         // ---- the settings tree
         java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();   // java.nio.file is not in the android-23 jar
         for (String fn : new String[]{"SetWallpaper", "SettingsTree"}) {                // the cards, and the groups' TREE
