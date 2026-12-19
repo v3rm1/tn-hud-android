@@ -66,7 +66,6 @@ final class HomeOne {
         box.addView(tsv, 3, tlp);
         term.termWin = tsv; term.timeWin = sv;
         box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        box.addView(hubRow(ms), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         term.setTerm(Prefs.of(ms.l).getBoolean("hmTerm", false));   // the timeline first, until the terminal is asked for
 
         // the window (the timeline's, or the terminal's) takes what the screen has left, so everything fits without scrolling
@@ -90,34 +89,6 @@ final class HomeOne {
         tl.peers = new HomeView[]{dial, deck, term};
         ms.homeView = tl;
         return box;
-    }
-
-    // ================================================================ the hubs, one tap from home
-
-    /** four tiles under the dock: the camera, the kitchen, paths and the dossier (a hold opens the switcher with every hub), so each is one tap from home and any other hub two */
-    static View hubRow(final MetroStart ms) {
-        final String[] names = {"CAMERA", "KITCHEN", "PATHS", "DOSSIER"};
-        final Class<?>[] cls = {FujiAct.class, KitchenAct.class, TracksAct.class, DossierAct.class};
-        final int[] cols = {HomeData.ORANGE, HomeData.GREEN, HomeData.BLUE, HomeData.ORANGE};
-        LinearLayout row = new LinearLayout(ms.l);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, ms.px(8), 0, ms.px(4));
-        for (int i = 0; i < names.length; i++) {
-            final int idx = i;
-            int col = SubAppChrome.nightTint(ms.l, cols[i]);
-            TextView t = new TextView(ms.l);
-            t.setText(names[i]); t.setTextColor(col); t.setTypeface(MetroShade.mono(ms.l));
-            t.setTextSize(10); t.setLetterSpacing(0.10f); t.setSingleLine(true); t.setGravity(android.view.Gravity.CENTER);
-            t.setPadding(ms.px(4), ms.px(11), ms.px(4), ms.px(11)); t.setMinHeight(ms.px(44));
-            t.setBackground(Glass.tactileCut(col, ms.px(6), Math.max(1, ms.px(1))));
-            t.setContentDescription(names[i].toLowerCase(java.util.Locale.UK) + " hub");
-            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); ms.startIntent(new Intent(ms.l, cls[idx])); } });
-            t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { MetroFx.haptic(v, MetroFx.TICK); SubAppChrome.showHubSwitcher(ms.l); return true; } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.leftMargin = ms.px(6);
-            row.addView(t, lp);
-        }
-        return row;
     }
 
     // ================================================================ the chips' numbers

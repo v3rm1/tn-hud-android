@@ -314,43 +314,43 @@ final class MetroStart {
         final Runnable hold = new Runnable() { public void run() {
             int z = zone(x0);
             held = true; performHapticFeedback(0);
-            if (z == 1) { askHere(); return; }                    // the app list's mark, held: ask about the view on show
-            pickTray(z == 0 ? 0 : 1);
+            if (z == 1 || z == 2) return;                         // ask and the app list are fixed
+            pickTray(slot(z));
         } };
         Edge() {
             super(l);
-            setContentDescription("Left shortcut, all apps, right shortcut. Hold a side to change it; hold the middle to ask about this view.");
+            setContentDescription("Dialler, ask, all apps, mail and messages. Hold the dialler, mail or messages key to change it.");
         }
-        int zone(float x) { float w = getWidth(); return x < w / 3f ? 0 : x > w * 2f / 3f ? 2 : 1; }
+        static final int ZONES = 5;
+        int zone(float x) { return Math.max(0, Math.min(ZONES - 1, (int) (x / Math.max(1f, getWidth()) * ZONES))); }
+        /** the zone's shortcut slot: 0 dialler (msTrayA), 1 messages (msTrayB), 2 mail (msTrayM); ask (zone 1) and apps (zone 2) are fixed */
+        int slot(int z) { return z == 0 ? 0 : z == 3 ? 2 : 1; }
+        String pref(int z) { int s = slot(z); return s == 0 ? "msTrayA" : s == 1 ? "msTrayB" : "msTrayM"; }
         String name(int z) {
-            if (z == 1) return "apps";
-            HudLauncher.App a = app(sp.getString(z == 0 ? "msTrayA" : "msTrayB", defaultTray(z == 0 ? 0 : 1)));
+            if (z == 1) return "ask";
+            if (z == 2) return "apps";
+            HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
             return a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault());
         }
         /** a shortcut's mark: the app's own colour; the right one steps to the next palette colour if both would match */
         int sideColour(int z) {
-            HudLauncher.App a = app(sp.getString("msTrayA", defaultTray(0))), b = app(sp.getString("msTrayB", defaultTray(1)));
-            int ca = a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());
-            if (z == 0) return ca;
-            if (b == null) return Metro.LINE;
-            int cb = Metro.colourFor(b.cn.getPackageName());
-            if (cb == ca) for (int i = 0; i < Metro.PALETTE.length; i++) if (Metro.PALETTE[i] == cb) { cb = Metro.PALETTE[(i + 1) % Metro.PALETTE.length]; break; }
-            return cb;
+            HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
+            return a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());
         }
         @Override protected void onDraw(android.graphics.Canvas c) {
             float w = getWidth(), h = getHeight();
             float la = Math.max(0.8f, show);
-            for (int z = 0; z < 3; z++) {
-                float cx = w * (z * 2 + 1) / 6f;
+            for (int z = 0; z < ZONES; z++) {
+                float cx = w * (z * 2 + 1) / (2f * ZONES);
                 q.setStyle(android.graphics.Paint.Style.FILL);
-                q.setColor(z == 1 ? Metro.blend(Metro.ACCENT, 0xFF000000, 0.35f) : sideColour(z));
-                float half = (z == 1 ? 14 : 10) * dp;
+                q.setColor(z == 1 ? Metro.ACCENT : z == 2 ? Metro.blend(Metro.ACCENT, 0xFF000000, 0.35f) : sideColour(z));
+                float half = (z == 2 ? 12 : 9) * dp;
                 c.drawRoundRect(cx - half, h * 0.32f, cx + half, h * 0.32f + 3 * dp, 1.5f * dp, 1.5f * dp, q);
                 if (la <= 0.01f) continue;
-                q.setTypeface(MetroShade.light); q.setTextSize(13 * getResources().getDisplayMetrics().scaledDensity);
+                q.setTypeface(MetroShade.light); q.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
                 q.setTextAlign(android.graphics.Paint.Align.CENTER);
                 q.setColor(Metro.DIM); q.setAlpha(Math.round(255 * la));
-                String t = String.valueOf(android.text.TextUtils.ellipsize(name(z), new android.text.TextPaint(q), w / 3f - 12 * dp, android.text.TextUtils.TruncateAt.END));
+                String t = String.valueOf(android.text.TextUtils.ellipsize(name(z), new android.text.TextPaint(q), w / ZONES - 6 * dp, android.text.TextUtils.TruncateAt.END));
                 c.drawText(t, cx, h * 0.32f + 22 * dp, q);
                 q.setAlpha(255);
             }
@@ -374,9 +374,10 @@ final class MetroStart {
         }
         void go(int z) {
             MetroFx.both(this, MetroFx.TICK);
-            if (z == 1) { l.openDrawerUp(""); return; }
-            HudLauncher.App a = app(sp.getString(z == 0 ? "msTrayA" : "msTrayB", defaultTray(z == 0 ? 0 : 1)));
-            if (a == null) pickTray(z == 0 ? 0 : 1); else { Morph.record(l, "a:" + a.key); l.launch(a); }
+            if (z == 1) { askHere(); return; }
+            if (z == 2) { l.openDrawerUp(""); return; }
+            HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
+            if (a == null) pickTray(slot(z)); else { Morph.record(l, "a:" + a.key); l.launch(a); }
         }
         void reveal() {
             android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(1f, 1f, 0f);
@@ -388,7 +389,7 @@ final class MetroStart {
 
     String defaultTray(int i) {
         HudLauncher.App a = i == 0 ? byPkg("com.tokyonight.hud.live", "com.samsung.android.dialer", "com.google.android.dialer")
-                : byPkg("com.sec.android.app.camera", "com.google.android.GoogleCamera");
+                : i == 1 ? byPkg("com.whatsapp", "com.whatsapp.w4b") : byPkg("com.google.android.gm");
         if (i == 0) { HudLauncher.App d = byPkg("com.samsung.android.dialer", "com.google.android.dialer"); if (d != null) a = d; }
         return a == null ? "" : a.key;
     }
@@ -398,8 +399,8 @@ final class MetroStart {
         for (HudLauncher.App a : l.apps) if (!l.hidden(a)) L.add(a);
         String[] names = new String[L.size()];
         for (int i = 0; i < names.length; i++) names[i] = L.get(i).label + (L.get(i).work ? " (work)" : "");
-        l.glass().list(slot == 0 ? "left shortcut" : "right shortcut", names, -1, new Glass.Pick() { public void on(int w) {
-            sp.edit().putString(slot == 0 ? "msTrayA" : "msTrayB", L.get(w).key).apply();
+        l.glass().list(slot == 0 ? "dialler shortcut" : slot == 1 ? "messages shortcut" : "mail shortcut", names, -1, new Glass.Pick() { public void on(int w) {
+            sp.edit().putString(slot == 0 ? "msTrayA" : slot == 1 ? "msTrayB" : "msTrayM", L.get(w).key).apply();
             fillTray();
         } }).show();
     }
