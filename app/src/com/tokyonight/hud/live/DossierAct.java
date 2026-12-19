@@ -449,7 +449,7 @@ public class DossierAct extends Activity {
                 hits.add(new Object[]{r, run[i]});
             }
             y += bh + 32 * dp;
-            fitHeight(y);
+            fitHeight(foldEnd(y));
         }
 
     }

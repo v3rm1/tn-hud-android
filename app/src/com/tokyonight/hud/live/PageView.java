@@ -32,7 +32,8 @@ abstract class PageView extends View {
 
     @Override protected final void onDraw(Canvas c) {
         hits.clear();
-        int h = (int) (draw(c, getWidth()) + 60 * dp);
+        foldOn = false;
+        int h = (int) (foldEnd(draw(c, getWidth())) + 60 * dp);
         if (h != contentH) { contentH = h; post(new Runnable() { public void run() { requestLayout(); } }); }
     }
 
@@ -78,6 +79,36 @@ abstract class PageView extends View {
     }
 
     String settingsGroup;
+
+    // ---- foldable sections: fold() draws a section's heading with a chevron and a tap that folds it; a folded section's body is
+    //      still drawn by the page, but clipped away, and its height and taps are dropped at the next fold() or the page's end
+    private boolean foldOn; private float foldY0; private int foldHit0; private Canvas foldC;
+
+    /** the heading of a section at baseline y (the page then draws its body as before); key names the fold, kept between visits.
+     *  Returns the baseline to go on from: y, or higher up when the section before this one is folded. */
+    float fold(Canvas c, final String key, String title, float m, float y, float w) {
+        if (foldOn && foldC != c) foldOn = false;
+        if (foldOn) y = foldEnd(y) + 8 * dp;
+        text(c, title, m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+        final String pk = "fold|" + getContext().getClass().getSimpleName() + "|" + key;
+        boolean shut = Prefs.of(getContext()).getBoolean(pk, false);
+        text(c, shut ? "\u25b8" : "\u25be", w - m, y, 12, Metro.DIM, Paint.Align.RIGHT, true);
+        hits.add(new Object[]{new RectF(0, y - 18 * dp, w, y + 12 * dp), new Runnable() { public void run() {
+            android.content.SharedPreferences sp = Prefs.of(getContext()); sp.edit().putBoolean(pk, !sp.getBoolean(pk, false)).apply(); invalidate();
+        } }});
+        if (shut) { foldOn = true; foldY0 = y + 22 * dp; foldHit0 = hits.size(); foldC = c; c.save(); c.clipRect(0, 0, 0, 0); }
+        return y;
+    }
+
+    /** the y after a folded section's body is taken out (y itself when the section is open) */
+
+    float foldEnd(float y) {
+        if (!foldOn) return y;
+        foldOn = false;
+        foldC.restore();
+        while (hits.size() > foldHit0) hits.remove(hits.size() - 1);
+        return foldY0;
+    }
 
     float header(Canvas c, String s) {
         text(c, "TN-HUD // " + s + " \u25be", 16 * dp, 26 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);

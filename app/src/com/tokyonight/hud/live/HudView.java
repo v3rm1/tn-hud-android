@@ -1,6 +1,7 @@
 package com.tokyonight.hud.live;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -71,14 +72,39 @@ abstract class HudView extends View {
     }
 
     /** a rule with a 28dp accent notch and an accent heading; returns the y for the first line under it */
-    float section(Canvas c, String s, float y, float W, float m) {
+    float section(final Canvas c, String s, float y, float W, float m) {
+        if (foldOn && foldC != c) foldOn = false;                 // a frame that ended inside a folded section
+        y = foldEnd(y);                                           // the section before this one ends here
         int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
         y += 14 * dp;
         q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(m, y, W - m, y + Math.max(1, dp), q);
         q.setColor(acc); c.drawRect(m, y, m + 28 * dp, y + Math.max(2, 1.8f * dp), q);
+        float head = y;
         y += 26 * dp;
         text(c, s, m, y, 10, acc, Paint.Align.LEFT, 0);
-        return y + 25 * dp;
+        final String key = "fold|" + getContext().getClass().getSimpleName() + "|" + s.split(" \u00b7 ")[0];
+        boolean shut = Prefs.of(getContext()).getBoolean(key, false);
+        text(c, shut ? "\u25b8" : "\u25be", W - m, y, 12, Metro.DIM, Paint.Align.RIGHT, 0);
+        hits.add(new Object[]{new RectF(0, head - 8 * dp, W, y + 14 * dp), new Runnable() { public void run() {
+            SharedPreferences sp = Prefs.of(getContext()); sp.edit().putBoolean(key, !sp.getBoolean(key, false)).apply(); invalidate();
+        } }});
+        float after = y + 25 * dp;
+        if (shut) {                                               // the body is still drawn, but clipped away, then its height and taps are dropped at foldEnd
+            foldOn = true; foldY0 = y + 16 * dp; foldHit0 = hits.size(); foldC = c;
+            c.save(); c.clipRect(0, 0, 0, 0);
+        }
+        return after;
+    }
+
+    private boolean foldOn; private float foldY0; private int foldHit0; private Canvas foldC;
+
+    /** where the page ends once a folded section's body is taken out; call with the last y (and at the end of onDraw) */
+    float foldEnd(float y) {
+        if (!foldOn) return y;
+        foldOn = false;
+        foldC.restore();
+        while (hits.size() > foldHit0) hits.remove(hits.size() - 1);
+        return foldY0;
     }
 
     /** a cut-corner plate: filled in the accent when on (a chosen option), else outlined; glows on touch-down */

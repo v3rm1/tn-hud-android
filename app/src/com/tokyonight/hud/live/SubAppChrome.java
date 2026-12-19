@@ -142,6 +142,60 @@ final class SubAppChrome {
         } });
     }
 
+    // ---- foldable sections for the screens built from views: a heading folds what follows it, the state kept between visits
+
+    private static final Object FOLD_HEAD = new Object();
+
+    private static boolean shut(Activity a, String key) { return Prefs.of(a).getBoolean("fold|" + a.getClass().getSimpleName() + "|" + key, false); }
+
+    private static void shutSet(Activity a, String key, boolean v) { Prefs.of(a).edit().putBoolean("fold|" + a.getClass().getSimpleName() + "|" + key, v).apply(); }
+
+    private static void mark(TextView head, String base, boolean shut) { head.setText(base + (shut ? "  \u25b8" : "  \u25be")); }
+
+    /** a section heading in a flat list (anchor is the heading, or the row that holds it): a tap hides or shows every view after it up to the
+     *  next heading; the views are in place a moment after this is called */
+    static void foldHead(final Activity a, final TextView head, final View anchor, final String key) {
+        final String base = head.getText().toString();
+        anchor.setTag(FOLD_HEAD);
+        head.setClickable(true);
+        head.setMinHeight(Math.round(40 * a.getResources().getDisplayMetrics().density));
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        head.setContentDescription(base + ", tap to fold or unfold");
+        final java.util.ArrayList<View> hid = new java.util.ArrayList<View>();      // what this fold hid, so unfolding doesn't show what was hidden already
+        final Runnable apply = new Runnable() { public void run() {
+            boolean s = shut(a, key);
+            mark(head, base, s);
+            if (!(anchor.getParent() instanceof ViewGroup)) return;
+            ViewGroup p = (ViewGroup) anchor.getParent();
+            if (s) {
+                for (int i = p.indexOfChild(anchor) + 1; i < p.getChildCount(); i++) {
+                    View c = p.getChildAt(i);
+                    if (c.getTag() == FOLD_HEAD) break;
+                    if (c.getVisibility() == View.VISIBLE) { c.setVisibility(View.GONE); hid.add(c); }
+                }
+            } else { for (View c : hid) c.setVisibility(View.VISIBLE); hid.clear(); }
+        } };
+        head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); shutSet(a, key, !shut(a, key)); apply.run(); } });
+        anchor.post(apply);
+    }
+
+    static void foldHead(Activity a, TextView head, String key) { foldHead(a, head, head, key); }
+
+    /** a card's heading folds the card's own body views */
+    static void foldCard(final Activity a, final TextView head, final String key, final View... body) {
+        final String base = head.getText().toString();
+        head.setClickable(true);
+        head.setMinHeight(Math.round(32 * a.getResources().getDisplayMetrics().density));
+        head.setContentDescription(base + ", tap to fold or unfold");
+        final Runnable apply = new Runnable() { public void run() {
+            boolean s = shut(a, key);
+            mark(head, base, s);
+            for (View v : body) v.setVisibility(s ? View.GONE : View.VISIBLE);
+        } };
+        head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); shutSet(a, key, !shut(a, key)); apply.run(); } });
+        apply.run();
+    }
+
     /** a canvas screen that draws its own "TN-HUD // NAME" line: a tap on that line opens the hub switcher, as the title of a
      *  headed screen does. The touches pass through to the screen unchanged. */
     static android.widget.FrameLayout withHubTap(final Activity a, View content) {

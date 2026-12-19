@@ -69,7 +69,7 @@ public class InsightAct extends Activity {
         return v;
     }
 
-    void head(String s) { TextView h = t(s.toUpperCase(Locale.getDefault()), 17, Metro.TEXT, MetroShade.semi); h.setLetterSpacing(0.05f); h.setPadding(0, px(18), 0, px(4)); col.addView(h); }
+    void head(String s) { TextView h = t(s.toUpperCase(Locale.getDefault()), 17, Metro.TEXT, MetroShade.semi); h.setLetterSpacing(0.05f); h.setPadding(0, px(18), 0, px(4)); col.addView(h); SubAppChrome.foldHead(this, h, s); }
     void note(String s) { TextView n = t(s, 13, Metro.SUB, MetroShade.light); n.setPadding(0, 0, 0, px(6)); col.addView(n); }
 
     TextView row(String left, String right) {

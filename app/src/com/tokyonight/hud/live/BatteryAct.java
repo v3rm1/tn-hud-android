@@ -229,6 +229,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
         h.setPadding(0, 0, 0, Math.round(6 * dp));
         box.addView(h);
         box.addView(content);
+        SubAppChrome.foldCard(this, h, title, content);
         return box;
     }
 

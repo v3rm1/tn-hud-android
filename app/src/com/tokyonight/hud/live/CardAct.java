@@ -136,7 +136,7 @@ public class CardAct extends Activity {
                 y += 24 * dp;
             }
             note(c, "Each now tile has a Beta(1 + taps, 1 + refusals) per place, part of day and weekday or weekend; its mean against the one kept a week earlier. Everything here is worked out and kept on this phone.", m, y + 6 * dp, iw);
-            fitHeight(y + 90 * dp);
+            fitHeight(foldEnd(y) + 90 * dp);
         }
     }
 }

@@ -174,7 +174,7 @@ public class MusicAct extends Activity {
             text(c, "TO FIX · " + lib.size() + " TRACKS", m + 80 * dp, y, 11, 0x99FFFFFF, Paint.Align.LEFT, true);
             // covers
             y += 44 * dp;
-            text(c, "NO COVER · " + (covers == null ? "…" : covers.size()), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "NO_COVER", "NO COVER · " + (covers == null ? "…" : covers.size()), m, y, w);
             if (covers != null) {
                 for (int i = 0; i < Math.min(6, covers.size()); i++) { y += 22 * dp; text(c, covers.get(i).album + " · " + covers.get(i).artist, m, y, 14, 0xCCFFFFFF, Paint.Align.LEFT, false); }
                 if (covers.size() > 6) { y += 20 * dp; text(c, "+ " + (covers.size() - 6) + " MORE", m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true); }
@@ -182,7 +182,7 @@ public class MusicAct extends Activity {
             }
             // spellings
             y += 34 * dp;
-            text(c, "ONE ARTIST, MORE SPELLINGS · " + variants.size(), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "ONE_ARTIST", "ONE ARTIST, MORE SPELLINGS · " + variants.size(), m, y, w);
             int shown = 0;
             for (final Map.Entry<String, LinkedHashMap<String, Integer>> e : variants.entrySet()) {
                 if (shown++ >= 12) break;
@@ -206,7 +206,7 @@ public class MusicAct extends Activity {
             // duplicates
             y += 34 * dp;
             int extra = 0; for (ArrayList<MusicLib.Track> g : dups) extra += g.size() - 1;
-            text(c, "DUPLICATES · " + extra, m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "DUPLICATES", "DUPLICATES · " + extra, m, y, w);
             for (int i = 0; i < Math.min(6, dups.size()); i++) {
                 MusicLib.Track t = dups.get(i).get(0);
                 y += 22 * dp; text(c, t.title + " · " + t.artist + " ×" + dups.get(i).size(), m, y, 13, 0xCCFFFFFF, Paint.Align.LEFT, false);
@@ -214,7 +214,7 @@ public class MusicAct extends Activity {
             if (extra > 0) { y += 14 * dp; button(c, "DELETE " + extra + " COPIES (KEEPS THE BIGGEST)", m, y, 0xFFFF7A93, new Runnable() { public void run() { deleteDups(); } }); y += 34 * dp; }
             // gaps
             y += 34 * dp;
-            text(c, "ALBUMS WITH GAPS · " + gaps.size(), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "ALBUMS_WITH_GAPS", "ALBUMS WITH GAPS · " + gaps.size(), m, y, w);
             shown = 0;
             for (Map.Entry<String, ArrayList<String>> e : gaps.entrySet()) {
                 if (shown++ >= 15) break;

@@ -82,7 +82,7 @@ public class RewindAct extends Activity {
                     m + 100 * dp, y - 20 * dp, 10, 0x55FFFFFF, Paint.Align.LEFT, true);
             // hours of the day
             y += 36 * dp;
-            text(c, "WHEN", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "WHEN", "WHEN", m, y, w);
             int hm = 1; for (int h : s.hours) hm = Math.max(hm, h);
             float bw = (w - 2 * m) / 24f, base = y + 70 * dp;
             q.setStyle(Paint.Style.FILL);
@@ -98,14 +98,14 @@ public class RewindAct extends Activity {
             y = topList(c, w, y, "TRACKS", s.tracks, true);
             if (!s.newArtists.isEmpty()) {
                 y += 36 * dp;
-                text(c, "NEW TO YOU", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+                y = fold(c, "NEW_TO_YOU", "NEW TO YOU", m, y, w);
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < Math.min(12, s.newArtists.size()); i++) { if (i > 0) sb.append(" · "); sb.append(s.newArtists.get(i)); }
                 y = wrap(c, sb.toString(), m, y + 22 * dp, w - 2 * m, 15, 0xDDFFFFFF, false) - 15 * 1.3f * dp;
             }
             if (!s.rising.isEmpty() && range != 3) {
                 y += 36 * dp;
-                text(c, "RISING", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+                y = fold(c, "RISING", "RISING", m, y, w);
                 for (Object[] r : s.rising) {
                     y += 24 * dp;
                     row(c, (String) r[0], m, y, 15, Metro.BRIGHT, false, "#" + r[1] + ((Integer) r[2] == 0 ? " · NEW" : " · WAS #" + r[2]), 10, 0x99E2E8FF, w);
@@ -113,7 +113,7 @@ public class RewindAct extends Activity {
             }
             if (redis != null && !redis.isEmpty()) {
                 y += 36 * dp;
-                text(c, "REDISCOVER", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+                y = fold(c, "REDISCOVER", "REDISCOVER", m, y, w);
                 for (int i = 0; i < Math.min(8, redis.size()); i++) {
                     final Object[] a = redis.get(i);
                     y += 30 * dp;

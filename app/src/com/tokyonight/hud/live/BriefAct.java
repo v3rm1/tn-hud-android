@@ -169,6 +169,7 @@ public class BriefAct extends Activity implements App.FullBleed {
         b.setLineSpacing(0, 1.25f);
         b.setPadding(0, Math.round(6 * dp), 0, 0);
         box.addView(b);
+        SubAppChrome.foldCard(this, h, title.replaceAll("\\s*\\(\\d+\\)$", ""), b);
         return box;
     }
 

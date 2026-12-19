@@ -126,7 +126,7 @@ public class RouletteAct extends Activity {
             solid(c, pick == null ? "SPIN" : "SPIN AGAIN", m, y, new Runnable() { public void run() { spin(); } });
             y += 64 * dp;
             if (!R.isEmpty()) {
-                text(c, "THE TOP OF THE WHEEL · " + games.size() + " GAMES", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+                y = fold(c, "THE_TOP_OF_THE_WHEEL", "THE TOP OF THE WHEEL · " + games.size() + " GAMES", m, y, w);
                 for (int i = 0; i < Math.min(10, R.size()); i++) {
                     Steam.Game g = R.get(i);
                     y += 30 * dp;

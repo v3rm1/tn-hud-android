@@ -123,7 +123,7 @@ public class RoomsAct extends Activity {
             if (S.size() >= 4) {
                 Object[] cc = Rooms.crossCheck(S);
                 int right = (Integer) cc[0], total = (Integer) cc[1];
-                text(c, "LEAVE-ONE-OUT ACCURACY", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+                y = fold(c, "LEAVE", "LEAVE-ONE-OUT ACCURACY", m, y, w);
                 y += 30 * dp;
                 text(c, total == 0 ? "—" : Math.round(100f * right / total) + " %", m, y, 28, 0xFFFFFFFF, Paint.Align.LEFT, false);
                 text(c, right + " OF " + total + " SAMPLES TOLD RIGHT BY THE OTHERS", m + 90 * dp, y, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
@@ -135,7 +135,7 @@ public class RoomsAct extends Activity {
                 }
                 y += 40 * dp;
             }
-            text(c, "ROOMS · TAP FOR WHAT EACH DOES", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "ROOMS", "ROOMS · TAP FOR WHAT EACH DOES", m, y, w);
             android.content.SharedPreferences p = Prefs.of(x);
             for (final String r : R) {
                 int n = 0; for (Rooms.Sample s : S) if (s.room.equals(r)) n++;

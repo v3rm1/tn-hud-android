@@ -295,14 +295,14 @@ public class KitchenAct extends Activity {
             }
             y += 56 * dp;
             Calendar k = Calendar.getInstance();
-            text(c, "IN SEASON · " + new java.text.SimpleDateFormat("MMMM", Locale.UK).format(k.getTime()).toUpperCase(Locale.UK), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "IN_SEASON", "IN SEASON · " + new java.text.SimpleDateFormat("MMMM", Locale.UK).format(k.getTime()).toUpperCase(Locale.UK), m, y, w);
             y = wrap(c, InSeason.line(k), m, y + 22 * dp, w - 2 * m, 15, 0xDDFFFFFF, false);
             double[] h = Places.place(x, "home");
             if (h != null) {
                 ArrayList<Object[]> N = InSeason.near(x, h[0], h[1], k);
                 if (!N.isEmpty()) {
                     y += 16 * dp;
-                    text(c, "MARKETS & ASIAN GROCERS", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+                    y = fold(c, "MARKETS_ASIAN_GROCERS", "MARKETS & ASIAN GROCERS", m, y, w);
                     for (int i = 0; i < Math.min(5, N.size()); i++) {
                         final String[] p = (String[]) N.get(i)[0];
                         int open = (Integer) N.get(i)[2];
@@ -378,7 +378,7 @@ public class KitchenAct extends Activity {
             // pantry
             ArrayList<String[]> P = Pantry.items(x);
             y += 44 * dp;
-            text(c, "PANTRY · " + P.size(), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "PANTRY", "PANTRY · " + P.size(), m, y, w);
             button(c, "+", w - m - 40 * dp, y - 24 * dp, Metro.ACCENT, new Runnable() { public void run() { addPantry(); } });
             for (final String[] f : P) {
                 int dl = Pantry.daysLeft(Long.parseLong(f[2]), now);
@@ -392,7 +392,7 @@ public class KitchenAct extends Activity {
             ArrayList<Recipe> R = Recipe.all(x);
             if (!R.isEmpty() && !P.isEmpty()) {
                 y += 40 * dp;
-                text(c, "COOK FROM WHAT YOU HAVE", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+                y = fold(c, "COOK_FROM_WHAT_YOU_HAVE", "COOK FROM WHAT YOU HAVE", m, y, w);
                 ArrayList<Object[]> C = Pantry.cook(R, P, now);
                 for (int i = 0; i < Math.min(6, C.size()); i++) {
                     final Recipe r = (Recipe) C.get(i)[0];
@@ -526,7 +526,7 @@ public class KitchenAct extends Activity {
             }
             y += 60 * dp;
             double k = r.serves > 0 ? servings / (double) r.serves : 1;
-            text(c, "INGREDIENTS · FOR " + servings + " (TAP TO CHECK OFF)", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "INGREDIENTS", "INGREDIENTS · FOR " + servings + " (TAP TO CHECK OFF)", m, y, w);
             y += 6 * dp;
             for (int i = 0; i < r.ingredients.size(); i++) {
                 final int idx = i;
@@ -554,7 +554,7 @@ public class KitchenAct extends Activity {
             String ev = p.getString("dnEvent", "");
             int guests = p.getInt("dnGuests", 0);
             y += 34 * dp;
-            text(c, "GUESTS", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "GUESTS", "GUESTS", m, y, w);
             text(c, guests > 0 ? String.valueOf(guests) : "–", m + 120 * dp, y + 4 * dp, 26, Metro.BRIGHT, Paint.Align.CENTER, false);
             button(c, "−", m + 64 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { Prefs.of(x).edit().putInt("dnGuests", Math.max(1, Prefs.of(x).getInt("dnGuests", 2) - 1)).apply(); } });
             button(c, "+", m + 150 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { Prefs.of(x).edit().putInt("dnGuests", Math.min(40, Math.max(1, Prefs.of(x).getInt("dnGuests", 1)) + 1)).apply(); } });
@@ -562,7 +562,7 @@ public class KitchenAct extends Activity {
             ArrayList<String[]> G = Guests.dinner(x);
             ArrayList<Recipe> picked = Dinner.dishes(x);
             y += 34 * dp;
-            text(c, "AT THE TABLE · " + G.size(), m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "AT_THE_TABLE", "AT THE TABLE · " + G.size(), m, y, w);
             for (final String[] g : G) {
                 int dt = Guests.diet(x, g[0]);
                 String al = Guests.allergy(x, g[0]), dl = Guests.dislike(x, g[0]);
@@ -597,7 +597,7 @@ public class KitchenAct extends Activity {
             } });
             y += 34 * dp;
             y += 34 * dp;
-            text(c, "DISHES · TAP TO ADD OR TAKE OFF", m, y, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            y = fold(c, "DISHES", "DISHES · TAP TO ADD OR TAKE OFF", m, y, w);
             java.util.List<String> ids = Dinner.ids(x);
             ArrayList<Recipe> all = Recipe.all(x);
             if (all.isEmpty()) { y = wrap(c, "Save a recipe first: share its page to Kitchen deck.", m, y + 26 * dp, w - 2 * m, 15, 0x99E2E8FF, false); return y; }

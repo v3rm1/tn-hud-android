@@ -71,7 +71,7 @@ public class FujiAct extends Activity implements App.FullBleed {
         body.setPadding(0, 0, 0, Math.round(28 * dp));
 
         // today's pick for the light outside (the built-in recipes; save one to your vault below)
-        body.addView(sec("RECIPE FOR THE LIGHT NOW"));
+        body.addView(fsec("RECIPE FOR THE LIGHT NOW"));
         pickBox = new LinearLayout(this);
         pickBox.setOrientation(LinearLayout.VERTICAL);
         body.addView(pickBox, rowLp());
@@ -94,7 +94,7 @@ public class FujiAct extends Activity implements App.FullBleed {
         body.addView(q1, rowLp());
 
         // Calculators
-        body.addView(sec("FIELD CALCULATORS"));
+        body.addView(fsec("FIELD CALCULATORS"));
         LinearLayout c1 = new LinearLayout(this);
         c1.setOrientation(LinearLayout.HORIZONTAL);
         c1.addView(chip("DOF / HYPER", HomeData.CYAN, new Runnable() { public void run() {
@@ -129,7 +129,9 @@ public class FujiAct extends Activity implements App.FullBleed {
         LinearLayout rHdr = new LinearLayout(this);
         rHdr.setOrientation(LinearLayout.HORIZONTAL);
         rHdr.setGravity(Gravity.CENTER_VERTICAL);
-        rHdr.addView(sec("MY RECIPES"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView myTitle = sec("MY RECIPES");
+        rHdr.addView(myTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        SubAppChrome.foldHead(this, myTitle, rHdr, "MY RECIPES");
         rHdr.addView(chip("+ NEW", Metro.ACCENT, new Runnable() { public void run() { addRecipeDialog(); } }));
         body.addView(rHdr, rowLp());
 
@@ -139,7 +141,7 @@ public class FujiAct extends Activity implements App.FullBleed {
 
 
         // the week's assignment, tonight's stars, the firmware
-        body.addView(sec("THIS WEEK'S ASSIGNMENT"));
+        body.addView(fsec("THIS WEEK'S ASSIGNMENT"));
         LinearLayout as = card(Metro.LINE);
         as.addView(tv(Fuji.theme(), 14, Metro.BRIGHT));
         final Quests.Q qu = Quests.current(this);
@@ -152,7 +154,7 @@ public class FujiAct extends Activity implements App.FullBleed {
         body.addView(as, rowLp());
         String[] st = Prefs.of(this).getBoolean("fjAstro", true) ? Fuji.astroLines(System.currentTimeMillis()) : null;
         if (st != null) {
-            body.addView(sec("STARS TONIGHT"));
+            body.addView(fsec("STARS TONIGHT"));
             LinearLayout sc = card(Metro.LINE);
             sc.addView(tv(st[0], 14, Metro.BRIGHT));
             for (int i = 1; i < 4 && i < st.length; i++) {
@@ -163,7 +165,7 @@ public class FujiAct extends Activity implements App.FullBleed {
             }
             body.addView(sc, rowLp());
         }
-        body.addView(sec("FIRMWARE"));
+        body.addView(fsec("FIRMWARE"));
         fwBox = card(Metro.LINE);
         body.addView(fwBox, rowLp());
         renderFirmware();
@@ -382,6 +384,13 @@ public class FujiAct extends Activity implements App.FullBleed {
         TextView t = tv(title, 10, Metro.DIM);
         t.setLetterSpacing(0.12f);
         t.setPadding(0, Math.round(6 * dp), 0, Math.round(6 * dp));
+        return t;
+    }
+
+    /** a heading that folds the cards under it */
+    private TextView fsec(String title) {
+        TextView t = sec(title);
+        SubAppChrome.foldHead(this, t, title);
         return t;
     }
 

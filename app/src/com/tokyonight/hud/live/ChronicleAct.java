@@ -321,7 +321,7 @@ public class ChronicleAct extends Activity {
                 y += 40 * dp;
             }
             y += 48 * dp;
-            fitHeight(y);
+            fitHeight(foldEnd(y));
         }
     }
 }

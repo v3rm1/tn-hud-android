@@ -204,6 +204,7 @@ public class AppInspectAct extends Activity {
         TextView t = tv(name, 11, Metro.ACCENT);
         t.setPadding(0, Math.round(18 * dp), 0, Math.round(6 * dp));
         body.addView(t);
+        SubAppChrome.foldHead(this, t, name);
         View line = new View(this);
         line.setBackgroundColor(0x33FFFFFF);
         body.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dp))));
