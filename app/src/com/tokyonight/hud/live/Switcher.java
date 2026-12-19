@@ -56,7 +56,10 @@ final class Switcher extends View {
         new Thread(new Runnable() { public void run() {
             final ArrayList<Item> got = new ArrayList<Item>();
             if (allowed) load(ctx, got);
-            post(new Runnable() { public void run() { items.clear(); items.addAll(got); loading = false; laidOut = false; t0 = SystemClock.uptimeMillis(); invalidate(); } });
+            post(new Runnable() { public void run() { items.clear(); items.addAll(got); loading = false;
+                // opened over an app, the newest entry is that app: start on the one before it, so one tap hops back
+                float at = got.size() > 1 && got.get(0).task == null && got.get(0).pkg2 == null && got.get(0).pkg.equals(ShadeService.fgPkg) ? 1f : 0f;
+                tape.cardPos = at; tape.cardTarget = at; laidOut = false; t0 = SystemClock.uptimeMillis(); invalidate(); } });
         } }).start();
     }
 

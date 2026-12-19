@@ -150,7 +150,7 @@ final class SwitcherTape {
     }
 
     private void drawCard(Canvas c, Switcher.Item it, RectF q, float alpha, boolean center, long now) {
-        boolean killReady = center && -upDrag > 90 * dp;
+        boolean killReady = center && -upDrag > 140 * dp;
         int col = killReady ? HomeData.RED : (it.col != 0 ? it.col : HomeData.CYAN);
         int aInt = Math.round(255 * alpha);
         cutPath(q, 11 * dp);
@@ -263,7 +263,7 @@ final class SwitcherTape {
         opts.add("Close this app");
         acts.add(new Runnable() { public void run() { s.terminate(it); s.invalidate(); } });
         if (s.live() > 1) {
-            opts.add("Close all other apps");
+            opts.add("Close the other " + (s.live() - 1) + " apps");
             acts.add(new Runnable() { public void run() {
                 for (Switcher.Item o : s.items) if (!o.gone && o != it && o.pkg2 == null && !o.same(it) && (it.pkg2 == null || !o.pkg.equals(it.pkg2))) s.terminate(o);
                 cardPos = 0; cardTarget = 0;
@@ -308,9 +308,9 @@ final class SwitcherTape {
                     }
                 }
                 if (dragMode == 3) {
-                    boolean was = -upDrag > 90 * dp;
+                    boolean was = -upDrag > 140 * dp;
                     upDrag = Math.min(0, dy0);
-                    if ((-upDrag > 90 * dp) != was) s.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    if ((-upDrag > 140 * dp) != was) s.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     s.invalidate();
                 } else if (dragMode == 1 && L.size() > 1) {
                     float dx = x - lastX; lastX = x;
@@ -349,7 +349,7 @@ final class SwitcherTape {
                 }
                 if (dm == 3) {
                     Switcher.Item it = centerItem();
-                    if (it != null && -ud > 90 * dp) {
+                    if (it != null && -ud > 140 * dp) {
                         s.terminate(it);
                         clamp(liveItems().size());
                     }

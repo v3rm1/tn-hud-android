@@ -230,6 +230,8 @@ public class ShadeService extends AccessibilityService {
         return false;
     }
 
+    static volatile String fgPkg = "";
+
     void showSwitcher() {
         if (switcher != null) return;
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
@@ -654,6 +656,7 @@ public class ShadeService extends AccessibilityService {
             CharSequence p0 = e.getPackageName();
             if (p0 != null) {
                 String pk = p0.toString();
+                if (!pk.equals("com.android.systemui") && !pk.contains("inputmethod") && !pk.equals(getPackageName())) fgPkg = pk;   // the app in front: the switcher opens on the one before it
                 FocusShield.intercept(this, pk);
                 AppRules.onForegroundFast(this, pk);
             }
