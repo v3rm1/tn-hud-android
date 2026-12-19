@@ -293,9 +293,47 @@ final class Search {
         }
     }
 
+    /** "dossier anna", "contact anna", "who is anna": the name asked for */
+    static String contactQuery(String r) {
+        return r.replaceFirst("(?i)^\\s*(?:the |my )?(?:dossier|profile|contact|person|who is|about)(?: of| on| for)?\\s+", "").trim();
+    }
+
+    /** contacts found by what is in their card, not only the name: email, organisation, nickname, address, note, phone number */
+    static void contactsByField(Context c, String q, ArrayList<Rofi.Row> out, java.util.HashSet<String> seen) {
+        if (q.length() < 3 || out.size() >= MAX) return;
+        android.database.Cursor k = null;
+        try {
+            String digits = q.replaceAll("[^0-9+]", "");
+            String sel = "(" + android.provider.ContactsContract.Data.MIMETYPE + " IN (?,?,?,?,?) AND " + android.provider.ContactsContract.Data.DATA1 + " LIKE ?)"
+                    + (digits.length() >= 4 ? " OR (" + android.provider.ContactsContract.Data.MIMETYPE + " = ? AND " + android.provider.ContactsContract.CommonDataKinds.Phone.NORMALIZED_NUMBER + " LIKE ?)" : "");
+            java.util.ArrayList<String> args = new java.util.ArrayList<String>(java.util.Arrays.asList(
+                    android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE, android.provider.ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE,
+                    android.provider.ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE, android.provider.ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+                    android.provider.ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE, "%" + q + "%"));
+            if (digits.length() >= 4) { args.add(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE); args.add("%" + digits + "%"); }
+            k = c.getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI,
+                    new String[]{android.provider.ContactsContract.Data.CONTACT_ID, android.provider.ContactsContract.Data.LOOKUP_KEY, android.provider.ContactsContract.Data.DISPLAY_NAME,
+                            android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.Data.DATA1},
+                    sel, args.toArray(new String[0]), android.provider.ContactsContract.Data.TIMES_USED + " DESC");
+            int n = 0;
+            while (k != null && k.moveToNext() && n < 3 && out.size() < MAX) {
+                String key = k.getString(1);
+                if (key == null || !seen.add(key)) continue;
+                String mt = k.getString(3), v = k.getString(4) == null ? "" : k.getString(4).replace('\n', ' ');
+                String what = mt.endsWith("email_v2") ? "email" : mt.endsWith("organization") ? "work" : mt.endsWith("nickname") ? "nickname" : mt.endsWith("note") ? "note"
+                        : mt.endsWith("postal-address_v2") ? "address" : "number";
+                android.net.Uri u = android.provider.ContactsContract.Contacts.getLookupUri(k.getLong(0), key);
+                out.add(new Rofi.Row(Rofi.Row.CONTACT, k.getString(2), "contact · " + what + ": " + (v.length() > 34 ? v.substring(0, 34) + "\u2026" : v), u.toString(), null)); n++;
+            }
+        } catch (Throwable ignored) { } finally { if (k != null) k.close(); }
+    }
+
     static void contacts(Context c, String q, ArrayList<Rofi.Row> out) {
         if (c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != 0) return;
+        q = contactQuery(q);
+        if (q.length() < 2) return;
         android.database.Cursor k = null;
+        final java.util.HashSet<String> seen = new java.util.HashSet<String>();
         try {
             k = c.getContentResolver().query(android.provider.ContactsContract.Contacts.CONTENT_URI,
                     new String[]{android.provider.ContactsContract.Contacts._ID, android.provider.ContactsContract.Contacts.LOOKUP_KEY, android.provider.ContactsContract.Contacts.DISPLAY_NAME},
@@ -304,9 +342,11 @@ final class Search {
             int n = 0;
             while (k != null && k.moveToNext() && n < 3 && out.size() < MAX) {
                 android.net.Uri u = android.provider.ContactsContract.Contacts.getLookupUri(k.getLong(0), k.getString(1));
+                seen.add(k.getString(1));
                 out.add(new Rofi.Row(Rofi.Row.CONTACT, k.getString(2), "contact", u.toString(), null)); n++;
             }
         } catch (Throwable ignored) { } finally { if (k != null) k.close(); }
+        contactsByField(c, q, out, seen);
     }
 
     static void events(Context c, String q, ArrayList<Rofi.Row> out) {

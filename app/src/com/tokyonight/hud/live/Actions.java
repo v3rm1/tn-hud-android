@@ -63,6 +63,7 @@ final class Actions {
             new A(PAGE, "routines", "Routines", "Privacy Sensor Matrix (CAM/MIC/LOC), place profiles, per-app rules, triggers and automatic modes", "routines privacy matrix sensors automation rules modes"),
             new A(PAGE, "notehistory", "Notification history", "searchable 7-day log of past notifications", "notifications history log archive"),
             new A(PAGE, "inbox", "Unified inbox", "WhatsApp, Telegram, Gmail, Signal and calls in one stream with inline reply", "inbox messages whatsapp telegram mail unread"),
+            new A(PAGE, "dossier", "Dossier", "what you know about a person: last talked, notes, birthday, shared plans; opens on the last one shown, or search a name, number, email or company", "contact contacts person people who dossier profile last talked address book"),
             new A(PAGE, "exifframe", "Photo frame", "put a photo's EXIF (camera, lens, settings) in a frame under it, to share", "exif frame border caption photo metadata"),
             new A(PAGE, "apps", "TN-HUD apps", "every hub, mode and tool in one list", "apps hubs list everything launcher"),
             new A(PAGE, "photodeck", "X-T50 field deck", "DOF, ND, Sunpath, NPF, Timelapse, Golden Hour and X-T50 film recipes", "xt50 photo photography recipes dof nd golden hour"),
@@ -190,7 +191,7 @@ final class Actions {
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
             case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;
             case "routines": k = RoutinesAct.class; break; case "notehistory": k = NoteHistoryAct.class; break;
-            case "exifframe": k = ExifFrameAct.class; break; case "apps": k = AppsAct.class; break; case "inbox": k = InboxAct.class; break; case "photodeck": k = PhotoDeckAct.class; break;
+            case "dossier": k = DossierAct.class; break; case "exifframe": k = ExifFrameAct.class; break; case "apps": k = AppsAct.class; break; case "inbox": k = InboxAct.class; break; case "photodeck": k = PhotoDeckAct.class; break;
             case "brief": k = BriefAct.class; break; case "battery": k = BatteryAct.class; break;
             case "voicedaily": k = VoiceDailyAct.class; break;
             case "ask": return AskAct.open(c, "text", null);
