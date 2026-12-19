@@ -325,16 +325,17 @@ final class Brain {
 
     /** the steps of a plan from the model's JSON ({"steps":[...]}): one to four of two words or more, else null */
     static String[] parseSteps(String json) {
-        try {
-            org.json.JSONArray a = new org.json.JSONObject(json).optJSONArray("steps");
-            if (a == null) return null;
-            java.util.ArrayList<String> out = new java.util.ArrayList<String>();
-            for (int i = 0; i < a.length() && out.size() < 4; i++) {
-                String s = a.optString(i, "").trim();
-                if (s.split("\\s+").length >= 2 && !out.contains(s)) out.add(s);
-            }
-            return out.isEmpty() ? null : out.toArray(new String[0]);
-        } catch (Throwable t) { return null; }
+        if (json == null) return null;
+        // plain Java (no org.json), so the checks run against the platform stubs too
+        java.util.regex.Matcher arr = java.util.regex.Pattern.compile("\"steps\"\\s*:\\s*\\[(.*?)\\]", java.util.regex.Pattern.DOTALL).matcher(json);
+        if (!arr.find()) return null;
+        java.util.regex.Matcher q = java.util.regex.Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(arr.group(1));
+        java.util.ArrayList<String> out = new java.util.ArrayList<String>();
+        while (q.find() && out.size() < 4) {
+            String t = q.group(1).replace("\\\"", "\"").replace("\\n", " ").replace("\\\\", "\\").trim();
+            if (t.split("\\s+").length >= 2 && !out.contains(t)) out.add(t);
+        }
+        return out.isEmpty() ? null : out.toArray(new String[0]);
     }
 
     /** a loose wish broken into steps the router can each take ("get ready for Friday's trip" -> a list, a to-do, the packing page); null if it can't */
