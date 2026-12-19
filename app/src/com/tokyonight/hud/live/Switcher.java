@@ -286,7 +286,7 @@ final class Switcher extends View {
     //      shows how far; the close is final after 4 s, UNDO until then); hold it for pop-up window and close-others.
     long openedAt = SystemClock.uptimeMillis();
     Item hot;                                                     // the card (or the key) under a finger that went down on it
-    float dragX;                                                  // a card pulled sideways: closes past 45 % of the width
+    float dragX;                                                  // a card pulled sideways: closes past 30 % of the width, or on a quick flick
     int dragMode;                                                 // 0 undecided, 1 closing pull, 2 scrolling the cards
     float scroll, scrollMax, scrollFrom;
     boolean laidOut, scrollSet, held;
@@ -379,7 +379,7 @@ final class Switcher extends View {
             text(c, "UNDO", undoR.right - 12 * dp, undoR.centerY() + 4 * dp, 11, MetroShade.semi, HomeData.CYAN, true);
             postInvalidateDelayed(200);
         } else {
-            boolean kill = hot != null && dragMode == 1 && Math.abs(dragX) > W * 0.45f;
+            boolean kill = hot != null && dragMode == 1 && Math.abs(dragX) > W * CLOSE;
             String hint = kill ? "LET GO TO CLOSE " + hot.label.toUpperCase(Locale.getDefault())
                     : hot != null && dragMode == 1 ? "KEEP PULLING TO CLOSE"
                     : "TAP TO SWITCH · PULL SIDEWAYS TO CLOSE · HOLD FOR MORE";
@@ -401,7 +401,7 @@ final class Switcher extends View {
         boolean h = it == hot, drag = h && dragMode == 1, front = it == frontItem;
         float ox = drag ? dragX : 0, oy = (1 - HudLauncher.smooth(a)) * 28 * dp;
         RectF r = new RectF(it.r); if (key) r.set(hopR); r.offset(ox, oy);
-        float prog = drag ? Math.min(1f, Math.abs(dragX) / (W * 0.45f)) : 0;
+        float prog = drag ? Math.min(1f, Math.abs(dragX) / (W * CLOSE)) : 0;
         boolean kill = prog >= 1f;
         int col = kill ? Metro.RED : front ? HomeData.YELLOW : key ? Metro.ACCENT : it.col;
         float fade = drag ? Math.max(0.35f, 1 - Math.abs(dragX) / W) : 1;
@@ -529,13 +529,17 @@ final class Switcher extends View {
     /**
      * Touches, made hard to trigger by accident: a touch in the first 300 ms after opening (or after the gesture's
      * finger lifts) is ignored; a tap opens only when the finger went down and came up on the same card without moving;
-     * closing needs a pull of 45 % of the width sideways, and is undoable for 4 s; a vertical drag scrolls the cards.
+     * closing needs a pull of 30 % of the width sideways (or a quick flick), and is undoable for 4 s; a vertical drag scrolls the cards.
      */
+    static final float CLOSE = 0.30f;
     float scrollY0;
     boolean undoDown;
+    android.view.VelocityTracker vt;
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x = e.getX(), y = e.getY();
         int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { if (vt != null) vt.recycle(); vt = android.view.VelocityTracker.obtain(); }
+        if (vt != null) vt.addMovement(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 x0 = x; y0 = y; moved = false; held = false; dragX = 0; dragMode = 0; scrollY0 = scroll; undoDown = false;
@@ -549,7 +553,7 @@ final class Switcher extends View {
             case MotionEvent.ACTION_MOVE:
                 if (Math.hypot(x - x0, y - y0) > slop * 1.5f) { moved = true; removeCallbacks(holdR); }
                 if (dragMode == 0 && moved && !undoDown) {
-                    if (hot != null && hot != hop && Math.abs(x - x0) > Math.abs(y - y0)) dragMode = 1;
+                    if (hot != null && Math.abs(x - x0) > Math.abs(y - y0)) dragMode = 1;      // the previous-app key too
                     else if (Math.abs(y - y0) > Math.abs(x - x0) && scrollMax > 0 && y0 < listR.bottom) { dragMode = 2; hot = null; }
                 }
                 if (dragMode == 1) { dragX = x - x0; invalidate(); }
@@ -558,13 +562,14 @@ final class Switcher extends View {
             case MotionEvent.ACTION_UP: {
                 removeCallbacks(holdR);
                 Item h = hot; int dm = dragMode; float dx = dragX;
+                float vx = 0; if (vt != null) { vt.computeCurrentVelocity(1000); vx = Math.abs(vt.getXVelocity()); vt.recycle(); vt = null; }
                 hot = null; dragX = 0; dragMode = 0;
                 if (!allowed) { open(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); return true; }
                 if (held) { invalidate(); return true; }
                 if (undoDown) { undoDown = false; if (undoR.contains(x, y)) undoLast(); return true; }
                 if (SystemClock.uptimeMillis() - openedAt < 300 && touched == null) return true;
                 if (dm == 1 && h != null) {
-                    if (Math.abs(dx) > getWidth() * 0.45f) closeCard(h);
+                    if (Math.abs(dx) > getWidth() * CLOSE || (vx > 900 * dp && Math.abs(dx) > 40 * dp)) closeCard(h);   // a pull past 30 % of the width, or a quick flick
                     invalidate();
                     return true;
                 }

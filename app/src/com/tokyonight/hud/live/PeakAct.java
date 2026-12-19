@@ -74,6 +74,7 @@ public class PeakAct extends Activity implements SensorEventListener {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
+            DeckCards.frame(c, 6 * dp, h - 8 * dp, w, m, dp, q);
             int acc = Metro.ACCENT;
             Terrain.Horizon hz = Terrain.horizon(getContext());
             if (hz == null || Float.isNaN(az)) {

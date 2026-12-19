@@ -78,6 +78,7 @@ public class WatchAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), h = getHeight(), m = 16 * dp;
+            DeckCards.frame(c, 6 * dp, h - 8 * dp, w, m, dp, q);
             int acc = Metro.ACCENT, dim = 0x99E2E8FF;
 
             // the true time, to the tenth

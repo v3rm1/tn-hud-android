@@ -22,6 +22,13 @@ final class DeckCards {
     /** the last card ends at y */
     void end(Canvas c, float y, float dp, Paint q) { if (cv == c) close(y + 12 * dp, dp, q); }
 
+    /** one card round the whole screen, from top to bottom (a map or a dial that fills the screen sits inside it) */
+    static void frame(Canvas c, float top, float bottom, float w, float m, float dp, Paint q) {
+        DeckCards d = new DeckCards();
+        d.on = true; d.cv = c; d.top = top; d.x0 = Math.max(4 * dp, m - 8 * dp); d.x1 = w - d.x0;
+        d.close(bottom, dp, q);
+    }
+
     private void close(float bottom, float dp, Paint q) {
         if (!on) return;
         on = false;

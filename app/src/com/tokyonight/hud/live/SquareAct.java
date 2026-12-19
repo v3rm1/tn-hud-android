@@ -52,6 +52,7 @@ public class SquareAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
+            DeckCards.frame(c, 6 * dp, h - 8 * dp, w, m, dp, q);
             if (cells == null) { text(c, "…", m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
             if (best[0] == 0) { text(c, "Nothing explored yet", m, 90 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false); return; }
             int s = (int) best[0];
