@@ -26,7 +26,7 @@ public class TripAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withHubTap(this, sv));
         load(false);
     }
 
@@ -107,10 +107,10 @@ public class TripAct extends Activity {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
-            text(c, "TN-HUD // TRIP", m, y, 11, acc, Paint.Align.LEFT, true);
+            text(c, "TN-HUD // TRIP \u25be", m, y, 11, acc, Paint.Align.LEFT, true);
             long trSaved = Prefs.lng(getContext(), "trSavedAt", 0);
             if (trSaved > 0 && !loading) {
-                text(c, "CACHED " + Ops.dur(Math.max(60000L, System.currentTimeMillis() - trSaved)).toUpperCase(Locale.ROOT) + " AGO", w - m, y, 9, dim, Paint.Align.RIGHT, true);
+                text(c, "CACHED " + Ops.dur(Math.max(60000L, System.currentTimeMillis() - trSaved)).toUpperCase(Locale.ROOT) + " AGO", w - m, y, 10, dim, Paint.Align.RIGHT, true);
             }
             if (brief != null && !brief.isEmpty() && !loading && trSaved == 0) Prefs.of(getContext()).edit().putLong("trSavedAt", System.currentTimeMillis()).apply();
             Context cx = getContext();
@@ -141,7 +141,7 @@ public class TripAct extends Activity {
                     for (String s : wrap(ln, w - 2 * m, 15, false)) { text(c, s, m, y, 15, 0xDDFFFFFF, Paint.Align.LEFT, false); y += 20 * dp; }
                     y += 4 * dp;
                 }
-                text(c, Ask.on(cx) ? "FROM WIKIVOYAGE, TOLD BY THE ON-DEVICE MODEL" : "FROM WIKIVOYAGE", m, y, 9, 0x66FFFFFF, Paint.Align.LEFT, true); y += 22 * dp;
+                text(c, Ask.on(cx) ? "FROM WIKIVOYAGE, TOLD BY THE ON-DEVICE MODEL" : "FROM WIKIVOYAGE", m, y, 10, 0x66FFFFFF, Paint.Align.LEFT, true); y += 22 * dp;
             } else if (loading) { text(c, "READING THE GUIDE…", m, y, 11, dim, Paint.Align.LEFT, true); y += 24 * dp; }
             for (String h : hols) { text(c, ("HOLIDAY THERE · " + h).toUpperCase(Locale.UK), m, y, 11, 0xFFF7768E, Paint.Align.LEFT, true); y += 18 * dp; }
             if (!hols.isEmpty()) y += 8 * dp;

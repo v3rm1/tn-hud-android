@@ -33,7 +33,7 @@ public class QuestAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withHubTap(this, sv));
         String said = getIntent().getStringExtra("mood");
         if (said != null && !said.trim().isEmpty()) typed(said);
         else if (Quests.on(this) && Quests.current(this) == null && Quests.done(this).isEmpty()) find(false);   // the first weekly one, now
@@ -144,7 +144,7 @@ public class QuestAct extends Activity {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 24 * dp, y + 34 * dp);
             q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
-            text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
+            text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
         }
@@ -163,8 +163,8 @@ public class QuestAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 40 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF;
-            text(c, "TN-HUD // SIDE QUESTS", m, y, 11, acc, Paint.Align.LEFT, true);
+            int acc = Metro.ACCENT, dim = 0x99E2E8FF;
+            text(c, "TN-HUD // SIDE QUESTS \u25be", m, y, 11, acc, Paint.Align.LEFT, true);
             Context cx = getContext();
             if (!Quests.on(cx)) { text(c, "Side quests are off (Settings › Days & errands)", m, y + 40 * dp, 13, dim, Paint.Align.LEFT, true); return; }
             Location f = Places.fix;
@@ -188,7 +188,7 @@ public class QuestAct extends Activity {
                 for (Quests.Opt o : opts) {
                     RectF r = new RectF(m, y, w - m, y + 62 * dp);
                     q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(0x44FFFFFF); c.drawRect(r, q);
-                    text(c, o.q.name, m + 12 * dp, y + 26 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);
+                    text(c, o.q.name, m + 12 * dp, y + 26 * dp, 18, Metro.BRIGHT, Paint.Align.LEFT, false);
                     if (o.fresh) text(c, "NEW", w - m - 10 * dp, y + 22 * dp, 10, acc, Paint.Align.RIGHT, true);
                     text(c, o.sub.toUpperCase(Locale.ROOT), m + 12 * dp, y + 48 * dp, 10, dim, Paint.Align.LEFT, true);
                     hits.add(new Object[]{r, o});
@@ -199,7 +199,7 @@ public class QuestAct extends Activity {
             Quests.Q mq = Quests.mood(cx);
             if (mq != null) {
                 text(c, ("NOW · " + (mq.brief == null ? "" : mq.brief)).toUpperCase(Locale.ROOT), m, y, 11, acc, Paint.Align.LEFT, true); y += 30 * dp;
-                for (String s : wrap(mq.name, w - 2 * m, 26)) { text(c, s, m, y, 26, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 30 * dp; }
+                for (String s : wrap(mq.name, w - 2 * m, 26)) { text(c, s, m, y, 26, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp; }
                 text(c, (mq.kind + " · " + Quests.far(mq, f)).toUpperCase(Locale.ROOT), m, y, 11, dim, Paint.Align.LEFT, true); y += 16 * dp;
                 float bx = chip(c, "GO", m, y, true, "gomood");
                 if (Assist.installed(cx, "de.komoot.android")) bx = chip(c, "KOMOOT", bx, y, false, "komootmood");
@@ -211,13 +211,13 @@ public class QuestAct extends Activity {
             Quests.Q cur = Quests.current(cx);
             text(c, "THIS WEEK", m, y, 11, dim, Paint.Align.LEFT, true); y += 34 * dp;
             if (cur == null) {
-                text(c, "no active quest", m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 22 * dp;
+                text(c, "no active quest", m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 22 * dp;
                 text(c, "THE NEXT ONE COMES ON SATURDAY", m, y, 11, dim, Paint.Align.LEFT, true); y += 16 * dp;
                 chip(c, "FIND ONE NOW", m, y, false, "now"); y += 56 * dp;
             } else {
-                for (String s : wrap(cur.name, w - 2 * m, 26)) { text(c, s, m, y, 26, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 30 * dp; }
+                for (String s : wrap(cur.name, w - 2 * m, 26)) { text(c, s, m, y, 26, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp; }
                 text(c, (cur.kind + " · " + Quests.far(cur, f)).toUpperCase(Locale.ROOT), m, y, 11, acc, Paint.Align.LEFT, true); y += 24 * dp;
-                for (String s : wrap(cur.brief == null ? "" : cur.brief, w - 2 * m, 15)) { text(c, s, m, y, 15, 0xCCFFFFFF, Paint.Align.LEFT, false); y += 20 * dp; }
+                for (String s : wrap(cur.brief == null ? "" : cur.brief, w - 2 * m, 15)) { text(c, s, m, y, 15, 0xCCE2E8FF, Paint.Align.LEFT, false); y += 20 * dp; }
                 y += 8 * dp;
                 float bx = chip(c, "GO", m, y, true, "go");
                 if (Assist.installed(cx, "de.komoot.android")) bx = chip(c, "KOMOOT", bx, y, false, "komoot");
@@ -248,12 +248,12 @@ public class QuestAct extends Activity {
                 q.setStyle(Paint.Style.FILL);
                 for (Quests.Q d : done) { q.setColor(acc); c.drawCircle((float) (cxm + (d.lon - mlo) * k * sc), (float) (cym - (d.lat - mla) * sc), 4 * dp, q); }
                 for (Quests.Q d : new Quests.Q[]{cur, mq}) if (d != null) {
-                    q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(2 * dp); q.setColor(d == mq ? 0xFFFFFFFF : acc);
+                    q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(2 * dp); q.setColor(d == mq ? Metro.BRIGHT : acc);
                     c.drawCircle((float) (cxm + (d.lon - mlo) * k * sc), (float) (cym - (d.lat - mla) * sc), 9 * dp, q);
                 }
                 if (f != null) {
                     float fx = (float) (cxm + (f.getLongitude() - mlo) * k * sc), fy = (float) (cym - (f.getLatitude() - mla) * sc);
-                    q.setStrokeWidth(2 * dp); q.setColor(0xFFFFFFFF);
+                    q.setStrokeWidth(2 * dp); q.setColor(Metro.BRIGHT);
                     c.drawLine(fx - 6 * dp, fy, fx + 6 * dp, fy, q); c.drawLine(fx, fy - 6 * dp, fx, fy + 6 * dp, q);
                 }
             }

@@ -28,7 +28,7 @@ public class WatchAct extends Activity {
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(v);
+        setContentView(SubAppChrome.withHubTap(this, v));
     }
 
     @Override protected void onResume() {
@@ -70,7 +70,7 @@ public class WatchAct extends Activity {
             Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 5 * dp, 0, 0);
             q.setStyle(Paint.Style.FILL); q.setColor(on ? acc : 0xFF000000); c.drawPath(path, q);
             if (!on) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(0xFF242B42); c.drawPath(path, q); }
-            text(c, s, x + 10 * dp, y + 20 * dp, 12, on ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
+            text(c, s, x + 10 * dp, y + 20 * dp, 12, on ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
         }
@@ -78,14 +78,14 @@ public class WatchAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), h = getHeight(), m = 16 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF;
-            text(c, "TN-HUD // WATCH", m, 40 * dp, 11, acc, Paint.Align.LEFT, true);
+            int acc = Metro.ACCENT, dim = 0x99E2E8FF;
+            text(c, "TN-HUD // WATCH \u25be", m, 40 * dp, 11, acc, Paint.Align.LEFT, true);
 
             // the true time, to the tenth
             long t = Watch.now();
             Calendar k = Calendar.getInstance(); k.setTimeInMillis(t);
             String hm = String.format(Locale.US, "%02d:%02d:%02d", k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE), k.get(Calendar.SECOND));
-            text(c, hm, m, 112 * dp, 56, 0xFFFFFFFF, Paint.Align.LEFT, false);
+            text(c, hm, m, 112 * dp, 56, Metro.BRIGHT, Paint.Align.LEFT, false);
             q.setTypeface(MetroShade.light); q.setTextSize(56 * dp);
             text(c, "." + (t % 1000) / 100, m + q.measureText(hm), 112 * dp, 28, dim, Paint.Align.LEFT, false);
             String src = syncing ? "ASKING NETWORK TIME…" : Watch.synced() ? String.format(Locale.US, "NETWORK TIME · ±%d MS", Math.max(1, Watch.ntpRtt / 2))
@@ -99,13 +99,13 @@ public class WatchAct extends Activity {
             if (!pending) {
                 tapZone.set(m, y, w - m, y + 150 * dp);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setColor(acc); c.drawRect(tapZone, q);
-                text(c, "TAP AS THE SECOND HAND", w / 2, tapZone.centerY() - 4 * dp, 14, 0xFFFFFFFF, Paint.Align.CENTER, true);
-                text(c, "REACHES 12", w / 2, tapZone.centerY() + 18 * dp, 14, 0xFFFFFFFF, Paint.Align.CENTER, true);
+                text(c, "TAP AS THE SECOND HAND", w / 2, tapZone.centerY() - 4 * dp, 14, Metro.BRIGHT, Paint.Align.CENTER, true);
+                text(c, "REACHES 12", w / 2, tapZone.centerY() + 18 * dp, 14, Metro.BRIGHT, Paint.Align.CENTER, true);
                 y = tapZone.bottom + 28 * dp;
             } else {
                 tapZone.setEmpty();
                 double off = tapOff + minAdj * 60;
-                text(c, "WATCH " + Watch.signed(off, 1) + " s", m, y + 36 * dp, 34, 0xFFFFFFFF, Paint.Align.LEFT, false);
+                text(c, "WATCH " + Watch.signed(off, 1) + " s", m, y + 36 * dp, 34, Metro.BRIGHT, Paint.Align.LEFT, false);
                 float cx = chip(c, "−1 MIN", m, y + 50 * dp, false, "min-");
                 chip(c, "+1 MIN", cx, y + 50 * dp, false, "min+");
                 y += 104 * dp;
@@ -129,7 +129,7 @@ public class WatchAct extends Activity {
             if (R.isEmpty()) text(c, "NO CHECKS SINCE IT WAS SET", m, y, 12, dim, Paint.Align.LEFT, true);
             else {
                 double days = (R.get(R.size() - 1).t - R.get(0).t) / (double) Watch.DAY;
-                text(c, Double.isNaN(rate) ? "RATE: CHECK AGAIN IN 12 H OR MORE" : "RATE " + Watch.signed(rate, 1) + " S/DAY", m, y, 14, Double.isNaN(rate) ? dim : 0xFFFFFFFF, Paint.Align.LEFT, true);
+                text(c, Double.isNaN(rate) ? "RATE: CHECK AGAIN IN 12 H OR MORE" : "RATE " + Watch.signed(rate, 1) + " S/DAY", m, y, 14, Double.isNaN(rate) ? dim : Metro.BRIGHT, Paint.Align.LEFT, true);
                 if (!Double.isNaN(rate)) {
                     boolean cosc = rate >= -4.0 && rate <= 6.0;
                     text(c, cosc ? "COSC OK (\u22124/+6)" : "OUT OF COSC", w - m, y, 10, cosc ? HomeData.GREEN : HomeData.ORANGE, Paint.Align.RIGHT, true);
@@ -146,7 +146,7 @@ public class WatchAct extends Activity {
                 for (int i = 0; i < bp.length; i++) {
                     if (bp[i] == null) continue;
                     y += 18 * dp;
-                    text(c, String.format(Locale.US, "%-11s %s S/DAY  (%.1f D)", Watch.POS[i].toUpperCase(Locale.ROOT), Watch.signed(bp[i][0], 1), bp[i][1]), m, y, 11, 0xCCFFFFFF, Paint.Align.LEFT, true);
+                    text(c, String.format(Locale.US, "%-11s %s S/DAY  (%.1f D)", Watch.POS[i].toUpperCase(Locale.ROOT), Watch.signed(bp[i][0], 1), bp[i][1]), m, y, 11, 0xCCE2E8FF, Paint.Align.LEFT, true);
                 }
             }
             y += 30 * dp;

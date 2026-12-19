@@ -108,7 +108,7 @@ final class HomeOne {
             TextView t = new TextView(ms.l);
             t.setText(names[i]); t.setTextColor(col); t.setTypeface(MetroShade.mono(ms.l));
             t.setTextSize(10); t.setLetterSpacing(0.10f); t.setSingleLine(true); t.setGravity(android.view.Gravity.CENTER);
-            t.setPadding(ms.px(4), ms.px(11), ms.px(4), ms.px(11));
+            t.setPadding(ms.px(4), ms.px(11), ms.px(4), ms.px(11)); t.setMinHeight(ms.px(44));
             t.setBackground(Glass.tactileCut(col, ms.px(6), Math.max(1, ms.px(1))));
             t.setContentDescription(names[i].toLowerCase(java.util.Locale.UK) + " hub");
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); ms.startIntent(new Intent(ms.l, cls[idx])); } });

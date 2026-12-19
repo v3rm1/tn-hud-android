@@ -145,10 +145,10 @@ public class AskAct extends Activity {
         lensChip.setText(Ask.LENSES[Ask.lens(this)]);
         lensChip.setTextColor(SubAppChrome.nightTint(this, HomeData.ORANGE));
         lensChip.setTypeface(MetroShade.mono(this));
-        lensChip.setTextSize(9f);
+        lensChip.setTextSize(10f);
         lensChip.setLetterSpacing(0.10f);
         lensChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
-        lensChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.ORANGE), Math.round(5 * dp), Math.max(1, Math.round(dp))));
+        lensChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.ORANGE), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         final android.widget.TextView fLens = lensChip;
         lensChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
             MetroFx.haptic(x, MetroFx.TICK);
@@ -166,10 +166,10 @@ public class AskAct extends Activity {
         sessChip.setText("THREADS");
         sessChip.setTextColor(SubAppChrome.nightTint(this, HomeData.VIOLET));
         sessChip.setTypeface(MetroShade.mono(this));
-        sessChip.setTextSize(9f);
+        sessChip.setTextSize(10f);
         sessChip.setLetterSpacing(0.10f);
         sessChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
-        sessChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.VIOLET), Math.round(5 * dp), Math.max(1, Math.round(dp))));
+        sessChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.VIOLET), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         sessChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
             MetroFx.haptic(x, MetroFx.TICK);
             showSessions();
@@ -182,10 +182,10 @@ public class AskAct extends Activity {
         voiceChip.setText("VOICE");
         voiceChip.setTextColor(SubAppChrome.nightTint(this, HomeData.CYAN));
         voiceChip.setTypeface(MetroShade.mono(this));
-        voiceChip.setTextSize(9f);
+        voiceChip.setTextSize(10f);
         voiceChip.setLetterSpacing(0.10f);
         voiceChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
-        voiceChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.CYAN), Math.round(5 * dp), Math.max(1, Math.round(dp))));
+        voiceChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.CYAN), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         voiceChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
             MetroFx.haptic(x, MetroFx.TICK);
             startActivity(new Intent(AskAct.this, VoiceDailyAct.class));
@@ -211,7 +211,7 @@ public class AskAct extends Activity {
             final int idx = i;
             android.widget.TextView tp = new android.widget.TextView(this);
             tp.setTypeface(MetroShade.mono(this));
-            tp.setTextSize(8.5f);
+            tp.setTextSize(10f);
             tp.setLetterSpacing(0.08f);
             tp.setGravity(android.view.Gravity.CENTER);
             tp.setSingleLine(true);
@@ -254,7 +254,7 @@ public class AskAct extends Activity {
             android.widget.TextView cp = new android.widget.TextView(this);
             cp.setText(ctxLbl[i]);
             cp.setTypeface(MetroShade.mono(this));
-            cp.setTextSize(8f);
+            cp.setTextSize(10f);
             cp.setLetterSpacing(0.06f);
             cp.setGravity(android.view.Gravity.CENTER);
             cp.setSingleLine(true);
@@ -373,7 +373,7 @@ public class AskAct extends Activity {
             int col = on[i] ? SubAppChrome.nightTint(this, cols[i]) : Metro.DIM;
             ctxPills[i].setText(lbl[i]);
             ctxPills[i].setTextColor(col);
-            ctxPills[i].setBackground(Glass.tactileCut(on[i] ? col : Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(on[i] ? 1.3f * dp : dp))));
+            ctxPills[i].setBackground(Glass.tactileCut(on[i] ? col : Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(on[i] ? 1.3f * dp : dp))));
         }
     }
 
@@ -393,7 +393,7 @@ public class AskAct extends Activity {
             chip.setTypeface(MetroShade.mono(this));
             chip.setTextSize(10.5f);
             chip.setPadding(Math.round(10 * dp), Math.round(6 * dp), Math.round(10 * dp), Math.round(6 * dp));
-            chip.setBackground(Glass.tactileCut(col, Math.round(5 * dp), Math.max(1, Math.round(dp))));
+            chip.setBackground(Glass.tactileCut(col, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
             chip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
                 MetroFx.haptic(x, MetroFx.TICK);
                 slashScroll.setVisibility(android.view.View.GONE);
@@ -463,7 +463,7 @@ public class AskAct extends Activity {
                 del.setTypeface(MetroShade.mono(this));
                 del.setTextSize(15f);
                 del.setPadding(Math.round(12 * dp), Math.round(4 * dp), Math.round(12 * dp), Math.round(4 * dp));
-                del.setBackground(Glass.tactileCut(HomeData.RED, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+                del.setBackground(Glass.tactileCut(HomeData.RED, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
                 del.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v0) {
                     MetroFx.haptic(v0, MetroFx.TICK);
                     deleteArchivedThread(idx);
@@ -539,7 +539,7 @@ public class AskAct extends Activity {
         for (int i = 0; i < 4; i++) {
             telPills[i].setText(txt[i]);
             telPills[i].setTextColor(col[i]);
-            telPills[i].setBackground(Glass.tactileCut(col[i] == Metro.DIM ? Metro.LINE : col[i], Math.round(4 * dp), Math.max(1, Math.round(dp))));
+            telPills[i].setBackground(Glass.tactileCut(col[i] == Metro.DIM ? Metro.LINE : col[i], Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         }
     }
 
@@ -2506,9 +2506,9 @@ public class AskAct extends Activity {
                 int railCol = isWeb ? cyan : (t.sys != null ? orange : green);
                 float cy = cardTop + 16 * dp;
                 String tag = t.sys != null ? "GHOST // " + t.sys : "GHOST // LOCAL";
-                text(c, tag, m + 12 * dp, cy, 8.5f, railCol, Paint.Align.LEFT, 0);
+                text(c, tag, m + 12 * dp, cy, 10f, railCol, Paint.Align.LEFT, 0);
                 if (t.speed != null && t.done) {
-                    text(c, t.speed.toUpperCase(Locale.ROOT), W - m - 10 * dp, cy, 8f, Metro.DIM, Paint.Align.RIGHT, 0);
+                    text(c, t.speed.toUpperCase(Locale.ROOT), W - m - 10 * dp, cy, 10f, Metro.DIM, Paint.Align.RIGHT, 0);
                 }
                 cy += 18 * dp;
                 if (t.a != null && !t.a.isEmpty()) {
@@ -2522,7 +2522,7 @@ public class AskAct extends Activity {
                     text(c, cd[0], m + 20 * dp, cy + 16 * dp, 18, Metro.TEXT, Paint.Align.LEFT, 2);
                     cy += 26 * dp;
                     if (t.shown[i]) { cy = para(c, cd[1] + (cd[2].isEmpty() ? "" : "\n" + cd[2]), m + 20 * dp, cy + 4 * dp, iw - 40 * dp, Metro.SUB, 13.5f); }
-                    else { text(c, "TAP TO TURN", m + 20 * dp, cy + 2 * dp, 8.5f, Metro.DIM, Paint.Align.LEFT, 0); cy += 14 * dp; }
+                    else { text(c, "TAP TO TURN", m + 20 * dp, cy + 2 * dp, 10f, Metro.DIM, Paint.Align.LEFT, 0); cy += 14 * dp; }
                     cy += 6 * dp;
                     RectF r = new RectF(m + 12 * dp, y0, W - m - 12 * dp, cy);
                     Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 1.5f * dp, r.width() * 0.25f);
@@ -2641,7 +2641,7 @@ public class AskAct extends Activity {
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.6f : 1.1f) * dp)); q.setColor(col);
             c.drawPath(path, q);
             text(c, title, r.left + 10 * dp, r.top + 19 * dp, 10.5f, col, Paint.Align.LEFT, 0);
-            text(c, sub, r.left + 10 * dp, r.top + 34 * dp, 8.5f, Metro.SUB, Paint.Align.LEFT, 0);
+            text(c, sub, r.left + 10 * dp, r.top + 34 * dp, 10f, Metro.SUB, Paint.Align.LEFT, 0);
         }
 
         void drawMiniChip(Canvas c, RectF r, String label, int col) {

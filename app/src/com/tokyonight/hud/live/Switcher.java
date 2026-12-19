@@ -333,6 +333,9 @@ final class Switcher extends View {
             stack.get(i).r.set(m, t, W - m, t + rh);
         }
         frontItem = front;
+        StringBuilder d = new StringBuilder("App switcher. ").append(L.size()).append(L.size() == 1 ? " app open" : " apps open");
+        if (hop != null) d.append(". Previous app: ").append(hop.label);
+        setContentDescription(d.toString());
         laidOut = true;
     }
     Item frontItem;
@@ -342,9 +345,10 @@ final class Switcher extends View {
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), x = 16 * dp;
         long t = SystemClock.uptimeMillis() - t0;
-        if (loading || t < 900) postInvalidateOnAnimation();
+        boolean mo = Motion.on(getContext());
+        if (mo && (loading || t < 900)) postInvalidateOnAnimation();
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, 0, W, H, p);
-        text(c, NcPlate.decode("switch", t), x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
+        text(c, mo ? NcPlate.decode("switch", t) : "SWITCH", x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
         text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING…" : "ACTIVE LINKS · " + live(), W - x, 54 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
         if (!allowed) {
             text(c, "Settings › Apps › Special access › Usage data access › TN-HUD", x, 126 * dp, 14, MetroShade.regular, Metro.SUB, false);
@@ -360,11 +364,11 @@ final class Switcher extends View {
         for (int i = 0; i < n; i++) {
             Item it = stack.get(i);
             if (it.r.bottom < listR.top || it.r.top > listR.bottom) continue;
-            float appear = loading ? 0 : Math.min(1, Math.max(0, (t - (n - 1 - i) * 40) / 260f));      // the newest decode in first
+            float appear = !mo ? 1 : loading ? 0 : Math.min(1, Math.max(0, (t - (n - 1 - i) * 40) / 260f));      // the newest decode in first
             card(c, it, now, appear, mx, n <= 1 ? 1f : 0.6f + 0.4f * i / (n - 1), false);
         }
         c.restoreToCount(kc);
-        if (hop != null) card(c, hop, now, loading ? 0 : Math.min(1, Math.max(0, (t - n * 40) / 260f)), mx, 1f, true);
+        if (hop != null) card(c, hop, now, !mo ? 1 : loading ? 0 : Math.min(1, Math.max(0, (t - n * 40) / 260f)), mx, 1f, true);
         // the foot: the undo bar after a close, else what the finger is doing
         undoR.setEmpty();
         if (!pending.isEmpty()) {

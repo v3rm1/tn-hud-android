@@ -54,7 +54,7 @@ public class RoutinesAct extends Activity {
         body.addView(SubAppChrome.header(this, "ROUTINES", HomeData.VIOLET, null));
         TextView sub0 = new TextView(this);
         sub0.setText("AUTOMATION & PRIVACY MATRIX");
-        sub0.setTextSize(9f); sub0.setLetterSpacing(0.14f); sub0.setTextColor(Metro.DIM); sub0.setTypeface(mono);
+        sub0.setTextSize(10f); sub0.setLetterSpacing(0.14f); sub0.setTextColor(Metro.DIM); sub0.setTypeface(mono);
         sub0.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         body.addView(sub0);
         if (!Priv.ready()) {
@@ -395,12 +395,12 @@ public class RoutinesAct extends Activity {
         TextView t = new TextView(this);
         t.setText(label);
         t.setTypeface(mono);
-        t.setTextSize(9f);
+        t.setTextSize(10f);
         t.setLetterSpacing(0.08f);
         int tinted = SubAppChrome.nightTint(this, col);
         t.setTextColor(tinted);
         t.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
-        t.setBackground(Glass.tactileCut(col == Metro.DIM ? Metro.LINE : tinted, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        t.setBackground(Glass.tactileCut(col == Metro.DIM ? Metro.LINE : tinted, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); onTap.run(); } });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = Math.round(5 * dp);

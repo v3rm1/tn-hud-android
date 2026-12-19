@@ -466,7 +466,13 @@ final class MetroShade {
         t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false);
         q.addView(t);
         q.setContentDescription(label + ", " + state);
-        q.setOnClickListener(l);
+        final View.OnClickListener inner = l;
+        q.setOnClickListener(new View.OnClickListener() { public void onClick(final View v) {
+            if (inner == null) return;
+            v.setAlpha(0.45f);                                       // asked: the radio takes a moment, the tile shows it is working
+            v.postDelayed(new Runnable() { public void run() { v.setAlpha(1f); } }, 3500);
+            inner.onClick(v);
+        } });
         quick.addView(q);
     }
 

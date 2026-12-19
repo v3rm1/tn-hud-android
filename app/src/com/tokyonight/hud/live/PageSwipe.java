@@ -63,7 +63,7 @@ final class PageSwipe {
         if (title != null) Metro.decode(title, name, 0);
         if (content != null && dir != 0) {
             content.setTranslationX(dir * 56 * dp);
-            content.animate().translationX(0).setDuration(280).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();
+            content.animate().translationX(0).setDuration(Motion.dur(content.getContext(), 280)).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();
         }
     }
 }

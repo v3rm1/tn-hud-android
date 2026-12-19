@@ -242,9 +242,9 @@ final class Metro {
         lp.rightMargin = Math.round(16 * dp);
         root.addView(t, lp);
         t.setAlpha(0f); t.setTranslationY(10 * dp);
-        t.animate().alpha(1f).translationY(0).setDuration(150).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        t.animate().alpha(1f).translationY(0).setDuration(Motion.dur(t.getContext(), 150)).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         t.postDelayed(new Runnable() { public void run() {
-            t.animate().translationY(8 * dp).alpha(0).setDuration(150).withEndAction(new Runnable() { public void run() { root.removeView(t); } }).start();
+            t.animate().translationY(8 * dp).alpha(0).setDuration(Motion.dur(t.getContext(), 150)).withEndAction(new Runnable() { public void run() { root.removeView(t); } }).start();
         } }, 2200);
     }
 

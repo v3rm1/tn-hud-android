@@ -32,6 +32,8 @@ import android.widget.TextView;
  * so text is readable. The blur needs Android 12 (API 31).
  */
 final class Glass {
+    /** the one corner cut of a control (dp); cards use 10 */
+    static final float CUT = 6f;
     interface Pick { void on(int which); }
     interface Multi { void on(boolean[] checked); }
 

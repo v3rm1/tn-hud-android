@@ -98,7 +98,7 @@ public class FujiAct extends Activity {
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth((down ? 1.6f : 1f) * dp);
             q.setColor(primary || down ? acc : Metro.LINE);
             c.drawPath(path, q);
-            text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
+            text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
         }
@@ -106,7 +106,7 @@ public class FujiAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 40 * dp;
-            int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT), dim = 0x99FFFFFF;
+            int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT), dim = 0x99E2E8FF;
             Context k = getContext();
             text(c, "TN-HUD // CAMERA \u25be · " + Fuji.modelName(k), m, y, 11, acc, Paint.Align.LEFT, true);
             hits.add(new Object[]{new RectF(m - 4 * dp, y - 16 * dp, m + 180 * dp, y + 10 * dp), "hubs"});
@@ -116,14 +116,14 @@ public class FujiAct extends Activity {
             text(c, "THE LIGHT NOW: " + now, m, y, 11, dim, Paint.Align.LEFT, true);
             y += 44 * dp;
             String[] r = list.get(idx);
-            for (String s : wrap(r[0], w - 2 * m, 30)) { text(c, s, m, y, 30, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 34 * dp; }
+            for (String s : wrap(r[0], w - 2 * m, 30)) { text(c, s, m, y, 30, Metro.BRIGHT, Paint.Align.LEFT, false); y += 34 * dp; }
             text(c, ("FOR " + r[1] + (r[1].equals(light) ? " · TODAY'S" : "")).toUpperCase(Locale.UK), m, y, 10, acc, Paint.Align.LEFT, true); y += 22 * dp;
             for (String s : wrap(r[2], w - 2 * m, 15)) { text(c, s, m, y, 15, dim, Paint.Align.LEFT, false); y += 20 * dp; }
             y += 14 * dp;
             for (int i = 3; i + 1 < r.length; i += 2) {
                 q.setStyle(Paint.Style.FILL); q.setColor(Metro.RULE); c.drawRect(m, y - 18 * dp, w - m, y - 18 * dp + Math.max(1, dp / 2), q);
                 text(c, r[i].toUpperCase(Locale.UK), m, y, 10, dim, Paint.Align.LEFT, true);
-                text(c, r[i + 1], w - m, y, 15, 0xFFFFFFFF, Paint.Align.RIGHT, false);
+                text(c, r[i + 1], w - m, y, 15, Metro.BRIGHT, Paint.Align.RIGHT, false);
                 y += 30 * dp;
             }
             y += 6 * dp;
@@ -136,7 +136,7 @@ public class FujiAct extends Activity {
             y += 70 * dp;
             // the week's assignment
             text(c, "THIS WEEK'S ASSIGNMENT", m, y, 11, acc, Paint.Align.LEFT, true); y += 34 * dp;
-            for (String s : wrap(Fuji.theme(), w - 2 * m, 24)) { text(c, s, m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 28 * dp; }
+            for (String s : wrap(Fuji.theme(), w - 2 * m, 24)) { text(c, s, m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 28 * dp; }
             Quests.Q qu = Quests.current(k);
             if (qu != null) {
                 text(c, ("SHOOT IT AT THE SIDE QUEST: " + qu.name).toUpperCase(Locale.getDefault()), m, y, 10, dim, Paint.Align.LEFT, true); y += 12 * dp;
@@ -147,7 +147,7 @@ public class FujiAct extends Activity {
             String[] st = Prefs.of(k).getBoolean("fjAstro", true) ? Fuji.astroLines(System.currentTimeMillis()) : null;
             if (st != null) {
                 text(c, "STARS TONIGHT", m, y, 11, acc, Paint.Align.LEFT, true); y += 34 * dp;
-                for (String s : wrap(st[0], w - 2 * m, 24)) { text(c, s, m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 28 * dp; }
+                for (String s : wrap(st[0], w - 2 * m, 24)) { text(c, s, m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 28 * dp; }
                 for (int i = 1; i < 4; i++) {
                     if (st[i].isEmpty()) continue;
                     for (String s : wrap(st[i], w - 2 * m, 14)) { text(c, s, m, y, 14, dim, Paint.Align.LEFT, false); y += 19 * dp; }
@@ -159,7 +159,7 @@ public class FujiAct extends Activity {
             text(c, "FIRMWARE", m, y, 11, acc, Paint.Align.LEFT, true); y += 30 * dp;
             String[] f = Prefs.of(k).getString("fjFwLatest", "").split("\t", 3);
             if (f.length >= 1 && !f[0].isEmpty()) {
-                text(c, "Latest: Ver." + f[0] + (f.length > 1 && !f[1].isEmpty() ? "  (" + f[1] + ")" : ""), m, y, 20, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 24 * dp;
+                text(c, "Latest: Ver." + f[0] + (f.length > 1 && !f[1].isEmpty() ? "  (" + f[1] + ")" : ""), m, y, 20, Metro.BRIGHT, Paint.Align.LEFT, false); y += 24 * dp;
                 if (f.length > 2) for (String s : wrap(f[2], w - 2 * m, 14)) { text(c, s, m, y, 14, dim, Paint.Align.LEFT, false); y += 19 * dp; }
                 text(c, "YOUR CAMERA'S: HOLD DISP/BACK WHILE SWITCHING IT ON", m, y + 4 * dp, 10, dim, Paint.Align.LEFT, true); y += 20 * dp;
             } else { text(c, checking ? "checking…" : "not checked yet", m, y, 18, dim, Paint.Align.LEFT, false); y += 24 * dp; }

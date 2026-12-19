@@ -55,7 +55,7 @@ public class InboxAct extends Activity implements App.FullBleed {
         hdrR.setGravity(Gravity.CENTER_VERTICAL);
         TextView vipBtn = tv("+ VIP", 9.5f, HomeData.ORANGE);
         vipBtn.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
-        vipBtn.setBackground(Glass.tactileCut(HomeData.ORANGE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        vipBtn.setBackground(Glass.tactileCut(HomeData.ORANGE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         vipBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             MetroFx.haptic(v, MetroFx.TICK);
             showVipManager();
@@ -65,7 +65,7 @@ public class InboxAct extends Activity implements App.FullBleed {
         hdrR.addView(vipBtn, vlp);
         TextView hist = tv("HISTORY", 9.5f, Metro.SUB);
         hist.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
-        hist.setBackground(Glass.tactileCut(Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        hist.setBackground(Glass.tactileCut(Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         hist.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             try { startActivity(new android.content.Intent(InboxAct.this, NoteHistoryAct.class)); } catch (Throwable ignored) { }
         } });
@@ -403,7 +403,7 @@ public class InboxAct extends Activity implements App.FullBleed {
     private View actChip(String label, int col, final Runnable tap) {
         TextView t = tv(label, 9, col);
         t.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
-        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Math.round(6 * dp);
         t.setLayoutParams(lp);

@@ -25,7 +25,7 @@ public class CardAct extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(0xFF000000);
         sv.addView(new V(this));
-        setContentView(sv);
+        setContentView(SubAppChrome.withHubTap(this, sv));
     }
 
     static String pct(float f) { return Math.round(f * 100) + " %"; }
@@ -46,7 +46,7 @@ public class CardAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 40 * dp, iw = W - 2 * m;
             int acc0 = Metro.ACCENT, alt = 0xFFBB9AF7;
-            text(c, "TN-HUD // MODEL REPORT CARD", m, y, 11, acc0, Paint.Align.LEFT, 0);
+            text(c, "TN-HUD // MODEL REPORT CARD \u25be", m, y, 11, acc0, Paint.Align.LEFT, 0);
             y += 46 * dp;
             // ---- today's guesses
             int today = Days.day(System.currentTimeMillis());
@@ -68,8 +68,8 @@ public class CardAct extends Activity {
                 c.drawRect(m + i * bw + 2 * dp, y + bh - hgt, m + (i + 1) * bw - 2 * dp, y + bh, q);
             }
             y += bh + 16 * dp;
-            text(c, "14 DAYS AGO", m, y, 9, Metro.DIM, Paint.Align.LEFT, 0);
-            text(c, "TODAY", W - m, y, 9, Metro.DIM, Paint.Align.RIGHT, 0);
+            text(c, "14 DAYS AGO", m, y, 10, Metro.DIM, Paint.Align.LEFT, 0);
+            text(c, "TODAY", W - m, y, 10, Metro.DIM, Paint.Align.RIGHT, 0);
             y += 10 * dp;
             // ---- by rank
             float all = 0; for (float v : rank) all += v;
@@ -109,8 +109,8 @@ public class CardAct extends Activity {
                 }
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setColor(cols[s]); c.drawPath(path, q);
             }
-            text(c, "PREDICTED →", x1, y1 + 16 * dp, 9, Metro.DIM, Paint.Align.RIGHT, 0);
-            text(c, "↑ OBSERVED", x0 + 4 * dp, y0 + 14 * dp, 9, Metro.DIM, Paint.Align.LEFT, 0);
+            text(c, "PREDICTED →", x1, y1 + 16 * dp, 10, Metro.DIM, Paint.Align.RIGHT, 0);
+            text(c, "↑ OBSERVED", x0 + 4 * dp, y0 + 14 * dp, 10, Metro.DIM, Paint.Align.LEFT, 0);
             y = y1 + 36 * dp;
             String[] lab = {"NOTIFICATIONS OPENED", "NOW TILES TAPPED"};
             for (int s = 0; s < 2; s++) {
@@ -132,7 +132,7 @@ public class CardAct extends Activity {
                 q.setTypeface(MetroShade.semi); q.setTextSize(16 * dp);
                 text(c, fit((String) mv[0], iw - 90 * dp), m, y, 16, Metro.TEXT, Paint.Align.LEFT, 2);
                 y += 18 * dp;
-                text(c, ((String) mv[1]).toUpperCase(Locale.getDefault()) + " · " + pct(m0) + " → " + pct(m1), m, y, 9, Metro.DIM, Paint.Align.LEFT, 0);
+                text(c, ((String) mv[1]).toUpperCase(Locale.getDefault()) + " · " + pct(m0) + " → " + pct(m1), m, y, 10, Metro.DIM, Paint.Align.LEFT, 0);
                 y += 24 * dp;
             }
             note(c, "Each now tile has a Beta(1 + taps, 1 + refusals) per place, part of day and weekday or weekend; its mean against the one kept a week earlier. Everything here is worked out and kept on this phone.", m, y + 6 * dp, iw);

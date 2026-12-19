@@ -65,6 +65,8 @@ final class SubAppChrome {
         back.setTypeface(MetroShade.mono(a));
         back.setTextSize(18);
         back.setPadding(0, 0, Math.round(8 * dp), 0);
+        back.setMinWidth(Math.round(36 * dp)); back.setMinHeight(Math.round(44 * dp)); back.setGravity(Gravity.CENTER_VERTICAL);
+        back.setContentDescription("Back");
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); a.finish(); } });
         row.addView(back);
 
@@ -80,6 +82,8 @@ final class SubAppChrome {
         ttl.setTypeface(MetroShade.mono(a));
         ttl.setTextSize(11);
         ttl.setLetterSpacing(0.14f);
+        ttl.setMinHeight(Math.round(44 * dp)); ttl.setGravity(Gravity.CENTER_VERTICAL);
+        ttl.setContentDescription(title + ", switch hub");
         ttl.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); showHubSwitcher(a); } });
         row.addView(ttl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -90,10 +94,10 @@ final class SubAppChrome {
             mp.setText("\u25cf " + (am.length() > 8 ? am.substring(0, 8) : am));
             mp.setTextColor(mc);
             mp.setTypeface(MetroShade.mono(a));
-            mp.setTextSize(8.5f);
+            mp.setTextSize(10f);
             mp.setLetterSpacing(0.10f);
             mp.setPadding(Math.round(6 * dp), Math.round(2 * dp), Math.round(6 * dp), Math.round(2 * dp));
-            mp.setBackground(Glass.tactileCut(mc, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+            mp.setBackground(Glass.tactileCut(mc, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
             mp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); ModeEngine.showSheet(a); } });
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             mlp.rightMargin = rightAction != null ? Math.round(6 * dp) : 0;
@@ -138,6 +142,25 @@ final class SubAppChrome {
         } });
     }
 
+    /** a canvas screen that draws its own "TN-HUD // NAME" line: a tap on that line opens the hub switcher, as the title of a
+     *  headed screen does. The touches pass through to the screen unchanged. */
+    static android.widget.FrameLayout withHubTap(final Activity a, View content) {
+        final float dp = a.getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout f = new android.widget.FrameLayout(a) {
+            float dx, dy; long dt;
+            @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+                int m = e.getActionMasked();
+                if (m == android.view.MotionEvent.ACTION_DOWN) { dx = e.getX(); dy = e.getY(); dt = e.getEventTime(); }
+                else if (m == android.view.MotionEvent.ACTION_UP && dx < 280 * dp && dy < 64 * dp && e.getEventTime() - dt < 350
+                        && Math.hypot(e.getX() - dx, e.getY() - dy) < 10 * dp) { MetroFx.haptic(this, MetroFx.TICK); showHubSwitcher(a); }
+                return super.dispatchTouchEvent(e);
+            }
+        };
+        f.setBackgroundColor(0xFF000000);
+        f.addView(content, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        return f;
+    }
+
     /** a camera screen without a header of its own: the shared tabs above its content */
     static LinearLayout withCameraTabs(Activity a, View content, int active) {
         float dp = a.getResources().getDisplayMetrics().density;
@@ -175,12 +198,14 @@ final class SubAppChrome {
             tv.setSingleLine(true);
             tv.setFontFeatureSettings("tnum");
             tv.setTypeface(MetroShade.mono(c));
-            tv.setTextSize(9.5f);
+            tv.setTextSize(10f);
             tv.setLetterSpacing(0.12f);
             tv.setGravity(Gravity.CENTER);
             tv.setTextColor(sel ? 0xFFE2E8FF : Metro.DIM);
+            tv.setMinHeight(Math.round(44 * dp));
+            tv.setContentDescription(labels[i] + (sel ? ", selected" : ""));
             tv.setPadding(Math.round(6 * dp), Math.round(7 * dp), Math.round(6 * dp), Math.round(8 * dp));
-            tv.setBackground(Glass.tactileCut(sel ? acc : 0xFF1C2233, Math.round(5 * dp), Math.max(1, Math.round(dp))));
+            tv.setBackground(Glass.tactileCut(sel ? acc : 0xFF1C2233, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
             tv.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); if (onPick != null) onPick.on(idx); }
             });
@@ -235,7 +260,7 @@ final class SubAppChrome {
                 btn.setLetterSpacing(0.10f);
                 btn.setGravity(Gravity.CENTER);
                 btn.setPadding(g.px(8), g.px(11), g.px(8), g.px(11));
-                btn.setBackground(Glass.tactileCut(col, g.px(6), Math.max(1, g.px(cur ? 1.8f : 1.1f))));
+                btn.setBackground(Glass.tactileCut(col, g.px(Glass.CUT), Math.max(1, g.px(cur ? 1.8f : 1.1f))));
                 btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                     MetroFx.haptic(v, MetroFx.TICK);
                     if (ref[0] != null) try { ref[0].dismiss(); } catch (Throwable ignored) { }
@@ -280,7 +305,7 @@ final class SubAppChrome {
             btn.setText(actionLabel.toUpperCase(java.util.Locale.ROOT));
             btn.setTextColor(ac); btn.setTypeface(MetroShade.mono(c)); btn.setTextSize(10); btn.setLetterSpacing(0.12f);
             btn.setPadding(Math.round(12 * dp), Math.round(8 * dp), Math.round(12 * dp), Math.round(8 * dp));
-            btn.setBackground(Glass.tactileCut(ac, Math.round(5 * dp), Math.max(1, Math.round(dp))));
+            btn.setBackground(Glass.tactileCut(ac, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
             btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); action.run(); } });
             box.addView(btn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -315,10 +340,10 @@ final class SubAppChrome {
         int acc = nightTint(c, Metro.ACCENT);
         pill.setTextColor(acc);
         pill.setTypeface(MetroShade.mono(c));
-        pill.setTextSize(9.5f);
+        pill.setTextSize(10f);
         pill.setLetterSpacing(0.12f);
         pill.setPadding(Math.round(10 * dp), Math.round(7 * dp), Math.round(10 * dp), Math.round(7 * dp));
-        pill.setBackground(Glass.tactileCut(acc, Math.round(6 * dp), Math.max(1, Math.round(1.2f * dp))));
+        pill.setBackground(Glass.tactileCut(acc, Math.round(Glass.CUT * dp), Math.max(1, Math.round(1.2f * dp))));
         pill.setVisibility(View.GONE);
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             MetroFx.haptic(v, MetroFx.TICK);

@@ -127,7 +127,7 @@ public class TracksAct extends Activity {
             float cw = (w - 2 * m) / 4;
             for (int i = 0; i < 4; i++) {
                 text(c, big[i], m + i * cw, 128 * dp, 26, MetroShade.light, Metro.TEXT, Paint.Align.LEFT);
-                text(c, lab[i], m + i * cw, 146 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
+                text(c, lab[i], m + i * cw, 146 * dp, 10, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
             // ---- the paths
             // the lines under the map, one per row (newest path, how it compares, gait, pace), then the climbing chart;
@@ -198,7 +198,7 @@ public class TracksAct extends Activity {
                 mapToggleRect.set(area.right - 56 * dp, area.top + 6 * dp, area.right - 6 * dp, area.top + 26 * dp);
                 q.setStyle(Paint.Style.FILL); q.setColor(0xCC000000); c.drawRect(mapToggleRect, q);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(useMap ? acc : Metro.LINE); c.drawRect(mapToggleRect, q);
-                text(c, useMap ? "MAP" : "TOPO", mapToggleRect.centerX(), mapToggleRect.centerY() + 3.5f * dp, 8.5f, MetroShade.mono(cx), useMap ? acc : Metro.SUB, Paint.Align.CENTER);
+                text(c, useMap ? "MAP" : "TOPO", mapToggleRect.centerX(), mapToggleRect.centerY() + 3.5f * dp, 10f, MetroShade.mono(cx), useMap ? acc : Metro.SUB, Paint.Align.CENTER);
             }
             q.setTypeface(MetroShade.mono(cx)); q.setTextSize(10 * dp);
             for (int i = 0; i < info.size(); i++) {                   // each line fitted to the width (the pace line leaves room for its dots)
@@ -223,8 +223,8 @@ public class TracksAct extends Activity {
                 float bx = m + i * bw + 4 * dp, hh = (bh - 16 * dp) * day[i] / mx;   // room above the tallest bar for its number
                 q.setStyle(Paint.Style.FILL); q.setColor(day[i] > 0 ? acc : Metro.LINE);
                 c.drawRect(bx, top + bh - Math.max(1.5f * dp, hh), bx + bw - 8 * dp, top + bh, q);
-                if (day[i] > 0) text(c, String.valueOf(Math.round(day[i])), bx, top + bh - hh - 4 * dp, 9, MetroShade.mono(cx), Metro.TEXT, Paint.Align.LEFT);
-                text(c, dn[i], bx, top + bh + 14 * dp, 9, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
+                if (day[i] > 0) text(c, String.valueOf(Math.round(day[i])), bx, top + bh - hh - 4 * dp, 10, MetroShade.mono(cx), Metro.TEXT, Paint.Align.LEFT);
+                text(c, dn[i], bx, top + bh + 14 * dp, 10, MetroShade.mono(cx), Metro.SUB, Paint.Align.LEFT);
             }
             // ---- outdoor & map sibling tools strip (chamfered plates, gesture-pill safe)
             toolHits.clear();
@@ -237,10 +237,10 @@ public class TracksAct extends Activity {
                 if (down) { q.setStyle(Paint.Style.FILL); q.setColor((acc & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.5f : 1f) * dp)); q.setColor(down ? acc : Metro.LINE);
                 c.drawPath(path, q);
-                text(c, TOOL_LAB[i], r.centerX(), r.centerY() + 3.5f * dp, 8.5f, MetroShade.mono(cx), down ? Metro.TEXT : Metro.SUB, Paint.Align.CENTER);
+                text(c, TOOL_LAB[i], r.centerX(), r.centerY() + 3.5f * dp, 10f, MetroShade.mono(cx), down ? Metro.TEXT : Metro.SUB, Paint.Align.CENTER);
                 toolHits.add(new Object[]{r, TOOL_CLS[i]});
             }
-            text(c, months ? "tap the title for this week" : "\u2190 swipe for earlier weeks · tap the title for 120 days", w - m, h - 28 * dp, 9, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
+            text(c, months ? "tap the title for this week" : "\u2190 swipe for earlier weeks · tap the title for 120 days", w - m, h - 28 * dp, 10, MetroShade.mono(cx), Metro.DIM, Paint.Align.RIGHT);
         }
     }
 }

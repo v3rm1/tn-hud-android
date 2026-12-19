@@ -26,7 +26,7 @@ public class WeekendAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withHubTap(this, sv));
         if (Weekend.plan(this) == null) replan();
     }
 
@@ -101,7 +101,7 @@ public class WeekendAct extends Activity {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 24 * dp, y + 34 * dp);
             q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
-            text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : 0xFFFFFFFF, Paint.Align.LEFT, true);
+            text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
         }
@@ -109,17 +109,17 @@ public class WeekendAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 40 * dp;
-            int acc = Metro.ACCENT, dim = 0x99FFFFFF;
-            text(c, "TN-HUD // WEEKEND", m, y, 11, acc, Paint.Align.LEFT, true);
+            int acc = Metro.ACCENT, dim = 0x99E2E8FF;
+            text(c, "TN-HUD // WEEKEND \u25be", m, y, 11, acc, Paint.Align.LEFT, true);
             org.json.JSONObject pl = Weekend.plan(getContext());
             y += 46 * dp;
             if (pl == null) {
-                text(c, busy ? "planning…" : "no plan yet", m, y, 26, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 30 * dp;
+                text(c, busy ? "planning…" : "no plan yet", m, y, 26, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp;
                 if (!busy) chip(c, "PLAN MY WEEKEND", m, y, true, "replan");
                 drawnH = y + 60 * dp;
                 return;
             }
-            for (String s : wrap(pl.optString("headline"), w - 2 * m, 26)) { text(c, s, m, y, 26, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 30 * dp; }
+            for (String s : wrap(pl.optString("headline"), w - 2 * m, 26)) { text(c, s, m, y, 26, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp; }
             org.json.JSONArray wx = pl.optJSONArray("wx");
             for (int i = 0; wx != null && i < wx.length(); i++) { text(c, wx.optString(i).toUpperCase(Locale.UK), m, y, 11, dim, Paint.Align.LEFT, true); y += 17 * dp; }
             y += 16 * dp;
@@ -129,10 +129,10 @@ public class WeekendAct extends Activity {
                 org.json.JSONObject x = it.optJSONObject(i), o = Weekend.cur(x);
                 if (o == null) continue;
                 text(c, (Weekend.when(x.optLong("at")) + " · " + x.optString("what")).toUpperCase(Locale.UK), m, y, 12, acc, Paint.Align.LEFT, true); y += 30 * dp;
-                for (String s : wrap(o.optString("name"), w - 2 * m, 24)) { text(c, s, m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 28 * dp; }
+                for (String s : wrap(o.optString("name"), w - 2 * m, 24)) { text(c, s, m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 28 * dp; }
                 text(c, o.optString("sub").toUpperCase(Locale.ROOT), m, y, 10, dim, Paint.Align.LEFT, true); y += 16 * dp;
                 if (x.has("note")) { text(c, x.optString("note").toUpperCase(Locale.ROOT), m, y, 10, dim, Paint.Align.LEFT, true); y += 16 * dp; }
-                if (x.has("who")) { text(c, ("ASK " + x.optString("who") + "?").toUpperCase(Locale.getDefault()), m, y, 11, 0xFFFFFFFF, Paint.Align.LEFT, true); y += 16 * dp; }
+                if (x.has("who")) { text(c, ("ASK " + x.optString("who") + "?").toUpperCase(Locale.getDefault()), m, y, 11, Metro.BRIGHT, Paint.Align.LEFT, true); y += 16 * dp; }
                 y += 6 * dp;
                 float bx = chip(c, "ADD", m, y, true, new Object[]{"add", i});
                 int n = x.optJSONArray("opts") == null ? 0 : x.optJSONArray("opts").length();

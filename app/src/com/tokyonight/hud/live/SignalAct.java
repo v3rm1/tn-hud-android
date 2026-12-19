@@ -26,7 +26,7 @@ public class SignalAct extends Activity {
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(v);
+        setContentView(SubAppChrome.withHubTap(this, v));
         Places.now(this, new Places.Got() { public void on(final android.location.Location l) {
             if (l == null) { status = "No location"; v.invalidate(); return; }
             status = "Kriging…"; v.invalidate();
@@ -57,7 +57,7 @@ public class SignalAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
-            text(c, "TN-HUD // SIGNAL MAP", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            text(c, "TN-HUD // SIGNAL MAP \u25be", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             if (map == null) { text(c, status, m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
             if (map.z == null) {
                 text(c, map.pts.length + " samples here so far", m, 90 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false);
@@ -104,9 +104,9 @@ public class SignalAct extends Activity {
                         : String.format(Locale.ROOT, "BEST FOR A CALL: %d M %s · %.0f dBm", Math.round(d / 10) * 10, Signal.compass(best[0], best[1]), best[2]), m, y, 10, 0xFF9ECE6A, Paint.Align.LEFT, true);
                 y += 18 * dp;
             }
-            text(c, map.pts.length + " SAMPLES · " + dead + " DEAD SPOTS (< -110 dBm) · " + all.size() + " LOGGED IN ALL", m, y, 9, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, map.pts.length + " SAMPLES · " + dead + " DEAD SPOTS (< -110 dBm) · " + all.size() + " LOGGED IN ALL", m, y, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
             y += 16 * dp;
-            text(c, String.format(Locale.ROOT, "VARIOGRAM: NUGGET %.1f · SILL %.1f · RANGE %.0f M (EXPONENTIAL)", map.v[0], map.v[1], map.v[2]), m, y, 9, 0x77FFFFFF, Paint.Align.LEFT, true);
+            text(c, String.format(Locale.ROOT, "VARIOGRAM: NUGGET %.1f · SILL %.1f · RANGE %.0f M (EXPONENTIAL)", map.v[0], map.v[1], map.v[2]), m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {

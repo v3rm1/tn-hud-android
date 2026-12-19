@@ -57,7 +57,7 @@ final class NcPlate {
                 text(c, "›", r.right - (70 - i * 16) * dp, r.centerY() + 12 * sd, 34, MetroShade.light, ((int) (255 * (0.25f + 0.75f * a)) << 24) | (fg & 0xFFFFFF));
             }
         } else if (mark == 1) text(c, "×", r.right - 44 * dp, r.centerY() + 12 * sd, 34, MetroShade.light, fg);
-        if (!small) text(c, String.format(Locale.US, "0x%02X", title.hashCode() & 0xFF), r.right - 28 * dp, r.bottom - 10 * dp, 9, null, prog > 0.5f ? 0xFF000000 : Metro.LINE);
+        if (!small) text(c, String.format(Locale.US, "0x%02X", title.hashCode() & 0xFF), r.right - 28 * dp, r.bottom - 10 * dp, 10, null, prog > 0.5f ? 0xFF000000 : Metro.LINE);
     }
 
     /** a toggle chip: chamfered outline, filled in its colour when on */

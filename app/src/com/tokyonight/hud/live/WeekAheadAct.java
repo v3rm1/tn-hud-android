@@ -27,7 +27,7 @@ public class WeekAheadAct extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withHubTap(this, sv));
         week = WeekAhead.kept(this);
         load();
     }
@@ -80,7 +80,7 @@ public class WeekAheadAct extends Activity {
             hits.clear();
             float w = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT, dim = 0x99FFFFFF;
-            text(c, "TN-HUD // WEEK AHEAD", m, y, 11, acc, Paint.Align.LEFT, true);
+            text(c, "TN-HUD // WEEK AHEAD \u25be", m, y, 11, acc, Paint.Align.LEFT, true);
             y += 46 * dp;
             if (week == null) { text(c, busy ? "reading the week…" : "nothing to read", m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); drawnH = y + 40 * dp; return; }
             for (String s : wrap(week.optString("line"), w - 2 * m, 24)) { text(c, s, m, y, 24, 0xFFFFFFFF, Paint.Align.LEFT, false); y += 30 * dp; }

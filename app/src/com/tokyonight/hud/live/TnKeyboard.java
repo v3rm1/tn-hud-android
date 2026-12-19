@@ -626,7 +626,7 @@ public class TnKeyboard extends InputMethodService {
         t.setGravity(android.view.Gravity.CENTER);
         t.setSingleLine(true);
         boolean pill = col != Metro.TEXT && col != Metro.DIM;
-        t.setBackground(Glass.tactileCut(pill ? c0 : Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        t.setBackground(Glass.tactileCut(pill ? c0 : Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Math.round(6 * dp);
         t.setLayoutParams(lp);

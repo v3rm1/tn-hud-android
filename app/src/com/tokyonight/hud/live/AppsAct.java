@@ -174,7 +174,7 @@ public class AppsAct extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(px(11), px(10), px(10), px(10));
-        card.setBackground(Glass.tactileCut(col, px(6), Math.max(1, px(1.1f))));
+        card.setBackground(Glass.tactileCut(col, px(Glass.CUT), Math.max(1, px(1.1f))));
         TextView t = tv(a.title.toUpperCase(Locale.getDefault()), 11, col);
         t.setLetterSpacing(0.08f);
         t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -184,6 +184,7 @@ public class AppsAct extends Activity {
         s.setMaxLines(2); s.setEllipsize(android.text.TextUtils.TruncateAt.END);
         s.setPadding(0, px(3), 0, 0);
         card.addView(s);
+        card.setContentDescription(a.title + ". " + (liveBadge(a.id) != null ? liveBadge(a.id) : a.sub));
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); open(a); } });
         return card;
     }

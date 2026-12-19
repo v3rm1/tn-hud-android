@@ -324,7 +324,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         int hsh = (name + ice).hashCode();
         float bx = x + 16;
         for (int i = 0; i < 40 && bx < x + wd * 0.55f; i++) { float bw = 1 + ((hsh >>> (i % 30)) & 3); c.drawRect(u(bx), u(top + hgt - 40), u(bx + bw), u(top + hgt - 20), p); bx += bw + 1.6f; }
-        text(c, "TAP TO CLOSE", x + wd - 16, top + hgt - 22, 9, mono, DIM, Paint.Align.RIGHT, true);
+        text(c, "TAP TO CLOSE", x + wd - 16, top + hgt - 22, 10, mono, DIM, Paint.Align.RIGHT, true);
     }
 
     static volatile int situ;                                     // the situational mode last drawn (Situ)
@@ -826,7 +826,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             RectF pr = new RectF(u(x + wd / 2f) - pw / 2f, u(top + 4), u(x + wd / 2f) + pw / 2f, u(top + 19));
             p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(pr, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, u(1))); p.setColor(pCol); c.drawRect(pr, p);
-            text(c, ps, x + wd / 2f, top + 14.5f, 8.5f, mono, pCol, Paint.Align.CENTER, true);
+            text(c, ps, x + wd / 2f, top + 14.5f, 10f, mono, pCol, Paint.Align.CENTER, true);
         }
         boolean small = R < 100;
         float[] orb = LockHome.orbitPx(now, 1f);
@@ -872,7 +872,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             double ang = Math.toRadians(hh * 15 - 90);
             float hq = wakeQ(150 + hh / 6 * 90L, 200);            // waking: the hours light up one after another
             if (hq <= 0) continue;
-            text(c, Metro.d2(hh), cx + (R - 22) * (float) Math.cos(ang), cy + (R - 22) * (float) Math.sin(ang) + 4, 9, mono, hq < 1 ? alpha(Metro.ACCENT, hq) : DIM, Paint.Align.CENTER, false);
+            text(c, Metro.d2(hh), cx + (R - 22) * (float) Math.cos(ang), cy + (R - 22) * (float) Math.sin(ang) + 4, 10, mono, hq < 1 ? alpha(Metro.ACCENT, hq) : DIM, Paint.Align.CENTER, false);
         }
         float hsp = fx() ? Math.max(0, Math.min(1, (upD - wakeAt) / 900f)) : 1;   // waking: the hand swings past now and settles
         if (hsp < 1) schedule(16);
@@ -954,9 +954,9 @@ final class MetroLock implements HudRenderer.LockPainter {
                 Motion.odometer(c, p, fb, bigWas, oq, u(cx), u(cy + bs * 0.36f));
                 schedule(16);
             } else text(c, fb, cx, cy + bs * 0.36f, bs, light, TEXT, Paint.Align.CENTER, false);
-            text(c, fit(sg.sub.toUpperCase(Locale.getDefault()), 9, mono, 2 * (R - 24)), cx, cy + bs * 0.36f + 16, 9, mono, SUB, Paint.Align.CENTER, false);
+            text(c, fit(sg.sub.toUpperCase(Locale.getDefault()), 10, mono, 2 * (R - 24)), cx, cy + bs * 0.36f + 16, 9, mono, SUB, Paint.Align.CENTER, false);
         } else if (LockHome.sidePeekActive()) {                   // side box tapped: 4s expanded telemetry peek
-            text(c, LockHome.sidePeekHead, cx, cy - 14, 9, mono, vHue, Paint.Align.CENTER, true);
+            text(c, LockHome.sidePeekHead, cx, cy - 14, 10, mono, vHue, Paint.Align.CENTER, true);
             ArrayList<String> L = wrap(LockHome.sidePeekBody, 11, mono, 2 * (R - 26), 2);
             for (int i = 0; i < L.size(); i++) text(c, L.get(i), cx, cy + 4 + i * 14, 11, mono, TEXT, Paint.Align.CENTER, false);
             schedule(500);
@@ -973,7 +973,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             } else {
                 String who = People.msgSender(nj);
                 String head = appNm + (who != null ? " \u00b7 " + who : "");
-                text(c, fit(head.toUpperCase(Locale.ROOT), 9, mono, 2 * (R - 30)), cx, cy - (small ? 22 : 34), 9, mono, Metro.ACCENT, Paint.Align.CENTER, true);
+                text(c, fit(head.toUpperCase(Locale.ROOT), 10, mono, 2 * (R - 30)), cx, cy - (small ? 22 : 34), 9, mono, Metro.ACCENT, Paint.Align.CENTER, true);
                 String body = (nj < Link.nTitle.length && who == null ? Link.nTitle[nj] + ": " : "") + (nj < Link.nText.length ? Link.nText[nj] : "");
                 ArrayList<String> L = wrap(body, small ? 11 : 13, light, small ? 2 * (R - 30) : 170, small ? 3 : 4);
                 for (int i = 0; i < L.size(); i++) text(c, L.get(i), cx, cy - (small ? 6 : 12) + i * (small ? 13 : 17), small ? 11 : 13, light, TEXT, Paint.Align.CENTER, false);
@@ -1007,7 +1007,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             if (ringClock) {
                 String preAlm = LockHome.preAlarmTag(d != null ? d.alarmAt : 0, now);
                 text(c, hm(d, now), cx, cy - 6, 30, light, TEXT, Paint.Align.CENTER, false);
-                text(c, !preAlm.isEmpty() ? preAlm : tag, cx, cy + 12, 9, mono, !preAlm.isEmpty() ? HomeData.ORANGE : mg != null ? GREEN : shown.due ? RED : vHue, Paint.Align.CENTER, true);
+                text(c, !preAlm.isEmpty() ? preAlm : tag, cx, cy + 12, 10, mono, !preAlm.isEmpty() ? HomeData.ORANGE : mg != null ? GREEN : shown.due ? RED : vHue, Paint.Align.CENTER, true);
                 text(c, fit(shownTitle, 11, mono, 2 * (R - 28)), cx, cy + 26, 11, mono, SUB, Paint.Align.CENTER, false);
             } else {
                 float fs = small ? 13 : 17;
@@ -1041,7 +1041,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         java.util.ArrayList<String[]> kTimers = ctx != null && sg != null && sg.kind == Stage.TIMER ? Kitchen.timers(ctx) : null;
         if (kTimers != null && !kTimers.isEmpty()) {
             final int ktId = Integer.parseInt(kTimers.get(0)[0]);
-            text(c, "TAP +5M", cx, cy + 36, 9, mono, HomeData.GREEN, Paint.Align.CENTER, true);
+            text(c, "TAP +5M", cx, cy + 36, 10, mono, HomeData.GREEN, Paint.Align.CENTER, true);
             rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr)));
             op.add(new Runnable() { public void run() { Kitchen.extend(ctx, ktId, 5); Stage.cachedAt = 0; MetroLock.kickNow(); } });
             ks.add(H_NOW); ky.add("kt5");
@@ -1054,7 +1054,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         float bot = cy + R + (sg != null ? (sg.kind == Stage.MUSIC ? 44 : 32) : 34);
         String eta = d != null ? LockHome.chargeEta(d.battery, d.charging, d.pwrW, d.fullInMs, now) : "";
         if (!eta.isEmpty() && bot + 14 <= fpSafe) {
-            text(c, eta, cx, bot + 10, 9, mono, vHue, Paint.Align.CENTER, true);
+            text(c, eta, cx, bot + 10, 10, mono, vHue, Paint.Align.CENTER, true);
             bot += 16;
         }
         bot = Math.min(bot, fpSafe);

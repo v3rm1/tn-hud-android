@@ -37,7 +37,7 @@ public class DossierAct extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withHubTap(this, sv));
         final String u = uri();
         if (u == null) { pick(); return; }
         if (checkSelfPermission("android.permission.READ_CONTACTS") != 0) { requestPermissions(new String[]{"android.permission.READ_CONTACTS"}, 1); }
@@ -229,7 +229,7 @@ public class DossierAct extends Activity {
             float W = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT;
             hits.clear();
-            text(c, "TN-HUD // SCAN", m, y, 11, acc, Paint.Align.LEFT, 0);
+            text(c, "TN-HUD // SCAN \u25be", m, y, 11, acc, Paint.Align.LEFT, 0);
             text(c, "CONTACTS \u203a", W - m, y, 11, acc, Paint.Align.RIGHT, 0);                // the contacts to pick or search, in the dialler
             hits.add(new Object[]{new RectF(W - m - 120 * dp, y - 26 * dp, W, y + 14 * dp), new Runnable() { public void run() { contactList(); } }});
             People.Dossier x = d;
@@ -308,7 +308,7 @@ public class DossierAct extends Activity {
                     float y0 = y - 16 * dp;
                     q.setTypeface(MetroShade.semi); q.setTextSize(16 * dp);
                     for (String s : wrap(g[0], W - 2 * m - 80 * dp, 2)) { text(c, s, m, y, 16, Metro.TEXT, Paint.Align.LEFT, 2); y += 21 * dp; }
-                    text(c, Gifts.said(g[1]).toUpperCase(Locale.UK), W - m, y0 + 16 * dp, 9, Metro.DIM, Paint.Align.RIGHT, 0);
+                    text(c, Gifts.said(g[1]).toUpperCase(Locale.UK), W - m, y0 + 16 * dp, 10, Metro.DIM, Paint.Align.RIGHT, 0);
                     hits.add(new Object[]{new RectF(0, y0, W, y), new Runnable() { public void run() { giftDone(g); } }});
                     y += 4 * dp;
                 }
@@ -346,8 +346,8 @@ public class DossierAct extends Activity {
                     c.drawRect(m + i * bw + 2 * dp, y + bh - hgt, m + (i + 1) * bw - 2 * dp, y + bh, q);
                 }
                 y += bh + 16 * dp;
-                text(c, "12 WEEKS AGO", m, y, 9, Metro.DIM, Paint.Align.LEFT, 0);
-                text(c, "THIS WEEK", W - m, y, 9, Metro.DIM, Paint.Align.RIGHT, 0);
+                text(c, "12 WEEKS AGO", m, y, 10, Metro.DIM, Paint.Align.LEFT, 0);
+                text(c, "THIS WEEK", W - m, y, 10, Metro.DIM, Paint.Align.RIGHT, 0);
                 y += 8 * dp;
             }
             if (x.since != null && (!x.chan.isEmpty() || wmax > 0)) {

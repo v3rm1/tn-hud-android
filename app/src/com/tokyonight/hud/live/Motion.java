@@ -49,6 +49,9 @@ final class Motion {
 
     static long now() { return SystemClock.uptimeMillis(); }
 
+    /** an animation's duration, or 0 (it jumps to its end) while motion is off */
+    static long dur(Context c, long ms) { return on(c) ? ms : 0L; }
+
     static float clamp(float q) { return q < 0 ? 0 : q > 1 ? 1 : q; }
 
     /** ease out (cubic): fast in, settling */

@@ -37,7 +37,7 @@ public class YearAct extends Activity {
         today = Days.day(System.currentTimeMillis());
         layer = Math.max(0, Math.min(LAYERS.length - 1, Prefs.of(this).getInt("yrLayer", 0)));
         v = new V(this); v.setBackgroundColor(0xFF000000);
-        setContentView(v);
+        setContentView(SubAppChrome.withHubTap(this, v));
         load();
     }
 
@@ -164,7 +164,7 @@ public class YearAct extends Activity {
             float W = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT;
             hits.clear();
-            text(c, "TN-HUD // YEAR IN PIXELS", m, y, 11, acc, Paint.Align.LEFT);
+            text(c, "TN-HUD // YEAR IN PIXELS \u25be", m, y, 11, acc, Paint.Align.LEFT);
             y += 22 * dp;
             // the layers as chips
             float cx = m;
@@ -215,7 +215,7 @@ public class YearAct extends Activity {
                     } }});
                 }
                 if (any) {
-                    text(c, new java.text.DateFormatSymbols(Locale.UK).getShortMonths()[month].toUpperCase(Locale.UK), m, y + cell - 1 * dp, 9, Metro.DIM, Paint.Align.LEFT);
+                    text(c, new java.text.DateFormatSymbols(Locale.UK).getShortMonths()[month].toUpperCase(Locale.UK), m, y + cell - 1 * dp, 10, Metro.DIM, Paint.Align.LEFT);
                     y += cell + 4 * gap;
                 }
                 k.add(Calendar.MONTH, 1);
@@ -223,9 +223,9 @@ public class YearAct extends Activity {
             }
             // the legend, the selected day and the sums
             y += 18 * dp;
-            text(c, "LESS", m, y + 9 * dp, 9, Metro.DIM, Paint.Align.LEFT);
+            text(c, "LESS", m, y + 9 * dp, 10, Metro.DIM, Paint.Align.LEFT);
             for (int s = 0; s < 5; s++) { p.setStyle(Paint.Style.FILL); p.setColor((acc & 0xFFFFFF) | (new int[]{0x33, 0x55, 0x88, 0xBB, 0xFF}[s] << 24)); c.drawRect(m + 40 * dp + s * 16 * dp, y, m + 52 * dp + s * 16 * dp, y + 12 * dp, p); }
-            text(c, "MORE", m + 40 * dp + 5 * 16 * dp + 4 * dp, y + 9 * dp, 9, Metro.DIM, Paint.Align.LEFT);
+            text(c, "MORE", m + 40 * dp + 5 * 16 * dp + 4 * dp, y + 9 * dp, 10, Metro.DIM, Paint.Align.LEFT);
             y += 40 * dp;
             if (sel >= 0 && sel < 365 && !Float.isNaN(x[sel])) {
                 String d = new java.text.SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(new java.util.Date(Days.start(today - 364 + sel) + 3600000L)).toUpperCase(Locale.UK);
@@ -236,8 +236,8 @@ public class YearAct extends Activity {
             if (days > 0) {
                 text(c, "AVERAGE " + fmt(total / days) + " " + UNITS[layer].toUpperCase(Locale.UK) + " A DAY", m, y, 10, Metro.SUB, Paint.Align.LEFT);
                 if (best >= 0 && x[best] > 0) text(c, "PEAK " + fmt(x[best]) + " · " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date(Days.start(today - 364 + best) + 3600000L)).toUpperCase(Locale.UK), m, y + 20 * dp, 10, Metro.SUB, Paint.Align.LEFT);
-                if (layer == 5 || layer == 6) text(c, "ONLY THE LAST 60 DAYS ARE KEPT FOR THIS LAYER", m, y + 40 * dp, 9, Metro.DIM, Paint.Align.LEFT);
-                if (layer == 0) text(c, "MESSAGES COUNT FROM WHEN TN-HUD STARTED KEEPING THEM", m, y + 40 * dp, 9, Metro.DIM, Paint.Align.LEFT);
+                if (layer == 5 || layer == 6) text(c, "ONLY THE LAST 60 DAYS ARE KEPT FOR THIS LAYER", m, y + 40 * dp, 10, Metro.DIM, Paint.Align.LEFT);
+                if (layer == 0) text(c, "MESSAGES COUNT FROM WHEN TN-HUD STARTED KEEPING THEM", m, y + 40 * dp, 10, Metro.DIM, Paint.Align.LEFT);
             } else text(c, "NO DATA FOR THIS LAYER YET", m, y, 10, Metro.DIM, Paint.Align.LEFT);
         }
 

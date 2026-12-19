@@ -48,7 +48,7 @@ public class NoteHistoryAct extends Activity {
 
         TextView set = tv("SET", 9.5f, Metro.SUB);
         set.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
-        set.setBackground(Glass.tactileCut(Metro.LINE, Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        set.setBackground(Glass.tactileCut(Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { SetWallpaper.openGroup(NoteHistoryAct.this, "Notifications"); } });
         root.addView(SubAppChrome.header(this, "NOTIFICATION HISTORY", HomeData.CYAN, set));
         count = tv("", 9f, Metro.DIM);

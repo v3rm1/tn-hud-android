@@ -175,7 +175,7 @@ final class Cyber {
     static boolean closeTop() {
         if (top == null) return false;
         final View v = top; top = null;
-        v.animate().alpha(0).translationY(v.getHeight() * 0.04f).setDuration(160).withEndAction(new Runnable() { public void run() {
+        v.animate().alpha(0).translationY(v.getHeight() * 0.04f).setDuration(Motion.dur(v.getContext(), 160)).withEndAction(new Runnable() { public void run() {
             if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
         } }).start();
         return true;
@@ -208,7 +208,7 @@ final class Cyber {
         f.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         s.view.addView(f, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         f.setAlpha(0); f.setTranslationY(24 * dp);
-        f.animate().alpha(1).translationY(0).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        f.animate().alpha(1).translationY(0).setDuration(Motion.dur(f.getContext(), 220)).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         MetroFx.both(f, MetroFx.SHEET);
         top = f;
         return col;

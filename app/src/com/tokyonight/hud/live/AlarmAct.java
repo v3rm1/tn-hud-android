@@ -83,7 +83,7 @@ public class AlarmAct extends Activity {
             q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(path, q);
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, 1.4f * dp)); q.setColor(col); c.drawPath(path, q);
             text(c, lbl, (l + r) / 2f, (t0 + b) / 2f - 2 * dp, 14, col, true);
-            text(c, sub, (l + r) / 2f, (t0 + b) / 2f + 16 * dp, 9.5f, Metro.SUB, true);
+            text(c, sub, (l + r) / 2f, (t0 + b) / 2f + 16 * dp, 10f, Metro.SUB, true);
         }
 
         @Override protected void onDraw(Canvas c) {

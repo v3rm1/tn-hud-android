@@ -220,7 +220,7 @@ public class PhotoDeckAct extends Activity implements App.FullBleed {
     private View bigBtn(String title, String sub, int col, final Runnable tap) {
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
-        b.setBackground(Glass.tactileCut(col, Math.round(7 * dp), Math.max(1, Math.round(1.2f * dp))));
+        b.setBackground(Glass.tactileCut(col, Math.round(Glass.CUT * dp), Math.max(1, Math.round(1.2f * dp))));
         b.setPadding(Math.round(12 * dp), Math.round(10 * dp), Math.round(12 * dp), Math.round(10 * dp));
         b.addView(tv(title, 11.5f, col));
         TextView s = tv(sub, 9, Metro.SUB);
@@ -233,7 +233,7 @@ public class PhotoDeckAct extends Activity implements App.FullBleed {
     private TextView chip(String label, int col, final Runnable tap) {
         TextView t = tv(label, 9.5f, col);
         t.setPadding(Math.round(9 * dp), Math.round(6 * dp), Math.round(9 * dp), Math.round(6 * dp));
-        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(4 * dp), Math.max(1, Math.round(dp))));
+        t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Math.round(6 * dp);
         t.setLayoutParams(lp);

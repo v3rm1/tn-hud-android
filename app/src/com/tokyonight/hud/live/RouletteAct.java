@@ -131,7 +131,7 @@ public class RouletteAct extends Activity {
                     Steam.Game g = R.get(i);
                     y += 30 * dp;
                     text(c, g.name, m, y, 16, 0xFFFFFFFF, Paint.Align.LEFT, false);
-                    text(c, Steam.why(g, free, nowSec), m, y + 15 * dp, 9, 0x77FFFFFF, Paint.Align.LEFT, true);
+                    text(c, Steam.why(g, free, nowSec), m, y + 15 * dp, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
                     y += 8 * dp;
                 }
             }

@@ -402,7 +402,7 @@ public class ExifFrameAct extends Activity {
         TextView t = monoTv(label, 11, col);
         t.setGravity(Gravity.CENTER);
         t.setPadding(px(12), px(12), px(12), px(12));
-        t.setBackground(Glass.tactileCut(col, px(6), Math.max(1, px(1))));
+        t.setBackground(Glass.tactileCut(col, px(Math.round(Glass.CUT)), Math.max(1, px(1))));
         t.setOnClickListener(oc);
         return t;
     }

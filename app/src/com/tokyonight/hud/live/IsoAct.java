@@ -27,7 +27,7 @@ public class IsoAct extends Activity {
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(v);
+        setContentView(SubAppChrome.withHubTap(this, v));
         Places.now(this, new Places.Got() { public void on(final android.location.Location l) {
             if (l == null) { status = "No location"; v.invalidate(); return; }
             status = "Asking Transitous…"; v.invalidate();
@@ -56,7 +56,7 @@ public class IsoAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
-            text(c, "TN-HUD // ISOCHRONES", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            text(c, "TN-HUD // ISOCHRONES \u25be", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             if (f == null) { text(c, status, m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
             float top = 70 * dp, size = Math.min(w, h - top - 150 * dp), left = (w - size) / 2, cs = size / f.n;
             int[] band = {0x553D59A1 | 0, 0x447AA2F7, 0x33BB9AF7};
@@ -94,7 +94,7 @@ public class IsoAct extends Activity {
                 if (k == null) continue;
                 float x = left + (k[0] + 0.5f) * cs, y = top + (k[1] + 0.5f) * cs;
                 q.setColor(0xFFE0AF68); c.drawCircle(x, y, 3 * dp, q);
-                text(c, p[0] + " " + Math.round(f.at(k[0], k[1])) + "′", x + 5 * dp, y - 4 * dp, 9, 0xFFE0AF68, Paint.Align.LEFT, true);
+                text(c, p[0] + " " + Math.round(f.at(k[0], k[1])) + "′", x + 5 * dp, y - 4 * dp, 10, 0xFFE0AF68, Paint.Align.LEFT, true);
             }
             float y = top + size + 26 * dp;
             for (int l = 0; l < 3; l++) text(c, "— " + Iso.LEVELS[l] + " MIN", m + l * 90 * dp, y, 10, col[l], Paint.Align.LEFT, true);
@@ -111,9 +111,9 @@ public class IsoAct extends Activity {
                     int walk = Math.round(t - s.min);
                     text(c, "TO " + s.name.toUpperCase(Locale.getDefault()) + " IN " + s.min + " MIN" + (s.k > 0 ? ", " + s.k + (s.k == 1 ? " CHANGE" : " CHANGES") : "") + " · THEN " + walk + " MIN ON FOOT",
                             m, y + 20 * dp, 9, 0x99FFFFFF, Paint.Align.LEFT, true);
-                } else text(c, "ON FOOT ALL THE WAY", m, y + 20 * dp, 9, 0x99FFFFFF, Paint.Align.LEFT, true);
+                } else text(c, "ON FOOT ALL THE WAY", m, y + 20 * dp, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
             } else text(c, "TOUCH THE MAP FOR THE TIME THERE", m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
-            text(c, "TIMETABLES: TRANSITOUS (MOTIS) · WALK 80 M/MIN", m, h - 20 * dp, 8, 0x55FFFFFF, Paint.Align.LEFT, true);
+            text(c, "TIMETABLES: TRANSITOUS (MOTIS) · WALK 80 M/MIN", m, h - 20 * dp, 10, 0x55FFFFFF, Paint.Align.LEFT, true);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {

@@ -25,7 +25,7 @@ public class SquareAct extends Activity {
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
-        setContentView(v);
+        setContentView(SubAppChrome.withHubTap(this, v));
         new Thread(new Runnable() { public void run() {
             final HashSet<Long> C = new HashSet<Long>(Explore.seen(SquareAct.this));
             final long[] B = Squares.max(C);
@@ -52,13 +52,13 @@ public class SquareAct extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
-            text(c, "TN-HUD // MAX SQUARE", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
+            text(c, "TN-HUD // MAX SQUARE \u25be", m, 40 * dp, 11, Metro.ACCENT, Paint.Align.LEFT, true);
             if (cells == null) { text(c, "…", m, 90 * dp, 16, 0x99FFFFFF, Paint.Align.LEFT, false); return; }
             if (best[0] == 0) { text(c, "Nothing explored yet", m, 90 * dp, 18, 0xFFFFFFFF, Paint.Align.LEFT, false); return; }
             int s = (int) best[0];
             text(c, s + " × " + s, m, 96 * dp, 44, 0xFFFFFFFF, Paint.Align.LEFT, false);
             double km = s * Explore.DY * 110.54;
-            text(c, String.format(Locale.ROOT, "MAX SQUARE · %.1f KM A SIDE · CLUSTER %d CELLS · %d EXPLORED", km, cluster.size(), cells.size()), m, 118 * dp, 9, 0x99FFFFFF, Paint.Align.LEFT, true);
+            text(c, String.format(Locale.ROOT, "MAX SQUARE · %.1f KM A SIDE · CLUSTER %d CELLS · %d EXPLORED", km, cluster.size(), cells.size()), m, 118 * dp, 10, 0x99FFFFFF, Paint.Align.LEFT, true);
             wn = Math.max(24, 3 * (s + 1));
             wx0 = best[1] + s / 2 - wn / 2; wy0 = best[2] + s / 2 - wn / 2;
             top = 140 * dp; float size = Math.min(w - 2 * m, h - top - 110 * dp); left = (w - size) / 2; cs = size / wn;
@@ -91,7 +91,7 @@ public class SquareAct extends Activity {
             if (!next.isEmpty()) {
                 text(c, next.get(0)[0] + (next.get(0)[0] == 1 ? " CELL" : " CELLS") + " TO " + (s + 1) + " × " + (s + 1), m, y, 14, 0xFFE0AF68, Paint.Align.LEFT, true);
                 y += 20 * dp;
-                text(c, "TAP AN AMBER CELL TO BE BUZZED TO IT", m, y, 9, 0x77FFFFFF, Paint.Align.LEFT, true);
+                text(c, "TAP AN AMBER CELL TO BE BUZZED TO IT", m, y, 10, 0x77FFFFFF, Paint.Align.LEFT, true);
             }
             if (!miss.isEmpty()) postInvalidateDelayed(60);
         }

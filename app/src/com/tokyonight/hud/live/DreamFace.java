@@ -86,7 +86,7 @@ final class DreamFace {
     /** a block: its small heading, then lines; returns the y after it */
     float block(Canvas cv, String head, String[] lines, float x, float y, float w) {
         if (lines == null || lines.length == 0) return y;
-        text(cv, head, x, y, 9, mono, ACC, false);
+        text(cv, head, x, y, 10, mono, ACC, false);
         y += 18 * dp;
         for (String ln : lines) { if (ln == null || ln.isEmpty()) continue; text(cv, fit(ln, 15, light, w), x, y, 15, light, TXT, false); y += 21 * dp; }
         return y + 12 * dp;
@@ -153,7 +153,7 @@ final class DreamFace {
                 + (charge[2] != null ? " \u00b7 " + charge[2] : "")
                 + (!"--".equals(charge[1]) && !"full".equals(charge[1]) ? " \u00b7 ETA " + up(charge[1]) : "");
         boolean hot = charge[2] != null && charge[2].indexOf("HOT") >= 0;
-        text(cv, fit(top, 9.5f, mono, w), x, y, 9.5f, mono, hot ? 0xFFF7768E : ACC, false);
+        text(cv, fit(top, 10f, mono, w), x, y, 9.5f, mono, hot ? 0xFFF7768E : ACC, false);
         y += 10 * dp;
         // 20-segment pure-black LED charge bar
         int segs = 20;
@@ -178,7 +178,7 @@ final class DreamFace {
             }
         }
         if (!sub.isEmpty()) {
-            text(cv, fit(sub, 9.5f, mono, w), x, y, 9.5f, mono, SUB, false);
+            text(cv, fit(sub, 10f, mono, w), x, y, 9.5f, mono, SUB, false);
             y += 20 * dp;
         } else {
             y += 8 * dp;
@@ -350,7 +350,7 @@ final class DreamFace {
             int n = 0; float y0 = y;
             for (int i = 0; i < Link.nKey.length && n < 3; i++) {
                 if (Link.hiddenOnLock(c, i) && i < Link.nVis.length && Link.nVis[i] < 0) continue;   // secret: not at all
-                if (n == 0) { text(cv, "NOTIFICATIONS · TAP OPENS AFTER THE UNLOCK", x, y, 9, mono, ACC, false); y += 18 * dp; }
+                if (n == 0) { text(cv, "NOTIFICATIONS · TAP OPENS AFTER THE UNLOCK", x, y, 10, mono, ACC, false); y += 18 * dp; }
                 String a = i < Link.nApp.length ? up(Link.nApp[i]) : "", t = Link.lockTitle(c, i), b = Link.lockText(c, i).replace('\n', ' ');
                 text(cv, fit(a + "  " + t + (b.isEmpty() ? "" : " · " + b), 15, light, w), x, y, 15, light, TXT, false);
                 hits.add(new Object[]{new RectF(x, y - 18 * dp, x + w, y + 6 * dp), "note", i});
@@ -360,7 +360,7 @@ final class DreamFace {
             if (y == y0) y = y0;
         }
         if (on("dsMedia") && Link.mediaActive() && Link.mTitle != null) {
-            text(cv, "PLAYING", x, y, 9, mono, ACC, false); y += 18 * dp;
+            text(cv, "PLAYING", x, y, 10, mono, ACC, false); y += 18 * dp;
             text(cv, fit((Link.mState == 3 ? "▶ " : "‖ ") + Link.mTitle + (Link.mArtist == null ? "" : " · " + Link.mArtist), 15, light, w - 130 * dp), x, y, 15, light, TXT, false);
             String[] keys = {"⏮", Link.mState == 3 ? "⏸" : "▶", "⏭"};
             for (int k = 0; k < 3; k++) {

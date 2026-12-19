@@ -38,7 +38,7 @@ public class ChronicleAct extends Activity {
         day = Math.min(today, getIntent().getIntExtra("day", today));
         v = new V(this);
         sv = new ScrollView(this); sv.setBackgroundColor(0xFF000000); sv.addView(v);
-        setContentView(sv);
+        setContentView(SubAppChrome.withHubTap(this, sv));
         String perm = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : "android.permission.READ_EXTERNAL_STORAGE";
         if (checkSelfPermission(perm) != 0) requestPermissions(new String[]{perm}, 1);
         load();
@@ -209,7 +209,7 @@ public class ChronicleAct extends Activity {
             float W = getWidth(), m = 16 * dp, y = 40 * dp;
             int acc = Metro.ACCENT, today = Days.day(System.currentTimeMillis());
             hits.clear();
-            text(c, "TN-HUD // CHRONICLE", m, y, 11, acc, Paint.Align.LEFT, 0);
+            text(c, "TN-HUD // CHRONICLE \u25be", m, y, 11, acc, Paint.Align.LEFT, 0);
             int ago = today - day;
             text(c, "\u25A6 YEAR", W - m, y, 11, acc, Paint.Align.RIGHT, 0);
             hits.add(new Object[]{new RectF(W - m - 90 * dp, y - 24 * dp, W, y + 12 * dp), new Runnable() { public void run() { start(new Intent(ChronicleAct.this, YearAct.class)); } }});
