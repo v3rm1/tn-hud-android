@@ -240,9 +240,8 @@ public class KitchenAct extends Activity {
                 Runnable r = new Runnable() { public void run() { go(to); } };
                 bx = (mode == to ? solid(c, T[i], bx, y, r) : button(c, T[i], bx, y, Metro.DIM, r)) + 6 * dp;
             }
-            if (bx + 82 * dp > w - 16 * dp) { bx = 16 * dp; y += 34 * dp; }
+            bx = 16 * dp; y += 44 * dp;                                       // the three views on one row, the two pages they lead to on the next
             bx = button(c, "FERMENTS", bx, y, HomeData.GREEN, new Runnable() { public void run() { startActivity(new Intent(KitchenAct.this, FermentAct.class)); } }) + 6 * dp;
-            if (bx + 76 * dp > w - 16 * dp) { bx = 16 * dp; y += 34 * dp; }
             button(c, "ERRANDS", bx, y, HomeData.CYAN, new Runnable() { public void run() { startActivity(new Intent(KitchenAct.this, ErrandAct.class)); } });
             return y + 34 * dp;
         }
@@ -293,7 +292,7 @@ public class KitchenAct extends Activity {
                     RecipeVault.pullFromVault(x, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { Metro.toast(x, "Recipes synced"); v.invalidate(); } }); } });
                 } });
             }
-            y += 56 * dp;
+            y += 72 * dp;                                                  // the card's heading starts 22 dp above this: 16 dp clear of the buttons
             Calendar k = Calendar.getInstance();
             y = fold(c, "IN_SEASON", "IN SEASON · " + new java.text.SimpleDateFormat("MMMM", Locale.UK).format(k.getTime()).toUpperCase(Locale.UK), m, y, w);
             y = wrap(c, InSeason.line(k), m, y + 22 * dp, w - 2 * m, 15, Metro.TEXT, false);

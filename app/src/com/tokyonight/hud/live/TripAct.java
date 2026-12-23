@@ -94,10 +94,12 @@ public class TripAct extends Activity {
             return L;
         }
 
+        final android.graphics.Path cp = new android.graphics.Path();
         float chip(Canvas c, String s, float x, float y, boolean primary, Object act) {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 24 * dp, y + 34 * dp);
-            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : Metro.SUB); c.drawRect(r, q);
+            Metro.ncShape(cp, r.left, r.top, r.right, r.bottom, 6 * dp, 2 * dp, 8 * dp);                 // the chamfered button every other page uses
+            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(primary ? Metro.ACCENT : Metro.SUB); c.drawPath(cp, q);
             text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;

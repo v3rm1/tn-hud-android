@@ -1558,3 +1558,6 @@ Keyboard: the three words are the best of your own words, the word lists and wha
 
 559
 What's new and the README are up to date.
+
+560
+Kitchen: the three views on one row, Ferments and Errands below; the recipe card no longer touches the filter buttons. Trip: the LOOK AGAIN button has the chamfered shape of every other button.
