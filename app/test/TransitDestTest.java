@@ -25,6 +25,15 @@ public class TransitDestTest {
         is("close by: all", Transit.catchable(L, 30).size(), 2);
         L.remove(1);
         is("none catchable: all shown", Transit.catchable(L, 400).size(), 1);
+        long n0 = 1000000000000L, m1 = 60000L;
+        long[] at = {n0 + 5 * m1, n0 + 12 * m1, n0 + 20 * m1};
+        is("walk 4 + 1 spare: leave at +0..", LeaveBy.pick(n0 + 0, at, 4, new long[0]), 0);
+        is("too early for the first", LeaveBy.pick(n0 - 15 * m1, at, 4, new long[0]), -1);
+        is("first one told: wait for the next", LeaveBy.pick(n0, at, 4, new long[]{at[0]}), -1);
+        is("first one missed: the next", LeaveBy.pick(n0 + 3 * m1, at, 4, new long[0]), 1);
+        is("title in minutes", LeaveBy.title(n0, at[1], 4), "Leave in 7 min");
+        is("title now", LeaveBy.title(at[1] - 5 * m1, at[1], 4), "Leave now");
+        is("body", LeaveBy.body("4", "Helsfyr", "Jernbanetorget", 7, "WORK 00:14"), "4 to Helsfyr from Jernbanetorget (7 min on foot), arrives 00:14");
         System.out.println(fail == 0 ? "TransitDestTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

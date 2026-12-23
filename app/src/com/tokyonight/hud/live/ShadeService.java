@@ -144,7 +144,7 @@ public class ShadeService extends AccessibilityService {
                 Cost.run(cx, "daylight, floors, rhythm", new Runnable() { public void run() { Body.tick(cx); } });
                 Cost.run(cx, "explorer, stories, gigs", new Runnable() { public void run() { Explore.tick(cx); Geotag.log(cx); Stories.tick(cx); Season.tick(cx); if (System.currentTimeMillis() / 60000 % 10 == 0) Gigs.tick(cx); } });
                 Cost.run(cx, "places", new Runnable() { public void run() { Life.dwell(cx); } });
-                Cost.run(cx, "commute", new Runnable() { public void run() { Commute.tick(cx); } });
+                Cost.run(cx, "commute", new Runnable() { public void run() { Commute.tick(cx); LeaveBy.tick(cx); } });
                 if (System.currentTimeMillis() / 60000 % 5 == 2) Cost.run(cx, "arrivals", new Runnable() { public void run() { Places.track(cx); } });   // arrivals without start on screen
                 if (System.currentTimeMillis() / 60000 % 10 == 5) Cost.run(cx, "cell towers", new Runnable() { public void run() { Senses.learnCells(cx); } });
                 if (System.currentTimeMillis() / 60000 % 10 == 0) Cost.run(cx, "Wi-Fi places", new Runnable() { public void run() { Flow.learnWifi(cx); } });

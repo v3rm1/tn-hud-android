@@ -847,6 +847,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             cm0.setPadding(px(16), px(4), px(16), px(8));
             plc.addView(switchItem("Commute", "TN-HUD learns the stop you leave from and when, per weekday. On those mornings the lock screen shows its next departures before you leave, and a notification warns when they run late.", "cmOn", true, null));
             plc.addView(cm0);
+            plc.addView(switchItem("Leave-by alert", "A notification \"Leave in 6 min\" for the next connection to your destination, at home and at work: the departure minus the walk to the stop. Needs a destination (below, or guessed from the time) in Norway or Baden-W\u00fcrttemberg.", "lbOn", true, null));
             final LinearLayout trd = new LinearLayout(this);
             trd.setOrientation(LinearLayout.VERTICAL);
             trd.setPadding(0, px(10), 0, px(10));

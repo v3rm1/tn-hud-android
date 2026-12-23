@@ -1600,3 +1600,6 @@ Notification shade: the playing track's own notification card is hidden while th
 
 573
 Obsidian link: a note, to-do or brain dump that Termux could not write is kept and written at the next sync, not lost. Open in Obsidian opens the right vault and file (phone/Todos.md, not a search for Todos.md). The preview sheet shows the last lines of Notes, Shopping and Braindump, not only the to-dos.
+
+574
+Leave-by alert: at home or at work, a notification "Leave in 6 min" for the next connection to your destination (departure minus the walk to the stop), once per departure. Switch in Settings next to Transit destination.
