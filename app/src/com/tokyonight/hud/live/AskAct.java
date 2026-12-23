@@ -750,8 +750,10 @@ public class AskAct extends Activity {
 
     /** what you usually ask about now (AskSuggest): read when the screen opens, never in a draw */
     ArrayList<AskSuggest.Sug> sugs = new ArrayList<AskSuggest.Sug>();
+    ArrayList<String[]> ruleProps = new ArrayList<String[]>();
     void loadSugs() {
         android.content.SharedPreferences p = Prefs.of(this);
+        try { ruleProps = Trigger.proposals(this); } catch (Throwable e) { ruleProps = new ArrayList<String[]>(); }
         sugs = p.getBoolean("askSug", true) ? AskSuggest.rank(p.getString("askQlog", ""), p.getString("askQhide", ""), System.currentTimeMillis(), 4) : new ArrayList<AskSuggest.Sug>();
     }
 
@@ -2510,6 +2512,22 @@ public class AskAct extends Activity {
                         hits.add(new Object[]{r, new Runnable() { public void run() { ask(sq.q, false); } }});
                     }
                     y += ((sugs.size() + 1) / 2) * (sh + sg) + 12 * dp;
+                }
+
+                // a pattern seen on three days (an event, then the same action by hand): offered as a rule, one tap to add
+                if (!ruleProps.isEmpty()) {
+                    text(c, "// MAKE IT A RULE", m, y, 10f, orange, Paint.Align.LEFT, 0);
+                    y += 12 * dp;
+                    for (int i = 0; i < ruleProps.size(); i++) {
+                        final String[] rp = ruleProps.get(i);
+                        RectF r = new RectF(m, y, m + iw, y + 44 * dp);
+                        drawDeckTile(c, r, ("WHEN " + rp[3]).toUpperCase(Locale.getDefault()), ("THEN " + rp[4] + " \u00b7 " + rp[2] + " DAYS").toUpperCase(Locale.getDefault()), orange, 18 * dp);
+                        text(c, "\u00d7", r.right - 16 * dp, r.top + 18 * dp, 12f, Metro.DIM, Paint.Align.CENTER, 0);
+                        hits.add(new Object[]{new RectF(r.right - 30 * dp, r.top, r.right, r.top + 30 * dp), new Runnable() { public void run() { Trigger.hide(AskAct.this, rp[0], rp[1]); loadSugs(); v.invalidate(); } }});
+                        hits.add(new Object[]{r, new Runnable() { public void run() { Metro.toast(AskAct.this, Trigger.accept(AskAct.this, rp[0], rp[1])); loadSugs(); v.invalidate(); } }});
+                        y += 52 * dp;
+                    }
+                    y += 4 * dp;
                 }
 
                 // 2-column Neural Modes grid

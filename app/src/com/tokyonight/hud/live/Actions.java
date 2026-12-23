@@ -210,6 +210,7 @@ final class Actions {
         if (a == null) return null;
         try {
             used(c, a.id);
+            if (a.kind == DO) { try { Trigger.did(c, a.id); } catch (Throwable ignored) { } }          // by hand, not by a rule: a pattern worth proposing as one
             Intent i = intent(c, a);                              // from a page it opens on top of it, so back returns there
             if (i != null) { c.startActivity(c instanceof android.app.Activity && !(c instanceof HudLauncher) ? i : i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return (a.kind == PAGE ? "Opening " : "") + a.title; }
             final MetroStart ms = MetroStart.self;

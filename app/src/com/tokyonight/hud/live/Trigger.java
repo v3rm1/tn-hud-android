@@ -108,10 +108,52 @@ final class Trigger {
 
     static synchronized void clear(Context c) { sp(c).edit().remove("trRules").apply(); }
 
+    /** true while a rule's own action runs, so what it does is not taken for something done by hand */
+    static volatile boolean firing;
+
+    // ---- rules Ask proposes (RoutineLearn): an event, then the same action by hand within ten minutes, on three days
+    static synchronized void saw(Context c, String ev) {
+        if (ev.startsWith("app:") || ev.startsWith("appoff:")) return;
+        sp(c).edit().putString("rtRecent", RoutineLearn.event(sp(c).getString("rtRecent", ""), ev, System.currentTimeMillis())).apply();
+    }
+
+    static synchronized void did(Context c, String action) {
+        if (firing) return;
+        long now = System.currentTimeMillis();
+        String st = RoutineLearn.did(sp(c).getString("rtPairs", ""), sp(c).getString("rtRecent", ""), action, now, now / 86400000L);
+        sp(c).edit().putString("rtPairs", st).apply();
+    }
+
+    /** {event, action id, days, words for the event, name of the action} */
+    static ArrayList<String[]> proposals(Context c) {
+        ArrayList<String> keys = new ArrayList<String>();
+        for (String[] r : rules(c)) keys.add(r[0] + "\t" + r[1]);
+        ArrayList<String[]> out = new ArrayList<String[]>();
+        for (RoutineLearn.Pair p : RoutineLearn.propose(sp(c).getString("rtPairs", ""), keys, sp(c).getString("rtHide", ""))) {
+            Actions.A a = p.action.startsWith("macro:") ? null : Actions.get(p.action);
+            String name = p.action.startsWith("macro:") ? "macro " + p.action.substring(6) : a == null ? null : a.title;
+            if (name == null || out.size() >= 2) continue;
+            out.add(new String[]{p.event, p.action, String.valueOf(p.days), RoutineLearn.words(p.event), name});
+        }
+        return out;
+    }
+
+    static synchronized String accept(Context c, String event, String action) {
+        ArrayList<String[]> R = rules(c);
+        for (String[] f : R) if (f[0].equals(event) && f[1].equals(action)) return "That rule is already there.";
+        if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
+        R.add(new String[]{event, action});
+        save(c, R);
+        return "Rule added: when " + RoutineLearn.words(event) + ", " + (action.startsWith("macro:") ? "macro " + action.substring(6) : Actions.get(action) == null ? action : Actions.get(action).title.toLowerCase(Locale.ROOT));
+    }
+
+    static void hide(Context c, String event, String action) { sp(c).edit().putString("rtHide", sp(c).getString("rtHide", "") + event + "\t" + action + "\n").apply(); }
+
     /** an event happened: run the rules for it */
     static void fire(final Context c0, String event) {
         final Context c = c0.getApplicationContext() != null ? c0.getApplicationContext() : c0;
         final String ev = event.toLowerCase(Locale.ROOT);
+        try { saw(c, ev); } catch (Throwable ignored) { }
         ArrayList<String[]> L;
         try { L = rules(c); } catch (Throwable t) { return; }
         long now = System.currentTimeMillis();
@@ -121,7 +163,8 @@ final class Trigger {
             if (now - sp(c).getLong(key, 0) < 60000L) continue;
             sp(c).edit().putLong(key, now).apply();
             String did;
-            try { did = f[1].startsWith("net-") ? NetCut.run(c, f[1]) : f[1].startsWith("mix:") ? KeyLib.run(c, f[1]) : f[1].startsWith("macro:") ? Macro.run(c, f[1].substring(6)) : f[1].startsWith("display:") ? Display.apply(c, f[1].substring(8)) : Actions.run(c, f[1]); } catch (Throwable t) { did = null; }
+            firing = true;
+            try { did = f[1].startsWith("net-") ? NetCut.run(c, f[1]) : f[1].startsWith("mix:") ? KeyLib.run(c, f[1]) : f[1].startsWith("macro:") ? Macro.run(c, f[1].substring(6)) : f[1].startsWith("display:") ? Display.apply(c, f[1].substring(8)) : Actions.run(c, f[1]); } catch (Throwable t) { did = null; } finally { firing = false; }
             note(c, now, f[0], f[1], did);
         }
     }

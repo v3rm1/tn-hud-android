@@ -1579,3 +1579,6 @@ Keyboard: when the last message in a chat asks something, the strip offers the a
 
 566
 Shared text and Inbox cards offer what is in the text: ADD TO CALENDAR for an appointment, ADD AS BILL, ADD AS TO-DO for a request, NAVIGATE for an address (sorted by the model, with a tick to untick), and DRAFT A REPLY. Settings: Ask: questions for now.
+
+567
+Ask proposes rules: when an event (plugging in, earbuds connecting, arriving somewhere) is followed by the same action started by hand on three days, a "MAKE IT A RULE" tile on Ask's first page adds it, a cross hides it.

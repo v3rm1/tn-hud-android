@@ -166,6 +166,7 @@ final class Macro {
         name = clean(name);
         if (!Priv.ready()) return "Shizuku isn't running or allowed for TN-HUD.";
         if (running) return "A macro is already running. Say \u201cstop macro\u201d.";
+        try { Trigger.did(c, "macro:" + name); } catch (Throwable ignored) { }
         String t = Prefs.of(c).getString("mc_" + name, "");
         if (t.isEmpty()) return "No macro called \u201c" + name + "\u201d. Say \u201cmacros\u201d for the list.";
         try { android.app.KeyguardManager km = (android.app.KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE); if (km != null && km.isKeyguardLocked()) return "Unlock the phone first: taps can't reach an app through the lock screen."; } catch (Throwable ignored) { }

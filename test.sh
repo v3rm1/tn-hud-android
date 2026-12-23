@@ -7,9 +7,10 @@ cd "$(dirname "$0")"
 if grep -nE '\\\\[bB][?*+{]' app/src/com/tokyonight/hud/live/*.java; then echo "FAIL: quantified \\b or \\B in a regex (ICU rejects it)"; exit 1; fi
 rm -rf build/test && mkdir -p build/test
 S=app/src/com/tokyonight/hud/live
-javac -nowarn -d build/test $S/Sgp4.java $S/Sat.java $S/Astro.java $S/SpaceWx.java $S/RagIndex.java $S/RagLearn.java $S/AskSuggest.java $S/ShareVerbs.java $(ls app/test/*.java | grep -v 'MomentsTest\|LayoutTest\|PeopleTest\|DayTest\|PrefsTest\|ShoppingTest\|TypeScaleTest\|AskRouteTest\|WatchTest\|HouseTest\|LegibilityTest\|VoiceShareTest\|DayMathTest\|RagSrcTest\|KbTest\|KbFactsTest')
+javac -nowarn -d build/test $S/Sgp4.java $S/Sat.java $S/Astro.java $S/SpaceWx.java $S/RagIndex.java $S/RagLearn.java $S/AskSuggest.java $S/ShareVerbs.java $S/RoutineLearn.java $(ls app/test/*.java | grep -v 'MomentsTest\|LayoutTest\|PeopleTest\|DayTest\|PrefsTest\|ShoppingTest\|TypeScaleTest\|AskRouteTest\|WatchTest\|HouseTest\|LegibilityTest\|VoiceShareTest\|DayMathTest\|RagSrcTest\|KbTest\|KbFactsTest')
 for t in SatTest AstroV20 SwTest FcTest; do echo "== $t"; java -cp build/test $t; done
 echo "== RagTest"; java -cp build/test com.tokyonight.hud.live.RagTest | tail -1
+echo "== RoutineLearnTest"; java -cp build/test com.tokyonight.hud.live.RoutineLearnTest | tail -1
 echo "== ShareVerbsTest"; java -cp build/test com.tokyonight.hud.live.ShareVerbsTest | tail -1
 echo "== AskSuggestTest"; java -cp build/test com.tokyonight.hud.live.AskSuggestTest | tail -1
 # the text parsers (flights, parcels, navigation, app-ops) and tile kinds: compiled against the platform jar (API 37.2),
