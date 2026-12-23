@@ -49,8 +49,13 @@ import androidx.autofill.inline.v1.InlineSuggestionUi;
  * keyboard inline suggestions (Android 11 and later, onCreateInlineSuggestionsRequest / onInlineSuggestionsResponse) and each is shown as the view it
  * made, the way Gboard does; a tap fills the field. When there are none, the strip offers words (your own, learnt on the phone: nothing in the box is
  * sent anywhere, a password field or a field that asks for no personalisation is never learnt) and an ASK chip that rewrites the sentence before the
- * cursor with the model on the phone, with an UNDO for the next twenty seconds. No dictionary, no autocorrect, no swipe typing: it is a plain,
- * fast keyboard that learns your words.
+ * cursor with the model on the phone, with an UNDO for the next twenty seconds. English, German and Polish word lists, autocorrect (off by default),
+ * no swipe typing.
+ *
+ * Choosing words (KbPredict): the three chips are the best of your own words, the lists and what followed the last two words, in one score; with nothing
+ * typed they are the likely next words, and what you open sentences with. Names (a capital in the middle of a sentence, and the contacts' names, read once
+ * a day) come back with their capital. Punctuation and small fixes (KbText, setting kbPunct, on): a second space is ". ", the space a suggestion left comes
+ * off before a comma or full stop, "dont" is "don't", "i" is "I", and in German "koennen" is "können"; kbTypo adds typographic quotes and ….
  *
  * Getting back to Gboard: the key left of the comma switches to the last keyboard, SYS has a "keys" line that switches both ways, and a keyboard that
  * restarts three times in a minute puts Gboard back through Shizuku (setting kbGuard).
@@ -138,7 +143,7 @@ public class TnKeyboard extends InputMethodService {
         lang = Math.max(0, Math.min(2, sp.getInt("kbLang", 0))); german = lang == 1;
         guard();
         loadWords();
-        new Thread(new Runnable() { public void run() { for (int k = 0; k < 3; k++) Dict.of(TnKeyboard.this, k); } }, "tnhud-kb-dict").start();   // the three word lists, read once, off the main thread
+        new Thread(new Runnable() { public void run() { for (int k = 0; k < 3; k++) Dict.of(TnKeyboard.this, k); seedNames(TnKeyboard.this); } }, "tnhud-kb-dict").start();   // the three word lists, read once, off the main thread
     }
 
     /** a keyboard that comes up three times within a minute is crashing: Gboard goes back (Shizuku), once */
@@ -291,36 +296,42 @@ public class TnKeyboard extends InputMethodService {
 
     static String cased(String w, String typed) { return Dict.cased(w, typed); }
 
-    /** what to offer while a word is being typed: your own words first (including personal typo match), then language dicts */
+    /** what to offer while a word is being typed: the best three of your own words, the word lists and what followed the last words (KbPredict), after a fix that is nearly certain (don't, können) */
     ArrayList<String> suggest(String prefix) {
         ArrayList<String> out = new ArrayList<String>();
         if (prefix.isEmpty() || noLearn || password || numeric) return out;
-        synchronized (TnKeyboard.class) { loadRejects(this); }
-        ArrayList<String> mine = candidates(prefix);
-        for (String m : mine) if (out.size() < 2) out.add(cased(m, prefix));
+        synchronized (TnKeyboard.class) { loadRejects(this); loadBi(this); }
+        String line = lineBefore();
+        String[] cx = KbPredict.context(line.substring(0, Math.max(0, line.length() - prefix.length())));
+        final HashMap<String, Integer> mine;
+        synchronized (TnKeyboard.class) { mine = new HashMap<String, Integer>(words(this)); }
+        ArrayList<Object[]> dict = new ArrayList<Object[]>();
+        for (int k = 0; k < 3; k++) {
+            Dict d = Dict.of(this, (lang + k) % 3);
+            for (String w : d.complete(prefix, k == 0 ? 8 : 3)) dict.add(new Object[]{w, (lang + k) % 3, d.rank.get(w) == null ? 30000 : d.rank.get(w)});
+        }
+        HashMap<String, Integer> bi2; HashMap<String, Integer> tri2; HashMap<String, String> pr;
+        synchronized (TnKeyboard.class) { bi2 = new HashMap<String, Integer>(bi); tri2 = new HashMap<String, Integer>(tri); pr = new HashMap<String, String>(proper); }
+        String p = prefix.toLowerCase(Locale.getDefault());
+        java.util.HashSet<String> sup; synchronized (TnKeyboard.class) { sup = new java.util.HashSet<String>(suppressed); }
+        for (String r : KbPredict.rank(prefix, cx[1], cx[0], mine, bi2, tri2, dict, pr, sup, lang, 3)) out.add(r);
+        // fixes that are nearly sure, first: the typed word as a contraction or with its umlauts
+        if (sp.getBoolean("kbPunct", true) && !email) {
+            String fx = KbText.fix(prefix, lang);
+            if (fx == null && lang == 1) fx = KbText.umlaut(prefix, Dict.of(this, 1).rank);
+            if (fx != null) { out.remove(fx); out.add(0, fx); }
+        }
         if (prefix.length() >= 4 && !known(prefix)) {
             String pc = personalCorrect(prefix);
-            if (pc != null) {
-                String c = cased(pc, prefix);
-                if (out.size() < 3 && !out.contains(c)) out.add(0, c);
-            }
-        }
-        for (String d : Dict.of(this, lang).complete(prefix, 3)) {
-            if (suppressed.contains(d.toLowerCase(Locale.getDefault()))) continue;
-            String c = cased(d, prefix);
-            if (out.size() < 3 && !out.contains(c)) out.add(c);
-        }
-        for (int k = 1; k <= 2 && out.size() < 3; k++) for (String d : Dict.of(this, (lang + k) % 3).complete(prefix, 2)) {
-            if (suppressed.contains(d.toLowerCase(Locale.getDefault()))) continue;
-            String c = cased(d, prefix);
-            if (out.size() < 3 && !out.contains(c)) out.add(c);
+            if (pc != null) { String c = cased(pc, prefix); if (!out.contains(c)) out.add(Math.min(1, out.size()), c); }
         }
         if (out.size() < 3 && prefix.length() >= 3) for (String d : Dict.of(this, lang).correct(prefix, 2)) {
             String dl = d.toLowerCase(Locale.getDefault());
             if (suppressed.contains(dl) || rejectPairs.contains(Dict.fold(prefix) + "\t" + Dict.fold(dl))) continue;
             String c = cased(d, prefix);
-            if (out.size() < 3 && !out.contains(c)) out.add(c);
+            if (!out.contains(c)) out.add(c);
         }
+        while (out.size() > 3) out.remove(out.size() - 1);
         return out;
     }
 
@@ -344,40 +355,83 @@ public class TnKeyboard extends InputMethodService {
             String[] f = ln.split("\t");
             if (f.length == 3) try { bi.put(f[0] + "\t" + f[1], Integer.parseInt(f[2])); } catch (NumberFormatException ignored) { }
         }
+        for (String ln : Prefs.of(c).getString("kbTri", "").split("\n")) {
+            String[] f = ln.split("\t");
+            if (f.length == 4) try { tri.put(f[0] + "\t" + f[1] + "\t" + f[2], Integer.parseInt(f[3])); } catch (NumberFormatException ignored) { }
+        }
+        for (String ln : Prefs.of(c).getString("kbProper", "").split("\n")) {
+            String[] f = ln.split("\t");
+            if (f.length == 2 && !f[0].isEmpty()) proper.put(f[0], f[1]);
+        }
     }
 
     static synchronized void saveBi(Context c) {
         biUnsaved = 0;
-        if (bi.size() > 4000) {
-            ArrayList<java.util.Map.Entry<String, Integer>> L = new ArrayList<java.util.Map.Entry<String, Integer>>(bi.entrySet());
-            java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() { public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); } });
-            bi.clear();
-            for (int i = 0; i < 3000 && i < L.size(); i++) bi.put(L.get(i).getKey(), L.get(i).getValue());
-        }
+        KbPredict.trim(bi, 4000, 3000);                              // the rare pairs go, the rest are halved a little so a new habit can overtake an old one
+        KbPredict.trim(tri, 6000, 4500);
         StringBuilder b = new StringBuilder();
         for (java.util.Map.Entry<String, Integer> e : bi.entrySet()) b.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
-        Prefs.of(c).edit().putString("kbBi", b.toString()).apply();
+        StringBuilder t3 = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : tri.entrySet()) t3.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        StringBuilder pr = new StringBuilder();
+        for (java.util.Map.Entry<String, String> e : proper.entrySet()) pr.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        Prefs.of(c).edit().putString("kbBi", b.toString()).putString("kbTri", t3.toString()).putString("kbProper", pr.toString()).apply();
     }
 
-    void learnPair(String prev, String w) {
+    static final HashMap<String, Integer> tri = new HashMap<String, Integer>();             // "word before that, word before, word" -> times
+    static final HashMap<String, String> proper = new HashMap<String, String>();            // lower case -> as written (a name: a capital in the middle of a sentence, or a contact's)
+
+    /** w followed prev (and prev2 before that); prev is "^" at the start of a sentence, so what you open sentences with is learnt too */
+    void learnPair(String prev2, String prev, String w) {
         if (noLearn || password || prev.isEmpty() || w.length() < 2) return;
-        String k = prev.toLowerCase(Locale.getDefault()) + "\t" + w.toLowerCase(Locale.getDefault());
-        synchronized (TnKeyboard.class) { loadBi(this); Integer n = bi.get(k); bi.put(k, n == null ? 1 : Math.min(n + 1, 500)); if (++biUnsaved >= 30) saveBi(this); }
+        String lw = w.toLowerCase(Locale.getDefault());
+        synchronized (TnKeyboard.class) {
+            loadBi(this);
+            String k = KbPredict.pair(prev, lw);
+            Integer n = bi.get(k); bi.put(k, n == null ? 1 : Math.min(n + 1, 500));
+            if (!prev2.isEmpty()) { String k3 = KbPredict.triple(prev2, prev, lw); Integer m = tri.get(k3); tri.put(k3, m == null ? 1 : Math.min(m + 1, 300)); }
+            if (++biUnsaved >= 30) saveBi(this);
+        }
+    }
+
+    /** a word written with a capital in the middle of a sentence is a name: it is offered with its capital from then on */
+    void learnProper(String w, boolean sentenceStart) {
+        if (lang == 1) return;                                      // German capitalises every noun: no information
+        if (noLearn || password || sentenceStart || w == null || w.length() < 2 || !Character.isUpperCase(w.charAt(0)) || !w.matches("\\p{L}[\\p{L}'\u2019-]*") || w.equals(w.toUpperCase(Locale.getDefault()))) return;
+        synchronized (TnKeyboard.class) { loadBi(this); String k = w.toLowerCase(Locale.getDefault()); if (!w.equals(proper.get(k))) { proper.put(k, w); biUnsaved += 5; } }
+    }
+
+    /** the first names and surnames in the contacts, once a day: offered with their capitals, and counted as words you know (so they are not "corrected") */
+    static void seedNames(Context c) {
+        try {
+            if (!Prefs.of(c).getBoolean("kbNames", true) || c.checkSelfPermission("android.permission.READ_CONTACTS") != 0) return;
+            long now = System.currentTimeMillis();
+            if (now - Prefs.of(c).getLong("kbNamesAt", 0) < 86400000L) return;
+            Prefs.of(c).edit().putLong("kbNamesAt", now).apply();
+            android.database.Cursor q = null;
+            java.util.HashSet<String> names = new java.util.HashSet<String>();
+            try {
+                q = c.getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI, new String[]{"data2", "data3"}, "mimetype=?", new String[]{"vnd.android.cursor.item/name"}, null);
+                while (q != null && q.moveToNext() && names.size() < 1500) for (int i = 0; i < 2; i++) { String n = q.getString(i); if (n != null && n.trim().length() >= 2 && n.trim().matches("\\p{L}[\\p{L}'\u2019-]*")) names.add(n.trim()); }
+            } finally { if (q != null) q.close(); }
+            synchronized (TnKeyboard.class) {
+                loadBi(c); words(c);
+                for (String n : names) { String k = n.toLowerCase(Locale.getDefault()); if (!proper.containsKey(k)) proper.put(k, n); if (!words.containsKey(k)) words.put(k, 3); }
+                saveBi(c); saveWords(c);
+            }
+        } catch (Throwable ignored) { }
     }
 
     static String lastWord(String t) { return Dict.lastWord(t); }
 
-    /** up to three words that followed this one before, the commonest first */
-    ArrayList<String> nextWords(String prev) {
-        ArrayList<String> out = new ArrayList<String>();
-        if (prev.isEmpty() || noLearn || password) return out;
-        final HashMap<String, Integer> hit = new HashMap<String, Integer>();
-        String key = prev.toLowerCase(Locale.getDefault()) + "\t";
-        synchronized (TnKeyboard.class) { loadBi(this); for (java.util.Map.Entry<String, Integer> e : bi.entrySet()) if (e.getKey().startsWith(key) && e.getValue() >= 2) hit.put(e.getKey().substring(key.length()), e.getValue()); }
-        ArrayList<String> L = new ArrayList<String>(hit.keySet());
-        java.util.Collections.sort(L, new java.util.Comparator<String>() { public int compare(String a, String b) { return hit.get(b) - hit.get(a); } });
-        for (String w : L) if (out.size() < 3) out.add(w);
-        return out;
+    /** up to three likely next words after the text before the cursor: what followed its last two words, then its last one, then (at the start of a sentence) what you open sentences with */
+    ArrayList<String> nextWords(String line) {
+        if (noLearn || password) return new ArrayList<String>();
+        String[] cx = KbPredict.context(line);
+        ArrayList<String> r;
+        synchronized (TnKeyboard.class) { loadBi(this); loadRejects(this); r = KbPredict.rank("", cx[1], cx[0], new HashMap<String, Integer>(), bi, tri, null, proper, suppressed, lang, 3); }
+        if (cx[1].equals(KbPredict.START)) for (int i = 0; i < r.size(); i++) r.set(i, Character.toUpperCase(r.get(i).charAt(0)) + r.get(i).substring(1));   // a sentence begins with a capital
+        return r;
     }
 
     // ---- autocorrect (off by default, setting kbAuto): a finished word that no list knows becomes its nearest word when there is one a slip away; backspace at once puts it back
@@ -738,8 +792,8 @@ public class TnKeyboard extends InputMethodService {
             Metro.toast(TnKeyboard.this, "Won't suggest \"" + c + "\"");
             refreshStrip();
         } }));
-        if (w.isEmpty() && line.endsWith(" ") && !numeric && !password) {                // a word is done: the words that came next before, then the model's
-            for (final String nx : nextWords(lastWord(line))) stripBox.addView(chipView(nx, Metro.TEXT, new Runnable() { public void run() { insert(nx + " "); } }));
+        if (w.isEmpty() && (line.endsWith(" ") || line.isEmpty()) && !numeric && !password) {                // a word is done (or a sentence is starting): the words that came next before, then the model's
+            for (final String nx : nextWords(line)) stripBox.addView(chipView(nx, Metro.TEXT, new Runnable() { public void run() { String[] cx = KbPredict.context(line); learnPair(cx[0], cx[1], nx); insert(nx + " "); } }));
             if (modelFor.equals(line)) for (final String mw : modelChips) stripBox.addView(chipView("\u203a " + mw, Metro.ACCENT, new Runnable() { public void run() { insert(mw + " "); } }));
         }
         if (System.currentTimeMillis() - rewriteAt < 20000L && !rewriteUndo.isEmpty()) {
@@ -809,11 +863,14 @@ public class TnKeyboard extends InputMethodService {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         String w = wordBefore();
+        String ln0 = lineBefore();
+        String[] cx = KbPredict.context(ln0.substring(0, Math.max(0, ln0.length() - w.length())));      // what came before the word, so a chosen word teaches the pairs too
         ic.beginBatchEdit();
         if (!w.isEmpty()) ic.deleteSurroundingText(w.length(), 0);
         ic.commitText(text, 1);
         ic.endBatchEdit();
         learn(text.trim());
+        if (text.trim().matches("\\p{L}[\\p{L}'\u2019-]*")) learnPair(cx[0], cx[1], text.trim());
         afterText();
     }
 
@@ -882,18 +939,49 @@ public class TnKeyboard extends InputMethodService {
             int kc = KeyEvent.keyCodeFromString("KEYCODE_" + s.toUpperCase(Locale.ROOT));
             if (kc > 0) { sendKey(kc); return; }
         }
+        if (prose() && s.length() == 1 && layer == 0) {                                 // punctuation: a second space is ". ", a suggestion's space comes off before , . ! ? : ;, and (kbTypo) quotes and …
+            KbText.Edit e = KbText.punct(lineBefore(), s, lang, sp.getBoolean("kbTypo", false));
+            if (e != null) {
+                if (s.equals(" ")) { ic.deleteSurroundingText(1, 0); commit("."); commit(" "); return; }
+                if (".,;:!?".contains(s)) ic.deleteSurroundingText(e.del, 0);          // then the key goes on as usual
+                else { ic.beginBatchEdit(); ic.deleteSurroundingText(e.del, 0); ic.commitText(e.ins, 1); ic.endBatchEdit(); afterText(); return; }
+            }
+        }
         boolean up = shift != 0 && layer == 0 && s.length() == 1 && Character.isLetter(s.charAt(0));
         String out = up ? s.toUpperCase(Locale.getDefault()) : s;
         if (s.equals(" ") || s.equals(".") || s.equals(",") || s.equals("!") || s.equals("?") || s.equals(":") || s.equals(";")) {
+            fixWord();
             autoCorrect();
             String ww = wordBefore();
-            if (!ww.isEmpty()) { String ln = lineBefore(); learnPair(lastWord(ln.substring(0, Math.max(0, ln.length() - ww.length()))), ww); }
+            if (!ww.isEmpty()) {
+                String ln = lineBefore(), pre = ln.substring(0, Math.max(0, ln.length() - ww.length()));
+                String[] cx = KbPredict.context(pre);
+                learnPair(cx[0], cx[1], ww);
+                learnProper(ww, cx[1].equals(KbPredict.START));
+            }
             learn(ww);
         }
         ic.commitText(out, 1);
         if (s.equals(".") || s.equals("!") || s.equals("?")) { if (shift != 2) shift = 1; if (kb != null) kb.invalidate(); refreshStrip(); }
         else afterText();
         if (shift == 1 && !(s.equals(".") || s.equals("!") || s.equals("?"))) { shift = 0; autoCaps(); if (kb != null) kb.invalidate(); }
+    }
+
+    /** prose fields only: not a password, address, number or Termux field, and the setting is on (kbPunct, on by default) */
+    boolean prose() { return sp.getBoolean("kbPunct", true) && !password && !email && !numeric && !termux && info != null && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT; }
+
+    /** the finished word as a contraction ("dont" to "don't", "i" to "I") or, in German, with its umlauts ("koennen" to "können"); backspace right after puts back what was typed */
+    void fixWord() {
+        if (!prose()) return;
+        InputConnection ic = getCurrentInputConnection();
+        String w = wordBefore();
+        if (ic == null || w.isEmpty()) return;
+        String fx = KbText.fix(w, lang);
+        if (fx == null && lang == 1 && !known(w)) fx = KbText.umlaut(w, Dict.of(this, 1).rank);
+        if (fx == null || fx.equals(w)) return;
+        synchronized (TnKeyboard.class) { loadRejects(this); if (rejectPairs.contains(Dict.fold(w) + "\t" + Dict.fold(fx)) && !fx.equals("I")) return; }
+        ic.beginBatchEdit(); ic.deleteSurroundingText(w.length(), 0); ic.commitText(fx, 1); ic.endBatchEdit();
+        autoOrig = w; autoNew = fx; autoAt = System.currentTimeMillis();
     }
 
     /** a key down and up with Ctrl or Alt held when they are armed (they let go after the key) */
