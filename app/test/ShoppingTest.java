@@ -7,6 +7,10 @@ public class ShoppingTest {
     static int fail;
     static void is(String what, Object got, Object want) { if (!String.valueOf(got).equals(String.valueOf(want))) { fail++; System.out.println("FAIL " + what + ": " + got + " (want " + want + ")"); } }
     public static void main(String[] a) {
+        is("cups of flour in grams", RecipeVault.toMetric("2 cups flour, sifted"), "250 g flour, sifted");
+        is("a cup of milk in ml", RecipeVault.toMetric("1 cup milk"), "240 ml milk");
+        is("oven from F, with the fan figure", RecipeVault.toMetric("Bake at 400F for 20 min"), "Bake at 205\u00b0C (Umluft 185\u00b0C) for 20 min");
+        is("fan already named stays", RecipeVault.toMetric("Heat to 200\u00b0C Umluft"), "Heat to 200\u00b0C Umluft");
         is("milk", Shopping.kind("milk"), "FOOD");
         is("unknown things stay groceries", Shopping.kind("2 lemons"), "FOOD");
         is("AA batteries", Shopping.kind("AA batteries"), "HOME");

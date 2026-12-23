@@ -176,7 +176,7 @@ final class RecipeVault {
             double v = Recipe.num(um.group(1));
             String u = um.group(2).toLowerCase(Locale.ROOT);
             String rep;
-            if (u.startsWith("cup")) rep = Math.round(v * 240) + " ml";
+            if (u.startsWith("cup")) { int g = cupGrams(s.substring(Math.min(s.length(), um.end()), Math.min(s.length(), um.end() + 40))); rep = g > 0 ? Math.round(v * g) + " g" : Math.round(v * 240) + " ml"; }
             else if (u.startsWith("oz") || u.startsWith("ounce")) rep = Math.round(v * 28.35) + " g";
             else if (u.startsWith("lb") || u.startsWith("pound")) rep = Math.round(v * 453.6) + " g";
             else if (u.startsWith("tbsp") || u.startsWith("tablespoon")) rep = Math.round(v * 15) + " ml";
@@ -184,7 +184,33 @@ final class RecipeVault {
             um.appendReplacement(sb2, Matcher.quoteReplacement(rep));
         }
         um.appendTail(sb2);
-        return sb2.toString();
+        return fan(sb2.toString());
+    }
+
+    /** grams in a cup of the dry thing named at the start of rest ("flour, sifted"), 0 when it isn't one (a cup of milk is 240 ml) */
+    static final String[][] CUP_G = {{"powdered sugar", "120"}, {"icing sugar", "120"}, {"puderzucker", "120"}, {"brown sugar", "213"}, {"sugar", "200"}, {"zucker", "200"},
+            {"flour", "125"}, {"mehl", "125"}, {"butter", "227"}, {"rice", "185"}, {"reis", "185"}, {"oats", "90"}, {"haferflocken", "90"}, {"cocoa", "85"}, {"kakao", "85"},
+            {"honey", "340"}, {"honig", "340"}, {"almonds", "95"}, {"mandeln", "95"}, {"parmesan", "100"}, {"walnuts", "100"}, {"nusse", "100"}, {"raisins", "150"}, {"rosinen", "150"}};
+
+    static int cupGrams(String rest) {
+        String r = rest.toLowerCase(Locale.ROOT).replace("\u00fc", "u").replace("\u00e4", "a").replace("\u00f6", "o").replaceFirst("^\\s*(?:of\\s+)?", "");
+        for (String[] k : CUP_G) if (r.startsWith(k[0]) || r.startsWith("all-purpose " + k[0]) || r.startsWith("plain " + k[0]) || r.startsWith("granulated " + k[0])) return Integer.parseInt(k[1]);
+        return 0;
+    }
+
+    static final Pattern TEMP_C = Pattern.compile("(\\d{3})\\s*\u00b0\\s*C\\b(?!\\s*(?:\\(|Umluft|fan))");
+
+    /** an oven temperature in a step, when it isn't already given for a fan oven, gets the fan figure beside it: 200\u00b0C becomes 200\u00b0C (Umluft 180\u00b0C) */
+    static String fan(String s) {
+        if (s.toLowerCase(Locale.ROOT).matches("(?s).*(umluft|hei\u00dfluft|heissluft|fan|convection).*")) return s;
+        Matcher m = TEMP_C.matcher(s);
+        StringBuffer b = new StringBuffer();
+        while (m.find()) {
+            int c = Integer.parseInt(m.group(1));
+            m.appendReplacement(b, c >= 160 && c <= 280 ? m.group(1) + "\u00b0C (Umluft " + (c - 20) + "\u00b0C)" : Matcher.quoteReplacement(m.group()));
+        }
+        m.appendTail(b);
+        return b.toString();
     }
 
     /** counts {inPantry, totalIngredients} for a recipe against normalized pantry items */

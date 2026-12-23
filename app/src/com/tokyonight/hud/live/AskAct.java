@@ -702,7 +702,7 @@ public class AskAct extends Activity {
     // ---------------------------------------------------------------- voice
 
     void listen() {
-        if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) { requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1); return; }
+        if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) { micFor = 0; requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1); return; }
         Voice.hush();
         state = "LISTENING · " + Voice.lang(this).toUpperCase(Locale.ROOT); mic.setText("STOP"); redraw();
         rec = Voice.listen(this, new Voice.Heard() {
@@ -716,11 +716,15 @@ public class AskAct extends Activity {
     void stopListening() { if (rec != null) { try { rec.stopListening(); } catch (Throwable ignored) { } } }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
-        if (rc == 1 && r.length > 0 && r[0] == 0) listen();
+        if (rc == 1) {                                            // the microphone, asked for by listen() (0) or the brain dump (1): carry on with what was asked, or say why not
+            if (r.length > 0 && r[0] == 0) { if (micFor == 1) startDump(); else listen(); }
+            else { state = "NO MICROPHONE PERMISSION \u00b7 ALLOW IT IN SETTINGS \u203a APPS \u203a TN-HUD"; Metro.toast(this, "Ask can't listen without the microphone permission"); redraw(); }
+        }
         if (rc == 2) { Prefs.of(this).edit().putBoolean("calAsked", true).apply(); Runnable a = afterCal; afterCal = null; if (a != null) a.run(); }
     }
 
     Runnable afterCal;
+    int micFor;                                               // what asked for the microphone: 0 listening, 1 the brain dump
 
     /** an event: straight into your calendar when allowed (asked once), else its own new-event screen */
     void addEvent(final String title, final long start, final int min, final String loc) {
@@ -755,7 +759,7 @@ public class AskAct extends Activity {
     final StringBuilder dumpBuf = new StringBuilder();
 
     void startDump() {
-        if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) { requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1); return; }
+        if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) { micFor = 1; requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1); return; }
         Voice.hush();
         dumping = true; dumpBuf.setLength(0);
         mic.setText("DONE");
