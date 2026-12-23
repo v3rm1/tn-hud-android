@@ -34,8 +34,9 @@ public class BuzzAct extends Activity {
             else Metro.toast(this, "No coordinates in that link");
             finish(); return;
         }
-        final String text = i.getStringExtra(Intent.EXTRA_TEXT);
-        if (text == null) { finish(); return; }
+        final CharSequence cs = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (cs == null) { finish(); return; }
+        final String text = cs.toString();
         String first = text.split("\n")[0].trim();
         final String name = first.isEmpty() || first.startsWith("http") ? "the place" : first.length() > 40 ? first.substring(0, 40) : first;
         double[] p = Buzz.coords(text.replace("%2C", ","));

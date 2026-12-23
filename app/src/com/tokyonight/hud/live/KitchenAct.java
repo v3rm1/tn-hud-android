@@ -57,7 +57,7 @@ public class KitchenAct extends Activity {
         }
         if ("dinner".equals(i.getStringExtra("page"))) { go(DINNER); return; }
         if ("groceries".equals(i.getStringExtra("page"))) { go(GROCERIES); return; }
-        String t = Intent.ACTION_SEND.equals(i.getAction()) ? i.getStringExtra(Intent.EXTRA_TEXT) : i.getDataString();
+        String t = Intent.ACTION_SEND.equals(i.getAction()) ? ShareAct.str(i.getCharSequenceExtra(Intent.EXTRA_TEXT)) : i.getDataString();
         if (t == null || t.trim().isEmpty()) return;
         java.util.regex.Matcher m = Recipe.URL.matcher(t);
         if (m.find() && t.trim().length() < 260) load(m.group());

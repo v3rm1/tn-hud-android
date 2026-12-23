@@ -226,7 +226,11 @@ final class Tracker {
 
     /** the paths from Monday 00:00 of the week `back` weeks ago to its Sunday's end */
     static ArrayList<Track> week(Context c, int back) {
-        long t0 = Moments.weekStart() - back * 7 * 86400000L, t1 = t0 + 7 * 86400000L;
+        java.util.Calendar k = java.util.Calendar.getInstance();   // calendar weeks: a clock change makes a week 167 or 169 hours
+        k.setTimeInMillis(Moments.weekStart()); k.add(java.util.Calendar.WEEK_OF_YEAR, -back);
+        long t0 = k.getTimeInMillis();
+        k.add(java.util.Calendar.WEEK_OF_YEAR, 1);
+        long t1 = k.getTimeInMillis();
         ArrayList<Track> L = new ArrayList<Track>();
         for (Track t : tracks(c)) if (t.start >= t0 && t.start < t1) L.add(t);
         return L;

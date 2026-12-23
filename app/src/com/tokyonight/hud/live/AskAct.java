@@ -688,7 +688,12 @@ public class AskAct extends Activity {
         } });
     }
 
-    @Override protected void onDestroy() { stopListening(); Voice.hush(); super.onDestroy(); }
+    /** leaving the screen ends every listening loop: a stopped recogniser still reports, and the brain dump and live voice would start the next one */
+    void endVoice() { dumping = false; liveVoice = false; stopListening(); }
+
+    @Override protected void onStop() { endVoice(); super.onStop(); }
+
+    @Override protected void onDestroy() { endVoice(); Voice.hush(); super.onDestroy(); }
 
     void redraw() { v.post(new Runnable() { public void run() { refreshTelemetry(); v.requestLayout(); v.invalidate(); sv.post(new Runnable() { public void run() { sv.fullScroll(ScrollView.FOCUS_DOWN); } }); } }); }
 
@@ -700,7 +705,7 @@ public class AskAct extends Activity {
         state = "LISTENING · " + Voice.lang(this).toUpperCase(Locale.ROOT); mic.setText("STOP"); redraw();
         rec = Voice.listen(this, new Voice.Heard() {
             public void partial(String s) { field.setText(s); field.setSelection(s.length()); }
-            public void done(String s) { rec = null; mic.setText("MIC"); state = null; field.setText(""); ask(s, true); }
+            public void done(String s) { rec = null; if (isDestroyed()) return; mic.setText("MIC"); state = null; field.setText(""); ask(s, true); }
             public void failed(String why) { rec = null; mic.setText("MIC"); state = why; redraw(); }
         });
         if (rec == null) mic.setText("MIC");
@@ -759,8 +764,8 @@ public class AskAct extends Activity {
         state = "BRAIN DUMP \u00b7 SAY IT ALL \u00b7 TAP DONE WHEN FINISHED"; redraw();
         rec = Voice.listen(this, new Voice.Heard() {
             public void partial(String s) { field.setText(dumpBuf + s); field.setSelection(field.getText().length()); }
-            public void done(String s) { rec = null; dumpBuf.append(s.trim()).append(". "); field.setText(dumpBuf); if (dumping) dumpListen(); else finishDump(); }
-            public void failed(String why) { rec = null; if (dumpBuf.length() > 0 || !dumping) finishDump(); else { dumping = false; mic.setText("MIC"); state = why; redraw(); } }
+            public void done(String s) { rec = null; if (isDestroyed()) return; dumpBuf.append(s.trim()).append(". "); field.setText(dumpBuf); if (dumping) dumpListen(); else finishDump(); }
+            public void failed(String why) { rec = null; if (isDestroyed()) return; if (dumpBuf.length() > 0 || !dumping) finishDump(); else { dumping = false; mic.setText("MIC"); state = why; redraw(); } }
         }, true);
         if (rec == null) { dumping = false; mic.setText("MIC"); }
     }
@@ -1309,7 +1314,13 @@ public class AskAct extends Activity {
         byte[] b = new byte[16384]; int n;
         while ((n = in.read(b)) > 0 && o.size() < 3000000) o.write(b, 0, n);
         in.close();
-        String html = o.toString("UTF-8");
+        String ct = h.getContentType(); h.disconnect();
+        java.util.regex.Matcher cm = java.util.regex.Pattern.compile("(?i)charset=[\"']?([\\w.:-]+)").matcher(ct == null ? "" : ct);
+        String head = new String(o.toByteArray(), 0, Math.min(o.size(), 4096), java.nio.charset.StandardCharsets.ISO_8859_1);
+        if (!cm.find()) cm = java.util.regex.Pattern.compile("(?i)<meta[^>]+charset=[\"']?([\\w.:-]+)").matcher(head);
+        String cs = cm.find() ? cm.group(1) : "UTF-8";
+        String html;
+        try { html = o.toString(cs); } catch (Exception e) { html = o.toString("UTF-8"); }
         java.util.regex.Matcher tm = java.util.regex.Pattern.compile("(?is)<title[^>]*>(.*?)</title>").matcher(html);
         String title = tm.find() ? clean(tm.group(1)) : null;
         html = html.replaceAll("(?is)<(script|style|noscript|nav|footer|header|aside)[^>]*>.*?</\\1>", " ");

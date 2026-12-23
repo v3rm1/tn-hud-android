@@ -49,8 +49,9 @@ public class AlignAct extends Activity {
 
     void shared(Intent i) {
         if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
-        final String text = i.getStringExtra(Intent.EXTRA_TEXT);
-        if (text == null) return;
+        final CharSequence cs = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (cs == null) return;
+        final String text = cs.toString();
         String first = text.split("\n")[0].trim();
         final String name = first.isEmpty() || first.startsWith("http") ? "the place" : first.length() > 30 ? first.substring(0, 30) : first;
         double[] p = Buzz.coords(text.replace("%2C", ","));

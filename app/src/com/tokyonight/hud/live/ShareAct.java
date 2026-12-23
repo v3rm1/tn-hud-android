@@ -14,20 +14,23 @@ public class ShareAct extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Intent in = getIntent();
-        String text = in == null ? null : in.getStringExtra(Intent.EXTRA_TEXT);
-        String subject = in == null ? null : in.getStringExtra(Intent.EXTRA_SUBJECT);
+        String text = in == null ? null : str(in.getCharSequenceExtra(Intent.EXTRA_TEXT));   // styled text arrives as a CharSequence, not a String
+        String subject = in == null ? null : str(in.getCharSequenceExtra(Intent.EXTRA_SUBJECT));
         String how = in != null && in.getComponent() != null ? in.getComponent().getShortClassName() : "";
         String said = say(this, how, text, subject);
         Metro.toast(this, said);
         finish();
     }
 
+    static String str(CharSequence s) { return s == null ? null : s.toString(); }
+
     /** does it and says what happened (pure enough to call from a test with a context-free route: see parts) */
     static String say(android.content.Context c, String how, String text, String subject) {
         if (text == null || text.trim().isEmpty()) return "Nothing to share.";
         if (how.endsWith("ShareShop")) {
-            int n = 0, long0 = 0;
-            for (String ln : items(text)) { if (ln.length() > 50) { long0++; continue; } if (Shopping.add(c, ln, null)) n++; }
+            int n = 0, long0 = 0, seen = 0;
+            for (String ln : items(text)) { if (++seen > 100) break;   // a paste of a whole page is not a shopping list
+                 if (ln.length() > 50) { long0++; continue; } if (Shopping.add(c, ln, null)) n++; }
             return n > 0 ? n + (n == 1 ? " item" : " items") + " on the shopping list" + (long0 > 0 ? " (" + long0 + " too long to be an item)" : "") : long0 > 0 ? "Too long to be an item: share one thing a line." : "Already on the list.";
         }
         if (how.endsWith("ShareTask")) {

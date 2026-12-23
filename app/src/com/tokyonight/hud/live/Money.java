@@ -146,7 +146,7 @@ final class Money {
             for (int i = L.size() - 1; i > 0; i--) {
                 Pay a = L.get(i - 1), b = L.get(i);
                 if (Math.abs(a.eur - last.eur) > Math.max(0.5f, last.eur * 0.05f)) continue;
-                long g = (b.at - a.at) / 86400000L;
+                long g = Math.round((b.at - a.at) / 86400000.0);   // rounded: a clock change makes a month a few hours short
                 if (g >= 26 && g <= 35) gaps.add(b.at - a.at);
                 else if (g >= 355 && g <= 375) { gaps.add(b.at - a.at); yearly = true; }
             }
