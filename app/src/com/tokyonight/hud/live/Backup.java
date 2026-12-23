@@ -22,6 +22,17 @@ final class Backup {
             "lnQ_", "mfUse", "mfLast", "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lfDwell_", "lfVisits_", "lfLast_", "lfRhythm_", "lfPlaces", "lfTrips",
             "snCells_", "snCellPlaces", "snDead", "flWifi_", "flWifiPlaces", "flSaved", "flMiss_", "trElev", "trHcElev_", "stepLog", "plVisits", "plLeave_"};
 
+    /** the app's own data files (not caches): people, money, focus, notes log, plays, rooms, summits, explored places, Steam and BGG lists, key library, signal log */
+    static final String[] DATA_FILES = {"people.tsv", "people_pulse.tsv", "money.txt", "focus.tsv", "notelog.tsv", "plays.tsv", "rooms.tsv", "summits.txt", "explored.txt", "steam.tsv", "bgg.tsv", "keylib.tsv", "signal.tsv"};
+    static final long MAX_FILE = 1024 * 1024L;
+
+    /** the name of a data file a backup may carry and restore: one of DATA_FILES, or a recipe as "recipes/<id>.json" */
+    static boolean fileOk(String name) {
+        if (name == null) return false;
+        for (String k : DATA_FILES) if (k.equals(name)) return true;
+        return name.matches("recipes/[A-Za-z0-9_-]{1,64}\\.json");
+    }
+
     interface Pass { void on(char[] pw); }
 
     static final String SEAL = "TNHUD-AES1:";
@@ -88,8 +99,22 @@ final class Backup {
                 }
                 root.put("tracks", tr);
             }
+            if (withLearnt) {                                     // your own data files (people, money, recipes, ...), as their text
+                JSONObject fl = new JSONObject();
+                for (String k : DATA_FILES) putFile(c, fl, k);
+                java.io.File[] rs = new java.io.File(c.getFilesDir(), "recipes").listFiles();
+                if (rs != null) for (java.io.File r : rs) putFile(c, fl, "recipes/" + r.getName());
+                if (fl.length() > 0) root.put("files", fl);
+            }
             return root.toString(2);
-        } catch (Exception e) { return "{}"; }
+        } catch (Exception e) { Incidents.fail(c, "backup export", e); return "{}"; }
+    }
+
+    private static void putFile(android.content.Context c, JSONObject into, String name) {
+        try {
+            java.io.File f = new java.io.File(c.getFilesDir(), name);
+            if (fileOk(name) && f.isFile() && f.length() <= MAX_FILE) into.put(name, Disk.text(f));
+        } catch (Exception e) { Incidents.fail(c, "backup " + name, e); }
     }
 
     /** returns how many settings were applied; throws on a file that isn't a TN-HUD backup */
@@ -124,6 +149,15 @@ final class Backup {
                 n++;
             }
             Tracker.cache = null;
+        }
+        JSONObject fl = root.optJSONObject("files");
+        if (fl != null) for (Iterator<String> it = fl.keys(); it.hasNext(); ) {
+            String k = it.next();
+            if (!fileOk(k)) continue;                                 // only the known names: a backup can't write anywhere else
+            java.io.File f = new java.io.File(c.getFilesDir(), k);
+            f.getParentFile().mkdirs();
+            Disk.write(f, fl.getString(k));
+            n++;
         }
         Morph.use = null; Learn.ab = null; Habits.words = null; Habits.places = null;   // read again from what came back
         return n;

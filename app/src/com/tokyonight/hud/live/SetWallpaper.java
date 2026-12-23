@@ -1025,7 +1025,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         rfl.addView(button("Note history", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, NoteHistoryAct.class)); } }));
         cfl.addView(rfl);
 
-        LinearLayout cb = card("Backup", "Save every setting (layouts, tile order, shortcuts, sizes, taps, alerts) to a file, or load one. Your city and location are left out, so a file is safe to share with friends.");
+        LinearLayout cb = card("Backup", "Save every setting (layouts, tile order, shortcuts, sizes, taps, alerts) to a file, or load one. Your city and location are left out. With \"Include what TN-HUD learnt\" on, the file also carries what it learnt and your own data (people, money, recipes, rooms, summits, play log): keep that one private or use Export encrypted; with it off, the file is safe to share with friends.");
         cb.addView(switchItem("Include what TN-HUD learnt", "Places, trips, sleep, habits, the notification filter, Wi-Fi and cell maps, climbing and your recorded paths go into the backup too, so a new install keeps them. Off: settings only.", "bkLearnt", true, null));
         backupStatus = text("", 14, onSurfaceVar, false);
         cb.addView(backupStatus);

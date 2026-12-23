@@ -1603,3 +1603,6 @@ Obsidian link: a note, to-do or brain dump that Termux could not write is kept a
 
 574
 Leave-by alert: at home or at work, a notification "Leave in 6 min" for the next connection to your destination (departure minus the walk to the stop), once per departure. Switch in Settings next to Transit destination.
+
+575
+Backup: the settings file now also carries your own data files when "Include what TN-HUD learnt" is on: people, money, focus log, notes log, play log, rooms, summits, explored places, Steam and BGG lists, key library, signal log and recipes. Restore writes only those known names. Use Export encrypted for it.

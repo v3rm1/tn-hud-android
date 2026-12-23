@@ -26,6 +26,11 @@ public class LinkCardTest {
         is("phone files live under phone/", Vault.vaultPath("Todos.md"), "phone/Todos.md");
         is("other paths stay", Vault.vaultPath("Daily/2026-12-24.md"), "Daily/2026-12-24.md");
         is("uri names the vault and the path", Integrations.buildObsidianUri("Todos.md"), "obsidian://open?vault=obsidian-dashboard&file=phone%2FTodos.md");
+        is("backup knows people.tsv", Backup.fileOk("people.tsv"), true);
+        is("backup knows a recipe", Backup.fileOk("recipes/abc_1-2.json"), true);
+        is("backup refuses a path out of the folder", Backup.fileOk("recipes/../../shared_prefs/x.json"), false);
+        is("backup refuses other names", Backup.fileOk("tle.txt"), false);
+        is("backup refuses null", Backup.fileOk(null), false);
         System.out.println(fail == 0 ? "LinkCardTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }
