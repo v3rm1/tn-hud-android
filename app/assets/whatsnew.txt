@@ -1576,3 +1576,6 @@ Ask shows "FOR NOW": the questions you usually ask around this hour and on this 
 
 565
 Keyboard: when the last message in a chat asks something, the strip offers the answer from the phone (calendar, contacts, plans, places, notes) and DRAFT, a reply written on the phone. Select text and the strip offers REWRITE, SHORTER, POLITE, FIX, a translation and SUMMARISE, replacing it in place; UNDO puts it back. Settings > Keyboard > Answers from the phone.
+
+566
+Shared text and Inbox cards offer what is in the text: ADD TO CALENDAR for an appointment, ADD AS BILL, ADD AS TO-DO for a request, NAVIGATE for an address (sorted by the model, with a tick to untick), and DRAFT A REPLY. Settings: Ask: questions for now.

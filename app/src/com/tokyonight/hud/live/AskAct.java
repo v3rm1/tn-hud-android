@@ -619,6 +619,7 @@ public class AskAct extends Activity {
         if ("vocab".equals(mode)) { vocab(); return; }
         if ("listen".equals(mode)) { listen(); return; }
         if ("dump".equals(mode)) { startDump(); return; }
+        if ("sort".equals(mode) && q != null && !q.trim().isEmpty()) { dump(q.trim(), false); return; }
         if ("ocr".equals(mode)) { pickOcrImage(); return; }
         if ("spar".equals(mode)) { startSpar(q); return; }
         if ("ghost_reply".equals(mode)) {
@@ -1288,10 +1289,23 @@ public class AskAct extends Activity {
     void showShareActions(final String text, final String subject) {
         String preview = (subject != null && !subject.trim().isEmpty() ? subject.trim() : text);
         if (preview.length() > 48) preview = preview.substring(0, 47) + "\u2026";
-        String[] acts = {"SUMMARIZE", "TRANSLATE (DE / EN)", "CRITIQUE & KEY CLAIMS", "SAVE TO OBSIDIAN VAULT"};
+        final ArrayList<ShareVerbs.Verb> vb = ShareVerbs.of(text);                 // what is in the text: a date, a bill, a request, an address
+        ArrayList<String> al = new ArrayList<String>();
+        for (ShareVerbs.Verb x : vb) al.add(x.label);
+        final int base = al.size();
+        al.add("SUMMARIZE"); al.add("TRANSLATE (DE / EN)"); al.add("CRITIQUE & KEY CLAIMS"); al.add("SAVE TO OBSIDIAN VAULT"); al.add("DRAFT A REPLY");
+        String[] acts = al.toArray(new String[0]);
         new Glass(this, true, null).list(preview, "SHARE \u203a GHOST", acts, -1, new Glass.Pick() {
-            public void on(int w) {
-                if (w == 0) shared(text, subject, "summarize");
+            public void on(int w0) {
+                if (w0 < base) {
+                    ShareVerbs.Verb x = vb.get(w0);
+                    if ("navigate".equals(x.id)) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(x.arg)))); } catch (Throwable e) { Metro.toast(AskAct.this, "No map app"); } }
+                    else dump(text, false);                                      // the model splits it into event, bill, to-do and the rest, with a tick to untick
+                    return;
+                }
+                int w = w0 - base;
+                if (w == 4) ask("Write a short, friendly reply to this message, in its language, that I can send: " + (text.length() > 1500 ? text.substring(0, 1500) : text), false);
+                else if (w == 0) shared(text, subject, "summarize");
                 else if (w == 1) shared(text, subject, "translate");
                 else if (w == 2) shared(text, subject, "critique");
                 else if (w == 3) {
