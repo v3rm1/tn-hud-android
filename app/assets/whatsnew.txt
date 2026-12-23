@@ -1597,3 +1597,6 @@ Paths and Chronicle maps: Carto's dark tiles now answer "API KEY REQUIRED" for e
 
 572
 Notification shade: the playing track's own notification card is hidden while the player (SIGNAL) shows it, and the count leaves it out.
+
+573
+Obsidian link: a note, to-do or brain dump that Termux could not write is kept and written at the next sync, not lost. Open in Obsidian opens the right vault and file (phone/Todos.md, not a search for Todos.md). The preview sheet shows the last lines of Notes, Shopping and Braindump, not only the to-dos.

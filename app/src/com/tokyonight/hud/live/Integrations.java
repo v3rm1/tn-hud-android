@@ -126,7 +126,7 @@ final class Integrations {
     static String buildObsidianUri(String query) {
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) return "obsidian://open";
-        if (q.endsWith(".md") || q.contains("/")) return "obsidian://open?file=" + urlEnc(q);
+        if (q.endsWith(".md") || q.contains("/")) return "obsidian://open?vault=" + urlEnc(Vault.ROOT.substring(Vault.ROOT.lastIndexOf('/') + 1)) + "&file=" + urlEnc(Vault.vaultPath(q));
         return "obsidian://search?query=" + urlEnc(q);
     }
 

@@ -26,9 +26,19 @@ final class ObsidianSheet {
         if ("Todos.md".equalsIgnoreCase(target)) {
             for (String t : Vault.todos(c)) lines.add("- [ ] " + t);
         }
+        if (lines.isEmpty() && !"Todos.md".equalsIgnoreCase(target)) {         // any other file: its last lines, read through Termux
+            Vault.read(c, Vault.vaultPath(target).replaceFirst("^phone/", ""), 40, new Termux.Result() { public void on(String out, String err, int exit, String e) {
+                ArrayList<String> L = new ArrayList<String>();
+                L.add("# " + target);
+                if (out == null || out.trim().isEmpty()) L.add(e != null ? e : "Nothing in it yet.");
+                else for (String ln : out.split("\n")) L.add(ln);
+                showLines(c, target, L);
+            } });
+            return;
+        }
         if (lines.isEmpty()) {
             lines.add("# " + target);
-            lines.add("Tap Open in Obsidian below to view or edit this file.");
+            lines.add("Nothing open. Tap Open in Obsidian below to view or edit the file.");
         }
         showLines(c, target, lines);
     }

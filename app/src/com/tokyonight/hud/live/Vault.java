@@ -35,14 +35,83 @@ final class Vault {
 
     /** append lines to a file in the phone folder, then sync; done(null) when written, else why not */
     static void append(Context c, String file, String text, final Done done) {
-        if (!on(c)) { if (done != null) done.on("Termux isn't set up for TN-HUD"); return; }
+        final Context app = c.getApplicationContext();
+        final String f0 = file, t0 = text;
+        if (!on(c)) { keep(app, f0, t0); if (done != null) done.on("Termux isn't set up for TN-HUD; kept, it will be written when it is"); return; }
         String cmd = appendCmd(ROOT, file, text) + " && (nohup ~/bin/obsync >/dev/null 2>&1 &)";
         try {
             Termux.run(c, cmd, new Termux.Result() { public void on(String out, String err, int exit, String e) {
-                if (done != null) done.on(exit == 0 ? null : e != null ? e : err.trim().isEmpty() ? "exit " + exit : err.trim());
+                String why = exit == 0 ? null : e != null ? e : err.trim().isEmpty() ? "exit " + exit : err.trim();
+                if (why != null) keep(app, f0, t0);                        // never lose a capture: it is tried again at the next sync
+                if (done != null) done.on(why == null ? null : why + "; kept, it will be tried again");
             } });
             syncAt = System.currentTimeMillis();
-        } catch (Throwable t) { if (done != null) done.on("Termux refused: " + t.getMessage()); }
+        } catch (Throwable t) { keep(app, f0, t0); if (done != null) done.on("Termux refused: " + t.getMessage() + "; kept, it will be tried again"); }
+    }
+
+    // ---------------------------------------------------------------- captures that could not be written yet
+
+    /** the queue as one string: a line per capture, "file TAB base64(text)", at most 200 (the oldest go first) */
+    static String queueAdd(String q, String file, String text) {
+        String line = file + "\t" + java.util.Base64.getEncoder().encodeToString(text.getBytes(java.nio.charset.Charset.forName("UTF-8")));
+        String[] old = q == null || q.isEmpty() ? new String[0] : q.split("\n");
+        StringBuilder b = new StringBuilder();
+        for (int i = Math.max(0, old.length - 199); i < old.length; i++) b.append(old[i]).append('\n');
+        return b.append(line).toString();
+    }
+
+    /** {file, text} of every queued capture, in order */
+    static ArrayList<String[]> queueItems(String q) {
+        ArrayList<String[]> out = new ArrayList<String[]>();
+        if (q == null || q.isEmpty()) return out;
+        for (String ln : q.split("\n")) {
+            int k = ln.indexOf('\t');
+            if (k <= 0) continue;
+            try { out.add(new String[]{ln.substring(0, k), new String(java.util.Base64.getDecoder().decode(ln.substring(k + 1)), "UTF-8")}); } catch (Exception bad) { continue; }         // a damaged line is skipped
+        }
+        return out;
+    }
+
+    /** the queue without its first n captures */
+    static String queueDrop(String q, int n) {
+        String[] L = q == null || q.isEmpty() ? new String[0] : q.split("\n");
+        StringBuilder b = new StringBuilder();
+        for (int i = n; i < L.length; i++) { if (b.length() > 0) b.append('\n'); b.append(L[i]); }
+        return b.toString();
+    }
+
+    static synchronized void keep(Context c, String file, String text) {
+        Prefs.of(c).edit().putString("vtQueue", queueAdd(Prefs.of(c).getString("vtQueue", ""), file, text)).apply();
+    }
+
+    /** how many captures wait for Termux */
+    static int waiting(Context c) { return queueItems(Prefs.of(c).getString("vtQueue", "")).size(); }
+
+    /** write what was kept: one Termux call for the lot; the ones that were written leave the queue */
+    static void flush(final Context c) {
+        final String q = Prefs.of(c).getString("vtQueue", "");
+        final ArrayList<String[]> items = queueItems(q);
+        if (items.isEmpty() || !on(c)) return;
+        StringBuilder cmd = new StringBuilder();
+        for (String[] it : items) { if (cmd.length() > 0) cmd.append(" && "); cmd.append(appendCmd(ROOT, it[0], it[1])); }
+        final int n = items.size();
+        try { Termux.run(c, cmd.toString(), new Termux.Result() { public void on(String out, String err, int exit, String e) {
+            if (exit == 0) synchronized (Vault.class) { Prefs.of(c).edit().putString("vtQueue", queueDrop(Prefs.of(c).getString("vtQueue", ""), n)).apply(); }
+        } }); } catch (Throwable ex) { Incidents.fail(c, "vault queue", ex); }
+    }
+
+    /** the last n lines of a file in the phone folder, read through Termux; null on the callback when it can't be read */
+    static void read(Context c, String file, int n, final Termux.Result r) {
+        if (!on(c)) { r.on("", "", -1, "Termux isn't set up for TN-HUD"); return; }
+        try { Termux.run(c, "tail -n " + n + " " + q(DIR + file) + " 2>/dev/null", r); } catch (Throwable ex) { r.on("", "", -1, "Termux refused: " + ex.getMessage()); }
+    }
+
+    /** the file as Obsidian names it: the phone folder's own files live under phone/ */
+    static String vaultPath(String file) {
+        String f = file == null ? "" : file.trim();
+        if (f.contains("/")) return f;
+        for (String k : new String[]{"Todos.md", "Notes.md", "Shopping.md", "Braindump.md"}) if (k.equalsIgnoreCase(f)) return "phone/" + k;
+        return f;
     }
 
     interface Done { void on(String err); }
@@ -79,6 +148,7 @@ final class Vault {
     static void sync(Context c) {
         if (!on(c) || System.currentTimeMillis() - syncAt < 120000L) return;
         syncAt = System.currentTimeMillis();
+        flush(c);
         try { Termux.run(c, "[ -x ~/bin/obsync ] && ~/bin/obsync; cat ~/.obsync/status 2>/dev/null", new Termux.Result() { public void on(String out, String err, int exit, String e) {
             if (out != null && !out.trim().isEmpty()) { status = out.trim(); statusAt = System.currentTimeMillis(); }
             todosAt = 0;
@@ -151,7 +221,7 @@ final class Vault {
 
     /** a line for Settings: when it last synced, or what stopped it */
     static String statusLine(Context c) {
-        if (!on(c)) return "Needs Termux, with TN-HUD allowed to run commands.";
+        if (!on(c)) return "Needs Termux, with TN-HUD allowed to run commands." + (waiting(c) > 0 ? " " + waiting(c) + " capture(s) are kept until then." : "");
         todos(c);
         String st = status;
         if (st == null) return "Not synced yet (it reads the status every few minutes).";
