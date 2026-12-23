@@ -31,6 +31,13 @@ public class LinkCardTest {
         is("backup refuses a path out of the folder", Backup.fileOk("recipes/../../shared_prefs/x.json"), false);
         is("backup refuses other names", Backup.fileOk("tle.txt"), false);
         is("backup refuses null", Backup.fileOk(null), false);
+        Object[] p1 = Trigger.parse("when i plug in, wind down");
+        is("event first", p1 == null ? "null" : p1[5] + "|" + p1[7], "plugged|wind down");
+        Object[] p2 = Trigger.parse("silence the phone when i get to the office");
+        is("action first, the office is work", p2 == null ? "null" : p2[5] + "|" + p2[7], "arrive:work|silence the phone");
+        Object[] p3 = Trigger.parse("every time i leave my flat, open the maps");
+        is("every time, my flat is home", p3 == null ? "null" : p3[5] + "|" + p3[7], "leave:home|open the maps".replace("open the maps", "the maps"));
+        is("not a rule", Trigger.parse("what time is it when i get home") == null, true);
         System.out.println(fail == 0 ? "LinkCardTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

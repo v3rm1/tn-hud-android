@@ -258,7 +258,7 @@ final class Trigger {
         return b.toString();
     }
 
-    static final Pattern RULE = Pattern.compile("^(?:when|whenever|if|once) (.+?)(?:, then |, | then |: )(?:do |run |start |open |turn on |show )?(.{2,40})$");
+    static final Pattern RULE = Pattern.compile("^(?:when|whenever|if|once|as soon as|every time|each time) (.+?)(?:, then |, | then |: )(?:do |run |start |open |turn on |show )?(.{2,40})$");
 
     /** an action id in words: a registry entry's title, or "block Spotify" for a network rule */
     static String title(Context c, String id) {
@@ -287,6 +287,17 @@ final class Trigger {
         return words;
     }
 
+    /** the action first: "silence the phone when I get home", "wind down every time I plug in" */
+    static final Pattern RULE_BACK = Pattern.compile("^(?:please )?(?:do |run |start |open |turn on |show )?(.{2,40}?),? (?:when|whenever|if|once|as soon as|every time|each time) (.+)$");
+
+    /** places by other names: "the office" is work, "my flat" is home */
+    static String placeWord(String p) {
+        String w = p.trim().replaceFirst("^(?:the |my |our )", "");
+        if (w.matches("office|workplace|work place|the office|job|uni|university|campus")) return "work";
+        if (w.matches("flat|apartment|house|place|home|my place|back home")) return "home";
+        return w;
+    }
+
     /** an event from the words of a rule, or null: "i plug in", "my buds connect", "i arrive at home", "i leave work" */
     static String event(String w) {
         w = w.replaceAll("^(?:the |my )", "").trim();
@@ -295,9 +306,9 @@ final class Trigger {
         Matcher am = Pattern.compile("^(?:i )?(open|start|launch|use) (.{2,30})$|^(?:i )?(close|quit|exit|leave) (?:the )?(.{2,30}) app$|^(?:i )?(close|quit|exit) (.{2,30})$").matcher(w);
         if (am.find()) return am.group(1) != null ? "app?:" + am.group(2) : am.group(3) != null ? "appoff?:" + am.group(4) : "appoff?:" + am.group(6);
         Matcher m = Pattern.compile("^(?:i )?(?:arrive|get back|get|come back|come|am) (?:at |to |in )?(home|work|[a-z][a-z0-9 .'-]{1,24})$").matcher(w);
-        if (m.find() && !w.matches(".*\\b(?:connects?|disconnects?)$")) return "arrive:" + m.group(1).replaceFirst("^(?:the |my )", "");
+        if (m.find() && !w.matches(".*\\b(?:connects?|disconnects?)$")) return "arrive:" + placeWord(m.group(1));
         m = Pattern.compile("^(?:i )?(?:leave|left|go out of|leave the) (home|work|[a-z][a-z0-9 .'-]{1,24})$").matcher(w);
-        if (m.find()) return "leave:" + m.group(1).replaceFirst("^(?:the |my )", "");
+        if (m.find()) return "leave:" + placeWord(m.group(1));
         m = Pattern.compile("^(.{2,28}?) (?:connects?|is connected|pairs|gets connected)$").matcher(w);
         if (m.find()) return "bt:" + m.group(1);
         m = Pattern.compile("^(.{2,28}?) (?:disconnects?|is disconnected|drops|gets disconnected)$").matcher(w);
@@ -315,6 +326,11 @@ final class Trigger {
         if (m.find()) {
             String ev = event(m.group(1));
             if (ev != null) return new Object[]{"intent", "trigger", "how", "add", "event", ev, "act", m.group(2).trim()};
+        }
+        m = RULE_BACK.matcher(l);
+        if (m.find() && !m.group(1).matches("^(?:what|how|who|when|where|why|which|is|are|do|does|did|can|could|will|would|should)\\b.*")) {
+            String ev = event(m.group(2));
+            if (ev != null) return new Object[]{"intent", "trigger", "how", "add", "event", ev, "act", m.group(1).trim()};
         }
         return null;
     }

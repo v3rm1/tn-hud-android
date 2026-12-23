@@ -1609,3 +1609,6 @@ Backup: the settings file now also carries your own data files when "Include wha
 
 576
 FOR NOW on the home terminal and the lock screen: when nothing else is on, the question you usually ask at this hour shows as a row; tap opens Ask on it. Same switch as Ask: questions for now.
+
+577
+Rules in plain words: say it either way round ("silence the phone when I get to the office", "every time I plug in, wind down"); the office or workplace is work, my flat or house is home.
