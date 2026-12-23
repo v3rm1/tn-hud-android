@@ -13,7 +13,9 @@ public class CanvasA11yTest {
         is("button text", CanvasA11y.label(280, 100, 400, 140, said), "pause");
         is("row: lines top to bottom, then across", CanvasA11y.label(0, 100, 400, 150, said), "row, pause, second line");
         is("nothing inside", CanvasA11y.label(0, 300, 100, 340, said), "");
-        CanvasA11y.Hits h = null;
+        ArrayList<Object[]> rects = new ArrayList<Object[]>();
+        rects.add(new Object[]{null, null, new float[]{280, 100, 400, 140}});
+        is("page text leaves out the buttons' own text", CanvasA11y.page(rects, said), "title far away, row, second line");
         System.out.println(fail == 0 ? "CanvasA11yTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }

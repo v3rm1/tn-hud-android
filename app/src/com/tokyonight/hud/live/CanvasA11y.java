@@ -45,6 +45,18 @@ final class CanvasA11y {
         return sb.toString().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** the text on the page outside any button, top to bottom, for the screen reader to read as the page itself */
+    static String page(List<Object[]> hits, List<Object[]> said) {
+        ArrayList<Object[]> free = new ArrayList<Object[]>();
+        for (Object[] s : said) {
+            boolean inside = false;
+            float x = (Float) s[0], y = (Float) s[1];
+            for (Object[] h : hits) { float[] r = (float[]) h[2]; if (x >= r[0] - 2 && x <= r[2] + 2 && y >= r[1] && y <= r[3] + 4) { inside = true; break; } }
+            if (!inside) free.add(s);
+        }
+        return label(-1e9f, -1e9f, 1e9f, 1e9f, free);
+    }
+
     /** makes v's hits readable and clickable for a screen reader */
     static void attach(final View v, final Hits hits) {
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -57,6 +69,10 @@ final class CanvasA11y {
                     n = AccessibilityNodeInfo.obtain(v);
                     v.onInitializeAccessibilityNodeInfo(n);
                     for (int i = 0; i < hits.size(); i++) n.addChild(v, i);
+                    ArrayList<Object[]> rects = new ArrayList<Object[]>();
+                    for (Object[] h : hits) { RectF a = (RectF) h[0]; rects.add(new Object[]{null, null, new float[]{a.left, a.top, a.right, a.bottom}}); }
+                    String pg = page(rects, hits.said);
+                    if (!pg.isEmpty()) n.setContentDescription(pg.length() > 3000 ? pg.substring(0, 3000) : pg);
                     return n;
                 }
                 if (id < 0 || id >= hits.size()) return null;

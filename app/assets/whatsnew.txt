@@ -1588,3 +1588,6 @@ Transport: with a destination the departures become your next connections to the
 
 569
 TalkBack: every canvas page (Ask, Kitchen, Trip and the rest) now exposes its buttons to the screen reader, labelled with the text drawn in them. Background threads are named and log what kills them to the incident log; a file that fails to save (people, focus, money, recipes, rooms, summits, geotags, plays, explored places, care snapshot) is logged instead of lost silently. New checks: HygieneTest (no new raw threads or silent catches) and a screen sweep that opens every Activity on the JVM, also in CI.
+
+570
+TalkBack reads the text of canvas pages (Ask, Kitchen, Trip and the rest), not only their buttons: the page text outside the buttons is its description, top to bottom.
