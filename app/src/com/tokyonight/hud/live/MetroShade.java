@@ -747,9 +747,10 @@ final class MetroShade {
             notes.addView(open);
             return;
         }
-        int n = Link.nKey.length;
-        if (nCount != null) nCount.setText(n == 0 ? "" : "\u00b7 " + n);
-        if (n == 0) { TextView m = ctv("all clear", 22, DIM, light); m.setPadding(0, px(16), 0, 0); notes.addView(m); return; }
+        int n = Link.nKey.length, nShown = n;
+        for (int i = 0; i < n; i++) if (Link.isPlayerCard(i)) nShown--;      // the player above is that card
+        if (nCount != null) nCount.setText(nShown == 0 ? "" : "\u00b7 " + nShown);
+        if (nShown == 0) { TextView m = ctv("all clear", 22, DIM, light); m.setPadding(0, px(16), 0, 0); notes.addView(m); return; }
         if (QuietDigest.ready(c)) {
             int[] qc = QuietDigest.counts(c);
             LinearLayout qbox = new LinearLayout(c);
@@ -788,18 +789,18 @@ final class MetroShade {
             if (s == null) { s = new java.util.HashSet<String>(); personApps.put(who, s); }
             s.add(i < Link.nPkg.length ? Link.nPkg[i] : "");
         }
-        if (n >= 2 || !shadeFilter.isEmpty()) {
+        if (nShown >= 2 || !shadeFilter.isEmpty()) {
             LinearLayout fbar = new LinearLayout(c);
             fbar.setOrientation(LinearLayout.HORIZONTAL);
             fbar.setPadding(0, 0, 0, px(8));
-            if (n >= 2) {
+            if (nShown >= 2) {
                 fbar.addView(chip("GHOST DIGEST", new Runnable() { public void run() {
                     host.closeShade();
                     try { c.startActivity(AskAct.open(c, "text", "digest notifications").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
                 } }));
             }
             fbar.addView(chip("QR WALLET", new Runnable() { public void run() { QrWallet.show(c); } }));
-            if (n >= 8 || !shadeFilter.isEmpty()) {
+            if (nShown >= 8 || !shadeFilter.isEmpty()) {
                 fbar.addView(chip(shadeFilter.isEmpty() ? "FILTER (" + n + ")" : "\u00d7 " + shadeFilter.toUpperCase(Locale.getDefault()), new Runnable() { public void run() {
                     if (!shadeFilter.isEmpty()) { shadeFilter = ""; fill(); return; }
                     final android.widget.EditText et = new android.widget.EditText(c);
@@ -833,6 +834,7 @@ final class MetroShade {
                 String hay = (Moments.str(Link.nApp, i) + " " + Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i)).toLowerCase(Locale.getDefault());
                 if (!hay.contains(shadeFilter.toLowerCase(Locale.getDefault()))) continue;
             }
+            if (Link.isPlayerCard(i)) continue;
             if (Habits.noise(c, i)) { noise.add(i); continue; }
             String p = i < Link.nPkg.length ? Link.nPkg[i] : "";
             String who = byPerson ? person(i) : null;

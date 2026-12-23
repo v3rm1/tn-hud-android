@@ -87,6 +87,18 @@ final class Link {
         synchronized (badges) { Integer n = badges.get(pkg); return n == null ? 0 : n; }
     }
 
+    /** pure: is a notification (its package and title) the playing track's own card, which the player already shows */
+    static boolean isPlayerCard(boolean active, String mediaPkg, String mediaTitle, String pkg, String title) {
+        if (!active || mediaPkg == null || mediaTitle == null || pkg == null || title == null || !pkg.equals(mediaPkg)) return false;
+        String a = mediaTitle.trim(), b = title.trim();
+        return !a.isEmpty() && (b.equals(a) || b.startsWith(a) || a.startsWith(b));
+    }
+
+    /** notification i is the card of the track the player (SIGNAL) shows */
+    static boolean isPlayerCard(int i) {
+        return i >= 0 && i < nPkg.length && i < nTitle.length && isPlayerCard(mediaActive(), mPkg, mTitle, nPkg[i], nTitle[i]);
+    }
+
     static boolean mediaActive() { return live() && mTitle != null && (mState == 3 || mState == 2 || mState == 6); }
 
     /** called by LinkRx on the main thread */

@@ -1594,3 +1594,6 @@ TalkBack reads the text of canvas pages (Ask, Kitchen, Trip and the rest), not o
 
 571
 Paths and Chronicle maps: Carto's dark tiles now answer "API KEY REQUIRED" for every tile. The maps use OpenStreetMap's own tiles, darkened on the phone (inverted, hue turned back, land crushed to black), with the OpenStreetMap credit on the map. Cached Carto placeholder tiles are deleted.
+
+572
+Notification shade: the playing track's own notification card is hidden while the player (SIGNAL) shows it, and the count leaves it out.
