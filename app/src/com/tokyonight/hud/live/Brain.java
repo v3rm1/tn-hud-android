@@ -175,6 +175,10 @@ final class Brain {
         if (l.matches("^(?:clipboard|summari[sz]e clipboard|read clipboard)$")) return new Object[]{"intent", "clip", "q", said.trim()};
         m = java.util.regex.Pattern.compile("^(?:clip|clipboard|rewrite clipboard)[: ]+(.{2,160})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "clip", "q", m.group(1).trim()};
+        if (l.matches("^(?:rag|memory) (?:sources|stats|status)$")) return new Object[]{"intent", "memory", "how", "rag"};
+        if (l.matches("^(?:rag|memory) (?:forget|reset)$")) return new Object[]{"intent", "memory", "how", "ragforget"};
+        m = java.util.regex.Pattern.compile("^(?:rag|memory) (on|off) ([a-z ]{2,20})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "memory", "how", "ragmute", "text", m.group(1) + " " + m.group(2).trim()};
         m = java.util.regex.Pattern.compile("^(?:vault|obsidian|rag|search vault for|search obsidian for)[: ]+(.{2,120})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "vault", "q", m.group(1).trim()};
         if (l.matches("^(?:gemma memory|ghost memory|rag status|vault status)$")) return new Object[]{"intent", "memory", "how", "status"};

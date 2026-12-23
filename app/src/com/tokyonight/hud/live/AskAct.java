@@ -26,6 +26,7 @@ import java.util.Locale;
 public class AskAct extends Activity {
     static final class Turn {
         String q, a = "", label, sys, speed; boolean spoken, done, ran, chat; Runnable act;
+        Rag.Result rag;                                           // the snippets from the phone that went into this answer, rated by what is done with it
         ArrayList<Object[]> items;                                // a brain dump's parts: {kind, line, Runnable, Boolean on}
         ArrayList<String[]> cards; boolean[] shown;
     }
@@ -125,6 +126,7 @@ public class AskAct extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Rag.warm(this);                                       // reads what the phone holds in the background, so the first question does not wait
         ShadeService.captureScreenText();                             // snapshot the app underneath before Ask covers it
         getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
         Metro.loadAccent(Prefs.of(this));
@@ -962,6 +964,7 @@ public class AskAct extends Activity {
             Turn st0 = new Turn(); st0.q = q; st0.a = "Live voice loop ended."; st0.done = true; turns.add(st0); redraw();
             return;
         }
+        rephrasedCheck(q);
         int cues = Brain.contextCues(q);                              // "summarise this page", "what did I copy": the screen or clipboard is attached without asking
         if ((cues & 1) != 0 && !attScreen && ShadeService.instance != null) attScreen = true;
         if ((cues & 2) != 0) attClip = true;
@@ -1025,17 +1028,32 @@ public class AskAct extends Activity {
             if ("server".equals(in)) { server(t, r.optString("check", "status"), q); remember(q, t.a); return; }
             if (bridge(t, r, in)) { remember(q, t.a); return; }
             if (act(t, r, in)) { remember(q, t.a); return; }       // what was done is part of the conversation too
-            if ("data".equals(in)) { t.sys = "FROM YOUR PHONE'S OWN FIGURES"; stream(t, Brain.factsPrompt(AskAct.this, q), q, true); }
+            if ("data".equals(in)) {
+                t.sys = "FROM YOUR PHONE'S OWN FIGURES";
+                Rag.Result rg = Rag.context(AskAct.this, q, true);      // what else the phone holds on it: notes, notifications, the calendar's past
+                if (rg != null) { t.rag = rg; t.sys += " \u00b7 " + rg.sourceLine().toUpperCase(Locale.ROOT); }
+                stream(t, Brain.factsPrompt(AskAct.this, q) + (rg == null ? "" : "\n\n" + Rag.prompt(rg)), q, true);
+            }
             else {
                 StringBuilder extra = new StringBuilder();
+                Rag.Result rg = Rag.context(AskAct.this, q, false);     // asked of nothing: a snippet goes in when one source answers the question well
+                if (rg != null) { t.rag = rg; extra.append("\n\n").append(Rag.prompt(rg)); }
                 if (useScreen) { String sc = AskBridges.screenDigest(); if (sc != null) extra.append("\n\n[ATTACHED SCREEN]\n").append(sc); }
                 if (useClip) extra.append("\n\n[ATTACHED CLIPBOARD]\n").append(AskBridges.clipDigest(AskAct.this, 5));
                 if (useVault) extra.append("\n\n[ATTACHED OBSIDIAN RAG]\n").append(VaultRag.retrieve(AskAct.this, q, 4));
-                if (extra.length() > 0) t.sys = "ATTACHED CONTEXT" + (useScreen ? " · SCREEN" : "") + (useClip ? " · CLIP" : "") + (useVault ? " · VAULT" : "");
+                if (extra.length() > 0) t.sys = (useScreen || useClip || useVault ? "ATTACHED CONTEXT" + (useScreen ? " · SCREEN" : "") + (useClip ? " · CLIP" : "") + (useVault ? " · VAULT" : "") : "FROM YOUR PHONE") + (rg != null ? " · " + rg.sourceLine().toUpperCase(Locale.ROOT) : "");
                 t.chat = true;
                 stream(t, Brain.SELF + (Brain.viewNote().isEmpty() ? "" : "\n\n" + Brain.viewNote()) + extra, q, true);
             }
         } });
+    }
+
+    /** asked again in nearly the same words within two minutes: the answer before it, if it carried snippets from the phone, did not do */
+    void rephrasedCheck(String q) {
+        for (int i = turns.size() - 1; i >= 0 && i >= turns.size() - 2; i--) {
+            Turn p = turns.get(i);
+            if (p.rag != null && !p.rag.rated && System.currentTimeMillis() - p.rag.at < 120000L && Rag.rephrased(p.rag.terms, RagIndex.tokens(q))) { Rag.feedback(this, p.rag, false); return; }
+        }
     }
 
     /** the last two exchanges, for the router ("user: ...\nyou: ..."), without the moments in brackets */
@@ -1870,7 +1888,11 @@ public class AskAct extends Activity {
             }
             case "memory": {
                 t.sys = "GHOST MEMORY \u00b7 PHONE/GEMMA";
-                if ("save".equals(r.optString("how", "status"))) {
+                String how = r.optString("how", "status");
+                if ("rag".equals(how)) { t.sys = "ASK'S MEMORY \u00b7 ON THIS PHONE"; t.a = Rag.status(c); }
+                else if ("ragforget".equals(how)) t.a = Rag.forget(c);
+                else if ("ragmute".equals(how)) { String[] w = r.optString("text", "on all").split(" ", 2); t.a = Rag.mute(c, w.length > 1 ? w[1] : "all", w[0].equals("off")); }
+                else if ("save".equals(how)) {
                     t.a = VaultRag.remember(c, r.optString("text", ""));
                 } else {
                     t.a = VaultRag.status(c);
@@ -2571,6 +2593,7 @@ public class AskAct extends Activity {
                             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("ask", ansTxt));
                             ClipVault.add(AskAct.this, ansTxt, false);
+                            if (t.rag != null) Rag.feedback(AskAct.this, t.rag, true);
                             Metro.toast(AskAct.this, "Copied answer");
                         } catch (Throwable ignored) { }
                     } }});
@@ -2578,6 +2601,7 @@ public class AskAct extends Activity {
                     RectF svR = new RectF(ax, cy, ax + 88 * dp, cy + 24 * dp);
                     drawMiniChip(c, svR, "VAULT \u203a", green);
                     hits.add(new Object[]{svR, new Runnable() { public void run() {
+                        if (t.rag != null) Rag.feedback(AskAct.this, t.rag, true);
                         Metro.toast(AskAct.this, GhostSkills.appendGemmaFile(AskAct.this, "Notes.md", "GHOST Saved Notes", ansTxt));
                     } }});
                     ax = svR.right + 8 * dp;
@@ -2585,6 +2609,7 @@ public class AskAct extends Activity {
                     drawMiniChip(c, pinR, "PIN", orange);
                     hits.add(new Object[]{pinR, new Runnable() { public void run() {
                         Prefs.of(AskAct.this).edit().putString("scratchDraft", ansTxt).apply();
+                        if (t.rag != null) Rag.feedback(AskAct.this, t.rag, true);
                         ClipVault.add(AskAct.this, ansTxt, false);
                         Metro.toast(AskAct.this, "Pinned to Scratchpad");
                     } }});
@@ -2593,7 +2618,7 @@ public class AskAct extends Activity {
                     if (ax + 58 * dp > W - m - 10 * dp) { ax = m + 12 * dp; cy += 28 * dp; }
                     RectF webR = new RectF(ax, cy, ax + 56 * dp, cy + 24 * dp);
                     drawMiniChip(c, webR, "WEB \u25b8", cyan);
-                    hits.add(new Object[]{webR, new Runnable() { public void run() { ask("web " + qq, false); } }});
+                    hits.add(new Object[]{webR, new Runnable() { public void run() { if (t.rag != null) Rag.feedback(AskAct.this, t.rag, false); ask("web " + qq, false); } }});
                     if (Assist.installed(getContext(), Assist.CLAUDE)) {
                         ax = webR.right + 6 * dp;
                         if (ax + 74 * dp > W - m - 10 * dp) { ax = m + 12 * dp; cy += 28 * dp; }
@@ -2603,6 +2628,20 @@ public class AskAct extends Activity {
                             Intent ci = Assist.claude(AskAct.this, qq); if (ci != null) try { startActivity(ci); } catch (Throwable ignored) { } } }});
                     }
                     cy += 30 * dp;
+                    if (t.rag != null) {                                         // where the snippets came from, and whether they helped (this is what Ask learns from)
+                        text(c, "FROM " + t.rag.sourceLine().toUpperCase(Locale.ROOT), m + 12 * dp, cy + 8 * dp, 10f, Metro.DIM, Paint.Align.LEFT, 0);
+                        cy += 14 * dp;
+                        if (!t.rag.rated) {
+                            float rx = m + 12 * dp;
+                            RectF okR = new RectF(rx, cy, rx + 76 * dp, cy + 24 * dp);
+                            drawMiniChip(c, okR, "HELPED", green);
+                            hits.add(new Object[]{okR, new Runnable() { public void run() { Rag.feedback(AskAct.this, t.rag, true); Metro.toast(AskAct.this, "Noted: those sources help"); invalidate(); } }});
+                            RectF noR = new RectF(okR.right + 8 * dp, cy, okR.right + 8 * dp + 88 * dp, cy + 24 * dp);
+                            drawMiniChip(c, noR, "NOT THIS", orange);
+                            hits.add(new Object[]{noR, new Runnable() { public void run() { Rag.feedback(AskAct.this, t.rag, false); Metro.toast(AskAct.this, "Noted: less of those"); invalidate(); } }});
+                            cy += 30 * dp;
+                        }
+                    }
                     // Context-aware 1-tap follow-up chips
                     String[][] fups = followUpsFor(t);
                     if (fups != null) {
