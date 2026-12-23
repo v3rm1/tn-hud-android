@@ -747,8 +747,16 @@ public class AskAct extends Activity {
         try { startActivity(handoffs.get(0)); } catch (Throwable e) { Metro.toast(this, "No app for that"); handoffs.remove(0); nextHandoff(); }
     }
 
+    /** what you usually ask about now (AskSuggest): read when the screen opens, never in a draw */
+    ArrayList<AskSuggest.Sug> sugs = new ArrayList<AskSuggest.Sug>();
+    void loadSugs() {
+        android.content.SharedPreferences p = Prefs.of(this);
+        sugs = p.getBoolean("askSug", true) ? AskSuggest.rank(p.getString("askQlog", ""), p.getString("askQhide", ""), System.currentTimeMillis(), 4) : new ArrayList<AskSuggest.Sug>();
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        loadSugs();
         refreshTelemetry();
         if (v != null) v.invalidate();
         if (!handoffs.isEmpty()) { handoffs.remove(0); if (!handoffs.isEmpty()) v.postDelayed(new Runnable() { public void run() { nextHandoff(); } }, 400); }
@@ -969,6 +977,7 @@ public class AskAct extends Activity {
             return;
         }
         rephrasedCheck(q);
+        { android.content.SharedPreferences sp0 = Prefs.of(this); sp0.edit().putString("askQlog", AskSuggest.add(sp0.getString("askQlog", ""), q, System.currentTimeMillis())).apply(); }
         int cues = Brain.contextCues(q);                              // "summarise this page", "what did I copy": the screen or clipboard is attached without asking
         if ((cues & 1) != 0 && !attScreen && ShadeService.instance != null) attScreen = true;
         if ((cues & 2) != 0) attClip = true;
@@ -2468,6 +2477,27 @@ public class AskAct extends Activity {
                 c.drawLine(W - m - arm, hy, W - m, hy, q); c.drawLine(W - m, hy - arm, W - m, hy, q);
                 y = hy + 18 * dp;
 
+                // what you usually ask about now: one tap asks it, the cross hides it for good
+                if (!sugs.isEmpty()) {
+                    text(c, "// FOR NOW", m, y, 10f, orange, Paint.Align.LEFT, 0);
+                    y += 12 * dp;
+                    float sg = 8 * dp, sw2 = (iw - sg) / 2f, sh = 44 * dp;
+                    for (int i = 0; i < sugs.size(); i++) {
+                        final AskSuggest.Sug sq = sugs.get(i);
+                        float tx = m + (i % 2) * (sw2 + sg), ty = y + (i / 2) * (sh + sg);
+                        RectF r = new RectF(tx, ty, tx + sw2, ty + sh);
+                        drawDeckTile(c, r, sq.q.toUpperCase(Locale.getDefault()), sq.why, i % 2 == 0 ? cyan : green, 18 * dp);
+                        text(c, "\u00d7", r.right - 16 * dp, r.top + 18 * dp, 12f, Metro.DIM, Paint.Align.CENTER, 0);
+                        hits.add(new Object[]{new RectF(r.right - 30 * dp, r.top, r.right, r.top + 30 * dp), new Runnable() { public void run() {
+                            android.content.SharedPreferences sp1 = Prefs.of(AskAct.this);
+                            sp1.edit().putString("askQhide", AskSuggest.hide(sp1.getString("askQhide", ""), sq.q)).apply();
+                            loadSugs(); v.invalidate();
+                        } }});
+                        hits.add(new Object[]{r, new Runnable() { public void run() { ask(sq.q, false); } }});
+                    }
+                    y += ((sugs.size() + 1) / 2) * (sh + sg) + 12 * dp;
+                }
+
                 // 2-column Neural Modes grid
                 text(c, "// NEURAL MODES", m, y, 10f, orange, Paint.Align.LEFT, 0);
                 y += 12 * dp;
@@ -2698,14 +2728,17 @@ public class AskAct extends Activity {
             fitHeight(y + 28 * dp);
         }
 
-        void drawDeckTile(Canvas c, RectF r, String title, String sub, int col) {
+        void drawDeckTile(Canvas c, RectF r, String title, String sub, int col) { drawDeckTile(c, r, title, sub, col, 0); }
+
+        /** pad: room kept free at the right of the title (for a cross) */
+        void drawDeckTile(Canvas c, RectF r, String title, String sub, int col, float pad) {
             boolean down = pressedRect != null && RectF.intersects(pressedRect, r);
             Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 1.5f * dp, r.width() * 0.28f);
             if (down) { q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.6f : 1.1f) * dp)); q.setColor(col);
             c.drawPath(path, q);
             q.setTypeface(MetroShade.mono(getContext())); q.setLetterSpacing(0.12f);                       // measured as text() draws it, so a long line ends in an ellipsis, not the tile's edge
-            q.setTextSize(10.5f * dp); title = fit(title, r.width() - 20 * dp);
+            q.setTextSize(10.5f * dp); title = fit(title, r.width() - 20 * dp - pad);
             q.setTextSize(10f * dp); sub = fit(sub, r.width() - 20 * dp);
             q.setLetterSpacing(0);
             text(c, title, r.left + 10 * dp, r.top + 19 * dp, 10.5f, col, Paint.Align.LEFT, 0);

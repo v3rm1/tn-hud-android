@@ -1570,3 +1570,6 @@ One button shape everywhere: the chips on Trip, Weekend, Photo Assist, Side Ques
 
 563
 Home: an empty shortcut under the dial reads "choose" instead of a cut-off "hold to ch...".
+
+564
+Ask shows "FOR NOW": the questions you usually ask around this hour and on this kind of day (asked at least twice, lately), one tap to ask, a cross to hide one for good.
