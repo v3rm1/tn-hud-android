@@ -723,7 +723,7 @@ final class Brain {
             boolean priv = i < Link.nVis.length && Link.nVis[i] == 0;
             list.append("- ").append(app).append(": ").append(t).append(priv ? "" : " — " + x).append('\n');
         }
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String out = null;
             try {
                 if (list.length() > 0 && Ask.blocker(c) == null) {

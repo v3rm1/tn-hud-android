@@ -153,7 +153,7 @@ final class ToneStudio {
             } catch (Throwable ignored) { }
             return;
         }
-        new Thread(new Runnable() {
+        Bg.thread(new Runnable() {
             public void run() {
                 final String msg = installSync(a, cue, type, typeLabel);
                 a.runOnUiThread(new Runnable() { public void run() { Metro.toast(a, msg); } });

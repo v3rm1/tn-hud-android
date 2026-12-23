@@ -102,7 +102,7 @@ final class Rooms {
             for (Map.Entry<String, Integer> e : s.ap.entrySet()) b.append('\t').append(e.getKey()).append('=').append(e.getValue());
             b.append('\n');
         }
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(file(c)); o.write(b.toString().getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+        try { java.io.FileOutputStream o = new java.io.FileOutputStream(file(c)); o.write(b.toString().getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Rooms write", e); }
     }
 
     static ArrayList<String> rooms(ArrayList<Sample> S) {

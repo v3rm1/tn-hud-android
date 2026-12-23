@@ -102,7 +102,7 @@ final class Rag {
     /** reads everything in the background so the first question does not wait for it */
     static void warm(final Context c) {
         final Context a = c.getApplicationContext();
-        new Thread(new Runnable() { public void run() { try { if (on(a)) refresh(a, false); } catch (Throwable ignored) { } } }, "rag-warm").start();
+        Bg.thread(new Runnable() { public void run() { try { if (on(a)) refresh(a, false); } catch (Throwable ignored) { } } }, "rag-warm").start();
     }
 
     // ---------------------------------------------------------------------------- asking

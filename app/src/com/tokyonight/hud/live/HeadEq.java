@@ -187,7 +187,7 @@ final class HeadEq {
     static void connected(final Context c0, final String device) {
         final Context c = c0.getApplicationContext();
         if (!on(c) || device == null || device.isEmpty()) return;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 String[] hit = match(index(c), device);
                 if (hit == null) { sp(c).edit().putString("heqLast", "No AutoEq profile fits “" + device + "”.").apply(); return; }

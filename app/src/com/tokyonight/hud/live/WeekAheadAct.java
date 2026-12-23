@@ -34,7 +34,7 @@ public class WeekAheadAct extends Activity {
 
     void load() {
         busy = true; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             org.json.JSONObject w = null;
             try { w = WeekAhead.build(WeekAheadAct.this); Prefs.of(WeekAheadAct.this).edit().putString("waWeek", w.toString()).apply(); } catch (Throwable ignored) { }
             final org.json.JSONObject fw = w;

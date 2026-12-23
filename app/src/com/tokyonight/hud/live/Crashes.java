@@ -57,7 +57,7 @@ final class Crashes {
         long now = System.currentTimeMillis();
         if (Priv.ready() && !busy && now - readAt > 300000L) {
             busy = true; readAt = now;
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try {
                     String log = Priv.run("logcat -b events -d -v epoch -s am_crash:I am_anr:I 2>&1");
                     java.util.HashMap<String, String> lab = new java.util.HashMap<String, String>();
@@ -105,10 +105,10 @@ final class Crashes {
             else if (it.equals("ignore for a week")) { Prefs.of(c).edit().putLong("crIgn_" + a.pkg, System.currentTimeMillis()).apply(); readAt = 0; if (ms.homeView != null) ms.homeView.refresh(true); }
             else if (it.equals("disable the app")) {
                 if (!Priv.ready() || !a.pkg.matches("[A-Za-z0-9._]+")) { Metro.toast(c, "Needs Shizuku"); return; }
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     Priv.run("pm disable-user --user 0 " + a.pkg + " 2>&1"); readAt = 0;
                     ms.l.runOnUiThread(new Runnable() { public void run() {
-                        Undo.offer(ms, a.label + " disabled", new Runnable() { public void run() { new Thread(new Runnable() { public void run() { Priv.run("pm enable --user 0 " + a.pkg + " 2>&1"); } }).start(); } });
+                        Undo.offer(ms, a.label + " disabled", new Runnable() { public void run() { Bg.thread(new Runnable() { public void run() { Priv.run("pm enable --user 0 " + a.pkg + " 2>&1"); } }).start(); } });
                         if (ms.homeView != null) ms.homeView.refresh(true);
                     } });
                 } }).start();

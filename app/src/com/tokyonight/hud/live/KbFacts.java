@@ -61,7 +61,7 @@ final class KbFacts {
         if (busy) return new ArrayList<String[]>();
         busy = true;
         final String qq = q; final Context c = kb.getApplicationContext();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             ArrayList<String[]> out = new ArrayList<String[]>();
             try {
                 Rag.Result r = Rag.context(c, qq, true, false);

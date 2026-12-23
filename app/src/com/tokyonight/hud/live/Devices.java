@@ -211,7 +211,7 @@ final class Devices {
         f.addAction("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED");
         f.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
         try { c.registerReceiver(rx, f); } catch (Throwable ignored) { }
-        new Thread(new Runnable() { public void run() { refresh(app); } }).start();
+        Bg.thread(new Runnable() { public void run() { refresh(app); } }).start();
         watchWifi(app);
         wifi(app);
     }

@@ -150,7 +150,7 @@ final class Guard {
     static void kick(final Context c) {
         if (scanning) return;
         scanning = true;
-        new Thread(new Runnable() { public void run() { try { scan(c.getApplicationContext()); } catch (Throwable t) { android.util.Log.w("tnhud", "guard scan", t); } finally { scanning = false; } } }, "tnhud-guard").start();
+        Bg.thread(new Runnable() { public void run() { try { scan(c.getApplicationContext()); } catch (Throwable t) { android.util.Log.w("tnhud", "guard scan", t); } finally { scanning = false; } } }, "tnhud-guard").start();
     }
 
     static void scan(Context c) {
@@ -332,7 +332,7 @@ final class Guard {
             final String pw = et.getText().toString();
             et.setText("");
             if (w != 0 || pw.isEmpty()) return;
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final String msg = check(pw);
                 a.runOnUiThread(new Runnable() { public void run() { new Glass(a, true, null).message("Breached password check", msg, new String[]{"OK"}, null).show(); } });
             } }, "tnhud-pwned").start();

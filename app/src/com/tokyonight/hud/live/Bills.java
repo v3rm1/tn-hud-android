@@ -51,7 +51,7 @@ final class Bills {
                 if (lastByKey.size() > 900) lastByKey.clear();
                 synchronized (queue) { queue.add(new Object[]{c.getApplicationContext(), id, app, title, text, kind}); }
             }
-            if (!queue.isEmpty() && !running) { running = true; new Thread(new Runnable() { public void run() { work(); } }, "mind-bills").start(); }
+            if (!queue.isEmpty() && !running) { running = true; Bg.thread(new Runnable() { public void run() { work(); } }, "mind-bills").start(); }
         }
     }
 

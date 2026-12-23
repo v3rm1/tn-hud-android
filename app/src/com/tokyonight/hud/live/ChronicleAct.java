@@ -63,7 +63,7 @@ public class ChronicleAct extends Activity {
     void load() {
         final int want = day;
         final Context c = this;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final Chronicle.Day x = Chronicle.load(c, want);
             v.post(new Runnable() { public void run() { if (day == want) { d = x; v.requestLayout(); v.invalidate(); } } });
             if (x.wx == null) {

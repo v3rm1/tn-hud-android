@@ -112,7 +112,7 @@ final class Commute {
         final Stop s = usual(c);
         if (s == null || busy || System.currentTimeMillis() - fetchedAt < 2 * 60000L || Transit.provider(s.lat, s.lon) != Transit.ENTUR) return;
         busy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 Object[] r = Transit.entur(s.lat, s.lon);
                 if (r != null) { @SuppressWarnings("unchecked") ArrayList<Transit.Dep> L = (ArrayList<Transit.Dep>) r[2]; stop = (String) r[0]; deps = L; fetchedAt = System.currentTimeMillis(); MetroLock.kickNow(); }

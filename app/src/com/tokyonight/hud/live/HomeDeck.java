@@ -209,7 +209,7 @@ final class HomeDeck extends HomeView {
                 break;
             case CARD_RAIL:
                 Metro.toast(c, "Fetching live DB departures\u2026");
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     final String out = DbRail.departures("");
                     ms.l.runOnUiThread(new Runnable() { public void run() {
                         new Glass(ms.l, true, null).message("DB Live Rail", out, new String[]{"Close"}, null).show();

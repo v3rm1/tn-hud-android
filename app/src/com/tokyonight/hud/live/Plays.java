@@ -57,7 +57,7 @@ final class Plays {
     static void finish(Context c) {
         if (curKey == null || !counts(curDur, playedMs, curArtist)) return;
         String ln = System.currentTimeMillis() + "\t" + clean(curPkg) + "\t" + clean(curArtist) + "\t" + clean(curTitle) + "\t" + clean(curAlbum) + "\t" + curDur + "\t" + playedMs + "\n";
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(file(c), true); o.write(ln.getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+        try { java.io.FileOutputStream o = new java.io.FileOutputStream(file(c), true); o.write(ln.getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Plays write", e); }
         curKey = null;
     }
 

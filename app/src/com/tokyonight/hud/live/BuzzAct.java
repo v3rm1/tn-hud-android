@@ -45,7 +45,7 @@ public class BuzzAct extends Activity {
         if (!m.find()) { Metro.toast(this, "No place in what was shared"); finish(); return; }
         final String link = m.group();
         final android.content.Context app = getApplicationContext();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final double[] q = follow(link);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() {
                 if (q == null) Metro.toast(app, "Couldn't find where that link points");

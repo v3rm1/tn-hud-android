@@ -259,7 +259,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         final Runnable dbRefresh = new Runnable() { public void run() {
             if (!Priv.ready()) { dbState.setText("Needs Shizuku (see One UI takeovers)"); return; }
             dbState.setText("Checking\u2026");
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final java.util.List<java.util.List<String>> s = Debloat.state(SetWallpaper.this);
                 dbState.post(new Runnable() { public void run() {
                     if (s == null) { dbState.setText("Shizuku didn't answer"); return; }
@@ -273,11 +273,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         dbRefresh.run();
         db.addView(button("Switch the list off again", 1, new View.OnClickListener() { public void onClick(View v) {
             dbState.setText("Switching off\u2026");
-            new Thread(new Runnable() { public void run() { Debloat.reapply(SetWallpaper.this); dbState.post(dbRefresh); } }).start();
+            Bg.thread(new Runnable() { public void run() { Debloat.reapply(SetWallpaper.this); dbState.post(dbRefresh); } }).start();
         } }));
         db.addView(button("Restore all", 0, new View.OnClickListener() { public void onClick(View v) {
             dbState.setText("Switching on\u2026");
-            new Thread(new Runnable() { public void run() { Debloat.restore(SetWallpaper.this); dbState.post(dbRefresh); } }).start();
+            Bg.thread(new Runnable() { public void run() { Debloat.restore(SetWallpaper.this); dbState.post(dbRefresh); } }).start();
         } }));
 
         // ---- what has been learnt (Learn): on the phone only
@@ -306,7 +306,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ai.addView(aiState);
         final Runnable aiRefresh = new Runnable() { public void run() {
             final String why = Ask.blocker(SetWallpaper.this);
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final int hs = why == null ? Ask.health() : -2;
                 final long u = AskSetup.usage(SetWallpaper.this);
                 runOnUiThread(new Runnable() { public void run() {
@@ -421,7 +421,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Icon style", "Line-art: thin outlines in each icon's Tokyo Night colour. Blueprint: wireframe with drafting grid and corner crosshairs. Duotone: tinted silhouette on a cut-corner plate.", "lnIconMode", 0, new int[]{0, 1, 2}, IconStyle.NAMES));
         look.addView(button("Sync Material You accent (Shizuku)", 0, new View.OnClickListener() { public void onClick(View v) {
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final String res = ThemeSync.syncMonet(SetWallpaper.this);
                 runOnUiThread(new Runnable() { public void run() { Metro.toast(SetWallpaper.this, res); } });
             } }).start();
@@ -506,7 +506,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         sr2.addView(button("Run Termux checks now", 2, new View.OnClickListener() { public void onClick(View v) {
             if (!Termux.installed(SetWallpaper.this) || !Termux.allowed(SetWallpaper.this)) { Metro.toast(SetWallpaper.this, "Needs Termux, and TN-HUD allowed to run commands"); return; }
             sp.edit().putLong("gdTxAt", 0).apply();
-            new Thread(new Runnable() { public void run() { Guard.termux(getApplicationContext()); } }, "tnhud-guard-now").start();
+            Bg.thread(new Runnable() { public void run() { Guard.termux(getApplicationContext()); } }, "tnhud-guard-now").start();
             Metro.toast(SetWallpaper.this, "Running: alerts reach the security row");
         } }));
         sr2.addView(button("Install the tools", 2, new View.OnClickListener() { public void onClick(View v) {
@@ -977,7 +977,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout rup = row();
         rup.addView(button("Check now", 1, new View.OnClickListener() { public void onClick(View v) {
             upState.setText("Checking GitHub\u2026");
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 Updates.Info in = Updates.check(SetWallpaper.this);
                 upInfo[0] = in;
                 String s = Updates.summary(in);
@@ -988,7 +988,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         rup.addView(button("Install", 2, new View.OnClickListener() { public void onClick(View v) {
             final Updates.Info in = upInfo[0];
             if (in == null || in.newer.isEmpty()) { upState.setText(in == null ? "Check first." : "Up to date."); return; }
-            new Thread(new Runnable() { public void run() { Updates.install(SetWallpaper.this, in, upSay); } }).start();
+            Bg.thread(new Runnable() { public void run() { Updates.install(SetWallpaper.this, in, upSay); } }).start();
         } }));
         cup.addView(rup);
 
@@ -1007,10 +1007,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ckb.addView(switchItem("Two spaces make a full stop", "A second space after a word becomes \". \" and the next letter is capital.", "kbDotSpace", true, null));
         LinearLayout rkb = row();
         rkb.addView(button("Use TN-HUD keyboard", 1, new View.OnClickListener() { public void onClick(View v) {
-            new Thread(new Runnable() { public void run() { final String r = TnKeyboard.use(SetWallpaper.this, true); runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } }); } }).start();
+            Bg.thread(new Runnable() { public void run() { final String r = TnKeyboard.use(SetWallpaper.this, true); runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } }); } }).start();
         } }));
         rkb.addView(button("Back to Gboard", 2, new View.OnClickListener() { public void onClick(View v) {
-            new Thread(new Runnable() { public void run() { final String r = TnKeyboard.use(SetWallpaper.this, false); runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } }); } }).start();
+            Bg.thread(new Runnable() { public void run() { final String r = TnKeyboard.use(SetWallpaper.this, false); runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } }); } }).start();
         } }));
         ckb.addView(rkb);
 
@@ -2013,7 +2013,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             if (b != 1) return;
             final String q = e.getText().toString().trim();
             if (q.isEmpty()) return;
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 android.location.Address a = null;
                 try { java.util.List<android.location.Address> L = new android.location.Geocoder(SetWallpaper.this, java.util.Locale.getDefault()).getFromLocationName(q, 1); if (L != null && !L.isEmpty()) a = L.get(0); } catch (Throwable ignored) { }
                 final android.location.Address f = a;

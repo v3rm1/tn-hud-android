@@ -56,7 +56,7 @@ final class Geotag {
         lastT = t; lastLat = f.getLatitude(); lastLon = f.getLongitude();
         File d = dir(c); d.mkdirs();
         String line = t + " " + f.getLatitude() + " " + f.getLongitude() + " " + (f.hasAltitude() ? f.getAltitude() : Double.NaN) + " " + Math.round(f.getAccuracy()) + "\n";
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(d, day(t) + ".txt"), true); o.write(line.getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(d, day(t) + ".txt"), true); o.write(line.getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Geotag write", e); }
         int today = day(System.currentTimeMillis());
         if (today != prunedDay) {
             prunedDay = today;

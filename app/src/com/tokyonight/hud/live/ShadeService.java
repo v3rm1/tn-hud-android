@@ -256,7 +256,7 @@ public class ShadeService extends AccessibilityService {
      * no takeovers). With WRITE_SECURE_SETTINGS, switch it off and on again in the accessibility list so it binds anew.
      */
     static void rebind(final Context c) {
-        new Thread(new Runnable() { public void run() { rebindSync(c); } }).start();
+        Bg.thread(new Runnable() { public void run() { rebindSync(c); } }).start();
     }
 
     /** blocking: off, a second, on again (call from a worker thread) */

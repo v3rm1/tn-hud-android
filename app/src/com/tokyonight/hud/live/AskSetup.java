@@ -38,7 +38,7 @@ final class AskSetup {
     static void run(final Context c, final Done done) {
         if (running) { done.on("A setup is already running."); return; }
         running = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String err = null;
             try {
                 cleanOld(c);

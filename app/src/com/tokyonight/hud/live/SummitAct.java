@@ -27,7 +27,7 @@ public class SummitAct extends Activity {
         sv.setFillViewport(true); sv.setBackgroundColor(0xFF000000);
         sv.addView(v);
         setContentView(SubAppChrome.deckFrame(this, "SUMMIT LOG", Metro.ACCENT, sv));
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final ArrayList<Object[]> L = Summits.table(SummitAct.this);
             runOnUiThread(new Runnable() { public void run() { rows = L; v.requestLayout(); v.invalidate(); } });
         } }).start();

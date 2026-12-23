@@ -44,7 +44,7 @@ public class MusicAct extends Activity {
 
     void scan() {
         status = "Reading the library…"; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final ArrayList<MusicLib.Track> T = MusicLib.tracks(MusicAct.this);
             final LinkedHashMap<String, LinkedHashMap<String, Integer>> va = MusicLib.variants(T);
             final ArrayList<MusicLib.Track> fe = new ArrayList<MusicLib.Track>();
@@ -60,7 +60,7 @@ public class MusicAct extends Activity {
     /** ask for write access to T, then run job in the background */
     void withWrite(ArrayList<MusicLib.Track> T, final Runnable job) {
         android.app.PendingIntent pi = MusicLib.writeRequest(this, T, false);
-        final Runnable bg = new Runnable() { public void run() { new Thread(new Runnable() { public void run() {
+        final Runnable bg = new Runnable() { public void run() { Bg.thread(new Runnable() { public void run() {
             job.run();
             runOnUiThread(new Runnable() { public void run() { scan(); } });
         } }).start(); } };

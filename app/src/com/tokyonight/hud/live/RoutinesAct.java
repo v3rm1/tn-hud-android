@@ -88,7 +88,7 @@ public class RoutinesAct extends Activity {
         addRow("Battery Protect 80%/100% (Shizuku)", BatteryGuard.summary(this) + " (tap to switch)",
                 BatteryGuard.isProtect80(this) ? HomeData.CYAN : HomeData.ORANGE,
                 new Runnable() { public void run() {
-                    new Thread(new Runnable() { public void run() {
+                    Bg.thread(new Runnable() { public void run() {
                         final String msg = BatteryGuard.toggleProtect80(RoutinesAct.this);
                         runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, msg); rebuild(); } });
                     } }).start();
@@ -118,7 +118,7 @@ public class RoutinesAct extends Activity {
         addRow("Trim app caches (Shizuku)", "Reclaim stale Android caches safely (pm trim-caches)", Metro.SUB,
                 new Runnable() { public void run() {
                     Metro.toast(RoutinesAct.this, "Trimming caches\u2026");
-                    new Thread(new Runnable() { public void run() {
+                    Bg.thread(new Runnable() { public void run() {
                         final String res = Care.trimCaches();
                         runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, res); } });
                     } }).start();
@@ -129,7 +129,7 @@ public class RoutinesAct extends Activity {
                     new Glass(RoutinesAct.this, true, null).list("Samsung Debloat", "USER 0 · REVERSIBLE",
                             new String[]{"Disable all bloatware (" + Debloat.list(RoutinesAct.this).size() + " pkgs)", "Check current status", "Restore all disabled packages"}, -1,
                             new Glass.Pick() { public void on(int w) {
-                                new Thread(new Runnable() { public void run() {
+                                Bg.thread(new Runnable() { public void run() {
                                     final String msg;
                                     if (w == 0) {
                                         int n = Debloat.reapply(RoutinesAct.this);
@@ -154,7 +154,7 @@ public class RoutinesAct extends Activity {
         final boolean adOn = PrivacyShield.adShieldOn(this);
         pTop.addView(matrixChip(killOn ? "KILL SWITCH: ON" : "KILL SWITCH: OFF", killOn ? HomeData.RED : Metro.DIM, new Runnable() {
             public void run() {
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     final String msg = killOn ? PrivacyShield.restoreSocial(RoutinesAct.this) : PrivacyShield.killSocial(RoutinesAct.this);
                     runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, msg); rebuild(); } });
                 } }).start();
@@ -162,7 +162,7 @@ public class RoutinesAct extends Activity {
         }));
         pTop.addView(matrixChip(adOn ? "AD SHIELD: ON" : "AD SHIELD: OFF", adOn ? HomeData.GREEN : Metro.DIM, new Runnable() {
             public void run() {
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     final String msg = PrivacyShield.adShield(RoutinesAct.this, !adOn, null);
                     runOnUiThread(new Runnable() { public void run() { Metro.toast(RoutinesAct.this, msg); rebuild(); } });
                 } }).start();

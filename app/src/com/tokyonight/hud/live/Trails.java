@@ -142,7 +142,7 @@ final class Trails {
         final Tracker.Track t = L.get(0);
         if (latestFor != t.start) {
             latestFor = t.start; latest = null;
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try {
                     Route r = route(c, t, L);
                     if (r == null) { latest = null; return; }

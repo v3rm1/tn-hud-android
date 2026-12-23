@@ -26,7 +26,7 @@ public class SquareAct extends Activity {
         Metro.loadAccent(Prefs.of(this));
         v = new V(this);
         setContentView(SubAppChrome.deckFrame(this, "MAX SQUARE", Metro.ACCENT, v));
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final HashSet<Long> C = new HashSet<Long>(Explore.seen(SquareAct.this));
             final long[] B = Squares.max(C);
             final ArrayList<long[]> N = B[0] > 0 ? Squares.next(C, B) : new ArrayList<long[]>();

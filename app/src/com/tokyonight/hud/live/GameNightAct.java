@@ -42,7 +42,7 @@ public class GameNightAct extends Activity {
 
     void refresh() {
         status = "Fetching your collection (BGG queues it; a minute or two)…"; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String s;
             try { int n = Bgg.refresh(GameNightAct.this); s = n + " games"; }
             catch (SecurityException e) { s = "BGG refused the token: check it on boardgamegeek.com/applications"; }

@@ -136,7 +136,7 @@ final class Moments {
             if (a == null) return 0;
             if (!reminder(a)) return a.getTriggerTime();
             long now = System.currentTimeMillis();
-            if (now - wakeAt > 15 * 60000L || (wake > 0 && wake < now)) { wakeAt = now; new Thread(new Runnable() { public void run() { wake = wakeFromDump(); } }).start(); }
+            if (now - wakeAt > 15 * 60000L || (wake > 0 && wake < now)) { wakeAt = now; Bg.thread(new Runnable() { public void run() { wake = wakeFromDump(); } }).start(); }
             return wake > a.getTriggerTime() ? wake : 0;
         } catch (Throwable t) { return 0; }
     }
@@ -215,7 +215,7 @@ final class Moments {
         if (key.equals(rateFor) && System.currentTimeMillis() - rateAt < 86400000L) return rate;
         if (System.currentTimeMillis() - rateAt < 600000L) return key.equals(rateFor) ? rate : Float.NaN;   // a failed fetch waits 10 min
         rateAt = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 org.json.JSONObject js = new org.json.JSONObject(SetWallpaper.get(new java.net.URL("https://api.frankfurter.app/latest?from=" + h + "&to=" + l)));
                 rate = (float) js.getJSONObject("rates").getDouble(l); rateFor = key; rateAt = System.currentTimeMillis();
@@ -257,7 +257,7 @@ final class Moments {
         if (ll != null) return ll.length == 2 ? ll : null;
         if (!android.location.Geocoder.isPresent()) return null;
         geo.put(q, NOWHERE);                                   // one lookup per place (a miss stays a miss until restart)
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 java.util.List<android.location.Address> a = new android.location.Geocoder(c, Locale.getDefault()).getFromLocationName(q, 1);
                 if (a != null && !a.isEmpty()) geo.put(q, new double[]{a.get(0).getLatitude(), a.get(0).getLongitude()});
@@ -384,7 +384,7 @@ final class Moments {
         if (System.currentTimeMillis() - starAt < 30 * 60000L) return;
         starAt = System.currentTimeMillis();
         if (c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != 0) return;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             java.util.Map<String, String> m = new java.util.HashMap<String, String>();
             android.database.Cursor q = null;
             try {
@@ -409,7 +409,7 @@ final class Moments {
         if (System.currentTimeMillis() - callsAt < 5 * 60000L) return;
         callsAt = System.currentTimeMillis();
         if (c.checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) != 0) return;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Unans best = null;
             java.util.Set<String> seen = new java.util.HashSet<String>();
             android.database.Cursor q = null;
@@ -516,7 +516,7 @@ final class Moments {
     static Week week(final Context c, final HudRenderer.Data d) {
         if (System.currentTimeMillis() - weekAt < 30 * 60000L) return week;
         weekAt = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Week w = new Week();
             long t0 = weekStart(), now = System.currentTimeMillis();
             android.content.SharedPreferences sp = Prefs.of(c);
@@ -579,7 +579,7 @@ final class Moments {
         if (now - busyAt < 2 * 60000L) return b;
         busyAt = now;
         if (c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != 0) return b;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Busy out = null;
             android.database.Cursor q = null;
             long t = System.currentTimeMillis();
@@ -679,7 +679,7 @@ final class Moments {
         if (u.find() && !geo.containsKey("link:" + u.group())) {
             final String link = u.group();
             geo.put("link:" + link, NOWHERE);
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try {
                     String at = link;
                     for (int k = 0; k < 4; k++) {                   // follow the redirects to the long link, read its coordinates
@@ -713,7 +713,7 @@ final class Moments {
         Long at = tripAt.get(key);
         if (at == null || System.currentTimeMillis() - at > 5 * 60000L) {
             tripAt.put(key, System.currentTimeMillis());
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try {
                     java.text.SimpleDateFormat dd = new java.text.SimpleDateFormat("yyyyMMdd", Locale.US), tt = new java.text.SimpleDateFormat("HHmm", Locale.US);
                     String u = "https://www.efa-bw.de/nvbw/XML_TRIP_REQUEST2?outputFormat=rapidJSON&coordOutputFormat=WGS84%5BDD.DDDDD%5D&useRealtime=1&calcNumberOfTrips=1"

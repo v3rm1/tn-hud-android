@@ -69,7 +69,7 @@ public class ScanAct extends Activity {
         found = null; state = "SCANNING " + (radius / 1000) + " KM…";
         v.t0 = -1; v.invalidate();
         final int r = radius;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String lang = Locale.getDefault().getLanguage();
             if (lang.equals("nb") || lang.equals("nn")) lang = "no";            // Norwegian Wikipedia is no.wikipedia.org
             ArrayList<Hit> L = null;

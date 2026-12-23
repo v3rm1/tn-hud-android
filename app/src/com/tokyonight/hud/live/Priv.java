@@ -139,7 +139,7 @@ final class Priv {
     /** run cmd and hand each output line to cb on a worker thread; onEnd (may be null) runs on that thread once the stream ends */
     static Stream stream(final String cmd, final Line cb, final Runnable onEnd) {
         final Stream st = new Stream();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try { read(st, cmd, cb); } finally { st.ended = true; if (onEnd != null) try { onEnd.run(); } catch (Throwable ignored) { } }
         } }).start();
         return st;
@@ -172,7 +172,7 @@ final class Priv {
 
     /** fire and forget, on a worker thread */
     static void runAsync(final String cmd, final Runnable done) {
-        new Thread(new Runnable() { public void run() { Priv.run(cmd); if (done != null) done.run(); } }).start();
+        Bg.thread(new Runnable() { public void run() { Priv.run(cmd); if (done != null) done.run(); } }).start();
     }
 
     // ---- One UI takeovers: StatusBarManager disable flags, set through "cmd statusbar send-disable-flag". They last until

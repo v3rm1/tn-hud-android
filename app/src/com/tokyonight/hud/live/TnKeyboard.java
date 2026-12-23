@@ -143,7 +143,7 @@ public class TnKeyboard extends InputMethodService {
         lang = Math.max(0, Math.min(2, sp.getInt("kbLang", 0))); german = lang == 1;
         guard();
         loadWords();
-        new Thread(new Runnable() { public void run() { for (int k = 0; k < 3; k++) Dict.of(TnKeyboard.this, k); seedNames(TnKeyboard.this); } }, "tnhud-kb-dict").start();   // the three word lists, read once, off the main thread
+        Bg.thread(new Runnable() { public void run() { for (int k = 0; k < 3; k++) Dict.of(TnKeyboard.this, k); seedNames(TnKeyboard.this); } }, "tnhud-kb-dict").start();   // the three word lists, read once, off the main thread
     }
 
     /** a keyboard that comes up three times within a minute is crashing: Gboard goes back (Shizuku), once */
@@ -156,7 +156,7 @@ public class TnKeyboard extends InputMethodService {
         sp.edit().putString("kbGuard", b.toString()).apply();
         if (recent >= 4 && Priv.ready()) {
             sp.edit().putString("kbGuard", "").apply();
-            new Thread(new Runnable() { public void run() { Priv.run("ime set " + GBOARD + " 2>&1"); } }).start();
+            Bg.thread(new Runnable() { public void run() { Priv.run("ime set " + GBOARD + " 2>&1"); } }).start();
         }
     }
 
@@ -540,7 +540,7 @@ public class TnKeyboard extends InputMethodService {
         }
         modelBusy = true;
         final String tail = line.length() > 160 ? line.substring(line.length() - 160) : line;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             ArrayList<String> got = new ArrayList<String>();
             try {
                 org.json.JSONObject it = new org.json.JSONObject().put("type", "string");
@@ -901,7 +901,7 @@ public class TnKeyboard extends InputMethodService {
         rewriting = true;
         stripBox.removeAllViews();
         stripBox.addView(chipView("rewriting…", Metro.DIM, new Runnable() { public void run() { } }));
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String out = null;
             try {
                 if (Mind.ready(TnKeyboard.this)) {
@@ -936,7 +936,7 @@ public class TnKeyboard extends InputMethodService {
         rewriting = true;
         stripBox.removeAllViews();
         stripBox.addView(chipView("drafting\u2026", Metro.DIM, new Runnable() { public void run() { } }));
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String out = null;
             try {
                 if (Mind.ready(TnKeyboard.this)) {

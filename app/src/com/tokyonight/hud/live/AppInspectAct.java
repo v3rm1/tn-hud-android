@@ -100,7 +100,7 @@ public class AppInspectAct extends Activity {
             public void run() {
                 if (!Priv.ready()) { Metro.toast(AppInspectAct.this, "Needs Shizuku."); return; }
                 final String target = isRestr ? "active" : "restricted";
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     Priv.run("am set-standby-bucket " + pkg + " " + target);
                     runOnUiThread(new Runnable() { public void run() {
                         Metro.toast(AppInspectAct.this, "Standby bucket -> " + target.toUpperCase(Locale.US));
@@ -120,7 +120,7 @@ public class AppInspectAct extends Activity {
         addAction("FORCE STOP (SHIZUKU)", Metro.ACCENT, new Runnable() {
             public void run() {
                 if (!Priv.ready()) { Metro.toast(AppInspectAct.this, "Needs Shizuku."); return; }
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     Priv.run("am force-stop " + pkg);
                     runOnUiThread(new Runnable() { public void run() { Metro.toast(AppInspectAct.this, "Force-stopped " + pkg); } });
                 } }).start();
@@ -130,7 +130,7 @@ public class AppInspectAct extends Activity {
         addAction(enabled ? "FREEZE APP / DISABLE (SHIZUKU)" : "UNFREEZE APP / ENABLE (SHIZUKU)", enabled ? HomeData.RED : HomeData.GREEN, new Runnable() {
             public void run() {
                 if (!Priv.ready()) { Metro.toast(AppInspectAct.this, "Needs Shizuku."); return; }
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     Priv.run(enabled ? ("pm disable-user --user 0 " + pkg) : ("pm enable " + pkg));
                     runOnUiThread(new Runnable() { public void run() {
                         Metro.toast(AppInspectAct.this, (enabled ? "Frozen " : "Re-enabled ") + pkg);
@@ -155,7 +155,7 @@ public class AppInspectAct extends Activity {
                 addAction(shortPerm(perm) + "  \u00b7  " + perm, Metro.TEXT, new Runnable() {
                     public void run() {
                         if (!Priv.ready()) { Metro.toast(AppInspectAct.this, "Needs Shizuku to revoke."); return; }
-                        new Thread(new Runnable() { public void run() {
+                        Bg.thread(new Runnable() { public void run() {
                             Priv.run("pm revoke " + pkg + " " + perm);
                             runOnUiThread(new Runnable() { public void run() {
                                 Metro.toast(AppInspectAct.this, "Revoked " + shortPerm(perm));

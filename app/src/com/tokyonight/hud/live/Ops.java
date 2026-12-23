@@ -169,19 +169,19 @@ final class Ops {
         sec = null;
         if (ms == null) return;
         if (!Priv.ready()) { ms.startIntent(fixFor(c, issue)); return; }
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final Plan p = plan(c, issue);
             ms.l.runOnUiThread(new Runnable() { public void run() {
                 if (p == null) { ms.startIntent(fixFor(c, issue)); return; }
                 ms.l.glass().list(issue.toLowerCase(Locale.ROOT), "FIX IT", new String[]{p.what, "open the settings instead"}, -1, new Glass.Pick() { public void on(int w) {
                     if (w == 1) { ms.startIntent(fixFor(c, issue)); return; }
-                    new Thread(new Runnable() { public void run() {
+                    Bg.thread(new Runnable() { public void run() {
                         for (String cmd : p.run) Priv.run(cmd + " 2>&1");
                         if (!p.lim.isEmpty()) limit(c, p.lim, true);
                         sec = null; secAt = 0;
                         ms.l.runOnUiThread(new Runnable() { public void run() {
                             Undo.offer(ms, "fixed: " + p.what, new Runnable() { public void run() {
-                                new Thread(new Runnable() { public void run() { for (String cmd : p.undo) Priv.run(cmd + " 2>&1"); if (!p.lim.isEmpty()) limit(c, p.lim, false); sec = null; secAt = 0; } }).start();
+                                Bg.thread(new Runnable() { public void run() { for (String cmd : p.undo) Priv.run(cmd + " 2>&1"); if (!p.lim.isEmpty()) limit(c, p.lim, false); sec = null; secAt = 0; } }).start();
                                 if (ms.homeView != null) ms.homeView.refresh(true);
                             } });
                             if (ms.homeView != null) ms.homeView.refresh(true);
@@ -312,7 +312,7 @@ final class Ops {
         if (!netBusy && now - netAt > 5 * 60000L && android.os.Build.VERSION.SDK_INT >= 23) {
             netBusy = true; netAt = now;
             final Context ac = c.getApplicationContext();
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try {
                     android.app.usage.NetworkStatsManager nm = (android.app.usage.NetworkStatsManager) ac.getSystemService(Context.NETWORK_STATS_SERVICE);
                     java.util.Calendar k = java.util.Calendar.getInstance();

@@ -33,7 +33,7 @@ public class TripAct extends Activity {
     void load(final boolean look) {
         if (loading) return;
         loading = true; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             if (look || Trips.next(TripAct.this) == null) { Prefs.of(TripAct.this).edit().remove("trDay").apply(); Trips.daily(TripAct.this); }
             Trips.Trip t = Trips.next(TripAct.this);
             String b = null; ArrayList<String> h = new ArrayList<String>(); ArrayList<String[]> a = new ArrayList<String[]>();

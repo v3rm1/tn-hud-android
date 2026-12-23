@@ -79,6 +79,10 @@ jobs:
       - name: Checks (SGP4, astronomy, NOAA parsing)
         run: ./test.sh
 
+      - name: Screen sweep (every Activity on the JVM)
+        continue-on-error: true          # new in 569: make it blocking once it has run green on CI
+        run: tools/sweep/run.sh
+
       - name: Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

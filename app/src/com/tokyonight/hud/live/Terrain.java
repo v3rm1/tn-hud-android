@@ -58,7 +58,7 @@ final class Terrain {
         if (h != null && Transit.metres(h.lat, h.lon, f.getLatitude(), f.getLongitude()) < 400) return h;
         if (hzBusy) return h;
         hzBusy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try { Horizon n = compute(c, f.getLatitude(), f.getLongitude()); if (n != null) { hz = n; sunFor = 0; state = "LOADING THE PEAKS"; } else state = "NO TERRAIN DATA (OFFLINE?)"; }
             catch (Throwable e) { state = "TERRAIN FAILED: " + e.getClass().getSimpleName(); } finally { hzBusy = false; }
         } }).start();
@@ -173,7 +173,7 @@ final class Terrain {
         if (peaks != null && pkLat == h.lat && pkLon == h.lon) return peaks;
         if (pkBusy) return peaks;
         pkBusy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 ArrayList<Peak> L = load(c, h.lat, h.lon);
                 HashMap<String, float[]> T = new HashMap<String, float[]>();

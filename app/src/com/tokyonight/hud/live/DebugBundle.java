@@ -29,7 +29,7 @@ final class DebugBundle {
     private DebugBundle() { }
 
     static void save(final Activity a, final String diag) {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String msg;
             try { msg = "Saved to Downloads: " + write(a, diag); }
             catch (Throwable t) { msg = "Couldn't save the bundle: " + t.getMessage(); }

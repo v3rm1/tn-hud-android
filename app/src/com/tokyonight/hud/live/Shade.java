@@ -600,7 +600,7 @@ final class Shade {
         if (needsAllowance(pi) && Priv.ready()) {
             final String pkg = pi.getCreatorPackage();
             if (pkg != null && pkg.matches("[A-Za-z0-9._]+")) {
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     Priv.run("cmd deviceidle tempwhitelist -d 30000 " + pkg);
                     try { pi.send(); } catch (Throwable ignored) { }
                 } }).start();

@@ -30,7 +30,7 @@ final class PrivacySheet {
     static void show(final Context c) {
         final boolean cam = Cyber.Netwatch.camActive, mic = Cyber.Netwatch.micActive;
         if (!cam && !mic) { Metro.toast(c, "No camera or mic active"); return; }
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final ArrayList<String> pkgs = new ArrayList<String>();
             if (mic && Build.VERSION.SDK_INT >= 24) {
                 try {
@@ -68,7 +68,7 @@ final class PrivacySheet {
             labels.add("Force stop " + nm + " (" + pkg + ")");
             acts.add(new Runnable() { public void run() {
                 if (!Priv.ready()) { Metro.toast(c, "Needs Shizuku to force stop"); return; }
-                new Thread(new Runnable() { public void run() { Priv.run("am force-stop " + pkg); } }).start();
+                Bg.thread(new Runnable() { public void run() { Priv.run("am force-stop " + pkg); } }).start();
                 Metro.toast(c, "Force-stopped " + pkg);
             } });
         }

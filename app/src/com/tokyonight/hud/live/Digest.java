@@ -108,7 +108,7 @@ final class Digest {
         synchronized (done) { for (P p : L) if (!done.containsKey(p.hash) && !p.texts.isEmpty() && need.size() < 6) need.add(p); }
         if (need.isEmpty()) return;
         busy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 if (!Mind.ready(c)) return;
                 StringBuilder u = new StringBuilder();

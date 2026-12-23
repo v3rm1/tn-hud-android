@@ -84,7 +84,7 @@ final class Flow {
         if (todo.isEmpty()) return null;
         if (System.currentTimeMillis() - slotAt < 10 * 60000L) { Slot s = slot; if (s != null) s.todo = todo; return s; }
         slotAt = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             long now = System.currentTimeMillis();
             ArrayList<long[]> busy = new ArrayList<long[]>();
             if (c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == 0) {

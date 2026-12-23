@@ -323,7 +323,7 @@ final class Topo {
             busy = true;
             if (moved) { cLat = la; cLon = lo; }
             final double ca = cLat, co = cLon; final int pc = paths;
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try {
                     int w = W / 2, h = H / 2;
                     double spanLon = 0.11, spanLat = spanLon * h / w * Math.cos(Math.toRadians(ca));   // about 8 km across
@@ -607,7 +607,7 @@ final class Topo {
         if (m != null && key.equals(m.key)) return m;
         if (!pathsBusy) {
             pathsBusy = true;
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try { Map0 r = render(c, lat0, lat1, lon0, lon1, w / 2, h / 2, accent, System.currentTimeMillis(), Float.NaN, null, Float.NaN); if (r != null) { r.key = key; paths = r; } }
                 catch (Throwable ignored) { } finally { pathsBusy = false; if (ready != null) ready.run(); }
             } }).start();

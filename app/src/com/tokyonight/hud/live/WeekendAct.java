@@ -34,7 +34,7 @@ public class WeekendAct extends Activity {
         if (busy) return;
         if (Places.fix == null) { Metro.toast(this, "Waiting for a location fix"); return; }
         busy = true; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final org.json.JSONObject p = Weekend.make(WeekendAct.this);
             runOnUiThread(new Runnable() { public void run() {
                 busy = false; v.requestLayout(); v.invalidate();

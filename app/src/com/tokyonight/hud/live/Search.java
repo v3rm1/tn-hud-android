@@ -436,7 +436,7 @@ final class Search {
         if (rate <= 0) {
             if (!busy) {
                 busy = true;
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     try {
                         org.json.JSONObject js = new org.json.JSONObject(SetWallpaper.get(new java.net.URL("https://api.frankfurter.app/latest?from=" + from + "&to=" + to)));
                         float fr = (float) js.getJSONObject("rates").getDouble(to);

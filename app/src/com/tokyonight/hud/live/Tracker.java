@@ -168,10 +168,10 @@ final class Tracker {
         if (gait != null) b.append(String.format(Locale.US, "# gait %.1f %.2f\n", gait[0], gait[1]));
         for (double[] q : r) b.append((long) q[0]).append(' ').append(String.format(Locale.US, "%.6f %.6f %.1f", q[1], q[2], q[3])).append('\n');
         final File saved = new File(d, (long) r.get(0)[0] + ".trk");
-        try { Disk.write(saved, b.toString()); } catch (Throwable ignored) { }
+        try { Disk.write(saved, b.toString()); } catch (Throwable e) { Incidents.fail(c, "Tracker write", e); }
         if (sp(c).getBoolean("pcOn", true)) {                     // smoothed and put on the streets (PathClean)
             final Context app = c.getApplicationContext();
-            new Thread(new Runnable() { public void run() { if (PathClean.clean(app, saved) == PathClean.DONE) cache = null; } }, "tnhud-pathclean").start();
+            Bg.thread(new Runnable() { public void run() { if (PathClean.clean(app, saved) == PathClean.DONE) cache = null; } }, "tnhud-pathclean").start();
         }
         File[] old = d.listFiles();
         if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 90 * 86400000L) f.delete();

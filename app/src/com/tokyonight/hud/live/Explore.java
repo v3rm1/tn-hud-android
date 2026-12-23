@@ -43,7 +43,7 @@ final class Explore {
     }
 
     static void append(Context c, String s) {
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(c.getFilesDir(), "explored.txt"), true); o.write(s.getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(c.getFilesDir(), "explored.txt"), true); o.write(s.getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Explore write", e); }
     }
 
     /** each minute: the fix, and the path being recorded */
@@ -78,7 +78,7 @@ final class Explore {
         if (k.equals(streetsKey) && streets != null) return streets;
         if (busy) return null;
         busy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 File d = new File(c.getFilesDir(), "streets"); d.mkdirs();
                 File f = new File(d, k + ".txt");

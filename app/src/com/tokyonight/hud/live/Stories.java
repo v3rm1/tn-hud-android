@@ -25,7 +25,7 @@ final class Stories {
         if (!walking || f == null || f.getAccuracy() > 60 || System.currentTimeMillis() - lastAt < 2 * 60000L) return;
         if (lastAt > 0 && Transit.metres(lastLat, lastLon, f.getLatitude(), f.getLongitude()) < 120) return;
         lastAt = System.currentTimeMillis(); lastLat = f.getLatitude(); lastLon = f.getLongitude();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             for (String lang : new String[]{"en", "de"}) {
                 try {
                     String base = "https://" + lang + ".wikipedia.org/w/api.php?format=json&action=query";

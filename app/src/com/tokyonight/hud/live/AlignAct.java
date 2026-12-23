@@ -59,7 +59,7 @@ public class AlignAct extends Activity {
         final java.util.regex.Matcher m = BuzzAct.URL.matcher(text);
         if (!m.find()) { Metro.toast(this, "No place in what was shared"); return; }
         final String link = m.group();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final double[] q = BuzzAct.follow(link);
             runOnUiThread(new Runnable() { public void run() { if (q == null) Metro.toast(AlignAct.this, "Couldn't find where that link points"); else setSpot(q, name); } });
         } }).start();
@@ -106,7 +106,7 @@ public class AlignAct extends Activity {
         busy = true;
         final double la = hereLat, lo = hereLon;
         final long d0; { Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0); d0 = k.getTimeInMillis(); }
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final ArrayList<double[]> s = Align.lineUps(Astro.SUN, la, lo, (Double) t[0], (Double) t[1], d0, 366);
             final ArrayList<double[]> m = Align.lineUps(Astro.MOON, la, lo, (Double) t[0], (Double) t[1], d0, 366);
             runOnUiThread(new Runnable() { public void run() { sunUps = s; moonUps = m; busy = false; v.requestLayout(); v.invalidate(); } });

@@ -91,7 +91,7 @@ final class Social {
     static Read read(final Context c) {
         if (System.currentTimeMillis() - lastAt < 30 * 60000L || busy) return last;
         busy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 long[] m = minutes(c, 35);
                 long week = 0, before = 0;

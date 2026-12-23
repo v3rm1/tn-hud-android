@@ -58,7 +58,7 @@ final class VaultRag {
         if ((raw == null || raw.isEmpty()) && Vault.on(c)) {
             if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
                 cachedMemoryAt = now - 280_000L; // retry soon once async fetch lands
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     String r = runTermuxSync(c, "tail -n 25 " + Vault.q(GEMMA_DIR + "Memory.md") + " 2>/dev/null", 4);
                     if (r != null && !r.trim().isEmpty()) {
                         String s = r.trim();
@@ -294,7 +294,7 @@ final class VaultRag {
                     return;
                 }
                 final String fname = files.get(w);
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     String txt = readDirect(new File(GEMMA_DIR + fname), 8000);
                     if ((txt == null || txt.isEmpty()) && Vault.on(c)) {
                         txt = runTermuxSync(c, "cat " + Vault.q(GEMMA_DIR + fname) + " 2>/dev/null | tail -c 6000", 5);

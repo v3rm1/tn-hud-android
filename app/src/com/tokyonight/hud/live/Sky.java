@@ -64,7 +64,7 @@ final class Sky {
         else if (!on) plane = null;
     }
 
-    static void run(Runnable r) { new Thread(r).start(); }
+    static void run(Runnable r) { Bg.run(r); }
 
     // ================================================================ rain
     /** {start, end} of the next rain (start <= now: raining; end 0: past the two hours), peak mm/h; null: none in sight */

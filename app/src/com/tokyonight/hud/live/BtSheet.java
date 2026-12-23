@@ -52,7 +52,7 @@ final class BtSheet {
                 labels.add(dv.name + bat + "  [CONNECTED]");
                 acts.add(new Runnable() { public void run() {
                     if (Priv.ready() && dv.addr != null && !dv.addr.isEmpty()) {
-                        new Thread(new Runnable() { public void run() {
+                        Bg.thread(new Runnable() { public void run() {
                             Priv.run("cmd bluetooth_manager disconnect " + dv.addr + " 2>&1");
                         } }).start();
                         Metro.toast(c, "Disconnecting " + dv.name + "…");
@@ -79,7 +79,7 @@ final class BtSheet {
                     labels.add(nm + "  [CONNECT]");
                     acts.add(new Runnable() { public void run() {
                         if (Priv.ready()) {
-                            new Thread(new Runnable() { public void run() {
+                            Bg.thread(new Runnable() { public void run() {
                                 Priv.run("cmd bluetooth_manager connect " + d.getAddress() + " 2>&1");
                             } }).start();
                             Metro.toast(c, "Connecting " + d.getName() + "…");

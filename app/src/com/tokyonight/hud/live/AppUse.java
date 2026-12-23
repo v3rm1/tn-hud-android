@@ -21,7 +21,7 @@ final class AppUse {
         if (!busy && now - at > 5 * 60000L) {
             busy = true; at = now;
             final Context ac = c.getApplicationContext();
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try { today = read(ac); } catch (Throwable ignored) { } finally { busy = false; }
             } }, "tnhud-appuse").start();
         }

@@ -23,12 +23,12 @@ abstract class HudView extends View {
     final float dp;
     final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path = new Path();
-    final ArrayList<Object[]> hits = new ArrayList<Object[]>();   // {RectF, Runnable}, filled by onDraw
+    final ArrayList<Object[]> hits = new CanvasA11y.Hits();   // {RectF, Runnable}, filled by onDraw
     float contentH;
     float downX, downY;
     RectF pressedRect;
 
-    HudView(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; MetroShade.fonts(c); }
+    HudView(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; MetroShade.fonts(c); CanvasA11y.attach(this, (CanvasA11y.Hits) hits); }
 
     @Override protected void onMeasure(int w, int h) {
         setMeasuredDimension(MeasureSpec.getSize(w), Math.round(Math.max(contentH, getResources().getDisplayMetrics().heightPixels)));
@@ -42,6 +42,7 @@ abstract class HudView extends View {
         q.setTypeface(face == 0 ? MetroShade.mono(getContext()) : face == 1 ? MetroShade.light : MetroShade.semi);
         q.setLetterSpacing(face == 0 ? 0.12f : 0);
         q.setFontFeatureSettings(face == 0 ? "tnum" : null);
+        ((CanvasA11y.Hits) hits).say(x, y, s);
         c.drawText(s, x, y, q);
         q.setLetterSpacing(0);
     }

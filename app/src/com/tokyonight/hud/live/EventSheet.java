@@ -80,7 +80,7 @@ final class EventSheet {
                 labels.add("DB delay & platform: " + code);
                 acts.add(new Runnable() { public void run() {
                     Metro.toast(c, "Checking DB live for " + code + "\u2026");
-                    new Thread(new Runnable() { public void run() {
+                    Bg.thread(new Runnable() { public void run() {
                         final String st = DbRail.trainStatus(code);
                         ms.view.post(new Runnable() { public void run() {
                             Metro.toast(c, st != null ? st : code + ": not in next 3h at Mannheim Hbf");
@@ -122,7 +122,7 @@ final class EventSheet {
             labels.add("DB live departures (Mannheim Hbf)");
             acts.add(new Runnable() { public void run() {
                 Metro.toast(c, "Fetching DB departures\u2026");
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     final String res = DbRail.departures("");
                     ms.view.post(new Runnable() { public void run() {
                         new Glass(c, true, null).message("DB Live", res, new String[]{"OK"}, null).show();

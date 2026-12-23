@@ -78,7 +78,7 @@ final class DockPipe {
                 : isSyn ? q.trim().substring(4).trim()
                 : (isNet || isLight || isTrim) ? ""
                 : q.trim().substring(5).trim();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             if (isDb || isSyn || isEtym || isWiki || isNet || isLight || isTrim) {
                 final String res = isDb ? DbRail.departures(arg)
                         : isSyn ? WordLookup.synonyms(arg)

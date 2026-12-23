@@ -26,7 +26,7 @@ public class RouletteAct extends Activity {
         v = new V(this);
         PageView.host(this, v);
         games = Steam.load(this);
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             long now = System.currentTimeMillis();
             long bed = Steam.bedtime(RouletteAct.this, now);
             final int f = Steam.freeMinutes(now, bed, Plan.busy(RouletteAct.this, now, bed));
@@ -56,7 +56,7 @@ public class RouletteAct extends Activity {
 
     void refresh() {
         status = "Fetching your library…"; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String s;
             try { s = Steam.refresh(RouletteAct.this) + " games"; } catch (Throwable e) { s = "Couldn't fetch: " + e.getMessage(); }
             final String said = s;
@@ -71,7 +71,7 @@ public class RouletteAct extends Activity {
         spinUntil = System.currentTimeMillis() + 1600;
         pick = g;
         v.invalidate();
-        if (g.ach == -1) new Thread(new Runnable() { public void run() {
+        if (g.ach == -1) Bg.thread(new Runnable() { public void run() {
             Steam.achievements(RouletteAct.this, g);
             try { Steam.save(RouletteAct.this, games); } catch (Throwable ignored) { }
             runOnUiThread(new Runnable() { public void run() { v.invalidate(); } });

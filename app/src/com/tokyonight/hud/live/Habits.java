@@ -114,7 +114,7 @@ final class Habits {
         for (java.util.Iterator<Place> it = out.iterator(); it.hasNext(); ) if (it.next().visits < 3) it.remove();
         for (Place pl : out) pl.name = names.get(id(pl));
         places = out;
-        new Thread(new Runnable() { public void run() {            // names from Android's geocoder, once per place
+        Bg.thread(new Runnable() { public void run() {            // names from Android's geocoder, once per place
             if (!android.location.Geocoder.isPresent()) return;
             StringBuilder b = new StringBuilder(sp(c).getString("lnPlaceNames", ""));
             boolean any = false;
@@ -354,7 +354,7 @@ final class Habits {
     static int bucket(String pkg) {
         if (System.currentTimeMillis() - bucketsAt > 6 * 3600000L && Priv.ready()) {
             bucketsAt = System.currentTimeMillis();
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 String o = Priv.run("dumpsys usagestats | grep ' u=0 bucket='");
                 if (o == null) return;
                 HashMap<String, Integer> m = new HashMap<String, Integer>();

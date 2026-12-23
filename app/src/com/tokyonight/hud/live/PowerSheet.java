@@ -59,7 +59,7 @@ final class PowerSheet {
         } }), wt(g, true));
         r2.addView(tile(c, g, trv ? "TRAVEL OFF" : "TRAVEL ON", trv ? "RESTORE" : "60HZ\u00b7SAVER", trv ? HomeData.ORANGE : HomeData.VIOLET, new Runnable() { public void run() {
             dismiss(ref[0]);
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final String msg = TravelMode.toggle(c);
                 Metro.toast(c, msg);
             } }, "power-travel").start();
@@ -71,7 +71,7 @@ final class PowerSheet {
         r3.addView(tile(c, g, "TRIM CACHE", "PM TRIM", HomeData.GREEN, new Runnable() { public void run() {
             dismiss(ref[0]);
             Metro.toast(c, "Trimming app caches\u2026");
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final String msg = Care.trimCaches();
                 Metro.toast(c, msg);
             } }, "power-trim").start();
@@ -89,13 +89,13 @@ final class PowerSheet {
         LinearLayout r3b = row(c);
         r3b.addView(tile(c, g, socKill ? "SOCIAL RESTORE" : "SOCIAL KILL", socKill ? "LOCKED DOWN" : "STRIP TRACKING", socKill ? HomeData.GREEN : HomeData.RED, new Runnable() { public void run() {
             dismiss(ref[0]);
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 Metro.toast(c, socKill ? PrivacyShield.restoreSocial(c) : PrivacyShield.killSocial(c));
             } }, "power-priv").start();
         } }), wt(g, true));
         r3b.addView(tile(c, g, adOn ? "AD SHIELD OFF" : "AD SHIELD ON", adOn ? "DNS + NO ADS" : "BLOCK ADS", adOn ? HomeData.CYAN : HomeData.VIOLET, new Runnable() { public void run() {
             dismiss(ref[0]);
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 Metro.toast(c, PrivacyShield.adShield(c, !adOn, null));
             } }, "power-ads").start();
         } }), wt(g, false));
@@ -131,7 +131,7 @@ final class PowerSheet {
 
     private static void runShiz(final Context c, final String cmd, final String okToast) {
         if (!Priv.ready()) { Metro.toast(c, "Shizuku not connected"); return; }
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String out = Priv.run(cmd);
             Metro.toast(c, out == null ? "Shizuku command failed" : okToast);
         } }, "power-sh").start();

@@ -69,7 +69,7 @@ final class MediaOut {
                     labels.add(nm + "  [PAIRED]");
                     acts.add(new Runnable() { public void run() {
                         if (Priv.ready()) {
-                            new Thread(new Runnable() { public void run() {
+                            Bg.thread(new Runnable() { public void run() {
                                 Priv.run("cmd bluetooth_manager connect " + d.getAddress() + " 2>&1");
                             } }).start();
                             Metro.toast(c, "Connecting " + d.getName() + "\u2026");

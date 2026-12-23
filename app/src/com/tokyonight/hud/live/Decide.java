@@ -82,7 +82,7 @@ final class Decide {
 
     /** the swipe: built off the main thread (the day is read), then shown as a list; a pick opens the thing */
     static void show(final MetroStart ms) {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final HudRenderer.Data d = HudBus.data;
             if (d == null) return;
             final ArrayList<Opt> L = options(ms.l, ms, d);

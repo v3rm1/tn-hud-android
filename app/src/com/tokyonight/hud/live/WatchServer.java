@@ -37,7 +37,7 @@ final class WatchServer {
         if (!Prefs.of(c).getBoolean(PREF_ON, true)) return;
         final Context app = c.getApplicationContext();
         running = true;
-        acceptThread = new Thread(new Runnable() {
+        acceptThread = Bg.thread(new Runnable() {
             public void run() { loop(app); }
         }, "tnhud-watch-bt");
         acceptThread.setDaemon(true);

@@ -111,7 +111,7 @@ final class MetroShade {
         bat2.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             MetroFx.haptic(v, MetroFx.TICK);
             if (Priv.ready()) {
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     final String msg = BatteryGuard.toggleProtect80(c);
                     bat2.post(new Runnable() { public void run() { Metro.toast(c, msg); status(); } });
                 } }).start();

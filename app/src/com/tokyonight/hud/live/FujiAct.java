@@ -49,7 +49,7 @@ public class FujiAct extends Activity implements App.FullBleed {
         SubAppChrome.pad(root, 16, 14, 16, 12);
 
         TextView sync = chip("SYNC OBSIDIAN", HomeData.GREEN, new Runnable() { public void run() {
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final String msg = FilmRecipeVault.syncObsidian(FujiAct.this);
                 runOnUiThread(new Runnable() { public void run() { Metro.toast(FujiAct.this, msg); renderRecipes(); } });
             } }, "xt50-sync").start();
@@ -83,7 +83,7 @@ public class FujiAct extends Activity implements App.FullBleed {
         q1.addView(chip("GOLDEN HOUR", HomeData.CYAN, new Runnable() { public void run() {
             outTv.setText("Fetching Open-Meteo light forecast\u2026");
             outTv.setVisibility(View.VISIBLE);
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final String res = PhotoTools.lightForecast();
                 runOnUiThread(new Runnable() { public void run() { outTv.setText(res); } });
             } }, "xt50-light").start();
@@ -253,7 +253,7 @@ public class FujiAct extends Activity implements App.FullBleed {
     private void check() {
         if (checking) return;
         checking = true; renderFirmware();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String[] f = null;
             try { f = Fuji.parseFirmware(Bins.get(Fuji.url(FujiAct.this))); } catch (Throwable ignored) { }
             if (f != null) Prefs.of(FujiAct.this).edit().putString("fjFwLatest", f[0] + "\t" + f[1] + "\t" + Fuji.summary(FujiAct.this, f[2], true)).putLong("fjFwAt", System.currentTimeMillis()).apply();

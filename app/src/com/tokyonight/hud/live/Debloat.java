@@ -72,7 +72,7 @@ final class Debloat {
         final SharedPreferences sp = Prefs.of(c);
         final String fp = android.os.Build.FINGERPRINT;
         if (fp.equals(sp.getString("dbFp", null)) || !Priv.ready()) return;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             boolean first = sp.getString("dbFp", null) == null;
             if (!first && sp.getBoolean("dbOn", false)) reapply(c); else state(c);
             sp.edit().putString("dbFp", fp).apply();

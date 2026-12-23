@@ -18,11 +18,11 @@ import java.util.ArrayList;
 abstract class PageView extends View {
     final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
     final android.graphics.Path bp = new android.graphics.Path();
-    final ArrayList<Object[]> hits = new ArrayList<Object[]>();      // {RectF, Runnable}
+    final ArrayList<Object[]> hits = new CanvasA11y.Hits();      // {RectF, Runnable}
     RectF pressed;
     int contentH;
 
-    PageView(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
+    PageView(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); CanvasA11y.attach(this, (CanvasA11y.Hits) hits); q.setFontFeatureSettings("tnum"); }
 
     /** draw from the top; returns the y it ended at */
     abstract float draw(Canvas c, float w);
@@ -43,6 +43,7 @@ abstract class PageView extends View {
     float text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
         int c0 = (col == 0x77FFFFFF || col == 0x66FFFFFF) ? Metro.SUB : col;
         q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(c0); q.setTextAlign(al);
+        ((CanvasA11y.Hits) hits).say(al == Paint.Align.LEFT ? x + 1 : al == Paint.Align.CENTER ? x : x - 1, y, s);
         c.drawText(s == null ? "" : s, x, y, q);
         return q.measureText(s == null ? "" : s);
     }

@@ -39,7 +39,7 @@ final class TimelineFill {
     static void kick(final Context c) {
         if (reading || System.currentTimeMillis() - soFarAt < 5 * 60000L) return;
         reading = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try { soFar = readSoFar(c); soFarAt = System.currentTimeMillis(); }
             catch (Throwable ignored) { soFarAt = System.currentTimeMillis(); }
             finally { reading = false; }

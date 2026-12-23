@@ -295,7 +295,7 @@ final class SettingsTree {
         if (L.isEmpty()) return;
         Metro.toast(a, "Finding the setting\u2026");
         final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             int pick = -1; String why = null;
             try {
                 if (Ask.blocker(a) != null) throw new Exception(Ask.blocker(a));

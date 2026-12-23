@@ -33,7 +33,7 @@ final class Life {
     static Loops loops(final Context c) {
         if (System.currentTimeMillis() - loopsAt < 20 * 60000L) return loops;
         loopsAt = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Loops L = new Loops();
             try {
                 android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
@@ -73,7 +73,7 @@ final class Life {
     static float[][] focusMap(final Context c) {
         if (focus != null && System.currentTimeMillis() - focusAt < 6 * 3600000L) return focus;
         focusAt = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             float[][] deep = new float[8][24], intr = new float[8][24];
             try {
                 android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
@@ -279,7 +279,7 @@ final class Life {
         if (L != null) for (Habits.Place pl : L) if (Places.metres(pl.lat, pl.lon, f.getLatitude(), f.getLongitude()) < 50000) return null;
         if (System.currentTimeMillis() - townAt > 3600000L) {
             townAt = System.currentTimeMillis();
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try {
                     java.util.List<android.location.Address> a = new android.location.Geocoder(c, Locale.getDefault()).getFromLocation(f.getLatitude(), f.getLongitude(), 1);
                     if (a != null && !a.isEmpty()) town = a.get(0).getLocality() != null ? a.get(0).getLocality() : a.get(0).getAdminArea();

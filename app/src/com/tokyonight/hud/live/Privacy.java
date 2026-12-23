@@ -38,7 +38,7 @@ final class Privacy {
     static ArrayList<Access> accesses(final Context c) {
         if (System.currentTimeMillis() - readAt > 15 * 60000L && Priv.ready()) {
             readAt = System.currentTimeMillis();
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 String o = Priv.run("dumpsys appops | grep -E '^    Package |^      [A-Z_]+ \\(|Access: \\['");
                 if (o == null) return;
                 ArrayList<Access> L = parse(o);

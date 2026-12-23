@@ -34,7 +34,7 @@ public class WatchAct extends Activity {
     @Override protected void onResume() {
         super.onResume();
         v.syncing = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final boolean ok = Watch.sync();
             v.post(new Runnable() { public void run() { v.syncing = false; v.failed = !ok; v.invalidate(); } });
         } }).start();

@@ -51,7 +51,7 @@ public class GeotagAct extends Activity {
     }
 
     void run() {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final int n = Geotag.write(GeotagAct.this);
             runOnUiThread(new Runnable() { public void run() {
                 Metro.toast(GeotagAct.this, n == 0 ? "No photos changed" : "Location added to " + n + (n == 1 ? " photo" : " photos"));

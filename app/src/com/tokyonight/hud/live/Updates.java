@@ -221,7 +221,7 @@ final class Updates {
     /** `pm install -r` as the shell, from a file it can read (the app's own cache isn't); a failure falls back to Android's installer and its question */
     static void silent(final Context c0, final File apk, final String name) {
         final Context c = c0.getApplicationContext();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             File dir = c.getExternalCacheDir();
             File to = dir == null ? null : new File(dir, "silent-" + apk.getName());
             String out = null;

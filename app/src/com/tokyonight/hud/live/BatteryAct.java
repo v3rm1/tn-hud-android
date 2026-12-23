@@ -159,7 +159,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
 
     private void setProtect(final int val) {
         if (!Priv.ready()) { Metro.toast(this, "Shizuku not connected"); return; }
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Priv.run("settings put global protect_battery " + val);
             runOnUiThread(new Runnable() { public void run() {
                 Metro.toast(BatteryAct.this, val == 1 ? "80% Charge Guard ON" : "Charge Guard OFF (100%)");

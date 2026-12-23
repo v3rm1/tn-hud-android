@@ -119,7 +119,7 @@ final class Care {
         if (now - p.getLong("crCompactAt", 0) > 7 * 86400000L) {
             p.edit().putLong("crCompactAt", now).apply();
             final Context app = c.getApplicationContext();
-            new Thread(new Runnable() { public void run() { compactLogs(app); } }, "tnhud-compact").start();
+            Bg.thread(new Runnable() { public void run() { compactLogs(app); } }, "tnhud-compact").start();
         }
     }
 
@@ -168,7 +168,7 @@ final class Care {
         if (prewarmed || l == null) return;
         prewarmed = true;
         final Context app = l.getApplicationContext();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try { HomeData.events(app); } catch (Throwable ignored) { }
             try {
                 SharedPreferences p = sp(app);
@@ -213,7 +213,7 @@ final class Care {
     static ArrayList<Update> updates(final Context c) {
         if (System.currentTimeMillis() - updatesAt < 30 * 60000L) return updates;
         updatesAt = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             ArrayList<Update> out = new ArrayList<Update>();
             android.content.pm.PackageManager pm = c.getPackageManager();
             java.io.File snap = new java.io.File(c.getFilesDir(), "perms.snap");
@@ -238,7 +238,7 @@ final class Care {
                     out.add(u);
                 } catch (Throwable ignored) { }
             }
-            try { java.io.FileOutputStream o = new java.io.FileOutputStream(snap); o.write(nw.toString().getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+            try { java.io.FileOutputStream o = new java.io.FileOutputStream(snap); o.write(nw.toString().getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Care write", e); }
             if (!out.isEmpty() || old.isEmpty()) updates = out;
         } }).start();
         return updates;
@@ -270,7 +270,7 @@ final class Care {
     static void duplicatesSoon(final Context c, final Runnable ready) {
         if (dupBusy || (dupLast != null && System.currentTimeMillis() - dupAt < 10 * 60000L)) return;
         dupBusy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try { dupLast = duplicates(c); dupAt = System.currentTimeMillis(); } catch (Throwable ignored) { }
             dupBusy = false;
             if (ready != null) ready.run();

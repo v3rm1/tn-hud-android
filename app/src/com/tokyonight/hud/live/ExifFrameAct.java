@@ -183,7 +183,7 @@ public class ExifFrameAct extends Activity {
     }
 
     private void loadAsync() {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             meta = readMeta(srcUri);
             previewSrc = decodeSampled(srcUri, 1280);
             if (previewSrc != null) previewSrc = orient(previewSrc, meta.orientation);
@@ -227,7 +227,7 @@ public class ExifFrameAct extends Activity {
 
     private void export(final boolean shareAfter) {
         metaTv.setText("Rendering high-res EXIF frame\u2026");
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Bitmap full = decodeSampled(srcUri, 3840);
             if (full == null) {
                 runOnUiThread(new Runnable() { public void run() { Metro.toast(ExifFrameAct.this, "Decode failed"); } });

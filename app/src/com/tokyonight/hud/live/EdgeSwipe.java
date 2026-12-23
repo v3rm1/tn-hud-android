@@ -30,7 +30,7 @@ final class EdgeSwipe {
     void start() {
         if (running()) return;
         st = null; starting = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             // the touchscreen: a multi-touch device, preferring one named "touchscreen" (Samsung also lists a "sec_touchpad"
             // with the same axes, which isn't the screen)
             String dev = null; float bx = 4095, by = 4095; boolean named = false;

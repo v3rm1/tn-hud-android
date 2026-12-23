@@ -70,7 +70,7 @@ final class Mind {
         info.put(id, new Info());
         while (info.size() > 300) info.remove(info.keys().nextElement());
         queue.add(new Object[]{id, c.getApplicationContext(), key, who, text});
-        if (!running) { running = true; new Thread(new Runnable() { public void run() { work(); } }, "mind").start(); }
+        if (!running) { running = true; Bg.thread(new Runnable() { public void run() { work(); } }, "mind").start(); }
     }
 
     static void work() {
@@ -247,7 +247,7 @@ final class Mind {
         if (!gigBusy) {
             gigBusy = true;
             final Context ac = c.getApplicationContext();
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try { Thread.sleep(400); gigRun(ac); } catch (Throwable ignored) { }
                 gigBusy = false;
             } }, "mind-gigs").start();
@@ -296,7 +296,7 @@ final class Mind {
         final String who = k >= 0 ? Bonds.partner(k) : null;
         if (who == null) return;
         final Context ac = c.getApplicationContext();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 if (!ready(ac)) return;
                 String sys = "The user sent this reply to " + who + ". Now: " + Brain.now() + ". Does it promise that the user will do something later "

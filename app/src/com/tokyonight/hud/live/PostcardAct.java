@@ -56,7 +56,7 @@ public class PostcardAct extends Activity {
 
     /** the last trip's photos, else the latest 24 */
     void loadGrid() {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final ArrayList<Long> L = new ArrayList<Long>();
             Trips.Trip t = Postcard.lastEnded(PostcardAct.this);
             if (t == null) { Trips.Trip n = Trips.next(PostcardAct.this); if (n != null && n.start <= Days.day(System.currentTimeMillis())) t = n; }   // on it now
@@ -83,7 +83,7 @@ public class PostcardAct extends Activity {
     void choose(final Uri u) {
         photo = u; pic = null; cardBm = null; text = null;
         v.requestLayout(); v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final Bitmap b = Postcard.load(PostcardAct.this, u, 1800);
             taken = Postcard.taken(PostcardAct.this, u);
             trip = Postcard.tripOn(PostcardAct.this, Days.day(taken > 0 ? taken : System.currentTimeMillis()));
@@ -97,7 +97,7 @@ public class PostcardAct extends Activity {
     void write() {
         if (writing) return;
         writing = true; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final String s = Postcard.write(PostcardAct.this, trip, taken, toName);
             runOnUiThread(new Runnable() { public void run() { writing = false; text = s; redraw(); } });
         } }).start();
@@ -109,7 +109,7 @@ public class PostcardAct extends Activity {
         if (!card || pic == null || text == null || drawing) return;
         drawing = true;
         final Bitmap p = pic; final String t = text;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final Bitmap b = Postcard.card(p, t, trip != null ? trip.dest : null, taken);
             runOnUiThread(new Runnable() { public void run() { drawing = false; cardBm = b; v.requestLayout(); v.invalidate(); if (!t.equals(text)) redraw(); } });
         } }).start();
@@ -154,7 +154,7 @@ public class PostcardAct extends Activity {
         if (!card) { go(Postcard.send(this, photo, text, app, toNumber)); return; }
         if (cardBm == null) { Metro.toast(this, "Still drawing the card"); return; }
         final Bitmap b = cardBm;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final Uri u = Postcard.save(PostcardAct.this, b);
             runOnUiThread(new Runnable() { public void run() {
                 if (u == null) { Metro.toast(PostcardAct.this, "Couldn't save the card"); return; }

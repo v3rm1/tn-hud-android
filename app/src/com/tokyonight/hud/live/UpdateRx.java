@@ -23,7 +23,7 @@ public class UpdateRx extends BroadcastReceiver {
         } catch (Throwable ignored) { }
         Prefs.of(ac).edit().remove("tnAlarms").remove("tnTimerAt").remove("tnSnoozeAt").remove("tnSnoozeId").apply();
         final PendingResult pr = goAsync();                          // keep the receiver alive while the service is switched off and on
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try { Thread.sleep(2500); } catch (InterruptedException ignored) { }   // let Android finish the update first
             ShadeService.rebindSync(ac); pr.finish();
         } }).start();

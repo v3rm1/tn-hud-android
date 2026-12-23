@@ -67,7 +67,7 @@ final class Words {
         pending = w;
         if (busy) return;
         busy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 String at;
                 do { at = pending; try { Thread.sleep(600); } catch (InterruptedException ignored) { } } while (!at.equals(pending));

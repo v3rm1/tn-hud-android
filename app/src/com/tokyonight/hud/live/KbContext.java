@@ -39,7 +39,7 @@ final class KbContext {
         if (ctxBusy || now - ctxAt < 90000L) return;
         ctxBusy = true; ctxAt = now;
         final Context c = kb.getApplicationContext();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             ArrayList<String[]> out = new ArrayList<String[]>();
             try {
                 long t = System.currentTimeMillis();

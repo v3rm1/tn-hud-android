@@ -24,7 +24,7 @@ public class RewindAct extends Activity {
         super.onCreate(b);
         v = new V(this);
         PageView.host(this, v);
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final ArrayList<String[]> P = Plays.all(RewindAct.this);
             final ArrayList<Object[]> R = Plays.rediscover(P, MusicLib.tracks(RewindAct.this), System.currentTimeMillis());
             runOnUiThread(new Runnable() { public void run() { plays = P; redis = R; v.invalidate(); } });

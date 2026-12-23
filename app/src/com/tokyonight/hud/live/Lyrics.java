@@ -37,7 +37,7 @@ final class Lyrics {
         busy = k;
         final String artist = Link.mArtist, title = Link.mTitle, album = Link.mAlbum;
         final long dur = Link.mDur;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Lrc got = fetch(artist, title, album, dur);
             if (got != null) synchronized (cache) { cache.put(k, got); }
             if (k.equals(busy)) busy = null;

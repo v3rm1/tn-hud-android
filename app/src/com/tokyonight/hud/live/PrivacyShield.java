@@ -168,7 +168,7 @@ final class PrivacyShield {
         Priv.runAsync(sensorMaskCmd(pkg, 0, false), null);
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             public void run() {
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     if (!Priv.ready()) return;
                     Priv.run(sensorMaskCmd(pkg, sensorMask(c, pkg), true));
                     Metro.toast(c, "Auto-revoked 15m sensor grant for " + label);
@@ -201,7 +201,7 @@ final class PrivacyShield {
     static void enforceIfEnabled(final Context c) {
         if (sensorRuleApplied || !sensorRuleOn(c) || !Priv.ready()) return;
         sensorRuleApplied = true;
-        new Thread(new Runnable() { public void run() { applySensorRule(c, true); } }, "priv-sensors").start();
+        Bg.thread(new Runnable() { public void run() { applySensorRule(c, true); } }, "priv-sensors").start();
     }
 
     static ArrayList<String[]> installedSocial(Context c) {
@@ -317,7 +317,7 @@ final class PrivacyShield {
         Priv.run("cmd appops set " + app[0] + " " + op + " allow" + extra);
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             public void run() {
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     if (!Priv.ready()) return;
                     String ex = "FINE_LOCATION".equals(op) ? "; cmd appops set " + app[0] + " COARSE_LOCATION ignore" : "";
                     Priv.run("cmd appops set " + app[0] + " " + op + " ignore" + ex);

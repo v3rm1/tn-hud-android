@@ -87,7 +87,7 @@ final class SettingsPlaces {
             if (w != 1) return;
             final String street = st.getText().toString().trim(), num = hn.getText().toString().trim();
             if (street.isEmpty() || num.isEmpty()) { Metro.toast(a, "Street and house number"); return; }
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 try {
                     final ArrayList<String[]> S = Bins.streets(city, street);
                     a.runOnUiThread(new Runnable() { public void run() {
@@ -105,7 +105,7 @@ final class SettingsPlaces {
     }
 
     static void binNumber(final SetWallpaper a, final int city, final String[] street, final String num, final TextView sub) {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 final ArrayList<String[]> H = Bins.locations(city, street[0], num);
                 String[] pick = null;
@@ -168,7 +168,7 @@ final class SettingsPlaces {
     static void geocode(final SetWallpaper a, final String q) {
         if (q.length() == 0) return;
         a.cityStatus.setText("Searching\u2026"); a.cityStatus.setTextColor(a.onSurfaceVar);
-        new Thread(new Runnable() {
+        Bg.thread(new Runnable() {
             public void run() {
                 String msg; int colr;
                 try {

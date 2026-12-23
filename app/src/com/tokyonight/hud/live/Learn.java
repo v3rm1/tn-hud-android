@@ -433,7 +433,7 @@ final class Learn {
     static Unusual unusual(final Context c) {
         if (System.currentTimeMillis() - unusualAt < 30 * 60000L) return unusual;
         unusualAt = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Unusual best = null;
             try {
                 android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);

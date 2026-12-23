@@ -122,7 +122,7 @@ final class FocusTimer {
         long old = System.currentTimeMillis() - 366 * 86400000L;
         StringBuilder b = new StringBuilder();
         for (long[] s : L) if (s[0] >= old) b.append(s[0]).append('\t').append(s[1]).append('\t').append(s[2]).append('\t').append(s[3]).append('\n');
-        try { java.io.FileWriter w = new java.io.FileWriter(new java.io.File(c.getFilesDir(), "focus.tsv")); w.write(b.toString()); w.close(); } catch (Throwable ignored) { }
+        try { java.io.FileWriter w = new java.io.FileWriter(new java.io.File(c.getFilesDir(), "focus.tsv")); w.write(b.toString()); w.close(); } catch (Throwable e) { Incidents.fail(c, "FocusTimer write", e); }
     }
 
     /** focused minutes per epoch day */

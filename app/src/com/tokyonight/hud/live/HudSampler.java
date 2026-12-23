@@ -550,7 +550,7 @@ final class HudSampler {
 
     void fetchSpace(final boolean xray) {
         spBusy = true; spTry = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String kp = null, sc = null, mag = null, spd = null, xr = null;
             try { kp = SetWallpaper.get(new URL(SpaceWx.U_KP)); } catch (Throwable ignored) { }
             try { sc = SetWallpaper.get(new URL(SpaceWx.U_SCALES)); } catch (Throwable ignored) { }
@@ -660,7 +660,7 @@ final class HudSampler {
     /** CelesTrak: space stations + last 30 days of launches, once a day (their guidance: hourly at most) */
     void fetchTle() {
         tleBusy = true; tleTry = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String a = null, b = null;
             try { a = SetWallpaper.get(new URL(SpaceWx.U_TLE_STATIONS)); } catch (Throwable ignored) { }
             try { b = SetWallpaper.get(new URL(SpaceWx.U_TLE_RECENT)); } catch (Throwable ignored) { }
@@ -689,7 +689,7 @@ final class HudSampler {
         final double lat = d.obsLat, lon = d.obsLon;
         astroLat = lat; astroLon = lon;
         final java.util.List<Sgp4> L = sats;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final long now = System.currentTimeMillis();
             Calendar c = Calendar.getInstance(); c.setTimeInMillis(now);
             c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
@@ -894,7 +894,7 @@ final class HudSampler {
         long now = System.currentTimeMillis();
         if (geoName != null && now - lastGeo < MOVE_REFRESH_GAP) return;
         geoBusy = true; lastGeo = now;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String nm = null;
             try {
                 List<Address> a = new Geocoder(ctx, Locale.US).getFromLocation(lat, lon, 1);
@@ -1047,7 +1047,7 @@ final class HudSampler {
 
     void fetchWeather(final double lat, final double lon, final String city) {
         wxBusy = true; lastWxTry = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             JSONObject js = null;
             String err = null;
             try {

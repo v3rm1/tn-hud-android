@@ -68,7 +68,7 @@ public class DossierAct extends Activity {
     }
 
     void load(final String u) {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final People.Dossier x = People.dossier(DossierAct.this, Uri.parse(u));
             if (x != null) Prefs.of(DossierAct.this).edit().putString("dsLastUri", u).apply();   // the app list's Dossier opens on them next time
             v.post(new Runnable() { public void run() { d = x; failed = x == null; v.requestLayout(); v.invalidate(); } });

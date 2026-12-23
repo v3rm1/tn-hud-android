@@ -896,7 +896,7 @@ public class AskAct extends Activity {
         busy = true;
         runOnUiThread(new Runnable() { public void run() { if (mic != null) { mic.setText("\u25a0 STOP"); mic.setTextColor(HomeData.RED); } } });
         redraw();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try { ready(); j.run(t); }
             catch (Throwable e) { state = "NO ANSWER · " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
             finally {
@@ -1015,7 +1015,7 @@ public class AskAct extends Activity {
                     || fin.equals("ledger") || fin.equals("playbook");
             if (!fin.isEmpty() && !needsModel) {
                 turns.add(t0); busy = true; redraw();
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     try { act(t0, fast, fin); remember(q, t0.a); }
                     catch (Throwable e) { t0.a = "Couldn't run: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
                     finally {
@@ -1139,7 +1139,7 @@ public class AskAct extends Activity {
         state = null;
         t.a = plan.toString().trim();
         t.label = "DO ALL " + steps.size();
-        t.act = new Runnable() { public void run() { new Thread(new Runnable() { public void run() { runChain(t, steps); } }, "tnhud-ask-chain").start(); } };
+        t.act = new Runnable() { public void run() { Bg.thread(new Runnable() { public void run() { runChain(t, steps); } }, "tnhud-ask-chain").start(); } };
     }
 
     void runChain(Turn t, ArrayList<Object[]> steps) {
@@ -1881,7 +1881,7 @@ public class AskAct extends Activity {
                     t.a = "Lock down all installed social media apps (strip location, clipboard, cam/mic, scans, background & restrict standby)?";
                     t.label = "KILL TRACKING";
                     t.act = new Runnable() { public void run() {
-                        new Thread(new Runnable() { public void run() { t.a = PrivacyShield.killSocial(c); redraw(); } }, "priv-kill").start();
+                        Bg.thread(new Runnable() { public void run() { t.a = PrivacyShield.killSocial(c); redraw(); } }, "priv-kill").start();
                     } };
                 } else if ("restore".equals(how)) {
                     t.a = PrivacyShield.restoreSocial(c);

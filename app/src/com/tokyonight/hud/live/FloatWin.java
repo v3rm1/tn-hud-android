@@ -15,7 +15,7 @@ final class FloatWin {
         if (cn == null) return "App not found";
         final String comp = cn.flattenToShortString();
         if (Priv.ready()) {
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 Priv.run("am start --windowingMode 5 -n " + comp + " 2>&1");
             } }).start();
             return "Floating " + (label == null || label.isEmpty() ? cn.getPackageName() : label);

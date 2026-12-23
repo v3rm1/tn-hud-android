@@ -257,7 +257,7 @@ final class Recipe {
     }
 
     void save(Context c) {
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(dir(c), id + ".json")); o.write(json().toString().getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(dir(c), id + ".json")); o.write(json().toString().getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Recipe write", e); }
     }
 
     static Recipe load(Context c, String id) {

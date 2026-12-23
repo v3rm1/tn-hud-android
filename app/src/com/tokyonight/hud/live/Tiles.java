@@ -56,7 +56,7 @@ public final class Tiles {
         }
         @Override public void onClick() {
             final boolean turnOff = PrivacyShield.socialKilled(this) && PrivacyShield.adShieldOn(this);
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 if (turnOff) {
                     PrivacyShield.restoreSocial(PrivacyTile.this);
                     PrivacyShield.adShield(PrivacyTile.this, false, null);

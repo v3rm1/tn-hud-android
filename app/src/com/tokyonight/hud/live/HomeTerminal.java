@@ -364,7 +364,7 @@ final class HomeTerminal extends HomeView {
         final String head = prompt + "mix " + mood + "\n";
         outTv.setTag("make a mix for " + mood);
         show(me, head + "mixing\u2026");
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String r;
             try { r = Mix.make(ms.l, mood); } catch (Throwable t) { r = null; }
             show(me, head + (r == null ? "no mix: it needs your music library and the model running (Ask)" : "\u2192 " + r) + "\n\n# tap: close");
@@ -378,7 +378,7 @@ final class HomeTerminal extends HomeView {
         final StringBuilder o = new StringBuilder(prompt + "ask " + q + "\n");
         outTv.setTag(q);
         show(me, o.toString() + "\u2026");
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 String why = Ask.blocker(c);
                 if (why != null) { o.append(why); return; }

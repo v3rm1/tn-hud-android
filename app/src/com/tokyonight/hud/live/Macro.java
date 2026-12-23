@@ -174,7 +174,7 @@ final class Macro {
         if (S.isEmpty()) return "The macro \u201c" + name + "\u201d is empty.";
         running = true; cancel = false;
         final String nm = name;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 int n = 0;
                 for (Step s : S) {

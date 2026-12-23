@@ -230,7 +230,7 @@ final class Chronicle {
         final int today = Days.day(System.currentTimeMillis());
         if (yearFor == today || yearBusy) return year;
         yearBusy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Year found = null;
             try {
                 for (int back = 1; back <= 10 && found == null; back++) {

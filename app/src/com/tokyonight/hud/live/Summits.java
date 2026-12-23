@@ -130,7 +130,7 @@ final class Summits {
                         + count(known) + " peaks in your log", new android.content.Intent(c, SummitAct.class));
         }
         if (add.length() > 0) {
-            try { java.io.FileOutputStream o = new java.io.FileOutputStream(file(c), true); o.write(add.toString().getBytes("UTF-8")); o.close(); } catch (Throwable ignored) { }
+            try { java.io.FileOutputStream o = new java.io.FileOutputStream(file(c), true); o.write(add.toString().getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Summits write", e); }
         }
         p.edit().putLong("smSince", since).apply();
     }

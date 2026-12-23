@@ -6,7 +6,7 @@ import android.app.job.JobService;
 /** periodic (15 min) sky-alert check; work happens off the main thread */
 public class AlertJob extends JobService {
     @Override public boolean onStartJob(final JobParameters p) {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Jobs.ran(getApplicationContext(), "hjAlertAt");
             try { Alerts.evaluate(getApplicationContext()); } catch (Throwable ignored) { }
             try { Updates.daily(getApplicationContext()); } catch (Throwable ignored) { }

@@ -1585,3 +1585,6 @@ Ask proposes rules: when an event (plugging in, earbuds connecting, arriving som
 
 568
 Transport: with a destination the departures become your next connections to there, with arrival times and changes (Norway: Entur, Baden-W\u00fcrttemberg: EFA). The destination is what you set in Settings (home, work, a stop's name) or a guess from the time and where you are. Departures you cannot reach on foot before they leave are left out, and the walk to the stop is shown. Ask knows the arrivals too.
+
+569
+TalkBack: every canvas page (Ask, Kitchen, Trip and the rest) now exposes its buttons to the screen reader, labelled with the text drawn in them. Background threads are named and log what kills them to the incident log; a file that fails to save (people, focus, money, recipes, rooms, summits, geotags, plays, explored places, care snapshot) is logged instead of lost silently. New checks: HygieneTest (no new raw threads or silent catches) and a screen sweep that opens every Activity on the JVM, also in CI.

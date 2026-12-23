@@ -127,7 +127,7 @@ final class SysSheet extends View {
         long now = SystemClock.uptimeMillis();
         if (logBusy || now - logAt < 20000) return;
         logBusy = true; logAt = now;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final ArrayList<String> L = Incidents.lines(l, 1);
             final int n = Incidents.today(l);
             post(new Runnable() { public void run() { logLast = L.isEmpty() ? "" : L.get(0); logN = n; logBusy = false; invalidate(); } });
@@ -147,7 +147,7 @@ final class SysSheet extends View {
             if (!p.startsWith("com.tokyonight.hud") && !p.equals(Link.mPkg) && !pk.contains(p)) pk.add(p);
         }
         MetroFx.both(this, MetroFx.TICK);
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             if (Priv.ready()) Priv.run("am kill-all");
             else for (String p : pk) { try { am.killBackgroundProcesses(p); } catch (Throwable ignored) { } }
             try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
@@ -237,7 +237,7 @@ final class SysSheet extends View {
                         if (k == -2) { setMenu(); break; }
                         if (k == -4) break;
                         if (k == -6) { MediaOut.show(l); break; }
-                        if (k == -5) { final boolean toMine = !TnKeyboard.mine(l); new Thread(new Runnable() { public void run() { final String r = TnKeyboard.use(l, toMine); l.runOnUiThread(new Runnable() { public void run() { Metro.toast(l, r); invalidate(); } }); } }).start(); break; }
+                        if (k == -5) { final boolean toMine = !TnKeyboard.mine(l); Bg.thread(new Runnable() { public void run() { final String r = TnKeyboard.use(l, toMine); l.runOnUiThread(new Runnable() { public void run() { Metro.toast(l, r); invalidate(); } }); } }).start(); break; }
                         if (k == -3) { ArrayList<HudLauncher.App> nx = Learn.next(l, l); if (!nx.isEmpty()) { if (onAct != null) onAct.run(); l.launch(nx.get(0)); } break; }
                         if (k == -1) ms.startIntent(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
                         else if (k <= -100) {

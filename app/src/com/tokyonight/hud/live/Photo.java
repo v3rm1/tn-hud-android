@@ -31,7 +31,7 @@ final class Photo {
         if (k.equals(key) && spots != null) return spots;
         if (busy) return spots;
         busy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 File d = new File(c.getFilesDir(), "photo"); d.mkdirs();
                 File fc = new File(d, k + "_commons.json"), fo = new File(d, k + "_osm.json");

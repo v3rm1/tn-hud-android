@@ -67,7 +67,7 @@ final class ModeEngine {
             sp.edit().putInt("homeSector", HomeViews.OPS).putInt("drFace", 0).apply();
             setHzAsync(60);
             if (Priv.ready()) {
-                new Thread(new Runnable() { public void run() { Priv.run("cmd notification set_dnd priority"); } }, "mode-dnd").start();
+                Bg.thread(new Runnable() { public void run() { Priv.run("cmd notification set_dnd priority"); } }, "mode-dnd").start();
             }
         }
         return "Mode: " + mode;
@@ -80,7 +80,7 @@ final class ModeEngine {
         sp.edit().putString("activeMode", "").putBoolean("lkPrivate", false).apply();
         if ("TRAVEL".equals(was) && TravelMode.active(c)) toggleTravelAsync(c);
         if ("NIGHTSTAND".equals(was) && Priv.ready()) {
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 Priv.run("cmd notification set_dnd off && settings put system peak_refresh_rate 120.0 && settings put system min_refresh_rate 24.0");
             } }, "mode-clear").start();
         }
@@ -89,7 +89,7 @@ final class ModeEngine {
 
     private static void setHzAsync(final int hz) {
         if (!Priv.ready()) return;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             String max = hz <= 60 ? "60.0" : "120.0";
             String min = hz <= 60 ? "60.0" : "24.0";
             Priv.run("settings put system peak_refresh_rate " + max + " && settings put system min_refresh_rate " + min);
@@ -97,7 +97,7 @@ final class ModeEngine {
     }
 
     private static void toggleTravelAsync(final Context c) {
-        new Thread(new Runnable() { public void run() { TravelMode.toggle(c); } }, "mode-travel").start();
+        Bg.thread(new Runnable() { public void run() { TravelMode.toggle(c); } }, "mode-travel").start();
     }
 
     static void showSheet(final Context c) {

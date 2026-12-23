@@ -46,7 +46,7 @@ public class ErrandAct extends Activity {
         status = "Finding the places…"; route = null; v.invalidate();
         Places.now(this, new Places.Got() { public void on(final android.location.Location l) {
             if (l == null) { status = "No location"; v.invalidate(); return; }
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 String s = null; Object[] r = null;
                 try {
                     int[] ks = new int[K.size()]; int i = 0; for (int k : K) ks[i++] = k;

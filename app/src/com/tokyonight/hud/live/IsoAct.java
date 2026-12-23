@@ -31,7 +31,7 @@ public class IsoAct extends Activity {
         Places.now(this, new Places.Got() { public void on(final android.location.Location l) {
             if (l == null) { status = "No location"; v.invalidate(); return; }
             status = "Asking Transitous…"; v.invalidate();
-            new Thread(new Runnable() { @SuppressWarnings("unchecked") public void run() {
+            Bg.thread(new Runnable() { @SuppressWarnings("unchecked") public void run() {
                 try {
                     double la = Math.round(l.getLatitude() * 1000) / 1000.0, lo = Math.round(l.getLongitude() * 1000) / 1000.0;
                     ArrayList<Iso.Stop> S = Iso.fetch(la, lo, 45);

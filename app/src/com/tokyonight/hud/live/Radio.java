@@ -155,7 +155,7 @@ final class Radio {
 
     /** search "radio": write it now (worker) and play */
     static void now(final Context c) {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final String s = write(c);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { play(c, s); } });
         } }).start();

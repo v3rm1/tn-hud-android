@@ -62,7 +62,7 @@ final class ColdStorage {
         if (!Priv.ready()) { Metro.toast(c, "Needs Shizuku to thaw " + label); return; }
         if (pkg == null || !PrivacyShield.SAFE_PKG.matcher(pkg).matches()) return;
         Metro.toast(c, "Thawing " + label + " (auto-refreezes in 10m)\u2026");
-        new Thread(new Runnable() {
+        Bg.thread(new Runnable() {
             public void run() {
                 Priv.run("pm enable " + pkg);
                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {

@@ -50,7 +50,7 @@ final class Switcher extends View {
         setFocusable(true); setFocusableInTouchMode(true);
         allowed = usageAllowed(c);
         final Context ctx = c;                                    // the usage log is read off the main thread, so the screen opens at once
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final ArrayList<Item> got = new ArrayList<Item>();
             if (allowed) load(ctx, got);
             post(new Runnable() { public void run() { items.clear(); items.addAll(got); loading = false; laidOut = false; t0 = SystemClock.uptimeMillis(); invalidate(); } });

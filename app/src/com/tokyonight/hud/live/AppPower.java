@@ -24,7 +24,7 @@ final class AppPower {
         long now = System.currentTimeMillis();
         if (busy || now - at < 30 * 60000L || !Priv.ready()) return;
         at = now; busy = true;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 String o = Priv.run("dumpsys batterystats --charged 2>/dev/null | grep -E 'Capacity:|^ *UID [u0-9]'");
                 if (o == null) return;

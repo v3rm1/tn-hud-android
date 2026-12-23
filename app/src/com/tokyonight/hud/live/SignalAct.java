@@ -30,7 +30,7 @@ public class SignalAct extends Activity {
         Places.now(this, new Places.Got() { public void on(final android.location.Location l) {
             if (l == null) { status = "No location"; v.invalidate(); return; }
             status = "Kriging…"; v.invalidate();
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 final ArrayList<Signal.S> A = Signal.load(SignalAct.this);
                 final Signal.Map M = Signal.map(A, l.getLatitude(), l.getLongitude(), 3000, 64);
                 runOnUiThread(new Runnable() { public void run() { all = A; map = M; status = null; v.invalidate(); } });

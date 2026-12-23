@@ -136,7 +136,7 @@ final class KeyLib {
         for (MusicLib.Track t : MusicLib.tracks(c)) if (!db.containsKey(t.id) && t.dur >= 60000L) todo.add(t);
         if (todo.isEmpty()) return "Every track is already analysed (" + db.size() + ").";
         running = true; stop = false; doneN = 0; totalN = todo.size();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
                 for (MusicLib.Track t : todo) {

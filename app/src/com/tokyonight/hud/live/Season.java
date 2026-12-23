@@ -25,7 +25,7 @@ final class Season {
         if (f == null || System.currentTimeMillis() - at < 3 * 3600000L) return;
         if (!Prefs.of(c).getBoolean("seOn", true)) return;
         at = System.currentTimeMillis();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 org.json.JSONObject d = new org.json.JSONObject(Sky.get(String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
                         + "&hourly=temperature_2m,relative_humidity_2m,visibility,wind_speed_10m,cloud_cover_low,temperature_975hPa,temperature_950hPa,temperature_925hPa,"

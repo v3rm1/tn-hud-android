@@ -59,7 +59,7 @@ final class Transit {
         if (pv == NONE) { atLat = lat; atLon = lon; fetchedAt = triedAt; stop = null; deps = new ArrayList<Dep>(); return; }
         busy = true;
         if (pv == EFA_BW) { fetchEfa(lat, lon); return; }
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 Object[] r = entur(lat, lon);
                 atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
@@ -129,7 +129,7 @@ final class Transit {
 
     /** EFA (NVBW): the nearest stop assigned to this coordinate, then its departures (estimated time when there is one) */
     static void fetchEfa(final double lat, final double lon) {
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             try {
                 // the stop only changes when the phone moved: within 60 m of the last lookup, just its departures again
                 if (efaStop == null || Double.isNaN(efaLat) || metres(lat, lon, efaLat, efaLon) > 60) {

@@ -66,7 +66,7 @@ final class WifiSheet {
         labels.add("Reconnect Wi-Fi (Shizuku)");
         acts.add(new Runnable() { public void run() {
             if (!Priv.ready()) { Metro.toast(c, "Needs Shizuku"); return; }
-            new Thread(new Runnable() { public void run() {
+            Bg.thread(new Runnable() { public void run() {
                 Priv.run("svc wifi disable && sleep 1 && svc wifi enable");
             } }).start();
             Metro.toast(c, "Reconnecting Wi-Fi…");

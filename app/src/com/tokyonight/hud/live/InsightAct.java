@@ -114,7 +114,7 @@ public class InsightAct extends Activity {
         if (title != null && !nm.contentEquals(title.getText())) { if (title.getText().length() == 0) title.setText(nm); else Metro.decode(title, nm, 0); }
         col.removeAllViews();
         final TextView wait = t("reading…", 13, Metro.SUB, MetroShade.light); col.addView(wait);
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             final Object data = load(k);
             runOnUiThread(new Runnable() { public void run() { if (page != k) return; col.removeAllViews(); fill(k, data); } });
         } }).start();
@@ -368,7 +368,7 @@ public class InsightAct extends Activity {
             new Glass(InsightAct.this, true, null).message("Delete " + L.size() + " files", "They are removed from the phone for good (not to a bin).", new String[]{"Cancel", "Delete"}, new Glass.Pick() { public void on(int w) {
                 if (w != 1) return;
                 ((TextView) v).setText("DELETING…");
-                new Thread(new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() {
                     final int n = Care.delete(InsightAct.this, L);
                     runOnUiThread(new Runnable() { public void run() { ((TextView) v).setText(n + " DELETED"); v.setEnabled(false); } });
                 } }).start();

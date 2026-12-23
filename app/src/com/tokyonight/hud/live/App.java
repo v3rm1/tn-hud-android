@@ -33,8 +33,8 @@ public class App extends Application {
     @Override public void onCreate() {
         super.onCreate();
         final Application app = this;
-        new Thread(new Runnable() { public void run() { Cache.moveOut(app, "shopCell_", "vq_", "chWx_", "cs_"); } }, "tnhud-cache").start();   // once
-        new Thread(new Runnable() { public void run() { IconShortcuts.update(app); } }, "tnhud-shortcuts").start();
+        Bg.thread(new Runnable() { public void run() { Cache.moveOut(app, "shopCell_", "vq_", "chWx_", "cs_"); } }, "tnhud-cache").start();   // once
+        Bg.thread(new Runnable() { public void run() { IconShortcuts.update(app); } }, "tnhud-shortcuts").start();
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             public void onActivityCreated(Activity a, Bundle b) { back(a); }
             public void onActivityStarted(Activity a) { edge(a); }

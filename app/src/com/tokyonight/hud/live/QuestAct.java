@@ -47,7 +47,7 @@ public class QuestAct extends Activity {
         if (busy) return;
         if (Places.fix == null) { Metro.toast(this, "Waiting for a location fix"); return; }
         busy = true; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             boolean ok;
             if (reroll) ok = Quests.reroll(QuestAct.this);
             else { try { Quests.Q q = Quests.pick(QuestAct.this, Places.fix); ok = q != null; if (ok) Quests.give(QuestAct.this, q, false); } catch (Throwable t) { ok = false; } }
@@ -65,7 +65,7 @@ public class QuestAct extends Activity {
         if (m != null) { mood((Integer) m[0], (String) m[1]); return; }
         if (!Ask.on(this)) { Metro.toast(this, "Pick one of the moods"); return; }
         busy = true; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             int md = -1; String cu = null;
             try {
                 if (Mind.readyNow(QuestAct.this)) {
@@ -93,7 +93,7 @@ public class QuestAct extends Activity {
     void mood(final int md, final String cuisine) {
         if (Places.fix == null) { Metro.toast(this, "Waiting for a location fix"); return; }
         busy = true; opts = null; optsFor = Moods.NAMES[md] + (cuisine == null ? "" : " · " + cuisine); v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             ArrayList<Quests.Opt> L;
             try { L = Quests.moodPick(QuestAct.this, Places.fix, md, cuisine); } catch (Throwable t) { L = null; }
             final ArrayList<Quests.Opt> got = L;

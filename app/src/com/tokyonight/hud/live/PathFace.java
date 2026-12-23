@@ -37,7 +37,7 @@ final class PathFace {
 
     PathFace(Context c) {
         this.c = c; dp = c.getResources().getDisplayMetrics().density;
-        new Thread(new Runnable() { public void run() { try { load(); } catch (Throwable e) { failed = true; } } }).start();
+        Bg.thread(new Runnable() { public void run() { try { load(); } catch (Throwable e) { failed = true; } } }).start();
     }
 
     // ---------------------------------------------------------------- the search

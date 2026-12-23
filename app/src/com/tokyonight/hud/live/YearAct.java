@@ -45,7 +45,7 @@ public class YearAct extends Activity {
         final int want = layer;
         vals = null; v.invalidate();
         final Context c = this;
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             float[] x;
             try { x = compute(c, want, today); } catch (Throwable t) { x = new float[365]; Arrays.fill(x, Float.NaN); }
             final float[] fx = x;

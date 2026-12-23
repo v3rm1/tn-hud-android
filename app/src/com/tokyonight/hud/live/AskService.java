@@ -99,7 +99,7 @@ public final class AskService extends Service {
             key = i.getStringExtra(EX_KEY);
             modelPath = i.getStringExtra(EX_MODEL);
             serve();
-            new Thread(new Runnable() { public void run() { load(); } }, "tnhud-ask-load").start();
+            Bg.thread(new Runnable() { public void run() { load(); } }, "tnhud-ask-load").start();
         }
         return new android.os.Binder();
     }
@@ -136,11 +136,11 @@ public final class AskService extends Service {
             server.setReuseAddress(true);
             server.bind(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), Ask.PORT), 8);
         } catch (Throwable t) { error = "the port is taken: " + t.getMessage(); state = "error"; return; }
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             while (!server.isClosed()) {
                 try {
                     final Socket s = server.accept();
-                    new Thread(new Runnable() { public void run() { handle(s); } }, "tnhud-ask-req").start();
+                    Bg.thread(new Runnable() { public void run() { handle(s); } }, "tnhud-ask-req").start();
                 } catch (Throwable t) { if (server.isClosed()) return; }
             }
         } }, "tnhud-ask-accept").start();

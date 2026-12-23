@@ -87,7 +87,7 @@ public class KitchenAct extends Activity {
 
     void load(final String url) {
         busy = "Reading the recipe…"; v.invalidate();
-        new Thread(new Runnable() { public void run() {
+        Bg.thread(new Runnable() { public void run() {
             Recipe r = null; String err = null;
             try { r = Recipe.fetch(url); if (r == null) err = "No recipe on that page (it carries no schema.org Recipe)"; }
             catch (Throwable e) { err = "Couldn't load the page"; }
