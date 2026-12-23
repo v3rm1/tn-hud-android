@@ -1606,3 +1606,6 @@ Leave-by alert: at home or at work, a notification "Leave in 6 min" for the next
 
 575
 Backup: the settings file now also carries your own data files when "Include what TN-HUD learnt" is on: people, money, focus log, notes log, play log, rooms, summits, explored places, Steam and BGG lists, key library, signal log and recipes. Restore writes only those known names. Use Export encrypted for it.
+
+576
+FOR NOW on the home terminal and the lock screen: when nothing else is on, the question you usually ask at this hour shows as a row; tap opens Ask on it. Same switch as Ask: questions for now.

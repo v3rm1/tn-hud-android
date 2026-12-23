@@ -194,6 +194,28 @@ final class Stage {
             m.open = new Runnable() { public void run() { openPkg(cc, pkg); } };
             R.add(m);
         }
+        if (R.isEmpty()) { HomeData.Row fn = forNow(c); if (fn != null) R.add(fn); }     // nothing else on the stage: the question you usually ask about now
         return R;
+    }
+
+    private static volatile long sugAt; private static volatile AskSuggest.Sug sugTop;
+
+    /** the one question you usually ask at this hour (Ask's FOR NOW), as a row that opens Ask on it; read at most every 30 s (rows are rebuilt each frame on the lock screen) */
+    static HomeData.Row forNow(Context c) {
+        try {
+            if (!Prefs.of(c).getBoolean("askSug", true)) return null;
+            long now = System.currentTimeMillis();
+            if (now - sugAt > 30000L) {
+                sugAt = now;
+                java.util.ArrayList<AskSuggest.Sug> L = AskSuggest.rank(Prefs.of(c).getString("askQlog", ""), Prefs.of(c).getString("askQhide", ""), now, 1);
+                sugTop = L.isEmpty() ? null : L.get(0);
+            }
+            final AskSuggest.Sug t = sugTop;
+            if (t == null) return null;
+            final Context cc = c0(c);
+            HomeData.Row r = row("asknow", "ask", t.q, "for now", HomeData.VIOLET);
+            r.open = new Runnable() { public void run() { try { cc.startActivity(AskAct.open(cc, "text", t.q)); } catch (Throwable e) { Incidents.fail(cc, "for now row", e); } } };
+            return r;
+        } catch (Throwable e) { return null; }
     }
 }
