@@ -1573,3 +1573,6 @@ Home: an empty shortcut under the dial reads "choose" instead of a cut-off "hold
 
 564
 Ask shows "FOR NOW": the questions you usually ask around this hour and on this kind of day (asked at least twice, lately), one tap to ask, a cross to hide one for good.
+
+565
+Keyboard: when the last message in a chat asks something, the strip offers the answer from the phone (calendar, contacts, plans, places, notes) and DRAFT, a reply written on the phone. Select text and the strip offers REWRITE, SHORTER, POLITE, FIX, a translation and SUMMARISE, replacing it in place; UNDO puts it back. Settings > Keyboard > Answers from the phone.

@@ -724,6 +724,7 @@ public class TnKeyboard extends InputMethodService {
             } }));
             return;
         }
+        if (selectionChips()) return;
         if (clipMode) {
             ClipVault.capture(this);
             stripBox.addView(chipView("\u00d7 CLIP", Metro.DIM, new Runnable() { public void run() { clipMode = false; refreshStrip(); } }));
@@ -801,6 +802,12 @@ public class TnKeyboard extends InputMethodService {
         } else if (L.isEmpty() && hit == null && !(w.isEmpty() && line.endsWith(" ") && stripBox.getChildCount() > 0)) {
             boolean plain = !email && !numeric && !termux;
             if (plain && line.trim().isEmpty()) {                                    // nothing typed: replies Android offers here, then what the phone knows
+                if (sp.getBoolean("kbFacts", true) && !noLearn) {                      // the chat asks something the phone knows: the answer, ready to insert
+                    final String pkg0 = info == null ? null : info.packageName;
+                    final ArrayList<String[]> facts = KbFacts.get(this, pkg0);
+                    for (final String[] fx : facts) stripBox.addView(chipView(KbFacts.clean(fx[1], 34), HomeData.GREEN, new Runnable() { public void run() { insert(fx[1]); } }));
+                    if (!facts.isEmpty() && Ask.on(this)) stripBox.addView(chipView("DRAFT \u203a", Metro.ACCENT, new Runnable() { public void run() { draft(KbFacts.question(KbFacts.lastMessage(pkg0)), facts); } }));
+                }
                 for (final String r : smartReplies()) stripBox.addView(chipView(r, Metro.TEXT, new Runnable() { public void run() { insert(r); } }));
                 for (final String[] x : KbContext.ctx) stripBox.addView(chipView(x[0], Metro.SUB, new Runnable() { public void run() { insert(x[1]); } }));
                 stripBox.addView(chipView("DATE", Metro.DIM, new Runnable() { public void run() { insert(new java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(new java.util.Date())); } }));
@@ -879,12 +886,18 @@ public class TnKeyboard extends InputMethodService {
     void rewrite(final String instruction) {
         final InputConnection ic = getCurrentInputConnection();
         if (ic == null || rewriting) return;
-        CharSequence b = ic.getTextBeforeCursor(600, 0);
-        if (b == null) return;
-        String all = b.toString();
-        int nl = all.lastIndexOf('\n');
-        final String text = all.substring(nl + 1);
-        if (text.trim().length() < 4) return;
+        CharSequence sel0 = ic.getSelectedText(0);
+        final boolean onSel = sel0 != null && sel0.toString().trim().length() >= 4;      // text selected: that is what is worked on, and replaced
+        final String text;
+        if (onSel) text = sel0.toString().length() > 1500 ? sel0.toString().substring(0, 1500) : sel0.toString();
+        else {
+            CharSequence b = ic.getTextBeforeCursor(600, 0);
+            if (b == null) return;
+            String all = b.toString();
+            int nl = all.lastIndexOf('\n');
+            text = all.substring(nl + 1);
+            if (text.trim().length() < 4) return;
+        }
         rewriting = true;
         stripBox.removeAllViews();
         stripBox.addView(chipView("rewriting…", Metro.DIM, new Runnable() { public void run() { } }));
@@ -903,16 +916,62 @@ public class TnKeyboard extends InputMethodService {
                 rewriting = false;
                 InputConnection c2 = getCurrentInputConnection();
                 if (res != null && !res.isEmpty() && c2 != null && !res.equals(text)) {
-                    CharSequence now = c2.getTextBeforeCursor(text.length(), 0);
+                    CharSequence now = onSel ? c2.getSelectedText(0) : c2.getTextBeforeCursor(text.length(), 0);
                     if (now != null && now.toString().equals(text)) {                // still what was asked about
-                        c2.beginBatchEdit(); c2.deleteSurroundingText(text.length(), 0); c2.commitText(res, 1); c2.endBatchEdit();
-                        rewriteUndo = text; rewriteAt = System.currentTimeMillis();
+                        c2.beginBatchEdit(); if (!onSel) c2.deleteSurroundingText(text.length(), 0); c2.commitText(res, 1); c2.endBatchEdit();     // a selection is replaced by the commit
+                        rewriteUndo = text; rewriteRes = res; rewriteAt = System.currentTimeMillis();
                         h.postDelayed(new Runnable() { public void run() { refreshStrip(); } }, 20500);
                     }
                 }
                 refreshStrip();
             } });
         } }, "tnhud-kb-rewrite").start();
+    }
+
+    String rewriteRes = "";
+
+    /** a reply to the question just asked, written on the phone from the facts found for it, put at the cursor */
+    void draft(final String question, final ArrayList<String[]> facts) {
+        if (question == null || rewriting) return;
+        rewriting = true;
+        stripBox.removeAllViews();
+        stripBox.addView(chipView("drafting\u2026", Metro.DIM, new Runnable() { public void run() { } }));
+        new Thread(new Runnable() { public void run() {
+            String out = null;
+            try {
+                if (Mind.ready(TnKeyboard.this)) {
+                    StringBuilder fx = new StringBuilder();
+                    for (String[] f : facts) fx.append("- ").append(f[1]).append('\n');
+                    org.json.JSONArray m = new org.json.JSONArray()
+                            .put(new org.json.JSONObject().put("role", "system").put("content", "Write a short, friendly chat reply the user could send to the message, in the message's language, using only the facts given. If the facts do not answer it, say the user will check. Output only the reply."))
+                            .put(new org.json.JSONObject().put("role", "user").put("content", "Message: " + question + "\nFacts:\n" + fx));
+                    out = Ask.complete(TnKeyboard.this, m, null, 120).trim();
+                }
+            } catch (Throwable ignored) { }
+            final String res = out;
+            h.post(new Runnable() { public void run() {
+                rewriting = false;
+                InputConnection c2 = getCurrentInputConnection();
+                if (res != null && !res.isEmpty() && c2 != null) c2.commitText(res, 1);
+                refreshStrip();
+            } });
+        } }, "tnhud-kb-draft").start();
+    }
+
+    /** text is selected: the choices for it (rewrite, shorter, polite, fix, translate, summarise) replace it in place; true when shown */
+    boolean selectionChips() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null || password || numeric || email || termux || !Ask.on(this) || rewriting) return false;
+        CharSequence sel = ic.getSelectedText(0);
+        if (sel == null || sel.toString().trim().length() < 4) return false;
+        final String other = lang == 1 ? "English" : "German";
+        stripBox.addView(chipView("REWRITE", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_REWRITE); } }));
+        stripBox.addView(chipView("SHORTER", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_MENU[4][1]); } }));
+        stripBox.addView(chipView("POLITE", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_MENU[5][1]); } }));
+        stripBox.addView(chipView("FIX", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_MENU[3][1]); } }));
+        stripBox.addView(chipView(other.substring(0, 2).toUpperCase(Locale.ROOT) + " \u203a", Metro.ACCENT, new Runnable() { public void run() { rewrite("Translate the user's text to " + other + ", keeping the tone."); } }));
+        if (sel.length() > 200) stripBox.addView(chipView("SUMMARISE", Metro.ACCENT, new Runnable() { public void run() { rewrite("Summarise the user's text in one or two short sentences, in the same language."); } }));
+        return true;
     }
 
     void undoRewrite() {
@@ -922,8 +981,9 @@ public class TnKeyboard extends InputMethodService {
         String all = b == null ? "" : b.toString();
         int nl = all.lastIndexOf('\n');
         String cur = all.substring(nl + 1);
+        if (!rewriteRes.isEmpty() && all.endsWith(rewriteRes)) cur = rewriteRes;          // only what the model wrote, not the line round a selection
         ic.beginBatchEdit(); ic.deleteSurroundingText(cur.length(), 0); ic.commitText(rewriteUndo, 1); ic.endBatchEdit();
-        rewriteUndo = ""; rewriteAt = 0;
+        rewriteUndo = ""; rewriteRes = ""; rewriteAt = 0;
         refreshStrip();
     }
 
