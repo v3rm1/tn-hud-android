@@ -111,7 +111,10 @@ final class Rag {
      * the snippets worth putting in front of the model for a question, or null when nothing here answers it well enough (the bar is learnt).
      * force lowers the bar to a floor for a question that asked for the phone's data outright.
      */
-    static Result context(Context c, String q, boolean force) {
+    static Result context(Context c, String q, boolean force) { return context(c, q, force, true); }
+
+    /** counted: whether the snippets count as shown for the usefulness figures (a screen that cannot be rated passes false, or its silence would read as "not useful") */
+    static Result context(Context c, String q, boolean force, boolean counted) {
         if (q == null || q.trim().length() < 3 || !on(c)) return null;
         RagLearn L = learn(c);
         refresh(c, false);
@@ -139,7 +142,7 @@ final class Rag {
             synchronized (Rag.class) { cache.put(key, r); }
         }
         Result use = new Result(); use.text = r.text; use.hits = r.hits; use.terms = r.terms; use.at = r.at;      // a fresh one to rate each time
-        L.shown(use.sources()); persist(c);
+        if (counted) { L.shown(use.sources()); persist(c); }
         return use;
     }
 

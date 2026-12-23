@@ -406,12 +406,14 @@ final class HomeTerminal extends HomeView {
                     return;
                 }
                 org.json.JSONArray m = new org.json.JSONArray();
-                if (in.equals("data")) m.put(new org.json.JSONObject().put("role", "system").put("content", Brain.factsPrompt(c, q)))
+                Rag.Result rg = Rag.context(c, q, in.equals("data"), false);      // the same memory of the phone Ask has
+                String mem = rg == null ? "" : "\n\n" + Rag.prompt(rg);
+                if (in.equals("data")) m.put(new org.json.JSONObject().put("role", "system").put("content", Brain.factsPrompt(c, q) + mem))
                         .put(new org.json.JSONObject().put("role", "user").put("content", q));
-                else m.put(new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(c) + "\n\n" + Brain.SELF))
+                else m.put(new org.json.JSONObject().put("role", "system").put("content", Ask.preamble(c) + "\n\n" + Brain.SELF + mem))
                         .put(new org.json.JSONObject().put("role", "user").put("content", Ask.moment(c) + q));
                 final StringBuilder a = new StringBuilder();
-                final String head = o.toString() + (in.equals("data") ? "# from your phone's own figures\n" : "");
+                final String head = o.toString() + (in.equals("data") ? "# from your phone's own figures\n" : "") + (rg == null ? "" : "# from " + rg.sourceLine() + "\n");
                 long asked = System.currentTimeMillis();
                 Ask.chat(c, m, new Ask.Stream() { public void on(String piece) { a.append(piece); show(me, head + a); } });
                 o.setLength(0); o.append(head).append(Ask.clean(a.toString(), null));
