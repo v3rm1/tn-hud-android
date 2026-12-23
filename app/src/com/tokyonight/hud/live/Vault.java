@@ -82,16 +82,16 @@ final class Vault {
         try { Termux.run(c, "[ -x ~/bin/obsync ] && ~/bin/obsync; cat ~/.obsync/status 2>/dev/null", new Termux.Result() { public void on(String out, String err, int exit, String e) {
             if (out != null && !out.trim().isEmpty()) { status = out.trim(); statusAt = System.currentTimeMillis(); }
             todosAt = 0;
-        } }); } catch (Throwable ignored) { }
+        } }); } catch (Throwable ex) { Incidents.fail(c, "vault", ex); }
     }
 
     static volatile String status; static volatile long statusAt;
     static volatile String kept;                                  // the last "edited on both" copy obsync kept, from its log
     static volatile ArrayList<String> todos; static volatile long todosAt;
 
-    /** the open to-dos in Todos.md, read through Termux at most every 5 minutes (null until read) */
+    /** the open to-dos in Todos.md, read through Termux at most every 5 minutes (empty until read, never null: callers loop over it) */
     static ArrayList<String> todos(Context c) {
-        if (!on(c)) return null;
+        if (!on(c)) return new ArrayList<String>();
         if (System.currentTimeMillis() - todosAt > 300000L) {
             todosAt = System.currentTimeMillis();
             try { Termux.run(c, "grep -h '^[[:space:]]*- \\[ \\]' " + q(DIR + "Todos.md") + " 2>/dev/null | head -n 30; echo; cat ~/.obsync/status 2>/dev/null; grep 'conflict kept' ~/.obsync/log 2>/dev/null | tail -n 1", new Termux.Result() { public void on(String out, String err, int exit, String e) {
@@ -106,9 +106,10 @@ final class Vault {
                 }
                 todos = L;
                 if (st != null) { status = st; statusAt = System.currentTimeMillis(); }
-            } }); } catch (Throwable ignored) { }
+            } }); } catch (Throwable ex) { Incidents.fail(c, "vault", ex); }
         }
-        return todos;
+        ArrayList<String> t = todos;
+        return t == null ? new ArrayList<String>() : t;
     }
 
     /** tick a to-do in Todos.md: its first open line with that text becomes "- [x] … ✅ date" */
@@ -117,7 +118,7 @@ final class Vault {
                 + " && (nohup ~/bin/obsync >/dev/null 2>&1 &)";
         ArrayList<String> L = todos;
         if (L != null) { ArrayList<String> n = new ArrayList<String>(L); n.remove(text); todos = n; }
-        try { Termux.run(c, cmd, new Termux.Result() { public void on(String o, String e2, int x, String e) { todosAt = 0; } }); } catch (Throwable ignored) { }
+        try { Termux.run(c, cmd, new Termux.Result() { public void on(String o, String e2, int x, String e) { todosAt = 0; } }); } catch (Throwable ex) { Incidents.fail(c, "vault", ex); }
     }
 
     /** the OPS row: when the vault last synced, or what stopped it */

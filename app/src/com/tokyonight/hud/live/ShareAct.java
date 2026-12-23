@@ -24,8 +24,16 @@ public class ShareAct extends Activity {
 
     static String str(CharSequence s) { return s == null ? null : s.toString(); }
 
-    /** does it and says what happened (pure enough to call from a test with a context-free route: see parts) */
+    static final int MAX = 8000;
+
+    /** does it and says what happened; a text over MAX characters is cut there and the toast says so (a whole web page pasted into a note) */
     static String say(android.content.Context c, String how, String text, String subject) {
+        boolean cut = text != null && text.length() > MAX;
+        String said = say0(c, how, cut ? text.substring(0, MAX) : text, subject != null && subject.length() > 300 ? subject.substring(0, 300) : subject);
+        return cut && !said.isEmpty() ? said + " (cut at " + MAX + " characters)" : said;
+    }
+
+    private static String say0(android.content.Context c, String how, String text, String subject) {
         if (text == null || text.trim().isEmpty()) return "Nothing to share.";
         if (how.endsWith("ShareShop")) {
             int n = 0, long0 = 0, seen = 0;

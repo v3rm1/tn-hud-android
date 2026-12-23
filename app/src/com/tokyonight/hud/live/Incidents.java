@@ -31,6 +31,11 @@ final class Incidents {
         } catch (Throwable ignored) { }
     }
 
+    /** a failed user action (a vault write, a Termux command), told in the LOG row instead of vanishing */
+    static void fail(Context c, String where, Throwable t) {
+        if (c != null) log(c, "FAIL", where + ": " + (t == null ? "?" : t.getClass().getSimpleName() + (t.getMessage() == null ? "" : " " + t.getMessage())));
+    }
+
     /** the newest first, as "HH:MM  KIND  text" (today's, "D HH:MM" for older ones), with today's calls merged in */
     static ArrayList<String> lines(Context c, int max) {
         ArrayList<long[]> keys = new ArrayList<long[]>();
