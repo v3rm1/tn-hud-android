@@ -127,12 +127,21 @@ final class MetroFx {
     }
 
     // ---- haptic signatures: each event has its own pattern (ms on/off with strengths), so the phone in a pocket says what happened
-    static final int SENT = 10, HACK = 11, CALL = 12, RELIC = 13, BREACH = 14, GIG = 15, URGENT = 16;
+    static final int SENT = 10, HACK = 11, CALL = 12, RELIC = 13, BREACH = 14, GIG = 15, URGENT = 16, LEAVE = 17, ARRIVE = 18, VIP = 19;
 
     static void pattern(Context c, int kind) {
         if (c == null || !Prefs.of(c).getBoolean("msHaptics", true)) return;
+        Object[] sh = shape(kind);
+        wave(c, (long[]) sh[0], (int[]) sh[1]);
+    }
+
+    /** {timings, strengths} of a kind's signature: pure, so a test can check that no two kinds feel the same */
+    static Object[] shape(int kind) {
         long[] t; int[] a;
         switch (kind) {
+            case LEAVE:  t = new long[]{0, 14, 40, 22, 40, 34, 70, 200};    a = new int[]{0, 90, 0, 150, 0, 210, 0, 255}; break;   // three rising taps, then a long push: go now
+            case ARRIVE: t = new long[]{0, 140, 120, 30};                   a = new int[]{0, 120, 0, 200}; break;                  // one soft swell, one tap: you are there
+            case VIP:    t = new long[]{0, 70, 60, 20, 40, 20};             a = new int[]{0, 230, 0, 150, 0, 150}; break;          // a firm tap and two light: someone who matters
             case SENT:   t = new long[]{0, 18, 60, 18};                     a = new int[]{0, 160, 0, 220}; break;            // two light taps
             case HACK:   t = new long[]{0, 12, 30, 12, 30, 40};             a = new int[]{0, 120, 0, 160, 0, 255}; break;    // upload: rising
             case CALL:   t = new long[]{0, 90, 80, 90, 80, 220};            a = new int[]{0, 255, 0, 255, 0, 200}; break;    // short short long
@@ -141,7 +150,7 @@ final class MetroFx {
             case URGENT: t = new long[]{0, 160, 90, 160, 90, 160};          a = new int[]{0, 255, 0, 255, 0, 255}; break;    // three long: let through while you focus
             default:     t = new long[]{0, 25, 90, 25};                     a = new int[]{0, 200, 0, 120}; break;            // GIG: a soft double
         }
-        wave(c, t, a);
+        return new Object[]{t, a};
     }
 
     /** a waveform (ms on/off from an initial pause, with strengths 0..255), shaped on API 26+ */

@@ -85,6 +85,7 @@ final class Places {
             if (!was.isEmpty()) Trigger.fire(c, "leave:" + was);
             if (at != null) Later.arrived(c, at);                 // notifications snoozed to this place
             if (at != null) { arrivedAt = System.currentTimeMillis(); arrived = at; Learn.arrived(c, at); }
+            if (at != null && ("home".equals(at) || "work".equals(at))) MetroFx.pattern(c, MetroFx.ARRIVE);
             if ("home".equals(was)) Commute.leftHome(c);              // the commute's leaving minute, per weekday
             if (!was.isEmpty() && at == null) {
                 Learn.left(c, was);

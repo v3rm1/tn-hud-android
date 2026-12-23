@@ -64,6 +64,7 @@ final class LeaveBy {
         StringBuilder b = new StringBuilder();
         for (int i = Math.max(0, sent.size() - 8); i < sent.size(); i++) { if (b.length() > 0) b.append(','); b.append(sent.get(i)); }
         Prefs.of(c).edit().putString("lbSent", b.toString()).apply();
+        MetroFx.pattern(c, MetroFx.LEAVE);
         Alerts.notify(c, 7402, title(now, d.at, walk), body(d.line, d.dest, Transit.stop, walk, Transit.arrival(d)));
     }
 }

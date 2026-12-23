@@ -111,8 +111,15 @@ final class Link {
                 badges.clear();
                 if (bp != null && bn != null) for (int k = 0; k < bp.length && k < bn.length; k++) badges.put(bp[k], bn[k]);
             }
+            final String[] oldKeys = nKey;
             nKey = orEmpty(i.getStringArrayExtra("nKey")); nPkg = orEmpty(i.getStringArrayExtra("nPkg")); nApp = orEmpty(i.getStringArrayExtra("nApp"));
             nTitle = orEmpty(i.getStringArrayExtra("nTitle")); nText = orEmpty(i.getStringArrayExtra("nText"));
+            try {                                                    // a new message from someone on your VIP list: its own feel in the pocket
+                if (oldKeys.length > 0 && Devices.app != null) {
+                    java.util.HashSet<String> had = new java.util.HashSet<String>(java.util.Arrays.asList(oldKeys));
+                    for (int k = 0; k < nKey.length && k < nTitle.length; k++) if (!had.contains(nKey[k]) && Vip.is(Devices.app, nTitle[k])) { MetroFx.pattern(Devices.app, MetroFx.VIP); break; }
+                }
+            } catch (Throwable e) { Incidents.fail(Devices.app, "vip haptic", e); }
             long[] w = i.getLongArrayExtra("nWhen"); nWhen = w == null ? new long[0] : w;
             boolean[] cl = i.getBooleanArrayExtra("nClear"); nClear = cl == null ? new boolean[0] : cl;
             boolean[] rp = i.getBooleanArrayExtra("nReply"); nReply = rp == null ? new boolean[0] : rp;   // absent from Link v1

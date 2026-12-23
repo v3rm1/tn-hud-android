@@ -1612,3 +1612,6 @@ FOR NOW on the home terminal and the lock screen: when nothing else is on, the q
 
 577
 Rules in plain words: say it either way round ("silence the phone when I get to the office", "every time I plug in, wind down"); the office or workplace is work, my flat or house is home.
+
+578
+Haptic language: three new signatures, each distinct from the rest (a test checks it): leave-by (three rising taps and a long push), arriving home or at work (a soft swell and a tap), a new message from a VIP (a firm tap and two light). Same switch as the other haptics.
