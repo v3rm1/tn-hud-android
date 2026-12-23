@@ -41,6 +41,22 @@ public class LinkCardTest {
         java.util.HashSet<String> feel = new java.util.HashSet<String>();
         for (int k = 10; k <= 19; k++) { Object[] sh = MetroFx.shape(k); feel.add(java.util.Arrays.toString((long[]) sh[0]) + java.util.Arrays.toString((int[]) sh[1])); is("equal lengths " + k, ((long[]) sh[0]).length, ((int[]) sh[1]).length); }
         is("every haptic signature is distinct", feel.size(), 10);
+        java.util.Calendar tk = java.util.Calendar.getInstance(); tk.set(2026, 11, 25, 0, 0, 0); tk.set(java.util.Calendar.MILLISECOND, 0);
+        long d0 = tk.getTimeInMillis(), H = 3600000L;
+        java.util.ArrayList<Tomorrow.Ev> ev = new java.util.ArrayList<Tomorrow.Ev>();
+        ev.add(new Tomorrow.Ev(d0 + 9 * H, d0 + 10 * H + 30 * 60000L, false, "Standup"));
+        ev.add(new Tomorrow.Ev(d0 + 10 * H, d0 + 11 * H, false, "Dentist"));
+        ev.add(new Tomorrow.Ev(d0 + 13 * H, d0 + 14 * H, false, "Lunch"));
+        long[] ht = new long[14]; float[] tp = new float[14], pp = new float[14];
+        for (int i = 0; i < 14; i++) { ht[i] = d0 + (7 + i) * H; tp[i] = 4; pp[i] = i == 1 ? 70 : 0; }
+        java.util.ArrayList<String> L = Tomorrow.lines(d0, ev, 8 * 60 + 5, ht, tp, pp, d0 - 4 * H);
+        is("headline", L.get(0), "3 events, first 09:00 Standup");
+        is("clash", L.get(1), "clash: 09:00 Standup and 10:00 Dentist");
+        is("leave", L.get(2), "leave about 08:05");
+        is("wear with rain after 8", L.get(3), "wear: coat \u00b7 umbrella after 8");
+        is("rain at leave", L.get(4), "rain when you leave (70 %)");
+        is("first free hour", L.get(5), "first free hour: 08:00");
+        is("an empty day", Tomorrow.lines(d0, new java.util.ArrayList<Tomorrow.Ev>(), -1, null, null, null, d0).get(0), "no events");
         System.out.println(fail == 0 ? "LinkCardTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }
