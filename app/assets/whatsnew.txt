@@ -1564,3 +1564,6 @@ Kitchen: the three views on one row, Ferments and Errands below; the recipe card
 
 561
 Long screen titles shrink to one line instead of wrapping under the buttons (Ask). Ask's macro tiles end a long line with an ellipsis. Insights: six tabs that fit. Photo Assist: PEAK FINDER and SUMMITS on their own row, no cut-off chip. Chronicle: a long date steps down in size instead of being cut.
+
+562
+One button shape everywhere: the chips on Trip, Weekend, Photo Assist, Side Quests and Postcards are chamfered like the rest. The weekend and trip cards end below their buttons. A test keeps plain-rectangle chips out.

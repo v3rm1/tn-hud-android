@@ -178,7 +178,7 @@ public class TripAct extends Activity {
             }
             y += 12 * dp;
             chip(c, "+ ADD", m, y, false, "add");
-            cards.end(c, y, dp, q);
+            cards.end(c, y + 34 * dp, dp, q);
             drawnH = y + 60 * dp;
             if (Math.abs(getHeight() - Math.max(getResources().getDisplayMetrics().heightPixels, drawnH + 24 * dp)) > dp) post(new Runnable() { public void run() { requestLayout(); } });
         }

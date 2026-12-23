@@ -100,7 +100,7 @@ public class WeekendAct extends Activity {
         float chip(Canvas c, String s, float x, float y, boolean primary, Object act) {
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 24 * dp, y + 34 * dp);
-            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : Metro.SUB); c.drawRect(r, q);
+            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : Metro.SUB); Metro.chip(c, q, r, dp);
             text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
@@ -114,12 +114,12 @@ public class WeekendAct extends Activity {
             org.json.JSONObject pl = Weekend.plan(getContext());
             y += 46 * dp;
             if (pl == null) {
-                text(c, busy ? "planning…" : "no plan yet", m, y, 26, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp;
+                text(c, busy ? "planning…" : "no plan yet", m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp;
                 if (!busy) chip(c, "PLAN MY WEEKEND", m, y, true, "replan");
-                cards.end(c, y, dp, q); drawnH = y + 60 * dp;
+                cards.end(c, y + (busy ? 0 : 34 * dp), dp, q); drawnH = y + 80 * dp;       // the card ends below the button, not at its top edge
                 return;
             }
-            for (String s : wrap(pl.optString("headline"), w - 2 * m, 26)) { text(c, s, m, y, 26, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp; }
+            for (String s : wrap(pl.optString("headline"), w - 2 * m, 24)) { text(c, s, m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp; }
             org.json.JSONArray wx = pl.optJSONArray("wx");
             for (int i = 0; wx != null && i < wx.length(); i++) { text(c, wx.optString(i).toUpperCase(Locale.UK), m, y, 11, dim, Paint.Align.LEFT, true); y += 17 * dp; }
             y += 16 * dp;
@@ -143,7 +143,7 @@ public class WeekendAct extends Activity {
                 y += 62 * dp;
             }
             chip(c, busy ? "PLANNING…" : "REPLAN", m, y, false, "replan");
-            cards.end(c, y, dp, q); drawnH = y + 60 * dp;
+            cards.end(c, y + 34 * dp, dp, q); drawnH = y + 60 * dp;
             if (Math.abs(getHeight() - Math.max(getResources().getDisplayMetrics().heightPixels, drawnH + 24 * dp)) > dp) post(new Runnable() { public void run() { requestLayout(); } });
         }
 

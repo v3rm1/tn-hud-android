@@ -362,6 +362,14 @@ final class Metro {
      * start's Night City tile shape (MetroStart.shape) for any rect: top-right corner cut by k, a small notch nt deep on
      * the bottom edge ending nl from the left, and the bottom-left corner clipped; lock screen and screen saver use it too
      */
+    private static Path chipPath;                                  // made on first use: Metro is loaded by tests that have no android classes
+    /** the button every page draws: a plain rectangle chip becomes the deck's chamfered one (draw thread only) */
+    static void chip(android.graphics.Canvas c, android.graphics.Paint q, android.graphics.RectF r, float dp) {
+        if (chipPath == null) chipPath = new Path();
+        ncShape(chipPath, r.left, r.top, r.right, r.bottom, 6 * dp, 2 * dp, 8 * dp);
+        c.drawPath(chipPath, q);
+    }
+
     static Path ncShape(Path path, float l, float t, float r, float b, float k, float nt, float nl) {
         path.reset();
         float c = nt * 0.66f;

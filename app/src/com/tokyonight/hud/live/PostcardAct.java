@@ -206,7 +206,7 @@ public class PostcardAct extends Activity {
             float w = q.measureText(s) + 24 * dp;
             if (x + w > getWidth() - 16 * dp && x > 16 * dp + 1) return -1;           // no room: the caller starts a new row
             RectF r = new RectF(x, y, x + w, y + 34 * dp);
-            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : 0x66FFFFFF); c.drawRect(r, q);
+            q.setStyle(primary ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(primary ? Metro.ACCENT : 0x66FFFFFF); Metro.chip(c, q, r, dp);
             text(c, s, x + 12 * dp, y + 22 * dp, 12, primary ? 0xFF000000 : 0xFFFFFFFF, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;

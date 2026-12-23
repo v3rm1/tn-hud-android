@@ -35,6 +35,15 @@ public class TypeScaleTest {
                 while (m.find()) if (Float.parseFloat(m.group(1)) < 10f) chk(false, f.getName() + ": text under 10 sp: " + m.group().trim());
             }
         }
+        // one button shape: a page's own chip() is chamfered (Metro.chip or ncShape), never a plain rectangle
+        for (File f : all) {
+            if (!f.getName().endsWith(".java")) continue;
+            String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            int i = s.indexOf("float chip(Canvas");
+            if (i < 0) continue;
+            int j = s.indexOf("\n        }", i);
+            chk(j < 0 || !s.substring(i, j).contains("drawRect("), f.getName() + ": chip() draws a plain rectangle");
+        }
         chk(Deck.T_LABEL >= 10f && Deck.T_BODY > Deck.T_LABEL && Deck.T_LEAD > Deck.T_BODY && Deck.T_TITLE > Deck.T_LEAD, "type scale ascending, label at least 10 sp");
         chk(Deck.TARGET_DP >= 44, "touch target at least 44 dp");
         System.out.println(failed == 0 ? "TypeScaleTest ok" : failed + " failed");
