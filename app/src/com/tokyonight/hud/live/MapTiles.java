@@ -24,7 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Zero-dependency Dark OSM Raster Tile Engine (CartoDB Dark Matter @2x) for Paths (TracksAct)
+ * Zero-dependency dark OSM raster tile engine (OpenStreetMap tiles, darkened) for Paths (TracksAct)
  * and Chronicle (ChronicleAct):
  *   - Pure #000000 AMOLED black crush via ColorMatrixColorFilter (zero grey haze)
  *   - 8 MB in-memory LruCache + 25 MB disk LRU cache in files/maptiles/ (works offline once viewed)
@@ -33,8 +33,10 @@ import java.util.concurrent.Executors;
 final class MapTiles {
     private MapTiles() { }
 
-    private static final String URL_2X = "https://basemaps.cartocdn.com/dark_all/%d/%d/%d@2x.png";
-    private static final String URL_1X = "https://a.basemaps.cartocdn.com/dark_all/%d/%d/%d.png";
+    // OpenStreetMap's own tiles, darkened on the phone. (Carto's free dark tiles now answer every request with an "API KEY
+    // REQUIRED" picture; Stadia needs a key too.) One tile server, a User-Agent that names the app, three threads at most.
+    private static final String URL = "https://tile.openstreetmap.org/%d/%d/%d.png";
+    private static final String DIR = "maptiles_osm";
     private static final long MAX_DISK_BYTES = 25L * 1024L * 1024L;
 
     private static final LruCache<String, Bitmap> mem = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
@@ -43,15 +45,19 @@ final class MapTiles {
     private static final Set<String> inflight = ConcurrentHashMap.newKeySet();
     private static final ExecutorService pool = Executors.newFixedThreadPool(3);
     private static final Paint tilePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private static final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static volatile long lastPruneAt;
 
     static {
-        // Crush Carto's #191919 charcoal background straight to pure #000000 AMOLED while keeping labels/roads crisp
+        // The light map inverted with the hue turned back by 180 degrees (water stays blue, parks green), brightened, and the
+        // land crushed to pure #000000 for AMOLED: out = G * (M * (255 - in)) - c, M the CSS hue-rotate(180deg) matrix
+        final float g = 1.6f, c = 22f;
+        final float[][] m = {{-0.574f, 1.430f, 0.144f}, {0.426f, 0.430f, 0.144f}, {0.426f, 1.430f, -0.856f}};
         ColorMatrix cm = new ColorMatrix(new float[]{
-                1.22f, 0f,    0f,    0f, -26f,
-                0f,    1.22f, 0f,    0f, -26f,
-                0f,    0f,    1.28f, 0f, -24f,
-                0f,    0f,    0f,    1f,   0f
+                -g * m[0][0], -g * m[0][1], -g * m[0][2], 0f, g * 255f - c,
+                -g * m[1][0], -g * m[1][1], -g * m[1][2], 0f, g * 255f - c,
+                -g * m[2][0], -g * m[2][1], -g * m[2][2], 0f, g * 255f - c,
+                0f, 0f, 0f, 1f, 0f
         });
         tilePaint.setColorFilter(new ColorMatrixColorFilter(cm));
     }
@@ -116,6 +122,10 @@ final class MapTiles {
                 }
             }
         }
+        if (drewAny) {                                                      // the map's licence asks for its credit on the map
+            attr.setTextSize(10 * dp); attr.setColor(0x99FFFFFF);
+            cv.drawText("\u00a9 OpenStreetMap contributors", area.left + 6 * dp, area.bottom - 5 * dp, attr);
+        }
         cv.restore();
         return drewAny;
     }
@@ -129,13 +139,13 @@ final class MapTiles {
         pool.execute(new Runnable() {
             public void run() {
                 try {
-                    File dir = new File(app.getFilesDir(), "maptiles");
+                    File old = new File(app.getFilesDir(), "maptiles");              // Carto's placeholders: gone
+                    if (old.exists()) { File[] fs = old.listFiles(); if (fs != null) for (File x : fs) x.delete(); old.delete(); }
+                    File dir = new File(app.getFilesDir(), DIR);
                     if (!dir.exists()) dir.mkdirs();
                     File f = new File(dir, key + ".png");
                     if (!f.exists() || f.length() < 100) {
-                        if (!download(String.format(Locale.US, URL_2X, z, x, y), f)) {
-                            download(String.format(Locale.US, URL_1X, z, x, y), f);
-                        }
+                        download(String.format(Locale.US, URL, z, x, y), f);
                         maybePrune(dir);
                     } else {
                         f.setLastModified(System.currentTimeMillis());

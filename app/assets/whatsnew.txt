@@ -1591,3 +1591,6 @@ TalkBack: every canvas page (Ask, Kitchen, Trip and the rest) now exposes its bu
 
 570
 TalkBack reads the text of canvas pages (Ask, Kitchen, Trip and the rest), not only their buttons: the page text outside the buttons is its description, top to bottom.
+
+571
+Paths and Chronicle maps: Carto's dark tiles now answer "API KEY REQUIRED" for every tile. The maps use OpenStreetMap's own tiles, darkened on the phone (inverted, hue turned back, land crushed to black), with the OpenStreetMap credit on the map. Cached Carto placeholder tiles are deleted.
