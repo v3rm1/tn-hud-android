@@ -539,10 +539,10 @@ final class Brain {
         if ((t & CAL) != 0) b.append("Calendar, the next 7 days:\n").append(calendar(c));
         if ((t & TRAVEL) != 0) try {
             if (Transit.stop != null && System.currentTimeMillis() - Transit.fetchedAt < 15 * 60000L) {
-                b.append("Departures from the nearest stop, ").append(Transit.stop).append(" (").append(Math.round(Transit.stopM)).append(" m away):\n");
+                b.append(Transit.destLabel != null ? "Connections from the nearest stop, " : "Departures from the nearest stop, ").append(Transit.stop).append(" (").append(Math.round(Transit.stopM)).append(" m away, ").append(Transit.walkMin(Transit.stopM)).append(" min on foot)").append(Transit.destLabel != null ? " to " + Transit.destLabel + ", with arrival times" : "").append(":\n");
                 java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.UK);
                 int n = 0;
-                for (Transit.Dep d : Transit.deps) { if (n++ >= 10) break; b.append(hm.format(new java.util.Date(d.at))).append(' ').append(d.mode == null ? "" : d.mode + " ").append(d.line).append(" to ").append(d.dest).append(d.delay > 0 ? " (" + d.delay + " min late)" : "").append('\n'); }
+                for (Transit.Dep d : Transit.deps) { if (n++ >= 10) break; b.append(hm.format(new java.util.Date(d.at))).append(' ').append(d.mode == null ? "" : d.mode + " ").append(d.line).append(" to ").append(d.dest).append(d.delay > 0 ? " (" + d.delay + " min late)" : "").append(d.arr > 0 ? ", arrives " + hm.format(new java.util.Date(d.arr)) + (d.changes > 0 ? " with " + d.changes + " change" + (d.changes > 1 ? "s" : "") : "") : "").append('\n'); }
             } else b.append("Departures: none known right now (only near a stop in Norway or Baden-W\u00fcrttemberg).\n");
         } catch (Throwable ignored) { }
         if ((t & (HABITS | TRAVEL)) != 0) b.append("What has been learnt:\n").append(Learn.summary(c));

@@ -847,6 +847,23 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             cm0.setPadding(px(16), px(4), px(16), px(8));
             plc.addView(switchItem("Commute", "TN-HUD learns the stop you leave from and when, per weekday. On those mornings the lock screen shows its next departures before you leave, and a notification warns when they run late.", "cmOn", true, null));
             plc.addView(cm0);
+            final LinearLayout trd = new LinearLayout(this);
+            trd.setOrientation(LinearLayout.VERTICAL);
+            trd.setPadding(0, px(10), 0, px(10));
+            trd.addView(text("Transit destination", 16, onSurface, false));
+            final TextView trdCur = text("", 14, primary, false);
+            trd.addView(trdCur);
+            trd.addView(text("The departures become your next connections to there, with arrival times. Say home, work or a stop's name; empty guesses from the time and where you are (a weekday morning: work; the evening: home); off shows every line from the stop. Norway and Baden-W\u00fcrttemberg.", 13, onSurfaceVar, false));
+            final Runnable trdPaint = new Runnable() { public void run() { String v = sp.getString("trDest", "").trim(); trdCur.setText(v.isEmpty() ? "guess from the time and place" : v); } };
+            trdPaint.run();
+            trd.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 0, onSurface));
+            trd.setClickable(true);
+            trd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                PageView.ask(SetWallpaper.this, "Transit destination", "home, work, a stop's name, off, or empty", sp.getString("trDest", ""), android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String s) {
+                    sp.edit().putString("trDest", s.trim()).apply(); Transit.triedAt = 0; trdPaint.run();
+                } });
+            } });
+            plc.addView(trd);
         }
 
         // ---- alerts

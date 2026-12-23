@@ -1582,3 +1582,6 @@ Shared text and Inbox cards offer what is in the text: ADD TO CALENDAR for an ap
 
 567
 Ask proposes rules: when an event (plugging in, earbuds connecting, arriving somewhere) is followed by the same action started by hand on three days, a "MAKE IT A RULE" tile on Ask's first page adds it, a cross hides it.
+
+568
+Transport: with a destination the departures become your next connections to there, with arrival times and changes (Norway: Entur, Baden-W\u00fcrttemberg: EFA). The destination is what you set in Settings (home, work, a stop's name) or a guess from the time and where you are. Departures you cannot reach on foot before they leave are left out, and the walk to the stop is shown. Ask knows the arrivals too.

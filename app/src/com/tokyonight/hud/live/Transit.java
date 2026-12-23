@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Transit {
     static final String URL = "https://api.entur.io/journey-planner/v3/graphql";
 
-    static final class Dep { String line, dest, mode; long at; boolean live; int delay; }   // delay: minutes late (realtime)
+    static final class Dep { String line, dest, mode; long at; boolean live; int delay; long arr; int changes; }   // delay: minutes late (realtime); arr, changes: arrival at the destination and the changes on the way (a connection found for a destination, else 0)
 
     static volatile String stop;                                  // the stop's name, or null when none is near
     static volatile double stopM;                                 // how far it is, metres
@@ -26,6 +26,7 @@ final class Transit {
     static volatile long fetchedAt, triedAt;
     static volatile double atLat = Double.NaN, atLon = Double.NaN;
     static volatile boolean busy;
+    static volatile String destLabel;                             // "home", "work" or a stop: the departures are connections to there (TransitDest), else null
     static volatile String note;                                  // why there is nothing to show: no stop, no departures, no answer
 
     /** a stop near this fix, from the last query (asks again when the phone moved 60 m or a minute passed) */
@@ -64,6 +65,7 @@ final class Transit {
                 atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
                 if (r == null) { stop = null; deps = new ArrayList<Dep>(); note = "no stop within 500 m"; return; }
                 @SuppressWarnings("unchecked") ArrayList<Dep> L = (ArrayList<Dep>) r[2];
+                L = catchable(toward(ENTUR, (String) r[3], L), (Double) r[1]);
                 stop = (String) r[0]; stopM = (Double) r[1]; deps = L;
                 Commute.atStop(Devices.app, stop, stopM, lat, lon);     // soon after leaving home: the usual stop
                 note = L.isEmpty() ? "no departures in the next 3 h" : null;
@@ -75,9 +77,12 @@ final class Transit {
     }
 
     /** Entur's nearest stop (500 m) to a point, rounded to ~100 m: {name, metres, departures}, or null when none */
-    static Object[] entur(double lat, double lon) throws Exception {
-        String q = "{ nearest(latitude: " + String.format(Locale.US, "%.3f", lat) + ", longitude: " + String.format(Locale.US, "%.3f", lon) + ", maximumDistance: 500, maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
-                + "{ edges { node { distance place { ... on StopPlace { name estimatedCalls(numberOfDepartures: 6, timeRange: 10800) "
+    static Object[] entur(double lat, double lon) throws Exception { return entur(lat, lon, 500); }
+
+    /** as above within maxM metres; the fourth entry is the stop's id */
+    static Object[] entur(double lat, double lon, int maxM) throws Exception {
+        String q = "{ nearest(latitude: " + String.format(Locale.US, "%.3f", lat) + ", longitude: " + String.format(Locale.US, "%.3f", lon) + ", maximumDistance: " + maxM + ", maximumResults: 1, filterByPlaceTypes: [stopPlace]) "
+                + "{ edges { node { distance place { ... on StopPlace { name id estimatedCalls(numberOfDepartures: 6, timeRange: 10800) "
                 + "{ expectedDepartureTime aimedDepartureTime realtime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } } } } } }";
         java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();
         h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(10000); h.setReadTimeout(15000);
@@ -104,7 +109,7 @@ final class Transit {
             d.mode = line == null ? "" : line.optString("transportMode").toUpperCase(Locale.ROOT);
             if (d.at > 0) L.add(d);
         }
-        return new Object[]{place.optString("name"), node.optDouble("distance"), L};
+        return new Object[]{place.optString("name"), node.optDouble("distance"), L, place.optString("id")};
     }
 
     static volatile JSONObject efaStop; static volatile double efaLat = Double.NaN, efaLon = Double.NaN;
@@ -156,12 +161,45 @@ final class Transit {
                     if (d.at > now - 60000) L.add(d);
                 }
                 java.util.Collections.sort(L, new java.util.Comparator<Dep>() { public int compare(Dep x, Dep y) { return Long.compare(x.at, y.at); } });
+                L = catchable(toward(EFA_BW, near.optString("id"), L), near.optDouble("distance"));
                 stop = near.optString("name"); stopM = near.optDouble("distance"); deps = L;
                 MetroLock.kickNow();
             } catch (Throwable ignored) {
             } finally { busy = false; }
         } }).start();
     }
+
+    /** with a destination (set, or guessed from the time and place): the stop's next connections to there, with arrivals; else the plain departures */
+    static ArrayList<Dep> toward(int pv, String fromId, ArrayList<Dep> plain) {
+        destLabel = null;
+        try {
+            android.content.Context c = Devices.app;
+            if (c == null) return plain;
+            TransitDest.Dest d = TransitDest.resolve(c, TransitDest.wanted(c), pv);
+            if (d == null) return plain;
+            ArrayList<Dep> T = TransitDest.trips(pv, fromId, d);
+            long now = System.currentTimeMillis();
+            for (int i = T.size() - 1; i >= 0; i--) if (T.get(i).at < now - 60000L) T.remove(i);
+            if (T.isEmpty()) return plain;
+            destLabel = d.label;
+            return T;
+        } catch (Throwable e) { return plain; }
+    }
+
+    /** minutes to walk metres to the stop (75 m a minute, along the street a third as far again as the crow flies) */
+    static int walkMin(double metres) { return (int) Math.round(metres * 1.3 / 75.0); }
+
+    /** the ones you can still reach on foot: not those leaving before you arrive at the stop; all of them if none can be caught */
+    static ArrayList<Dep> catchable(ArrayList<Dep> L, double metres) {
+        long reach = System.currentTimeMillis() + walkMin(metres) * 60000L - 45000L;
+        if (metres < 60) return L;
+        ArrayList<Dep> out = new ArrayList<Dep>();
+        for (Dep d : L) if (d.at >= reach) out.add(d);
+        return out.isEmpty() ? L : out;
+    }
+
+    /** "WORK 08:41" for a connection that has an arrival, else "" */
+    static String arrival(Dep d) { return d == null || d.arr <= 0 ? "" : TransitDest.arrive(destLabel, d.arr, d.changes); }
 
     /** "2026-11-30T16:42:00+01:00" (or ...Z) to ms */
     static long iso(String s) {

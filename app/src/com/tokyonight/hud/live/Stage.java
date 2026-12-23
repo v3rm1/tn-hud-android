@@ -87,7 +87,7 @@ final class Stage {
                 Transit.Dep a = L.get(0);
                 long m = Math.max(0, (a.at - now) / 60000);
                 s.kind = TRANSIT; s.big = m == 0 ? "now" : m + " min"; s.label = (a.line + " " + a.dest).trim();
-                s.sub = (Transit.stop == null ? "" : Transit.stop.toUpperCase(Locale.getDefault()) + " · ") + (a.live ? "LIVE" : "PLANNED") + (a.delay > 0 ? " · +" + a.delay + " MIN" : "");
+                s.sub = (Transit.arrival(a).isEmpty() ? (Transit.stop == null ? "" : Transit.stop.toUpperCase(Locale.getDefault()) + " · ") : Transit.arrival(a) + " · ") + (a.live ? "LIVE" : "PLANNED") + (a.delay > 0 ? " · +" + a.delay + " MIN" : "") + (Transit.stopM > 60 ? " · WALK " + Transit.walkMin(Transit.stopM) + " MIN" : "");
                 s.ring = Math.max(0, Math.min(1, (a.at - now) / 900000f)); s.col = a.delay > 0 ? HomeData.RED : HomeData.BLUE;
                 return s;
             }
@@ -166,7 +166,7 @@ final class Stage {
             for (int i = 0; L != null && i < L.size() && i < 4; i++) {
                 Transit.Dep a = L.get(i);
                 long m = Math.max(0, (a.at - now) / 60000);
-                R.add(row("dep" + i, a.line, a.dest, (m == 0 ? "now" : m + " min") + (a.live ? " · live" : "") + (a.delay > 0 ? " +" + a.delay : ""), i == 0 ? HomeData.BLUE : Metro.TEXT));
+                R.add(row("dep" + i, a.line, a.dest + (Transit.arrival(a).isEmpty() ? "" : " \u00b7 " + Transit.arrival(a)), (m == 0 ? "now" : m + " min") + (a.live ? " · live" : "") + (a.delay > 0 ? " +" + a.delay : ""), i == 0 ? HomeData.BLUE : Metro.TEXT));
             }
         } else if (s != null && s.kind == MOVING) {
             int cad = Situ.cadence();

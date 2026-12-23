@@ -604,8 +604,8 @@ final class HomeData {
                 if (cm != null && !cm.isEmpty() && (st == null || D == null || D.isEmpty() || Transit.stopM > 300)) { D = cm; st = Commute.stop; }
                 if (st == null || D == null || D.isEmpty()) return null;
                 Transit.Dep a = D.get(0);
-                r.shown = a.line; r.value = a.dest + " from " + st; r.right = Math.max(0, (a.at - now) / 60000) + " min" + (a.live ? " \u00b7 live" : ""); r.col = a.delay > 0 ? RED : BLUE;
-                for (int i = 1; i < D.size() && i < 5; i++) r.detail.add(new Object[]{D.get(i).line + " " + D.get(i).dest + "  " + Math.max(0, (D.get(i).at - now) / 60000) + " min", null});
+                r.shown = a.line; r.value = a.dest + (Transit.arrival(a).isEmpty() || D != Transit.deps ? " from " + st : " \u00b7 " + Transit.arrival(a)); r.right = Math.max(0, (a.at - now) / 60000) + " min" + (a.live ? " \u00b7 live" : ""); r.col = a.delay > 0 ? RED : BLUE;
+                for (int i = 1; i < D.size() && i < 5; i++) r.detail.add(new Object[]{D.get(i).line + " " + D.get(i).dest + "  " + Math.max(0, (D.get(i).at - now) / 60000) + " min" + (D == Transit.deps && !Transit.arrival(D.get(i)).isEmpty() ? " \u00b7 " + Transit.arrival(D.get(i)) : ""), null});
                 return r;
             }
             case MetroStart.K_WINDOW: {
