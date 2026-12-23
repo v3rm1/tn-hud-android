@@ -9,7 +9,7 @@ public class VoiceShareTest {
     static void is(String what, Object got, Object want) { if (!String.valueOf(got).equals(String.valueOf(want))) { fail++; System.out.println("FAIL " + what + ": " + got + " (want " + want + ")"); } }
     static String src(String n) throws Exception { return new String(Files.readAllBytes(Paths.get("app/src/com/tokyonight/hud/live/" + n)), "UTF-8"); }
     public static void main(String[] a) throws Exception {
-        is("styled text becomes a string", ShareAct.str(new android.text.SpannableString("milk")), "milk");
+        is("styled text becomes a string", ShareAct.str(new CharSequence() { public int length() { return 4; } public char charAt(int i) { return "milk".charAt(i); } public CharSequence subSequence(int a, int b) { return "milk".subSequence(a, b); } public String toString() { return "milk"; } }), "milk");
         is("null stays null", ShareAct.str(null), "null");
         is("items drop bullets", ShareAct.items("- milk\n2) eggs\n\n").toString(), "[milk, eggs]");
         String ask = src("AskAct.java");
