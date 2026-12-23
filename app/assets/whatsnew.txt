@@ -1533,3 +1533,28 @@ The everywhere bar's battery number and notification count are 12 sp.
 
 551
 The Camera app is now Photo Assist (it clashed with the phone's camera). One heading style on every screen (a hairline with an accent notch, the title in 10 sp mono, a chevron at the right), palette greys instead of raw whites, and no text below 10 sp.
+
+
+552
+Ask stops listening when you leave its screen: the brain dump and live voice no longer start the microphone again. Text shared from apps that send styled text now reaches Share, Align, Buzz and Kitchen. The shopping share stops at 100 lines. Track weeks and subscription gaps are right across the clock changes. Web pages Ask reads use their own character set.
+
+553
+The home dial, timeline, terminal, parcels and the paths week add days by the calendar, so the two clock-change days are 23 and 25 hours long, not 24.
+
+554
+Brief and the other Obsidian readers no longer crash when the vault is off. Failed vault writes and Termux errors show in the phone log. Shared text is cut at 8000 characters and the toast says so.
+
+555
+Ask has a memory of the phone: it searches your to-dos, shopping and pantry, notification history, calendar, contacts, clipboard, parcels, bills, trips, ferments, people, places, music, installed apps, habits, the phone log, earlier answers and the Obsidian vault, and puts the best matches in its answer with their source. It learns from what you copy, save or pin, from the WEB chip, from asking again, and from the HELPED and NOT THIS chips. Say "rag sources", "rag off tasks" or "rag forget".
+
+556
+The home terminal uses Ask's memory of the phone too.
+
+557
+Recipes: a cup of flour, sugar, butter and other dry things in grams, and a fan-oven figure beside each oven temperature. Ask's brain dump carries on after you allow the microphone, and says when you refuse.
+
+558
+Keyboard: the three words are the best of your own words, the word lists and what followed your last two words; sentence starters; names with their capitals (contacts' names too). Smart punctuation: a second space is a full stop, no space before , . ! ? : ;, don't and I, and German koennen becomes können. Typographic quotes and … are an option. Settings > Keyboard.
+
+559
+What's new and the README are up to date.
