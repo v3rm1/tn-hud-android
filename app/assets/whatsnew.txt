@@ -1567,3 +1567,6 @@ Long screen titles shrink to one line instead of wrapping under the buttons (Ask
 
 562
 One button shape everywhere: the chips on Trip, Weekend, Photo Assist, Side Quests and Postcards are chamfered like the rest. The weekend and trip cards end below their buttons. A test keeps plain-rectangle chips out.
+
+563
+Home: an empty shortcut under the dial reads "choose" instead of a cut-off "hold to ch...".

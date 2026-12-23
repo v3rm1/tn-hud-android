@@ -330,7 +330,7 @@ final class MetroStart {
             if (z == 1) return "ask";
             if (z == 2) return "apps";
             HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
-            return a == null ? "hold to choose" : a.label.toLowerCase(java.util.Locale.getDefault());
+            return a == null ? "choose" : a.label.toLowerCase(java.util.Locale.getDefault());
         }
         /** a shortcut's mark: the app's own colour; the right one steps to the next palette colour if both would match */
         int sideColour(int z) {
