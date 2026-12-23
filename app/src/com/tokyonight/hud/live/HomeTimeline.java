@@ -90,7 +90,7 @@ final class HomeTimeline extends HomeView {
         for (int day = 0; day < 7; day++) {
             float y = y0 + day * ch;
             tp.setColor(day == 0 ? Metro.ACCENT : Metro.DIM);
-            c.drawText(f.format(new java.util.Date(HomeData.dayStart() + day * 86400000L + 43200000L)).toUpperCase(Locale.ROOT), 2 * dp, y + 9 * dp, tp);
+            c.drawText(f.format(new java.util.Date(HomeData.dayAt(day) + 43200000L)).toUpperCase(Locale.ROOT), 2 * dp, y + 9 * dp, tp);
             for (int h = 0; h < 24; h++) {
                 byte v = week[day][h];
                 p.setColor(v == 1 ? withA(HomeData.ORANGE, 0xCC) : v == 2 ? withA(HomeData.VIOLET, 0xEE) : v == 3 ? 0xFF0D0E14 : (h >= 8 && h < 20 ? 0xFF1F2335 : 0xFF161824));
@@ -109,7 +109,7 @@ final class HomeTimeline extends HomeView {
         int day = (int) ((y - y0) / ch), h = (int) ((x - lx) / cw);
         if (day < 0 || day > 6 || h < 0 || h > 23 || x < lx) return true;
         byte v = week[day][h];
-        long t = HomeData.dayStart() + day * 86400000L + h * 3600000L;
+        long t = HomeData.dayAt(day) + h * 3600000L;
         if (v == 3) return true;
         performHapticFeedback(1);
         if (v == 0) DayPlan.block(ms.l, "Focus", Math.max(t, DayPlan.roundUp(System.currentTimeMillis())), t + 3600000L);
@@ -455,7 +455,7 @@ final class HomeTimeline extends HomeView {
 
     /** the time at a height on the axis (the inverse of yAt): between the cards either side of it, in proportion; past the last card a minute for each dp */
     long timeAtY(float y) {
-        long day0 = HomeData.dayStart() + dayOff * 86400000L;
+        long day0 = HomeData.dayAt(dayOff);
         float prevY = 10 * dp + stripH(); long prevT = day0;
         for (int i = 0; i < items.size(); i++) {
             HomeData.Item it = items.get(i);
@@ -467,7 +467,7 @@ final class HomeTimeline extends HomeView {
             prevY = tops[i] + hs[i]; prevT = Math.max(prevT, it.at);
         }
         long t = prevT + Math.round((y - prevY) / dp * 60000f);
-        return Math.min(t, day0 + 86400000L - 15 * 60000L);
+        return Math.min(t, HomeData.dayAt(dayOff + 1) - 15 * 60000L);
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -561,7 +561,7 @@ final class HomeTimeline extends HomeView {
             return;
         }
         if (day != dayOff) { dayOff = day; scrubbedDay = day; refresh(true); total = layout(); }   // the positions now, for the scroll below
-        marker = HomeData.dayStart() + day * 86400000L + dayMs;
+        marker = HomeData.dayAt(day) + dayMs;
         invalidate();
         if (own != null) own.smoothScrollTo(0, Math.max(0, Math.round(yAt(marker) - own.getHeight() * 0.35f)));
     }

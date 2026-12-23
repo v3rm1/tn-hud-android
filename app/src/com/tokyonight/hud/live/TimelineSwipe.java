@@ -51,7 +51,7 @@ final class TimelineSwipe {
             return false;
         }
         if (it.kind == HomeData.TASK || it.kind == HomeData.PLAN) {
-            long target = deep ? HomeData.dayStart() + 86400000L + 9 * 3600000L : Math.max(System.currentTimeMillis(), it.deadline > 0 ? it.deadline : it.at) + 3600000L;
+            long target = deep ? HomeData.dayAt(1) + 9 * 3600000L : Math.max(System.currentTimeMillis(), it.deadline > 0 ? it.deadline : it.at) + 3600000L;
             if (Tasks.defer(c, it.title, target)) {
                 Metro.toast(c, deep ? "Deferred to tomorrow 09:00" : "Deferred to " + Day.hm(target));
                 owner.refresh(true);

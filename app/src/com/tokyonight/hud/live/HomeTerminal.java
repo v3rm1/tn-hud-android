@@ -435,7 +435,7 @@ final class HomeTerminal extends HomeView {
         int view = HomeViews.of(ms.l);
         ArrayList<HomeData.Row> L;
         if (atT >= 0) {                                                           // the dial is scrubbed: that time's rows
-            long t = HomeData.dayStart() + atDay * 86400000L + atT;
+            long t = HomeData.dayAt(atDay) + atT;
             L = HomeOne.rowsAt(ms.l, ms, HudBus.data, t, atDay);
             if (headTv != null) { headTv.setText(prompt + "now --at " + (atDay == 0 ? "" : (atDay > 0 ? "+" : "") + atDay + "d ") + Day.hm(t)); headTv.setTextColor(HomeData.ORANGE); }
         } else {

@@ -109,7 +109,7 @@ public class TracksAct extends Activity {
             float w = getWidth(), h = getHeight(), m = 16 * dp;
             int acc = SubAppChrome.nightTint(cx, Metro.ACCENT);
             ArrayList<Tracker.Track> L = Tracker.week(cx, back);
-            long t0 = Moments.weekStart() - back * 7 * 86400000L;
+            long t0 = Tracker.weekFrom(back);
             if (months) { L = new ArrayList<Tracker.Track>(); for (Tracker.Track t : Tracker.tracks(cx)) if (System.currentTimeMillis() - t.start < 120 * 86400000L) L.add(t); }
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.getDefault());
             text(c, "SHARE GPX \u203a", w - m, 40 * dp, 11, MetroShade.mono(cx), L.isEmpty() ? Metro.LINE : acc, Paint.Align.RIGHT);

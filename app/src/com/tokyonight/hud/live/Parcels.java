@@ -203,7 +203,7 @@ final class Parcels {
     static HomeData.Row row(final Context c, final MetroStart ms) {
         ArrayList<P> L = list(c);
         if (L.isEmpty()) return null;
-        long now = System.currentTimeMillis(), end = HomeData.dayStart() + 86400000L;
+        long now = System.currentTimeMillis(), end = HomeData.dayAt(1);
         HomeData.Row r = new HomeData.Row("parcels");
         P soon = null; int open = 0;
         for (P p : L) {
@@ -229,7 +229,7 @@ final class Parcels {
     /** a card on the timeline for each delivery window still to come today */
     static ArrayList<HomeData.Item> items(final Context c, final MetroStart ms) {
         ArrayList<HomeData.Item> out = new ArrayList<HomeData.Item>();
-        long now = System.currentTimeMillis(), end = HomeData.dayStart() + 86400000L;
+        long now = System.currentTimeMillis(), end = HomeData.dayAt(1);
         for (final P p : list(c)) {
             if (p.delivered || p.to <= now || p.from >= end) continue;
             HomeData.Item it = new HomeData.Item(); it.kind = HomeData.PARCEL; it.col = HomeData.ORANGE;

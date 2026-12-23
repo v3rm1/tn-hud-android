@@ -224,13 +224,16 @@ final class Tracker {
         return out;
     }
 
+    /** Monday 00:00 of the week `back` weeks ago: calendar weeks, since a clock change makes a week 167 or 169 hours */
+    static long weekFrom(int back) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        k.setTimeInMillis(Moments.weekStart()); k.add(java.util.Calendar.WEEK_OF_YEAR, -back);
+        return k.getTimeInMillis();
+    }
+
     /** the paths from Monday 00:00 of the week `back` weeks ago to its Sunday's end */
     static ArrayList<Track> week(Context c, int back) {
-        java.util.Calendar k = java.util.Calendar.getInstance();   // calendar weeks: a clock change makes a week 167 or 169 hours
-        k.setTimeInMillis(Moments.weekStart()); k.add(java.util.Calendar.WEEK_OF_YEAR, -back);
-        long t0 = k.getTimeInMillis();
-        k.add(java.util.Calendar.WEEK_OF_YEAR, 1);
-        long t1 = k.getTimeInMillis();
+        long t0 = weekFrom(back), t1 = weekFrom(back - 1);
         ArrayList<Track> L = new ArrayList<Track>();
         for (Track t : tracks(c)) if (t.start >= t0 && t.start < t1) L.add(t);
         return L;

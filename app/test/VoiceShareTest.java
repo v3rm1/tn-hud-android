@@ -19,6 +19,9 @@ public class VoiceShareTest {
         for (String f : new String[]{"ShareAct.java", "AlignAct.java", "BuzzAct.java", "KitchenAct.java"})
             is(f + " reads EXTRA_TEXT as CharSequence", src(f).contains("getStringExtra(Intent.EXTRA_TEXT)"), false);
         is("Tracker weeks by calendar", src("Tracker.java").contains("back * 7 * 86400000L"), false);
+        is("TracksAct weeks by calendar", src("TracksAct.java").contains("back * 7 * 86400000L"), false);
+        for (String f : new String[]{"HomeDial.java", "HomeTimeline.java", "HomeOne.java", "HomeTerminal.java", "TimelineSwipe.java", "Parcels.java"})
+            is(f + " adds days by calendar", src(f).matches("(?s).*HomeData\\.dayStart\\(\\) *[-+] *[^;)]*86400000L.*"), false);
         if (fail > 0) { System.out.println(fail + " failed"); System.exit(1); }
         System.out.println("VoiceShareTest ok");
     }

@@ -146,7 +146,7 @@ final class HomeOne {
      *  then (from the power drawn now and the charge left), when to leave, the free gap around it, the tasks due */
     static ArrayList<HomeData.Row> rowsAt(Context c, MetroStart ms, HudRenderer.Data d, long t, int day) {
         ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
-        long now = System.currentTimeMillis(), a = HomeData.dayStart() + day * 86400000L;
+        long now = System.currentTimeMillis(), a = HomeData.dayAt(day);
         ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>();
         try { for (HomeData.Item e : day == 0 ? HomeData.events(c) : HomeData.eventsOn(c, a)) if (!e.allDay) ev.add(e); } catch (Throwable ignored) { }
         // on, then next

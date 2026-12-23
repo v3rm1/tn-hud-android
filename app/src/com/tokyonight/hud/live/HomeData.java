@@ -122,6 +122,13 @@ final class HomeData {
 
     static volatile long[] dayC = {0, 0, 0};                      // today's midnight, the next, when read (asked many times a frame; read again each minute for a zone change)
 
+    /** local midnight n calendar days from today's: a day is 23 or 25 hours when the clocks change, so no n * 86400000L */
+    static long dayAt(long n) {
+        if (n == 0) return dayStart();
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(dayStart()); k.add(Calendar.DAY_OF_YEAR, (int) n);
+        return k.getTimeInMillis();
+    }
+
     static long dayStart() {
         long now = System.currentTimeMillis();
         long[] dc = dayC;

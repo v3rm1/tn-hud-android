@@ -56,7 +56,7 @@ final class HomeDial extends HomeView {
     }
 
     // ---- the day ring's clock: the whole day (or the scrubbed day), or zoomed into the next six hours
-    long ringFrom() { return zoom ? zoomFrom : HomeData.dayStart() + scrubDay * 86400000L; }
+    long ringFrom() { return zoom ? zoomFrom : HomeData.dayAt(scrubDay); }
     long ringSpan() { return zoom ? ZOOM : 86400000L; }
     /** the angle of a time on the day ring (degrees clockwise from the top), or -1 when it isn't on it */
     float degAt(long t) { long d = t - ringFrom(); return d < 0 || d >= ringSpan() ? -1 : d * 360f / ringSpan(); }
@@ -82,7 +82,7 @@ final class HomeDial extends HomeView {
         if (scrubDay == 0) return "SCRUB";
         if (scrubDay == 1) return "TOMORROW";
         if (scrubDay == -1) return "YESTERDAY";
-        return new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date(HomeData.dayStart() + scrubDay * 86400000L)).toUpperCase(Locale.ROOT);
+        return new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date(HomeData.dayAt(scrubDay))).toUpperCase(Locale.ROOT);
     }
     int lastTick = -1;
     boolean moved, cancelled;
@@ -235,7 +235,7 @@ final class HomeDial extends HomeView {
         if (pr.scrub) {                                                // the day ring's extras
             long now = System.currentTimeMillis();
             zoomFrom = now / 900000L * 900000L;
-            if (now - tomorrowRead > 300000L) { tomorrowRead = now; try { tomorrow = HomeData.eventsOn(ms.l, HomeData.dayStart() + 86400000L); } catch (Throwable t) { tomorrow = new ArrayList<HomeData.Item>(); } }
+            if (now - tomorrowRead > 300000L) { tomorrowRead = now; try { tomorrow = HomeData.eventsOn(ms.l, HomeData.dayAt(1)); } catch (Throwable t) { tomorrow = new ArrayList<HomeData.Item>(); } }
             try { sunC = Ops.sun(d); } catch (Throwable t) { sunC = null; }
             try { sleepC = Learn.sleep(ms.l, now); } catch (Throwable t) { sleepC = null; }
             try { focusC = Life.nextFocus(ms.l); } catch (Throwable t) { focusC = null; }
@@ -376,8 +376,8 @@ final class HomeDial extends HomeView {
             postInvalidateOnAnimation();
         }
         if (f.scrub && !zoom && scrubDay == 0 && layers) for (HomeData.Item e : tomorrow) {   // tomorrow morning, faint, outside the rings
-            if (e.allDay || e.at >= HomeData.dayStart() + 86400000L + 12 * 3600000L) continue;
-            float a0 = (e.at - HomeData.dayStart() - 86400000L) / 240000f;
+            if (e.allDay || e.at >= HomeData.dayAt(1) + 12 * 3600000L) continue;
+            float a0 = (e.at - HomeData.dayAt(1)) / 240000f;
             if (a0 > sweep) continue;
             arc(c, cx, cy, 111, 2, HomeTimeline.withA(HomeData.ORANGE, 0x66), a0, Math.max(3f, (e.end - e.at) / 240000f));
         }
@@ -403,7 +403,7 @@ final class HomeDial extends HomeView {
                 arcT(c, 68, clash ? 7 : 5, col, e.at, Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L), sweep);
                 if (clash) tickT(c, e.at, 60, 77, HomeData.RED, 2.5f, sweep);
             }
-            if (scrubAt >= 0) tickT(c, HomeData.dayStart() + scrubDay * 86400000L + scrubAt, 60, 76, Metro.TEXT, 2, 360);   // the scrubbed time
+            if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 60, 76, Metro.TEXT, 2, 360);   // the scrubbed time
             else if (moving == null) {                                               // the hand at now; it pulses gently while the home is idle
                 float pulse = idlePulse();
                 float hq = Motion.bootRaw(160, 900);
@@ -462,7 +462,7 @@ final class HomeDial extends HomeView {
             label = worldSnap.phase; big = Day.hm(worldSnap.at); sub = worldSnap.detail();
         } else if (f.scrub && scrubAt >= 0) {
             HomeData.Item hero = null;
-            long base = HomeData.dayStart() + scrubDay * 86400000L;
+            long base = HomeData.dayAt(scrubDay);
             for (HomeData.Item e : ringEvents()) if (e.at >= base + scrubAt) { hero = e; break; }
             label = dayWord(); big = Day.hm(base + scrubAt);
             sub = hero == null ? "NOTHING AFTER" : Day.hm(hero.at) + " " + hero.title.toUpperCase(Locale.getDefault());
@@ -988,7 +988,7 @@ final class HomeDial extends HomeView {
                 } else if (mode == 2 && zoom) {                                    // zoomed: five-minute steps through the next six hours
                     long t = timeAt(angleOf(x, y)) / 300000L * 300000L;
                     int day = (int) Math.floor((t - HomeData.dayStart()) / 86400000.0);
-                    scrubDay = day; scrubAt = t - (HomeData.dayStart() + day * 86400000L);
+                    scrubDay = day; scrubAt = t - (HomeData.dayAt(day));
                     int tick = (int) (t / 300000L);
                     if (tick != lastTick) { lastTick = tick; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); if (scrubL != null) scrubL.at(scrubAt, scrubDay); }
                     invalidate();
@@ -1051,7 +1051,7 @@ final class HomeDial extends HomeView {
                         else readout(2);
                     } else if (scrubAt >= 0) {                                      // lifted from a scrub: offer one-tap "+ AT HH:MM" pill for 4.5 s
                         touchRing = 2; touchUntil = android.os.SystemClock.uptimeMillis() + 2200L;
-                        schedAt = HomeData.dayStart() + scrubDay * 86400000L + scrubAt;
+                        schedAt = HomeData.dayAt(scrubDay) + scrubAt;
                         schedUntil = android.os.SystemClock.uptimeMillis() + 4500L;
                     }
                     busy(false); scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; invalidate();   // lifting returns to now
