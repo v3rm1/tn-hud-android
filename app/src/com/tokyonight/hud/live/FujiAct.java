@@ -89,6 +89,9 @@ public class FujiAct extends Activity implements App.FullBleed {
             } }, "xt50-light").start();
         } }));
         q1.addView(chip("GHOST BRIEF", HomeData.VIOLET, new Runnable() { public void run() { startActivity(AskAct.open(FujiAct.this, "text", "shoot brief")); } }));
+        body.addView(q1, rowLp());
+        q1 = new LinearLayout(this);
+        q1.setOrientation(LinearLayout.HORIZONTAL);
         q1.addView(chip("PEAK FINDER", HomeData.BLUE, new Runnable() { public void run() { startActivity(new Intent(FujiAct.this, PeakAct.class)); } }));
         q1.addView(chip("SUMMITS", HomeData.GREEN, new Runnable() { public void run() { startActivity(new Intent(FujiAct.this, SummitAct.class)); } }));
         body.addView(q1, rowLp());

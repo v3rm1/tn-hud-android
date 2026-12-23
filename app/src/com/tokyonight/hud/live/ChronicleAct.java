@@ -215,8 +215,11 @@ public class ChronicleAct extends Activity {
             text(c, ago == 0 ? "TODAY" : ago == 1 ? "YESTERDAY" : ago < 365 ? ago + " DAYS AGO" : (ago / 365) + (ago / 365 == 1 ? " YEAR AGO" : " YEARS AGO"), W - m, y + 20 * dp, 10, Metro.DIM, Paint.Align.RIGHT, 0);
             y += 46 * dp;
             String title = d != null ? d.title : new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.UK).format(new java.util.Date(Days.start(day) + 3600000L));
-            q.setTypeface(MetroShade.light); q.setTextSize(28 * dp);
-            text(c, fit(title, W - 2 * m), m, y, 28, Metro.TEXT, Paint.Align.LEFT, 1);
+            float tsz = 28;                                                              // a long date steps down in size before it is cut
+            q.setTypeface(MetroShade.light);
+            while (tsz > 20) { q.setTextSize(tsz * dp); if (q.measureText(title) <= W - 2 * m) break; tsz -= 1; }
+            q.setTextSize(tsz * dp);
+            text(c, fit(title, W - 2 * m), m, y, tsz, Metro.TEXT, Paint.Align.LEFT, 1);
             y += 20 * dp;
             float bw = (W - 2 * m - 10 * dp) / 2;
             RectF prev = new RectF(m, y, m + bw, y + 40 * dp), next = new RectF(W - m - bw, y, W - m, y + 40 * dp);

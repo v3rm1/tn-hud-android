@@ -2704,6 +2704,10 @@ public class AskAct extends Activity {
             if (down) { q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.6f : 1.1f) * dp)); q.setColor(col);
             c.drawPath(path, q);
+            q.setTypeface(MetroShade.mono(getContext())); q.setLetterSpacing(0.12f);                       // measured as text() draws it, so a long line ends in an ellipsis, not the tile's edge
+            q.setTextSize(10.5f * dp); title = fit(title, r.width() - 20 * dp);
+            q.setTextSize(10f * dp); sub = fit(sub, r.width() - 20 * dp);
+            q.setLetterSpacing(0);
             text(c, title, r.left + 10 * dp, r.top + 19 * dp, 10.5f, col, Paint.Align.LEFT, 0);
             text(c, sub, r.left + 10 * dp, r.top + 34 * dp, 10f, Metro.SUB, Paint.Align.LEFT, 0);
         }

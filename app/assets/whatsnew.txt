@@ -1561,3 +1561,6 @@ What's new and the README are up to date.
 
 560
 Kitchen: the three views on one row, Ferments and Errands below; the recipe card no longer touches the filter buttons. Trip: the LOOK AGAIN button has the chamfered shape of every other button.
+
+561
+Long screen titles shrink to one line instead of wrapping under the buttons (Ask). Ask's macro tiles end a long line with an ellipsis. Insights: six tabs that fit. Photo Assist: PEAK FINDER and SUMMITS on their own row, no cut-off chip. Chronicle: a long date steps down in size instead of being cut.

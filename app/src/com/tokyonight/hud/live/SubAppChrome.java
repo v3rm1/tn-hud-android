@@ -80,8 +80,9 @@ final class SubAppChrome {
         ttl.setText(title + " \u25be");
         ttl.setTextColor(acc);
         ttl.setTypeface(MetroShade.mono(a));
-        ttl.setTextSize(12);
         ttl.setLetterSpacing(0.14f);
+        ttl.setTextSize(12);
+        ttl.setMaxLines(1); ttl.setEllipsize(android.text.TextUtils.TruncateAt.END); Metro.shrinkable(ttl);            // a long title shrinks to one line, never wraps under the chips
         ttl.setMinHeight(Math.round(44 * dp)); ttl.setGravity(Gravity.CENTER_VERTICAL);
         ttl.setContentDescription(title + ", switch hub");
         ttl.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); showHubSwitcher(a); } });
@@ -269,13 +270,15 @@ final class SubAppChrome {
             tv.setSingleLine(true);
             tv.setFontFeatureSettings("tnum");
             tv.setTypeface(MetroShade.mono(c));
-            tv.setTextSize(10f);
-            tv.setLetterSpacing(0.12f);
+            tv.setTextSize(labels.length > 5 ? 9f : 10f);
+            tv.setLetterSpacing(labels.length > 5 ? 0.04f : 0.12f);                    // six tabs: tighter, so PRIVACY and PHONE are not cut
             tv.setGravity(Gravity.CENTER);
             tv.setTextColor(sel ? 0xFFE2E8FF : Metro.DIM);
             tv.setMinHeight(Math.round(44 * dp));
             tv.setContentDescription(labels[i] + (sel ? ", selected" : ""));
-            tv.setPadding(Math.round(6 * dp), Math.round(7 * dp), Math.round(6 * dp), Math.round(8 * dp));
+            int hp = Math.round((labels.length > 5 ? 2 : 6) * dp);
+            tv.setPadding(hp, Math.round(7 * dp), hp, Math.round(8 * dp));
+            Metro.shrinkable(tv);
             tv.setBackground(Glass.tactileCut(sel ? acc : 0xFF1C2233, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
             tv.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); if (onPick != null) onPick.on(idx); }
