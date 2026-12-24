@@ -256,6 +256,7 @@ final class Smart {
             PageWatch.tick(c);
             PcBus.poll(c);
             PreAnswer.tick(c);
+            Demo.refresh(c);
             long now = System.currentTimeMillis();
             if (now - recAt < 240000L) return;
             recAt = now;

@@ -1675,3 +1675,6 @@ Standing contracts: "on the train, only VIPs and delays get through" (also for 2
 
 598
 Macro by demonstration: say "learn this", use any app as usual, say "done, call it order coffee"; taps and typing are noted by the control's label (never passwords or banking apps) and "replay order coffee" (or just its name) plays them back, waiting for each control to appear. "demos", "show demo X", "forget demo X". Needs the accessibility service.
+
+599
+Fix: the Ask router no longer touches device classes while parsing (CI stub jar failure).

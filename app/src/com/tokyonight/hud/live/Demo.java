@@ -102,14 +102,18 @@ final class Demo {
     static final ArrayList<Step> rec = new ArrayList<Step>();
 
     /** a line that is exactly a saved demo's name, or "replay <name>", or any line while recording that ends it */
-    static boolean handles(Context c, String l) {
+    static boolean handles(String l) {
         if (isLearn(l) || isList(l) || forgetName(l) != null || showName(l) != null) return true;
         if (recording && doneName(l) != null) return true;
-        String store = Prefs.str(c, "dmList", "");
+        String store = known;
         if (store.isEmpty()) return false;
         String rn = runName(l);
         return get(store, rn != null ? rn : key(l)) != null;
     }
+
+    /** the saved demos, kept here so the router needs no Context (and no prefs read per keystroke) */
+    static volatile String known = "";
+    static void refresh(Context c) { known = Prefs.str(c, "dmList", ""); }
 
     /** from the accessibility service: a tap or typing while recording */
     static void event(String pkg, String kind, String label, String text) {
@@ -131,12 +135,12 @@ final class Demo {
             if (dn.isEmpty()) { o.text("Noted " + L.size() + " steps so far. Name it: done, call it <name>."); return; }
             recording = false; synchronized (rec) { rec.clear(); }
             if (L.isEmpty()) { o.text("Nothing was recorded: only taps on controls with a visible label are noted."); return; }
-            Prefs.of(c).edit().putString("dmList", put(store, dn, encode(L))).apply();
+            Prefs.of(c).edit().putString("dmList", put(store, dn, encode(L))).apply(); refresh(c);
             o.text("Saved \"" + dn + "\" (" + L.size() + " steps). Say \"replay " + dn + "\" or just its name.\n" + describe(L)); return;
         }
         if (isList(q)) { ArrayList<String> n = names(store); o.text(n.isEmpty() ? "No demos. Say: learn this" : "Demos: " + join(n)); return; }
         String fn = forgetName(q);
-        if (fn != null) { boolean had = get(store, fn) != null; Prefs.of(c).edit().putString("dmList", drop(store, fn)).apply(); o.text(had ? "Forgot " + fn + "." : "No demo called " + fn + "."); return; }
+        if (fn != null) { boolean had = get(store, fn) != null; Prefs.of(c).edit().putString("dmList", drop(store, fn)).apply(); refresh(c); o.text(had ? "Forgot " + fn + "." : "No demo called " + fn + "."); return; }
         String sn = showName(q);
         if (sn != null) { String s = get(store, sn); o.text(s == null ? "No demo called " + sn + "." : describe(decode(s))); return; }
         String rn = runName(q);
