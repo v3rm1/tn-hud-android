@@ -18,7 +18,8 @@ final class Extra {
         if (line == null) return false;
         String l = line.trim().toLowerCase(Locale.ROOT);
         return Smart.parseLeave(l, 0) >= 0 || Replay.when(l, System.currentTimeMillis()) != null || Replay.recall(l) != null || Handoff.parse(l) != null
-                || Why.topic(l) != null || Repair.is(l);
+                || Why.topic(l) != null || Repair.is(l) || Slots.bookIndex(l) >= 0 || Slots.parse(l, System.currentTimeMillis()) != null
+                || PageWatch.parse(line) != null || PageWatch.isStop(l) || PageWatch.isList(l);
     }
 
     static void run(Context c, String q, Out o) {
@@ -26,6 +27,8 @@ final class Extra {
         try {
             if (Why.topic(l) != null) { o.text(Why.answer(c, l)); return; }
             if (Repair.is(l)) { Repair.run(c, o); return; }
+            if (PageWatch.parse(q) != null || PageWatch.isStop(l) || PageWatch.isList(l)) { PageWatch.run(c, q, o); return; }
+            if (Slots.bookIndex(l) >= 0 || Slots.parse(l, System.currentTimeMillis()) != null) { Slots.run(c, l, o); return; }
             String s = Smart.answer(c, q);
             o.text(s == null ? "Nothing to work out." : s);
         } catch (Throwable e) { Incidents.fail(c, "ask extra", e); o.text("That failed: " + e.getClass().getSimpleName()); }
