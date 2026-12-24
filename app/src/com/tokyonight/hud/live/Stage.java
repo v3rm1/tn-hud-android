@@ -175,6 +175,12 @@ final class Stage {
             R.add(row("session", s.label.toLowerCase(Locale.ROOT), s.big + "  " + st + " steps", String.format(Locale.US, "%.2f km", st * stride / 1000f), HomeData.GREEN));
             R.add(row("pace", "pace", cad + " steps a minute", d != null && d.steps >= 0 ? "today " + d.steps : "", Metro.TEXT));
         }
+        try {                                                    // in a meeting: its title and the time left lead the rows
+            if (d != null && Situ.mode(Prefs.of(c), d, now) == Situ.MEETING) {
+                int mi = Situ.meeting(d, now);
+                if (mi >= 0) R.add(0, row("meeting", "meeting", d.calT[mi] == null ? "busy" : d.calT[mi], Situ.left(d.calE[mi] - now) + " left", HomeData.YELLOW));
+            }
+        } catch (Throwable e) { Incidents.fail(c, "meeting row", e); }
         if (Link.mediaActive() && Link.mTitle != null) {         // the track's row: the line being sung (else the title), the next lines inside it
             boolean playing = Link.mState == 3;
             String track = Link.mTitle + (Link.mArtist == null ? "" : " \u00b7 " + Link.mArtist);

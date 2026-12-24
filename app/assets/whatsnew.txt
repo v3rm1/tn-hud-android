@@ -1645,3 +1645,6 @@ Shake to confirm: while Ask waits for a tap on Do it, three hard shakes do it (s
 
 588
 Morning card: once a day between 05:00 and 11:00, one home row with today at a glance (events, when to leave, what to wear, first free hour, notifications waiting) for 15 minutes.
+
+589
+Contexts steady and morphing: the lock screen and home hold a context (walking, at a stop, driving, earbuds) for a few seconds before entering and leaving it, so they stop flickering at a crossing; navigation and timers still switch at once. A change of context fades the new lock face in with a small rise. In a meeting, its title and time left lead the home rows.

@@ -32,7 +32,50 @@ final class Situ {
 
     static boolean on(SharedPreferences p) { return p == null || p.getBoolean("lkSitu", true); }
 
+    /**
+     * The context the phone shows: the raw reading (below) held steady. A context is entered after it has held for a few seconds
+     * and left after it has been gone a few seconds (walking pauses at a crossing, the earbuds drop for a moment, the stop's
+     * departures reload), so the lock screen and the home do not flicker between two faces. Navigation and a running timer are
+     * the exception: they come and go at once, as their own notifications do. Pure: Hold (SituTest).
+     */
+    static final class Hold {
+        int shown = NORMAL, cand = NORMAL; long since, candSince;
+
+        static boolean instant(int m) { return m == NAVIGATING || m == TIMER; }
+
+        /** seconds a reading must hold before it is entered */
+        static long enter(int m) { return instant(m) ? 0 : m == MOVING || m == TRANSIT ? 6000 : m == DRIVING || m == LISTENING ? 5000 : m == MEETING ? 2000 : 0; }
+
+        /** seconds it must be gone before it is left */
+        static long exit(int m) { return instant(m) ? 0 : m == MOVING ? 15000 : m == TRANSIT ? 20000 : m == DRIVING ? 10000 : m == LISTENING ? 8000 : 0; }
+
+        /** feed the raw reading; returns the context to show */
+        int step(int raw, long now) {
+            if (raw == shown) { cand = raw; candSince = now; return shown; }
+            if (raw != cand) { cand = raw; candSince = now; }
+            long need = Math.max(enter(raw), exit(shown));
+            if (now - candSince >= need) { shown = raw; since = now; }
+            return shown;
+        }
+    }
+
+    private static final Hold HOLD = new Hold();
+    static volatile int morphFrom = NORMAL; static volatile long morphAt;
+
+    /** 0 to 1 over 400 ms from the moment the context changed: the lock screen's morph; 1 when settled */
+    static float morph(long uptime) { long t = uptime - morphAt; return morphAt == 0 || t >= 400 ? 1f : Math.max(0f, t / 400f); }
+
     static int mode(SharedPreferences p, HudRenderer.Data d, long now) {
+        int raw = raw(p, d, now);
+        synchronized (HOLD) {
+            int before = HOLD.shown;
+            int m = HOLD.step(raw, now);
+            if (m != before) { morphFrom = before; morphAt = android.os.SystemClock.uptimeMillis(); }
+            return m;
+        }
+    }
+
+    static int raw(SharedPreferences p, HudRenderer.Data d, long now) {
         if (!on(p)) return NORMAL;
         if (nav() >= 0) return NAVIGATING;
         if (p == null || p.getBoolean("lkSituCar", true)) for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) return DRIVING;

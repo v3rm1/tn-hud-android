@@ -347,7 +347,18 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile float scrubF = -1;                            // 0..1 while the track is being scrubbed
 
 
+    /** the lock screen, morphing: a change of context fades the new face in over 400 ms with a small rise */
     public void draw(Canvas c, long clock, HudRenderer.Data d) {
+        float mq = Situ.morph(android.os.SystemClock.uptimeMillis());
+        if (mq >= 1f || !Motion.on(ctx)) { draw0(c, clock, d); return; }
+        int sc = c.saveLayerAlpha(0, 0, c.getWidth(), c.getHeight(), Math.round(255 * (0.25f + 0.75f * mq)));
+        c.translate(0, (1 - mq) * (1 - mq) * c.getHeight() * 0.015f);
+        draw0(c, clock, d);
+        c.restoreToCount(sc);
+        schedule(16);
+    }
+
+    void draw0(Canvas c, long clock, HudRenderer.Data d) {
         next = 1000;
         long up0 = android.os.SystemClock.uptimeMillis();
         if (up0 - lastDraw > 3000) wakeAt = up0;                     // first frame after the screen came on
