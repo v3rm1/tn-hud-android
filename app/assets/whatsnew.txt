@@ -1666,3 +1666,6 @@ Ask across the phone: "why is my battery draining / my phone hot / it slow / did
 
 595
 Ask: "find 45 minutes for the dentist this week" fits the gaps in your calendar (room round each event, 08:00 to 19:00), lists up to three days and opens the calendar filled in; "book the second" takes another. "watch https://... price under 900" reads the number from any web page every 30 minutes, keeps a sparkline on the home terminal and alerts when the condition becomes true; "watches" lists, "stop watching 2" removes.
+
+596
+Ask: "run on my pc: git pull" goes through the vault; tools/pcbus/pcbus.py on the PC runs only commands in its allow file (no shell) and answers in phone/FromPC.md; the phone shows the result as a row and a notification. "what was on my todo list on 1 december" and "what changed in my notes since monday" read the vault's git history through Termux.
