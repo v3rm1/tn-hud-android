@@ -149,6 +149,63 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         root.addView(host, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         pageViews.clear(); pageCols.clear(); pageWraps.clear(); sections.clear();
 
+        wallpaperPage(host);
+        launcherCards(host);
+        takeoverCard();
+        debloatCard();
+        learningCard();
+        modelCard();
+        homeCards();
+        pagerCard();
+        homeAppCard();
+        drawerCard();
+        panelCard();
+        gesturesCard();
+        lockPage(host);
+        placesCard();
+        alertsCard();
+        saverPage(host);
+        permissionsPage(host);
+        aboutPage(host);
+        keyboardCard();
+        feelCard();
+        backupCard();
+        diagnosticsCard();
+        aboutCard();
+
+        tree0.tree(host);                                              // the cards, regrouped: a text-first root list and one page per group
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
+                insetTop = in.getSystemWindowInsetTop();
+                for (LinearLayout c : pageCols) c.setPadding(px(16), insetTop, px(16), px(24) + in.getSystemWindowInsetBottom());
+                for (Runnable r : barPlace) r.run();
+                return in;
+            }
+        });
+        onResumeHooks.add(new Runnable() { public void run() { deps.applyDeps(); } });   // services and Shizuku come and go
+        if (prefL != null) sp.unregisterOnSharedPreferenceChangeListener(prefL);
+        prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
+            public void onSharedPreferenceChanged(SharedPreferences p, String k) {
+                if (k != null && deps.depKeys.contains(k)) deps.applyDeps();
+            }
+        };
+        sp.registerOnSharedPreferenceChangeListener(prefL);
+        sectionBars();
+        setContentView(root);
+        if (sp.getInt("uiTabV", 0) < 4) sp.edit().putInt("uiTab", 0).putInt("uiTabV", 4).apply();   // the groups changed (402): the root first
+        String want = getIntent() == null ? null : getIntent().getStringExtra("group");   // a deep link: open this group's page
+        if (want != null && tree0.group(want) > 0) sp.edit().putInt("uiTab", tree0.group(want)).apply();
+        select(Math.max(0, Math.min(pageViews.size() - 1, sp.getInt("uiTab", 0))));
+        for (Runnable r : onResumeHooks) r.run();
+        final String wish = getIntent() == null ? null : getIntent().getStringExtra("ask");   // from search: a setting in plain words
+        if (wish != null && !wish.trim().isEmpty()) root.post(new Runnable() { public void run() { tree0.askFind(wish.trim()); } });
+    }
+
+    // ---- the cards, one method each, in page order; a card another section adds rows to is a field
+    private LinearLayout home, notes, motion, secu, look, colour, feel, now, cards, busy, sbar, phone, sens, world, devs, ears, cam, wrist, days, errands, lr, cm;
+    private Runnable lrRefresh;
+
+    private void wallpaperPage(FrameLayout host) {
         page(host, "Wallpaper & data", "The live wallpaper behind start and the lock screen, and where you are");
 
         // ---- wallpaper
@@ -188,31 +245,33 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         c4.addView(body("Night: sun more than 6° below the horizon. Aurora: only when the aurora verdict is GO and it's dark."));
 
         // ---- automatic views
+    }
 
+    private void launcherCards(FrameLayout host) {
         // ================================================================ launcher
         page(host, "Launcher", "Tile start, home app, app drawer, panel and gestures");
         // ---- the cards the launcher's switches are grouped into (TREE places them; the rows below pick their card)
-        LinearLayout home = card("Home", "The one home: the dial on top, the timeline under it (or the terminal, a tap on the prompt line away), and how it follows the moment.");
+        home = card("Home", "The one home: the dial on top, the timeline under it (or the terminal, a tap on the prompt line away), and how it follows the moment.");
         home.addView(switchItem("Live module strip (HomeDeck)", "Compact swipeable MEDIA / TIMERS / RAIL / TASKS / MODE bar between the dial and timeline. Off by default for maximum timeline space.", "hmDeck", false, null));
-        LinearLayout notes = card("Notes & screen time", "Phone notes into your Obsidian vault, and a daily budget for each kind of app.");
-        LinearLayout motion = card("Motion", "How things move: the boot-in, decoding text, panels drawing their edge.");
-        LinearLayout secu = card("Security", "Flags in the OPS view's security row: settings, Wi-Fi, apps' permissions and special access, USB, and Termux's checks.");
-        LinearLayout look = card("Tile look", "Shape, colour and the effects on start's tiles, the panel and the sys sheet.");
-        LinearLayout colour = card("Colour", "What the accent and the clocks' colours follow.");
-        LinearLayout feel = card("Haptics & sounds", null);
-        LinearLayout now = card("Now", "The moments on the lock screen and the pull-down: what leads them and what they learn from.");
-        LinearLayout cards = card("Cards & pop-ups", "How notifications arrive: as cards on start and over apps, and in the panel.");
-        LinearLayout busy = card("Busy & quiet", "When pop-ups wait and the phone goes quiet by itself.");
-        LinearLayout sbar = card("Status bar", null);
-        LinearLayout phone = card("Phone & calls", null);
-        LinearLayout sens = card("Sensors", "What the phone's own sensors change.");
-        LinearLayout world = card("Paths & the world around", "What TN-HUD records of where you go, and fetches about it.");
-        LinearLayout devs = card("Devices", "The Bluetooth devices you carry (earbuds, watch, car): their batteries, and a check that they're with you.");
-        LinearLayout ears = card("Headphones", "What happens when earbuds or headphones are on.");
-        LinearLayout cam = card("Photo Assist", "Your Fujifilm X-T50 and your photos: recipes, the light meter, assignments, firmware, postcards. Its own app: Photo Assist in the app list (the deck, with frame, light, sky and card as tabs).");
-        LinearLayout wrist = card("Watch", "Your wrist watch: time by touch here; its accuracy log under search \u201cwatch accuracy\u201d.");
-        LinearLayout days = card("Days & plans", "Trips, weekends, the week ahead and the mornings.");
-        LinearLayout errands = card("Everyday", "Read from notifications and messages by the on-device model (Ask on): shopping, bills, spending, returns and gifts.");
+        notes = card("Notes & screen time", "Phone notes into your Obsidian vault, and a daily budget for each kind of app.");
+        motion = card("Motion", "How things move: the boot-in, decoding text, panels drawing their edge.");
+        secu = card("Security", "Flags in the OPS view's security row: settings, Wi-Fi, apps' permissions and special access, USB, and Termux's checks.");
+        look = card("Tile look", "Shape, colour and the effects on start's tiles, the panel and the sys sheet.");
+        colour = card("Colour", "What the accent and the clocks' colours follow.");
+        feel = card("Haptics & sounds", null);
+        now = card("Now", "The moments on the lock screen and the pull-down: what leads them and what they learn from.");
+        cards = card("Cards & pop-ups", "How notifications arrive: as cards on start and over apps, and in the panel.");
+        busy = card("Busy & quiet", "When pop-ups wait and the phone goes quiet by itself.");
+        sbar = card("Status bar", null);
+        phone = card("Phone & calls", null);
+        sens = card("Sensors", "What the phone's own sensors change.");
+        world = card("Paths & the world around", "What TN-HUD records of where you go, and fetches about it.");
+        devs = card("Devices", "The Bluetooth devices you carry (earbuds, watch, car): their batteries, and a check that they're with you.");
+        ears = card("Headphones", "What happens when earbuds or headphones are on.");
+        cam = card("Photo Assist", "Your Fujifilm X-T50 and your photos: recipes, the light meter, assignments, firmware, postcards. Its own app: Photo Assist in the app list (the deck, with frame, light, sky and card as tabs).");
+        wrist = card("Watch", "Your wrist watch: time by touch here; its accuracy log under search \u201cwatch accuracy\u201d.");
+        days = card("Days & plans", "Trips, weekends, the week ahead and the mornings.");
+        errands = card("Everyday", "Read from notifications and messages by the on-device model (Ask on): shopping, bills, spending, returns and gifts.");
         LinearLayout hobby = card("Kitchen, music & games", "Pages in TN-HUD apps and search: kitchen, ferments, music library, rewind, game night, backlog roulette.");
         hobby.addView(switchItem("Rewind", "Every track that plays for half its length (or 4 minutes) is logged on the phone, never sent: stats under search \u201crewind\u201d, and on Fridays from 18:00 an album you loved and haven't played in 6 months.", "rwOn", true, null));
         hobby.addView(switchItem("In season and markets", "What grows in Germany this month, and the markets and Asian grocers within 5 km of home (OpenStreetMap, asked once with home rounded to about 5 km); near an open one with something on the shopping list, a nudge.", "isOn", true, null));
@@ -220,6 +279,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         hobby.addView(button("Library doctor", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, MusicAct.class)); } }));
         hobby.addView(button("Game night", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, GameNightAct.class)); } }));
         hobby.addView(button("Backlog roulette", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, RouletteAct.class)); } }));
+    }
+
+    private void takeoverCard() {
         // ---- One UI takeovers through Shizuku (shell rights, no root)
         LinearLayout tk = card("One UI takeovers", "With Shizuku running, TN-HUD switches parts of One UI off so its own take over: the status bar's icons and clock, the pull-down shade and quick settings (TN-HUD's panel opens from the whole status bar instead), notification pop-ups and the recents screen. They are set again after every restart once Shizuku is up, and \u201cGive everything back\u201d (or turning a switch off) returns them at once. With Shizuku the app switcher really closes apps, and data, airplane mode and NFC switch directly.");
         final TextView tkState = text("", 14, onSurfaceVar, false);
@@ -250,7 +312,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             Priv.release();
             recreate();
         } }));
+    }
 
+    private void debloatCard() {
         // ---- debloat: the list in assets/debloat.txt, kept off through Shizuku
         LinearLayout db = card("Debloat", "Telemetry, ad services, Bixby and AR apps switched off for your user (pm disable-user): nothing is removed from the system, Play Integrity is unaffected, and it survives restarts. The list is checked against the Universal Android Debloater's ratings. After a One UI update TN-HUD checks it through Shizuku and switches off whatever came back on. scripts/debloat.sh does the same over adb.");
         final TextView dbState = text("", 14, onSurfaceVar, false);
@@ -279,14 +343,16 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             dbState.setText("Switching on\u2026");
             Bg.thread(new Runnable() { public void run() { Debloat.restore(SetWallpaper.this); dbState.post(dbRefresh); } }).start();
         } }));
+    }
 
+    private void learningCard() {
         // ---- what has been learnt (Learn): on the phone only
-        LinearLayout lr = card("Learning", "TN-HUD learns from how you use the phone, on the phone only: which apps you open where and when, which now tiles you tap or turn away, your sleep window (quiet hours follow it), trips between home and work, the battery's drain by hour, which side your thumb taps, what short searches end in, and which apps' notifications you open or swipe away.");
+        lr = card("Learning", "TN-HUD learns from how you use the phone, on the phone only: which apps you open where and when, which now tiles you tap or turn away, your sleep window (quiet hours follow it), trips between home and work, the battery's drain by hour, which side your thumb taps, what short searches end in, and which apps' notifications you open or swipe away.");
         final TextView lrState = text("", 14, onSurfaceVar, false);
         lrState.setTypeface(MetroShade.mono(this));
         lrState.setPadding(0, px(4), 0, px(8));
         lr.addView(lrState);
-        final Runnable lrRefresh = new Runnable() { public void run() { lrState.setText(Learn.summary(SetWallpaper.this)); } };
+        lrRefresh = new Runnable() { public void run() { lrState.setText(Learn.summary(SetWallpaper.this)); } };
         onResumeHooks.add(lrRefresh);
         lrRefresh.run();
         world.addView(switchItem("Paths and climbing", "Walks, runs and rides are recorded as paths (GPS while you move, nothing sent anywhere), and the barometer counts the metres you climb. Kept 90 days.", "trOn", true, null));
@@ -299,6 +365,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         world.addView(multiItem("Terrain and play", "The explorer map (streets from OpenStreetMap, once per area), nearby stories while you walk (Wikipedia, your position every 2 minutes while walking) and weekly gigs from your own numbers.", new String[]{"Explorer map", "Nearby stories", "Gigs", "Season and fog sea (Open-Meteo)", "Lock: yesterday's postcard until 11"}, new String[]{"exOn", "stOn", "ggOn", "seOn", "lkPostcard"}, null, null));
         world.addView(button("Open paths", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, TracksAct.class)); } }));
         lr.addView(button("Open insights", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, InsightAct.class)); } }));
+    }
+
+    private void modelCard() {
         LinearLayout ai = card("On-device model", "Search \u201cask \u2026\u201d answered by a language model on this phone: Gemma 4 E2B on the phone's graphics chip (LiteRT-LM), in a process of its own that listens only on 127.0.0.1 with a key only TN-HUD has. Nothing you ask leaves the phone. Off until you switch it on; Download & set up fetches the model from Hugging Face once, checked against its SHA-256. It loads on the first question and is let go after the time below; its memory is free again at once.");
         ai.addView(switchItem("Ask on this phone", "Needs Download & set up once (below).", "askOn", false, null));
         ai.addView(body("Model: Gemma 4 E2B (litert-community/gemma-4-E2B-it-litert-lm, 2.59 GB, Apache 2.0), on the graphics chip: no Hugging Face account or token needed. Window: 8,192 tokens; long conversations keep their latest turns. The first load compiles the chip's kernels and takes longer; they are kept, so later loads are quicker."));
@@ -414,8 +483,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 Metro.toast(SetWallpaper.this, "Forgotten");
             } }).show();
         } }));
+    }
 
-        LinearLayout cm = card("Header & map", "What sits around the dial: the level bar and the ticker under the header, and the map behind it all.");
+    private void homeCards() {
+        cm = card("Header & map", "What sits around the dial: the level bar and the ticker under the header, and the map behind it all.");
         LinearLayout swc = card("Switcher", "The app switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture. A stack of cards, the previous app as a key at the bottom; pull a card sideways to close it (4 s to undo), hold it for more.");
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
@@ -530,6 +601,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         cards.addView(switchItem("Gig lines", "With the fixer feed and the on-device model on, each card gets a one-line gig in the feed's netrunner voice (\u201ccourier run, package inbound, 14:00 drop\u201d), its facts kept. Secret and lock-hidden notifications are never read.", "askGigs", true, null));
         phone.addView(switchItem("Holo call screen", "Incoming calls full screen in the tile look, with answer and decline bars. Asks for phone, call log and answer-calls access; needs the TN-HUD pull-down service.", "hcOn", false,
                 new Runnable() { public void run() { if (sp.getBoolean("hcOn", false)) requestPermissions(new String[]{"android.permission.READ_PHONE_STATE", "android.permission.READ_CALL_LOG", "android.permission.ANSWER_PHONE_CALLS", "android.permission.READ_CONTACTS"}, 9); } }));
+    }
+
+    private void pagerCard() {
         // ---- the pager buzz: who is on it (tap for their dossier), and adding someone
         phone.addView(text("Pager buzz", 16, onSurface, true));
         phone.addView(body("Chosen people's messages and calls also buzz in their own pattern (their initial in Morse, a heartbeat, knocks), after the phone's own buzz. Never in silent mode or with Do Not Disturb on. Set it in a person's dossier: search for them, or add someone here."));
@@ -576,6 +650,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             };
             sp.registerOnSharedPreferenceChangeListener(sndPreview);
         }
+    }
+
+    private void homeAppCard() {
         LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up opens the app drawer with search, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
         final TextView lnState = text("", 14, onSurfaceVar, true);
         cln.addView(lnState);
@@ -592,7 +669,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
         } }));
         cln.addView(rln);
+    }
 
+    private void drawerCard() {
         // ---- app drawer
         LinearLayout cdr = card("App drawer", "Swipe up (by default). Choose between the Split-Pane Cyberdeck (left 12-sector rail with NEW/HUD/COMMS/BANK/SAMSUNG/A-Z, right 2-col chamfered cards) or the classic Metro list. Typing in search always searches everything.");
         cdr.addView(switchItem("Split-Pane Cyberdeck Drawer", "Left vertical sector rail with large 40 dp 2-column app cards (also toggleable via DECK / LIST in the drawer header).", "lnTape", true, null));
@@ -636,7 +715,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             } }).show();
         } }));
         cdr.addView(rpk);
+    }
 
+    private void panelCard() {
         // ---- pull-down, quick toggles, tiles
         LinearLayout csh = card("Panel everywhere", "The HUD panel (notifications, toggles, media) over any app, and quick toggles that really switch.");
         final TextView shState = text("", 14, onSurfaceVar, false);
@@ -689,7 +770,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             ssState.setText((sc ? "\u2713 Battery saver and location toggles are on." : "Battery saver and location need a one-time grant from a computer (USB debugging on):"));
             ssState.setTextColor(sc ? primary : onSurfaceVar);
         } });
+    }
 
+    private void gesturesCard() {
         // ---- gestures
         LinearLayout cgs = card("Gestures", "Swipes down from the top of start, and home pressed on start. Notifications and quick settings open Android's own panels where the phone allows it.");
         cgs.addView(text("NFC scenes", 16, onSurface, true));
@@ -705,7 +788,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 startActivity(new Intent(SetWallpaper.this, Scenes.Write.class).putExtra("act", Actions.ALL[k].id)); } });
         } }));
         for (int gi : new int[]{1, 2, 5}) cgs.addView(gestureItem(gi));   // the ones start uses: down left, down right, home
+    }
 
+    private void lockPage(FrameLayout host) {
         // ================================================================ lock
         page(host, "Lock screen", "Space weather, sky events and tiles");
         LinearLayout cl = card("Lock screen", "Aurora verdict, Kp trace, solar wind, X-ray flares and NOAA scales; ISS, Tiangong and Starlink-train passes; twilight, darkness, meteors, moon; time scales. Sky events need a city or live location (Places & weather).");
@@ -760,6 +845,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 public void afterTextChanged(android.text.Editable e) { sp.edit().putString(of[0], e.toString().trim()).apply(); }
             });
         }
+    }
+
+    private void placesCard() {
         final LinearLayout plc = card("Places", "Home, work and the places you name: what each one changes and its Wi-Fi. Arrivals are noticed as they happen (Android\u2019s proximity alerts), whatever look you use.");
         devs.addView(switchItem("Device batteries", "Bluetooth devices with the phone (earbuds, watch, car) and their batteries, and where and when the usual ones were last seen. Kept on the phone only.", "dvOn", true, new Runnable() { public void run() {
             if (sp.getBoolean("dvOn", true) && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != 0) requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"}, 61);
@@ -879,7 +967,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             } });
             plc.addView(trd);
         }
+    }
 
+    private void alertsCard() {
         // ---- alerts
         LinearLayout cal = card("Alerts", "Notifications, checked every 15 minutes in the background (needs a connection). Satellite alerts arrive about 10 minutes before the visible part of the pass; Android may delay them a few minutes to save battery.");
         Runnable job = new Runnable() { public void run() { Alerts.ensureJob(SetWallpaper.this); } };
@@ -900,7 +990,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             Alerts.notify(SetWallpaper.this, Alerts.N_TEST, "TN-HUD test alert", "Sky alerts will look like this.");
         } }));
         cal.addView(ra2);
+    }
 
+    private void saverPage(FrameLayout host) {
         // ================================================================ screen saver
         page(host, "Screen saver", "A nightstand at night, a desk deck by day, while charging");
         LinearLayout c4b = card("TN-HUD screen saver", "While charging: at night (from two hours before your bedtime, or in a dark room) a dim, muted slate clock with the alarm, sleep, tomorrow and charging; by day the weather, what's next, notifications, music, today and the phone. The hills' skyline sits faintly behind, and the face shifts a little each minute against burn-in. Tap to brighten (then tap a notification or the music keys); swipe up to leave.");
@@ -923,7 +1015,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 new String[]{"dsWeather", "dsNext", "dsFeed", "dsMedia", "dsToday", "dsPhone", "dsWaiting"}, null, null));
         c4b.addView(multiItem("Look", "Behind the face, and at night.", new String[]{"The hills' skyline behind", "Muted slate at night", "Black when face down or in a pocket"},
                 new String[]{"dsSkyline", "dsRed", "dsPocket"}, null, null));
+    }
 
+    private void permissionsPage(FrameLayout host) {
         // ================================================================ permissions
         page(host, "Permissions", "Everything is optional; modules show a hint when access is missing");
         LinearLayout pl = card("Location", "Weather for where you are, sky events (aurora, twilight, passes), paths and the terrain.");
@@ -972,7 +1066,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ps.addView(rs);
         if (Build.VERSION.SDK_INT >= 33)
             ps.addView(body("Revoking from here restarts TN-HUD (the wallpaper reloads by itself): Android only removes an app's own permission when its process stops."));
+    }
 
+    private void aboutPage(FrameLayout host) {
         // ================================================================ about
         page(host, "About", "Appearance, privacy and credits");
 
@@ -1005,7 +1101,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             Bg.thread(new Runnable() { public void run() { Updates.install(SetWallpaper.this, in, upSay); } }).start();
         } }));
         cup.addView(rup);
+    }
 
+    private void keyboardCard() {
         LinearLayout ckb = card("Keyboard", "TN-HUD's own keyboard: English and German, accents on a long press, your own words in the strip, a rewrite with the model on the phone, and Google Password Manager's logins in the strip as in Gboard. It learns nothing in password fields and sends nothing anywhere. Gboard stays installed: the key left of the comma, or the keys line in SYS, switches back.");
         final TextView kbState = body("Keyboard in use: " + TnKeyboard.name(TnKeyboard.current(this)));
         ckb.addView(kbState);
@@ -1027,7 +1125,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             Bg.thread(new Runnable() { public void run() { final String r = TnKeyboard.use(SetWallpaper.this, false); runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } }); } }).start();
         } }));
         ckb.addView(rkb);
+    }
 
+    private void feelCard() {
         LinearLayout cfl = card("Feel and history", "How a card feels in the hand, and a week of notifications you can search.");
         cfl.addView(switchItem("A vibration for each kind of app", "On a TN-HUD pop-up card: a chat, mail, the calendar, money, a delivery and a social app each have their own, so the phone in a pocket says which it was.", "feelOn", true, null));
         cfl.addView(switchItem("A short tone with it", "Only with the ringer on.", "feelTone", false, null));
@@ -1037,7 +1137,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         rfl.addView(button("Routines", 1, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, RoutinesAct.class)); } }));
         rfl.addView(button("Note history", 2, new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(SetWallpaper.this, NoteHistoryAct.class)); } }));
         cfl.addView(rfl);
+    }
 
+    private void backupCard() {
         LinearLayout cb = card("Backup", "Save every setting (layouts, tile order, shortcuts, sizes, taps, alerts) to a file, or load one. Your city and location are left out. With \"Include what TN-HUD learnt\" on, the file also carries what it learnt and your own data (people, money, recipes, rooms, summits, play log): keep that one private or use Export encrypted; with it off, the file is safe to share with friends.");
         cb.addView(switchItem("Include what TN-HUD learnt", "Places, trips, sleep, habits, the notification filter, Wi-Fi and cell maps, climbing and your recorded paths go into the backup too, so a new install keeps them. Off: settings only.", "bkLearnt", true, null));
         backupStatus = text("", 14, onSurfaceVar, false);
@@ -1068,7 +1170,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             } catch (Exception e) { backupStatus.setText("Could not share: " + e.getMessage()); }
         } }));
         cb.addView(rb);
+    }
 
+    private void diagnosticsCard() {
         // ---- diagnostics
         LinearLayout cdg = card("Diagnostics", null);
         final TextView dg = text("", 14, onSurfaceVar, false);
@@ -1088,40 +1192,15 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         rdg2.addView(button("Save debug bundle", 2, new View.OnClickListener() { public void onClick(View v) { DebugBundle.save(SetWallpaper.this, diagText()); } }));
         cdg.addView(rdg2);
         cdg.addView(body("A zip in Downloads for reporting a fault: this report, TN-HUD's own log, every setting's name (text only as its length) and a picture of the home as drawn now. The picture shows what your home shows; look at it before sending it on."));
+    }
 
+    private void aboutCard() {
         // ---- about
         LinearLayout c7 = card("About & privacy", null);
         c7.addView(body("Network use, each only while something needs it: weather, rain, cloud, wind, freezing level and air quality from Open-Meteo (rounded coordinates or your city); departures and trips from Entur (Norway) and NVBW's EFA (Baden-W\u00fcrttemberg); terrain tiles for the map from the AWS open elevation data (once per tile); place names via Android\u2019s geocoder; the exchange rate from frankfurter.app while abroad; new versions from GitHub once a day (Updates); public holidays from Nager.Date (a country code and a year); Wikipedia's articles near you for the area scan (your position rounded to about 100 m); song lyrics from LRCLIB for the track playing on the lock screen (title, artist, album, length); the on-device model's file from Hugging Face, once, when you set it up; a word\u2019s meanings from the Free Dictionary API when you search \u201cdefine \u2026\u201d; space weather from NOAA SWPC and orbital elements from CelesTrak (these two receive only your IP address). Aurora, twilight, meteors, moon and satellite passes are computed on the phone. No analytics, no accounts."));
         c7.addView(body("On the phone only: calendar, contacts, call log, steps, sensors, GNSS, Bluetooth, Wi-Fi and cell towers seen, usage events, notifications (through TN-HUD Link), Health Connect, and Android\u2019s app-ops record (through Shizuku, for the privacy audit). What TN-HUD learns from them never leaves the phone; Settings \u203a Learning & model \u203a Learning shows it and can forget it."));
         c7.addView(body("On the home screen, taps work like widgets: clock \u2192 alarms, events \u2192 calendar, + \u2192 new event, search \u2192 Google; weather \u2192 weather app if switched on; battery / storage / diagnostics \u2192 settings, devices \u2192 Bluetooth, network \u2192 internet panel as set under Taps (off, tap or double tap). Chips switch views: UTC, DAY / WEEK / MONTH, NOW / 22:00 / PLANETS; the 24 h dial toggles Sun / Moon and the motion graphs 15 s / 60 s."));
         c7.addView(body("Credits: weather Open-Meteo.com (CC BY 4.0). Star data d3-celestial © Olaf Frohn (BSD-3-Clause), Hipparcos / Yale Bright Star. Font JetBrains Mono © The JetBrains Mono Project Authors (SIL OFL 1.1, licence bundled). Space weather: NOAA Space Weather Prediction Center (public domain). Orbital elements: CelesTrak. SGP4 after Vallado et al. (2006). Voyager distances: linear model calibrated to NASA/JPL figures."));
-
-        tree0.tree(host);                                              // the cards, regrouped: a text-first root list and one page per group
-        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-            public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
-                insetTop = in.getSystemWindowInsetTop();
-                for (LinearLayout c : pageCols) c.setPadding(px(16), insetTop, px(16), px(24) + in.getSystemWindowInsetBottom());
-                for (Runnable r : barPlace) r.run();
-                return in;
-            }
-        });
-        onResumeHooks.add(new Runnable() { public void run() { deps.applyDeps(); } });   // services and Shizuku come and go
-        if (prefL != null) sp.unregisterOnSharedPreferenceChangeListener(prefL);
-        prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
-            public void onSharedPreferenceChanged(SharedPreferences p, String k) {
-                if (k != null && deps.depKeys.contains(k)) deps.applyDeps();
-            }
-        };
-        sp.registerOnSharedPreferenceChangeListener(prefL);
-        sectionBars();
-        setContentView(root);
-        if (sp.getInt("uiTabV", 0) < 4) sp.edit().putInt("uiTab", 0).putInt("uiTabV", 4).apply();   // the groups changed (402): the root first
-        String want = getIntent() == null ? null : getIntent().getStringExtra("group");   // a deep link: open this group's page
-        if (want != null && tree0.group(want) > 0) sp.edit().putInt("uiTab", tree0.group(want)).apply();
-        select(Math.max(0, Math.min(pageViews.size() - 1, sp.getInt("uiTab", 0))));
-        for (Runnable r : onResumeHooks) r.run();
-        final String wish = getIntent() == null ? null : getIntent().getStringExtra("ask");   // from search: a setting in plain words
-        if (wish != null && !wish.trim().isEmpty()) root.post(new Runnable() { public void run() { tree0.askFind(wish.trim()); } });
     }
 
     // ------------------------------------------------------------------ arrange (v22)

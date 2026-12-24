@@ -549,7 +549,7 @@ final class People {
         int mo = Integer.parseInt(m.group(2)) - 1, dd = Integer.parseInt(m.group(3));
         int yr = m.group(1).length() == 4 ? Integer.parseInt(m.group(1)) : 0;
         Calendar t = (Calendar) now.clone();
-        t.set(Calendar.HOUR_OF_DAY, 0); t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
+        Days.midnight(t);
         Calendar b = (Calendar) t.clone(); b.set(Calendar.MONTH, mo); b.set(Calendar.DAY_OF_MONTH, dd);
         if (b.before(t)) b.add(Calendar.YEAR, 1);
         int in = (int) Math.round((b.getTimeInMillis() - t.getTimeInMillis()) / 86400000.0);

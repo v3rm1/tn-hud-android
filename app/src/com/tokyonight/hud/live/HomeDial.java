@@ -306,11 +306,7 @@ final class HomeDial extends HomeView {
         } catch (Throwable e) { Incidents.fail(ms.l, "dial ambient", e); }
     }
 
-    void cut(RectF q, float k) {
-        path.reset();
-        path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
-        path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
-    }
+    void cut(RectF q, float k) { Metro.cutRect(path, q, k); }
 
     @Override protected void onDraw(Canvas c) {
         place();

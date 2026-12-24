@@ -427,16 +427,12 @@ public final class HudRenderer {
         else if (b <= d.wallMs) { lab = "NOW · ENDS " + hm(d, e); col = CYAN; }
         else {
             long m = (b - d.wallMs) / 60000;
-            lab = "NEXT · " + (m < 60 ? "IN " + m + "M" : m < 24 * 60 && sameDay(d.wallMs, b) ? hm(d, b) : "TOMORROW " + hm(d, b));
+            lab = "NEXT · " + (m < 60 ? "IN " + m + "M" : m < 24 * 60 && MetroLock.sameDay(d.wallMs, b) ? hm(d, b) : "TOMORROW " + hm(d, b));
             if (m <= 15) col = CYAN;
         }
         addT(lab, d.calT[0] == null || d.calT[0].isEmpty() ? "(NO TITLE)" : d.calT[0].toUpperCase(Locale.US), col);
     }
 
-    private static boolean sameDay(long a, long b) {
-        Calendar x = Calendar.getInstance(), y = Calendar.getInstance(); x.setTimeInMillis(a); y.setTimeInMillis(b);
-        return x.get(Calendar.YEAR) == y.get(Calendar.YEAR) && x.get(Calendar.DAY_OF_YEAR) == y.get(Calendar.DAY_OF_YEAR);
-    }
 
     private static String ago(long ms) {
         long m = Math.max(0, ms / 60000);

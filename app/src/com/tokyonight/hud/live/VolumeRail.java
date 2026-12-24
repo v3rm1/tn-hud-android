@@ -220,11 +220,7 @@ final class VolumeRail extends View {
         return "";
     }
 
-    void cut(RectF q, float k) {
-        path.reset();
-        path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
-        path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
-    }
+    void cut(RectF q, float k) { Metro.cutRect(path, q, k); }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (am == null) return true;

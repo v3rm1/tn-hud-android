@@ -5,39 +5,70 @@ import android.content.Context;
 import java.util.Locale;
 
 /**
- * Ask's reach across the phone and the web, beyond the model: one place that decides whether a line is one of these requests
- * (handles, pure) and runs it (run), answering through Out so a request can answer later (Termux, a web page) and offer one
- * plate to tap. Each module owns its parsing and its test: Why, Repair, PageWatch, Slots, PcBus, TimeTravel, Contract, Macro, Smart.
+ * Ask's reach across the phone and the web, beyond the model. route decides, once, which module a line is for (pure); run hands it
+ * over. Answers go through Out, so a request can answer later (Termux, a web page) and offer one plate to tap. Each module owns its
+ * phrases and its test.
  */
 final class Extra {
     private Extra() { }
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    static boolean handles(String line) {
-        if (line == null) return false;
-        String l = line.trim().toLowerCase(Locale.ROOT);
-        return Smart.parseLeave(l, 0) >= 0 || Replay.when(l, System.currentTimeMillis()) != null || Replay.recall(l) != null || Handoff.parse(l) != null
-                || Why.topic(l) != null || Repair.is(l) || Slots.bookIndex(l) >= 0 || Slots.parse(l, System.currentTimeMillis()) != null
-                || Demo.handles(line)
-                || Contract.parse(line, System.currentTimeMillis()) != null || Contract.is(l)
-                || PcBus.parse(line) != null || PcBus.isStatus(l) || TimeTravel.parse(line, System.currentTimeMillis()) != null
-                || PageWatch.parse(line) != null || PageWatch.isStop(l) || PageWatch.isList(l);
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF }
+
+    /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
+    static Route route(String line) {
+        if (line == null) return null;
+        String l = low(line);
+        long now = System.currentTimeMillis();
+        if (Why.topic(l) != null) return Route.WHY;
+        if (Repair.is(l)) return Route.REPAIR;
+        if (Demo.handles(line)) return Route.DEMO;
+        if (Contract.is(l) || Contract.parse(line, now) != null) return Route.CONTRACT;
+        if (PcBus.isStatus(l) || PcBus.parse(line) != null) return Route.PC;
+        if (TimeTravel.parse(line, now) != null) return Route.TIME_TRAVEL;
+        if (PageWatch.isStop(l) || PageWatch.isList(l) || PageWatch.parse(line) != null) return Route.PAGE_WATCH;
+        if (Slots.bookIndex(l) >= 0 || Slots.parse(l, now) != null) return Route.SLOTS;
+        if (Smart.parseLeave(l, 0) >= 0) return Route.WHAT_IF;
+        if (Handoff.parse(l) != null) return Route.HANDOFF;
+        if (Replay.when(l, now) != null || Replay.recall(l) != null) return Route.REPLAY;
+        return null;
     }
 
+    static boolean handles(String line) { return route(line) != null; }
+
     static void run(Context c, String q, Out o) {
-        String l = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         try {
-            if (Why.topic(l) != null) { o.text(Why.answer(c, l)); return; }
-            if (Repair.is(l)) { Repair.run(c, o); return; }
-            if (Demo.handles(q)) { Demo.run(c, q, o); return; }
-            if (Contract.parse(q, System.currentTimeMillis()) != null || Contract.is(l)) { Contract.run(c, q, o); return; }
-            if (PcBus.parse(q) != null || PcBus.isStatus(l)) { PcBus.run(c, q, o); return; }
-            if (TimeTravel.parse(q, System.currentTimeMillis()) != null) { TimeTravel.run(c, q, o); return; }
-            if (PageWatch.parse(q) != null || PageWatch.isStop(l) || PageWatch.isList(l)) { PageWatch.run(c, q, o); return; }
-            if (Slots.bookIndex(l) >= 0 || Slots.parse(l, System.currentTimeMillis()) != null) { Slots.run(c, l, o); return; }
-            String s = Smart.answer(c, q);
-            o.text(s == null ? "Nothing to work out." : s);
+            Route r = route(q);
+            if (r == null) { o.text("Nothing to work out."); return; }
+            switch (r) {
+                case WHY: o.text(Why.answer(c, low(q))); return;
+                case REPAIR: Repair.run(c, o); return;
+                case DEMO: Demo.run(c, q, o); return;
+                case CONTRACT: Contract.run(c, q, o); return;
+                case PC: PcBus.run(c, q, o); return;
+                case TIME_TRAVEL: TimeTravel.run(c, q, o); return;
+                case PAGE_WATCH: PageWatch.run(c, q, o); return;
+                case SLOTS: Slots.run(c, low(q), o); return;
+                case WHAT_IF: say(o, Smart.answer(c, q)); return;
+                case HANDOFF: say(o, Handoff.answer(c, q)); return;
+                case REPLAY: say(o, Replay.answer(c, q)); return;
+            }
         } catch (Throwable e) { Incidents.fail(c, "ask extra", e); o.text("That failed: " + e.getClass().getSimpleName()); }
+    }
+
+    private static String low(String s) { return s.trim().toLowerCase(Locale.ROOT); }
+
+    private static void say(Out o, String s) { o.text(s == null ? "Nothing to work out." : s); }
+
+    /** the background work of these modules, from the service's tick; each keeps its own pace */
+    static void tick(Context c) {
+        try {
+            Replay.tick(c);
+            PageWatch.tick(c);
+            PcBus.poll(c);
+            PreAnswer.tick(c);
+            Demo.refresh(c);
+        } catch (Throwable e) { Incidents.fail(c, "extra tick", e); }
     }
 }

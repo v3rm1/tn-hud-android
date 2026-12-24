@@ -86,7 +86,7 @@ final class Season {
 
     /** {today's day length ms, the change since yesterday ms, days to the next solstice} */
     static long[] daylight(double lat, double lon) {
-        Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Calendar k = Calendar.getInstance(); Days.midnight(k);
         long d0 = k.getTimeInMillis();
         if (lenFor == d0 && len != null) return len;
         long a = dayLen(d0, lat, lon), b = dayLen(d0 - 86400000L, lat, lon);

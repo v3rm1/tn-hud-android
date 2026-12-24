@@ -205,12 +205,7 @@ final class Shade {
         return id > 0 ? c.getResources().getDimensionPixelSize(id) : px(24);
     }
 
-    TextView tv(String s, float sp_, int col) {
-        TextView t = new TextView(c);
-        t.setText(s); t.setTextColor(col); t.setTypeface(mono);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp_);
-        return t;
-    }
+    TextView tv(String s, float sp_, int col) { return Cyber.text(c, s, sp_, col, mono); }
 
     LinearLayout toggleRow() { LinearLayout r = new LinearLayout(c); r.setOrientation(LinearLayout.HORIZONTAL); return r; }
 

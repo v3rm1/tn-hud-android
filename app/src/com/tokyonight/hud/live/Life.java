@@ -125,7 +125,7 @@ final class Life {
     /** today's timed, busy events (from the calendar provider). Blocking but quick */
     static Load load(Context c) {
         if (c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != 0) return null;
-        Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Calendar k = Calendar.getInstance(); Days.midnight(k);
         long t0 = k.getTimeInMillis();
         ArrayList<long[]> ev = new ArrayList<long[]>();
         android.database.Cursor q = null;

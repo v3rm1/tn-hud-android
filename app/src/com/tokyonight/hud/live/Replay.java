@@ -97,7 +97,7 @@ final class Replay {
         if (!m.matches()) return null;
         String w = (m.group(1) != null ? m.group(1) : m.group(2)).trim();
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(now);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         long today = k.getTimeInMillis();
         k.setTimeInMillis(now); int dow0 = k.get(Calendar.DAY_OF_WEEK) - 1;
         long day = Long.MIN_VALUE;

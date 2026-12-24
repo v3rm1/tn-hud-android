@@ -362,11 +362,7 @@ public class RoutinesAct extends Activity {
         }
     }
 
-    private void addSection(String name) {
-        TextView t = Deck.head(this, name.toUpperCase(java.util.Locale.getDefault()));
-        body.addView(t);
-        SubAppChrome.foldHead(this, t, name);
-    }
+    private void addSection(String name) { SubAppChrome.section(this, body, name); }
 
     private void addToggle(String title, String sub, boolean on, final Runnable click) {
         addRow(title + "  [" + (on ? "ON" : "OFF") + "]", sub, on ? Metro.ACCENT : Metro.DIM, click);
@@ -477,12 +473,5 @@ public class RoutinesAct extends Activity {
         }).show();
     }
 
-    private TextView tv(String s, float spSz, int col) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTypeface(mono);
-        t.setTextSize(spSz);
-        t.setTextColor(col);
-        return t;
-    }
+    private TextView tv(String s, float sp, int col) { return Cyber.text(this, s, sp, col, mono); }
 }

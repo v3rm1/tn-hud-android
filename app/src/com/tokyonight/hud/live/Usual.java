@@ -21,7 +21,7 @@ final class Usual {
 
     static int minute(long t) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(t); return k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE); }
 
-    static long dayOf(long t) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(t); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0); return k.getTimeInMillis(); }
+    static long dayOf(long t) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(t); Days.midnight(k); return k.getTimeInMillis(); }
 
     /** launches {pkg, time}: the package opened on the most days (minDays or more) within windowMin minutes of now, on days of the same kind, not today; null if none */
     static String rank(ArrayList<Object[]> launches, long now, int windowMin, int minDays) {

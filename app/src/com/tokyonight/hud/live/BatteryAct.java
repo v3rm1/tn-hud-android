@@ -235,9 +235,5 @@ public class BatteryAct extends Activity implements App.FullBleed {
 
     private TextView chip(String label, int col, final Runnable tap) { return Deck.chip(this, label, col, tap); }
 
-    private TextView tv(String s, float sp, int col) {
-        TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(sp); t.setTextColor(col); t.setTypeface(mono);
-        return t;
-    }
+    private TextView tv(String s, float sp, int col) { return Cyber.text(this, s, sp, col, mono); }
 }

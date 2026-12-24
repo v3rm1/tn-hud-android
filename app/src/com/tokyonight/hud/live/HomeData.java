@@ -134,7 +134,7 @@ final class HomeData {
         long[] dc = dayC;
         if (now >= dc[0] && now < dc[1] && now - dc[2] < 60000L) return dc[0];
         Calendar k = Calendar.getInstance();
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         long a = k.getTimeInMillis();
         k.add(Calendar.DAY_OF_YEAR, 1);
         dayC = new long[]{a, k.getTimeInMillis(), now};

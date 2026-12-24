@@ -213,7 +213,7 @@ final class HomeViews {
             R.add(ft);
             try {
                 java.util.Calendar wc = java.util.Calendar.getInstance();
-                wc.set(java.util.Calendar.HOUR_OF_DAY, 0); wc.set(java.util.Calendar.MINUTE, 0); wc.set(java.util.Calendar.SECOND, 0); wc.set(java.util.Calendar.MILLISECOND, 0);
+                Days.midnight(wc);
                 int dow = (wc.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7; // Mon=0..Sun=6
                 wc.add(java.util.Calendar.DAY_OF_YEAR, -dow);
                 String wbar = weekLoadBar(HomeData.events(c), wc.getTimeInMillis());

@@ -173,6 +173,13 @@ final class SubAppChrome {
         else head.setText(base + (shut ? "  \u25b8" : "  \u25be"));
     }
 
+    /** adds a folding section heading to body */
+    static void section(android.app.Activity a, android.widget.LinearLayout body, String name) {
+        android.widget.TextView t = Deck.head(a, name.toUpperCase(java.util.Locale.getDefault()));
+        body.addView(t);
+        foldHead(a, t, name);
+    }
+
     /** a section heading in a flat list (anchor is the heading, or the row that holds it): a tap hides or shows every view after it up to the
      *  next heading; the views are in place a moment after this is called */
     static void foldHead(final Activity a, final TextView head, final View anchor, final String key) {

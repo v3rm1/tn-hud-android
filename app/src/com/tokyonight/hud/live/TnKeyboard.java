@@ -1056,14 +1056,6 @@ public class TnKeyboard extends InputMethodService {
         if (kb != null) kb.invalidate();
     }
 
-    /** a key with Shift held: moves the cursor and selects as it goes */
-    void sendShifted(int code) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        long t = android.os.SystemClock.uptimeMillis();
-        ic.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0, KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON));
-        ic.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0, KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON));
-    }
 
     /** word-by-word selection (Ctrl+Shift+Left/Right) for backspace swipe-delete */
     void sendWordSelect(int code) {

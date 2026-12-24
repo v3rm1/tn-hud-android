@@ -29,7 +29,7 @@ final class Morning {
             String today = Smart.day();
             String shown = Prefs.str(c, "mnDay", ""); long first = Prefs.of(c).getLong("mnFirst", 0);
             if (!visible(k.get(Calendar.HOUR_OF_DAY), shown, today, first, now, Prefs.of(c).getString("mnGone", "").equals(today))) return null;
-            k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+            Days.midnight(k);
             int wd = k.get(Calendar.DAY_OF_WEEK);
             int lm = wd == Calendar.SATURDAY || wd == Calendar.SUNDAY ? -1 : Commute.leaveMin(c);
             ArrayList<String> L = Tomorrow.lines(k.getTimeInMillis(), Tomorrow.events(c, k.getTimeInMillis()), lm, d == null ? null : d.hrT, d == null ? null : d.hrTemp, d == null ? null : d.hrPop, now);

@@ -45,7 +45,7 @@ final class ZoomData {
     /** midnight of the Monday of the week that holds t */
     static long weekStart(long t) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(t);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         k.add(Calendar.DAY_OF_YEAR, -((k.get(Calendar.DAY_OF_WEEK) + 5) % 7));
         return k.getTimeInMillis();
     }
@@ -53,7 +53,7 @@ final class ZoomData {
     /** midnight of the Monday that starts the grid of t's month (the sampler's grid) */
     static long gridStart(long t) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(t);
-        k.set(Calendar.DAY_OF_MONTH, 1); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        k.set(Calendar.DAY_OF_MONTH, 1); Days.midnight(k);
         k.add(Calendar.DAY_OF_YEAR, -((k.get(Calendar.DAY_OF_WEEK) + 5) % 7));
         return k.getTimeInMillis();
     }

@@ -408,11 +408,7 @@ final class HomeTimeline extends HomeView {
     String fit(String s, float w) { return Metro.shrink(tp, s, w); }
 
     /** a card's outline: a rectangle with two cut corners */
-    void cut(RectF q, float k) {
-        path.reset();
-        path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
-        path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
-    }
+    void cut(RectF q, float k) { Metro.cutRect(path, q, k); }
 
     int hit(float y) {
         for (int i = 0; i < items.size(); i++) if (y >= tops[i] - 4 * dp && y < tops[i] + hs[i] + 4 * dp) return i;

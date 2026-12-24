@@ -148,7 +148,7 @@ final class Trails {
                     if (r == null) { latest = null; return; }
                     long d = r.last - (r.newBest ? r.best : r.prev);
                     String cmp = r.newBest ? Math.abs(d) / 60000 + " MIN FASTER THAN YOUR BEST" : r.prev > 0 ? (d <= 0 ? Math.abs(d) / 60000 + " MIN FASTER" : d / 60000 + " MIN SLOWER") + " THAN LAST TIME" : "";
-                    latest = (r.name + " · " + ord(r.runs) + " TIME" + (cmp.isEmpty() ? "" : " · " + cmp)).toUpperCase(Locale.getDefault());
+                    latest = (r.name + " · " + Summits.ord(r.runs) + " TIME" + (cmp.isEmpty() ? "" : " · " + cmp)).toUpperCase(Locale.getDefault());
                 } catch (Throwable ignored) { }
             } }).start();
         }
@@ -188,5 +188,4 @@ final class Trails {
         return ghost;
     }
 
-    static String ord(int n) { return n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th"); }
 }

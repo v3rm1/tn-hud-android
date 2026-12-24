@@ -438,7 +438,7 @@ final class Learn {
             try {
                 android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
                 Calendar k = Calendar.getInstance();
-                k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+                Days.midnight(k);
                 long t0 = k.getTimeInMillis(), now = System.currentTimeMillis();
                 Map<String, android.app.usage.UsageStats> today = um.queryAndAggregateUsageStats(t0, now);
                 Map<String, android.app.usage.UsageStats> past = um.queryAndAggregateUsageStats(t0 - 14 * 86400000L, t0);

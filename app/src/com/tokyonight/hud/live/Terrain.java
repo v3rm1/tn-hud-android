@@ -98,7 +98,7 @@ final class Terrain {
     static long[] sun(Context c) {
         Horizon h = horizon(c);
         if (h == null) return null;
-        Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Calendar k = Calendar.getInstance(); Days.midnight(k);
         long d0 = k.getTimeInMillis();
         if (sunFor == d0 && sun != null) return sun;
         long[] out = new long[4];
@@ -218,13 +218,6 @@ final class Terrain {
         return L;
     }
 
-    /** "KÖNIGSTUHL · 567 M · 3.1 KM" for the most prominent visible peak, else null */
-    static String topPeak(Context c) {
-        ArrayList<Peak> L = peaks(c);
-        if (L == null) return null;
-        for (Peak p : L) if (p.visible) return String.format(Locale.US, "%s · %d M · %.1f KM", p.name.toUpperCase(Locale.getDefault()), Math.round(p.ele), p.dist / 1000f);
-        return null;
-    }
 
     static int visibleCount() { ArrayList<Peak> L = peaks; int n = 0; if (L != null) for (Peak p : L) if (p.visible) n++; return n; }
 }

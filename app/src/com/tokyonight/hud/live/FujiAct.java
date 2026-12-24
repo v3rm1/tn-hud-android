@@ -353,18 +353,6 @@ public class FujiAct extends Activity implements App.FullBleed {
         return e;
     }
 
-    private View bigBtn(String title, String sub, int col, final Runnable tap) {
-        LinearLayout b = new LinearLayout(this);
-        b.setOrientation(LinearLayout.VERTICAL);
-        b.setBackground(Glass.tactileCut(col, Math.round(Glass.CUT * dp), Math.max(1, Math.round(1.2f * dp))));
-        b.setPadding(Math.round(12 * dp), Math.round(10 * dp), Math.round(12 * dp), Math.round(10 * dp));
-        b.addView(tv(title, 12f, col));
-        TextView s = tv(sub, 10f, Metro.SUB);
-        s.setPadding(0, Math.round(2 * dp), 0, 0);
-        b.addView(s);
-        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
-        return b;
-    }
 
     private TextView chip(String label, int col, final Runnable tap) { return Deck.chip(this, label, col, tap); }
 
@@ -389,9 +377,5 @@ public class FujiAct extends Activity implements App.FullBleed {
         return lp;
     }
 
-    private TextView tv(String s, float sp, int col) {
-        TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(sp); t.setTextColor(col); t.setTypeface(mono);
-        return t;
-    }
+    private TextView tv(String s, float sp, int col) { return Cyber.text(this, s, sp, col, mono); }
 }

@@ -172,10 +172,6 @@ final class AskBridges {
 
     // ---------------------------------------------------------------- 6. Obsidian Vault Local RAG (delegates to VaultRag)
 
-    /** Searches phone/gemma/ (2x boost) + entire Obsidian vault via VaultRag */
-    static String vaultSearch(Context c, String query) {
-        return VaultRag.retrieve(c, query, 6);
-    }
 
     // ---------------------------------------------------------------- 7. Media & Photo EXIF Intelligence
 

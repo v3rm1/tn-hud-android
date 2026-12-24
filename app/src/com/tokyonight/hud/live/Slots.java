@@ -37,7 +37,7 @@ final class Slots {
         else if (m.group(3) != null) r.dur = m.group(3).contains("half") ? 30 : m.group(3).contains("quarter") ? 15 : m.group(3).contains("and a half") ? 90 : 60;
         if (r.dur < 5 || r.dur > 480) return null;
         String rest = m.group(4) == null ? "" : m.group(4);
-        Calendar k = Calendar.getInstance(); k.setTimeInMillis(now); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(now); Days.midnight(k);
         long today = k.getTimeInMillis(), day = 86400000L;
         r.from = now + 30 * 60000L; r.to = today + 7 * day;
         Matcher rg = RANGE.matcher(rest);
@@ -61,7 +61,7 @@ final class Slots {
     /** the earliest fit of dur minutes on each day between from and to, at most max, as {start, end} ms; events {begin, end, allDay} */
     static ArrayList<long[]> find(ArrayList<Tomorrow.Ev> events, int dur, long from, long to, int max) {
         ArrayList<long[]> out = new ArrayList<long[]>();
-        Calendar k = Calendar.getInstance(); k.setTimeInMillis(from); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(from); Days.midnight(k);
         ArrayList<Tomorrow.Ev> E = new ArrayList<Tomorrow.Ev>();
         for (Tomorrow.Ev e : events) if (!e.allDay) E.add(e);
         java.util.Collections.sort(E, new java.util.Comparator<Tomorrow.Ev>() { public int compare(Tomorrow.Ev a, Tomorrow.Ev b) { return Long.compare(a.b, b.b); } });

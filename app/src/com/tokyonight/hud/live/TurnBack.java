@@ -58,7 +58,7 @@ final class TurnBack {
         double here = Transit.metres(a[1], a[2], z[1], z[2]);
         if (here < 1000 || here < far - 300) return;                   // close to the start, or already on the way back
         Calendar k = Calendar.getInstance();
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         long dusk = Astro.twilight(k.getTimeInMillis(), z[1], z[2])[1];
         if (dusk <= 0 || dusk < now - 3 * 3600000L) return;          // no dusk today (midsummer up north), or long past
         float[] cl = climb(r);

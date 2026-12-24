@@ -692,7 +692,7 @@ final class HudSampler {
         Bg.thread(new Runnable() { public void run() {
             final long now = System.currentTimeMillis();
             Calendar c = Calendar.getInstance(); c.setTimeInMillis(now);
-            c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
+            Days.midnight(c);
             long d0 = c.getTimeInMillis();
             final long[] tw0 = Astro.twilight(d0 - 86400000L, lat, lon), tw1 = Astro.twilight(d0, lat, lon);
             long best = Long.MAX_VALUE; int bk = -1;
@@ -1037,13 +1037,6 @@ final class HudSampler {
         scBadges();
     }
 
-    int[] ints(String csv) {
-        if (csv == null || csv.isEmpty()) return null;
-        String[] p = csv.split(",");
-        int[] o = new int[p.length]; int n = 0;
-        for (String q : p) try { o[n++] = Integer.parseInt(q.trim()); } catch (Exception ignored) { }
-        return java.util.Arrays.copyOf(o, n);
-    }
 
     void fetchWeather(final double lat, final double lon, final String city) {
         wxBusy = true; lastWxTry = System.currentTimeMillis();
@@ -1146,7 +1139,7 @@ final class HudSampler {
      *  runs, copied in on the main thread */
     void calRange() {
         Calendar m1 = Calendar.getInstance();
-        m1.set(Calendar.DAY_OF_MONTH, 1); m1.set(Calendar.HOUR_OF_DAY, 0); m1.set(Calendar.MINUTE, 0); m1.set(Calendar.SECOND, 0); m1.set(Calendar.MILLISECOND, 0);
+        m1.set(Calendar.DAY_OF_MONTH, 1); Days.midnight(m1);
         m1.add(Calendar.DAY_OF_YEAR, -((m1.get(Calendar.DAY_OF_WEEK) + 5) % 7));
         long gs = m1.getTimeInMillis();
         m1.add(Calendar.DAY_OF_YEAR, 42);

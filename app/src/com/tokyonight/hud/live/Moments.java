@@ -361,13 +361,6 @@ final class Moments {
     }
 
     // ---------------------------------------------------------------- charging
-    /** time to a full charge as Android estimates it (ms), or -1 */
-    static long toFull(Context c) {
-        try {
-            android.os.BatteryManager bm = (android.os.BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
-            return android.os.Build.VERSION.SDK_INT >= 28 ? bm.computeChargeTimeRemaining() : -1;
-        } catch (Throwable t) { return -1; }
-    }
 
     // ---------------------------------------------------------------- unanswered: a starred contact, over 3 hours
     static final String[] MSG_PKGS = {"com.whatsapp", "org.thoughtcrime.securesms", "org.telegram", "com.samsung.android.messaging", "com.google.android.apps.messaging",
@@ -506,7 +499,7 @@ final class Moments {
     /** Monday 00:00 of this week */
     static long weekStart() {
         Calendar k = Calendar.getInstance();
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         while (k.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) k.add(Calendar.DAY_OF_YEAR, -1);
         return k.getTimeInMillis();
     }

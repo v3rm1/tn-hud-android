@@ -1678,3 +1678,6 @@ Macro by demonstration: say "learn this", use any app as usual, say "done, call 
 
 599
 Fix: the Ask router no longer touches device classes while parsing (CI stub jar failure).
+
+600
+Code clean-up, nothing new to see: settings and Ask actions split into small methods, shared helpers instead of copies, unused code removed.

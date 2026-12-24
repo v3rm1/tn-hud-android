@@ -156,7 +156,7 @@ final class Privacy {
         try {
             android.app.usage.NetworkStatsManager nsm = (android.app.usage.NetworkStatsManager) c.getSystemService(Context.NETWORK_STATS_SERVICE);
             java.util.Calendar k = java.util.Calendar.getInstance();
-            k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+            Days.midnight(k);
             for (int d = 0; d < 7; d++) {
                 long t0 = k.getTimeInMillis() - d * 86400000L, t1 = t0 + 6 * 3600000L;
                 if (t0 > System.currentTimeMillis()) continue;

@@ -92,7 +92,7 @@ final class Tomorrow {
             Calendar now = Calendar.getInstance();
             if (!Prefs.of(c).getBoolean("tmOn", true) || now.get(Calendar.HOUR_OF_DAY) < 19) return null;
             Calendar t = Calendar.getInstance(); t.add(Calendar.DAY_OF_YEAR, 1);
-            t.set(Calendar.HOUR_OF_DAY, 0); t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
+            Days.midnight(t);
             int wd = t.get(Calendar.DAY_OF_WEEK);
             int lm = wd == Calendar.SATURDAY || wd == Calendar.SUNDAY ? -1 : Commute.leaveMin(c);
             ArrayList<String> L = lines(t.getTimeInMillis(), events(c, t.getTimeInMillis()), lm, d == null ? null : d.hrT, d == null ? null : d.hrTemp, d == null ? null : d.hrPop, System.currentTimeMillis());

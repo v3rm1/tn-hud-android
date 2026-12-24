@@ -777,7 +777,6 @@ public class AskAct extends Activity {
         public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
     };
 
-    boolean pendingAction() { for (Turn t : turns) if (t.label != null && t.act != null && !t.ran) return true; return false; }
 
     @Override protected void onPause() {
         super.onPause();
@@ -1444,547 +1443,706 @@ public class AskAct extends Activity {
         final Context c = this;
         final String text = r.optString("text", "").trim(), place = r.optString("place", "").trim();
         switch (in) {
-            case "todo": {
-                if (text.isEmpty()) return false;
-                if ((place.isEmpty() || place.equalsIgnoreCase("none")) && Assist.installed(c, Assist.TASKS)) return act(t, r, "task");   // your default: Google Tasks
-                final String todo = text + (place.isEmpty() || place.equalsIgnoreCase("none") ? "" : " @" + place.toLowerCase(Locale.ROOT));
-                t.a = "To-do: " + todo; t.label = "ADD TO-DO";
-                t.act = new Runnable() { public void run() {
-                    Tasks.add(c, todo);
-                    Metro.toast(c, "Added to your tasks");
-                } };
-                return true;
-            }
-            case "event": {
-                final long start = iso(r.optString("start", ""));
-                if (start <= 0 || text.isEmpty()) return false;
-                final int len = r.optInt("minutes", 60) > 0 ? r.optInt("minutes", 60) : 60;
-                final String loc = r.optString("location", "").trim();
-                t.a = "Event: " + text + ", " + new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK).format(new java.util.Date(start)) + ", " + len + " min" + (loc.isEmpty() ? "" : ", " + loc);
-                t.label = "ADD TO CALENDAR";
-                t.act = new Runnable() { public void run() { addEvent(text, start, len, loc); } };
-                return true;
-            }
-            case "alarm": {
-                final int h = r.optInt("hour", -1), mi = Math.max(0, r.optInt("minute", 0));
-                if (h < 0 || h > 23 || mi > 59) return false;
-                t.a = String.format(Locale.ROOT, "Alarm %02d:%02d", h, mi); t.label = "SET ALARM";
-                t.act = new Runnable() { public void run() {
-                    try { startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, h)
-                            .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, mi).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)); Metro.toast(c, "Alarm set"); }
-                    catch (Throwable e) { Metro.toast(c, "No clock app"); }
-                } };
-                return true;
-            }
-            case "timer": {
-                final int m = r.optInt("minutes", 0);
-                if (m <= 0 || m > 24 * 60) return false;
-                t.a = "Timer " + m + " min"; t.label = "START TIMER";
-                t.act = new Runnable() { public void run() {
-                    try { startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, m * 60)
-                            .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)); Metro.toast(c, "Timer started"); }
-                    catch (Throwable e) { Metro.toast(c, "No clock app"); }
-                } };
-                return true;
-            }
-            case "remind": {
-                final String[] who = People.person(c, r.optString("person", "").trim());
-                if (who == null || text.isEmpty()) return false;
-                t.a = "Remember with " + who[1] + ": " + text; t.label = "KEEP IT";
-                t.act = new Runnable() { public void run() { Bonds.remind(c, who[0], who[1], text); Metro.toast(c, "Kept for " + who[1]); } };
-                return true;
-            }
-            case "shell": {
-                final String cmd = r.optString("command", "").trim();
-                if (cmd.isEmpty()) return false;
-                t.a = "$ " + cmd + "\n\n" + r.optString("explanation", "").trim(); t.label = "RUN IN TERMUX";
-                t.act = new Runnable() { public void run() {
-                    try {
-                        Termux.run(c, cmd, new Termux.Result() { public void on(String out, String err, int exit, String e2) {
-                            String o = (out + (err.isEmpty() ? "" : "\n" + err)).trim();
-                            if (o.length() > 3000) o = o.substring(0, 3000) + "\n…";
-                            t.a = "$ " + cmd + "\n\n" + (e2 != null ? e2 : o.isEmpty() ? "(no output, exit " + exit + ")" : o);
-                            redraw();
-                        } });
-                    } catch (Throwable e) { Metro.toast(c, "Termux refused: " + Termux.SETUP); }
-                } };
-                return true;
-            }
-            case "scene": {
-                final String n = r.optString("name", "");
-                if (Scenes.title(n) == null) return false;
-                t.a = "Scene: " + Scenes.title(n); t.label = "RUN SCENE";
-                t.act = new Runnable() { public void run() { String did = Scenes.run(c, n); if (did != null) Metro.toast(c, did); } };
-                return true;
-            }
-            case "focus": {
-                final int m = r.optInt("minutes", 25) > 0 ? Math.min(240, r.optInt("minutes", 25)) : 25;
-                t.a = "Focus for " + m + " min"; t.label = "START FOCUS";
-                t.act = new Runnable() { public void run() { Metro.toast(c, FocusTimer.start(c, m) ? "Focus until " + Days.hm(System.currentTimeMillis() + m * 60000L) : "Focus needs do-not-disturb access"); } };
-                return true;
-            }
+            case "todo": return actTodo(t, r, text, place);
+            case "event": return actEvent(t, r, text);
+            case "alarm": return actAlarm(t, r);
+            case "timer": return actTimer(t, r);
+            case "remind": return actRemind(t, r, text);
+            case "shell": return actShell(t, r);
+            case "scene": return actScene(t, r);
+            case "focus": return actFocus(t, r);
             case "winddown":
                 t.a = "Wind down: a minute of slow breathing, then night mode"; t.label = "WIND DOWN";
                 t.act = new Runnable() { public void run() { startActivity(new Intent(c, WindDownAct.class)); } };
                 return true;
-            case "escape": {
-                final int m = Math.max(0, r.optInt("minutes", 5));
-                final String who = r.optString("person", "").trim().isEmpty() ? Prefs.of(c).getString("escName", "Home") : r.optString("person", "").trim();
-                t.a = "A made-up call from " + who + " in " + m + " min"; t.label = "SCHEDULE IT";
-                t.act = new Runnable() { public void run() { EscapeAct.schedule(c, Math.max(10, m * 60), who); Metro.toast(c, "Escape call at " + Days.hm(System.currentTimeMillis() + Math.max(10, m * 60) * 1000L)); } };
-                return true;
-            }
-            case "plan": {
-                final String[] who = People.person(c, r.optString("person", "").trim());
-                int[] rg = Plan.range(r.optString("when", ""), java.util.Calendar.getInstance());
-                if (who == null) return false;
-                if (rg == null) rg = new int[]{0, 7};
-                final ArrayList<Long> s = Plan.find(c, rg);
-                if (s.isEmpty()) { t.a = "No free two hours with " + who[1] + " then: the calendar is full."; return true; }
-                final long now = System.currentTimeMillis();
-                t.a = "Offer " + who[1] + ": " + Plan.message(s, now); t.label = "OPEN THE MESSAGE";
-                t.act = new Runnable() { public void run() {
-                    Intent i = Plan.compose(c, who[1], Plan.number(c, who[0]), Plan.message(s, now));
-                    try { startActivity(i); } catch (Throwable e) { if (i.getPackage() != null) try { startActivity(i.setPackage(null)); } catch (Throwable ignored) { } }
-                } };
-                return true;
-            }
-            case "toggle": {
-                final String what = r.optString("setting", "");
-                final boolean on = r.optBoolean("on", true);
-                if (what.isEmpty()) return false;
-                t.a = (what.equals("torch") ? "Torch" : what.replace('_', ' ') + (on ? " on" : " off")); t.label = "SWITCH";
-                t.act = new Runnable() { public void run() { t.a = toggle(c, what, on); redraw(); } };
-                return true;
-            }
-            case "media": {
-                final String k = r.optString("media", "toggle");
-                final String cmd = k.equals("next") ? "next" : k.equals("prev") ? "prev" : "toggle";
-                Link.send(c, "media", cmd, 0);                           // music keys act at once: nothing to undo
-                t.a = cmd.equals("toggle") ? "Play / pause" : cmd.equals("next") ? "Next track" : "Previous track";
-                return true;
-            }
-            case "help": {
-                t.a = Actions.summary();
-                return true;
-            }
-            case "keylib": {                                          // key and tempo of the music library, and what mixes (KeyLib)
-                String how = r.optString("how");
-                if (how.equals("start")) t.a = KeyLib.start(c);
-                else if (how.equals("stop")) { KeyLib.stop = true; t.a = KeyLib.running ? "Stopping after this track." : "Nothing is running."; }
-                else if (how.equals("mix")) t.a = KeyLib.mixWith(c);
-                else if (how.equals("walk")) t.a = KeyLib.walkMix(c);
-                else if (how.equals("dinner")) t.a = KeyLib.dinnerMix(c);
-                else if (how.equals("setlist")) t.a = KeyLib.setlist(c, r.optInt("n", 12));
-                else t.a = KeyLib.report(c);
-                return true;
-            }
-            case "macro": {                                           // recorded taps and swipes (Macro)
-                String how = r.optString("how");
-                if (how.equals("record")) t.a = Macro.start(c, r.optString("name"));
-                else if (how.equals("stop")) t.a = Macro.stop(c, true);
-                else if (how.equals("run")) t.a = Macro.run(c, r.optString("name"));
-                else if (how.equals("cancel")) { Macro.cancel = true; t.a = Macro.running ? "Stopping the macro." : "No macro is running."; }
-                else if (how.equals("delete")) t.a = Macro.delete(c, r.optString("name"));
-                else t.a = Macro.list(c);
-                return true;
-            }
+            case "escape": return actEscape(t, r);
+            case "plan": return actPlan(t, r);
+            case "toggle": return actToggle(t, r);
+            case "media": return actMedia(t, r);
+            case "help": return actHelp(t);
+            case "keylib": return actKeylib(t, r);
+            case "macro": return actMacro(t, r);
             case "typing": t.a = Typing.report(c); return true;
             case "selftest": t.a = SelfTest.run(c); return true;
             case "notes": t.a = NoteAsk.ask(c, r.optString("q")); return true;
-            case "notelog": {                                         // a week of notifications (NoteLog)
-                t.a = "forget".equals(r.optString("how")) ? NoteLog.forget(c) : NoteLog.say(c, r.optString("q"));
-                return true;
-            }
-            case "display": {                                         // text size and animations (Display)
-                if ("status".equals(r.optString("how"))) t.a = Display.status(c);
-                else t.a = Display.apply(c, r.optString("profile"));
-                return true;
-            }
-            case "netcut": {                                          // one app's network off or on (NetCut)
-                String how = r.optString("how");
-                if (how.equals("list")) t.a = NetCut.list(c);
-                else if (how.equals("all")) t.a = NetCut.unblockAll(c);
-                else {
-                    String[] ap = NetCut.app(c, r.optString("app"));
-                    t.a = ap == null ? "No app called \u201c" + r.optString("app") + "\u201d." : NetCut.set(c, ap[0], ap[1], how.equals("block"));
-                }
-                return true;
-            }
-            case "heq": {                                             // the headphones' correction curve (HeadEq)
-                String how = r.optString("how");
-                if (how.equals("on")) {
-                    Prefs.of(c).edit().putBoolean("heqOn", true).apply();
-                    t.a = "Headphone EQ on. It looks up AutoEq's curve for your headphones when Bluetooth audio connects (their name is matched against AutoEq's public list on GitHub; nothing else is sent).";
-                } else if (how.equals("off")) { HeadEq.off(c); t.a = "Headphone EQ off."; }
-                else t.a = HeadEq.status(c);
-                return true;
-            }
-            case "trigger": {                                         // when / then rules (Trigger)
-                String how = r.optString("how");
-                if (how.equals("list")) t.a = Trigger.list(c);
-                else if (how.equals("clear")) { Trigger.clear(c); t.a = "All triggers removed."; }
-                else if (how.equals("remove")) t.a = Trigger.remove(c, r.optInt("n")) ? "Removed trigger " + r.optInt("n") + "." : "There is no trigger " + r.optInt("n") + ".";
-                else {
-                    String why = Trigger.add(c, r.optString("event"), r.optString("act"));
-                    t.a = why.isEmpty() ? "Done: when " + Trigger.say(r.optString("event")) + ", " + Trigger.titleOf(c, r.optString("act")) + "." : why;
-                }
-                return true;
-            }
-            case "show": {                                            // the home's dial scrubbed to a day (Show)
-                int day = r.optInt("day", 0); long at = 12 * 3600000L; String extra = null;
-                if ("most".equals(r.optString("how"))) {
-                    Object[] mo = Show.most(c);
-                    if (mo == null) { t.a = "No walk, run or ride kept in the last week."; return true; }
-                    day = (Integer) mo[0]; at = (Long) mo[1]; extra = String.format(Locale.UK, "%.1f km, a %s from %s", (Float) mo[2], mo[3], Day.hm(Spend.dayStart(System.currentTimeMillis()) + at));
-                } else if (day == 0) at = Math.max(0, System.currentTimeMillis() - Spend.dayStart(System.currentTimeMillis()));
-                if (!Show.run(day, at)) { t.a = "The home isn't up."; return true; }
-                t.a = Show.answer(day, extra);
-                return true;
-            }
-            case "open": {
-                Actions.A reg = Actions.match(r.optString("app", text));     // TN-HUD's own pages and actions first (Actions)
-                if (reg != null && Actions.intent(c, reg) == null) {
-                    final String id = reg.id;
-                    String did = Actions.run(c, id);
-                    t.a = did == null ? "It wouldn't run: " + reg.title : did;
-                    return true;
-                }
-                final Object[] a = Assist.app(c, r.optString("app", text));
-                if (a == null) { t.a = "No app called \u201c" + r.optString("app", text) + "\u201d"; return true; }
-                t.a = "Opening " + a[0];
-                runOnUiThread(new Runnable() { public void run() { try { startActivity(((Intent) a[1]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { Metro.toast(c, "It wouldn't open"); } } });
-                return true;
-            }
-            case "call": {
-                final String[] who = People.person(c, r.optString("person", text).trim());
-                if (who == null) { t.a = "No contact called \u201c" + r.optString("person", text) + "\u201d"; return true; }
-                final String num = Plan.number(c, who[0]);
-                if (num == null) { t.a = who[1] + " has no number"; return true; }
-                t.a = "Call " + who[1] + " (" + num + ")"; t.label = "CALL";
-                t.act = new Runnable() { public void run() {
-                    Intent i = new Intent(checkSelfPermission("android.permission.CALL_PHONE") == 0 ? Intent.ACTION_CALL : Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(num)));
-                    try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { Metro.toast(c, "Couldn't place the call"); }
-                } };
-                return true;
-            }
-            case "text": {
-                final String[] who = People.person(c, r.optString("person", "").trim());
-                if (who == null || text.isEmpty()) return false;
-                t.a = "To " + who[1] + ": " + text; t.label = "OPEN THE MESSAGE";
-                t.act = new Runnable() { public void run() {
-                    Intent i = Plan.compose(c, who[1], Plan.number(c, who[0]), text);
-                    try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { if (i.getPackage() != null) try { startActivity(i.setPackage(null)); } catch (Throwable ignored) { } }
-                } };
-                return true;
-            }
-            case "navigate": {
-                final String to = r.optString("location", text).trim();
-                if (to.isEmpty()) return false;
-                t.a = "Directions to " + to;
-                runOnUiThread(new Runnable() { public void run() {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                    catch (Throwable e) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e2) { Metro.toast(c, "No maps app"); } }
-                } });
-                return true;
-            }
-            case "music": {
-                if (text.isEmpty()) return false;
-                t.a = Assist.music(c, text);                              // on the worker: the model may pick from your library
-                return true;
-            }
-            case "task": {
-                if (text.isEmpty()) return false;
-                t.a = "Google Tasks: " + text; t.label = "ADD TO TASKS";
-                t.act = new Runnable() { public void run() { try { startActivity(Assist.task(c, text)); } catch (Throwable e) { Metro.toast(c, "Google Tasks wouldn't open"); } } };
-                return true;
-            }
-            case "shop": {
-                String dish = r.optString("dish", "").trim();
-                if (!dish.isEmpty()) { t.a = shopFor(dish); return true; }   // a meal: its ingredients, less what you have
-                if (text.isEmpty()) return false;
-                StringBuilder got = new StringBuilder();
-                for (String it : text.split(",| and ")) if (Shopping.add(c, it.trim(), "")) { if (got.length() > 0) got.append(", "); got.append(it.trim()); }
-                t.a = got.length() == 0 ? "Already on the shopping list" : "Shopping list: " + got;
-                return true;
-            }
-            case "unshop": {                                               // off the list; bought things go to the pantry, as a tap on the list does
-                if (text.isEmpty()) return false;
-                java.util.ArrayList<String[]> L = Shopping.list(c);
-                if (text.matches("(?i)\\s*(?:all|everything|the (?:whole )?(?:shopping )?list|it)\\s*")) {
-                    Shopping.save(c, new java.util.ArrayList<String[]>());
-                    t.a = L.isEmpty() ? "The shopping list is already empty" : "Shopping list cleared: " + L.size() + (L.size() == 1 ? " thing" : " things") + " off";
-                    return true;
-                }
-                boolean bought = r.optBoolean("bought", false);
-                StringBuilder gone = new StringBuilder(), miss = new StringBuilder();
-                for (String it : text.split(",| and | und | og ")) {
-                    it = it.trim();
-                    if (it.isEmpty()) continue;
-                    java.util.ArrayList<String> hit = Shopping.find(c, it);
-                    if (hit.isEmpty()) { if (miss.length() > 0) miss.append(", "); miss.append(it); continue; }
-                    for (String h : hit) {
-                        if (bought) Pantry.ticked(c, h, ""); else Shopping.remove(c, h);
-                        if (gone.length() > 0) gone.append(", "); gone.append(h);
-                    }
-                }
-                t.a = (gone.length() == 0 ? "" : "Off the shopping list: " + gone + (bought ? " (into the pantry)" : ""))
-                        + (miss.length() == 0 ? "" : (gone.length() == 0 ? "" : ". ") + "Not on the list: " + miss
-                        + (L.isEmpty() ? "" : ". On it: " + Shopping.joined(Shopping.list(c), 12)));
-                return true;
-            }
-            case "note": {
-                if (text.isEmpty()) return false;
-                t.a = "Note: " + text; t.label = Vault.on(c) ? "SAVE TO PHONE NOTES" : "KEEP IT";
-                t.act = new Runnable() { public void run() {
-                    if (Vault.on(c)) { Vault.note(c, text, null); Metro.toast(c, "Saved to phone/Notes.md"); return; }
-                    try { startActivity(Assist.note(c, text)); } catch (Throwable e) { Metro.toast(c, "No notes app"); } } };
-                return true;
-            }
-            case "read": {
-                ArrayList<Object[]> L = Assist.messages(c, r.optString("person", ""));
-                if (L.isEmpty()) { t.a = "No new messages"; return true; }
-                StringBuilder b = new StringBuilder();
-                for (int i = 0; i < L.size() && i < 5; i++) {
-                    String tx = (String) L.get(i)[3];
-                    if (tx.length() > 160) tx = tx.substring(0, 157) + "\u2026";
-                    b.append(L.get(i)[1]).append(((String) L.get(i)[2]).isEmpty() ? "" : " on " + L.get(i)[2]).append(": ").append(tx).append('\n');
-                }
-                if (locked()) { final String all = b.toString().trim(); t.a = L.size() + (L.size() == 1 ? " message" : " messages") + ": unlock to hear them"; t.label = "UNLOCK";
-                    t.act = new Runnable() { public void run() { t.a = all; redraw(); if (t.spoken) Voice.speak(c, all); } }; return true; }
-                t.a = b.toString().trim();
-                return true;
-            }
-            case "reply": {
-                ArrayList<Object[]> L = Assist.messages(c, r.optString("person", ""));
-                if (L.isEmpty() || text.isEmpty()) { t.a = "No message to answer" + (r.optString("person", "").isEmpty() ? "" : " from " + r.optString("person", "")); return true; }
-                final int i = (Integer) L.get(0)[0];
-                final String key = Link.nKey[i], who = (String) L.get(0)[1];
-                if (i >= Link.nReply.length || !Link.nReply[i]) { t.a = who + "'s message has no reply button"; return true; }
-                t.a = "Reply to " + who + ": " + text; t.label = "SEND";
-                t.act = new Runnable() { public void run() { Link.reply(c, key, text); Metro.toast(c, "Sent to " + who); } };
-                return true;
-            }
-            case "level": {
-                final String ctl = r.optString("control", "volume");
-                final int lv = r.optInt("level", -1);
-                if (lv < 0) return false;
-                runOnUiThread(new Runnable() { public void run() { t.a = Assist.level(c, ctl, lv); redraw(); } });
-                t.a = ctl + " " + lv + " %";
-                return true;
-            }
-            case "claude": {
-                final Intent i = Assist.claude(c, text.isEmpty() ? t.q : text);
-                if (i == null) { t.a = "The Claude app isn't installed"; return true; }
-                t.a = "Handing it to Claude";
-                runOnUiThread(new Runnable() { public void run() { try { startActivity(i); } catch (Throwable e) { Metro.toast(c, "Claude wouldn't open"); } } });
-                return true;
-            }
-            case "mode": {
-                String md = r.optString("mode", "STATUS");
-                if ("STATUS".equals(md)) {
-                    String cur = ModeEngine.active(c);
-                    int blk = FocusShield.blockedToday(c);
-                    t.a = (cur == null || cur.isEmpty() ? "No active HUD mode." : "Active mode: " + cur + ".")
-                            + (FocusTimer.running(c) ? " Focus timer running." : "")
-                            + (blk > 0 ? " Focus Shield blocked " + blk + " distractions today." : "")
-                            + "\nModes: DEEP WORK, COMMUTE, HOME EVENING, PHOTO WALK, TRAVEL, NIGHTSTAND.";
-                } else if ("OFF".equals(md)) {
-                    t.a = ModeEngine.clear(c);
-                } else {
-                    t.a = ModeEngine.apply(c, md);
-                }
-                return true;
-            }
-            case "sysop": {
-                String op = r.optString("op", "doctor");
-                if ("doctor".equals(op)) { t.sys = "SYSTEM HEALTH"; t.a = Doctor.report(c); return true; }
-                if ("power".equals(op)) {
-                    t.a = "Opening Power & System sheet";
-                    runOnUiThread(new Runnable() { public void run() { PowerSheet.show(AskAct.this); } });
-                    return true;
-                }
-                if ("rebind".equals(op)) {
-                    Link.send(c, "refresh", null, 0);
-                    t.a = "Requested TN-HUD Link refresh.";
-                    return true;
-                }
-                if (!Priv.ready()) { t.a = "That needs Shizuku running."; return true; }
-                if ("trim".equals(op)) {
-                    Priv.run("pm trim-caches 512M");
-                    t.a = "Trimmed app caches (512 MB target).";
-                } else if ("hz60".equals(op) || "hz120".equals(op)) {
-                    boolean s60 = "hz60".equals(op);
-                    Priv.run("settings put system peak_refresh_rate " + (s60 ? "60.0" : "120.0") + " && settings put system min_refresh_rate " + (s60 ? "60.0" : "24.0"));
-                    t.a = "Display refresh rate set to " + (s60 ? "60 Hz" : "120 Hz") + ".";
-                } else if ("guard_on".equals(op) || "guard_off".equals(op)) {
-                    boolean on = "guard_on".equals(op);
-                    Priv.run("settings put global protect_battery " + (on ? "1" : "0"));
-                    t.a = "80% Charge Guard " + (on ? "enabled" : "disabled") + ".";
-                } else return false;
-                return true;
-            }
-            case "paper": {
-                String q0 = r.optString("q", "").trim();
-                if (q0.isEmpty()) return false;
-                t.sys = "PAPER CAPTURE \u00b7 OBSIDIAN";
-                state = "FETCHING METADATA\u2026"; redraw();
-                t.a = PaperCapture.capture(c, q0);
-                state = null;
-                return true;
-            }
-            case "snapshot": {
-                String how = r.optString("how", "export");
-                if ("restore".equals(how)) {
-                    t.a = "Restore TN-HUD config from Obsidian Backups/tnhud-snapshot.json?";
-                    t.label = "RESTORE";
-                    t.act = new Runnable() { public void run() { t.a = SnapshotSync.restoreSnapshot(c); redraw(); } };
-                } else {
-                    t.a = SnapshotSync.exportSnapshot(c);
-                }
-                return true;
-            }
-            case "jot": {
-                if (text.isEmpty()) {
-                    t.a = "Opening Scratchpad";
-                    runOnUiThread(new Runnable() { public void run() { ScratchSheet.show(AskAct.this); } });
-                } else if (Vault.on(c)) {
-                    Vault.note(c, text, null);
-                    t.a = "Saved to Obsidian phone/Notes.md: " + text;
-                } else {
-                    Prefs.of(c).edit().putString("scratchDraft", text).apply();
-                    t.a = "Saved to Scratchpad draft: " + text;
-                }
-                return true;
-            }
-            case "rail": {
-                String st = r.optString("q", "").trim();
-                t.sys = "DB LIVE RAIL";
-                state = "FETCHING DEPARTURES\u2026"; redraw();
-                t.a = DbRail.departures(st);
-                state = null;
-                return true;
-            }
-            case "photo": {
-                String how = r.optString("how", "recipes");
-                if ("sync".equals(how)) {
-                    t.a = FilmRecipeVault.syncObsidian(c);
-                } else if ("light".equals(how)) {
-                    String lt = Fuji.lightNow(c);
-                    ArrayList<String[]> recs = Fuji.recipes(lt);
-                    String pick = recs.isEmpty() ? "" : " · recommended: " + recs.get(0)[0];
-                    HudRenderer.Data d = HudBus.data;
-                    String sun = d != null && d.lkSun != null ? " · " + (d.lkSunLabel == null ? "Sun" : d.lkSunLabel) + " " + d.lkSun : "";
-                    t.a = "Light now: " + lt + pick + sun;
-                    t.label = "OPEN PHOTO ASSIST";
-                    t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
-                } else {
-                    ArrayList<FilmRecipeVault.Recipe> list = FilmRecipeVault.load(c);
-                    StringBuilder sb = new StringBuilder("X-T50 film recipes (" + list.size() + "):\n");
-                    for (FilmRecipeVault.Recipe fr : list) sb.append("\u2022 ").append(fr.name).append(" — ").append(fr.sim).append(" · ").append(fr.wb).append('\n');
-                    t.a = sb.toString().trim();
-                    t.label = "OPEN PHOTO ASSIST";
-                    t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
-                }
-                return true;
-            }
-            case "cook": {
-                String q0 = r.optString("q", "").trim().toLowerCase(Locale.ROOT);
-                ArrayList<Recipe> all = Recipe.all(c);
-                StringBuilder sb = new StringBuilder();
-                int hits = 0;
-                for (Recipe rc : all) {
-                    if (rc.name == null) continue;
-                    if (rc.name.toLowerCase(Locale.ROOT).indexOf(q0) >= 0) {
-                        hits++;
-                        sb.append("\u2022 ").append(rc.name).append(" (").append(rc.ingredients.size()).append(" ingredients, ").append(rc.steps.size()).append(" steps)\n");
-                    }
-                }
-                t.a = hits == 0 ? "No saved recipe matching \"" + r.optString("q", "") + "\" (have " + all.size() + " in Kitchen)." : sb.toString().trim();
-                t.label = "OPEN KITCHEN";
-                t.act = new Runnable() { public void run() { startActivity(new Intent(c, KitchenAct.class)); } };
-                return true;
-            }
-            case "brief": {
-                t.a = "Opening Daily Brief";
-                runOnUiThread(new Runnable() { public void run() { startActivity(new Intent(c, BriefAct.class)); } });
-                return true;
-            }
-            case "privacy": {
-                String how = r.optString("how", "audit");
-                t.sys = "PRIVACY SHIELD \u00b7 SHIZUKU";
-                if ("kill".equals(how)) {
-                    t.a = "Lock down all installed social media apps (strip location, clipboard, cam/mic, scans, background & restrict standby)?";
-                    t.label = "KILL TRACKING";
-                    t.act = new Runnable() { public void run() {
-                        Bg.thread(new Runnable() { public void run() { t.a = PrivacyShield.killSocial(c); redraw(); } }, "priv-kill").start();
-                    } };
-                } else if ("restore".equals(how)) {
-                    t.a = PrivacyShield.restoreSocial(c);
-                } else if ("sensors_on".equals(how) || "sensors_off".equals(how)) {
-                    t.a = PrivacyShield.applySensorRule(c, "sensors_on".equals(how));
-                } else if ("lock".equals(how) || "unlock".equals(how)) {
-                    t.a = PrivacyShield.lockApp(c, r.optString("app", ""), "lock".equals(how));
-                } else if ("grant".equals(how)) {
-                    t.a = PrivacyShield.tempGrant(c, r.optString("app", ""), r.optString("op", ""), r.optInt("minutes", 10));
-                } else {
-                    t.a = PrivacyShield.audit(c);
-                }
-                return true;
-            }
-            case "adshield": {
-                t.sys = "AD SHIELD \u00b7 SHIZUKU";
-                boolean on = r.optBoolean("on", true);
-                String dns = r.optString("dns", "");
-                t.a = PrivacyShield.adShield(c, on, dns);
-                return true;
-            }
-            case "exif": {
-                t.sys = "PHOTO EXIF INTELLIGENCE";
-                state = "SCANNING EXIF\u2026"; redraw();
-                t.a = AskBridges.exifStats(c, r.optString("q", ""));
-                state = null;
-                return true;
-            }
-            case "deep": {
-                String res = AskBridges.deepOpen(c, r.optString("q", ""));
-                t.a = res != null ? res : "Couldn't resolve deep link: " + r.optString("q", "");
-                return true;
-            }
-            case "smart": {
-                t.sys = "ASK \u00b7 ACROSS THE PHONE";
-                t.a = "\u2026";
-                Extra.run(c, r.optString("q", ""), new Extra.Out() {
-                    public void text(String s) { t.a = s; redraw(); }
-                    public void plate(String label, Runnable act) { t.label = label; t.act = act; redraw(); }
-                });
-                return true;
-            }
-            case "memory": {
-                t.sys = "GHOST MEMORY \u00b7 PHONE/GEMMA";
-                String how = r.optString("how", "status");
-                if ("rag".equals(how)) { t.sys = "ASK'S MEMORY \u00b7 ON THIS PHONE"; t.a = Rag.status(c); }
-                else if ("ragforget".equals(how)) t.a = Rag.forget(c);
-                else if ("ragmute".equals(how)) { String[] w = r.optString("text", "on all").split(" ", 2); t.a = Rag.mute(c, w.length > 1 ? w[1] : "all", w[0].equals("off")); }
-                else if ("save".equals(how)) {
-                    t.a = VaultRag.remember(c, r.optString("text", ""));
-                } else {
-                    t.a = VaultRag.status(c);
-                }
-                return true;
-            }
-            case "research_log": {
-                t.sys = "RESEARCH LOG \u00b7 OBSIDIAN";
-                t.a = GhostSkills.appendGemmaFile(c, "Research.md", "GHOST Research Log", "- " + r.optString("text", ""));
-                return true;
-            }
-            case "playbook_list": {
-                t.sys = "PLAYBOOKS \u00b7 PHONE/GEMMA";
-                t.a = GhostSkills.loadPlaybook(c, "");
-                return true;
-            }
+            case "notelog": return actNotelog(t, r);
+            case "display": return actDisplay(t, r);
+            case "netcut": return actNetcut(t, r);
+            case "heq": return actHeq(t, r);
+            case "trigger": return actTrigger(t, r);
+            case "show": return actShow(t, r);
+            case "open": return actOpen(t, r, text);
+            case "call": return actCall(t, r, text);
+            case "text": return actText(t, r, text);
+            case "navigate": return actNavigate(t, r, text);
+            case "music": return actMusic(t, text);
+            case "task": return actTask(t, text);
+            case "shop": return actShop(t, r, text);
+            case "unshop": return actUnshop(t, r, text);
+            case "note": return actNote(t, text);
+            case "read": return actRead(t, r);
+            case "reply": return actReply(t, r, text);
+            case "level": return actLevel(t, r);
+            case "claude": return actClaude(t, text);
+            case "mode": return actMode(t, r);
+            case "sysop": return actSysop(t, r);
+            case "paper": return actPaper(t, r);
+            case "snapshot": return actSnapshot(t, r);
+            case "jot": return actJot(t, text);
+            case "rail": return actRail(t, r);
+            case "photo": return actPhoto(t, r);
+            case "cook": return actCook(t, r);
+            case "brief": return actBrief(t);
+            case "privacy": return actPrivacy(t, r);
+            case "adshield": return actAdshield(t, r);
+            case "exif": return actExif(t, r);
+            case "deep": return actDeep(t, r);
+            case "smart": return actSmart(t, r, text);
+            case "memory": return actMemory(t, r);
+            case "research_log": return actResearchLog(t, r);
+            case "playbook_list": return actPlaybookList(t);
             default: return false;
         }
+    }
+
+    private boolean actTodo(final Turn t, org.json.JSONObject r, final String text, final String place) {
+        final Context c = this;
+        if (text.isEmpty()) return false;
+        if ((place.isEmpty() || place.equalsIgnoreCase("none")) && Assist.installed(c, Assist.TASKS)) return act(t, r, "task");   // your default: Google Tasks
+        final String todo = text + (place.isEmpty() || place.equalsIgnoreCase("none") ? "" : " @" + place.toLowerCase(Locale.ROOT));
+        t.a = "To-do: " + todo; t.label = "ADD TO-DO";
+        t.act = new Runnable() { public void run() {
+            Tasks.add(c, todo);
+            Metro.toast(c, "Added to your tasks");
+        } };
+        return true;
+    }
+
+    private boolean actEvent(final Turn t, org.json.JSONObject r, final String text) {
+        final long start = iso(r.optString("start", ""));
+        if (start <= 0 || text.isEmpty()) return false;
+        final int len = r.optInt("minutes", 60) > 0 ? r.optInt("minutes", 60) : 60;
+        final String loc = r.optString("location", "").trim();
+        t.a = "Event: " + text + ", " + new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK).format(new java.util.Date(start)) + ", " + len + " min" + (loc.isEmpty() ? "" : ", " + loc);
+        t.label = "ADD TO CALENDAR";
+        t.act = new Runnable() { public void run() { addEvent(text, start, len, loc); } };
+        return true;
+    }
+
+    private boolean actAlarm(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final int h = r.optInt("hour", -1), mi = Math.max(0, r.optInt("minute", 0));
+        if (h < 0 || h > 23 || mi > 59) return false;
+        t.a = String.format(Locale.ROOT, "Alarm %02d:%02d", h, mi); t.label = "SET ALARM";
+        t.act = new Runnable() { public void run() {
+            try { startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, h)
+                    .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, mi).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)); Metro.toast(c, "Alarm set"); }
+            catch (Throwable e) { Metro.toast(c, "No clock app"); }
+        } };
+        return true;
+    }
+
+    private boolean actTimer(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final int m = r.optInt("minutes", 0);
+        if (m <= 0 || m > 24 * 60) return false;
+        t.a = "Timer " + m + " min"; t.label = "START TIMER";
+        t.act = new Runnable() { public void run() {
+            try { startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, m * 60)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)); Metro.toast(c, "Timer started"); }
+            catch (Throwable e) { Metro.toast(c, "No clock app"); }
+        } };
+        return true;
+    }
+
+    private boolean actRemind(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        final String[] who = People.person(c, r.optString("person", "").trim());
+        if (who == null || text.isEmpty()) return false;
+        t.a = "Remember with " + who[1] + ": " + text; t.label = "KEEP IT";
+        t.act = new Runnable() { public void run() { Bonds.remind(c, who[0], who[1], text); Metro.toast(c, "Kept for " + who[1]); } };
+        return true;
+    }
+
+    private boolean actShell(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final String cmd = r.optString("command", "").trim();
+        if (cmd.isEmpty()) return false;
+        t.a = "$ " + cmd + "\n\n" + r.optString("explanation", "").trim(); t.label = "RUN IN TERMUX";
+        t.act = new Runnable() { public void run() {
+            try {
+                Termux.run(c, cmd, new Termux.Result() { public void on(String out, String err, int exit, String e2) {
+                    String o = (out + (err.isEmpty() ? "" : "\n" + err)).trim();
+                    if (o.length() > 3000) o = o.substring(0, 3000) + "\n…";
+                    t.a = "$ " + cmd + "\n\n" + (e2 != null ? e2 : o.isEmpty() ? "(no output, exit " + exit + ")" : o);
+                    redraw();
+                } });
+            } catch (Throwable e) { Metro.toast(c, "Termux refused: " + Termux.SETUP); }
+        } };
+        return true;
+    }
+
+    private boolean actScene(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final String n = r.optString("name", "");
+        if (Scenes.title(n) == null) return false;
+        t.a = "Scene: " + Scenes.title(n); t.label = "RUN SCENE";
+        t.act = new Runnable() { public void run() { String did = Scenes.run(c, n); if (did != null) Metro.toast(c, did); } };
+        return true;
+    }
+
+    private boolean actFocus(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final int m = r.optInt("minutes", 25) > 0 ? Math.min(240, r.optInt("minutes", 25)) : 25;
+        t.a = "Focus for " + m + " min"; t.label = "START FOCUS";
+        t.act = new Runnable() { public void run() { Metro.toast(c, FocusTimer.start(c, m) ? "Focus until " + Days.hm(System.currentTimeMillis() + m * 60000L) : "Focus needs do-not-disturb access"); } };
+        return true;
+    }
+
+    private boolean actEscape(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final int m = Math.max(0, r.optInt("minutes", 5));
+        final String who = r.optString("person", "").trim().isEmpty() ? Prefs.of(c).getString("escName", "Home") : r.optString("person", "").trim();
+        t.a = "A made-up call from " + who + " in " + m + " min"; t.label = "SCHEDULE IT";
+        t.act = new Runnable() { public void run() { EscapeAct.schedule(c, Math.max(10, m * 60), who); Metro.toast(c, "Escape call at " + Days.hm(System.currentTimeMillis() + Math.max(10, m * 60) * 1000L)); } };
+        return true;
+    }
+
+    private boolean actPlan(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final String[] who = People.person(c, r.optString("person", "").trim());
+        int[] rg = Plan.range(r.optString("when", ""), java.util.Calendar.getInstance());
+        if (who == null) return false;
+        if (rg == null) rg = new int[]{0, 7};
+        final ArrayList<Long> s = Plan.find(c, rg);
+        if (s.isEmpty()) { t.a = "No free two hours with " + who[1] + " then: the calendar is full."; return true; }
+        final long now = System.currentTimeMillis();
+        t.a = "Offer " + who[1] + ": " + Plan.message(s, now); t.label = "OPEN THE MESSAGE";
+        t.act = new Runnable() { public void run() {
+            Intent i = Plan.compose(c, who[1], Plan.number(c, who[0]), Plan.message(s, now));
+            try { startActivity(i); } catch (Throwable e) { if (i.getPackage() != null) try { startActivity(i.setPackage(null)); } catch (Throwable ignored) { } }
+        } };
+        return true;
+    }
+
+    private boolean actToggle(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final String what = r.optString("setting", "");
+        final boolean on = r.optBoolean("on", true);
+        if (what.isEmpty()) return false;
+        t.a = (what.equals("torch") ? "Torch" : what.replace('_', ' ') + (on ? " on" : " off")); t.label = "SWITCH";
+        t.act = new Runnable() { public void run() { t.a = toggle(c, what, on); redraw(); } };
+        return true;
+    }
+
+    private boolean actMedia(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final String k = r.optString("media", "toggle");
+        final String cmd = k.equals("next") ? "next" : k.equals("prev") ? "prev" : "toggle";
+        Link.send(c, "media", cmd, 0);                           // music keys act at once: nothing to undo
+        t.a = cmd.equals("toggle") ? "Play / pause" : cmd.equals("next") ? "Next track" : "Previous track";
+        return true;
+    }
+
+    private boolean actHelp(final Turn t) {
+        t.a = Actions.summary();
+        return true;
+    }
+
+    /** key and tempo of the music library, and what mixes (KeyLib) */
+    private boolean actKeylib(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String how = r.optString("how");
+        if (how.equals("start")) t.a = KeyLib.start(c);
+        else if (how.equals("stop")) { KeyLib.stop = true; t.a = KeyLib.running ? "Stopping after this track." : "Nothing is running."; }
+        else if (how.equals("mix")) t.a = KeyLib.mixWith(c);
+        else if (how.equals("walk")) t.a = KeyLib.walkMix(c);
+        else if (how.equals("dinner")) t.a = KeyLib.dinnerMix(c);
+        else if (how.equals("setlist")) t.a = KeyLib.setlist(c, r.optInt("n", 12));
+        else t.a = KeyLib.report(c);
+        return true;
+    }
+
+    /** recorded taps and swipes (Macro) */
+    private boolean actMacro(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String how = r.optString("how");
+        if (how.equals("record")) t.a = Macro.start(c, r.optString("name"));
+        else if (how.equals("stop")) t.a = Macro.stop(c, true);
+        else if (how.equals("run")) t.a = Macro.run(c, r.optString("name"));
+        else if (how.equals("cancel")) { Macro.cancel = true; t.a = Macro.running ? "Stopping the macro." : "No macro is running."; }
+        else if (how.equals("delete")) t.a = Macro.delete(c, r.optString("name"));
+        else t.a = Macro.list(c);
+        return true;
+    }
+
+    /** a week of notifications (NoteLog) */
+    private boolean actNotelog(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        t.a = "forget".equals(r.optString("how")) ? NoteLog.forget(c) : NoteLog.say(c, r.optString("q"));
+        return true;
+    }
+
+    /** text size and animations (Display) */
+    private boolean actDisplay(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        if ("status".equals(r.optString("how"))) t.a = Display.status(c);
+        else t.a = Display.apply(c, r.optString("profile"));
+        return true;
+    }
+
+    /** one app's network off or on (NetCut) */
+    private boolean actNetcut(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String how = r.optString("how");
+        if (how.equals("list")) t.a = NetCut.list(c);
+        else if (how.equals("all")) t.a = NetCut.unblockAll(c);
+        else {
+            String[] ap = NetCut.app(c, r.optString("app"));
+            t.a = ap == null ? "No app called \u201c" + r.optString("app") + "\u201d." : NetCut.set(c, ap[0], ap[1], how.equals("block"));
+        }
+        return true;
+    }
+
+    /** the headphones' correction curve (HeadEq) */
+    private boolean actHeq(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String how = r.optString("how");
+        if (how.equals("on")) {
+            Prefs.of(c).edit().putBoolean("heqOn", true).apply();
+            t.a = "Headphone EQ on. It looks up AutoEq's curve for your headphones when Bluetooth audio connects (their name is matched against AutoEq's public list on GitHub; nothing else is sent).";
+        } else if (how.equals("off")) { HeadEq.off(c); t.a = "Headphone EQ off."; }
+        else t.a = HeadEq.status(c);
+        return true;
+    }
+
+    /** when / then rules (Trigger) */
+    private boolean actTrigger(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String how = r.optString("how");
+        if (how.equals("list")) t.a = Trigger.list(c);
+        else if (how.equals("clear")) { Trigger.clear(c); t.a = "All triggers removed."; }
+        else if (how.equals("remove")) t.a = Trigger.remove(c, r.optInt("n")) ? "Removed trigger " + r.optInt("n") + "." : "There is no trigger " + r.optInt("n") + ".";
+        else {
+            String why = Trigger.add(c, r.optString("event"), r.optString("act"));
+            t.a = why.isEmpty() ? "Done: when " + Trigger.say(r.optString("event")) + ", " + Trigger.titleOf(c, r.optString("act")) + "." : why;
+        }
+        return true;
+    }
+
+    /** the home's dial scrubbed to a day (Show) */
+    private boolean actShow(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        int day = r.optInt("day", 0); long at = 12 * 3600000L; String extra = null;
+        if ("most".equals(r.optString("how"))) {
+            Object[] mo = Show.most(c);
+            if (mo == null) { t.a = "No walk, run or ride kept in the last week."; return true; }
+            day = (Integer) mo[0]; at = (Long) mo[1]; extra = String.format(Locale.UK, "%.1f km, a %s from %s", (Float) mo[2], mo[3], Day.hm(Spend.dayStart(System.currentTimeMillis()) + at));
+        } else if (day == 0) at = Math.max(0, System.currentTimeMillis() - Spend.dayStart(System.currentTimeMillis()));
+        if (!Show.run(day, at)) { t.a = "The home isn't up."; return true; }
+        t.a = Show.answer(day, extra);
+        return true;
+    }
+
+    private boolean actOpen(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        Actions.A reg = Actions.match(r.optString("app", text));     // TN-HUD's own pages and actions first (Actions)
+        if (reg != null && Actions.intent(c, reg) == null) {
+            final String id = reg.id;
+            String did = Actions.run(c, id);
+            t.a = did == null ? "It wouldn't run: " + reg.title : did;
+            return true;
+        }
+        final Object[] a = Assist.app(c, r.optString("app", text));
+        if (a == null) { t.a = "No app called \u201c" + r.optString("app", text) + "\u201d"; return true; }
+        t.a = "Opening " + a[0];
+        runOnUiThread(new Runnable() { public void run() { try { startActivity(((Intent) a[1]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { Metro.toast(c, "It wouldn't open"); } } });
+        return true;
+    }
+
+    private boolean actCall(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        final String[] who = People.person(c, r.optString("person", text).trim());
+        if (who == null) { t.a = "No contact called \u201c" + r.optString("person", text) + "\u201d"; return true; }
+        final String num = Plan.number(c, who[0]);
+        if (num == null) { t.a = who[1] + " has no number"; return true; }
+        t.a = "Call " + who[1] + " (" + num + ")"; t.label = "CALL";
+        t.act = new Runnable() { public void run() {
+            Intent i = new Intent(checkSelfPermission("android.permission.CALL_PHONE") == 0 ? Intent.ACTION_CALL : Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(num)));
+            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { Metro.toast(c, "Couldn't place the call"); }
+        } };
+        return true;
+    }
+
+    private boolean actText(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        final String[] who = People.person(c, r.optString("person", "").trim());
+        if (who == null || text.isEmpty()) return false;
+        t.a = "To " + who[1] + ": " + text; t.label = "OPEN THE MESSAGE";
+        t.act = new Runnable() { public void run() {
+            Intent i = Plan.compose(c, who[1], Plan.number(c, who[0]), text);
+            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { if (i.getPackage() != null) try { startActivity(i.setPackage(null)); } catch (Throwable ignored) { } }
+        } };
+        return true;
+    }
+
+    private boolean actNavigate(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        final String to = r.optString("location", text).trim();
+        if (to.isEmpty()) return false;
+        t.a = "Directions to " + to;
+        runOnUiThread(new Runnable() { public void run() {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (Throwable e) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e2) { Metro.toast(c, "No maps app"); } }
+        } });
+        return true;
+    }
+
+    private boolean actMusic(final Turn t, final String text) {
+        final Context c = this;
+        if (text.isEmpty()) return false;
+        t.a = Assist.music(c, text);                              // on the worker: the model may pick from your library
+        return true;
+    }
+
+    private boolean actTask(final Turn t, final String text) {
+        final Context c = this;
+        if (text.isEmpty()) return false;
+        t.a = "Google Tasks: " + text; t.label = "ADD TO TASKS";
+        t.act = new Runnable() { public void run() { try { startActivity(Assist.task(c, text)); } catch (Throwable e) { Metro.toast(c, "Google Tasks wouldn't open"); } } };
+        return true;
+    }
+
+    private boolean actShop(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        String dish = r.optString("dish", "").trim();
+        if (!dish.isEmpty()) { t.a = shopFor(dish); return true; }   // a meal: its ingredients, less what you have
+        if (text.isEmpty()) return false;
+        StringBuilder got = new StringBuilder();
+        for (String it : text.split(",| and ")) if (Shopping.add(c, it.trim(), "")) { if (got.length() > 0) got.append(", "); got.append(it.trim()); }
+        t.a = got.length() == 0 ? "Already on the shopping list" : "Shopping list: " + got;
+        return true;
+    }
+
+    /** off the list; bought things go to the pantry, as a tap on the list does */
+    private boolean actUnshop(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        if (text.isEmpty()) return false;
+        java.util.ArrayList<String[]> L = Shopping.list(c);
+        if (text.matches("(?i)\\s*(?:all|everything|the (?:whole )?(?:shopping )?list|it)\\s*")) {
+            Shopping.save(c, new java.util.ArrayList<String[]>());
+            t.a = L.isEmpty() ? "The shopping list is already empty" : "Shopping list cleared: " + L.size() + (L.size() == 1 ? " thing" : " things") + " off";
+            return true;
+        }
+        boolean bought = r.optBoolean("bought", false);
+        StringBuilder gone = new StringBuilder(), miss = new StringBuilder();
+        for (String it : text.split(",| and | und | og ")) {
+            it = it.trim();
+            if (it.isEmpty()) continue;
+            java.util.ArrayList<String> hit = Shopping.find(c, it);
+            if (hit.isEmpty()) { if (miss.length() > 0) miss.append(", "); miss.append(it); continue; }
+            for (String h : hit) {
+                if (bought) Pantry.ticked(c, h, ""); else Shopping.remove(c, h);
+                if (gone.length() > 0) gone.append(", "); gone.append(h);
+            }
+        }
+        t.a = (gone.length() == 0 ? "" : "Off the shopping list: " + gone + (bought ? " (into the pantry)" : ""))
+                + (miss.length() == 0 ? "" : (gone.length() == 0 ? "" : ". ") + "Not on the list: " + miss
+                + (L.isEmpty() ? "" : ". On it: " + Shopping.joined(Shopping.list(c), 12)));
+        return true;
+    }
+
+    private boolean actNote(final Turn t, final String text) {
+        final Context c = this;
+        if (text.isEmpty()) return false;
+        t.a = "Note: " + text; t.label = Vault.on(c) ? "SAVE TO PHONE NOTES" : "KEEP IT";
+        t.act = new Runnable() { public void run() {
+            if (Vault.on(c)) { Vault.note(c, text, null); Metro.toast(c, "Saved to phone/Notes.md"); return; }
+            try { startActivity(Assist.note(c, text)); } catch (Throwable e) { Metro.toast(c, "No notes app"); } } };
+        return true;
+    }
+
+    private boolean actRead(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        ArrayList<Object[]> L = Assist.messages(c, r.optString("person", ""));
+        if (L.isEmpty()) { t.a = "No new messages"; return true; }
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < L.size() && i < 5; i++) {
+            String tx = (String) L.get(i)[3];
+            if (tx.length() > 160) tx = tx.substring(0, 157) + "\u2026";
+            b.append(L.get(i)[1]).append(((String) L.get(i)[2]).isEmpty() ? "" : " on " + L.get(i)[2]).append(": ").append(tx).append('\n');
+        }
+        if (locked()) { final String all = b.toString().trim(); t.a = L.size() + (L.size() == 1 ? " message" : " messages") + ": unlock to hear them"; t.label = "UNLOCK";
+            t.act = new Runnable() { public void run() { t.a = all; redraw(); if (t.spoken) Voice.speak(c, all); } }; return true; }
+        t.a = b.toString().trim();
+        return true;
+    }
+
+    private boolean actReply(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        ArrayList<Object[]> L = Assist.messages(c, r.optString("person", ""));
+        if (L.isEmpty() || text.isEmpty()) { t.a = "No message to answer" + (r.optString("person", "").isEmpty() ? "" : " from " + r.optString("person", "")); return true; }
+        final int i = (Integer) L.get(0)[0];
+        final String key = Link.nKey[i], who = (String) L.get(0)[1];
+        if (i >= Link.nReply.length || !Link.nReply[i]) { t.a = who + "'s message has no reply button"; return true; }
+        t.a = "Reply to " + who + ": " + text; t.label = "SEND";
+        t.act = new Runnable() { public void run() { Link.reply(c, key, text); Metro.toast(c, "Sent to " + who); } };
+        return true;
+    }
+
+    private boolean actLevel(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        final String ctl = r.optString("control", "volume");
+        final int lv = r.optInt("level", -1);
+        if (lv < 0) return false;
+        runOnUiThread(new Runnable() { public void run() { t.a = Assist.level(c, ctl, lv); redraw(); } });
+        t.a = ctl + " " + lv + " %";
+        return true;
+    }
+
+    private boolean actClaude(final Turn t, final String text) {
+        final Context c = this;
+        final Intent i = Assist.claude(c, text.isEmpty() ? t.q : text);
+        if (i == null) { t.a = "The Claude app isn't installed"; return true; }
+        t.a = "Handing it to Claude";
+        runOnUiThread(new Runnable() { public void run() { try { startActivity(i); } catch (Throwable e) { Metro.toast(c, "Claude wouldn't open"); } } });
+        return true;
+    }
+
+    private boolean actMode(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String md = r.optString("mode", "STATUS");
+        if ("STATUS".equals(md)) {
+            String cur = ModeEngine.active(c);
+            int blk = FocusShield.blockedToday(c);
+            t.a = (cur == null || cur.isEmpty() ? "No active HUD mode." : "Active mode: " + cur + ".")
+                    + (FocusTimer.running(c) ? " Focus timer running." : "")
+                    + (blk > 0 ? " Focus Shield blocked " + blk + " distractions today." : "")
+                    + "\nModes: DEEP WORK, COMMUTE, HOME EVENING, PHOTO WALK, TRAVEL, NIGHTSTAND.";
+        } else if ("OFF".equals(md)) {
+            t.a = ModeEngine.clear(c);
+        } else {
+            t.a = ModeEngine.apply(c, md);
+        }
+        return true;
+    }
+
+    private boolean actSysop(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String op = r.optString("op", "doctor");
+        if ("doctor".equals(op)) { t.sys = "SYSTEM HEALTH"; t.a = Doctor.report(c); return true; }
+        if ("power".equals(op)) {
+            t.a = "Opening Power & System sheet";
+            runOnUiThread(new Runnable() { public void run() { PowerSheet.show(AskAct.this); } });
+            return true;
+        }
+        if ("rebind".equals(op)) {
+            Link.send(c, "refresh", null, 0);
+            t.a = "Requested TN-HUD Link refresh.";
+            return true;
+        }
+        if (!Priv.ready()) { t.a = "That needs Shizuku running."; return true; }
+        if ("trim".equals(op)) {
+            Priv.run("pm trim-caches 512M");
+            t.a = "Trimmed app caches (512 MB target).";
+        } else if ("hz60".equals(op) || "hz120".equals(op)) {
+            boolean s60 = "hz60".equals(op);
+            Priv.run("settings put system peak_refresh_rate " + (s60 ? "60.0" : "120.0") + " && settings put system min_refresh_rate " + (s60 ? "60.0" : "24.0"));
+            t.a = "Display refresh rate set to " + (s60 ? "60 Hz" : "120 Hz") + ".";
+        } else if ("guard_on".equals(op) || "guard_off".equals(op)) {
+            boolean on = "guard_on".equals(op);
+            Priv.run("settings put global protect_battery " + (on ? "1" : "0"));
+            t.a = "80% Charge Guard " + (on ? "enabled" : "disabled") + ".";
+        } else return false;
+        return true;
+    }
+
+    private boolean actPaper(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String q0 = r.optString("q", "").trim();
+        if (q0.isEmpty()) return false;
+        t.sys = "PAPER CAPTURE \u00b7 OBSIDIAN";
+        state = "FETCHING METADATA\u2026"; redraw();
+        t.a = PaperCapture.capture(c, q0);
+        state = null;
+        return true;
+    }
+
+    private boolean actSnapshot(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String how = r.optString("how", "export");
+        if ("restore".equals(how)) {
+            t.a = "Restore TN-HUD config from Obsidian Backups/tnhud-snapshot.json?";
+            t.label = "RESTORE";
+            t.act = new Runnable() { public void run() { t.a = SnapshotSync.restoreSnapshot(c); redraw(); } };
+        } else {
+            t.a = SnapshotSync.exportSnapshot(c);
+        }
+        return true;
+    }
+
+    private boolean actJot(final Turn t, final String text) {
+        final Context c = this;
+        if (text.isEmpty()) {
+            t.a = "Opening Scratchpad";
+            runOnUiThread(new Runnable() { public void run() { ScratchSheet.show(AskAct.this); } });
+        } else if (Vault.on(c)) {
+            Vault.note(c, text, null);
+            t.a = "Saved to Obsidian phone/Notes.md: " + text;
+        } else {
+            Prefs.of(c).edit().putString("scratchDraft", text).apply();
+            t.a = "Saved to Scratchpad draft: " + text;
+        }
+        return true;
+    }
+
+    private boolean actRail(final Turn t, org.json.JSONObject r) {
+        String st = r.optString("q", "").trim();
+        t.sys = "DB LIVE RAIL";
+        state = "FETCHING DEPARTURES\u2026"; redraw();
+        t.a = DbRail.departures(st);
+        state = null;
+        return true;
+    }
+
+    private boolean actPhoto(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String how = r.optString("how", "recipes");
+        if ("sync".equals(how)) {
+            t.a = FilmRecipeVault.syncObsidian(c);
+        } else if ("light".equals(how)) {
+            String lt = Fuji.lightNow(c);
+            ArrayList<String[]> recs = Fuji.recipes(lt);
+            String pick = recs.isEmpty() ? "" : " · recommended: " + recs.get(0)[0];
+            HudRenderer.Data d = HudBus.data;
+            String sun = d != null && d.lkSun != null ? " · " + (d.lkSunLabel == null ? "Sun" : d.lkSunLabel) + " " + d.lkSun : "";
+            t.a = "Light now: " + lt + pick + sun;
+            t.label = "OPEN PHOTO ASSIST";
+            t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
+        } else {
+            ArrayList<FilmRecipeVault.Recipe> list = FilmRecipeVault.load(c);
+            StringBuilder sb = new StringBuilder("X-T50 film recipes (" + list.size() + "):\n");
+            for (FilmRecipeVault.Recipe fr : list) sb.append("\u2022 ").append(fr.name).append(" — ").append(fr.sim).append(" · ").append(fr.wb).append('\n');
+            t.a = sb.toString().trim();
+            t.label = "OPEN PHOTO ASSIST";
+            t.act = new Runnable() { public void run() { startActivity(new Intent(c, FujiAct.class)); } };
+        }
+        return true;
+    }
+
+    private boolean actCook(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String q0 = r.optString("q", "").trim().toLowerCase(Locale.ROOT);
+        ArrayList<Recipe> all = Recipe.all(c);
+        StringBuilder sb = new StringBuilder();
+        int hits = 0;
+        for (Recipe rc : all) {
+            if (rc.name == null) continue;
+            if (rc.name.toLowerCase(Locale.ROOT).indexOf(q0) >= 0) {
+                hits++;
+                sb.append("\u2022 ").append(rc.name).append(" (").append(rc.ingredients.size()).append(" ingredients, ").append(rc.steps.size()).append(" steps)\n");
+            }
+        }
+        t.a = hits == 0 ? "No saved recipe matching \"" + r.optString("q", "") + "\" (have " + all.size() + " in Kitchen)." : sb.toString().trim();
+        t.label = "OPEN KITCHEN";
+        t.act = new Runnable() { public void run() { startActivity(new Intent(c, KitchenAct.class)); } };
+        return true;
+    }
+
+    private boolean actBrief(final Turn t) {
+        final Context c = this;
+        t.a = "Opening Daily Brief";
+        runOnUiThread(new Runnable() { public void run() { startActivity(new Intent(c, BriefAct.class)); } });
+        return true;
+    }
+
+    private boolean actPrivacy(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String how = r.optString("how", "audit");
+        t.sys = "PRIVACY SHIELD \u00b7 SHIZUKU";
+        if ("kill".equals(how)) {
+            t.a = "Lock down all installed social media apps (strip location, clipboard, cam/mic, scans, background & restrict standby)?";
+            t.label = "KILL TRACKING";
+            t.act = new Runnable() { public void run() {
+                Bg.thread(new Runnable() { public void run() { t.a = PrivacyShield.killSocial(c); redraw(); } }, "priv-kill").start();
+            } };
+        } else if ("restore".equals(how)) {
+            t.a = PrivacyShield.restoreSocial(c);
+        } else if ("sensors_on".equals(how) || "sensors_off".equals(how)) {
+            t.a = PrivacyShield.applySensorRule(c, "sensors_on".equals(how));
+        } else if ("lock".equals(how) || "unlock".equals(how)) {
+            t.a = PrivacyShield.lockApp(c, r.optString("app", ""), "lock".equals(how));
+        } else if ("grant".equals(how)) {
+            t.a = PrivacyShield.tempGrant(c, r.optString("app", ""), r.optString("op", ""), r.optInt("minutes", 10));
+        } else {
+            t.a = PrivacyShield.audit(c);
+        }
+        return true;
+    }
+
+    private boolean actAdshield(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        t.sys = "AD SHIELD \u00b7 SHIZUKU";
+        boolean on = r.optBoolean("on", true);
+        String dns = r.optString("dns", "");
+        t.a = PrivacyShield.adShield(c, on, dns);
+        return true;
+    }
+
+    private boolean actExif(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        t.sys = "PHOTO EXIF INTELLIGENCE";
+        state = "SCANNING EXIF\u2026"; redraw();
+        t.a = AskBridges.exifStats(c, r.optString("q", ""));
+        state = null;
+        return true;
+    }
+
+    private boolean actDeep(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        String res = AskBridges.deepOpen(c, r.optString("q", ""));
+        t.a = res != null ? res : "Couldn't resolve deep link: " + r.optString("q", "");
+        return true;
+    }
+
+    private boolean actSmart(final Turn t, org.json.JSONObject r, final String text) {
+        final Context c = this;
+        t.sys = "ASK \u00b7 ACROSS THE PHONE";
+        t.a = "\u2026";
+        Extra.run(c, r.optString("q", ""), new Extra.Out() {
+            public void text(String s) { t.a = s; redraw(); }
+            public void plate(String label, Runnable act) { t.label = label; t.act = act; redraw(); }
+        });
+        return true;
+    }
+
+    private boolean actMemory(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        t.sys = "GHOST MEMORY \u00b7 PHONE/GEMMA";
+        String how = r.optString("how", "status");
+        if ("rag".equals(how)) { t.sys = "ASK'S MEMORY \u00b7 ON THIS PHONE"; t.a = Rag.status(c); }
+        else if ("ragforget".equals(how)) t.a = Rag.forget(c);
+        else if ("ragmute".equals(how)) { String[] w = r.optString("text", "on all").split(" ", 2); t.a = Rag.mute(c, w.length > 1 ? w[1] : "all", w[0].equals("off")); }
+        else if ("save".equals(how)) {
+            t.a = VaultRag.remember(c, r.optString("text", ""));
+        } else {
+            t.a = VaultRag.status(c);
+        }
+        return true;
+    }
+
+    private boolean actResearchLog(final Turn t, org.json.JSONObject r) {
+        final Context c = this;
+        t.sys = "RESEARCH LOG \u00b7 OBSIDIAN";
+        t.a = GhostSkills.appendGemmaFile(c, "Research.md", "GHOST Research Log", "- " + r.optString("text", ""));
+        return true;
+    }
+
+    private boolean actPlaybookList(final Turn t) {
+        final Context c = this;
+        t.sys = "PLAYBOOKS \u00b7 PHONE/GEMMA";
+        t.a = GhostSkills.loadPlaybook(c, "");
+        return true;
     }
 
     /** Gemma-powered system bridges: Screen-Context, UI Pilot, Inbox Triage, dumpsys Diagnostics, Clipboard Co-Pilot, Vault RAG, Routine Compiler */

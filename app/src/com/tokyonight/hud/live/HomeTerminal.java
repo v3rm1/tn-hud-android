@@ -541,11 +541,7 @@ final class HomeTerminal extends HomeView {
 
     final ArrayList<float[]> keyR = new ArrayList<float[]>();               // the rows' buttons: {l, t, r, b, row, key}
 
-    void cut(RectF q, float k) {
-        path.reset();
-        path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
-        path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
-    }
+    void cut(RectF q, float k) { Metro.cutRect(path, q, k); }
 
     final Runnable lyricTick = new Runnable() { public void run() { refresh(false); } };   // the lyrics row follows the song
 

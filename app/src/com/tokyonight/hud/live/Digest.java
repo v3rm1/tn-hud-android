@@ -34,7 +34,7 @@ final class Digest {
     /** since when the night counts: 22:00 the evening before */
     static long since(long now) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(now);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         return k.getTimeInMillis() - 2 * 3600000L;
     }
 

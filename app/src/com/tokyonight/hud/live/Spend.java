@@ -73,7 +73,7 @@ final class Spend {
 
     static long dayStart(long t) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(t);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         return k.getTimeInMillis();
     }
 

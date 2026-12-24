@@ -280,12 +280,7 @@ final class MetroShade {
         return l;
     }
 
-    TextView tv(String s, float sp_, int col) {
-        TextView t = new TextView(c);
-        t.setText(s); t.setTextColor(col); t.setTypeface(mono);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp_);
-        return t;
-    }
+    TextView tv(String s, float sp_, int col) { return Cyber.text(c, s, sp_, col, mono); }
 
     TextView bold(String s, float sp_, int col) {
         TextView t = tv(s, sp_, col);
@@ -351,16 +346,6 @@ final class MetroShade {
         } catch (Throwable ignored) { }
     }
 
-    boolean wifiOn() {
-        try {
-            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
-            for (android.net.Network n : cm.getAllNetworks()) {
-                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
-                if (nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) return true;
-            }
-        } catch (Throwable ignored) { }
-        return false;
-    }
 
     boolean btOn() {
         try { android.bluetooth.BluetoothAdapter b = android.bluetooth.BluetoothAdapter.getDefaultAdapter(); return b != null && b.isEnabled(); }
@@ -580,8 +565,8 @@ final class MetroShade {
 
     /** the Wi-Fi radio is on (connected or not) */
     boolean wifiEnabled() {
-        try { android.net.wifi.WifiManager w = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE); return w != null ? w.isWifiEnabled() : wifiOn(); }
-        catch (Throwable t) { return wifiOn(); }
+        try { android.net.wifi.WifiManager w = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE); return w != null ? w.isWifiEnabled() : Tracker.onWifi(c); }
+        catch (Throwable t) { return Tracker.onWifi(c); }
     }
 
     /** a shell command through Shizuku, then the squares again */

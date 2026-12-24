@@ -68,8 +68,6 @@ final class RagLearn {
         decay();
     }
 
-    /** a wrong answer whose snippets are known to be to blame only for the sources: nothing is learnt about words */
-    void tooLoose() { bar = clamp(bar + 0.02f, 0.18f, 0.6f); }
 
     private void decay() {
         if (aff.size() > MAX_AFF) {

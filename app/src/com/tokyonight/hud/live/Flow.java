@@ -127,7 +127,7 @@ final class Flow {
     /** today's (or tomorrow's) waking window containing or after t */
     static long[] awake(long t, int wake, int bed) {
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(t);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         long d0 = k.getTimeInMillis();
         long a = d0 + wake * 60000L, z = d0 + Math.min(bed, 24 * 60 + 120) * 60000L;
         if (t >= z) { a += 86400000L; z += 86400000L; }

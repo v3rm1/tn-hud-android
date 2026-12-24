@@ -69,7 +69,7 @@ final class Gifts {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{4}|-)-?(\\d{2})-(\\d{2})").matcher(v == null ? "" : v.trim());
         if (!m.find()) return -1;
         Calendar t = (Calendar) now.clone();
-        t.set(Calendar.HOUR_OF_DAY, 0); t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
+        Days.midnight(t);
         Calendar b = (Calendar) t.clone();
         b.set(Calendar.MONTH, Integer.parseInt(m.group(2)) - 1); b.set(Calendar.DAY_OF_MONTH, Integer.parseInt(m.group(3)));
         if (b.before(t)) b.add(Calendar.YEAR, 1);

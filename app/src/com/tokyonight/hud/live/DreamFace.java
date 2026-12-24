@@ -255,7 +255,7 @@ final class DreamFace {
     String[] tomorrow(long now) {
         ArrayList<String> L = new ArrayList<String>();
         Calendar k = Calendar.getInstance(); k.add(Calendar.DAY_OF_YEAR, 1);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         long t0 = k.getTimeInMillis();
         if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 5) t0 -= 86400000L;   // after midnight, "tomorrow" is today
         if (c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == 0) {

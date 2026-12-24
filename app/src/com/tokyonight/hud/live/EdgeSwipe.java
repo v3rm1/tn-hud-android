@@ -77,7 +77,7 @@ final class EdgeSwipe {
         String[] f = ln.trim().split("\\s+");
         if (f.length < 3) return;
         String code = f[1], val = f[2];
-        if ("ABS_MT_SLOT".equals(code)) { slot = (int) hex(val); return; }
+        if ("ABS_MT_SLOT".equals(code)) { slot = (int) Macro.Rec.hex(val); return; }
         if (code.equals("SYN_REPORT")) { if (dirty) frame(); dirty = false; return; }
         if (slot != 0) return;
         if ("ABS_MT_TRACKING_ID".equals(code)) {
@@ -85,13 +85,12 @@ final class EdgeSwipe {
                 if (fired) s.hh.post(new Runnable() { public void run() { Switcher w = s.switcher; if (w != null) w.release(true); } });   // lifted on the arc
                 id0 = -1; candidate = false;
             }
-            else { id0 = (int) hex(val); fired = false; candidate = false; stillSince = 0; y0 = -1; }
+            else { id0 = (int) Macro.Rec.hex(val); fired = false; candidate = false; stillSince = 0; y0 = -1; }
             dirty = true;
-        } else if ("ABS_MT_POSITION_X".equals(code)) { x = hex(val); dirty = true; }
-        else if ("ABS_MT_POSITION_Y".equals(code)) { y = hex(val); dirty = true; }
+        } else if ("ABS_MT_POSITION_X".equals(code)) { x = Macro.Rec.hex(val); dirty = true; }
+        else if ("ABS_MT_POSITION_Y".equals(code)) { y = Macro.Rec.hex(val); dirty = true; }
     }
 
-    static long hex(String v) { try { return Long.parseLong(v, 16); } catch (NumberFormatException e) { return 0; } }
 
     void frame() {
         if (id0 < 0) return;

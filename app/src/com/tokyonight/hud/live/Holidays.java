@@ -204,7 +204,7 @@ final class Holidays {
         String cc = home(c);
         if (cc == null) return out;
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(a);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         for (int i = 0; k.getTimeInMillis() < b && i < 31; i++, k.add(Calendar.DAY_OF_YEAR, 1))
             if (!weekend(k) && on(c, cc, k) != null) out.add(k.getTimeInMillis());
         return out;

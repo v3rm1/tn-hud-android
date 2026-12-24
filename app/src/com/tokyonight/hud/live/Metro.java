@@ -395,6 +395,13 @@ final class Metro {
         c.drawPath(chipPath, q);
     }
 
+    /** path becomes q with its top right and bottom left corners cut by k */
+    static void cutRect(Path path, android.graphics.RectF q, float k) {
+        path.reset();
+        path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
+        path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
+    }
+
     static Path ncShape(Path path, float l, float t, float r, float b, float k, float nt, float nl) {
         path.reset();
         float c = nt * 0.66f;

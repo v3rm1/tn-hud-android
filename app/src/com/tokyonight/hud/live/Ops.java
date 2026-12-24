@@ -316,7 +316,7 @@ final class Ops {
                 try {
                     android.app.usage.NetworkStatsManager nm = (android.app.usage.NetworkStatsManager) ac.getSystemService(Context.NETWORK_STATS_SERVICE);
                     java.util.Calendar k = java.util.Calendar.getInstance();
-                    k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+                    Days.midnight(k);
                     long from = k.getTimeInMillis(), to = System.currentTimeMillis();
                     long w = 0, m = 0;
                     try { android.app.usage.NetworkStats.Bucket b = nm.querySummaryForDevice(android.net.ConnectivityManager.TYPE_WIFI, null, from, to); w = b.getRxBytes() + b.getTxBytes(); } catch (Throwable ignored) { }
@@ -339,7 +339,7 @@ final class Ops {
     static long[] sun(HudRenderer.Data d) {
         if (d == null || Double.isNaN(d.obsLat)) return null;
         java.util.Calendar k = java.util.Calendar.getInstance();
-        k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         long day = k.getTimeInMillis();
         if (sun != null && sunDay == day && Math.abs(sunLat - d.obsLat) < 0.5) return sun;
         long rise = 0, set = 0;

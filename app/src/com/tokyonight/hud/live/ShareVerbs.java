@@ -43,7 +43,6 @@ final class ShareVerbs {
     /** a day word with a clock time, or a clock time with "at"/"um", is an appointment; a bare day word alone is not */
     private static boolean hasDateWords(String t) { return TIME.matcher(t).find() && (DAY.matcher(t).find() || Pattern.compile("(?i)\\b(?:at|um)\\b").matcher(t).find()); }
 
-    static boolean hasUrl(String t) { return t != null && URL.matcher(t).find(); }
 
     private static String cut(String s, int n) { return s.length() <= n ? s : s.substring(0, n - 1) + "\u2026"; }
 }

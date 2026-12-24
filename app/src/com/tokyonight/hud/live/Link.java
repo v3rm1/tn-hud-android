@@ -234,11 +234,6 @@ final class Link {
         return CODE.matcher(s).replaceAll("\u2022\u2022\u2022\u2022\u2022\u2022");
     }
 
-    static void cancelPkg(Context c, String pkg) {
-        if (pkg == null || pkg.isEmpty()) return;
-        optimisticCancelPkg(pkg);
-        send(c, "cancel_pkg", pkg, 0);
-    }
 
     static void pickMedia(Context c, String pkg) { send(c, "media_pick", pkg, 0); }
 

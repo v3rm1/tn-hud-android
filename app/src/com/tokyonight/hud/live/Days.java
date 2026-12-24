@@ -31,5 +31,10 @@ final class Days {
     };
 
     /** "07:30" */
+    /** moves k back to 00:00:00.000 of its day */
+    static void midnight(java.util.Calendar k) {
+        k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+    }
+
     static String hm(long t) { return HM.get().format(new java.util.Date(t)); }
 }

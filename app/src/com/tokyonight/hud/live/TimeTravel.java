@@ -36,7 +36,7 @@ final class TimeTravel {
     static long dateOf(String w, long now) {
         if (w == null) return -1;
         String s = w.toLowerCase(Locale.ROOT).trim().replaceAll("[.,]+$", "");
-        Calendar k = Calendar.getInstance(); k.setTimeInMillis(now); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(now); Days.midnight(k);
         long today = k.getTimeInMillis(), day = 86400000L;
         if (s.equals("yesterday")) return today - day;
         if (s.equals("today")) return today;

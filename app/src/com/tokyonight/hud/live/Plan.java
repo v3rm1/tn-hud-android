@@ -46,7 +46,7 @@ final class Plan {
     static ArrayList<Long> slots(ArrayList<long[]> busy, long from, long to, long now, int wake, int bed, int n, java.util.Set<Long> off) {
         ArrayList<long[]> cand = new ArrayList<long[]>();             // {start, day index, preference rank}
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(from);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         for (int di = 0; k.getTimeInMillis() < to && di < 31; di++, k.add(Calendar.DAY_OF_YEAR, 1)) {
             boolean we = k.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY || k.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY || off.contains(k.getTimeInMillis());
             int a = Math.max(we ? 11 * 60 : 17 * 60 + 30, wake + 60), z = Math.min(we ? 20 * 60 : 21 * 60, bed - 120);
@@ -119,7 +119,7 @@ final class Plan {
     static ArrayList<Long> find(Context c, int[] range) {
         long now = System.currentTimeMillis();
         Calendar k = Calendar.getInstance();
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         k.add(Calendar.DAY_OF_YEAR, range[0]);
         long a = k.getTimeInMillis();
         k.add(Calendar.DAY_OF_YEAR, range[1]);

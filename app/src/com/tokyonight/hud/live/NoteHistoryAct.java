@@ -158,12 +158,5 @@ public class NoteHistoryAct extends Activity {
         }
     }
 
-    private TextView tv(String s, float spSz, int col) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTypeface(mono);
-        t.setTextSize(spSz);
-        t.setTextColor(col);
-        return t;
-    }
+    private TextView tv(String s, float sp, int col) { return Cyber.text(this, s, sp, col, mono); }
 }

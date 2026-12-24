@@ -72,7 +72,7 @@ public class AlignAct extends Activity {
 
     long day0() {
         Calendar k = Calendar.getInstance();
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         k.add(Calendar.DAY_OF_YEAR, dayOff);
         return k.getTimeInMillis();
     }
@@ -105,7 +105,7 @@ public class AlignAct extends Activity {
         if (t == null) return;
         busy = true;
         final double la = hereLat, lo = hereLon;
-        final long d0; { Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0); d0 = k.getTimeInMillis(); }
+        final long d0; { Calendar k = Calendar.getInstance(); Days.midnight(k); d0 = k.getTimeInMillis(); }
         Bg.thread(new Runnable() { public void run() {
             final ArrayList<double[]> s = Align.lineUps(Astro.SUN, la, lo, (Double) t[0], (Double) t[1], d0, 366);
             final ArrayList<double[]> m = Align.lineUps(Astro.MOON, la, lo, (Double) t[0], (Double) t[1], d0, 366);

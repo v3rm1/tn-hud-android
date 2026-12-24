@@ -56,7 +56,7 @@ final class Steam {
         int[] sl = Learn.sleep(c, now);
         int bed = sl != null ? sl[0] : 23 * 60;
         Calendar k = Calendar.getInstance(); k.setTimeInMillis(now);
-        k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+        Days.midnight(k);
         long t = k.getTimeInMillis() + bed * 60000L;
         if (bed < 12 * 60) t += 86400000L;                                 // after midnight
         return t;
