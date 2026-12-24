@@ -390,6 +390,7 @@ public class ShadeService extends AccessibilityService {
     //      to the wallpaper). Tap a tile to flip it; tap the notification tile to open it after unlocking, swipe it to step
     //      through, hold it to dismiss; hold the weather tile to open the weather app. Everything else reaches the keyguard.
     View lockView;
+    Runnable lockHold;                                           // the lock layer's pending long press: dropped with the layer
     final android.os.Handler hh = new android.os.Handler(android.os.Looper.getMainLooper());
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
@@ -438,7 +439,7 @@ public class ShadeService extends AccessibilityService {
         lockView = new View(this);
         lockView.setOnTouchListener(new View.OnTouchListener() {
             float x0, y0; boolean longed, seeking; int seekSeg = -1;
-            final Runnable hold = new Runnable() { public void run() { longed = true; lockView.performHapticFeedback(0); onHold(x0, y0); } };
+            final Runnable hold = lockHold = new Runnable() { public void run() { longed = true; lockView.performHapticFeedback(0); onHold(x0, y0); } };
             public boolean onTouch(View v, MotionEvent e) {
                 if (Senses.inPocket()) return true;                 // in a pocket: touches on the lock screen are ignored
                 switch (e.getActionMasked()) {
@@ -513,6 +514,7 @@ public class ShadeService extends AccessibilityService {
 
     void removeLock() {
         hh.removeCallbacks(sleepOk);
+        if (lockHold != null) { hh.removeCallbacks(lockHold); lockHold = null; }
         if (lockView != null) try { wm.removeView(lockView); } catch (Throwable ignored) { }
         lockView = null;
         MetroLock.scrubF = -1;

@@ -1684,3 +1684,6 @@ Code clean-up, nothing new to see: settings and Ask actions split into small met
 
 601
 Floors work again: the barometer is read once a minute at a place you know, slow pressure changes are taken as weather and quick ones as stairs or a lift. The floor you are on and the floors climbed today are back in the start card.
+
+602
+Fix: a crash when the lock screen went away while a finger was still held on it.
