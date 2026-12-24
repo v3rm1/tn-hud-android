@@ -679,6 +679,19 @@ public class ShadeService extends AccessibilityService {
             }
             return;
         }
+        if (type == AccessibilityEvent.TYPE_VIEW_CLICKED || type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {   // a demonstration being recorded (Demo)
+            if (Demo.recording && !e.isPassword() && e.getPackageName() != null && !sensitivePkg(e.getPackageName().toString())) {
+                android.view.accessibility.AccessibilityNodeInfo n = e.getSource();
+                if (n != null) {
+                    CharSequence t = n.getText(), d = n.getContentDescription();
+                    String lab = type == AccessibilityEvent.TYPE_VIEW_CLICKED ? (t != null && t.length() > 0 ? t.toString() : d != null ? d.toString() : "") : (d != null && d.length() > 0 ? d.toString() : n.getHintText() != null ? n.getHintText().toString() : n.getViewIdResourceName() == null ? "" : n.getViewIdResourceName().replaceAll("^.*/", ""));
+                    if (type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) { CharSequence nt = n.getText(); Demo.event(e.getPackageName().toString(), "type", lab, nt == null ? "" : nt.toString()); }
+                    else Demo.event(e.getPackageName().toString(), "tap", lab, "");
+                    n.recycle();
+                }
+            }
+            return;
+        }
         if (type != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return;
         if (!Prefs.bool(sp, "tkToast", false)) return;
         if (getPackageName().equals(String.valueOf(e.getPackageName()))) return;
@@ -881,7 +894,7 @@ public class ShadeService extends AccessibilityService {
     static volatile String lastScreenText, lastScreenPkg;
     static volatile long lastScreenAt;
 
-    private static boolean sensitivePkg(String pkg) {
+    static boolean sensitivePkg(String pkg) {
         if (pkg == null) return false;
         String p = pkg.toLowerCase(java.util.Locale.ROOT);
         return p.indexOf("1password") >= 0 || p.indexOf("bitwarden") >= 0 || p.indexOf("keepass") >= 0

@@ -19,6 +19,7 @@ final class Extra {
         String l = line.trim().toLowerCase(Locale.ROOT);
         return Smart.parseLeave(l, 0) >= 0 || Replay.when(l, System.currentTimeMillis()) != null || Replay.recall(l) != null || Handoff.parse(l) != null
                 || Why.topic(l) != null || Repair.is(l) || Slots.bookIndex(l) >= 0 || Slots.parse(l, System.currentTimeMillis()) != null
+                || Demo.handles(Devices.app, line)
                 || Contract.parse(line, System.currentTimeMillis()) != null || Contract.is(l)
                 || PcBus.parse(line) != null || PcBus.isStatus(l) || TimeTravel.parse(line, System.currentTimeMillis()) != null
                 || PageWatch.parse(line) != null || PageWatch.isStop(l) || PageWatch.isList(l);
@@ -29,6 +30,7 @@ final class Extra {
         try {
             if (Why.topic(l) != null) { o.text(Why.answer(c, l)); return; }
             if (Repair.is(l)) { Repair.run(c, o); return; }
+            if (Demo.handles(c, q)) { Demo.run(c, q, o); return; }
             if (Contract.parse(q, System.currentTimeMillis()) != null || Contract.is(l)) { Contract.run(c, q, o); return; }
             if (PcBus.parse(q) != null || PcBus.isStatus(l)) { PcBus.run(c, q, o); return; }
             if (TimeTravel.parse(q, System.currentTimeMillis()) != null) { TimeTravel.run(c, q, o); return; }
