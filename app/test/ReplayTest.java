@@ -52,6 +52,23 @@ public class ReplayTest {
         is("in 8", Threads.in(now + 8 * 60000L + 5000, now), "in 8 min");
         is("in 3 h", Threads.in(now + 180 * 60000L, now), "in 3 h");
         is("now", Threads.in(now, now), "now");
+        // usual app and hand-off
+        Calendar u = Calendar.getInstance(); u.set(2026, 11, 24, 8, 30, 0);                 // Thursday 08:30
+        long un = u.getTimeInMillis();
+        ArrayList<Object[]> L = new ArrayList<Object[]>();
+        for (int d = 1; d <= 4; d++) L.add(new Object[]{"maps", un - d * 86400000L + 10 * 60000L});      // thursday-ish weekdays (Wed, Tue, Mon, Sun is a weekend)
+        L.add(new Object[]{"mail", un - 86400000L});
+        L.add(new Object[]{"mail", un - 2 * 86400000L});
+        L.add(new Object[]{"news", un - 86400000L + 5 * 3600000L});
+        L.add(new Object[]{"maps", un + 30 * 60000L});                                    // today does not count
+        is("usual weekday app", Usual.rank(L, un, 45, 3), "maps");                           // Wed, Tue, Mon within 45 minutes; Sun is a weekend
+        is("not enough days", Usual.rank(L, un, 45, 4), "null");
+        is("outside the window", Usual.rank(L, un + 3 * 3600000L, 45, 3), "null");
+        is("hand-off clipboard", Handoff.parse("send this to my pc"), "");
+        is("hand-off link", Handoff.parse("Send https://example.com/A to my laptop."), "https://example.com/A");
+        is("hand-off note", Handoff.parse("note to pc: buy a cable"), "buy a cable");
+        is("hand-off none", Handoff.parse("send a message to Anna"), "null");
+        is("hand-off line", Handoff.line("2026-12-24 08:30", "a\nb"), "- 2026-12-24 08:30 a b");
         System.out.println(fail == 0 ? "ReplayTest ok" : "ReplayTest " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

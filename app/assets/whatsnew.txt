@@ -1630,3 +1630,6 @@ Smart rows on the home terminal, only when they have something to say: unusual d
 
 583
 Event threads: one home row joins a calendar event with the messages and tasks that share its words, and 15 minutes before the event it becomes a brief. Day replay: the phone notes place, app and track every 15 minutes (14 days); ask "what was I doing tuesday around 3" or "what did I do yesterday". Recall: "where did I see the invoice" looks through Ask memory, the clipboard history and the replay.
+
+584
+Usual app: one home row with the app you open at this hour (three days or more of the last 14). Send to PC: "send this to my pc", "send <link> to my pc" or "note to pc: ..." writes a line to phone/ToPC.md in the vault.

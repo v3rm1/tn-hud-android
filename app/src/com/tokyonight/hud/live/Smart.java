@@ -280,7 +280,7 @@ final class Smart {
     static String answer(Context c, String q) {
         int nowMin = minuteOfDay();
         int lm = parseLeave(q, nowMin);
-        if (lm < 0) return Replay.answer(c, q);
+        if (lm < 0) { String h = Handoff.answer(c, q); return h != null ? h : Replay.answer(c, q); }
         Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
         long leaveAt = k.getTimeInMillis() + lm * 60000L;
         ArrayList<Tomorrow.Ev> E = new ArrayList<Tomorrow.Ev>();

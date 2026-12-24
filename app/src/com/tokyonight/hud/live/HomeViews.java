@@ -171,6 +171,7 @@ final class HomeViews {
             try { HomeData.Row vr = Vault.row(c); if (vr != null && vr.alert) R.add(vr); } catch (Throwable ignored) { }   // the vault in NOW only when its sync stopped
             { HomeData.Row tm = Tomorrow.row(c, d); if (tm != null) R.add(tm); }
             { HomeData.Row th = Threads.row(c); if (th != null) R.add(th); }                             // an event with a message and a task about it; ten minutes before, the brief
+            { HomeData.Row us = Usual.row(c); if (us != null && R.size() < 6) R.add(us); }                // the app you open at this hour
             R.addAll(Smart.rows(c, d));                                                                 // battery forecast, baseline, the clipboard chip: only when they have something to say                        // from 19:00: what tomorrow looks like
             try {
                 long now0 = System.currentTimeMillis();
