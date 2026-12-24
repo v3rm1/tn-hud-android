@@ -67,6 +67,21 @@ public class SmartTest {
         is("miss", w.get(1), "miss 09:00 standup by 10 min");
         is("make", w.get(2), "make 12:00 review with 170 min to spare");
         is("no events", Smart.whatIf(mid, 30, new ArrayList<Tomorrow.Ev>(), mid).get(1), "no events to make or miss");
+        // the dial
+        is("countdown half", Smart.countdown(1000, 1000 + 30 * 60000L, 60), "0.5");
+        is("countdown past", Smart.countdown(1000, 500, 60), "-1.0");
+        is("countdown far", Smart.countdown(1000, 1000 + 61 * 60000L, 60), "-1.0");
+        String sn = Smart.snapSteps("", "20261223", 14, 5000);
+        sn = Smart.snapSteps(sn, "20261223", 15, 6000);
+        sn = Smart.snapSteps(sn, "20261223", 14, 5200);
+        is("ghost replaced", Smart.ghostSteps(sn, "20261223", 14), "5200");
+        is("ghost other hour", Smart.ghostSteps(sn, "20261223", 15), "6000");
+        is("ghost none", Smart.ghostSteps(sn, "20261222", 14), "-1");
+        ArrayList<HomeData.Item> its = new ArrayList<HomeData.Item>();
+        HomeData.Item i1 = new HomeData.Item(); i1.id = 5; i1.at = 1000 + 40 * 60000L; its.add(i1);
+        HomeData.Item i2 = new HomeData.Item(); i2.id = 6; i2.at = 1000 + 20 * 60000L; its.add(i2);
+        HomeData.Item i3 = new HomeData.Item(); i3.id = 0; i3.at = 1000 + 5 * 60000L; its.add(i3);       // a task, not an event
+        is("next event", Smart.nextAt(its, 1000, 60), 1000 + 20 * 60000L);
         System.out.println(fail == 0 ? "SmartTest ok" : "SmartTest " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

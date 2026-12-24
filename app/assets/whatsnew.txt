@@ -1633,3 +1633,6 @@ Event threads: one home row joins a calendar event with the messages and tasks t
 
 584
 Usual app: one home row with the app you open at this hour (three days or more of the last 14). Send to PC: "send this to my pc", "send <link> to my pc" or "note to pc: ..." writes a line to phone/ToPC.md in the vault.
+
+585
+Countdown ring: a thin ring outside the dial drains toward the next event in the last hour, amber in the last 10 minutes. Ghost: in NOW a tick on the steps ring shows where yesterday was by this hour.

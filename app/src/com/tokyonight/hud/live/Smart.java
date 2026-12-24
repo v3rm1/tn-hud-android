@@ -171,6 +171,53 @@ final class Smart {
         return out;
     }
 
+    // ---------------------------------------------------------------------------------------------- the dial: countdown ring and ghost
+
+    /** the share of the window still to run until at: 1 at the window's start, 0 at the moment; -1 when at is past or further off than the window */
+    static float countdown(long now, long at, int windowMin) {
+        long left = at - now;
+        if (left <= 0 || left > windowMin * 60000L) return -1;
+        return left / (windowMin * 60000f);
+    }
+
+    /** the start of the next timed event within the window, or 0 */
+    static long nextAt(ArrayList<HomeData.Item> items, long now, int windowMin) {
+        long best = 0;
+        for (HomeData.Item it : items) if (it.id != 0 && !it.allDay && it.at > now && it.at - now <= windowMin * 60000L && (best == 0 || it.at < best)) best = it.at;
+        return best;
+    }
+
+    /** steps by the hour, three days ("day hour steps" lines): this hour's reading replaces the last */
+    static String snapSteps(String s, String day, int hour, long steps) {
+        ArrayList<String> L = new ArrayList<String>();
+        for (String ln : (s == null ? "" : s).split("\n")) { String t = ln.trim(); if (!t.isEmpty() && !t.startsWith(day + " " + hour + " ")) L.add(t); }
+        L.add(day + " " + hour + " " + Math.max(0, steps));
+        while (L.size() > 72) L.remove(0);
+        StringBuilder b = new StringBuilder();
+        for (String t : L) { if (b.length() > 0) b.append('\n'); b.append(t); }
+        return b.toString();
+    }
+
+    /** the steps at the end of that hour of that day, or -1 */
+    static long ghostSteps(String s, String day, int hour) {
+        for (String ln : (s == null ? "" : s).split("\n")) {
+            String[] f = ln.trim().split(" ");
+            if (f.length == 3 && f[0].equals(day) && f[1].equals(String.valueOf(hour))) try { return Long.parseLong(f[2]); } catch (NumberFormatException bad) { return -1; }
+        }
+        return -1;
+    }
+
+    static String yesterday() { Calendar k = Calendar.getInstance(); k.add(Calendar.DAY_OF_YEAR, -1); return String.format(Locale.US, "%04d%02d%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH)); }
+
+    private static volatile long ghAt; private static volatile long ghV = -1;
+
+    /** yesterday's steps by now of the day, cached a minute; -1 when unknown */
+    static long ghost(Context c) {
+        long now = System.currentTimeMillis();
+        if (now - ghAt > 60000L) { ghAt = now; ghV = ghostSteps(Prefs.str(c, "smSteps", ""), yesterday(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY)); }
+        return ghV;
+    }
+
     // ---------------------------------------------------------------------------------------------- the phone (glue)
 
     static volatile long lastSteps = -1;
@@ -193,6 +240,7 @@ final class Smart {
                 boolean chg = st == 2 || st == 5;
                 if (lv >= 0) Prefs.of(c).edit().putString("smBat", sample(Prefs.str(c, "smBat", ""), now, lv * 100 / Math.max(1, sc), chg)).apply();
             }
+            if (lastSteps >= 0) Prefs.of(c).edit().putString("smSteps", snapSteps(Prefs.str(c, "smSteps", ""), day(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY), lastSteps)).apply();
             long sm = LeftBox.screenMinToday(c);
             if (lastSteps >= 0 || sm > 0) Prefs.of(c).edit().putString("smHist", record(Prefs.str(c, "smHist", ""), day(), Math.max(0, lastSteps), sm)).apply();
         } catch (Throwable e) { Incidents.fail(c, "smart tick", e); }

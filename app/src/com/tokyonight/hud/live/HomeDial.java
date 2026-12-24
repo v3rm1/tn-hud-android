@@ -275,6 +275,38 @@ final class HomeDial extends HomeView {
         if (sweepDeg > 0) { p.setColor(col); c.drawArc(r, -90, sweepDeg, false, p); }
     }
 
+    /** a thin ring outside the dial that drains toward the next event (the last hour); amber in the last 10 minutes. In NOW, a tick on the steps ring where yesterday was by this hour */
+    void ambient(Canvas c, int curV, long now) {
+        if (!Prefs.of(ms.l).getBoolean("dlAmbient", true)) return;
+        try {
+            long at = Smart.nextAt(HomeData.events(ms.l), now, 60);
+            float cd = at == 0 ? -1 : Smart.countdown(now, at, 60);
+            float cx = cx(), cy = cy();
+            if (cd >= 0) {
+                boolean soon = at - now <= 10 * 60000L;
+                int col = soon ? HomeData.ORANGE : Metro.ACCENT;
+                float rad = 112 * dp;
+                r.set(cx - rad, cy - rad, cx + rad, cy + rad);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp * 1.2f)); p.setStrokeCap(Paint.Cap.ROUND);
+                p.setColor(HomeTimeline.withA(Metro.RULE, 0x80)); c.drawArc(r, 0, 360, false, p);
+                p.setColor(col); c.drawArc(r, -90, 360 * cd, false, p);
+                float a = (float) Math.toRadians(360 * cd - 90);
+                p.setStyle(Paint.Style.FILL); c.drawCircle(cx + rad * (float) Math.cos(a), cy + rad * (float) Math.sin(a), 2.4f * dp, p);
+                p.setStrokeCap(Paint.Cap.BUTT);
+                postInvalidateDelayed(soon ? 5000 : 15000);
+            }
+            if (curV == HomeViews.NOW && HudBus.data != null && HudBus.data.steps >= 0) {
+                long g = Smart.ghost(ms.l);
+                if (g >= 0) {
+                    float fr = Math.max(0, Math.min(1, g / 10000f)), ang = 360 * fr;
+                    float x0 = px(ang, 78 * dp), y0 = py(ang, 78 * dp), x1 = px(ang, 90 * dp), y1 = py(ang, 90 * dp);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, dp * 1.5f)); p.setColor(HomeTimeline.withA(Metro.TEXT, 0xA0));
+                    c.drawLine(x0, y0, x1, y1, p);
+                }
+            }
+        } catch (Throwable e) { Incidents.fail(ms.l, "dial ambient", e); }
+    }
+
     void cut(RectF q, float k) {
         path.reset();
         path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
@@ -330,6 +362,7 @@ final class HomeDial extends HomeView {
         } else {
             ring(c, 68 * dp, Metro.RULE, f.ringCol[2], zoom ? 0 : Math.min(360 * wq, 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650)), sw2);
         }
+        ambient(c, curV, nowDraw);
         if (wq < 1) {                                                              // the wipe's head: a bright arc running round, the new values filling in behind it
             r.set(cx - 100 * dp, cy - 100 * dp, cx + 100 * dp, cy + 100 * dp);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(10 * dp);
