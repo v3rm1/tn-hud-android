@@ -168,7 +168,6 @@ public class HudWallpaper extends WallpaperService {
             if (!v) {
                 h.removeCallbacks(tick);
                 s.setSensors(false);
-                s.setLab(false);
                 if (mode == HudRenderer.UNLOCKING) mode = HudRenderer.STATIC;   // unlocked straight into an app
                 return;
             }
@@ -251,7 +250,6 @@ public class HudWallpaper extends WallpaperService {
             d.tapAnim = Math.min(1f, (now - tapAt) / 250f);
             if (m == HudRenderer.STATIC && (d.pageAnim < 1f || d.tapAnim < 1f)) delay = 16;        // 60 fps only during transitions
             if ((m != HudRenderer.STATIC && m != HudRenderer.LOCKED) || !visible) { s.setSensors(false); }
-            if (m != HudRenderer.STATIC || !visible) s.setLab(false);
             render(m, now - t0, u);
             if (visible && delay >= 0) h.postDelayed(tick, delay);
         }

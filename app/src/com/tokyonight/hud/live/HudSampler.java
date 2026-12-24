@@ -155,7 +155,7 @@ final class HudSampler {
     void stop() {
         h.removeCallbacks(pulse);
         Link.listen(linkL, false);
-        setSensors(false); setPassive(false); setMediaRx(false); setLab(false);
+        setSensors(false); setPassive(false); setMediaRx(false);
         if (stepOn && sm != null) { try { sm.unregisterListener(stepL); } catch (Throwable ignored) { } stepOn = false; }
         if (registered) { try { ctx.unregisterReceiver(rx); } catch (Exception ignored) { } registered = false; }
     }
@@ -196,101 +196,6 @@ final class HudSampler {
         d.tiltX = tx; d.tiltY = ty;
         long up = android.os.SystemClock.uptimeMillis();
         if (up - tiltKick > 40 && up - MetroLock.lastDraw < 2000) { tiltKick = up; MetroLock.kickNow(); }   // only while the lock screen is up
-    }
-
-    // ---- sensor lab: magnetometer, barometer, light (home screen only)
-    final float[] lastM = new float[3];
-    float lastP = Float.NaN, lastL = Float.NaN, hx, hy, wxMsl = Float.NaN, decl;
-    boolean labOn, declOk;
-    double declLat = Double.NaN, declLon = Double.NaN;
-    long lastPSave;
-    final SensorEventListener labL = new SensorEventListener() {
-        public void onSensorChanged(SensorEvent e) {
-            int t = e.sensor.getType();
-            if (t == Sensor.TYPE_MAGNETIC_FIELD) { lastM[0] = e.values[0]; lastM[1] = e.values[1]; lastM[2] = e.values[2]; }
-            else if (t == Sensor.TYPE_PRESSURE) lastP = e.values[0];
-            else if (t == Sensor.TYPE_LIGHT) lastL = e.values[0];
-        }
-        public void onAccuracyChanged(Sensor sn, int a) { }
-    };
-
-    void setLab(boolean want) {
-        if (sm == null) sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
-        if (sm == null) return;
-        if (want && !labOn) {
-            Sensor m = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD), pr = sm.getDefaultSensor(Sensor.TYPE_PRESSURE), li = sm.getDefaultSensor(Sensor.TYPE_LIGHT);
-            d.hasMag = m != null;
-            if (m != null) sm.registerListener(labL, m, SensorManager.SENSOR_DELAY_UI);
-            if (pr != null) sm.registerListener(labL, pr, SensorManager.SENSOR_DELAY_NORMAL);
-            if (li != null) sm.registerListener(labL, li, SensorManager.SENSOR_DELAY_NORMAL);
-            java.util.Arrays.fill(lastM, 0f); lastP = Float.NaN; lastL = Float.NaN; hx = 0; hy = 0;
-            labOn = true;
-        } else if (!want && labOn) {
-            sm.unregisterListener(labL); labOn = false;
-        }
-    }
-
-    /** heading (true if declination known), field, tilt, pressure/altitude, light */
-    void labCompute() {
-        if (!labOn) { d.heading = Float.NaN; d.fieldUT = Float.NaN; d.hPa = Float.NaN; d.lux = Float.NaN; d.pitch = Float.NaN; return; }
-        boolean haveA = lastA[0] != 0 || lastA[1] != 0 || lastA[2] != 0, haveM = lastM[0] != 0 || lastM[1] != 0 || lastM[2] != 0;
-        d.fieldUT = haveM ? (float) Math.sqrt(lastM[0] * lastM[0] + lastM[1] * lastM[1] + lastM[2] * lastM[2]) : (d.hasMag ? Float.NaN : Float.NaN);
-        float[] Rm = new float[9], I = new float[9], o = new float[3];
-        if (haveA && haveM && SensorManager.getRotationMatrix(Rm, I, lastA, lastM)) {
-            SensorManager.getOrientation(Rm, o);
-            d.pitch = (float) Math.toDegrees(o[1]); d.roll = (float) Math.toDegrees(o[2]);
-            float az;
-            if (Math.abs(d.pitch) > 45 || Math.abs(d.roll) > 45) {          // held upright: direction the back camera faces
-                float[] R2 = new float[9], o2 = new float[3];
-                SensorManager.remapCoordinateSystem(Rm, SensorManager.AXIS_X, SensorManager.AXIS_Z, R2);
-                SensorManager.getOrientation(R2, o2); az = (float) Math.toDegrees(o2[0]);
-            } else az = (float) Math.toDegrees(o[0]);                        // lying flat: direction the top edge points
-            if (!Double.isNaN(d.obsLat) && (d.obsLat != declLat || d.obsLon != declLon)) {
-                try {
-                    decl = new android.hardware.GeomagneticField((float) d.obsLat, (float) d.obsLon, 0f, System.currentTimeMillis()).getDeclination();
-                    declOk = true; declLat = d.obsLat; declLon = d.obsLon;
-                } catch (Throwable ignored) { }
-            }
-            if (declOk) az += decl;
-            d.headTrue = declOk;
-            double t = Math.toRadians(az);                                   // circular low-pass
-            hx = hx * 0.75f + 0.25f * (float) Math.cos(t); hy = hy * 0.75f + 0.25f * (float) Math.sin(t);
-            d.heading = (float) ((Math.toDegrees(Math.atan2(hy, hx)) + 360) % 360);
-        } else { d.heading = Float.NaN; }
-        d.hPa = lastP;
-        if (!Float.isNaN(lastP)) {
-            boolean qnh = !Float.isNaN(wxMsl) && wxMsl > 900;
-            d.altM = SensorManager.getAltitude(qnh ? wxMsl : SensorManager.PRESSURE_STANDARD_ATMOSPHERE, lastP);
-            d.altQnh = qnh;
-        } else d.altM = Float.NaN;
-        d.lux = lastL;
-    }
-
-    /** pressure history in prefs (one point / 10 min, 4 h kept) -> 3 h tendency */
-    void pressureTrend() {
-        if (Float.isNaN(lastP)) { d.hPaTrend = Float.NaN; return; }
-        long now = System.currentTimeMillis();
-        SharedPreferences sp = Prefs.of(ctx);
-        String h = sp.getString("pHist", "");
-        StringBuilder keep = new StringBuilder();
-        long bestDt = Long.MAX_VALUE; float best = Float.NaN;
-        for (String e : h.split(";")) {
-            int i = e.indexOf(',');
-            if (i <= 0) continue;
-            try {
-                long t = Long.parseLong(e.substring(0, i)); float v = Float.parseFloat(e.substring(i + 1));
-                if (now - t > 4 * 3600000L) continue;
-                keep.append(t).append(',').append(v).append(';');
-                long dt = Math.abs((now - t) - 3 * 3600000L);
-                if (dt < 45 * 60000L && dt < bestDt) { bestDt = dt; best = v; }
-            } catch (Exception ignored) { }
-        }
-        d.hPaTrend = Float.isNaN(best) ? Float.NaN : lastP - best;
-        if (now - lastPSave > 10 * 60000L) {
-            lastPSave = now;
-            keep.append(now).append(',').append(String.format(Locale.US, "%.2f", lastP)).append(';');
-            sp.edit().putString("pHist", keep.toString()).apply();
-        }
     }
 
     void setSensors(boolean want) { setSensors(want, true); }
@@ -1046,7 +951,7 @@ final class HudSampler {
             try {
                 js = new JSONObject(SetWallpaper.get(new URL(String.format(Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
-                    + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl"
+                    + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m"
                     + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&minutely_15=precipitation"
                     + "&hourly=cloud_cover_low,cloud_cover_mid,temperature_2m,precipitation_probability,freezing_level_height"
                     + "&wind_speed_unit=ms&timezone=auto&forecast_days=2", lat, lon))));
@@ -1070,7 +975,6 @@ final class HudSampler {
                     d.wxCode = cur.optInt("weather_code", -1);
                     d.wxWind = (float) cur.optDouble("wind_speed_10m", Double.NaN);
                     d.wxWindDir = (float) cur.optDouble("wind_direction_10m", Double.NaN);
-                    wxMsl = (float) cur.optDouble("pressure_msl", Double.NaN);
                     JSONObject dl = fj.optJSONObject("daily");
                     if (dl != null) {
                         d.wxHi = (float) dl.getJSONArray("temperature_2m_max").getDouble(0);
@@ -1393,7 +1297,6 @@ final class HudSampler {
         updateMedia();
         computeLock();
         v20Tick();
-        if (labOn) pressureTrend();
         d.fullInMs = -1;
         if (d.charging && Build.VERSION.SDK_INT >= 28) {
             try {

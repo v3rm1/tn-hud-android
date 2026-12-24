@@ -16,8 +16,8 @@ import java.util.Locale;
  *               across the waking day. A model of a typical day, not a measurement
  *   daylight    minutes outdoors in daylight: once a minute the light sensor (1,500 lux or more), or a walk being
  *               recorded, with the sun up
- *   floors      the barometer's altitude (weather-corrected by the sea-level pressure) against where it was when you
- *               arrived at a place: the floor you're on (3.1 m each) and the floors climbed today
+ *   floors      once a minute the barometer's altitude against where it was when you arrived at a place: the floor
+ *               you're on (3.1 m each) and the floors climbed today; slow drift is the weather and is taken out
  *   shifts      each day's bedtime, sleep length, steps, screen time and daylight are kept 60 days; a habit has
  *               shifted when 4 of the last 5 days lie the same side of the earlier 30's mean and the difference
  *               exceeds both their spread and a floor (20 min, 1,500 steps ...)
@@ -64,18 +64,25 @@ final class Body {
         return new long[]{score, iDip < 0 ? 0 : base + iDip * 15 * 60000L, base + iBest * 15 * 60000L};
     }
 
+    interface Reading { void on(float v); }
+
+    /** one reading of a sensor, on the main thread, then the sensor is off again; nothing when the phone hasn't got it */
+    private static void once(Context c, int type, final Reading r) {
+        final android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+        android.hardware.Sensor s = sm == null ? null : sm.getDefaultSensor(type);
+        if (s != null) sm.registerListener(new android.hardware.SensorEventListener() {
+            public void onSensorChanged(android.hardware.SensorEvent e) { sm.unregisterListener(this); r.on(e.values[0]); }
+            public void onAccuracyChanged(android.hardware.Sensor x, int a) { }
+        }, s, android.hardware.SensorManager.SENSOR_DELAY_NORMAL);
+    }
+
     // ================================================================ daylight
     static volatile float lux = Float.NaN;
 
     static void daylight(Context c, SharedPreferences p) {
         android.location.Location f = Places.fix;
         if (f == null || Astro.pos(Astro.SUN, System.currentTimeMillis(), f.getLatitude(), f.getLongitude())[0] < 0) return;
-        final android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
-        android.hardware.Sensor s = sm == null ? null : sm.getDefaultSensor(android.hardware.Sensor.TYPE_LIGHT);
-        if (s != null) sm.registerListener(new android.hardware.SensorEventListener() {             // one reading, then off
-            public void onSensorChanged(android.hardware.SensorEvent e) { lux = e.values[0]; sm.unregisterListener(this); }
-            public void onAccuracyChanged(android.hardware.Sensor x, int a) { }
-        }, s, android.hardware.SensorManager.SENSOR_DELAY_NORMAL);
+        once(c, android.hardware.Sensor.TYPE_LIGHT, new Reading() { public void on(float v) { lux = v; } });
         boolean out = (!Float.isNaN(lux) && lux >= 1500) || Tracker.rec != null;
         if (out) p.edit().putInt("bdLightMin", p.getInt("bdLightMin", 0) + 1).apply();
         lux = Float.NaN;
@@ -86,22 +93,47 @@ final class Body {
     // ================================================================ floors
     static volatile int floor; static volatile String floorAt;
 
-    static void floors(Context c, SharedPreferences p) {
-        HudRenderer.Data d = HudBus.data;
+    static final float FLOOR_M = 3.1f;
+
+    static void floors(final Context c, SharedPreferences p) {
+        if (p.getString("plNow", "").isEmpty()) {                      // away: the next arrival is a new ground floor
+            floorAt = null; floor = 0;
+            if (!p.getString("bdFloorPlace", "").isEmpty()) p.edit().putString("bdFloorPlace", "").apply();
+            return;
+        }
+        once(c, android.hardware.Sensor.TYPE_PRESSURE, new Reading() { public void on(float hPa) {
+            floorAt(sp(c), android.hardware.SensorManager.getAltitude(android.hardware.SensorManager.PRESSURE_STANDARD_ATMOSPHERE, hPa), System.currentTimeMillis());
+        } });
+    }
+
+    /** a minute's altitude at the place you're at; the state is kept in prefs, so a restart upstairs stays upstairs */
+    private static void floorAt(SharedPreferences p, float alt, long now) {
         String at = p.getString("plNow", "");
-        if (d == null || Float.isNaN(d.altM) || !d.altQnh || at.isEmpty()) { floorAt = null; floor = 0; return; }
+        if (at.isEmpty()) return;
+        SharedPreferences.Editor e = p.edit().putFloat("bdFloorAlt", alt).putLong("bdFloorSeen", now);
         if (!at.equals(p.getString("bdFloorPlace", ""))) {             // arrived: this is the ground floor
-            p.edit().putString("bdFloorPlace", at).putFloat("bdFloorBase", d.altM).apply();
-            floorAt = at; floor = 0; return;
+            floor = 0;
+            e.putString("bdFloorPlace", at).putFloat("bdFloorBase", alt).putInt("bdFloor", 0);
+        } else {
+            float base = rebase(p.getFloat("bdFloorBase", alt), p.getFloat("bdFloorAlt", alt), alt, (now - p.getLong("bdFloorSeen", now)) / 60000f);
+            int was = p.getInt("bdFloor", 0);
+            floor = floorOf(alt - base, was);
+            e.putFloat("bdFloorBase", base).putInt("bdFloor", floor);
+            if (floor > was) e.putInt("bdFloorsUp", p.getInt("bdFloorsUp", 0) + floor - was);
         }
-        float h = d.altM - p.getFloat("bdFloorBase", d.altM);
-        int f = Math.round(h / 3.1f);
-        if (Math.abs(h - floor * 3.1f) > 2.2f) {                       // hysteresis: a floor change is a clear one
-            if (f > floor) p.edit().putInt("bdFloorsUp", p.getInt("bdFloorsUp", 0) + (f - floor)).apply();
-            floor = f;
-        }
+        e.apply();
         floorAt = at;
     }
+
+    /** the ground's altitude after a reading: a slow change is the weather and moves the ground too, a quick one is you on the
+     *  stairs. 1 hPa an hour, a passing front, reads as 0.14 m a minute; a floor takes well under one */
+    static float rebase(float base, float before, float alt, float minutes) {
+        float moved = alt - before;
+        return Math.abs(moved) <= Math.max(0.6f, 0.15f * minutes) ? base + moved : base;
+    }
+
+    /** the floor at height h over the ground, staying on the last one until the change is a clear one */
+    static int floorOf(float h, int last) { return Math.abs(h - last * FLOOR_M) > 2.2f ? Math.round(h / FLOOR_M) : last; }
 
     static int floorsToday(Context c) { return sp(c).getInt("bdFloorsUp", 0); }
 

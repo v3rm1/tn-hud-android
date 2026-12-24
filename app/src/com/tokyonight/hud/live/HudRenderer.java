@@ -113,11 +113,8 @@ public final class HudRenderer {
         public long[] cloudT; public float[] cloudV;          // hourly max(low, mid) cloud cover, %
         public int steps = -1, unlocks;
         public final int[] btLvl2 = {-1, -1, -1, -1};
-        // sky / sensor lab
+        // sky
         public double obsLat = Double.NaN, obsLon = Double.NaN;
-        public float heading = Float.NaN, fieldUT = Float.NaN, hPa = Float.NaN, hPaTrend = Float.NaN, altM = Float.NaN, lux = Float.NaN,
-                pitch = Float.NaN, roll = Float.NaN;
-        public boolean headTrue, altQnh, hasMag;
         // calendar
         public final String[] calT = new String[2];
         public final String[] calLoc = new String[2];          // event location, "" if none
@@ -146,7 +143,7 @@ public final class HudRenderer {
         public long lockFrameMs = 1000;                       // frame time the Metro lock screen asks for (flips: ~40 ms)
         public boolean launcherMode; public String widgetLabel;                                // favourites bar removed: modules use its space, readouts at the bottom                      // overlay opacity at full night dimming, 0.3 .. 0.7
         public float pageAnim = 1f, tapAnim = 1f;
-        public boolean virtualPages, labShown;
+        public boolean virtualPages;
         /** [0] single page, [1..3] tabs; columns = MOD_* */
         public final boolean[][] mods = {
             {true, true, true, true, true, false, false, false, false, false, false},
