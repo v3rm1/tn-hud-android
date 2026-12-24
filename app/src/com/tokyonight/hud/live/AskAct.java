@@ -1950,9 +1950,12 @@ public class AskAct extends Activity {
                 return true;
             }
             case "smart": {
-                t.sys = "WHAT IF";
-                String sa = Smart.answer(c, r.optString("q", ""));
-                t.a = sa == null ? "Nothing to work out." : sa;
+                t.sys = "ASK \u00b7 ACROSS THE PHONE";
+                t.a = "\u2026";
+                Extra.run(c, r.optString("q", ""), new Extra.Out() {
+                    public void text(String s) { t.a = s; redraw(); }
+                    public void plate(String label, Runnable act) { t.label = label; t.act = act; redraw(); }
+                });
                 return true;
             }
             case "memory": {

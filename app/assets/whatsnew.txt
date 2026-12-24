@@ -1660,3 +1660,6 @@ Adaptive density: the home rows tighten to 85 per cent when the phone lies flat 
 
 593
 Ghost timeline widened: a tick across a ring shows yesterday by this hour for steps (NOW), tasks done (FOCUS), memory and storage (OPS); the steps row lists "yesterday by now".
+
+594
+Ask across the phone: "why is my battery draining / my phone hot / it slow / didnt I get a message from Anna" lists the evidence (battery samples, top app, heat, focus, Do Not Disturb, held list, junk filter). "fix it" checks notification access, accessibility, usage access, calendar, location, Termux and the vault queue, writes waiting captures at once and offers one plate that opens the right settings page.
