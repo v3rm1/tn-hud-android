@@ -332,9 +332,16 @@ final class HomeTerminal extends HomeView {
         if (chipRow == null) return;
         chipRow.removeAllViews();
         ArrayList<String> items = new ArrayList<String>();
+        if (Prefs.of(ms.l).getBoolean("askSug", true)) {                           // FOR NOW first: the questions you usually ask at this hour, one tap
+            try {
+                for (AskSuggest.Sug g : AskSuggest.rank(Prefs.str(ms.l, "askQlog", ""), Prefs.str(ms.l, "askQhide", ""), System.currentTimeMillis(), 2)) items.add(g.q);
+            } catch (Throwable e) { Incidents.fail(ms.l, "for now chips", e); }
+        }
         for (String ln : Prefs.str(ms.l, "hmHist", "").split("\n")) {
             String t = ln.trim();
-            if (!t.isEmpty() && items.size() < 4) items.add(t);
+            boolean dup0 = false;
+            for (String x : items) if (x.equalsIgnoreCase(t)) { dup0 = true; break; }
+            if (!t.isEmpty() && !dup0 && items.size() < 6) items.add(t);
         }
         for (String b : cmdsForView(HomeViews.of(ms.l))) {
             boolean dup = false;

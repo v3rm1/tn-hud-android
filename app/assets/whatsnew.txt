@@ -1621,3 +1621,6 @@ Tomorrow card: from 19:00 the home terminal and lock screen show tomorrow: first
 
 580
 Design pass: lit edges (the first fifth of a frame glows in the accent with a soft bloom: cards, open rows, shade cards); one accent (rows on the home terminal and lock screen take the accent; only red and orange keep their meaning; switch One accent); focus lens (open one row on the home terminal and the others step back); pages grow out of the tile you touched.
+
+581
+Home terminal: the chips under the prompt start with FOR NOW, the two questions you usually ask at this hour; one tap asks.
