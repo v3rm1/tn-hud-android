@@ -429,6 +429,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(button("Export Theme Park palette PNG", 0, new View.OnClickListener() { public void onClick(View v) {
             Metro.toast(SetWallpaper.this, ThemeSync.exportThemeParkPalette(SetWallpaper.this));
         } }));
+        look.addView(switchItem("One accent", "Rows on the home terminal and lock screen use the accent colour; only red (needs you) and orange (changing) keep their own. Off: every row keeps its own hue.", "msOneAccent", true, null));
         look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
         look.addView(switchItem("Neon glow", "The cyberpunk layer: big type glows softly, the sys sheet has a neon edge.", "msCyber", true, null));
         look.addView(chipItem("Clock size", "The clocks on the home screen, lock screen, pull-down and wallpaper. Small leaves the time to your watch; the screen saver keeps its large clock.",

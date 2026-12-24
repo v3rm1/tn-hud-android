@@ -507,13 +507,16 @@ final class HomeTerminal extends HomeView {
         float kw = keyW(), K = k();
         boolean typing = rowsAt >= 0 && Motion.now() - rowsAt < 700 && Motion.on(ms.l);
         if (Motion.booting() || chg.live() || typing) postInvalidateOnAnimation();
+        boolean anyOpen = false;
+        for (HomeData.Row x0 : shown) if (open.contains(x0.key) && !x0.detail.isEmpty()) { anyOpen = true; break; }
         for (int i = 0; i < shown.size(); i++) {
             HomeData.Row x = shown.get(i);
             float top = tops[i], h = hs[i];
             // the boot (or a swap of rows): each row types in after the one above, its value decoding; a changed value decodes too
             float bq = typing ? Motion.out((Motion.now() - rowsAt - i * 45L) / 260f) : Motion.boot(140 + i * 45L, 260), cq = chg.q(x.key, 500);
             if (bq <= 0) continue;
-            int rsc = bq < 1 ? c.saveLayerAlpha(0, top, w, top + h, Math.round(255 * bq)) : c.save();
+            float fa = anyOpen && !(open.contains(x.key) && !x.detail.isEmpty()) ? 0.45f : 1f;      // focus lens: while one row is open the rest step back
+            int rsc = bq < 1 || fa < 1 ? c.saveLayerAlpha(0, top, w, top + h, Math.round(255 * bq * fa)) : c.save();
             c.translate(-(1 - bq) * 14 * dp + Motion.jitter(bq, 3 * dp, i), 0);
             if (cq < 1) { p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, Math.round(255 * (1 - cq)))); c.drawRect(0, top + 8 * dp * K, 2 * dp, top + 32 * dp * K, p); }
             boolean exp = open.contains(x.key) && !x.detail.isEmpty();
@@ -522,13 +525,14 @@ final class HomeTerminal extends HomeView {
                 path.reset(); float k = 9 * dp;
                 path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k); path.lineTo(r.right, r.bottom); path.lineTo(r.left + k, r.bottom); path.lineTo(r.left, r.bottom - k); path.close();
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(x.alert ? HomeData.RED : Metro.ACCENT, 0xFF)); c.drawPath(path, p);
+                Metro.lit(c, path, x.alert ? HomeData.RED : Metro.ACCENT, dp, p);
             } else {
                 p.setStyle(Paint.Style.FILL); p.setColor(0xFF12141F); c.drawRect(0, top + h - dp, w, top + h, p);
             }
             float px0 = exp ? 12 * dp : 0;
             tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.mono(ms.l));
             float base = Metro.mid(tp, top + 20 * dp * K);                          // one baseline for the row, centred on its line
-            tp.setColor(x.alert ? HomeData.RED : x.col == Metro.TEXT ? Metro.DIM : x.col);
+            tp.setColor(x.alert ? HomeData.RED : x.col == Metro.TEXT ? Metro.DIM : Metro.role(x.col));
             c.drawText(exp ? "▾" : x.alert ? "!" : "›", px0, base, tp);
             tp.setColor(x.alert ? HomeData.RED : exp ? Metro.ACCENT : Metro.DIM);
             c.drawText(x.label(), px0 + 16 * dp, base, tp);
@@ -536,7 +540,7 @@ final class HomeTerminal extends HomeView {
             tp.setTextSize(10 * sd);
             float rightW = x.right.isEmpty() ? 0 : Math.min(tp.measureText(x.right), w * 0.3f) + 8 * dp, dlW = dl == null ? 0 : tp.measureText(dl) + 8 * dp;
             float reserve = (x.spark != null ? 76 * dp : 0) + rightW + dlW + 4 * dp + (x.keys != null ? x.keys.length * 38 * dp * K : 0);   // measured, so the right-hand notes never overlap the value
-            tp.setTextSize(13 * sd); tp.setColor(x.col);
+            tp.setTextSize(13 * sd); tp.setColor(Metro.role(x.col));
             String shownV = Metro.shrink(tp, Motion.decode(x.value, Math.min(bq, cq)), w - (px0 + kw) - reserve);
             if (typing && bq < 1) shownV = shownV.substring(0, Math.max(0, Math.min(shownV.length(), Math.round(shownV.length() * bq))));   // typed in
             c.drawText(shownV, px0 + kw, base, tp);
@@ -550,8 +554,8 @@ final class HomeTerminal extends HomeView {
                 float ks = 32 * dp * K, kg = 6 * dp;
                 for (int k = x.keys.length - 1; k >= 0; k--) {
                     r.set(rx - ks, top + 4 * dp * K, rx, top + 4 * dp * K + ks); cut(r, 6 * dp);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(k == 1 ? HomeTimeline.withA(x.col, 0xFF) : Metro.LINE); c.drawPath(path, p);
-                    tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(14 * sd); tp.setColor(k == 1 ? x.col : Metro.TEXT);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(k == 1 ? HomeTimeline.withA(Metro.role(x.col), 0xFF) : Metro.LINE); c.drawPath(path, p);
+                    tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(14 * sd); tp.setColor(k == 1 ? Metro.role(x.col) : Metro.TEXT);
                     c.drawText(x.keys[k], r.centerX(), Metro.mid(tp, r.centerY()), tp);
                     keyR.add(new float[]{r.left, r.top, r.right, r.bottom, i, k});
                     rx -= ks + kg;
@@ -571,7 +575,7 @@ final class HomeTerminal extends HomeView {
                 p.setStyle(Paint.Style.FILL);
                 for (int k = 0; k < x.spark.length; k++) {
                     float bh = Math.max(dp, 14 * dp * x.spark[k] / mx);
-                    p.setColor(HomeTimeline.withA(x.col == Metro.TEXT ? Metro.DIM : x.col, k == x.spark.length - 1 ? 0xFF : 0x88));
+                    p.setColor(HomeTimeline.withA(x.col == Metro.TEXT ? Metro.DIM : Metro.role(x.col), k == x.spark.length - 1 ? 0xFF : 0x88));
                     c.drawRect(sx + k * (bw + gap), base - bh, sx + k * (bw + gap) + bw, base, p);
                 }
             }

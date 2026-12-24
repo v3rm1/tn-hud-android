@@ -297,6 +297,7 @@ final class Motion {
         final Path path = new Path();
         final float cut, sw, tick;
         float progress = 1;                                         // how much of the outline is drawn (0..1)
+        private Paint litP;
 
         /** fill (0: none), stroke colour and width (0: none), the corner cut, corner ticks' length (0: none) */
         Frame(int fill, int stroke, float strokePx, float cutPx, float tickPx) {
@@ -314,7 +315,10 @@ final class Motion {
         @Override public void draw(Canvas c) {
             if (f.getColor() != 0) c.drawPath(path, f);
             if (sw > 0 && s.getColor() != 0) {
-                if (progress >= 1) c.drawPath(path, s);
+                if (progress >= 1) {
+                    c.drawPath(path, s);
+                    if ((s.getColor() >>> 24) >= 0x70) { if (litP == null) litP = new Paint(Paint.ANTI_ALIAS_FLAG); Metro.lit(c, path, s.getColor() | 0xFF000000, Math.max(0.6f, sw), litP); }   // the lit edge
+                }
                 else {
                     android.graphics.PathMeasure pm = new android.graphics.PathMeasure(path, true);
                     Path part = new Path();

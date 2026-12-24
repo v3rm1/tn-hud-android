@@ -59,6 +59,7 @@ final class DeckCards {
         Metro.ncShape(path, x0, top, x1, Math.max(top + 24 * dp, bottom), 8 * dp, 2 * dp, (x1 - x0) * 0.3f);
         q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(Metro.LINE);
         cv.drawPath(path, q);
+        Metro.lit(cv, path, Metro.ACCENT, dp, q);
         q.setStyle(st); q.setStrokeWidth(sw); q.setColor(col);
     }
 }

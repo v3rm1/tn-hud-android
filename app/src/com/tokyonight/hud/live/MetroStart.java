@@ -585,7 +585,11 @@ final class MetroStart {
     void blockSlot(String what, long from, long to) { DayPlan.block(l, what, from, to); }
 
     void startIntent(Intent i) {
-        try { l.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+        try {                                                    // the page grows out of the tile you touched
+            android.os.Bundle o = null;
+            if (Metro.touchX >= 0 && Motion.on(l)) o = android.app.ActivityOptions.makeScaleUpAnimation(l.getWindow().getDecorView(), (int) Metro.touchX - 70, (int) Metro.touchY - 45, 140, 90).toBundle();
+            l.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), o);
+        } catch (Exception e) { Incidents.fail(l, "open page", e); }
     }
 
     /** a moment opened (from the lock screen or the pull-down, or a sys row): what it is about */

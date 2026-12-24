@@ -26,6 +26,30 @@ final class Metro {
 
     /** the accent (Settings > Launcher > Metro > Accent): cyan, magenta or amber; read again on every resume / frame */
     static volatile int ACCENT = 0xFF7DCFFF;
+    static volatile boolean oneAccent = true;                       // one accent per screen: green, yellow, blue, cyan and violet rows take the accent; red and orange keep their meaning
+    static volatile float touchX = -1, touchY = -1;                // where the last finger landed on the home screen, for the page that grows out of it
+
+    /** the colour a row is drawn in: red (needs you) and orange (changing) stay, text and dim stay, every other hue is the accent */
+    static int role(int col) { return role(col, oneAccent, ACCENT); }
+    static int role(int col, boolean one, int accent) {
+        if (!one) return col;
+        return col == HomeData.GREEN || col == HomeData.YELLOW || col == HomeData.BLUE || col == HomeData.CYAN || col == HomeData.VIOLET ? accent : col;
+    }
+
+    /** the lit edge of a frame: the first fifth of the outline from its top-left corner in full colour with a soft bloom, the rest left to the caller's line */
+    static void lit(Canvas c, Path p, int col, float dp, Paint q) {
+        android.graphics.PathMeasure pm = new android.graphics.PathMeasure(p, true);
+        float len = pm.getLength();
+        if (len <= 0) return;
+        Path part = new Path();
+        pm.getSegment(0, len * 0.2f, part, true);
+        Paint.Style st = q.getStyle(); float sw = q.getStrokeWidth(); int oc = q.getColor();
+        q.setStyle(Paint.Style.STROKE); q.setStrokeCap(Paint.Cap.ROUND);
+        q.setStrokeWidth(6 * dp); q.setColor((col & 0x00FFFFFF) | 0x12000000); c.drawPath(part, q);       // bloom: three widening, fainter strokes
+        q.setStrokeWidth(4 * dp); q.setColor((col & 0x00FFFFFF) | 0x20000000); c.drawPath(part, q);
+        q.setStrokeWidth(2.4f * dp); q.setColor((col & 0x00FFFFFF) | 0xFF000000); c.drawPath(part, q);
+        q.setStrokeCap(Paint.Cap.BUTT); q.setStyle(st); q.setStrokeWidth(sw); q.setColor(oc);
+    }
     /** faction accents: Netwatch cyan, Voodoo Boys magenta, Militech amber, Arasaka red; each with its own glow strength */
     static final int[] ACCENTS = {0xFF7DCFFF, 0xFFBB9AF7, 0xFFE0AF68, 0xFFF7768E};
     static final float[] GLOWS = {1f, 1.15f, 0.85f, 1.3f};
@@ -38,6 +62,7 @@ final class Metro {
     static volatile int situAcc;
 
     static void loadAccent(android.content.SharedPreferences sp) {
+        oneAccent = sp == null || sp.getBoolean("msOneAccent", true);
         loadAccent0(sp);
         if (SkyTint.cur != 0 && (sp == null || sp.getBoolean("skyTintOn", true))) ACCENT = blend(ACCENT, SkyTint.cur, SkyTint.MIX);   // the real sky, under the album's and the situation's colours
         if (situAcc != SA_LOWBAT && (sp == null || sp.getBoolean("msArtAcc", true)) && Link.mediaActive() && Link.mArt != null) {

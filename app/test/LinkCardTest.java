@@ -57,6 +57,12 @@ public class LinkCardTest {
         is("rain at leave", L.get(4), "rain when you leave (70 %)");
         is("first free hour", L.get(5), "first free hour: 08:00");
         is("an empty day", Tomorrow.lines(d0, new java.util.ArrayList<Tomorrow.Ev>(), -1, null, null, null, d0).get(0), "no events");
+        int acc = 0xFF7DCFFF;
+        is("green row takes the accent", Metro.role(0xFF9ECE6A, true, acc), acc);
+        is("violet row takes the accent", Metro.role(0xFFBB9AF7, true, acc), acc);
+        is("red keeps its meaning", Metro.role(0xFFF7768E, true, acc), 0xFFF7768E);
+        is("orange keeps its meaning", Metro.role(0xFFFF9E64, true, acc), 0xFFFF9E64);
+        is("off: unchanged", Metro.role(0xFF9ECE6A, false, acc), 0xFF9ECE6A);
         System.out.println(fail == 0 ? "LinkCardTest ok" : fail + " failed");
         if (fail > 0) System.exit(1);
     }
