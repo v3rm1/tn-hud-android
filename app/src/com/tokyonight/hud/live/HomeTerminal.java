@@ -363,6 +363,22 @@ final class HomeTerminal extends HomeView {
             } });
             chipRow.addView(tv, lp);
         }
+        try {                                                                              // your latest TN-HUD pages and actions: one tap from the prompt, whatever the view
+            int added = 0;
+            for (final Actions.A pg : Actions.recent(ms.l, 6)) {
+                if (added >= 2 || pg.id.equals("ask") || pg.id.equals("apps") || pg.id.startsWith("view_")) continue;
+                final String pid = pg.id;
+                TextView tv = ms.l.tv(pg.title.toLowerCase(Locale.ROOT), 11, Metro.ACCENT);
+                tv.setPadding(ms.px(9), ms.px(4), ms.px(9), ms.px(4));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(0xFF000000); bg.setStroke(Math.max(1, ms.px(1)), HomeTimeline.withA(Metro.ACCENT, 0x88));
+                tv.setBackground(bg);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.rightMargin = ms.px(6);
+                tv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); Actions.run(ms.l, pid); } });
+                chipRow.addView(tv, lp); added++;
+            }
+        } catch (Throwable e) { Incidents.fail(ms.l, "page chips", e); }
     }
 
     /** mix <mood>: a mix from your own music (Mix), made off the main thread */

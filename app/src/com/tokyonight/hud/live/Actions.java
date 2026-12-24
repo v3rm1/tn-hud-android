@@ -97,6 +97,11 @@ final class Actions {
             new A(DO, "scene_door", "Scene: Front door", "what you usually carry that isn't with you, when to leave, open to-dos", "door leaving nfc"),
             new A(DO, "scene_desk", "Scene: Desk", "focus for 90 minutes and the FOCUS view; again: off", "desk focus nfc"),
             new A(DO, "access", "Access audit", "apps that can read your screen or notifications, act as device admin or draw over apps", "security spyware stalkerware accessibility admin"),
+            new A(DO, "yesterday", "Replay: yesterday", "where you were and what you used yesterday, in stretches (the replay, 14 days; ask \"what was I doing tuesday around 3\" for a moment)", "replay history timeline day what did i do"),
+            new A(DO, "leaveat", "What if I leave\u2026", "which of today's events you would make or miss if you left in 20 minutes (ask \"what if I leave at 8:40\" for a time)", "what if planner leave late early miss make"),
+            new A(DO, "topc", "Send clipboard to PC", "the clipboard as a line in the vault's phone/ToPC.md, synced by git (ask \"send <text> to my pc\" or \"note to pc: ...\")", "pc computer laptop handoff send clipboard link vault"),
+            new A(DO, "whisper", "Whisper mode", "Ask answers with three faint taps and the first line instead of speaking; on by itself on vibrate or silent", "quiet silent public voice haptic"),
+            new A(DO, "focus", "Focus 25 minutes", "Do Not Disturb with the feeds hidden for 25 minutes; again: stop", "pomodoro timer concentrate work quiet"),
             new A(DO, "pwned", "Breached password check", "is a password in a known breach? Only five characters of its hash leave the phone", "password breach pwned security hibp"),
     };
 
@@ -194,6 +199,8 @@ final class Actions {
             case "brief": k = BriefAct.class; break; case "battery": k = BatteryAct.class; break;
             case "voicedaily": k = VoiceDailyAct.class; break;
             case "ask": return AskAct.open(c, "text", null);
+            case "yesterday": return AskAct.open(c, "text", "what did I do yesterday");
+            case "leaveat": return AskAct.open(c, "text", "what if I leave in 20 minutes");
             case "listen": return AskAct.open(c, "listen", null);
             case "dump": return AskAct.open(c, "dump", null);
             case "vocab": return AskAct.open(c, "vocab", null);
@@ -216,6 +223,12 @@ final class Actions {
             final MetroStart ms = MetroStart.self;
             switch (a.id) {
                 case "radio": Radio.now(c); return "TN-HUD FM, on air";
+                case "topc": return Handoff.answer(c, "send this to my pc");
+                case "whisper": { boolean on = !Prefs.of(c).getBoolean("askWhisper", false); Prefs.of(c).edit().putBoolean("askWhisper", on).apply(); return "Whisper mode " + (on ? "on" : "off"); }
+                case "focus": {
+                    if (FocusTimer.running(c)) { FocusTimer.finish(c, false); return "Focus ended"; }
+                    FocusTimer.start(c, 25); return "Focus for 25 minutes";
+                }
                 case "map": if (ms == null) return null; ms.view.post(new Runnable() { public void run() { ms.showMap(); } }); return "The map";
                 case "sys": if (ms == null) return null; ms.view.post(new Runnable() { public void run() { ms.openSys(); } }); return "Sys sheet";
                 case "view_now": case "view_world": case "view_focus": case "view_ops": {

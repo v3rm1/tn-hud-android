@@ -1,0 +1,26 @@
+# Activities in the manifest that are not a page of their own, so Actions.ALL has no entry for them. A new Activity must either
+# be opened by an Actions entry (Class.class appears in Actions.java) or be listed here with the reason.
+HudLauncher    the launcher itself
+AskAct         opened by the "ask" entry through AskAct.open
+EscapeAct      an overlay that starts itself
+Scenes$Run     NFC tag alias
+Scenes$Write   NFC tag alias
+AppInspectAct  needs a package: opened from an app's own page
+GeotagAct      share target for photos
+ShareAct       share target
+ShareShop      share target
+ShareTask      share target
+ShareNote      share target
+ShareCleanUrl  share target
+ShareReadLater share target
+ShareDaily     share target
+ShareFullNote  share target
+Kitchen        launcher shortcut alias of KitchenAct
+Insights       launcher shortcut alias of InsightAct
+Paths          launcher shortcut alias of TracksAct
+Inbox          launcher shortcut alias of InboxAct
+Contacts       launcher shortcut alias
+AlarmAct       rings by itself
+CallAct        incoming call screen
+UnlockAct      the unlock trampoline
+SwitcherAct    the app switcher gesture

@@ -1651,3 +1651,6 @@ Contexts steady and morphing: the lock screen and home hold a context (walking, 
 
 590
 Modes (Auto): a mode the readings ask for (night charging, earbuds away from home, at work, home evening) is acted on after 90 seconds, so earbuds dropping out or a place flip no longer change the mode.
+
+591
+Every feature reachable: new entries in search, Ask "open" and gestures (Replay: yesterday, What if I leave, Send clipboard to PC, Whisper mode, Focus 25 minutes); the chip row under the home prompt ends with your two latest pages; a test fails when an Activity or a feature has no way in.
