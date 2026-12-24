@@ -429,6 +429,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(button("Export Theme Park palette PNG", 0, new View.OnClickListener() { public void onClick(View v) {
             Metro.toast(SetWallpaper.this, ThemeSync.exportThemeParkPalette(SetWallpaper.this));
         } }));
+        look.addView(switchItem("Event threads", "One row joins an event with the messages and tasks that share its words; 15 minutes before it starts it becomes a brief.", "thOn", true, null));
         look.addView(switchItem("Unusual days", "A row on the home terminal when steps or screen time run far from your usual (after 14:00, from five days of history).", "smBase", true, null));
         look.addView(switchItem("Clipboard chip", "What you just copied (a tracking number, link, address, date or phone number) gets one row with the action, for 30 seconds. Codes and passwords never do.", "smClip", true, null));
         look.addView(switchItem("One accent", "Rows on the home terminal and lock screen use the accent colour; only red (needs you) and orange (changing) keep their own. Off: every row keeps its own hue.", "msOneAccent", true, null));

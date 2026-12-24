@@ -1627,3 +1627,6 @@ Home terminal: the chips under the prompt start with FOR NOW, the two questions 
 
 582
 Smart rows on the home terminal, only when they have something to say: unusual days (steps or screen time far from your usual), battery forecast (lasts until 23:10 and what used it), a clipboard chip (tracking number, link, address, date, phone). Ask: "what if I leave at 8:40" shows which events you would make or miss.
+
+583
+Event threads: one home row joins a calendar event with the messages and tasks that share its words, and 15 minutes before the event it becomes a brief. Day replay: the phone notes place, app and track every 15 minutes (14 days); ask "what was I doing tuesday around 3" or "what did I do yesterday". Recall: "where did I see the invoice" looks through Ask memory, the clipboard history and the replay.

@@ -183,6 +183,7 @@ final class Smart {
     /** every 4 minutes or so, from the background tick: the battery sample and today's figures */
     static void tick(Context c) {
         try {
+            Replay.tick(c);
             long now = System.currentTimeMillis();
             if (now - recAt < 240000L) return;
             recAt = now;
@@ -279,7 +280,7 @@ final class Smart {
     static String answer(Context c, String q) {
         int nowMin = minuteOfDay();
         int lm = parseLeave(q, nowMin);
-        if (lm < 0) return null;
+        if (lm < 0) return Replay.answer(c, q);
         Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
         long leaveAt = k.getTimeInMillis() + lm * 60000L;
         ArrayList<Tomorrow.Ev> E = new ArrayList<Tomorrow.Ev>();
