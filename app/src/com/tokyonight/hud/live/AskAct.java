@@ -1915,6 +1915,12 @@ public class AskAct extends Activity {
                 t.a = res != null ? res : "Couldn't resolve deep link: " + r.optString("q", "");
                 return true;
             }
+            case "smart": {
+                t.sys = "WHAT IF";
+                String sa = Smart.answer(c, r.optString("q", ""));
+                t.a = sa == null ? "Nothing to work out." : sa;
+                return true;
+            }
             case "memory": {
                 t.sys = "GHOST MEMORY \u00b7 PHONE/GEMMA";
                 String how = r.optString("how", "status");

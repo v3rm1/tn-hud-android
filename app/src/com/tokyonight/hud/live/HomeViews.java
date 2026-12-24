@@ -169,7 +169,8 @@ final class HomeViews {
         if (view == NOW) {                                        // what matters now: the phone's own state (security, memory, network, log) is OPS's
             for (HomeData.Row x : all) if (!OPS_ONLY.contains(x.key)) R.add(x);
             try { HomeData.Row vr = Vault.row(c); if (vr != null && vr.alert) R.add(vr); } catch (Throwable ignored) { }   // the vault in NOW only when its sync stopped
-            { HomeData.Row tm = Tomorrow.row(c, d); if (tm != null) R.add(tm); }                        // from 19:00: what tomorrow looks like
+            { HomeData.Row tm = Tomorrow.row(c, d); if (tm != null) R.add(tm); }
+            R.addAll(Smart.rows(c, d));                                                                 // battery forecast, baseline, the clipboard chip: only when they have something to say                        // from 19:00: what tomorrow looks like
             try {
                 long now0 = System.currentTimeMillis();
                 ArrayList<String> soon = new ArrayList<String>();

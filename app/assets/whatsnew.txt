@@ -1624,3 +1624,6 @@ Design pass: lit edges (the first fifth of a frame glows in the accent with a so
 
 581
 Home terminal: the chips under the prompt start with FOR NOW, the two questions you usually ask at this hour; one tap asks.
+
+582
+Smart rows on the home terminal, only when they have something to say: unusual days (steps or screen time far from your usual), battery forecast (lasts until 23:10 and what used it), a clipboard chip (tracking number, link, address, date, phone). Ask: "what if I leave at 8:40" shows which events you would make or miss.

@@ -176,6 +176,7 @@ final class Brain {
         m = java.util.regex.Pattern.compile("^(?:clip|clipboard|rewrite clipboard)[: ]+(.{2,160})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "clip", "q", m.group(1).trim()};
         if (l.matches("^(?:rag|memory) (?:sources|stats|status)$")) return new Object[]{"intent", "memory", "how", "rag"};
+        if (Smart.parseLeave(l, 0) >= 0) return new Object[]{"intent", "smart", "q", l};
         if (l.matches("^(?:rag|memory) (?:forget|reset)$")) return new Object[]{"intent", "memory", "how", "ragforget"};
         m = java.util.regex.Pattern.compile("^(?:rag|memory) (on|off) ([a-z ]{2,20})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "memory", "how", "ragmute", "text", m.group(1) + " " + m.group(2).trim()};
