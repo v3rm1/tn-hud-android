@@ -617,7 +617,7 @@ public class AskAct extends Activity {
         if (!HudLauncher.TOKEN.equals(i.getStringExtra("tnhud.token"))) return;   // only TN-HUD itself may hand over a question
         String q = i.getStringExtra("q"), mode = i.getStringExtra("mode");
         if ("vocab".equals(mode)) { vocab(); return; }
-        if ("listen".equals(mode)) { listen(); return; }
+        if ("listen".equals(mode)) { if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); } listen(); return; }
         if ("dump".equals(mode)) { startDump(); return; }
         if ("sort".equals(mode) && q != null && !q.trim().isEmpty()) { dump(q.trim(), false); return; }
         if ("ocr".equals(mode)) { pickOcrImage(); return; }

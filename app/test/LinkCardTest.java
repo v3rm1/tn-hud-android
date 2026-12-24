@@ -39,8 +39,8 @@ public class LinkCardTest {
         is("every time, my flat is home", p3 == null ? "null" : p3[5] + "|" + p3[7], "leave:home|open the maps".replace("open the maps", "the maps"));
         is("not a rule", Trigger.parse("what time is it when i get home") == null, true);
         java.util.HashSet<String> feel = new java.util.HashSet<String>();
-        for (int k = 10; k <= 19; k++) { Object[] sh = MetroFx.shape(k); feel.add(java.util.Arrays.toString((long[]) sh[0]) + java.util.Arrays.toString((int[]) sh[1])); is("equal lengths " + k, ((long[]) sh[0]).length, ((int[]) sh[1]).length); }
-        is("every haptic signature is distinct", feel.size(), 10);
+        for (int k = 10; k <= 20; k++) { Object[] sh = MetroFx.shape(k); feel.add(java.util.Arrays.toString((long[]) sh[0]) + java.util.Arrays.toString((int[]) sh[1])); is("equal lengths " + k, ((long[]) sh[0]).length, ((int[]) sh[1]).length); }
+        is("every haptic signature is distinct", feel.size(), 11);
         java.util.Calendar tk = java.util.Calendar.getInstance(); tk.set(2026, 11, 25, 0, 0, 0); tk.set(java.util.Calendar.MILLISECOND, 0);
         long d0 = tk.getTimeInMillis(), H = 3600000L;
         java.util.ArrayList<Tomorrow.Ev> ev = new java.util.ArrayList<Tomorrow.Ev>();

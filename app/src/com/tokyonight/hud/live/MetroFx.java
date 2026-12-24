@@ -127,7 +127,7 @@ final class MetroFx {
     }
 
     // ---- haptic signatures: each event has its own pattern (ms on/off with strengths), so the phone in a pocket says what happened
-    static final int SENT = 10, HACK = 11, CALL = 12, RELIC = 13, BREACH = 14, GIG = 15, URGENT = 16, LEAVE = 17, ARRIVE = 18, VIP = 19;
+    static final int SENT = 10, HACK = 11, CALL = 12, RELIC = 13, BREACH = 14, GIG = 15, URGENT = 16, LEAVE = 17, ARRIVE = 18, VIP = 19, ANSWER = 20;
 
     static void pattern(Context c, int kind) {
         if (c == null || !Prefs.of(c).getBoolean("msHaptics", true)) return;
@@ -141,6 +141,7 @@ final class MetroFx {
         switch (kind) {
             case LEAVE:  t = new long[]{0, 14, 40, 22, 40, 34, 70, 200};    a = new int[]{0, 90, 0, 150, 0, 210, 0, 255}; break;   // three rising taps, then a long push: go now
             case ARRIVE: t = new long[]{0, 140, 120, 30};                   a = new int[]{0, 120, 0, 200}; break;                  // one soft swell, one tap: you are there
+            case ANSWER: t = new long[]{0, 16, 50, 16, 50, 16};             a = new int[]{0, 110, 0, 140, 0, 170}; break;          // three faint taps: Ask has answered, whispered
             case VIP:    t = new long[]{0, 70, 60, 20, 40, 20};             a = new int[]{0, 230, 0, 150, 0, 150}; break;          // a firm tap and two light: someone who matters
             case SENT:   t = new long[]{0, 18, 60, 18};                     a = new int[]{0, 160, 0, 220}; break;            // two light taps
             case HACK:   t = new long[]{0, 12, 30, 12, 30, 40};             a = new int[]{0, 120, 0, 160, 0, 255}; break;    // upload: rising

@@ -90,7 +90,36 @@ final class Voice {
 
     static void speak(Context c, String text) { speak(c, text, null); }
 
+    /** whisper mode: the switch is on, or the phone is on vibrate or silent and nothing is plugged in or paired for audio (ringer: 0 silent, 1 vibrate, 2 normal) */
+    static boolean whisper(boolean pref, int ringer, boolean headphones) { return pref || (ringer != 2 && !headphones); }
+
+    /** the first sentence of an answer, at most 90 characters */
+    static String glance(String s) {
+        String t = s == null ? "" : s.replace('\n', ' ').trim();
+        int e = t.indexOf(". ");
+        if (e > 0) t = t.substring(0, e + 1);
+        return t.length() > 90 ? t.substring(0, 90) : t;
+    }
+
+    static boolean whispering(Context c) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            boolean hp = false;
+            if (am != null) for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                int ty = d.getType();
+                if (ty == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES || ty == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET || ty == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || ty == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || ty == android.media.AudioDeviceInfo.TYPE_USB_HEADSET) hp = true;
+            }
+            return whisper(Prefs.of(c).getBoolean("askWhisper", false), am == null ? 2 : am.getRingerMode(), hp);
+        } catch (Throwable e) { return false; }
+    }
+
     static void speak(Context c, String text, final Runnable onDone) {
+        if (whispering(c)) {                                          // no sound: three faint taps and the first line on screen
+            MetroFx.pattern(c, MetroFx.ANSWER);
+            Metro.toast(c, glance(text.replaceAll("[*_`#>]", "")));
+            if (onDone != null) onDone.run();
+            return;
+        }
         final String s = text.replaceAll("[*_`#>]", "").replaceAll("\\s+", " ").trim();
         if (s.isEmpty()) { if (onDone != null) onDone.run(); return; }
         final float rate = 0.85f;                                     // a little slower than the engine's default

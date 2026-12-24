@@ -632,8 +632,25 @@ public class ShadeService extends AccessibilityService {
         }
     }
 
+    private final Chord chord = new Chord();
+    private final Runnable chordCheck = new Runnable() { public void run() {
+        if (chord.ready(android.os.SystemClock.uptimeMillis(), 700)) {                  // both volume keys held: Ask listens, from anywhere
+            MetroFx.pattern(ShadeService.this, MetroFx.ANSWER);
+            try { startActivity(AskAct.open(ShadeService.this, "listen", null)); } catch (Throwable ex) { Incidents.fail(ShadeService.this, "volume chord", ex); }
+        }
+    } };
+
     @Override protected boolean onKeyEvent(android.view.KeyEvent e) {
-        if (e == null || !Prefs.bool(sp, "tkVol", false)) return false;
+        if (e == null) return false;
+        int code0 = e.getKeyCode();
+        if ((code0 == android.view.KeyEvent.KEYCODE_VOLUME_UP || code0 == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) && Prefs.bool(sp, "vcChord", true)) {
+            int ac = e.getAction();
+            if (ac == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 || ac == android.view.KeyEvent.ACTION_UP) {
+                chord.key(code0 == android.view.KeyEvent.KEYCODE_VOLUME_UP, ac == android.view.KeyEvent.ACTION_DOWN, android.os.SystemClock.uptimeMillis());
+                if (chord.both != 0) hh.postDelayed(chordCheck, 720);
+            }
+        }
+        if (!Prefs.bool(sp, "tkVol", false)) return false;
         int code = e.getKeyCode();
         if (code != android.view.KeyEvent.KEYCODE_VOLUME_UP && code != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false;
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);

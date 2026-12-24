@@ -1636,3 +1636,6 @@ Usual app: one home row with the app you open at this hour (three days or more o
 
 585
 Countdown ring: a thin ring outside the dial drains toward the next event in the last hour, amber in the last 10 minutes. Ghost: in NOW a tick on the steps ring shows where yesterday was by this hour.
+
+586
+Whisper mode: Ask does not speak, it taps three faint pulses and shows the first line; on by itself on vibrate or silent without headphones (switch Whisper mode). Voice from anywhere: hold both volume keys and Ask listens, also over the lock screen (switch Voice from anywhere).
