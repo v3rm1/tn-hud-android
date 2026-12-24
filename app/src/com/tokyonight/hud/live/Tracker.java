@@ -26,7 +26,9 @@ import java.util.Locale;
  *              "time lat lon altitude" per point, the last 90 days. GPS is the costliest thing the phone does, so a path
  *              doesn't start while the phone is on Wi-Fi (indoors: pacing the flat or an office isn't a walk, and the
  *              GPS can't see the sky there; walking out drops the Wi-Fi within a minute), and one without a usable fix
- *              after 2 minutes stops and waits 10 before trying again (noFixUntil)
+ *              after 2 minutes stops and waits 10 before trying again (noFixUntil). A path under way that gets no new
+ *              point for 3 minutes of walking (gone indoors) rests the GPS and tries again every 5 minutes off Wi-Fi;
+ *              it stays one path. A trail started by hand never rests
  *
  * TracksAct draws the week's paths over each other (a heat map of where you go) with the climbing per day.
  */
@@ -94,7 +96,7 @@ final class Tracker {
     static volatile long recStart, stillSince; static volatile float recGain;
     static volatile boolean manual;                               // started from the trail tile: only the tile ends it
 
-    static void startManual(Context c) { manual = true; if (rec == null) begin(c); }
+    static void startManual(Context c) { manual = true; if (rec == null) begin(c); else gpsOn(c); }
     static void stopManual(Context c) { manual = false; if (rec != null) end(c); }
 
     /** {km, minutes, metres climbed} of the path recording now, or null */
@@ -104,6 +106,14 @@ final class Tracker {
         return new float[]{length(new ArrayList<double[]>(r)), (System.currentTimeMillis() - recStart) / 60000f, recGain};
     }
     static android.location.LocationListener gps;
+    static volatile long pointAt, restAt;                          // the last sign that the GPS is worth running; when it was rested
+    static final long LOST = 3 * 60000L, REST = 5 * 60000L;
+
+    /** whether an automatic path's GPS should run: off after LOST without a new point, on again after REST off Wi-Fi */
+    static boolean wantGps(boolean running, long now, long pointAt, long restAt, boolean onWifi) {
+        return running ? now - pointAt < LOST : now - restAt >= REST && !onWifi;
+    }
+
     static volatile long noFixUntil;                               // no usable fix last time: no automatic path until then
 
     /** on Wi-Fi (any Wi-Fi network up, a VPN over it too): indoors or beside a building */
@@ -126,38 +136,59 @@ final class Tracker {
         boolean active = Situ.cadence() >= 60 || md == Habits.M_WALK || md == Habits.M_BIKE;
         long now = System.currentTimeMillis();
         if (active) stillSince = 0; else if (stillSince == 0) stillSince = now;
-        if (manual) { if (rec == null) begin(c); return; }          // a trail started by hand runs until the tile ends it
+        if (manual) { if (rec == null) begin(c); else if (gps == null) gpsOn(c); return; }   // a trail started by hand runs until the tile ends it
         if (rec != null && rec.isEmpty() && now - recStart > 2 * 60000L) { end(c); noFixUntil = now + 10 * 60000L; return; }   // no sky
         if (rec == null && active && now > noFixUntil && !onWifi(c)) begin(c);
         else if (rec != null && !active && now - stillSince > 4 * 60000L) end(c);
+        else if (rec != null) rest(c, active, now);
+    }
+
+    /** a path under way: the GPS off while it finds nothing, back on now and then */
+    static void rest(Context c, boolean active, long now) {
+        if (!active) { pointAt = now; return; }                    // standing still brings no points either: that isn't a lost sky
+        boolean want = wantGps(gps != null, now, pointAt, restAt, onWifi(c));
+        if (want && gps == null) gpsOn(c);
+        else if (!want && gps != null) { gpsOff(c); restAt = now; }
     }
 
     static void begin(Context c) {
         if (c.checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != 0) return;
-        final LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
-        if (lm == null) return;
         rec = new ArrayList<double[]>(); recStart = System.currentTimeMillis(); recGain = 0;
+        if (!gpsOn(c)) { rec = null; return; }
         Senses.startGait(c);                                     // the step detector's rhythm, for the gait
+    }
+
+    static synchronized boolean gpsOn(Context c) {
+        LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null || rec == null) return false;             // the path ended meanwhile, on another thread
+        if (gps != null) return true;
         gps = new android.location.LocationListener() {
             public void onLocationChanged(Location l) {
                 ArrayList<double[]> r = rec;
                 if (r == null || (l.hasAccuracy() && l.getAccuracy() > 35)) return;
                 if (!r.isEmpty()) { double[] q = r.get(r.size() - 1); if (Transit.metres(q[1], q[2], l.getLatitude(), l.getLongitude()) < 4) return; }
                 r.add(new double[]{l.getTime(), l.getLatitude(), l.getLongitude(), Float.isNaN(alt) ? l.getAltitude() : alt});
+                pointAt = System.currentTimeMillis();
                 Places.fix = Habits.filter(l);                      // the transport mode and places get the good fixes too
             }
             public void onStatusChanged(String p, int s, android.os.Bundle b) { }
             public void onProviderEnabled(String p) { }
             public void onProviderDisabled(String p) { }
         };
-        try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 4000, 4, gps, android.os.Looper.getMainLooper()); } catch (Throwable t) { rec = null; gps = null; }
+        try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 4000, 4, gps, android.os.Looper.getMainLooper()); } catch (Throwable t) { gps = null; return false; }
+        pointAt = System.currentTimeMillis();
+        return true;
     }
 
-    static void end(Context c) {
+    static synchronized void gpsOff(Context c) {
         LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
         if (lm != null && gps != null) try { lm.removeUpdates(gps); } catch (Throwable ignored) { }
         gps = null;
+    }
+
+    static void end(Context c) {
         ArrayList<double[]> r = rec; rec = null;
+        gpsOff(c);
         float[] gait = Senses.stopGait(c);
         if (r == null || r.size() < 10) return;
         float km = length(r);

@@ -1687,3 +1687,6 @@ Floors work again: the barometer is read once a minute at a place you know, slow
 
 602
 Fix: a crash when the lock screen went away while a finger was still held on it.
+
+603
+Less battery on walks: when a path being recorded finds no new point for three minutes, as indoors, the GPS rests and tries again every five minutes, off Wi-Fi. It stays one path. Trails you start by hand keep the GPS on.
