@@ -1657,3 +1657,6 @@ Every feature reachable: new entries in search, Ask "open" and gestures (Replay:
 
 592
 Adaptive density: the home rows tighten to 85 per cent when the phone lies flat or on its side (held for 2 seconds), so more fit; held upright they keep their size (switch Adaptive density).
+
+593
+Ghost timeline widened: a tick across a ring shows yesterday by this hour for steps (NOW), tasks done (FOCUS), memory and storage (OPS); the steps row lists "yesterday by now".

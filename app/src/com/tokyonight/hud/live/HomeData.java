@@ -451,6 +451,7 @@ final class HomeData {
             steps.value = d.steps < 0 ? "--" : String.format(Locale.US, "%,d", d.steps);
             steps.right = d.steps < 0 ? "" : Math.min(100, d.steps / 100) + "%";
             steps.col = GREEN;
+            try { long gs = Smart.ghost(c, "smSteps"); if (gs >= 0) steps.detail.add(new Object[]{"yesterday by now: " + String.format(Locale.US, "%,d", gs), null}); } catch (Throwable ignored2) { steps.col = GREEN; }
             R.add(steps);
         }
 

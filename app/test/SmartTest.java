@@ -89,6 +89,13 @@ public class SmartTest {
         HomeData.Item i2 = new HomeData.Item(); i2.id = 6; i2.at = 1000 + 20 * 60000L; its.add(i2);
         HomeData.Item i3 = new HomeData.Item(); i3.id = 0; i3.at = 1000 + 5 * 60000L; its.add(i3);       // a task, not an event
         is("next event", Smart.nextAt(its, 1000, 60), 1000 + 20 * 60000L);
+        is("ghost rings NOW", Smart.ghostRings(HomeViews.NOW).length, 1);
+        is("ghost rings OPS", Smart.ghostRings(HomeViews.OPS).length, 2);
+        is("ghost rings WORLD", Smart.ghostRings(HomeViews.WORLD).length, 0);
+        ArrayList<HomeData.Item> tk = new ArrayList<HomeData.Item>();
+        for (int q = 0; q < 4; q++) { HomeData.Item x = new HomeData.Item(); x.kind = HomeData.TASK; x.done = q < 1; tk.add(x); }
+        is("a quarter done", Smart.donePermille(tk), 250);
+        is("no tasks", Smart.donePermille(new ArrayList<HomeData.Item>()), -1);
         System.out.println(fail == 0 ? "SmartTest ok" : "SmartTest " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

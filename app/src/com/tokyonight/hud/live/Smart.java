@@ -209,13 +209,35 @@ final class Smart {
 
     static String yesterday() { Calendar k = Calendar.getInstance(); k.add(Calendar.DAY_OF_YEAR, -1); return String.format(Locale.US, "%04d%02d%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH)); }
 
-    private static volatile long ghAt; private static volatile long ghV = -1;
+    /** the rings that carry a ghost in a home view: {ring index (1 middle, 2 inner), series key, value at a full ring}; the same figure, yesterday, by this hour */
+    static Object[][] ghostRings(int view) {
+        if (view == HomeViews.NOW) return new Object[][]{{1, "smSteps", 10000f}};
+        if (view == HomeViews.FOCUS) return new Object[][]{{2, "smDone", 1000f}};
+        if (view == HomeViews.OPS) return new Object[][]{{1, "smRam", 100f}, {2, "smDisk", 1000f}};
+        return new Object[0][];
+    }
 
-    /** yesterday's steps by now of the day, cached a minute; -1 when unknown */
-    static long ghost(Context c) {
+    private static final java.util.HashMap<String, long[]> GH = new java.util.HashMap<String, long[]>();
+
+    /** yesterday's value of a series by now of the day, cached a minute; -1 when unknown */
+    static synchronized long ghost(Context c, String key) {
         long now = System.currentTimeMillis();
-        if (now - ghAt > 60000L) { ghAt = now; ghV = ghostSteps(Prefs.str(c, "smSteps", ""), yesterday(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY)); }
-        return ghV;
+        long[] e = GH.get(key);
+        if (e == null || now - e[0] > 60000L) { e = new long[]{now, ghostSteps(Prefs.str(c, key, ""), yesterday(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY))}; GH.put(key, e); }
+        return e[1];
+    }
+
+    static long ghost(Context c) { return ghost(c, "smSteps"); }
+
+    /** today's open and done tasks as a share of 1000 done, or -1 with no tasks */
+    static long donePermille(ArrayList<HomeData.Item> items) {
+        int n = 0, done = 0;
+        for (HomeData.Item it : items) if (it.kind == HomeData.TASK) { n++; if (it.done) done++; }
+        return n == 0 ? -1 : done * 1000L / n;
+    }
+
+    private static void rec(Context c, String key, long v, int hour) {
+        if (v >= 0) Prefs.of(c).edit().putString(key, snapSteps(Prefs.str(c, key, ""), day(), hour, v)).apply();
     }
 
     // ---------------------------------------------------------------------------------------------- the phone (glue)
@@ -240,7 +262,11 @@ final class Smart {
                 boolean chg = st == 2 || st == 5;
                 if (lv >= 0) Prefs.of(c).edit().putString("smBat", sample(Prefs.str(c, "smBat", ""), now, lv * 100 / Math.max(1, sc), chg)).apply();
             }
-            if (lastSteps >= 0) Prefs.of(c).edit().putString("smSteps", snapSteps(Prefs.str(c, "smSteps", ""), day(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY), lastSteps)).apply();
+            int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+            rec(c, "smSteps", lastSteps, hr);
+            rec(c, "smDone", donePermille(HomeData.events(c)), hr);
+            HudRenderer.Data hd = HudBus.data;
+            if (hd != null) { rec(c, "smRam", Math.round(hd.ramPct), hr); if (hd.total > 0) rec(c, "smDisk", Math.round(1000f * (1f - hd.free / (float) hd.total)), hr); }
             long sm = LeftBox.screenMinToday(c);
             if (lastSteps >= 0 || sm > 0) Prefs.of(c).edit().putString("smHist", record(Prefs.str(c, "smHist", ""), day(), Math.max(0, lastSteps), sm)).apply();
         } catch (Throwable e) { Incidents.fail(c, "smart tick", e); }

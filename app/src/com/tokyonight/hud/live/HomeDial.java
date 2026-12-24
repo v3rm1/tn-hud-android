@@ -295,14 +295,13 @@ final class HomeDial extends HomeView {
                 p.setStrokeCap(Paint.Cap.BUTT);
                 postInvalidateDelayed(soon ? 5000 : 15000);
             }
-            if (curV == HomeViews.NOW && HudBus.data != null && HudBus.data.steps >= 0) {
-                long g = Smart.ghost(ms.l);
-                if (g >= 0) {
-                    float fr = Math.max(0, Math.min(1, g / 10000f)), ang = 360 * fr;
-                    float x0 = px(ang, 78 * dp), y0 = py(ang, 78 * dp), x1 = px(ang, 90 * dp), y1 = py(ang, 90 * dp);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, dp * 1.5f)); p.setColor(HomeTimeline.withA(Metro.TEXT, 0xA0));
-                    c.drawLine(x0, y0, x1, y1, p);
-                }
+            for (Object[] g : Smart.ghostRings(curV)) {                         // the same figure yesterday by this hour: a tick across the ring
+                long gv = Smart.ghost(ms.l, (String) g[1]);
+                if (gv < 0) continue;
+                float rad = (Integer) g[0] == 1 ? 84 * dp : 68 * dp;
+                float ang = 360 * Math.max(0, Math.min(1, gv / (Float) g[2]));
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, dp * 1.5f)); p.setColor(HomeTimeline.withA(Metro.TEXT, 0xA0));
+                c.drawLine(px(ang, rad - 6 * dp), py(ang, rad - 6 * dp), px(ang, rad + 6 * dp), py(ang, rad + 6 * dp), p);
             }
         } catch (Throwable e) { Incidents.fail(ms.l, "dial ambient", e); }
     }
