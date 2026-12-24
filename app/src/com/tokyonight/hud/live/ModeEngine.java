@@ -164,6 +164,26 @@ final class ModeEngine {
         ref[0].show();
     }
 
+    /** the mode the readings ask for, or "" */
+    static String want(boolean charging, int hm, boolean weekday, String place, boolean camBt, boolean earBt) {
+        if (charging && (hm >= 22 * 60 + 30 || hm < 6 * 60)) return "NIGHTSTAND";
+        if (camBt) return "PHOTO WALK";
+        if (earBt && !"home".equalsIgnoreCase(place)) return "COMMUTE";
+        if ("work".equalsIgnoreCase(place) && weekday && hm >= 8 * 60 && hm < 17 * 60) return "DEEP WORK";
+        if ("home".equalsIgnoreCase(place) && hm >= 18 * 60 && hm < 22 * 60 + 30) return "HOME EVENING";
+        return "";
+    }
+
+    private static String candW = ""; private static long candAt;
+    static final long HOLD_MS = 90000L;
+
+    /** a wanted mode (or none) is acted on after it has been asked for 90 seconds running: earbuds dropping out, a Wi-Fi blip or a place fix flipping do not change the mode */
+    static synchronized String settle(String want, String cur, long t) {
+        if (want.equals(cur)) { candW = want; candAt = t; return want; }
+        if (!want.equals(candW)) { candW = want; candAt = t; }
+        return t - candAt >= HOLD_MS ? want : cur;
+    }
+
     /** battery-free automatic mode evaluation (BT earbuds/camera, night charging, work/home place) */
     static void autoEvaluate(Context c, boolean charging, String place) {
         if (c == null || !Prefs.bool(Prefs.of(c), "modeAuto", false)) return;
@@ -177,24 +197,15 @@ final class ModeEngine {
         int hm = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE);
         int dow = cal.get(java.util.Calendar.DAY_OF_WEEK);
         boolean weekday = dow >= java.util.Calendar.MONDAY && dow <= java.util.Calendar.FRIDAY;
-        String want = "";
-
-        if (charging && (hm >= 22 * 60 + 30 || hm < 6 * 60)) {
-            want = "NIGHTSTAND";
-        } else {
-            boolean camBt = false, earBt = false;
-            try {
-                for (Devices.D dv : Devices.connected()) {
-                    String nm = dv.name == null ? "" : dv.name.toUpperCase(java.util.Locale.ROOT);
-                    if (nm.contains("X-T50") || nm.contains("FUJI")) camBt = true;
-                    if (Devices.ears(dv)) earBt = true;
-                }
-            } catch (Throwable ignored) { }
-            if (camBt) want = "PHOTO WALK";
-            else if (earBt && !"home".equalsIgnoreCase(place)) want = "COMMUTE";
-            else if ("work".equalsIgnoreCase(place) && weekday && hm >= 8 * 60 && hm < 17 * 60) want = "DEEP WORK";
-            else if ("home".equalsIgnoreCase(place) && hm >= 18 * 60 && hm < 22 * 60 + 30) want = "HOME EVENING";
-        }
+        boolean camBt = false, earBt = false;
+        try {
+            for (Devices.D dv : Devices.connected()) {
+                String nm = dv.name == null ? "" : dv.name.toUpperCase(java.util.Locale.ROOT);
+                if (nm.contains("X-T50") || nm.contains("FUJI")) camBt = true;
+                if (Devices.ears(dv)) earBt = true;
+            }
+        } catch (Throwable bad) { camBt = false; earBt = false; }
+        String want = settle(want(charging, hm, weekday, place, camBt, earBt), cur, android.os.SystemClock.uptimeMillis());
 
         if (want.isEmpty()) {
             if (!autoSet.isEmpty() && autoSet.equals(cur)) {

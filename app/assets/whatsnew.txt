@@ -1648,3 +1648,6 @@ Morning card: once a day between 05:00 and 11:00, one home row with today at a g
 
 589
 Contexts steady and morphing: the lock screen and home hold a context (walking, at a stop, driving, earbuds) for a few seconds before entering and leaving it, so they stop flickering at a crossing; navigation and timers still switch at once. A change of context fades the new lock face in with a small rise. In a meeting, its title and time left lead the home rows.
+
+590
+Modes (Auto): a mode the readings ask for (night charging, earbuds away from home, at work, home evening) is acted on after 90 seconds, so earbuds dropping out or a place flip no longer change the mode.

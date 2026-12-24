@@ -22,6 +22,16 @@ public class SituTest {
         Situ.Hold f = new Situ.Hold();
         f.step(Situ.LISTENING, 0);
         is("flicker between two readings never lands", f.step(Situ.LISTENING, 1000) == Situ.NORMAL && f.step(Situ.NORMAL, 2000) == Situ.NORMAL && f.step(Situ.LISTENING, 3000) == Situ.NORMAL, true);
+        is("night charging", ModeEngine.want(true, 23 * 60, true, "home", false, false), "NIGHTSTAND");
+        is("work hours", ModeEngine.want(false, 10 * 60, true, "work", false, true), "COMMUTE");
+        is("work, no earbuds", ModeEngine.want(false, 10 * 60, true, "work", false, false), "DEEP WORK");
+        is("weekend at work", ModeEngine.want(false, 10 * 60, false, "work", false, false), "");
+        is("evening at home", ModeEngine.want(false, 19 * 60, true, "home", false, true), "HOME EVENING");
+        is("camera first", ModeEngine.want(false, 10 * 60, true, "work", true, true), "PHOTO WALK");
+        is("a new want waits", ModeEngine.settle("COMMUTE", "", 1000), "");
+        is("still waiting at 60 s", ModeEngine.settle("COMMUTE", "", 61000), "");
+        is("acted on at 90 s", ModeEngine.settle("COMMUTE", "", 91500), "COMMUTE");
+        is("a blip resets", ModeEngine.settle("", "COMMUTE", 92000) + ModeEngine.settle("COMMUTE", "COMMUTE", 93000), "COMMUTECOMMUTE");
         is("morph settled", Situ.morph(5000), "1.0");
         System.out.println(fail == 0 ? "SituTest ok" : "SituTest " + fail + " failed");
         if (fail > 0) System.exit(1);
