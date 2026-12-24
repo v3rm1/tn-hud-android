@@ -33,7 +33,7 @@ final class Cost {
             if (!k.startsWith("com.tokyonight.hud.live.")) continue;
             k = k.substring(24); int d = k.indexOf('$'); if (d > 0) k = k.substring(0, d);
             if (k.equals("Cost") || k.equals("Sky") && f.getMethodName().matches("read|get") || k.equals("Bins") && f.getMethodName().equals("get")
-                    || k.equals("SetWallpaper") && f.getMethodName().equals("get") || k.equals("Osm")) continue;
+                    || k.equals("SetWallpaper") && f.getMethodName().equals("get") || k.startsWith("Osm")) continue;
             who = k; break;
         }
         synchronized (Cost.class) { Long v = pending.get("\u0001" + who); pending.put("\u0001" + who, (v == null ? 0 : v) + n); }

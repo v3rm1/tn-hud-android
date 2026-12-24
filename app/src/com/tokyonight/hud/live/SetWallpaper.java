@@ -1081,6 +1081,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         cup.addView(switchItem("Install without asking", "With Shizuku allowed, an update you start with Install goes in as the shell does it, with no Android question (not on a call, not under 20 % battery unless charging). Otherwise Android asks as before.", "upSilent", true, null));
         cup.addView(switchItem("Check for updates", "Every 6 hours: a notification when a new version is out, once per version. Tap it to see what changed and install.", "upAuto", true, new Runnable() { public void run() { Alerts.ensureJob(SetWallpaper.this); } }));
         final Updates.Info[] upInfo = new Updates.Info[1];
+        final boolean[] upMobile = {false};                        // told that it goes over mobile data
         final Updates.Progress upSay = new Updates.Progress() { public void on(final String st) {
             runOnUiThread(new Runnable() { public void run() { upState.setText(st); } });
         } };
@@ -1098,6 +1099,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         rup.addView(button("Install", 2, new View.OnClickListener() { public void onClick(View v) {
             final Updates.Info in = upInfo[0];
             if (in == null || in.newer.isEmpty()) { upState.setText(in == null ? "Check first." : "Up to date."); return; }
+            if (!upMobile[0] && !DataUse.unmetered(SetWallpaper.this)) { upMobile[0] = true; upState.setText("Not on Wi-Fi: this downloads about 14 MB of mobile data. Tap Install again to go on."); return; }
             Bg.thread(new Runnable() { public void run() { Updates.install(SetWallpaper.this, in, upSay); } }).start();
         } }));
         cup.addView(rup);

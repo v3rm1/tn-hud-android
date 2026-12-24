@@ -145,6 +145,7 @@ final class MapTiles {
                     if (!dir.exists()) dir.mkdirs();
                     File f = new File(dir, key + ".png");
                     if (!f.exists() || f.length() < 100) {
+                        if (!DataUse.unmetered(app)) return;                    // on mobile data: the tiles already here
                         download(String.format(Locale.US, URL, z, x, y), f);
                         maybePrune(dir);
                     } else {

@@ -76,7 +76,7 @@ final class Terrain {
             for (double d = 60; d <= 30000; d += d < 2000 ? 60 : d < 10000 ? 120 : 250) {
                 double[] p = toward(lat, lon, az, d);
                 float e = elev(c, p[0], p[1], L);
-                if (Float.isNaN(e)) continue;
+                if (Float.isNaN(e)) { if (!DataUse.mayMap(c)) return null; continue; }   // waiting for Wi-Fi: no skyline with gaps
                 double a = angle(e, d, h.h0);
                 if (a > best) { best = a; bd = d; }
             }

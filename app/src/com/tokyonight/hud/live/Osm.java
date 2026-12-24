@@ -4,7 +4,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * OpenStreetMap's Overpass API, in one place: the query POSTed (no URL length limit), gzip accepted, and the read
+ * OpenStreetMap's Overpass API, in one place: the query POSTed (no URL length limit), gzip accepted (the public server sends plain text all the same), and the read
  * timeout taken from the query's own [timeout:N] plus 15 s, so a 60-second query isn't cut off at 20. Worker threads
  * only. Callers keep their own caches; the queries carry coordinates rounded as each feature documents.
  */
@@ -19,27 +19,8 @@ final class Osm {
         return m.find() ? Integer.parseInt(m.group(1)) : 25;
     }
 
-    /** how an Overpass answer's elements are kept on disk (null: the answer as it came) */
+    /** an Overpass answer's elements as the lines kept on disk */
     interface Pack { String pack(org.json.JSONArray elements) throws Exception; }
-
-    private static final java.util.Set<String> loading = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
-
-    /** an area's answer, kept 30 days in files/dir/name: read from the file, else fetched (one fetch at a time per file) and
-     *  written; null when it can't be had (offline, or another thread is fetching it). Worker threads only. */
-    static String cached(android.content.Context c, String dir, String name, String query, Pack pack) {
-        java.io.File d = new java.io.File(c.getFilesDir(), dir); d.mkdirs();
-        java.io.File f = new java.io.File(d, name);
-        try {
-            if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 86400000L) return Disk.text(f);
-            String key = dir + "/" + name;
-            if (!loading.add(key)) return null;
-            try {
-                String txt = pack != null ? pack.pack(elements(query)) : query(query);
-                Disk.write(f, txt);
-                return txt;
-            } finally { loading.remove(key); }
-        } catch (Throwable ignored) { return null; }
-    }
 
     /** the response body (JSON when the query asks [out:json]) */
     static String query(String q) throws Exception {
@@ -55,7 +36,9 @@ final class Osm {
 
     /** the query's elements (empty when there are none) */
     static org.json.JSONArray elements(String q) throws Exception {
-        org.json.JSONArray el = new org.json.JSONObject(query(q)).optJSONArray("elements");
+        org.json.JSONObject o = new org.json.JSONObject(query(q));
+        if (o.optString("remark").contains("error")) throw new java.io.IOException("Overpass: " + o.optString("remark"));   // out of time or memory: what came is a part
+        org.json.JSONArray el = o.optJSONArray("elements");
         return el != null ? el : new org.json.JSONArray();
     }
 

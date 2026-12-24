@@ -38,10 +38,13 @@ final class Topo {
         String k = z + "_" + x + "_" + y;
         float[] h = tiles.get(k);
         if (h != null) return h;
+        Long miss = missing.get(k);                                // the map asks for each of its points: a tile that can't be had is tried once a minute
+        if (miss != null && android.os.SystemClock.elapsedRealtime() - miss < 60000) return null;
         File d = new File(c.getFilesDir(), "terrain"); d.mkdirs();
         File f = new File(d, k + ".png");
         try {
             if (!f.exists()) {
+                if (!DataUse.mayMap(c)) { miss(k); return null; }
                 java.net.HttpURLConnection u = (java.net.HttpURLConnection) new java.net.URL(String.format(Locale.US, URL, z, x, y)).openConnection();
                 u.setConnectTimeout(8000); u.setReadTimeout(12000);
                 java.io.InputStream in = u.getInputStream();
@@ -53,7 +56,7 @@ final class Topo {
                 tmp.renameTo(f);
             }
             Bitmap b = android.graphics.BitmapFactory.decodeFile(f.getPath());
-            if (b == null) { f.delete(); return null; }
+            if (b == null) { f.delete(); miss(k); return null; }
             int[] px = new int[256 * 256];
             b.getPixels(px, 0, 256, 0, 0, 256, 256);
             b.recycle();
@@ -62,8 +65,11 @@ final class Topo {
             if (tiles.size() > 16) tiles.clear();                  // a map reads at most nine; 16 of 256 KB is 4 MB
             tiles.put(k, h);
             return h;
-        } catch (Throwable t) { return null; }
+        } catch (Throwable t) { miss(k); return null; }
     }
+
+    static final java.util.Map<String, Long> missing = new java.util.concurrent.ConcurrentHashMap<String, Long>();
+    static void miss(String k) { if (missing.size() > 64) missing.clear(); missing.put(k, android.os.SystemClock.elapsedRealtime()); }
 
     static double tx(double lon, int z) { return (lon + 180) / 360 * (1 << z); }
     static double ty(double lat, int z) { double r = Math.toRadians(lat); return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * (1 << z); }

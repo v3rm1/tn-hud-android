@@ -12,7 +12,7 @@ import java.util.Locale;
  * Trails and the routes you repeat:
  *
  *   trails      named paths, tracks and footways and hiking routes from OpenStreetMap (the Overpass API) for the map's
- *               area, fetched once per area and kept 30 days in files/trails; the map draws them faint and dashed with
+ *               area, kept in squares (OsmGrid) in files/trails; the map draws them faint and dashed with
  *               their names
  *   routes      every kept path is compared with the earlier ones: sampled every 50 m, it is the same route when 80 %
  *               of its points lie within 40 m of the other and the other's lengths agree within a quarter. A route is
@@ -33,31 +33,40 @@ final class Trails {
         String k = key(lat0, lat1, lon0, lon1);
         ArrayList<Trail> L = mem.get(k);
         if (L != null) return L;
-        String bb = String.format(Locale.US, "(%.5f,%.5f,%.5f,%.5f)", lat0, lon0, lat1, lon1);
-        String js = Osm.cached(c, "trails", k + ".json", "[out:json][timeout:25];(relation[\"route\"~\"^(hiking|foot)$\"]" + bb + ";)->.r;.r out geom 60;"
-                + "way[\"highway\"~\"^(path|track|footway|bridleway|steps)$\"][\"name\"]" + bb + ";out geom 500;", null);
+        OsmGrid.Lines got = OsmGrid.lines(c, "trails", "", lat0, lat1, lon0, lon1, new OsmGrid.Query() { public String of(java.util.List<String> boxes) {
+            return "[out:json][timeout:40];(" + OsmGrid.each("relation[\"route\"~\"^(hiking|foot)$\"]", boxes) + ")->.r;.r out body 60;("   // a route's name and its ways' ids, not its whole course
+                    + OsmGrid.each("way(r.r)", boxes) + OsmGrid.each("way[\"highway\"~\"^(path|track|footway|bridleway|steps)$\"][\"name\"]", boxes) + ");out tags geom qt;";
+        } }, new Osm.Pack() { public String pack(org.json.JSONArray el) throws Exception { return packed(el); } });
         L = new ArrayList<Trail>();
-        if (js != null) try {
-            org.json.JSONArray el = new org.json.JSONObject(js).getJSONArray("elements");
-            for (int i = 0; i < el.length(); i++) {
-                org.json.JSONObject e = el.getJSONObject(i), tg = e.optJSONObject("tags");
-                String name = tg == null ? "" : tg.optString("name", "");
-                if ("way".equals(e.optString("type"))) add(L, name, e.optJSONArray("geometry"));
-                else {
-                    org.json.JSONArray mb = e.optJSONArray("members");
-                    for (int j = 0; mb != null && j < mb.length(); j++) add(L, name, mb.getJSONObject(j).optJSONArray("geometry"));
-                }
-            }
-        } catch (Throwable ignored) { }
-        if (js != null) { if (mem.size() > 4) mem.clear(); mem.put(k, L); }
+        for (String line : got.list) try {
+            float[][] p = OsmGrid.points(line);
+            Trail t = new Trail(); t.name = line.substring(1, line.indexOf(';')); t.lat = p[0]; t.lon = p[1];
+            L.add(t);
+        } catch (RuntimeException ignored) { }                     // a bad line is left out
+        if (got.complete) { if (mem.size() > 4) mem.clear(); mem.put(k, L); }
         return L;
     }
 
-    static void add(ArrayList<Trail> L, String name, org.json.JSONArray g) throws Exception {
-        if (g == null || g.length() < 2) return;
-        Trail t = new Trail(); t.name = name; t.lat = new float[g.length()]; t.lon = new float[g.length()];
-        for (int i = 0; i < g.length(); i++) { t.lat[i] = (float) g.getJSONObject(i).getDouble("lat"); t.lon[i] = (float) g.getJSONObject(i).getDouble("lon"); }
-        L.add(t);
+    /** "T" and the name, then the course, for each way: named after the route it is part of, else its own name */
+    static String packed(org.json.JSONArray el) throws Exception {
+        HashMap<Long, String> route = new HashMap<Long, String>();
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < el.length(); i++) {
+            org.json.JSONObject e = el.getJSONObject(i), tg = e.optJSONObject("tags");
+            String name = tg == null ? "" : tg.optString("name", "").replace(';', ' ').replace('\n', ' ');
+            if ("relation".equals(e.optString("type"))) {
+                org.json.JSONArray mb = e.optJSONArray("members");
+                for (int j = 0; mb != null && j < mb.length(); j++) {
+                    org.json.JSONObject m = mb.getJSONObject(j);
+                    if ("way".equals(m.optString("type")) && (!name.isEmpty() || !route.containsKey(m.getLong("ref")))) route.put(m.getLong("ref"), name);
+                }
+                continue;
+            }
+            String r = route.get(e.optLong("id"));
+            String l = OsmGrid.line("T" + (r != null && !r.isEmpty() ? r : name), e.optJSONArray("geometry"));
+            if (l != null) b.append(l).append('\n');
+        }
+        return b.toString();
     }
 
     /** the trail most of a path follows (60 % of its samples within 30 m), or null */

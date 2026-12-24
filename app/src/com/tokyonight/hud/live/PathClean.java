@@ -299,8 +299,9 @@ final class PathClean {
         String body;
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 180 * 86400000L) body = Disk.text(f);
         else {
+            if (!DataUse.unmetered(c)) throw new java.io.IOException("waiting for Wi-Fi");   // clean() takes it up again later
             double la = iy * 0.02, lo = ix * 0.02;
-            org.json.JSONArray el = Osm.elements(String.format(Locale.US, "[out:json][timeout:60];way[\"highway\"~\"%s\"](%.2f,%.2f,%.2f,%.2f);out geom;", HW, la, lo, la + 0.02, lo + 0.02));
+            org.json.JSONArray el = Osm.elements(String.format(Locale.US, "[out:json][timeout:60];way[\"highway\"~\"%s\"](%.2f,%.2f,%.2f,%.2f);out ids geom;", HW, la, lo, la + 0.02, lo + 0.02));
             StringBuilder b = new StringBuilder();
             for (int i = 0; i < el.length(); i++) {
                 org.json.JSONArray gm = el.getJSONObject(i).optJSONArray("geometry");

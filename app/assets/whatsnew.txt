@@ -1690,3 +1690,6 @@ Fix: a crash when the lock screen went away while a finger was still held on it.
 
 603
 Less battery on walks: when a path being recorded finds no new point for three minutes, as indoors, the GPS rests and tries again every five minutes, off Wi-Fi. It stays one path. Trails you start by hand keep the GPS on.
+
+604
+Far less data for maps: roads, rails and trails are kept in small squares, so moving on downloads only the new strip and a place you know nothing at all. New map areas wait for Wi-Fi and for the end of a car, bus or train ride; until then the map shows what is stored. Off Wi-Fi, an app update tells its size and asks for a second tap.
