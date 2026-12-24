@@ -77,6 +77,7 @@ public class ShadeService extends AccessibilityService {
         android.content.IntentFilter f = new android.content.IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(screenRx, f);
+        Ask.start(this);                                          // the model loaded while the phone is in use
         Care.installCrashLog(this);                               // a crash is kept for Diagnostics
         Senses.startPocket(this);
         Senses.startPickup(this, new Runnable() { public void run() {   // picked up: now and the app list's guesses get ready before the unlock
@@ -403,9 +404,9 @@ public class ShadeService extends AccessibilityService {
                     if (km != null && km.isKeyguardLocked()) Glances.on(ShadeService.this);
                 }
             } catch (Throwable ignored) { }
-            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { MetroLock.markSeen(ShadeService.this); MetroLock.lockView = -1; MetroLock.peekRow = null; Incidents.log(ShadeService.this, "UNLOCK", ""); Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; timeTouch(false); Senses.startPocket(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Ask.screenOn(true); MetroLock.markSeen(ShadeService.this); MetroLock.lockView = -1; MetroLock.peekRow = null; Incidents.log(ShadeService.this, "UNLOCK", ""); Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { Ask.screenOff(); layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; Ask.screenOn(false); timeTouch(false); Senses.startPocket(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
     };

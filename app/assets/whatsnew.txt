@@ -1693,3 +1693,6 @@ Less battery on walks: when a path being recorded finds no new point for three m
 
 604
 Far less data for maps: roads, rails and trails are kept in small squares, so moving on downloads only the new strip and a place you know nothing at all. New map areas wait for Wi-Fi and for the end of a car, bus or train ride; until then the map shows what is stored. Off Wi-Fi, an app update tells its size and asks for a second tap.
+
+605
+Ask's model: Keep loaded has In use (while the phone is in use), now the default. It loads when the screen comes on and lets go of its 2.6 GB once the screen has been off for 30 minutes. Always becomes In use once with this update; choose Always again in Settings if you prefer it.

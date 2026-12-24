@@ -15,7 +15,8 @@ import android.os.Looper;
  * the phone and other apps can't use it. Off until switched on (Settings \u203a Learning & model \u203a On-device
  * model); the download is a separate, visible step (AskSetup). TN-HUD binds to the model's process on the first
  * question and lets go after the idle time (5 minutes after background use); the process then ends and its memory is
- * free again.
+ * free again. While in use (the default) it is loaded ahead when the screen comes on and let go once the screen has
+ * been off for 30 minutes.
  */
 final class Ask {
     private Ask() { }
@@ -158,12 +159,21 @@ final class Ask {
 
     // ---------------------------------------------------------------- the model's process
 
-    static final int[] IDLE_MIN = {10, 30, 120, 0};                    // 0: always (stays loaded; bound again if Android stops it)
+    static final int[] IDLE_MIN = {10, 30, 120, 0, 30};                // 0: always (stays loaded; bound again if Android stops it)
+    static final int WHILE = 4;                                        // askIdle's "While in use", the default
+    static final long SCREEN_OFF_MS = 30 * 60000L;
 
-    static int idle(Context c) { int m = IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))]; return m == 0 ? 10 * 365 * 86400 : m * 60; }
+    static int keepMode(Context c) { return Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", WHILE))); }
+
+    static int idle(Context c) { int m = IDLE_MIN[keepMode(c)]; return m == 0 ? 10 * 365 * 86400 : m * 60; }
 
     /** Keep loaded: Always */
-    static boolean always(Context c) { return IDLE_MIN[Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", 0)))] == 0; }
+    static boolean always(Context c) { return IDLE_MIN[keepMode(c)] == 0; }
+
+    /** whether a loaded model stays: until is the end of the last question's idle time, offAt when the screen went off */
+    static boolean keep(int mode, boolean screen, long now, long offAt, long until) {
+        return IDLE_MIN[mode] == 0 || now < until || mode == WHILE && (screen || now - offAt < SCREEN_OFF_MS);
+    }
 
     static void setup(Context c) { AskSetup.run(c.getApplicationContext(), new AskSetup.Done() { public void on(String e) { } }); }
 
@@ -206,9 +216,45 @@ final class Ask {
     static final Runnable idleCheck = new Runnable() { public void run() {
         Context c = bindCtx;
         if (c == null || conn == null) return;
-        if (!always(c) && System.currentTimeMillis() >= untilMs) unbind();
+        if (!stays(c)) unbind();
         else Main.H.postDelayed(this, 30000);
     } };
+
+    static volatile long offAt;
+
+    static boolean screen(Context c) {
+        android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isInteractive();
+    }
+
+    static boolean stays(Context c) { return keep(keepMode(c), screen(c), System.currentTimeMillis(), offAt, untilMs); }
+
+    /** While in use: loaded ahead of the first question; not while the phone is hot or under 30 % (opening Ask still loads it) */
+    static final Runnable ahead = new Runnable() { public void run() {
+        final Context c = Devices.app;
+        if (c == null) return;
+        Bg.run(new Runnable() { public void run() {
+            if (conn != null || !on(c) || keepMode(c) != WHILE || !screen(c) || blocker(c) != null || !Mind.cool(c)) return;
+            bind(c);
+            Main.H.removeCallbacks(idleCheck); Main.H.postDelayed(idleCheck, 30000);
+        } });
+    } };
+
+    /** the screen came on (a glance under 3 seconds loads nothing), or the phone was unlocked */
+    static void screenOn(boolean unlocked) { Main.H.removeCallbacks(ahead); Main.H.postDelayed(ahead, unlocked ? 0 : 3000); }
+
+    static void screenOff() { Main.H.removeCallbacks(ahead); offAt = System.currentTimeMillis(); }
+
+    /** ShadeService starts: Always, chosen before While in use existed, becomes it once; then as when the screen comes on */
+    static void start(Context c) {
+        SharedPreferences p = sp(c);
+        if (!p.getBoolean("askIdleMoved", false)) {
+            SharedPreferences.Editor e = p.edit().putBoolean("askIdleMoved", true);
+            if (always(c)) e.putInt("askIdle", WHILE);
+            e.apply();
+        }
+        screenOn(false);
+    }
 
     static volatile boolean lastFg = true;
 
@@ -241,9 +287,10 @@ final class Ask {
 
     static void stop(Context c) { untilMs = 0; unbind(); }
 
-    /** called every 15 min (AlertJob): with Always, bound again when Android stopped the process; not while the phone
-     *  is hot or under 30 % */
+    /** called every 15 min (AlertJob): let go when the time is up (the 30 s check sleeps with the phone); with Always,
+     *  bound again when Android stopped the process; not while the phone is hot or under 30 % */
     static void keepUp(Context c) {
+        if (conn != null && !stays(c)) { unbind(); return; }
         if (!on(c) || !always(c) || blocker(c) != null || !Mind.cool(c)) return;
         if (conn == null) ensure(c, true);
     }
