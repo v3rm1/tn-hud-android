@@ -66,13 +66,13 @@ final class Tomorrow {
         return to - at >= min ? at : 0;
     }
 
-    private static volatile long readAt; private static volatile ArrayList<Ev> cached = new ArrayList<Ev>();
+    private static volatile long readAt, cachedDay; private static volatile ArrayList<Ev> cached = new ArrayList<Ev>();
 
     /** tomorrow's events (and the day's edges), read from the calendar at most every ten minutes */
     static ArrayList<Ev> events(Context c, long dayStart) {
         if (c.checkSelfPermission("android.permission.READ_CALENDAR") != 0) return new ArrayList<Ev>();
-        if (System.currentTimeMillis() - readAt < 600000L && !cached.isEmpty()) return cached;
-        readAt = System.currentTimeMillis();
+        if (System.currentTimeMillis() - readAt < 600000L && !cached.isEmpty() && cachedDay == dayStart) return cached;
+        readAt = System.currentTimeMillis(); cachedDay = dayStart;
         ArrayList<Ev> L = new ArrayList<Ev>();
         android.database.Cursor k = null;
         try {

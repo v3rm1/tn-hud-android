@@ -67,6 +67,13 @@ public class SmartTest {
         is("miss", w.get(1), "miss 09:00 standup by 10 min");
         is("make", w.get(2), "make 12:00 review with 170 min to spare");
         is("no events", Smart.whatIf(mid, 30, new ArrayList<Tomorrow.Ev>(), mid).get(1), "no events to make or miss");
+        // the morning card
+        is("morning first view", Morning.visible(7, "", "20261224", 0, 1000, false), true);
+        is("morning still shown after 5 min", Morning.visible(7, "20261224", "20261224", 1000, 1000 + 5 * 60000L, false), true);
+        is("morning gone after 15 min", Morning.visible(7, "20261224", "20261224", 1000, 1000 + 16 * 60000L, false), false);
+        is("morning tapped", Morning.visible(7, "", "20261224", 0, 1000, true), false);
+        is("too early", Morning.visible(4, "", "20261224", 0, 1000, false), false);
+        is("too late", Morning.visible(11, "", "20261224", 0, 1000, false), false);
         // the dial
         is("countdown half", Smart.countdown(1000, 1000 + 30 * 60000L, 60), "0.5");
         is("countdown past", Smart.countdown(1000, 500, 60), "-1.0");

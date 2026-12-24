@@ -169,6 +169,7 @@ final class HomeViews {
         if (view == NOW) {                                        // what matters now: the phone's own state (security, memory, network, log) is OPS's
             for (HomeData.Row x : all) if (!OPS_ONLY.contains(x.key)) R.add(x);
             try { HomeData.Row vr = Vault.row(c); if (vr != null && vr.alert) R.add(vr); } catch (Throwable ignored) { }   // the vault in NOW only when its sync stopped
+            { HomeData.Row mn = Morning.row(c, d); if (mn != null) R.add(mn); }                         // 05:00 to 11:00, once: today at a glance
             { HomeData.Row tm = Tomorrow.row(c, d); if (tm != null) R.add(tm); }
             { HomeData.Row th = Threads.row(c); if (th != null) R.add(th); }                             // an event with a message and a task about it; ten minutes before, the brief
             { HomeData.Row us = Usual.row(c); if (us != null && R.size() < 6) R.add(us); }                // the app you open at this hour

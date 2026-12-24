@@ -434,6 +434,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(switchItem("Voice from anywhere", "Hold both volume keys for a moment: Ask listens, also over the lock screen.", "vcChord", true, null));
         look.addView(switchItem("Countdown ring", "A thin ring outside the dial drains toward the next event in the last hour (amber in the last 10 minutes). In NOW, a tick on the steps ring shows where yesterday was by this hour.", "dlAmbient", true, null));
         look.addView(switchItem("Usual app", "One row: the app you open at this hour, on three days or more of the last 14 (read on the phone, from launches only).", "usOn", true, null));
+        look.addView(switchItem("Morning card", "Once a day, 05:00 to 11:00: one row with today (events, when to leave, what to wear, the first free hour) for 15 minutes.", "mnOn", true, null));
         look.addView(switchItem("Event threads", "One row joins an event with the messages and tasks that share its words; 15 minutes before it starts it becomes a brief.", "thOn", true, null));
         look.addView(switchItem("Unusual days", "A row on the home terminal when steps or screen time run far from your usual (after 14:00, from five days of history).", "smBase", true, null));
         look.addView(switchItem("Clipboard chip", "What you just copied (a tracking number, link, address, date or phone number) gets one row with the action, for 30 seconds. Codes and passwords never do.", "smClip", true, null));
