@@ -429,6 +429,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(button("Export Theme Park palette PNG", 0, new View.OnClickListener() { public void onClick(View v) {
             Metro.toast(SetWallpaper.this, ThemeSync.exportThemeParkPalette(SetWallpaper.this));
         } }));
+        look.addView(switchItem("Shake to confirm", "While Ask is waiting for a tap on Do it, three hard shakes do it.", "askShake", true, null));
         look.addView(switchItem("Whisper mode", "Ask does not speak: three faint taps and the first line on screen. Also on by itself when the phone is on vibrate or silent and no headphones are connected.", "askWhisper", false, null));
         look.addView(switchItem("Voice from anywhere", "Hold both volume keys for a moment: Ask listens, also over the lock screen.", "vcChord", true, null));
         look.addView(switchItem("Countdown ring", "A thin ring outside the dial drains toward the next event in the last hour (amber in the last 10 minutes). In NOW, a tick on the steps ring shows where yesterday was by this hour.", "dlAmbient", true, null));

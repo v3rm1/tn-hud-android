@@ -1639,3 +1639,6 @@ Countdown ring: a thin ring outside the dial drains toward the next event in the
 
 586
 Whisper mode: Ask does not speak, it taps three faint pulses and shows the first line; on by itself on vibrate or silent without headphones (switch Whisper mode). Voice from anywhere: hold both volume keys and Ask listens, also over the lock screen (switch Voice from anywhere).
+
+587
+Shake to confirm: while Ask waits for a tap on Do it, three hard shakes do it (switch Shake to confirm).

@@ -757,8 +757,42 @@ public class AskAct extends Activity {
         sugs = p.getBoolean("askSug", true) ? AskSuggest.rank(p.getString("askQlog", ""), p.getString("askQhide", ""), System.currentTimeMillis(), 4) : new ArrayList<AskSuggest.Sug>();
     }
 
+    // ---------------------------------------------------------------- gaze-free confirm: shake the phone to do what Ask proposes
+
+    private final Shake shake = new Shake();
+    private android.hardware.SensorManager shakeSm;
+    private final android.hardware.SensorEventListener shakeL = new android.hardware.SensorEventListener() {
+        public void onSensorChanged(android.hardware.SensorEvent e) {
+            float m = (float) Math.sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]);
+            if (!shake.feed(android.os.SystemClock.uptimeMillis(), m)) return;
+            for (int i = turns.size() - 1; i >= 0; i--) {
+                final Turn t = turns.get(i);
+                if (t.label != null && t.act != null && !t.ran) {
+                    MetroFx.pattern(AskAct.this, MetroFx.SENT);
+                    t.ran = true; UnlockAct.run(AskAct.this, t.act); if (v != null) v.invalidate(); save();
+                    return;
+                }
+            }
+        }
+        public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
+    };
+
+    boolean pendingAction() { for (Turn t : turns) if (t.label != null && t.act != null && !t.ran) return true; return false; }
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (shakeSm != null) { try { shakeSm.unregisterListener(shakeL); } catch (Throwable bad) { shakeSm = null; } shakeSm = null; }
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        if (shakeSm == null && Prefs.of(this).getBoolean("askShake", true)) {
+            try {
+                shakeSm = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE);
+                android.hardware.Sensor ac = shakeSm == null ? null : shakeSm.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
+                if (ac != null) shakeSm.registerListener(shakeL, ac, android.hardware.SensorManager.SENSOR_DELAY_GAME); else shakeSm = null;
+            } catch (Throwable e) { Incidents.fail(this, "shake confirm", e); shakeSm = null; }
+        }
         loadSugs();
         refreshTelemetry();
         if (v != null) v.invalidate();

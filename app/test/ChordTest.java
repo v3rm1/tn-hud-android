@@ -29,6 +29,15 @@ public class ChordTest {
         is("silent with headphones", Voice.whisper(false, 0, true), false);
         is("first line", Voice.glance("Leave at 8:40. Then take the 41."), "Leave at 8:40.");
         is("long line cut", Voice.glance(new String(new char[200]).replace((char) 0, (char) 120)).length(), 90);
+        Shake sk = new Shake();
+        is("one jolt", sk.feed(1000, 30), false);
+        is("two jolts", sk.feed(1300, 30), false);
+        is("three jolts shake", sk.feed(1700, 30), true);
+        is("quiet after", sk.feed(2000, 30) || sk.feed(2300, 30) || sk.feed(2600, 30), false);
+        Shake s2 = new Shake();
+        is("soft is nothing", s2.feed(1000, 12) || s2.feed(1300, 12) || s2.feed(1700, 12), false);
+        is("too slow", s2.feed(10000, 30) || s2.feed(11000, 30) || s2.feed(12000, 30), false);
+        is("too close together", new Shake().feed(1000, 30) || new Shake().feed(1050, 30), false);
         // the answer signature differs from the others
         java.util.HashSet<String> feel = new java.util.HashSet<String>();
         for (int k = 10; k <= 20; k++) { Object[] sh = MetroFx.shape(k); feel.add(java.util.Arrays.toString((long[]) sh[0]) + java.util.Arrays.toString((int[]) sh[1])); }
