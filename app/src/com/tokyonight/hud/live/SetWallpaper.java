@@ -500,7 +500,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(button("Export Theme Park palette PNG", 0, new View.OnClickListener() { public void onClick(View v) {
             Metro.toast(SetWallpaper.this, ThemeSync.exportThemeParkPalette(SetWallpaper.this));
         } }));
-        look.addView(switchItem("Adaptive density", "The home rows tighten to 85 % when the phone lies flat or on its side, so more fit; held upright they keep their size.", "hmDensity", true, null));
+        look.addView(switchItem("Adaptive density", "The home rows tighten to 85 % when the phone lies flat or on its side, so more fit; held upright they keep their size.", "hmAdaptive", true, null));
         look.addView(switchItem("Shake to confirm", "While Ask is waiting for a tap on Do it, three hard shakes do it.", "askShake", true, null));
         look.addView(switchItem("Whisper mode", "Ask does not speak: three faint taps and the first line on screen. Also on by itself when the phone is on vibrate or silent and no headphones are connected.", "askWhisper", false, null));
         look.addView(switchItem("Voice from anywhere", "Hold both volume keys for a moment: Ask listens, also over the lock screen.", "vcChord", true, null));

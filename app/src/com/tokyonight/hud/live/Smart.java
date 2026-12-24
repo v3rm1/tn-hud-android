@@ -84,7 +84,7 @@ final class Smart {
         return join(L);
     }
 
-    private static ArrayList<long[]> parse(String s) {
+    static ArrayList<long[]> parse(String s) {
         ArrayList<long[]> L = new ArrayList<long[]>();
         for (String x : (s == null ? "" : s).split(",")) {
             String[] f = x.split(":");

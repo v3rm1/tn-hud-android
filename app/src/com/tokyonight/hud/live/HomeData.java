@@ -32,6 +32,8 @@ final class HomeData {
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
     static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE || kind == HIST || kind == RHYTHM || kind == HOUR || kind == MOMENT; }
+    /** a moment that is worked out or forecast, not known: its marker is hollow (Sure) */
+    static boolean forecast(Item it) { return it.kind == RAIN || it.kind == LEAVE || it.kind == PLAN || it.kind == AURORA || it.kind == PARCEL; }
     static final int RED = 0xFFF7768E, ORANGE = 0xFFFF9E64, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, VIOLET = 0xFFBB9AF7;
 
     /** a moment of the day: its time, what it is, and what a tap and a clear do (either may be null) */
@@ -45,6 +47,8 @@ final class HomeData {
     /** a row of the terminal: key, value, right-hand note, a sparkline, and detail lines {text, Runnable or null} */
     static final class Row {
         String key, value = "", right = ""; int col = Metro.TEXT; boolean alert; float[] spark;
+        int sure = -1;                                            // how certain the value is (Sure), -1: by its key
+        float[] cone;                                             // the charge's next day (Sure.cone), drawn in place of the sparkline
         final ArrayList<Object[]> detail = new ArrayList<Object[]>();
         Runnable open;
         String shown;                                             // the key as shown, when it differs (a departure's line)
@@ -429,6 +433,7 @@ final class HomeData {
             cell.alert = d.battery <= 15 && !d.charging;
             cell.right = d.charging && d.fullInMs > 0 ? "full " + Ops.dur(d.fullInMs) : "";
             cell.spark = d.hPwr != null ? ring(d.hPwr, d.hLen, d.hHead, 20) : null;
+            cell.cone = Depart.cone(c, d);
             cell.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } };
             R.add(cell);
 

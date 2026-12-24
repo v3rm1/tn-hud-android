@@ -33,13 +33,15 @@ public class App extends Application {
     @Override public void onCreate() {
         super.onCreate();
         final Application app = this;
+        try { Prefs.of(app).getInt("hmDensity", 1); }                // 592 to 605 kept Adaptive density's switch under this key too
+        catch (ClassCastException e) { Prefs.of(app).edit().remove("hmDensity").apply(); }
         Bg.thread(new Runnable() { public void run() { Cache.moveOut(app, "shopCell_", "vq_", "chWx_", "cs_"); } }, "tnhud-cache").start();   // once
         Bg.thread(new Runnable() { public void run() { IconShortcuts.update(app); } }, "tnhud-shortcuts").start();
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
-            public void onActivityCreated(Activity a, Bundle b) { back(a); }
+            public void onActivityCreated(Activity a, Bundle b) { back(a); Unfold.page(a); }
             public void onActivityStarted(Activity a) { edge(a); }
             public void onActivityResumed(Activity a) { }
-            public void onActivityPaused(Activity a) { }
+            public void onActivityPaused(Activity a) { Unfold.paused(a); }
             public void onActivityStopped(Activity a) { }
             public void onActivitySaveInstanceState(Activity a, Bundle b) { }
             public void onActivityDestroyed(Activity a) { }

@@ -1696,3 +1696,10 @@ Far less data for maps: roads, rails and trails are kept in small squares, so mo
 
 605
 Ask's model: Keep loaded has In use (while the phone is in use), now the default. It loads when the screen comes on and lets go of its 2.6 GB once the screen has been off for 30 minutes. Always becomes In use once with this update; choose Always again in Settings if you prefer it.
+
+606
+Drag the future: the triangle on the dial's hand is a leave marker. Drag it round and the rows say when you would be there, the connection, the events made or missed, the rain and the charge; let go and it springs back. To scrub time, start anywhere else on the day ring.
+Combine rows: hold a terminal row and drag it onto another for what the two mean together (rain onto the next event, the charge onto a trip, a chat onto your calendar). A hold without dragging still opens the row's menu, now when you let go.
+Drawn by certainty: a broken line under a value is a forecast, fading dots are a guess. The charge has a cone, as wide as its run-out is unsure; forecasts on the timeline have hollow markers.
+Pages unfold out of the row or card you tap and fold back into it.
+Fix: Adaptive density and the timeline's Density shared one setting, which could break the settings page. Adaptive density has its own now and starts switched on.

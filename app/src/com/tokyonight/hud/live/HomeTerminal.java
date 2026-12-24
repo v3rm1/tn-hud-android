@@ -31,6 +31,8 @@ import java.util.Locale;
  * output under the prompt (a question, a question about your own figures, "what can you do", opening a TN-HUD page or
  * action); anything that needs a DO IT goes to Ask. Tap the output to close it, hold it to carry on in Ask. free, next,
  * leave and cell are answered at once from the phone's own figures; mix <mood> makes a mix from your music.
+ * Hold a row and drag it onto another for what the two mean together (Combine). A broken line under a value is a forecast,
+ * fading dots a guess (Sure); the charge has a cone, as wide as its run-out is unsure.
  * Values that moved since you last looked carry the change in the accent colour (HomeSeen).
  *
  * In the one home (HomeOne) it is the dock under the timeline: four rows until its prompt line is tapped (then all of
@@ -95,8 +97,57 @@ final class HomeTerminal extends HomeView {
     final Runnable longPress = new Runnable() { public void run() {
         longFired = true;
         int i = rowAt(y0);
-        if (i >= 0) { performHapticFeedback(0); HomeMenu.row(ms, HomeTerminal.this, shown.get(i), HomeViews.of(ms.l)); }   // why it is here, pin, hide, snooze
+        if (i < 0) return;
+        performHapticFeedback(0);
+        held = shown.get(i); hx = x0; hy = y0;                          // let go: its menu; dragged: onto another row (Combine)
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+        invalidate();
     } };
+
+    // ---- a row held and dragged onto another
+    HomeData.Row held; boolean dragging; float hx, hy;              // the row under the finger, and where the finger is
+    final Runnable creep = new Runnable() { public void run() {         // near the window's edge the rows move under the finger
+        if (!dragging || !(termWin instanceof android.widget.ScrollView)) return;
+        float in = hy - termWin.getScrollY(), edge = 40 * dp; int by = in < edge ? -1 : in > termWin.getHeight() - edge ? 1 : 0;
+        if (by != 0) { int s0 = termWin.getScrollY(); termWin.scrollBy(0, Math.round(by * 5 * dp)); hy += termWin.getScrollY() - s0; invalidate(); }
+        postOnAnimation(this);
+    } };
+
+    /** the row the held one hangs over, or null */
+    HomeData.Row over() {
+        int i = dragging ? rowAt(hy) : -1;
+        return i < 0 || shown.get(i) == held ? null : shown.get(i);
+    }
+
+    void letGo() { held = null; dragging = false; removeCallbacks(creep); refresh(true); }
+
+    void drawHeld(Canvas c) {
+        HomeData.Row on = over();
+        float w = getWidth(), K = k(), h = 40 * dp * K;
+        if (on != null) {
+            int i = shown.indexOf(on);
+            r.set(dp, tops[i] + dp, w - dp, tops[i] + h - dp); cut(r, 9 * dp);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.5f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
+        }
+        float top = Math.max(0, Math.min(getHeight() - h, hy - h * 1.15f));     // just above the finger
+        r.set(12 * dp, top, w - 12 * dp, top + h); cut(r, 9 * dp);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
+        Metro.lit(c, path, Metro.ACCENT, dp, p);
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setColor(Metro.ACCENT);
+        String s = on == null ? held.label() + "  " + held.value : held.label() + " + " + on.label() + "  " + Combine.hint(Combine.topic(held.key), Combine.topic(on.key));
+        c.drawText(Metro.shrink(tp, s, w - 48 * dp), 24 * dp, Metro.mid(tp, top + h / 2), tp);
+    }
+
+    // ---- the dial's leave marker: what would follow, in place of the rows (the terminal's window shows for as long)
+    Depart.In depart; long departAt = -1;
+
+    void leave(Depart.In in, long at) {
+        boolean was = departAt >= 0;
+        depart = in; departAt = at;
+        if (was != at >= 0 && !termOn && termWin != null && timeWin != null) { termWin.setVisibility(at >= 0 ? View.VISIBLE : View.GONE); timeWin.setVisibility(at >= 0 ? View.GONE : View.VISIBLE); }
+        refresh(true);
+    }
 
     HomeTerminal(MetroStart ms) {
         super(ms.l);
@@ -457,9 +508,13 @@ final class HomeTerminal extends HomeView {
     }
 
     @Override void refresh(boolean force) {
+        if (held != null) return;                                  // the rows hold still under a held one; letGo() catches up
         int view = HomeViews.of(ms.l);
         ArrayList<HomeData.Row> L;
-        if (atT >= 0) {                                                           // the dial is scrubbed: that time's rows
+        if (departAt >= 0) {
+            L = Depart.rows(depart, departAt);
+            if (headTv != null) { headTv.setText(prompt + "now --leave " + Day.hm(departAt)); headTv.setTextColor(HomeData.ORANGE); }
+        } else if (atT >= 0) {                                                    // the dial is scrubbed: that time's rows
             long t = HomeData.dayAt(atDay) + atT;
             L = HomeOne.rowsAt(ms.l, ms, HudBus.data, t, atDay);
             if (headTv != null) { headTv.setText(prompt + "now --at " + (atDay == 0 ? "" : (atDay > 0 ? "+" : "") + atDay + "d ") + Day.hm(t)); headTv.setTextColor(HomeData.ORANGE); }
@@ -476,14 +531,14 @@ final class HomeTerminal extends HomeView {
             if (x.keys != null) for (String g : x.keys) b.append(g);
             if (x.spark != null && x.spark.length > 0) b.append(Math.round(x.spark[x.spark.length - 1] * 10));
         }
-        b.append(termOn).append(atT);
+        b.append(termOn).append(atT).append(departAt);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; all = L;
         java.util.HashSet<String> al = new java.util.HashSet<String>();      // a row that newly needs you: the dial pings
         for (HomeData.Row x : L) if (x.alert) al.add(x.key);
-        if (alerts != null && dl != null) for (String k : al) if (!alerts.contains(k)) { dl.ping(HomeData.RED); break; }
-        if (atT < 0) alerts = al;
+        if (alerts != null && dl != null && departAt < 0) for (String k : al) if (!alerts.contains(k)) { dl.ping(HomeData.RED); break; }
+        if (atT < 0 && departAt < 0) alerts = al;
         boolean ch = false;
         for (HomeData.Row x : L) ch |= chg.see(x.key, x.value);
         chg.done();
@@ -510,7 +565,7 @@ final class HomeTerminal extends HomeView {
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         try {
-            if (!Prefs.of(ms.l).getBoolean("hmDensity", true)) return;
+            if (!Prefs.of(ms.l).getBoolean("hmAdaptive", true)) return;
             psm = (android.hardware.SensorManager) ms.l.getSystemService(Context.SENSOR_SERVICE);
             android.hardware.Sensor g = psm == null ? null : psm.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY);
             if (g == null && psm != null) g = psm.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
@@ -586,11 +641,12 @@ final class HomeTerminal extends HomeView {
             String dl = was.isEmpty() ? null : MetroLock.delta(was.get(HomeSeen.flat(x.key)), HomeSeen.flat(x.value));
             tp.setTextSize(10 * sd);
             float rightW = x.right.isEmpty() ? 0 : Math.min(tp.measureText(x.right), w * 0.3f) + 8 * dp, dlW = dl == null ? 0 : tp.measureText(dl) + 8 * dp;
-            float reserve = (x.spark != null ? 76 * dp : 0) + rightW + dlW + 4 * dp + (x.keys != null ? x.keys.length * 38 * dp * K : 0);   // measured, so the right-hand notes never overlap the value
+            float reserve = (x.spark != null || x.cone != null ? 76 * dp : 0) + rightW + dlW + 4 * dp + (x.keys != null ? x.keys.length * 38 * dp * K : 0);   // measured, so the right-hand notes never overlap the value
             tp.setTextSize(13 * sd); tp.setColor(Metro.role(x.col));
             String shownV = Metro.shrink(tp, Motion.decode(x.value, Math.min(bq, cq)), w - (px0 + kw) - reserve);
             if (typing && bq < 1) shownV = shownV.substring(0, Math.max(0, Math.min(shownV.length(), Math.round(shownV.length() * bq))));   // typed in
             c.drawText(shownV, px0 + kw, base, tp);
+            if (bq >= 1) Sure.rule(c, p, px0 + kw, px0 + kw + tp.measureText(shownV), base + 6 * dp, Metro.role(x.col), Sure.of(x), dp);   // broken: a forecast; fading dots: a guess
             if (typing && bq > 0 && i >= typedN) { typedN = i + 1; MetroFx.cue(ms.l, MetroFx.TYPE); }   // a key for each row as it starts typing
             if (typing && bq < 1) {                                                // the block cursor leading the typing
                 float bx = px0 + kw + tp.measureText(shownV) + 2 * dp;
@@ -616,7 +672,8 @@ final class HomeTerminal extends HomeView {
                 tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
                 c.drawText(dl, rx, base, tp); rx -= tp.measureText(dl) + 8 * dp;
             }
-            if (x.spark != null && x.spark.length > 1) {                       // the history, as bars scaled to its largest
+            if (x.cone != null) Sure.cone(c, p, path, rx - 72 * dp, rx, base - 14 * dp, base, x.cone, Metro.role(x.col), dp);   // how long the charge lasts, as wide as it is unsure
+            else if (x.spark != null && x.spark.length > 1) {                       // the history, as bars scaled to its largest
                 float mx = 1e-6f; for (float v : x.spark) mx = Math.max(mx, v);
                 float bw = 3 * dp, gap = 0.8f * dp, sx = rx - (x.spark.length * (bw + gap));
                 p.setStyle(Paint.Style.FILL);
@@ -634,6 +691,7 @@ final class HomeTerminal extends HomeView {
             }
             c.restoreToCount(rsc);
         }
+        if (dragging && held != null) drawHeld(c);
     }
 
     @Override boolean emptyAt(float x, float y) { return y >= 0 && rowAt(y) < 0; }
@@ -655,11 +713,26 @@ final class HomeTerminal extends HomeView {
                 postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (held != null) {
+                    HomeData.Row was = over();
+                    hx = e.getX(); hy = e.getY();
+                    if (!dragging && Math.hypot(hx - x0, hy - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) { dragging = true; postOnAnimation(creep); }
+                    if (over() != was && over() != null) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    invalidate();
+                    return true;
+                }
                 if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(longPress);
                 return true;
-            case MotionEvent.ACTION_CANCEL: removeCallbacks(longPress); return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(longPress); if (held != null) letGo(); return true;
             case MotionEvent.ACTION_UP: {
                 removeCallbacks(longPress);
+                if (held != null) {
+                    HomeData.Row a = held, b = over(); boolean moved = dragging;
+                    letGo();
+                    if (!moved) HomeMenu.row(ms, this, a, HomeViews.of(ms.l));   // why it is here, pin, hide, snooze
+                    else if (b != null) { performHapticFeedback(1); MetroFx.cue(ms.l, MetroFx.HACK); Combine.show(ms, a, b); }
+                    return true;
+                }
                 if (longFired) return true;
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 float[] z = lineAt(y0);
@@ -679,7 +752,7 @@ final class HomeTerminal extends HomeView {
                 performHapticFeedback(1);
                 if (z != null) {                                                             // a detail line
                     Object[] ln = shown.get((int) z[2]).detail.get((int) z[3]);
-                    if (ln[1] != null) ((Runnable) ln[1]).run();
+                    if (ln[1] != null) { HomeData.Row of = shown.get((int) z[2]); Unfold.arm(this, 0, z[0], getWidth(), z[1], of.label(), (String) ln[0], Metro.ACCENT); ((Runnable) ln[1]).run(); }
                     return true;
                 }
                 int i = rowAt(y0);
@@ -687,7 +760,7 @@ final class HomeTerminal extends HomeView {
                     HomeData.Row x = shown.get(i);
                     HomeViews.tapped(ms.l, x.key);
                     MetroFx.sound(ms.l, MetroFx.TICK);                                      // a row tapped: the tile sound
-                    if (x.detail.isEmpty()) { if (x.open != null) x.open.run(); }
+                    if (x.detail.isEmpty()) { if (x.open != null) { Unfold.arm(this, 0, tops[i], getWidth(), tops[i] + hs[i], x.label(), x.value, x.alert ? HomeData.RED : Metro.ACCENT); x.open.run(); } }
                     else if (!open.remove(x.key)) open.add(x.key);
                     requestLayout(); invalidate();
                 }

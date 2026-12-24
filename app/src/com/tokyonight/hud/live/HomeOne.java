@@ -85,7 +85,8 @@ final class HomeOne {
             }
         } };
         box.addOnLayoutChangeListener(fit);
-        dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); } };
+        dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); }
+            public void leave(Depart.In in, long at) { term.leave(in, at); } };
         tl.peers = new HomeView[]{dial, deck, term};
         ms.homeView = tl;
         return box;
@@ -184,7 +185,7 @@ final class HomeOne {
                 }
             }
             if (v != null) {
-                HomeData.Row r = new HomeData.Row("cell"); r.value = v; r.right = right.replace('-', '−');
+                HomeData.Row r = new HomeData.Row("cell"); r.value = v; r.right = right.replace('-', '−'); r.sure = Sure.FORECAST;
                 r.col = low <= 15 ? HomeData.RED : low <= 30 ? HomeData.ORANGE : Metro.TEXT; r.alert = low <= 15;
                 R.add(r);
             }

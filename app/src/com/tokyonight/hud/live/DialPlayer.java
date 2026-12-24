@@ -16,6 +16,7 @@ final class DialPlayer {
     static long guideUntil;
     static final String[][] GUIDE = {
         {"centre", "hold: Ask  \u00b7  swipe: next  \u00b7  up: what now"},
+        {"now hand", "drag: what if I leave then"},
         {"day ring", "drag: scrub  \u00b7  tap: open  \u00b7  hold: move"},
         {"", "hold gap: plan  \u00b7  spread: 6h zoom"},
         {"world", "inner ring: scrub 24h sky & tint"},

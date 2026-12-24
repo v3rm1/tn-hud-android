@@ -281,7 +281,10 @@ final class HomeTimeline extends HomeView {
             p.setStyle(Paint.Style.FILL); p.setColor(withA(col, past ? 0x55 : 0xFF));
             if (it.kind == HomeData.HOUR) c.drawRect(ax - 5 * dp, lc - dp / 2, ax + 6 * dp, lc + dp / 2, p);   // an hour: a tick
             else if (it.kind == HomeData.HIST || it.kind == HomeData.RHYTHM) c.drawCircle(ax + dp / 2, lc, 2.5f * dp, p);
-            else c.drawRect(ax - 3 * dp, lc - 3.5f * dp, ax + 4 * dp, lc + 3.5f * dp, p);
+            else {
+                c.drawRect(ax - 3 * dp, lc - 3.5f * dp, ax + 4 * dp, lc + 3.5f * dp, p);
+                if (HomeData.forecast(it)) { p.setColor(0xFF000000); c.drawRect(ax - 1.5f * dp, lc - 2 * dp, ax + 2.5f * dp, lc + 2 * dp, p); }   // hollow: a forecast, not a fact
+            }
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT);   // always mono: the times line up in one column
             tp.setColor(withA(past ? Metro.DIM : col, past ? 0x99 : 0xFF));
             c.drawText(Day.hm(it.at), ax - 10 * dp, Metro.mid(tp, lc), tp);
@@ -523,7 +526,7 @@ final class HomeTimeline extends HomeView {
                     return true;
                 }
                 if (Math.hypot(dx, dy) > slop) return true;
-                if (i >= 0 && items.get(i).open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); items.get(i).open.run(); }
+                if (i >= 0 && items.get(i).open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); Unfold.arm(this, 0, tops[i], getWidth(), tops[i] + hs[i], items.get(i).title, items.get(i).sub, items.get(i).col); items.get(i).open.run(); }
                 return true;
             }
             default: return true;

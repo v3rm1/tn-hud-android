@@ -157,7 +157,14 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         }
     }
 
+    /** the page a home row or card opens grows out of it (Unfold) */
+    @Override public void startActivity(Intent i, Bundle o) {
+        Bundle u = Unfold.open(this, i);
+        super.startActivity(i, u != null ? u : o);
+    }
+
     @Override protected void onStop() {
+        Unfold.clear();
         Link.listen(linkL, false);
         HudBus.listen(null);
         try { host.stopListening(); } catch (Throwable ignored) { }
@@ -340,6 +347,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         }
         super.onResume();
         resumed = true;
+        Unfold.back(this);                                         // a page that grew out of a row folds back into it
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
         command("tnhud.launcher", 0, 0, 1);
         applyLook();
