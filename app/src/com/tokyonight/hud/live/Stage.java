@@ -219,7 +219,9 @@ final class Stage {
             final AskSuggest.Sug t = sugTop;
             if (t == null) return null;
             final Context cc = c0(c);
-            HomeData.Row r = row("asknow", "ask", t.q, "for now", HomeData.VIOLET);
+            String[] pre = PreAnswer.cached(c, t.q);
+            HomeData.Row r = row("asknow", "ask", pre == null ? t.q : pre[0].replace("\n", " "), pre == null ? "for now" : "prepared " + pre[1], HomeData.VIOLET);
+            if (pre != null) r.detail.add(new Object[]{t.q, null});
             r.open = new Runnable() { public void run() { try { cc.startActivity(AskAct.open(cc, "text", t.q)); } catch (Throwable e) { Incidents.fail(cc, "for now row", e); } } };
             return r;
         } catch (Throwable e) { return null; }

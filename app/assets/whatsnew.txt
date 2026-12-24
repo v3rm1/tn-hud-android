@@ -1669,3 +1669,6 @@ Ask: "find 45 minutes for the dentist this week" fits the gaps in your calendar 
 
 596
 Ask: "run on my pc: git pull" goes through the vault; tools/pcbus/pcbus.py on the PC runs only commands in its allow file (no shell) and answers in phone/FromPC.md; the phone shows the result as a row and a notification. "what was on my todo list on 1 december" and "what changed in my notes since monday" read the vault's git history through Termux.
+
+597
+Standing contracts: "on the train, only VIPs and delays get through" (also for 2 hours, until 18:00, at work, while driving, in meetings, at night) holds every other pop-up and brings them back as one card when it ends; "contract" shows it, "contract off" ends it. Prepared answers: between 04:00 and 07:30 the phone's own model answers your usual morning questions, so the FOR NOW row and Ask reply at once ("prepared 05:10").

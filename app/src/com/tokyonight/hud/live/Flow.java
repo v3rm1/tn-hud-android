@@ -38,7 +38,7 @@ final class Flow {
         HudRenderer.Data d = HudBus.data;
         long now = System.currentTimeMillis();
         if (d != null && Situ.meeting(d, now) >= 0) return true;
-        if (Moments.focusing(c) || faceDown || Senses.inPocket()) return true;
+        if (Moments.focusing(c) || faceDown || Senses.inPocket() || Contract.active(c)) return true;
         int m = Habits.mode();
         return m == Habits.M_WALK || m == Habits.M_BIKE || m == Habits.M_CAR;
     }
@@ -49,6 +49,12 @@ final class Flow {
         String key = i.getStringExtra("key");
         if (i.getBooleanExtra("tnUrgent", false)) return false;    // the on-device model found it urgent
         if (Mind.holdForUrgency(c, i)) {                           // focus or Do Not Disturb: a message waits for the model to read it
+            held.add(new String[]{i.getStringExtra("app"), i.getStringExtra("title")});
+            while (held.size() > 30) held.remove(0);
+            return true;
+        }
+        if (key != null && !key.startsWith("tnhud:") && Contract.active(c)) {                   // a standing contract: only what it allows gets through
+            if (Contract.allows(c, i)) return false;
             held.add(new String[]{i.getStringExtra("app"), i.getStringExtra("title")});
             while (held.size() > 30) held.remove(0);
             return true;

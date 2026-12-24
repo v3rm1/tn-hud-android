@@ -1037,6 +1037,8 @@ public class AskAct extends Activity {
             return;
         }
         Turn t0 = new Turn(); t0.q = q; t0.spoken = spoken;
+        String[] pre = PreAnswer.cached(this, q);                      // answered in the small hours: no wait
+        if (pre != null) { t0.sys = "PREPARED \u00b7 " + pre[1]; t0.a = pre[0]; t0.done = true; turns.add(t0); redraw(); save(); remember(q, pre[0]); return; }
         // Zero-LLM fast path: deterministic commands run instantaneously without waiting for Gemma to boot
         final org.json.JSONObject fast = earlier().isEmpty() || !Brain.refersBack(q) ? Brain.quick(q) : null;
         if (fast != null) {
