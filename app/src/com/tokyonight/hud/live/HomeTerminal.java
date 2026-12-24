@@ -493,7 +493,35 @@ final class HomeTerminal extends HomeView {
     }
 
     /** the font scale beyond the default: rows grow with it so text never overlaps */
-    float k() { return Math.max(1f, sd / dp); }
+    float k() { return Math.max(1f, sd / dp) * dens; }
+
+    float dens = 1f;                                              // 0.85 on a desk or on its side (Posture): the rows tighten, more fit
+    private final Posture posture = new Posture();
+    private android.hardware.SensorManager psm;
+    private final android.hardware.SensorEventListener pl = new android.hardware.SensorEventListener() {
+        public void onSensorChanged(android.hardware.SensorEvent e) {
+            posture.feed(e.values[0], e.values[1], e.values[2], android.os.SystemClock.uptimeMillis());
+            float d = Posture.scale(posture.desk);
+            if (d != dens) { dens = d; requestLayout(); invalidate(); }
+        }
+        public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
+    };
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        try {
+            if (!Prefs.of(ms.l).getBoolean("hmDensity", true)) return;
+            psm = (android.hardware.SensorManager) ms.l.getSystemService(Context.SENSOR_SERVICE);
+            android.hardware.Sensor g = psm == null ? null : psm.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY);
+            if (g == null && psm != null) g = psm.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
+            if (g != null) psm.registerListener(pl, g, android.hardware.SensorManager.SENSOR_DELAY_NORMAL); else psm = null;
+        } catch (Throwable e) { Incidents.fail(ms.l, "posture", e); psm = null; }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (psm != null) { try { psm.unregisterListener(pl); } catch (Throwable bad) { psm = null; } psm = null; }
+    }
 
     float rowH(HomeData.Row x) { return (40 + (open.contains(x.key) && !x.detail.isEmpty() ? 12 + 26 * x.detail.size() : 0)) * dp * k(); }
 

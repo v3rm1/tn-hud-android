@@ -1654,3 +1654,6 @@ Modes (Auto): a mode the readings ask for (night charging, earbuds away from hom
 
 591
 Every feature reachable: new entries in search, Ask "open" and gestures (Replay: yesterday, What if I leave, Send clipboard to PC, Whisper mode, Focus 25 minutes); the chip row under the home prompt ends with your two latest pages; a test fails when an Activity or a feature has no way in.
+
+592
+Adaptive density: the home rows tighten to 85 per cent when the phone lies flat or on its side (held for 2 seconds), so more fit; held upright they keep their size (switch Adaptive density).

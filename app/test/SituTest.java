@@ -32,6 +32,17 @@ public class SituTest {
         is("still waiting at 60 s", ModeEngine.settle("COMMUTE", "", 61000), "");
         is("acted on at 90 s", ModeEngine.settle("COMMUTE", "", 91500), "COMMUTE");
         is("a blip resets", ModeEngine.settle("", "COMMUTE", 92000) + ModeEngine.settle("COMMUTE", "COMMUTE", 93000), "COMMUTECOMMUTE");
+        Posture ps = new Posture();
+        is("upright in the hand", ps.feed(0, 9.5f, 1, 0) || ps.feed(0, 9.5f, 1, 3000), false);
+        Posture fl = new Posture();
+        fl.feed(0, 0, 9.8f, 0);
+        is("flat but not yet", fl.feed(0, 0, 9.8f, 1000), false);
+        is("flat for 2 s: desk", fl.feed(0, 0, 9.8f, 2500), true);
+        is("lifted briefly stays", fl.feed(0, 9.5f, 1, 3000), true);
+        Posture sd = new Posture();
+        sd.feed(9.5f, 0, 1, 0);
+        is("on its side: desk", sd.feed(9.5f, 0, 1, 2500), true);
+        is("scale", Posture.scale(true) + " " + Posture.scale(false), "0.85 1.0");
         is("morph settled", Situ.morph(5000), "1.0");
         System.out.println(fail == 0 ? "SituTest ok" : "SituTest " + fail + " failed");
         if (fail > 0) System.exit(1);
