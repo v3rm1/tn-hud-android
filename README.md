@@ -262,7 +262,7 @@ TN-HUD's settings open on a text-first list in the launcher's look (JetBrains Mo
 
 ### Maps, paths and travel
 
-- Paths and climbing (Settings › Learning & model): walks, runs and rides are recorded as GPS paths while you move (4 s / 4 m, stopping after four still minutes; kept when 300 m and 5 min or more, for 90 days; not started while the phone is on Wi-Fi, where pacing indoors isn't a walk and the GPS can't see the sky, and paused for 10 minutes after 2 without a usable fix), and the barometer counts the metres climbed all day while you move (3 m hysteresis, so the weather's pressure drift doesn't add up); Health Connect's elevation gained is used for a day when higher. Paths (from the paths tile or Settings) draws the week's paths over each other on black, adding up where they overlap, the newest brightest, with distance, climbing, moving time and climbing per day; swipe for earlier weeks.
+- Paths and climbing (Settings › Learning & model): walks, runs and rides are recorded as GPS paths while you move (4 s / 4 m, stopping after four still minutes; kept when 300 m and 5 min or more, for 90 days; not started while the phone is on Wi-Fi, where pacing indoors isn't a walk and the GPS can't see the sky, and paused for 10 minutes after 2 without a usable fix; since 603 the GPS also rests when a path being recorded finds no new point for three minutes, and tries again every five, off Wi-Fi: it stays one path, and a trail you start by hand keeps the GPS on), and the barometer counts the metres climbed all day while you move (3 m hysteresis, so the weather's pressure drift doesn't add up); Health Connect's elevation gained is used for a day when higher. Paths (from the paths tile or Settings) draws the week's paths over each other on black, adding up where they overlap, the newest brightest, with distance, climbing, moving time and climbing per day; swipe for earlier weeks.
 - Clean paths (next to Paths and climbing): each path is smoothed by a Kalman filter with a Rauch-Tung-Striebel backward pass (GPS jumps beyond 99.9 % ignored) and matched to OpenStreetMap's streets and footpaths by a hidden Markov model (Newson and Krumm: candidates within 30 m, Gaussian distance, transitions by how the street route compares with the straight line, Viterbi). The paths screen, distances, GPX export and the explorer's cells use the clean path; off the streets the smoothed path stays; the raw file is kept. Streets are fetched once per 0.02-degree square the path crosses (only the square is sent) and kept 180 days; older paths are cleaned three at a time.
 - Battery and memory: the once-a-minute tasks run on their own background thread, not the one that draws; the map behind start redraws only while home is on screen and builds nothing per frame; the gyroscope runs only for the home screen's motion graph (the lock screen's tilt and motion alert use gravity alone); the app-icon cache holds up to 24 MB and shrinks when home leaves the screen; lookups that grow with every place (shops and venues per map cell, past days' weather) live in their own capped files instead of the settings file. Insights › Phone lists each feature's CPU time and, since 322, what each downloaded today. The release build is profileable over adb (simpleperf, heapprofd).
 - Turn back by (next to it): on a walk being recorded, after 45 minutes and 1 km or more out while you're still heading away, when to turn round to be back before civil dusk the way you came, with 10 minutes in hand: your time on the flat is the time out less Naismith's 10 minutes per 100 m climbed; back, the metres you came down are climbed instead, plus 10 %. A note 30 minutes before (“Turn back by 16:05”), and a long buzz with “Turn back now” at the time. Once each per walk.
@@ -277,6 +277,7 @@ TN-HUD's settings open on a text-first list in the launcher's look (JetBrains Mo
 
 - Ridgeline map (Lock screen › Ridgeline map): the terrain around you from the AWS open elevation tiles (Terrarium, free, no key, cached per tile) as stacked elevation profiles, west to east and north at the back, in the lower third below the tiles, with a dot on your row, so the clock stays on plain black. Home and work are orange triangles, you a violet dot; every line is 0.8 dp. A flat place keeps the day's signature.
 - Look at the map: hold empty space on start and the home fades away to show the terrain at full strength (your paths, where you are); let go to bring it back.
+- Map data (604): the roads, rails and trails behind the maps are kept in squares of 0.04 degrees, so moving on downloads only the new strip (fetched again after 30 days, gone after 90). New areas wait for Wi-Fi and for the end of a car, bus or train ride; until then the map shows what is stored. Off Wi-Fi, an update of TN-HUD tells its size and asks for a second tap (DataUse, OsmGrid).
 - Trails and routes: OpenStreetMap's named paths and hiking routes show faint and dashed on the map with their names; your routes show on the ridgelines too (the week's faint, today's and the one recording bright). After a hike (3 km or 100 m climbed today) the map frames that whole route for the rest of the day. A route you repeat is recognised (80 % of it within 40 m of an earlier one) and named after the trail it follows: the paths screen and tile say "PHILOSOPHENWEG · 3RD TIME · 2 MIN FASTER THAN LAST TIME". The trail tile starts a recording by hand (from the first step; tap again to end it) and shows its distance, time and climb live.
 - GPX and the hike summary: the paths screen's SHARE GPX (top right) writes the newest path or the week as a GPX 1.1 file (with heights and times) and shares it to Strava, Komoot or any app. After a hike the lock screen's status line reads "HIKE · 8.4 KM · ↑ 420 M · 2:35" for the rest of the day (Lock screen › Hike summary).
 - Real sunrise and sunset: the skyline around you is worked out from the elevation tiles (720 directions, out to 30 km, the earth's curve and refraction allowed for); the golden-hour tile shows when the sun actually drops behind the hills ("KÖNIGSTUHL · 21 MIN BEFORE SUNSET").
@@ -439,6 +440,8 @@ app/
     TimelinePush.java    a card dragged to another time, and the events it pushes
     OddsView.java        the thousand plays behind the odds, as dots
     DialPlans.java       what the dial lets you try: the leave marker, work back, day B, and how they move
+    DataUse.java         when a large download is fine
+    OsmGrid.java         map data in small squares, a file each
     HeldRow.java         the row under the finger: it bends, becomes a chip, closes onto a row or lands on a side
     Spring.java          a value on a spring
     Carry.java           home rows as live chips over other apps
@@ -465,7 +468,6 @@ app/
     Days.java            epoch days, day starts and the clock time, one way everywhere
     HudView.java         the scanner screens' shared drawing and taps
     Prefs.java           the settings file, reached one way (PrefsTest guards its keys)
-    TileMenus.java       start's hold menus
     Social.java          the social battery
     Boot.java            the morning boot
     Sigil.java           contact sigils
@@ -483,7 +485,6 @@ app/
     MetroShade.java      the tile-look notification panel, built by Shade
     MetroStart.java      live-tile start screen (tiles read the wallpaper's data through HudBus)
     MetroLock.java       tile lock screen, drawn by HudRenderer through its LockPainter hook
-    MetroWidgets.java    Android app widgets as tiles
     MetroFx.java         synthesised UI sounds and haptic signatures
     Sfx.java             the interface's sounds: glass, wood and air in one key
     Cyber.java           actions, diagnostics, replay, privacy alerts, level

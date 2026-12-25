@@ -1750,4 +1750,4 @@ The timeline pushes back: hold an event's card and drag it to another time, and 
 The odds taken apart: tap the percentage on a card and see the thousand plays behind it, a dot each, and slide to leave earlier or later.
 
 619
-Ask's model leaves memory (2.7 GB) once the screen has been off for 5 minutes, not 30, and on time even while the phone sleeps.
+Ask's model gives back its 2.7 GB of memory once the screen has been off for 5 minutes instead of 30, on time even while the phone sleeps. It loads again, in about 10 seconds, when you next use the phone. For longer, choose a time or Always in Settings, On-device model, Keep loaded.
