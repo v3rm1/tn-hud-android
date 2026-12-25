@@ -170,37 +170,44 @@ final class Combine {
         return new ArrayList<HomeData.Row>(cache);
     }
 
-    /** the answer for two rows in a panel; a pair without one of its own goes to Ask */
-    static void show(MetroStart ms, HomeData.Row a, HomeData.Row b) {
-        Kind k = kind(topic(a.key), topic(b.key));
-        if (k != Kind.ASK) { show(ms, k, a.label() + " + " + b.label()); return; }
+    /** a pair without an answer of its own goes to Ask */
+    static void ask(MetroStart ms, HomeData.Row a, HomeData.Row b) {
         ms.l.startActivity(AskAct.open(ms.l, "text", "What do these two things on my phone mean together? " + a.label() + ": " + a.value + (a.right.isEmpty() ? "" : " (" + a.right + ")") + ". " + b.label() + ": " + b.value + (b.right.isEmpty() ? "" : " (" + b.right + ")") + "."));
     }
 
-    /** read off the main thread; Keep makes the pair a row of its own */
-    static void show(final MetroStart ms, final Kind k, final String title) {
-        final Context c = ms.l;
-        final HudRenderer.Data d = HudBus.data;
+    interface Got { void on(Ans a); }
+
+    /** the answer, read off the main thread and handed back on it */
+    static void work(final MetroStart ms, final Kind k, final Got got) {
+        final Context c = ms.l; final HudRenderer.Data d = HudBus.data;
         Bg.run(new Runnable() { public void run() {
-            Ans got;
-            try { got = answer(c, d, k); } catch (Throwable t) { Incidents.fail(c, "combine rows", t); got = new Ans(); got.full = "That couldn't be worked out."; }
-            final Ans a = got; final boolean has = kept(c).contains(k.name());
-            ms.view.post(new Runnable() { public void run() {
-                if (ms.l.isFinishing()) return;
-                String keep = has ? "Stop keeping" : "Keep as a row";
-                ms.l.glass().message(title, a.full, a.copy == null ? new String[]{keep, "OK"} : new String[]{keep, "Copy", "OK"}, new Glass.Pick() { public void on(int w) {
-                    if (w == 0) {
-                        keep(c, k, !has);
-                        Metro.toast(c, has ? name(k) + " is gone from the rows" : name(k) + " shows in the rows when it matters");
-                        if (ms.homeView != null) ms.homeView.refresh(true);
-                    } else if (w == 1 && a.copy != null) {
-                        ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("invitation", a.copy));
-                        Metro.toast(c, "Copied: paste it into the chat");
-                    }
-                } }).show();
-            } });
+            Ans r;
+            try { r = answer(c, d, k); } catch (Throwable t) { Incidents.fail(c, "combine rows", t); r = new Ans(); r.full = "That couldn't be worked out."; }
+            final Ans a = r;
+            ms.view.post(new Runnable() { public void run() { if (!ms.l.isFinishing()) got.on(a); } });
         } });
     }
+
+    static void show(final MetroStart ms, final Kind k, final String title) { work(ms, k, new Got() { public void on(Ans a) { panel(ms, k, title, a); } }); }
+
+    /** the answer in a panel; Keep makes the pair a row of its own */
+    static void panel(final MetroStart ms, final Kind k, String title, final Ans a) {
+        final Context c = ms.l; final boolean has = kept(c).contains(k.name());
+        String keep = has ? "Stop keeping" : "Keep as a row";
+        ms.l.glass().message(title, a.full, a.copy == null ? new String[]{keep, "OK"} : new String[]{keep, "Copy", "OK"}, new Glass.Pick() { public void on(int w) {
+            if (w == 0) {
+                keep(c, k, !has);
+                Metro.toast(c, has ? name(k) + " is gone from the rows" : name(k) + " shows in the rows when it matters");
+                if (ms.homeView != null) ms.homeView.refresh(true);
+            } else if (w == 1 && a.copy != null) {
+                ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("invitation", a.copy));
+                Metro.toast(c, "Copied: paste it into the chat");
+            }
+        } }).show();
+    }
+
+    /** the answer's first sentence, for one line */
+    static String line(Ans a) { String s = a.full.replace('\n', ' '); int i = s.indexOf(". "); return i > 0 ? s.substring(0, i + 1) : s; }
 
     private static Ans answer(Context c, HudRenderer.Data d, Kind k) {
         Ans r = new Ans();

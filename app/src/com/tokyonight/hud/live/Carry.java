@@ -24,7 +24,7 @@ import java.util.Iterator;
 
 /**
  * A home row carried over other apps as a small live chip: dragged out of the terminal's top, or from the row's hold menu. Two at
- * most. Drag a chip to place it, flick it to be rid of it, tap it for the home with that row opened. The chips are windows of the
+ * most. Drag or throw a chip and it lands on the nearer side, flick it upwards to be rid of it, tap it for the home with that row opened. The chips are windows of the
  * pull-down service, there only while an app is in front: not on the home, the lock screen, under the pull-down or over a video.
  * They read their row every 30 seconds, a timer's or a track's every second, and nothing while they are hidden.
  */
@@ -56,11 +56,13 @@ final class Carry {
 
     private static void save(Context c, ArrayList<String> L) { Prefs.of(c).edit().putString("crKeys", android.text.TextUtils.join("\n", L)).apply(); }
 
+    static void add(Context c, int view, HomeData.Row r, int x, int y) { Prefs.of(c).edit().putString("crAt_" + view + ":" + r.key, x + "," + y).apply(); add(c, view, r); }
+
     static void add(Context c, int view, HomeData.Row r) {
         if (r.key.startsWith("sign-in-code")) { Metro.toast(c, "A sign-in code stays on the home"); return; }
         if (ShadeService.instance == null) { Metro.toast(c, "Needs the pull-down service (Settings \u203a Pull-down)"); return; }
         save(c, with(list(Prefs.str(c, "crKeys", "")), view + ":" + r.key));
-        Metro.toast(c, r.label() + " comes along over your apps: flick it away when done");
+        Metro.toast(c, r.label() + " comes along over your apps: flick it upwards when done");
         sync();
     }
 
@@ -138,8 +140,8 @@ final class Carry {
         return right.isEmpty() ? v : v.isEmpty() ? right : v + " \u00b7 " + right;
     }
 
-    /** thrown away: fast enough (dp a second) to mean it */
-    static boolean flick(float vx, float vy) { return Math.hypot(vx, vy) > 1500; }
+    /** flicked up and away: fast enough (dp a second) to mean it, and more up than across; thrown any other way a chip lands on a side */
+    static boolean flick(float vx, float vy) { return vy < -1300 && -vy > Math.abs(vx); }
 
     // ---------------------------------------------------------------------------------------------- a chip
 
@@ -192,7 +194,7 @@ final class Carry {
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    x0 = e.getRawX(); y0 = e.getRawY(); dx = lp.x - x0; dy = lp.y - y0; moved = false; vt = VelocityTracker.obtain(); break;
+                    moving = null; x0 = e.getRawX(); y0 = e.getRawY(); dx = lp.x - x0; dy = lp.y - y0; moved = false; vt = VelocityTracker.obtain(); break;
                 case MotionEvent.ACTION_MOVE:
                     if (!moved && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < ViewConfiguration.get(s).getScaledTouchSlop()) return true;
                     moved = true;
@@ -203,9 +205,7 @@ final class Carry {
                     float vx = vt.getXVelocity() / dp, vy = vt.getYVelocity() / dp; vt.recycle(); vt = null;
                     if (!moved) { performClick(); return true; }
                     if (flick(vx, vy)) { performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK); drop(s, id); return true; }
-                    android.util.DisplayMetrics m = s.getResources().getDisplayMetrics();
-                    lp.x = Math.max(0, Math.min(m.widthPixels - getWidth(), lp.x)); lp.y = Math.max(0, Math.min(m.heightPixels - getHeight(), lp.y)); place();
-                    Prefs.of(s).edit().putString("crAt_" + id, lp.x + "," + lp.y).apply();
+                    land(vx * dp, vy * dp);
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL: if (vt != null) { vt.recycle(); vt = null; } return true;
@@ -214,6 +214,28 @@ final class Carry {
             MotionEvent v = raw(e); vt.addMovement(v); v.recycle();   // the window moves with the finger: its speed is the screen's, not the view's
             return true;
         }
+
+        /** to the nearer side for the way it was thrown, with a bump, and kept there */
+        private void land(float v0, float w0) {
+            final android.util.DisplayMetrics m = s.getResources().getDisplayMetrics(); final float edge = HeldRow.EDGE * dp;
+            final float to = HeldRow.side(lp.x + getWidth() / 2f, v0, m.widthPixels) ? m.widthPixels - getWidth() - edge : edge;
+            final float[] v = {v0, w0, lp.x, lp.y}; final long[] at = {Motion.now(), Motion.now()}; final boolean[] bump = {false};
+            final Runnable step = new Runnable() { public void run() {
+                long now = Motion.now(); float dt = Math.min(0.034f, (now - at[0]) / 1000f); at[0] = now;
+                boolean end = !Motion.on(s) || now - at[1] > 700;
+                v[0] += ((to - v[2]) * 210 - v[0] * 19) * dt; v[2] += v[0] * dt; v[1] -= v[1] * 5 * dt; v[3] += v[1] * dt;
+                if (end) v[2] = to;
+                v[3] = Math.max(28 * dp, Math.min(m.heightPixels - getHeight() - 48 * dp, v[3]));
+                lp.x = Math.round(v[2]); lp.y = Math.round(v[3]);
+                if (!isAttachedToWindow()) return;
+                place();
+                if (!bump[0] && (end || Math.abs(v[2] - to) < 4 * dp)) { bump[0] = true; performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); MetroFx.knock(s); }
+                if (!end && moving == this) postOnAnimation(this);
+                else if (moving == this) { moving = null; Prefs.of(s).edit().putString("crAt_" + id, lp.x + "," + lp.y).apply(); }
+            } };
+            moving = step; postOnAnimation(step);
+        }
+        private Runnable moving;                                       // the landing under way; a finger on the chip stops it
 
         private MotionEvent raw(MotionEvent e) { return MotionEvent.obtain(e.getDownTime(), e.getEventTime(), e.getAction(), e.getRawX(), e.getRawY(), 0); }
 

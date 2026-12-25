@@ -14,7 +14,9 @@ public class CarryTest {
         is("nothing stored", Carry.list(null), "[]");
         is("a value and its note", Carry.words("rings at 14:05", "04:32"), "rings at 14:05 \u00b7 04:32");
         is("a long value is cut", Carry.words("a very long value that goes on", ""), "a very long value tha\u2026");
-        is("a flick and a drag", Carry.flick(1800, 200) + " " + Carry.flick(500, 600), "true false");
+        is("flicked up, thrown aside, dragged", Carry.flick(300, -1800) + " " + Carry.flick(1800, -900) + " " + Carry.flick(500, -600), "true false false");
+        is("lands on the side it is thrown to", HeldRow.side(400, 0, 1000) + " " + HeldRow.side(400, 1500, 1000) + " " + HeldRow.side(700, -3000, 1000), "false true false");
+        is("a row in the list, half a chip, a chip", HeldRow.chip(500, 400, 1) + " " + HeldRow.chip(370, 400, 1) + " " + HeldRow.chip(100, 400, 1), "0.0 0.5 1.0");
         System.out.println(fail == 0 ? "CarryTest ok" : "CarryTest " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

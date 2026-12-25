@@ -1736,3 +1736,7 @@ The home on your PC: tools/tnhome in the repository shows the home rows live in 
 New sound throughout. The interface's sounds are one family now, glass, wood and air in the ringtones' key, evenly loud, never quite the same twice, and made off the drawing thread. Seeking climbs a scale through the track.
 Tones: Breach and Shard made anew in stereo for a phone's speakers, and six more: Blackwall and Netrunner (ringtones), Signal, Drift and Relay (messages), Dawn (alarm). Set them in Settings, Haptics & sounds, Tone Studio; set Breach again to get its new version.
 TN-HUD's own alarm comes up over half a minute instead of starting at full.
+
+616
+Combining rows: the rows a held one can answer with lean towards it, the rest sink back. Let go and the two close into one, and the answer types itself out there; tap it for the whole of it.
+Carrying a row: it bends off the list, becomes a chip as it leaves, and lands on the side you throw it to. A chip over your apps does the same; flick it upwards to be rid of it (sideways now only moves it).

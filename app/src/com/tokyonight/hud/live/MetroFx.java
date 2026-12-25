@@ -88,6 +88,21 @@ final class MetroFx {
         H.S.post(new Runnable() { public void run() { if (cuePcm[i] == null) cuePcm[i] = Sfx.cue(i); playPcm(a, often ? Sfx.again(cuePcm[i], turn++) : cuePcm[i]); } });
     }
 
+    /** a note of the ladder (0 low .. 7 high), for a step that lies somewhere: a stop on the dial, a bead, five per cent */
+    static void note(Context c, final int i) { step(c, Sfx.LADDER.length + i, new Maker() { public short[] make() { return Sfx.seek((i + 0.5f) / Sfx.LADDER.length); } }); }
+    /** a soft knock: something came to rest against something */
+    static void knock(Context c) { step(c, 0, new Maker() { public short[] make() { return Sfx.sound(8); } }); }
+    /** two things that belong together closed */
+    static void joined(Context c) { step(c, 1, new Maker() { public short[] make() { return Sfx.sound(18); } }); }
+
+    private interface Maker { short[] make(); }
+    private static final short[][] steps = new short[2 * Sfx.LADDER.length][];
+    private static void step(Context c, final int i, final Maker m) {
+        if (c == null || !cuesOn(c) || !audible(c)) return;
+        final Context a = c.getApplicationContext();
+        H.S.post(new Runnable() { public void run() { if (steps[i] == null) steps[i] = m.make(); playPcm(a, steps[i]); } });
+    }
+
     static boolean audible(Context c) {
         AudioManager am = c == null ? null : (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         return am != null && am.getRingerMode() == AudioManager.RINGER_MODE_NORMAL;

@@ -122,26 +122,61 @@ final class HomeTerminal extends HomeView {
         return i < 0 || shown.get(i) == held ? null : shown.get(i);
     }
 
+    HeldRow lifted;                                              // the held row itself, drawn over the home
+
     void letGo() { held = null; dragging = false; removeCallbacks(creep); refresh(true); }
 
-    void drawHeld(Canvas c) {
-        HomeData.Row on = over();
-        float w = getWidth(), K = k(), h = 40 * dp * K;
-        if (on != null) {
-            int i = shown.indexOf(on);
-            r.set(dp, tops[i] + dp, w - dp, tops[i] + h - dp); cut(r, 9 * dp);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.5f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
-        }
-        float seen = termWin == null ? 0 : termWin.getScrollY();
-        float top = Math.max(seen, Math.min(getHeight() - h, hy - h * 1.15f));     // just above the finger, never out of the window
-        r.set(12 * dp, top, w - 12 * dp, top + h); cut(r, 9 * dp);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
-        Metro.lit(c, path, Metro.ACCENT, dp, p);
-        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setColor(Metro.ACCENT);
-        String s = out() ? held.label() + "  \u2191 let go: over your apps" : on == null ? held.label() + "  " + held.value : held.label() + " + " + on.label() + "  " + Combine.hint(Combine.topic(held.key), Combine.topic(on.key));
-        c.drawText(Metro.shrink(tp, s, w - 48 * dp), 24 * dp, Metro.mid(tp, top + h / 2), tp);
+    /** a row leans (dp, down) towards the held one it can answer with, the nearer the more; the rest sink back (alpha) */
+    static float lean(float rowY, float heldY, float dp) { float d = heldY - rowY; return Math.signum(d) * Math.min(14 * dp, 1500 * dp * dp / (Math.abs(d) + 60 * dp)); }
+    final java.util.HashMap<String, Spring[]> leans = new java.util.HashMap<String, Spring[]>();
+
+    boolean pairs(HomeData.Row x) { return held != null && x != held && Combine.kind(Combine.topic(held.key), Combine.topic(x.key)) != Combine.Kind.ASK; }
+
+    /** {how far row i leans, how much of it shows} now */
+    float[] leaning(int i, long now) {
+        HomeData.Row x = shown.get(i); Spring[] s = leans.get(x.key);
+        boolean join = this.join != null;
+        if (!dragging && !join && s == null) return null;
+        if (s == null) leans.put(x.key, s = new Spring[]{new Spring(0, 320, 24), new Spring(1, 200, 28)});
+        float to = dragging && !out() && pairs(x) ? lean(tops[i] + hs[i] / 2, hy, dp) : 0, al = dragging ? pairs(x) ? 1 : 0.28f : join ? x.key.equals(joinB.key) ? 1 : 0.4f : 1;
+        if (!Motion.on(ms.l)) { s[0].set(to); s[1].set(al); } else { s[0].to(to, now); s[1].to(al, now); }
+        if (!dragging && !join && s[0].still(0) && s[1].still(1)) { leans.remove(x.key); return null; }
+        postInvalidateOnAnimation();
+        return new float[]{s[0].v, Math.max(0, Math.min(1, s[1].v))};
     }
+
+    // ---- two rows closed into one: the answer types itself out where the lower one was, for a while; a tap opens it in full
+    static final long JOIN_MS = 7000;
+    Combine.Ans join; HomeData.Row joinA, joinB; Combine.Kind joinK; long joinAt;
+    final Runnable unjoin = new Runnable() { public void run() { join = null; joinA = joinB = null; refresh(true); } };
+
+    void joined(HomeData.Row a, HomeData.Row b, Combine.Kind k, Combine.Ans ans) {
+        if (!isShown() || shown.indexOf(b) < 0) { Combine.panel(ms, k, a.label() + " + " + b.label(), ans); return; }
+        join = ans; joinA = a; joinB = b; joinK = k; joinAt = Motion.now(); MetroFx.joined(ms.l);
+        removeCallbacks(unjoin); postDelayed(unjoin, JOIN_MS); invalidate();
+        announceForAccessibility(ans.full);
+    }
+
+    void drawJoined(Canvas c, float top) {
+        float w = getWidth(), K = k(), h = 40 * dp * K; long t = Motion.now() - joinAt;
+        r.set(dp, top + dp, w - dp, top + h - dp); cut(r, 9 * dp);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(HomeData.ORANGE); c.drawPath(path, p); Metro.lit(c, path, HomeData.ORANGE, dp, p);
+        String s = Combine.line(join); int n = Motion.on(ms.l) ? (int) Math.max(0, Math.min(s.length(), (t - 120) * 0.045f)) : s.length();
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM); c.drawText(joinA.label() + " + " + joinB.label(), 14 * dp, top + 14 * dp * K, tp);
+        tp.setTextSize(12 * sd); tp.setColor(Metro.TEXT); String v = Metro.shrink(tp, s.substring(0, n), w - 34 * dp); c.drawText(v, 14 * dp, top + 30 * dp * K, tp);
+        if (n < s.length()) { float bx = 16 * dp + tp.measureText(v); p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(bx, top + 20 * dp * K, bx + 7 * dp, top + 32 * dp * K, p); postInvalidateOnAnimation(); }
+    }
+
+    /** the place the held row left, and the row it hangs over */
+    void drawHeld(Canvas c) {
+        float w = getWidth(), h = 40 * dp * k(); int i = shown.indexOf(held); HomeData.Row on = over();
+        if (i >= 0) {
+            r.set(4 * dp, tops[i] + 4 * dp, w - 4 * dp, tops[i] + h - 4 * dp); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(Metro.DIM, 0x99)); p.setPathEffect(gap); path.reset(); path.addRect(r, Path.Direction.CW); c.drawPath(path, p); p.setPathEffect(null);
+        }
+        if (on != null) { int o = shown.indexOf(on); Spring[] s = leans.get(on.key); float y = tops[o] + (s == null ? 0 : s[0].v); r.set(dp, y + dp, w - dp, y + h - dp); cut(r, 9 * dp); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(Metro.ACCENT); c.drawPath(path, p); }
+    }
+    final android.graphics.DashPathEffect gap;
 
     // ---- the dial's leave marker: what would follow, in place of the rows (the terminal's window shows for as long)
     Depart.In depart; long departAt = -1;
@@ -166,7 +201,7 @@ final class HomeTerminal extends HomeView {
     HomeTerminal(MetroStart ms) {
         super(ms.l);
         this.ms = ms;
-        dp = ms.dp; sd = ms.sd;
+        dp = ms.dp; sd = ms.sd; gap = new android.graphics.DashPathEffect(new float[]{4 * dp, 5 * dp}, 0);
         tp.setTypeface(MetroShade.mono(ms.l));
         setClickable(true);
         refresh(true);
@@ -524,7 +559,7 @@ final class HomeTerminal extends HomeView {
     }
 
     @Override void refresh(boolean force) {
-        if (held != null) return;                                  // the rows hold still under a held one; letGo() catches up
+        if (held != null || join != null) return;                  // the rows hold still under a held one and beside an answer; letGo() and unjoin catch up
         int view = HomeViews.of(ms.l);
         ArrayList<HomeData.Row> L;
         if (departAt >= 0) {
@@ -636,9 +671,14 @@ final class HomeTerminal extends HomeView {
             // the boot (or a swap of rows): each row types in after the one above, its value decoding; a changed value decodes too
             float bq = typing ? Motion.out((Motion.now() - rowsAt - i * 45L) / 260f) : Motion.boot(140 + i * 45L, 260), cq = chg.q(x.key, 500);
             if (bq <= 0) continue;
+            if (dragging && x == held || join != null && x.key.equals(joinA.key)) continue;                       // it is under the finger (HeldRow), or closed into the other
+            if (join != null && x.key.equals(joinB.key)) { drawJoined(c, top); continue; }
             float fa = anyOpen && !(open.contains(x.key) && !x.detail.isEmpty()) ? 0.45f : 1f;      // focus lens: while one row is open the rest step back
-            int rsc = bq < 1 || fa < 1 ? c.saveLayerAlpha(0, top, w, top + h, Math.round(255 * bq * fa)) : c.save();
-            c.translate(-(1 - bq) * 14 * dp + Motion.jitter(bq, 3 * dp, i), 0);
+            float[] ln = leaning(i, Motion.now());
+            if (ln != null) fa *= ln[1];
+            float ly0 = ln == null ? 0 : ln[0];
+            int rsc = bq < 1 || fa < 1 ? c.saveLayerAlpha(0, top + Math.min(0, ly0), w, top + h + Math.max(0, ly0), Math.round(255 * bq * fa)) : c.save();
+            c.translate(-(1 - bq) * 14 * dp + Motion.jitter(bq, 3 * dp, i), ly0);
             if (cq < 1) { p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, Math.round(255 * (1 - cq)))); c.drawRect(0, top + 8 * dp * K, 2 * dp, top + 32 * dp * K, p); }
             boolean exp = open.contains(x.key) && !x.detail.isEmpty();
             if (exp) {
@@ -735,22 +775,38 @@ final class HomeTerminal extends HomeView {
                 if (held != null) {
                     HomeData.Row was = over(); boolean wasOut = out();
                     hx = e.getX(); hy = e.getY();
-                    if (!dragging && Math.hypot(hx - x0, hy - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) { dragging = true; postOnAnimation(creep); }
-                    if (over() != was && over() != null || out() != wasOut) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    if (!dragging && Math.hypot(hx - x0, hy - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+                        dragging = true; postOnAnimation(creep);
+                        int[] o = new int[2]; getLocationOnScreen(o); int[] wo = new int[2]; if (termWin != null) termWin.getLocationOnScreen(wo); int hi = shown.indexOf(held);
+                        lifted = HeldRow.lift(ms.l, held, getWidth() - 16 * dp, o[0] + getWidth() / 2f, o[1] + (hi < 0 ? y0 : tops[hi] + 20 * dp * k()), wo[1]);
+                        MetroFx.cue(ms.l, MetroFx.KEY);
+                    }
+                    HomeData.Row on = over();
+                    if (lifted != null) { lifted.asks = on == null ? null : "+ " + on.label() + "  " + Combine.hint(Combine.topic(held.key), Combine.topic(on.key)); lifted.finger(e); }
+                    if (on != was && on != null || out() != wasOut) { performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); if (on != null) MetroFx.sound(ms.l, MetroFx.TICK); }
                     invalidate();
                     return true;
                 }
                 if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(longPress);
                 return true;
-            case MotionEvent.ACTION_CANCEL: removeCallbacks(longPress); if (held != null) letGo(); return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(longPress); if (held != null) { if (lifted != null) lifted.back(); lifted = null; letGo(); } return true;
             case MotionEvent.ACTION_UP: {
                 removeCallbacks(longPress);
                 if (held != null) {
-                    HomeData.Row a = held, b = over(); boolean moved = dragging, out = out();
+                    final HomeData.Row a = held, b = over(); boolean moved = dragging, out = out(); final HeldRow h = lifted; lifted = null;
+                    final int view = HomeViews.of(ms.l); int bi = b == null ? -1 : shown.indexOf(b); int[] o = new int[2]; getLocationOnScreen(o); float by = bi < 0 ? 0 : o[1] + tops[bi] + 20 * dp * k();
+                    final Combine.Kind kind = b == null ? null : Combine.kind(Combine.topic(a.key), Combine.topic(b.key));
                     letGo();
-                    if (!moved) HomeMenu.row(ms, this, a, HomeViews.of(ms.l));   // why it is here, pin, hide, snooze
-                    else if (out) { performHapticFeedback(1); MetroFx.cue(ms.l, MetroFx.UNFOLD); Carry.add(ms.l, HomeViews.of(ms.l), a); }
-                    else if (b != null) { performHapticFeedback(1); MetroFx.cue(ms.l, MetroFx.HACK); Combine.show(ms, a, b); }
+                    if (!moved || h == null) { HomeMenu.row(ms, this, a, view); return true; }          // why it is here, pin, hide, snooze
+                    if (out && h.flicked()) { h.away(); MetroFx.cue(ms.l, MetroFx.FOLD); }
+                    else if (out) h.land(new Runnable() { public void run() { int[] at = h.landed(); Carry.add(ms.l, view, a, at[0], at[1]); } });
+                    else if (b != null) {
+                        performHapticFeedback(1);
+                        h.close(o[0] + getWidth() / 2f, by, new Runnable() { public void run() {
+                            if (kind == Combine.Kind.ASK) { Combine.ask(ms, a, b); return; }
+                            Combine.work(ms, kind, new Combine.Got() { public void on(Combine.Ans ans) { HomeData.Row now = Carry.find(shown, b.key); joined(a, now == null ? b : now, kind, ans); } });
+                        } });
+                    } else h.back();
                     return true;
                 }
                 if (longFired) return true;
@@ -776,7 +832,12 @@ final class HomeTerminal extends HomeView {
                     return true;
                 }
                 int i = rowAt(y0);
-                if (i >= 0) {
+                if (join != null) {                                                          // the answer: in full; anywhere else: the rows again
+                    boolean on = i >= 0 && shown.get(i).key.equals(joinB.key); Combine.Ans a = join; String name = joinA.label() + " + " + joinB.label();
+                    removeCallbacks(unjoin); unjoin.run();
+                    if (on) { Combine.panel(ms, joinK, name, a); return true; }
+                }
+                if (i >= 0 && i < shown.size()) {
                     HomeData.Row x = shown.get(i);
                     HomeViews.tapped(ms.l, x.key);
                     MetroFx.sound(ms.l, MetroFx.TICK);                                      // a row tapped: the tile sound
