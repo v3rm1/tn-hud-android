@@ -100,6 +100,8 @@ final class Actions {
             new A(DO, "yesterday", "Replay: yesterday", "where you were and what you used yesterday, in stretches (the replay, 14 days; ask \"what was I doing tuesday around 3\" for a moment)", "replay history timeline day what did i do"),
             new A(DO, "leaveat", "What if I leave\u2026", "which of today's events you would make or miss if you left in 20 minutes (ask \"what if I leave at 8:40\" for a time)", "what if planner leave late early miss make"),
             new A(DO, "fork", "Fork the day", "day B: drag today's events on the dial and compare free time, clashes, rain and the way with the day as it is; keep it or drop it", "plan try out what if alternative day b compare rearrange schedule"),
+            new A(DO, "ties", "What moves with what", "links across 60 days of your sleep, steps, screen time, daylight, focus, music, meetings and the weather; only those that hold up", "correlation patterns habits insight statistics"),
+            new A(DO, "trial", "The trial", "an experiment on yourself with days dealt at random (ask \"does no phone after 22:00 help me sleep\"); how it is going", "experiment test habit randomised sleep"),
             new A(DO, "workback", "Work back from the next event", "what has to happen before it and by when: wake up, eat, get ready, plug in, leave (ask \"work back from the dentist\"; on the dial, pull an event inward)", "plan prepare backwards countdown before get ready leave wake"),
             new A(DO, "topc", "Send clipboard to PC", "the clipboard as a line in the vault's phone/ToPC.md, synced by git (ask \"send <text> to my pc\" or \"note to pc: ...\")", "pc computer laptop handoff send clipboard link vault"),
             new A(DO, "whisper", "Whisper mode", "Ask answers with three faint taps and the first line instead of speaking; on by itself on vibrate or silent", "quiet silent public voice haptic"),
@@ -202,6 +204,8 @@ final class Actions {
             case "voicedaily": k = VoiceDailyAct.class; break;
             case "ask": return AskAct.open(c, "text", null);
             case "yesterday": return AskAct.open(c, "text", "what did I do yesterday");
+            case "ties": return AskAct.open(c, "text", "what moves with what");
+            case "trial": return AskAct.open(c, "text", "how is the trial going");
             case "workback": return AskAct.open(c, "text", "work back from the next event");
             case "leaveat": return AskAct.open(c, "text", "what if I leave in 20 minutes");
             case "listen": return AskAct.open(c, "listen", null);

@@ -14,7 +14,7 @@ final class Extra {
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD }
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL }
 
     /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
     static Route route(String line) {
@@ -31,6 +31,8 @@ final class Extra {
         if (Slots.bookIndex(l) >= 0 || Slots.parse(l, now) != null) return Route.SLOTS;
         if (Smart.parseLeave(l, 0) >= 0) return Route.WHAT_IF;
         if (Backward.parse(l) != null) return Route.BACKWARD;
+        if (Ties.asked(l)) return Route.TIES;
+        if (Trial.isStop(l) || Trial.isStatus(l) || Trial.parse(l) != null) return Route.TRIAL;
         if (Handoff.parse(l) != null) return Route.HANDOFF;
         if (Replay.when(l, now) != null || Replay.recall(l) != null) return Route.REPLAY;
         return null;
@@ -53,6 +55,8 @@ final class Extra {
                 case SLOTS: Slots.run(c, low(q), o); return;
                 case WHAT_IF: say(o, Smart.answer(c, q)); return;
                 case BACKWARD: say(o, Backward.answer(c, q)); return;
+                case TIES: say(o, Ties.answer(c)); return;
+                case TRIAL: Trial.run(c, q, o); return;
                 case HANDOFF: say(o, Handoff.answer(c, q)); return;
                 case REPLAY: say(o, Replay.answer(c, q)); return;
             }

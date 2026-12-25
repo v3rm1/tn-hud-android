@@ -1721,3 +1721,7 @@ Carry a row: hold a terminal row and drag it up out of the list (or use its menu
 611
 Odds: every event you have to get to shows how likely you are to be there in time, from a thousand plays of the rest of the day with your own trips' spread. The leave marker shows them too.
 Formula rows: type cell at 22:00, steps to 10000 / free or next - now - way into the terminal. Write margin = next - now - way to keep it as a row, margin = to take it away.
+
+612
+What moves with what: ask it for the links across your last 60 days (sleep, steps, screen time, daylight, focus, music, meetings, weather). Only those that hold up are shown.
+Trials: ask "does no phone after 22:00 help me sleep". 28 days, half with and half without, dealt at random; the home says which today is, and the answer comes with how sure it is.
