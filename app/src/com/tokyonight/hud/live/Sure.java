@@ -17,7 +17,7 @@ import java.util.Set;
 final class Sure {
     private Sure() { }
 
-    static final int MEASURED = 0, FORECAST = 1, GUESS = 2;
+    static final int MEASURED = 0, FORECAST = 1, GUESS = 2, PROVEN = 3;             // PROVEN: a forecast that keeps coming true (Proof)
 
     private static final Set<String> FORECASTS = new HashSet<String>(Arrays.asList("rain", "wx", "wear", "battery", "aurora", "pass", "leave", "leave-now",
             "dry-window", "dry-spell", "departures", "parcel", "parcels", "signal-ahead", "tomorrow", "season", "golden-hour", "delay", "flight"));
@@ -29,15 +29,15 @@ final class Sure {
         return FORECASTS.contains(k) ? FORECAST : GUESSES.contains(k) ? GUESS : MEASURED;
     }
 
-    static int of(HomeData.Row r) { return r.sure >= 0 ? r.sure : of(r.key); }
+    static int of(HomeData.Row r) { return Proof.adjust(r.sure >= 0 ? r.sure : of(r.key), r.key); }
 
-    /** the line under a value: nothing more than the row's own for what was measured, broken for a forecast, fading dots for a guess */
+    /** the line under a value: nothing more than the row's own for what was measured, broken for a forecast (nearly whole once it is proven), fading dots for a guess */
     static void rule(Canvas c, Paint p, float x0, float x1, float y, int col, int sure, float dp) {
         if (sure == MEASURED || x1 <= x0) return;
-        float on = sure == FORECAST ? 6 * dp : 1.5f * dp, gap = sure == FORECAST ? 4 * dp : 4.5f * dp;
+        float on = sure == PROVEN ? 16 * dp : sure == FORECAST ? 6 * dp : 1.5f * dp, gap = sure == PROVEN ? 2 * dp : sure == FORECAST ? 4 * dp : 4.5f * dp;
         p.setStyle(Paint.Style.FILL);
         for (float x = x0; x < x1; x += on + gap) {
-            int a = sure == FORECAST ? 0x99 : Math.round(0xB0 * (1 - (x - x0) / (x1 - x0)));
+            int a = sure == PROVEN ? 0xCC : sure == FORECAST ? 0x99 : Math.round(0xB0 * (1 - (x - x0) / (x1 - x0)));
             p.setColor((col & 0x00FFFFFF) | (a << 24));
             c.drawRect(x, y, Math.min(x1, x + on), y + Math.max(1f, dp), p);
         }

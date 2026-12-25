@@ -115,6 +115,7 @@ final class HomeViews {
     static ArrayList<HomeData.Row> rows(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
         ArrayList<HomeData.Row> R = rows0(c, ms, d, view);
         try { stale(c, R); } catch (Throwable ignored) { }
+        Proof.details(R);
         try { R.addAll(0, Stage.rows(c, d)); } catch (Throwable ignored) { }   // what the phone is doing now leads, in every view
         return R;
     }
@@ -175,6 +176,7 @@ final class HomeViews {
             { HomeData.Row pc = PcBus.row(c); if (pc != null) R.add(pc); }                                // the PC's answer to the last request, for six hours
             { HomeData.Row pw = PageWatch.row(c); if (pw != null) R.add(pw); }                            // a watched page: its number and where it is going
             { HomeData.Row us = Usual.row(c); if (us != null && R.size() < 6) R.add(us); }                // the app you open at this hour
+            R.addAll(Combine.rows(c, d));                                                              // pairs you kept, when their answer matters
             R.addAll(Smart.rows(c, d));                                                                 // battery forecast, baseline, the clipboard chip: only when they have something to say                        // from 19:00: what tomorrow looks like
             try {
                 long now0 = System.currentTimeMillis();

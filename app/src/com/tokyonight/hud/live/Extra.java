@@ -69,6 +69,7 @@ final class Extra {
             PcBus.poll(c);
             PreAnswer.tick(c);
             Demo.refresh(c);
+            Proof.tick(c);
         } catch (Throwable e) { Incidents.fail(c, "extra tick", e); }
     }
 }

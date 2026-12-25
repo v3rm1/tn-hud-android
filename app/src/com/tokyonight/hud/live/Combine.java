@@ -120,32 +120,90 @@ final class Combine {
         return s + (have >= min ? "It fits before " + Tomorrow.hm(free[1]) + "." : "Until " + Tomorrow.hm(free[1]) + " there is time for about " + String.format(Locale.UK, "%,d", have * 100) + ".");
     }
 
+    /** the pair's row name */
+    static String name(Kind k) {
+        switch (k) {
+            case WET: return "rain+next"; case OUTSIDE: return "rain+walk"; case LASTS: return "cell+next"; case LASTS_TRIP: return "cell+trip"; case LASTS_NIGHT: return "cell+night";
+            case FITS: return "due+free"; case INVITE: return "chats+free"; case STEPS_LEFT: return "steps+free"; default: return "";
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------- on the phone
 
-    /** the answer for two rows in a panel; read off the main thread */
-    static void show(final MetroStart ms, final HomeData.Row a, final HomeData.Row b) {
-        final Context c = ms.l;
-        final Kind k = kind(topic(a.key), topic(b.key));
-        if (k == Kind.ASK) {
-            c.startActivity(AskAct.open(c, "text", "What do these two things on my phone mean together? " + a.label() + ": " + a.value + (a.right.isEmpty() ? "" : " (" + a.right + ")") + ". " + b.label() + ": " + b.value + (b.right.isEmpty() ? "" : " (" + b.right + ")") + "."));
-            return;
+    /** full: the answer; brief: it in a row; matters: whether that row has something to say now; copy: a text to copy, or null */
+    static final class Ans { String full, brief = "", copy; boolean matters; }
+
+    static java.util.LinkedHashSet<String> kept(Context c) {
+        java.util.LinkedHashSet<String> S = new java.util.LinkedHashSet<String>();
+        for (String x : Prefs.str(c, "cbKeep", "").split(",")) if (!x.isEmpty()) S.add(x);
+        return S;
+    }
+
+    static void keep(Context c, Kind k, boolean on) {
+        java.util.LinkedHashSet<String> S = kept(c);
+        if (on) S.add(k.name()); else S.remove(k.name());
+        Prefs.of(c).edit().putString("cbKeep", android.text.TextUtils.join(",", S)).apply();
+        at = 0;
+    }
+
+    private static volatile ArrayList<HomeData.Row> cache = new ArrayList<HomeData.Row>(); private static volatile long at; private static volatile boolean busy;
+
+    /** the kept pairs whose answer matters now, worked out every two minutes off the main thread */
+    static ArrayList<HomeData.Row> rows(Context c0, final HudRenderer.Data d) {
+        final Context c = c0;
+        long now = System.currentTimeMillis();
+        if (now - at > 120000L && !busy) {
+            busy = true; at = now;
+            Bg.run(new Runnable() { public void run() {
+                ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
+                try {
+                    for (String n : kept(c)) {
+                        final Kind k = Kind.valueOf(n); Ans a = answer(c, d, k);
+                        if (!a.matters) continue;
+                        HomeData.Row r = new HomeData.Row(name(k)); r.value = a.brief; r.col = HomeData.CYAN; r.sure = k == Kind.FITS || k == Kind.INVITE ? Sure.MEASURED : Sure.FORECAST;
+                        r.open = new Runnable() { public void run() { if (MetroStart.self != null) show(MetroStart.self, k, name(k)); } };
+                        R.add(r);
+                    }
+                } catch (Throwable e) { Incidents.fail(c, "kept pairs", e); } finally { cache = R; busy = false; }
+            } });
         }
+        return new ArrayList<HomeData.Row>(cache);
+    }
+
+    /** the answer for two rows in a panel; a pair without one of its own goes to Ask */
+    static void show(MetroStart ms, HomeData.Row a, HomeData.Row b) {
+        Kind k = kind(topic(a.key), topic(b.key));
+        if (k != Kind.ASK) { show(ms, k, a.label() + " + " + b.label()); return; }
+        ms.l.startActivity(AskAct.open(ms.l, "text", "What do these two things on my phone mean together? " + a.label() + ": " + a.value + (a.right.isEmpty() ? "" : " (" + a.right + ")") + ". " + b.label() + ": " + b.value + (b.right.isEmpty() ? "" : " (" + b.right + ")") + "."));
+    }
+
+    /** read off the main thread; Keep makes the pair a row of its own */
+    static void show(final MetroStart ms, final Kind k, final String title) {
+        final Context c = ms.l;
         final HudRenderer.Data d = HudBus.data;
         Bg.run(new Runnable() { public void run() {
-            final String[] r = new String[2];                          // the answer, and a text to copy
-            try { answer(c, d, k, r); } catch (Throwable t) { Incidents.fail(c, "combine rows", t); r[0] = "That couldn't be worked out."; }
+            Ans got;
+            try { got = answer(c, d, k); } catch (Throwable t) { Incidents.fail(c, "combine rows", t); got = new Ans(); got.full = "That couldn't be worked out."; }
+            final Ans a = got; final boolean has = kept(c).contains(k.name());
             ms.view.post(new Runnable() { public void run() {
                 if (ms.l.isFinishing()) return;
-                ms.l.glass().message(a.label() + " + " + b.label(), r[0], r[1] == null ? new String[]{"OK"} : new String[]{"Close", "Copy"}, new Glass.Pick() { public void on(int w) {
-                    if (w != 1 || r[1] == null) return;
-                    ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("invitation", r[1]));
-                    Metro.toast(c, "Copied: paste it into the chat");
+                String keep = has ? "Stop keeping" : "Keep as a row";
+                ms.l.glass().message(title, a.full, a.copy == null ? new String[]{keep, "OK"} : new String[]{keep, "Copy", "OK"}, new Glass.Pick() { public void on(int w) {
+                    if (w == 0) {
+                        keep(c, k, !has);
+                        Metro.toast(c, has ? name(k) + " is gone from the rows" : name(k) + " shows in the rows when it matters");
+                        if (ms.homeView != null) ms.homeView.refresh(true);
+                    } else if (w == 1 && a.copy != null) {
+                        ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("invitation", a.copy));
+                        Metro.toast(c, "Copied: paste it into the chat");
+                    }
                 } }).show();
             } });
         } });
     }
 
-    private static void answer(Context c, HudRenderer.Data d, Kind k, String[] r) {
+    private static Ans answer(Context c, HudRenderer.Data d, Kind k) {
+        Ans r = new Ans();
         long now = System.currentTimeMillis(), evening = HomeData.dayStart() + 22 * 3600000L;
         Depart.In in = Depart.read(c, d);
         ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>();
@@ -155,27 +213,45 @@ final class Combine {
         long[] free = gaps.isEmpty() ? null : gaps.get(0);
         switch (k) {
             case WET: {
-                if (next != null) { r[0] = wet(in, next.at - in.travel * 60000L, next.at, next.title); return; }
                 Depart.Out o = Depart.at(in, now, now);
-                r[0] = wet(in, o.leave, o.arrive, in.dest.isEmpty() ? "wherever you go now" : in.dest); return;
+                long from = next != null ? next.at - in.travel * 60000L : o.leave, to = next != null ? next.at : o.arrive;
+                String where = next != null ? next.title : in.dest.isEmpty() ? "wherever you go now" : in.dest;
+                int pop = Depart.rain(in, from, to);
+                r.full = wet(in, from, to, where); r.brief = pop + " % on the way to " + where; r.matters = next != null && pop >= 30; return r;
             }
-            case OUTSIDE: r[0] = outside(in, now, evening); return;
-            case LASTS: r[0] = next == null ? lasts(in, now, evening, "the evening") : lasts(in, now, Math.max(next.end, next.at), "the end of " + next.title); return;
-            case LASTS_TRIP: { Depart.Out o = Depart.at(in, now, now); r[0] = lasts(in, now, o.arrive + (o.arrive - now), "the way there and back"); return; }
-            case LASTS_NIGHT: { long al = Moments.nextAlarm(c); r[0] = lasts(in, now, al > now ? al : HomeData.dayAt(1) + 7 * 3600000L, al > now ? "your alarm" : "the morning"); return; }
+            case OUTSIDE: r.full = outside(in, now, evening); r.brief = r.full.replaceFirst("^Best outside: ", "").replaceFirst(" chance of rain\\.$", ""); r.matters = r.full.startsWith("Best") && Depart.rain(in, now, evening) >= 30; return r;
+            case LASTS: return charge(r, in, now, next == null ? evening : Math.max(next.end, next.at), next == null ? "the evening" : "the end of " + next.title);
+            case LASTS_TRIP: { Depart.Out o = Depart.at(in, now, now); return charge(r, in, now, o.arrive + (o.arrive - now), "the way there and back"); }
+            case LASTS_NIGHT: { long al = Moments.nextAlarm(c); return charge(r, in, now, al > now ? al : HomeData.dayAt(1) + 7 * 3600000L, al > now ? "your alarm" : "the morning"); }
             case FITS: {
                 ArrayList<String> T = new ArrayList<String>(Tasks.open(c));
                 ArrayList<String> vt = Vault.todos(c);
                 if (vt != null) T.addAll(vt);
-                r[0] = fits(T, free); return;
+                r.full = fits(T, free);
+                for (String l : r.full.split("\n")) if (!r.matters && l.startsWith("fits: ")) { r.brief = l.substring(6) + " before " + Tomorrow.hm(free[1]); r.matters = true; }
+                return r;
             }
             case INVITE: {
                 String who = null;
                 for (int i = 0; i < Link.nKey.length && who == null; i++) if (HomeData.feedWorthy(i) && HomeData.comms(i)) who = People.msgSender(i);
-                r[1] = invite(gaps, who == null ? null : who.trim().split("\\s+")[0]);
-                r[0] = r[1] == null ? "No free stretch of 45 minutes left today." : r[1]; return;
+                String first = who == null ? null : who.trim().split("\\s+")[0];
+                r.copy = invite(gaps, first); r.full = r.copy == null ? "No free stretch of 45 minutes left today." : r.copy;
+                r.matters = r.copy != null && first != null; r.brief = "offer " + first + " a free time"; return r;
             }
-            default: r[0] = d == null || d.steps < 0 ? "No steps counted yet." : stepsLeft(d.steps, now, free);
+            default: {
+                r.full = d == null || d.steps < 0 ? "No steps counted yet." : stepsLeft(d.steps, now, free);
+                int need = d == null || d.steps < 0 ? 0 : 10000 - d.steps;
+                r.brief = String.format(Locale.UK, "%,d to go, %s of walking", need, Depart.span((need + 99) / 100)); r.matters = need > 0 && free != null && now > HomeData.dayStart() + 15 * 3600000L; return r;
+            }
         }
+    }
+
+    /** the battery's answers: a row only when the charge may run short */
+    private static Ans charge(Ans r, Depart.In in, long now, long until, String what) {
+        r.full = lasts(in, now, until, what);
+        if (in.battery < 0 || in.band == null) return r;
+        double h = (until - now) / 3600000.0;
+        int lo = Sure.left(in.battery, h, in.band[0]), hi = Sure.left(in.battery, h, in.band[1]);
+        r.matters = lo < 15; r.brief = lo + " to " + hi + " % by " + what; return r;
     }
 }

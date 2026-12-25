@@ -1703,3 +1703,7 @@ Combine rows: hold a terminal row and drag it onto another for what the two mean
 Drawn by certainty: a broken line under a value is a forecast, fading dots are a guess. The charge has a cone, as wide as its run-out is unsure; forecasts on the timeline have hollow markers.
 Pages unfold out of the row or card you tap and fold back into it.
 Fix: Adaptive density and the timeline's Density shared one setting, which could break the settings page. Adaptive density has its own now and starts switched on.
+
+607
+Earned certainty: TN-HUD checks its own forecasts (battery, rain, your usual app, when you leave) against what happened. One that keeps coming true gets a firmer line, one that is wrong half the time turns to dots; hold a row for its record.
+Standing pairs: after combining two rows, Keep as a row. It appears only when its answer matters.

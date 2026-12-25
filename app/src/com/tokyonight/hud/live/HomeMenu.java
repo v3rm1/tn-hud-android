@@ -96,38 +96,33 @@ final class HomeMenu {
         final java.util.Set<String> pin = set(sp, "hmPin_" + view), hide = set(sp, "hmHide_" + view);
         final boolean pinned = pin.contains(x.key);
         final int nHid = hide.size();
-        String[] items = nHid == 0 ? new String[] {
-            (x.open != null ? "open" : "open (nothing to open)"),
-            pinned ? "unpin from the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) : "pin to the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
-            "hide from " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
-            "snooze…",
-        } : new String[] {
-            (x.open != null ? "open" : "open (nothing to open)"),
-            pinned ? "unpin from the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT) : "pin to the top of " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
-            "hide from " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT),
-            "snooze…",
-            "hidden rows (" + nHid + ")…",
-        };
-        ms.l.glass().list(x.key + " · " + HomeViews.why(ms.l, ms, HudBus.data, x), "WHY IT IS HERE", items, -1, new Glass.Pick() { public void on(int w) {
-            switch (w) {
-                case 0: if (x.open != null) x.open.run(); return;
-                case 1: {
-                    if (pinned) pin.remove(x.key); else pin.add(x.key);
-                    put(sp, "hmPin_" + view, pin);
-                    Undo.offer(ms, pinned ? x.key + " unpinned" : x.key + " pinned", new Runnable() { public void run() {
-                        java.util.Set<String> p = set(sp, "hmPin_" + view); if (pinned) p.add(x.key); else p.remove(x.key); put(sp, "hmPin_" + view, p); owner.refresh(true); } });
-                    break;
-                }
-                case 2: {
-                    hide.add(x.key); put(sp, "hmHide_" + view, hide);
-                    Undo.offer(ms, x.key + " hidden from " + HomeViews.NAMES[view].toLowerCase(Locale.ROOT), new Runnable() { public void run() {
-                        java.util.Set<String> h = set(sp, "hmHide_" + view); h.remove(x.key); put(sp, "hmHide_" + view, h); owner.refresh(true); } });
-                    break;
-                }
-                case 3: snoozeMenu(ms, owner, x.key, x.value, x.key); return;
-                case 4: hiddenMenu(ms, owner, view); return;
-            }
+        final String vn = HomeViews.NAMES[view].toLowerCase(Locale.ROOT), record = Proof.line(x.key);
+        final ArrayList<String> items = new ArrayList<String>(); final ArrayList<Runnable> does = new ArrayList<Runnable>();
+        items.add(x.open != null ? "open" : "open (nothing to open)"); does.add(x.open);
+        items.add((pinned ? "unpin from the top of " : "pin to the top of ") + vn);
+        does.add(new Runnable() { public void run() {
+            if (pinned) pin.remove(x.key); else pin.add(x.key);
+            put(sp, "hmPin_" + view, pin);
+            Undo.offer(ms, pinned ? x.key + " unpinned" : x.key + " pinned", new Runnable() { public void run() {
+                java.util.Set<String> p = set(sp, "hmPin_" + view); if (pinned) p.add(x.key); else p.remove(x.key); put(sp, "hmPin_" + view, p); owner.refresh(true); } });
             owner.refresh(true);
+        } });
+        items.add("hide from " + vn);
+        does.add(new Runnable() { public void run() {
+            hide.add(x.key); put(sp, "hmHide_" + view, hide);
+            Undo.offer(ms, x.key + " hidden from " + vn, new Runnable() { public void run() {
+                java.util.Set<String> h = set(sp, "hmHide_" + view); h.remove(x.key); put(sp, "hmHide_" + view, h); owner.refresh(true); } });
+            owner.refresh(true);
+        } });
+        items.add("snooze\u2026"); does.add(new Runnable() { public void run() { snoozeMenu(ms, owner, x.key, x.value, x.key); } });
+        if (nHid > 0) { items.add("hidden rows (" + nHid + ")\u2026"); does.add(new Runnable() { public void run() { hiddenMenu(ms, owner, view); } }); }
+        if (record != null) {
+            items.add("its forecasts: " + record);
+            does.add(new Runnable() { public void run() { ms.l.glass().message(x.label(), record.substring(0, 1).toUpperCase(Locale.ROOT) + record.substring(1)
+                    + ". A forecast that keeps coming true gets a firmer line under it; one that is wrong half the time turns to dots.", new String[]{"OK"}, null).show(); } });
+        }
+        ms.l.glass().list(x.key + " \u00b7 " + HomeViews.why(ms.l, ms, HudBus.data, x), "WHY IT IS HERE", items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
+            if (w >= 0 && does.get(w) != null) does.get(w).run();
         } }).show();
     }
 

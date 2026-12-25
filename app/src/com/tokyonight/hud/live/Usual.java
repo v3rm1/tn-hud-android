@@ -42,7 +42,7 @@ final class Usual {
         return best;
     }
 
-    private static volatile long at; private static volatile String pkg, label; private static volatile boolean busy;
+    private static volatile long at; static volatile String pkg; private static volatile String label; private static volatile boolean busy;
 
     static HomeData.Row row(final Context c) {
         if (!Prefs.of(c).getBoolean("usOn", true)) return null;
