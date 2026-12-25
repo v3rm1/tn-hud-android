@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="612" android:versionName="57.09">
+    package="com.tokyonight.hud.live" android:versionCode="613" android:versionName="57.10">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -265,6 +265,7 @@
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity-alias>
     <activity android:name=".IsoAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <activity android:name=".SoundMapAct" android:exported="false" android:label="Music terrain" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".RoomsAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".SignalAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".SquareAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>

@@ -44,6 +44,7 @@ final class Actions {
             new A(PAGE, "align", "Sun & moon lines", "where the Sun and Moon rise and set, and when they line up behind a peak or place", "sunrise sunset moonrise"),
             new A(PAGE, "kitchen", "Kitchen", "recipes, groceries, dinner countdown, ferments, errands, in-season produce", "cooking recipes dinner groceries ferments errands"),
             new A(PAGE, "ferments", "Ferments", "sourdough, kimchi, cold-proof dough, kombucha: checks and a log", "sourdough kimchi kombucha"),
+            new A(PAGE, "terrain", "Music terrain", "your library as land: tempo east, key south, hills where you play most; draw a path and it becomes a playlist", "map playlist draw mix tempo key music"),
             new A(PAGE, "musiclib", "Music library", "covers, artist spellings, feat., duplicates and gaps in your music files", "library doctor tags"),
             new A(PAGE, "rewind", "Rewind", "what you play: hours, top artists, albums and tracks, and albums to rediscover", "music stats"),
             new A(PAGE, "gamenight", "Game night", "the board games of yours that fit the people and the time", "board games boardgamegeek"),
@@ -191,7 +192,7 @@ final class Actions {
             case "buzzhome": return new Intent(c, BuzzAct.class).putExtra("to", "home");
             case "buzzwork": return new Intent(c, BuzzAct.class).putExtra("to", "work");
             case "summits": k = SummitAct.class; break; case "align": k = AlignAct.class; break; case "kitchen": k = KitchenAct.class; break;
-            case "ferments": k = FermentAct.class; break; case "musiclib": k = MusicAct.class; break; case "rewind": k = RewindAct.class; break;
+            case "ferments": k = FermentAct.class; break; case "musiclib": k = MusicAct.class; break; case "terrain": k = SoundMapAct.class; break; case "rewind": k = RewindAct.class; break;
             case "gamenight": k = GameNightAct.class; break; case "roulette": k = RouletteAct.class; break; case "iso": k = IsoAct.class; break;
             case "rooms": k = RoomsAct.class; break; case "signal": k = SignalAct.class; break; case "square": k = SquareAct.class; break;
             case "errands": k = ErrandAct.class; break;

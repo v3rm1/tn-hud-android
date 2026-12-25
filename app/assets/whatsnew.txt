@@ -1725,3 +1725,6 @@ Formula rows: type cell at 22:00, steps to 10000 / free or next - now - way into
 612
 What moves with what: ask it for the links across your last 60 days (sleep, steps, screen time, daylight, focus, music, meetings, weather). Only those that hold up are shown.
 Trials: ask "does no phone after 22:00 help me sleep". 28 days, half with and half without, dealt at random; the home says which today is, and the answer comes with how sure it is.
+
+613
+Music terrain (search for it): your library as a landscape. East is faster, neighbouring keys lie next to each other, hills are what you play most. Draw a path across it and that becomes the playlist. It needs your music analysed once.
