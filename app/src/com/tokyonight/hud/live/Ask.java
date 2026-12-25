@@ -16,7 +16,7 @@ import android.os.Looper;
  * model); the download is a separate, visible step (AskSetup). TN-HUD binds to the model's process on the first
  * question and lets go after the idle time (5 minutes after background use); the process then ends and its memory is
  * free again. While in use (the default) it is loaded ahead when the screen comes on and let go once the screen has
- * been off for 30 minutes.
+ * been off for 5 minutes.
  */
 final class Ask {
     private Ask() { }
@@ -159,9 +159,9 @@ final class Ask {
 
     // ---------------------------------------------------------------- the model's process
 
-    static final int[] IDLE_MIN = {10, 30, 120, 0, 30};                // 0: always (stays loaded; bound again if Android stops it)
+    static final int[] IDLE_MIN = {10, 30, 120, 0, 5};                // 0: always (stays loaded; bound again if Android stops it)
     static final int WHILE = 4;                                        // askIdle's "While in use", the default
-    static final long SCREEN_OFF_MS = 30 * 60000L;
+    static final long SCREEN_OFF_MS = 5 * 60000L;
 
     static int keepMode(Context c) { return Math.max(0, Math.min(IDLE_MIN.length - 1, sp(c).getInt("askIdle", WHILE))); }
 
@@ -178,7 +178,10 @@ final class Ask {
     static void setup(Context c) { AskSetup.run(c.getApplicationContext(), new AskSetup.Done() { public void on(String e) { } }); }
 
     /** the main thread, made when first needed (the persona and tic code above runs without one, in tests) */
-    static final class Main { static final Handler H = new Handler(Looper.getMainLooper()); }
+    static final class Main {
+        static final Handler H = new Handler(Looper.getMainLooper());
+        static final android.app.AlarmManager.OnAlarmListener OFF = new android.app.AlarmManager.OnAlarmListener() { public void onAlarm() { offCheck(); } };
+    }
     static ServiceConnection conn;
     static Context bindCtx;
     static volatile long untilMs;
@@ -241,9 +244,25 @@ final class Ask {
     } };
 
     /** the screen came on (a glance under 3 seconds loads nothing), or the phone was unlocked */
-    static void screenOn(boolean unlocked) { Main.H.removeCallbacks(ahead); Main.H.postDelayed(ahead, unlocked ? 0 : 3000); }
+    static void screenOn(boolean unlocked) { alarm(0); Main.H.removeCallbacks(ahead); Main.H.postDelayed(ahead, unlocked ? 0 : 3000); }
 
-    static void screenOff() { Main.H.removeCallbacks(ahead); offAt = System.currentTimeMillis(); }
+    static void screenOff() { Main.H.removeCallbacks(ahead); offAt = System.currentTimeMillis(); if (conn != null && keepMode(bindCtx) == WHILE) alarm(SCREEN_OFF_MS); }
+
+    /** the 30 s check sleeps with the phone, so an alarm lets the model go on time (0: none) */
+    private static void alarm(long in) {
+        Context c = bindCtx;
+        android.app.AlarmManager am = c == null ? null : (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        am.cancel(Main.OFF);
+        if (in > 0) am.setExact(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + in, "tnhud:ask-off", Main.OFF, Main.H);
+    }
+
+    /** the screen has been off long enough: let go, or look again when the last background question's time is up */
+    static void offCheck() {
+        Context c = bindCtx;
+        if (c == null || conn == null || screen(c)) return;
+        if (stays(c)) alarm(Math.max(30000, untilMs - System.currentTimeMillis() + 1000)); else unbind();
+    }
 
     /** ShadeService starts: Always, chosen before While in use existed, becomes it once; then as when the screen comes on */
     static void start(Context c) {

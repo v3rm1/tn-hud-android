@@ -8,8 +8,8 @@ public class AskKeepTest {
     public static void main(String[] a) {
         int w = Ask.WHILE, ten = 0, always = 3;
         is("in use: the screen is on", Ask.keep(w, true, NOW, 0, 0), true);
-        is("in use: off for 29 minutes", Ask.keep(w, false, NOW, NOW - 29 * MIN, 0), true);
-        is("in use: off for 30 minutes", Ask.keep(w, false, NOW, NOW - 30 * MIN, 0), false);
+        is("in use: off for 4 minutes", Ask.keep(w, false, NOW, NOW - 4 * MIN, 0), true);
+        is("in use: off for 5 minutes", Ask.keep(w, false, NOW, NOW - 5 * MIN, 0), false);
         is("in use: a background question a moment ago", Ask.keep(w, false, NOW, NOW - 60 * MIN, NOW + 5 * MIN), true);
         is("in use: just started, the screen off", Ask.keep(w, false, NOW, 0, 0), false);
         is("10 min: the screen doesn't count", Ask.keep(ten, true, NOW, NOW, NOW - 1), false);

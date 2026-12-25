@@ -1748,3 +1748,6 @@ Fix: the rows no longer scramble while you drag on the dial.
 618
 The timeline pushes back: hold an event's card and drag it to another time, and it shoves the ones after it. The free time between is a spring; what it can't take makes the next one late. Let go to move it, leave it or try it in day B. A card's menu now opens when you let go.
 The odds taken apart: tap the percentage on a card and see the thousand plays behind it, a dot each, and slide to leave earlier or later.
+
+619
+Ask's model leaves memory (2.7 GB) once the screen has been off for 5 minutes, not 30, and on time even while the phone sleeps.

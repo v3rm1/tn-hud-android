@@ -386,7 +386,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             } }).start();
         } };
         onResumeHooks.add(aiRefresh);
-        ai.addView(chipItem("Keep loaded", "How long the model stays in memory (about 2.6 GB while loaded; loading takes about 10 seconds). In use (while the phone is) loads it when the screen comes on and lets it go once the screen has been off for 30 minutes. A time counts from the last question; background use keeps it 5 minutes. Always keeps it loaded and loads it again if Android stops it.", "askIdle", Ask.WHILE, new int[]{Ask.WHILE, 0, 1, 2, 3}, new String[]{"In use", "10 min", "30 min", "2 h", "Always"}));
+        ai.addView(chipItem("Keep loaded", "How long the model stays in memory (about 2.6 GB while loaded; loading takes about 10 seconds). In use (while the phone is) loads it when the screen comes on and lets it go once the screen has been off for 5 minutes. A time counts from the last question; background use keeps it 5 minutes. Always keeps it loaded and loads it again if Android stops it.", "askIdle", Ask.WHILE, new int[]{Ask.WHILE, 0, 1, 2, 3}, new String[]{"In use", "10 min", "30 min", "2 h", "Always"}));
         ai.addView(chipItem("Learning", "The language for explain and the vocab cards.", "askLang", 0, new int[]{0, 1, 2, 3}, new String[]{"German", "Norwegian", "French", "Spanish"}));
         ai.addView(chipItem("Voice", "Speech recognition on the phone only (Android 12+); the language's model is downloaded by Android if missing.", "askVoice", 0, new int[]{0, 1, 2, 3}, new String[]{"Phone's", "English", "German", "Norwegian"}));
         ai.addView(assistantItem());
