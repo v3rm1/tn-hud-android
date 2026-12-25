@@ -1740,3 +1740,7 @@ TN-HUD's own alarm comes up over half a minute instead of starting at full.
 616
 Combining rows: the rows a held one can answer with lean towards it, the rest sink back. Let go and the two close into one, and the answer types itself out there; tap it for the whole of it.
 Carrying a row: it bends off the list, becomes a chip as it leaves, and lands on the side you throw it to. A chip over your apps does the same; flick it upwards to be rid of it (sideways now only moves it).
+
+617
+The dial, by feel. The leave marker catches at each departure and snaps free, and the ring rings when you let it go. An event pulled inward comes on a string, and what has to happen before it comes out bead by bead: pull further for more. Fork the day and the ring comes apart, with threads from moved events to where they were.
+Fix: the rows no longer scramble while you drag on the dial.

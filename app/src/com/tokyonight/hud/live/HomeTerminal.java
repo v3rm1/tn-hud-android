@@ -669,7 +669,7 @@ final class HomeTerminal extends HomeView {
             HomeData.Row x = shown.get(i);
             float top = tops[i], h = hs[i];
             // the boot (or a swap of rows): each row types in after the one above, its value decoding; a changed value decodes too
-            float bq = typing ? Motion.out((Motion.now() - rowsAt - i * 45L) / 260f) : Motion.boot(140 + i * 45L, 260), cq = chg.q(x.key, 500);
+            float bq = typing ? Motion.out((Motion.now() - rowsAt - i * 45L) / 260f) : Motion.boot(140 + i * 45L, 260), cq = departAt >= 0 || lent != null ? 1 : chg.q(x.key, 500);   // (rows that follow a finger don't scramble at each step)
             if (bq <= 0) continue;
             if (dragging && x == held || join != null && x.key.equals(joinA.key)) continue;                       // it is under the finger (HeldRow), or closed into the other
             if (join != null && x.key.equals(joinB.key)) { drawJoined(c, top); continue; }

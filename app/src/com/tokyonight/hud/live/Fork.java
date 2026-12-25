@@ -89,7 +89,7 @@ final class Fork {
         ArrayList<HomeData.Row> R = new ArrayList<HomeData.Row>();
         int n = count();
         HomeData.Row f = new HomeData.Row("day b"); f.value = n == 0 ? "hold an event on the dial and drag it" : n + (n == 1 ? " event moved" : " events moved"); f.col = HomeData.ORANGE; f.sure = Sure.MEASURED;
-        final Runnable keep = new Runnable() { public void run() { keep(ms); } }, drop = new Runnable() { public void run() { end(ms); Metro.toast(c, "Day B dropped"); } };
+        final Runnable keep = new Runnable() { public void run() { keep(ms); } }, drop = new Runnable() { public void run() { end(ms, false); Metro.toast(c, "Day B dropped"); } };
         f.keys = new String[]{"\u2715", "\u2713"}; f.keyRun = new Runnable[]{drop, keep};
         f.open = new Runnable() { public void run() { ms.l.glass().list("Day B", "KEEP IT?", new String[]{"Keep: move them in the calendar", "Drop it", "Go on trying"}, -1, new Glass.Pick() { public void on(int w) { if (w == 0) keep.run(); else if (w == 1) drop.run(); } }).show(); } };
         R.add(f);
@@ -111,13 +111,18 @@ final class Fork {
 
     // ---------------------------------------------------------------------------------------------- keeping it
 
-    static void end(MetroStart ms) { close(); if (HomeDial.last != null && HomeDial.last.get() != null) HomeDial.last.get().forkRows(); if (ms.homeView != null) ms.homeView.refresh(true); }
+    static void end(MetroStart ms, boolean kept) {
+        close();
+        HomeDial dl = HomeDial.last == null ? null : HomeDial.last.get();
+        if (dl != null) { dl.plans.ended(kept); dl.plans.forkRows(); }
+        if (ms.homeView != null) ms.homeView.refresh(true);
+    }
 
     static void keep(final MetroStart ms) {
         final Context c = ms.l;
         final ArrayList<HomeData.Item> A = new ArrayList<HomeData.Item>(HomeData.events(c)); final HashMap<Long, long[]> to;
         synchronized (Fork.class) { to = new HashMap<Long, long[]>(moved); }
-        if (to.isEmpty()) { end(ms); return; }
+        if (to.isEmpty()) { end(ms, false); return; }
         StringBuilder b = new StringBuilder();
         for (HomeData.Item x : A) { long[] t = to.get(x.id); if (t != null) b.append(x.title).append(": ").append(Tomorrow.hm(x.at)).append(" to ").append(Tomorrow.hm(t[0])).append('\n'); }
         ms.l.glass().message("Move in the calendar?", b.toString().trim(), new String[]{"Cancel", "Move"}, new Glass.Pick() { public void on(int w) {
@@ -128,7 +133,7 @@ final class Fork {
                 String why = Cal.move(c, x.id, t[0], t[1]);
                 if (why == null) done.add(new Object[]{x.id, x.at, x.end}); else bad.append(x.title).append(": ").append(why).append('\n');
             }
-            HomeData.eventsChanged(); end(ms);
+            HomeData.eventsChanged(); end(ms, !done.isEmpty());
             if (bad.length() > 0) ms.l.glass().message("Not moved", bad.toString().trim(), new String[]{"OK"}, null).show();
             if (!done.isEmpty()) Undo.offer(ms, done.size() + (done.size() == 1 ? " event moved" : " events moved"), new Runnable() { public void run() {
                 for (Object[] o : done) { String why = Cal.move(c, (Long) o[0], (Long) o[1], (Long) o[2]); if (why != null) Metro.toast(c, why); }
@@ -143,7 +148,7 @@ final class Fork {
         if (ms == null || dl == null) return null;
         open();
         final HomeDial d0 = dl; final MetroStart m0 = ms;
-        ms.view.post(new Runnable() { public void run() { m0.setHomeView(HomeViews.NOW); d0.refresh(true); d0.forkRows(); } });
+        ms.view.post(new Runnable() { public void run() { m0.setHomeView(HomeViews.NOW); d0.refresh(true); d0.plans.forkRows(); } });
         return "Day B: drag events on the dial's day ring";
     }
 }
