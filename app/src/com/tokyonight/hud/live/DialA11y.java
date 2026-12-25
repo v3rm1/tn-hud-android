@@ -51,9 +51,9 @@ final class DialA11y {
 
     int[] ids() {
         ArrayList<Integer> L = new ArrayList<Integer>();
-        for (int i = 0; i < 4; i++) L.add(A_CHIP + i);
+        if (!d.clean) for (int i = 0; i < 4; i++) L.add(A_CHIP + i);        // (the clean home has them as words in its header)
         L.add(A_CENTRE);
-        for (int i = 0; i < 3; i++) L.add(A_RING + i);
+        if (!d.one()) for (int i = 0; i < 3; i++) L.add(A_RING + i);
         if (d.left != null && !d.spBox.isEmpty()) L.add(A_SPEND);
         if (d.side != null && !d.sdBox.isEmpty()) L.add(A_SIDE);
         if (d.musicBtn != null) for (int i = 0; i < 3; i++) L.add(A_KEY + i);

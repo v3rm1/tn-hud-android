@@ -1751,3 +1751,8 @@ The odds taken apart: tap the percentage on a card and see the thousand plays be
 
 619
 Ask's model gives back its 2.7 GB of memory once the screen has been off for 5 minutes instead of 30, on time even while the phone sleeps. It loads again, in about 10 seconds, when you next use the phone. For longer, choose a time or Always in Settings, On-device model, Keep loaded.
+
+620
+A clean home, made from your choices. One header line, one ring with what is left of the day, the day as plain rows. With nothing near, the ring closes to a line: tap it to open it. What is over folds away, and the next event is open with what you can do about it. Weather, charge and terminal rows show only when they matter.
+Tap beside the ring for all three rings. Tap the bright view's name for the terminal, hold it for the panel.
+The lock screen follows the same idea. Both can be switched off in Settings: Clean home, Clean lock.

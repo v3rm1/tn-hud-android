@@ -86,6 +86,8 @@ final class MetroStart {
     final StartScroll scroll;
     final TextView sub;
     TextView cond, ticker;                                        // the header's condition (right of the readout) and the ticker line under it
+    HomeTerminal term; android.widget.TextView[] words;           // the clean home: the terminal, the views as words
+    final boolean clean;
     SectorBar sector;                                             // the views, numbered, each with how many things want a look
     HomeView homeView;                                            // the home's content (null only if it failed to build)
     View homeBox;                                                 // what start's column holds for it
@@ -119,6 +121,7 @@ final class MetroStart {
         homeView.refresh(true);
         bootFx();                                                 // the new view boots in
         if (sector != null) sector.invalidate();
+        words();
         if (cond != null) hud(HudBus.data);                       // the header follows the view: the condition, and the ticker's items
         if (ticker != null && !tickerOff) { view.removeCallbacks(tickerRun); view.post(tickerRun); }
         view.post(new Runnable() { public void run() { if (homeView != null) homeView.scrollToNow(); } });
@@ -195,7 +198,7 @@ final class MetroStart {
     MetroStart(HudLauncher launcher) {
         self = this;
         l = launcher;
-        sp = l.sp;
+        sp = l.sp; clean = HomeClean.on(l);
         dp = l.dp;
         sd = l.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(l);
@@ -229,6 +232,7 @@ final class MetroStart {
         cond.setPadding(px(8), px(4), 0, px(4));
         cond.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); showCondition(); } });
         subRow.addView(cond);
+        if (clean) { subRow.setPadding(0, px(6), 0, 0); cond.setVisibility(View.GONE); sub.setTextSize(14); sub.setTextColor(Metro.TEXT); sub.setTypeface(MetroShade.mono(l)); viewWords(subRow); }
         col.addView(subRow);
         ticker = l.tv("", 11, Metro.SUB);                          // one line cycling through what is next (the ticker)
         ticker.setSingleLine(true); Metro.shrinkable(ticker); ticker.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -237,6 +241,7 @@ final class MetroStart {
         col.addView(ticker);
         sector = new SectorBar(l);
         col.addView(sector, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(26)));
+        if (clean) { sector.setVisibility(View.GONE); ticker.setVisibility(View.GONE); }
         try { homeBox = HomeOne.make(this); }                     // the one home: the dial, the timeline and the terminal's dock
         catch (Throwable t) { android.util.Log.w("tnhud", "home: the one home failed to build", t); homeBox = homeView = new HomeTimeline(this); }
         col.addView(homeBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -278,6 +283,27 @@ final class MetroStart {
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(px(120), px(18), Gravity.TOP | Gravity.END);
         clp.rightMargin = px(16); clp.topMargin = px(2);
         view.addView(cred, clp);
+        if (clean) cred.setVisibility(View.GONE);
+    }
+
+    /** the four views as words at the header's right: a tap goes there, a tap on the bright one swaps the day and the terminal, a hold opens the panel */
+    private void viewWords(LinearLayout row) {
+        words = new TextView[HomeViews.NAMES.length];
+        for (int i = 0; i < words.length; i++) {
+            final int k = i; TextView t = words[i] = l.tv(HomeViews.NAMES[i].toLowerCase(Locale.ROOT), 13, Metro.DIM);
+            t.setTypeface(MetroShade.mono(l)); t.setMinHeight(px(44)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(8), 0, i == words.length - 1 ? 0 : px(8), 0);
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                v.performHapticFeedback(1); MetroFx.sound(l, MetroFx.TICK);
+                if (HomeViews.of(l) != k) setHomeView(k); else if (term != null) term.setTerm(!term.termOn);
+            } });
+            t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); l.openPanel(); return true; } });
+            row.addView(t);
+        }
+        words();
+    }
+
+    private void words() {
+        if (words != null) for (int i = 0; i < words.length; i++) { boolean on = HomeViews.of(l) == i; words[i].setTextColor(on ? Metro.ACCENT : Metro.DIM); words[i].setContentDescription(HomeViews.NAMES[i].toLowerCase(Locale.ROOT) + (on ? " view, shown; tap for the terminal" : " view")); }
     }
 
     Edge tray;
@@ -455,7 +481,7 @@ final class MetroStart {
         if (on) breach();
         if (!on && shard != null) { view.removeView(shard); shard = null; }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
-        if (cred != null) { cred.setVisibility(sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
+        if (cred != null) { cred.setVisibility(!clean && sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
     }
 
     HudLauncher.App byPkg(String... pkgs) {
@@ -947,6 +973,7 @@ final class MetroStart {
     /** the home's refresh: the date under the title, the header's condition and ticker, and the content itself */
     void homeRefresh(HudRenderer.Data d) {
         String ds = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date()).toUpperCase(Locale.UK);
+        if (clean) { ds = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date()); if (!ds.contentEquals(sub.getText())) sub.setText(ds); fillTray(); hud(d); if (homeView != null) homeView.refresh(false); return; }
         String gl = Glyphs.line(l, d);                            // do not disturb, focus, VPN, the alarm
         sub.setText(ds + (d == null || d.wxCity == null ? "" : " \u00b7 " + d.wxCity.replace(" \u00B7 LIVE", "").toUpperCase(Locale.getDefault())) + (gl.isEmpty() ? "" : " \u00b7 " + gl));
         fillTray();
@@ -956,14 +983,14 @@ final class MetroStart {
 
     /** the condition at the right of the readout, and the views' counts (at most every eight seconds) */
     void hud(HudRenderer.Data d) {
-        if (cond != null) {
+        if (cond != null && !clean) {
             Condition.State s = Condition.of(l, d);
             String ct = "COND " + s.level + " \u00b7 " + Condition.WORD[s.level];
             if (!ct.contentEquals(cond.getText())) { cond.setText(ct); cond.setTextColor(Condition.colour(s.level)); }    // a setText relays out the row: only when it changed
             int cv = HomeViews.of(l) == HomeViews.OPS ? View.INVISIBLE : View.VISIBLE;   // the OPS dial's hero is the condition
             if (cond.getVisibility() != cv) cond.setVisibility(cv);
         }
-        if (ticker != null && tickerOff && sp.getBoolean("msTicker", true)) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
+        if (ticker != null && tickerOff && !clean && sp.getBoolean("msTicker", true)) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
         long now = SystemClock.uptimeMillis();
         if (sector != null && now - sectorAt > 8000) {
             sectorAt = now;
@@ -1002,7 +1029,7 @@ final class MetroStart {
     /** the ticker line: one thing at a time every five seconds, only while start is on screen */
     final Runnable tickerRun = new Runnable() { public void run() {
         if (view == null || ticker == null || view.getWindowVisibility() != View.VISIBLE) return;      // not on screen: stops until the window shows again
-        if (!sp.getBoolean("msTicker", true)) { ticker.setVisibility(View.GONE); tickerOff = true; return; }
+        if (clean || !sp.getBoolean("msTicker", true)) { ticker.setVisibility(View.GONE); tickerOff = true; return; }
         tickerOff = false;
         tickerStep();
         ticker.setVisibility(tickItems.isEmpty() ? View.GONE : View.VISIBLE);   // nothing the view doesn't show already: no line

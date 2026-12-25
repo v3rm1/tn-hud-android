@@ -87,11 +87,21 @@ final class HomeTerminal extends HomeView {
         if (inputV != null) { inputV.setVisibility(on ? View.VISIBLE : View.GONE); if (!on && inputV.getText().length() > 0) inputV.setText(""); }
         if (chipBar != null) { chipBar.setVisibility(on ? View.VISIBLE : View.GONE); if (on) rebuildChips(); }
         if (!on) stopWatch();
+        clean();
         if (!on && outTv != null) { asking++; outTv.setVisibility(View.GONE); }
         refresh(true);
     }
     long atT = -1; int atDay;                                     // the dial scrubbed to this time of the day (ms), or -1
     HomeTimeline tl; HomeDial dl;
+    HomeClean.Rows facts, needs; View edge;                       // the clean home's own rows, and the line above the prompt
+
+    /** the clean home: the prompt and its line only while the terminal is open, the rows that need you only while it isn't */
+    void clean() {
+        if (needs == null) return;
+        if (headTv != null) headTv.setVisibility(termOn ? View.VISIBLE : View.GONE);
+        if (edge != null) edge.setVisibility(termOn ? View.VISIBLE : View.GONE);
+        needs.setVisibility(termOn ? View.GONE : View.VISIBLE);
+    }
     long rowsAt = -1;                                             // the rows were swapped (scrub): they type in from here                                 // what the dock's filter dims as well
     final Motion.Changes chg = new Motion.Changes();             // a value that changed decodes, with an accent bar by it
     final Runnable longPress = new Runnable() { public void run() {
@@ -598,6 +608,7 @@ final class HomeTerminal extends HomeView {
         chg.done();
         if (ch) Motion.chirp(ms.l);
         applyFilter();
+        if (needs != null && departAt < 0 && lent == null && atT < 0) { boolean low = dl != null && dl.plugByC > 0; facts.feed(all, low); needs.feed(all, low); }
         requestLayout(); invalidate();
     }
 
@@ -687,7 +698,7 @@ final class HomeTerminal extends HomeView {
                 path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k); path.lineTo(r.right, r.bottom); path.lineTo(r.left + k, r.bottom); path.lineTo(r.left, r.bottom - k); path.close();
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(x.alert ? HomeData.RED : Metro.ACCENT, 0xFF)); c.drawPath(path, p);
                 Metro.lit(c, path, x.alert ? HomeData.RED : Metro.ACCENT, dp, p);
-            } else {
+            } else if (needs == null) {
                 p.setStyle(Paint.Style.FILL); p.setColor(0xFF12141F); c.drawRect(0, top + h - dp, w, top + h, p);
             }
             float px0 = exp ? 12 * dp : 0;

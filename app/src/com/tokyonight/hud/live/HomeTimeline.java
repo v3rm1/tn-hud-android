@@ -45,6 +45,7 @@ final class HomeTimeline extends HomeView {
     final java.util.HashMap<String, Long> newAt = new java.util.HashMap<String, Long>();                                              // the day the scrub moved the timeline to (back to today on lifting)
     boolean onNow;                                                // the thumb went down on the NOW line: a sideways swipe steps the day
     int swipeIdx = -1; float swipeX;                              // card being swiped right for a quick action (only when x0 >= 32 dp)
+    final TimelinePlain plain;                                    // the day as plain rows (HomeClean), or null
     final TimelinePush push;                                      // a card dragged to another time, and what it pushes
     int zoomLvl;                                                  // 0 the day, 1 the week, 2 the month (a hold on the NOW line steps through them; a tap on the header of the week or month steps on; ZoomData)
     final RectF[] zoomHit = new RectF[42]; final int[] zoomHitDay = new int[42]; int zoomHits;   // where each day was drawn, for a tap
@@ -128,6 +129,7 @@ final class HomeTimeline extends HomeView {
         tp.setTypeface(MetroShade.mono(ms.l));
         ghost = new android.graphics.DashPathEffect(new float[]{5 * dp, 4 * dp}, 0);
         push = new TimelinePush(this);
+        plain = HomeClean.on(ms.l) ? new TimelinePlain(this) : null;
         setClickable(true);
         refresh(true);
     }
@@ -183,12 +185,13 @@ final class HomeTimeline extends HomeView {
 
     /** positions of every card and the NOW line; the height they need */
     float layout() {
+        int dn = Prefs.of(ms.l).getInt("hmDensity", 1);
+        dens = dn == 0 ? 0.6f : dn == 2 ? 1.5f : 1f;               // the density setting: the space between cards
+        if (plain != null) return plain.layout();
         int n = items.size();
         tops = new float[n]; hs = new float[n];
         long now = ref();
         float y = 10 * dp + stripH();
-        int dn = Prefs.of(ms.l).getInt("hmDensity", 1);
-        dens = dn == 0 ? 0.6f : dn == 2 ? 1.5f : 1f;               // the density setting: the space between cards
         boolean placed = false;
         for (int i = 0; i < n; i++) {
             HomeData.Item it = items.get(i);
@@ -221,11 +224,12 @@ final class HomeTimeline extends HomeView {
         readWeek(d);
         ArrayList<HomeData.Item> L = dayOff == 0 ? HomeMenu.arrangeItems(ms.l, HomeViews.items(ms.l, ms, d, view)) : HomeData.dayOff(ms.l, dayOff);
         glance = null;
-        if (dayOff == 0 && view == HomeViews.NOW) {                    // the day so far, your rhythm, the hours, the glance
+        if (plain == null && dayOff == 0 && view == HomeViews.NOW) {                    // the day so far, your rhythm, the hours, the glance
             L = new ArrayList<HomeData.Item>(L);
             glance = TimelineFill.glance(d, L);
             TimelineFill.add(ms.l, d, L);
         }
+        if (plain != null) L = plain.items(L);
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
         StringBuilder b = new StringBuilder();
@@ -250,10 +254,11 @@ final class HomeTimeline extends HomeView {
         setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(total, 120 * dp)));
     }
 
-    float axisX() { return 70 * dp; }
+    float axisX() { return (plain != null ? 50 * k() : 70) * dp; }
 
     @Override protected void onDraw(Canvas c) {
         if (zoomLvl > 0) { drawZoom(c); return; }
+        if (plain != null) { plain.draw(c); return; }
         float w = getWidth(), ax = axisX(), cl = ax + 18 * dp, cr = w - 2 * dp;
         long now = ref();
         if (Motion.booting() || !newAt.isEmpty()) postInvalidateOnAnimation();
@@ -481,7 +486,7 @@ final class HomeTimeline extends HomeView {
     /** the time at a height on the axis (the inverse of yAt): between the cards either side of it, in proportion; past the last card a minute for each dp */
     long timeAtY(float y) {
         long day0 = HomeData.dayAt(dayOff);
-        float prevY = 10 * dp + stripH(); long prevT = day0;
+        float prevY = (plain != null ? 34 * k() : 10) * dp + stripH(); long prevT = plain != null && dayOff == 0 ? System.currentTimeMillis() : day0;
         for (int i = 0; i < items.size(); i++) {
             HomeData.Item it = items.get(i);
             if (y < tops[i]) {
@@ -549,16 +554,17 @@ final class HomeTimeline extends HomeView {
                 if (onNow) {                                                              // the NOW line: a swipe steps the day, a tap comes back to now
                     onNow = false; ms.homeBusy = false;
                     if (Math.abs(dx) > 50 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { stepDay(dx < 0 ? 1 : -1); return true; }
-                    if (Math.hypot(dx, dy) <= slop) { if (dayOff != 0) { dayOff = 0; refresh(true); } scrollToNow(); }
+                    if (Math.hypot(dx, dy) <= slop) { if (dayOff != 0) { dayOff = 0; refresh(true); } else if (plain != null && plain.done > 0) { plain.unfolded = !plain.unfolded; performHapticFeedback(1); refresh(true); } scrollToNow(); }
                     return true;
                 }
+                if (plain != null && Math.hypot(dx, dy) <= slop && plain.tap(x0, y0)) return true;
                 int i = hit(y0);
                 if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {                 // swiped to the left: clear it
                     if (i >= 0 && items.get(i).clear != null) { items.get(i).clear.run(); performHapticFeedback(1); postDelayed(new Runnable() { public void run() { refresh(true); } }, 500); }
                     return true;
                 }
                 if (Math.hypot(dx, dy) > slop) return true;
-                if (i >= 0 && items.get(i).kind == HomeData.EVENT && dayOff == 0 && Odds.today.containsKey(items.get(i).id) && x0 > getWidth() - 64 * dp && y0 > tops[i] + hs[i] - 32 * dp) { performHapticFeedback(1); OddsView.show(items.get(i)); return true; }   // the odds: what they are made of
+                if (plain == null && i >= 0 && items.get(i).kind == HomeData.EVENT && dayOff == 0 && Odds.today.containsKey(items.get(i).id) && x0 > getWidth() - 64 * dp && y0 > tops[i] + hs[i] - 32 * dp) { performHapticFeedback(1); OddsView.show(items.get(i)); return true; }   // the odds: what they are made of
                 if (i >= 0 && items.get(i).open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); Unfold.arm(this, 0, tops[i], getWidth(), tops[i] + hs[i], items.get(i).title, items.get(i).sub, items.get(i).col); items.get(i).open.run(); }
                 return true;
             }
@@ -571,7 +577,7 @@ final class HomeTimeline extends HomeView {
     /** where a time falls on the axis: between the cards either side of it, in proportion */
     float yAt(long t) {
         int n = items.size();
-        float prevY = 10 * dp + stripH(); long prevT = n > 0 ? Math.min(items.get(0).at, t) : t;
+        float prevY = (plain != null ? 34 * k() : 10) * dp + stripH(); long prevT = n > 0 ? Math.min(items.get(0).at, t) : t;
         for (int i = 0; i < n; i++) {
             HomeData.Item it = items.get(i);
             if (it.at >= t) {

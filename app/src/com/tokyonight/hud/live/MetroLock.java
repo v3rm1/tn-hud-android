@@ -394,7 +394,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         //      sensor and One UI's bottom strip
         float ck = Metro.clockK(prefs) * 0.8f;                    // Settings \u203a Clock size; the lock screen's a size down (more room under it)
         float base = 104 + 80 * ck;                               // clock baseline: the smaller the clock, the higher the rest
-        if (depth) {                                              // the day name behind the clock, drifting with the tilt
+        if (depth && !(ctx != null && LockClean.on(ctx))) {        // the day name behind the clock, drifting with the tilt
             String dn = datef("EEEE").format(new java.util.Date(now)).toLowerCase(Locale.getDefault());
             text(c, dn, x - 14 + tx * 18, base - 12 + ty * 12, 150, light, alpha(Metro.ACCENT, 0.07f), Paint.Align.LEFT, false);
         }
@@ -706,14 +706,17 @@ final class MetroLock implements HudRenderer.LockPainter {
     /** The terminal on the lock: a prompt, then one line per thing (key, value, a note on the right and how it moved since
      *  you last looked), alerts in red. A tapped line shows its detail lines under it. Returns its bottom. */
 
+    boolean bare;                                                 // the clean lock (LockClean) draws the dial without its boxes and head
+    java.util.ArrayList<HomeData.Row> only;                       // and gives the rows to show, plainly; null: all of them
+
     /** rowsH: the height the rows may take; head: the prompt line on top (the one layout has the dial's head instead) */
     float terminal(Canvas c, HudRenderer.Data d, float x, float wd, float top, float rowsH, boolean head) {
         if (ctx == null) return top;
         java.util.ArrayList<HomeData.Row> all = new java.util.ArrayList<HomeData.Row>();
-        try { all.addAll(Stage.rows(ctx, d)); } catch (Throwable ignored) { }   // what the phone is doing, live each frame
+        if (only == null) try { all.addAll(Stage.rows(ctx, d)); } catch (Throwable ignored) { }   // what the phone is doing, live each frame
         HomeData.Row nw = newRow(d);                               // a notification that just came in types itself in on top
         if (nw != null) all.add(0, nw);
-        for (HomeData.Row r0 : rowsC) if (!r0.stage) all.add(r0);
+        for (HomeData.Row r0 : only != null ? only : rowsC) if (!r0.stage) all.add(r0);
         java.util.HashSet<String> al = new java.util.HashSet<String>();
         for (HomeData.Row r0 : all) if (r0.alert) al.add(r0.key);
         if (lockAlerts != null) for (String k0 : al) if (!lockAlerts.contains(k0)) { lockPingAt = android.os.SystemClock.uptimeMillis(); schedule(16); MetroFx.cue(ctx, MetroFx.PING); break; }
@@ -737,7 +740,8 @@ final class MetroLock implements HudRenderer.LockPainter {
             // and the playing track is in the deck under it
             if (r.key.equals("rain") || r.key.equals("log")) continue;   // the rain is beside the clock; the log's newest line is your own unlock
             String dl = r.stage || r == nw ? null : delta(was.get(r.key), r.value);
-            text(c, fit(r.label().toUpperCase(Locale.ROOT), 10, mono, kw - 6), x, y, 10, mono, r.alert ? RED : r.stage || r == nw ? Metro.role(r.col) : DIM, Paint.Align.LEFT, true);
+            if (only != null) text(c, fit(r.label(), 12, mono, kw - 6), x, y, 12, mono, DIM, Paint.Align.LEFT, false);
+            else text(c, fit(r.label().toUpperCase(Locale.ROOT), 10, mono, kw - 6), x, y, 10, mono, r.alert ? RED : r.stage || r == nw ? Metro.role(r.col) : DIM, Paint.Align.LEFT, true);
             String right = (dl != null ? dl + (r.right.isEmpty() ? "" : "  ") : "") + r.right;
             p.setTypeface(mono); p.setTextSize(u(10));
             float kx = x + wd;                                      // buttons (music) at the right: they act at once, no unlock
@@ -769,7 +773,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             }
             String val = r == nw ? rawV.substring(0, Math.max(1, Math.min(rawV.length(), (int) ((System.currentTimeMillis() - newAt) / 30) + 1))) : rawV;   // typed in, 30 ms a letter
             if (r == nw && val.length() < rawV.length()) schedule(30);
-            text(c, Motion.decode(fit(val, 13, mono, wd - kw - rw - keysW), Math.min(wq, cq)), x + kw - (1 - wq) * 12, y, 13, mono, r.alert ? RED : cq < 1 ? Metro.ACCENT : Metro.role(r.col), Paint.Align.LEFT, false);
+            text(c, Motion.decode(fit(val, 13, mono, wd - kw - rw - keysW), Math.min(wq, cq)), x + kw - (1 - wq) * 12, y, 13, mono, r.alert ? RED : cq < 1 ? Metro.ACCENT : only != null ? HomeClean.colour(r) : Metro.role(r.col), Paint.Align.LEFT, false);
             if (rw > 0) {
                 float rr = x + wd - keysW;
                 if (dl != null && !r.right.isEmpty()) {
@@ -801,6 +805,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             }
         }
         lockChg.done();
+        if (only != null) { setHome(rs, op, kinds, keys); return y - 6; }
         if (all.isEmpty()) { text(c, building ? "reading\u2026" : "nothing to report", x + kw, y, 12, mono, DIM, Paint.Align.LEFT, false); y += 22; }
         // the prompt: a tap unlocks and Ask listens (Ask on), the cursor after it (still: the lock redraws once a second)
         // no ask> line on the lock (407): it sat over the fingerprint sensor, so an unlock landed in Ask; the cursor stays, inert
@@ -819,7 +824,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     float dial(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now, float R, String style) {
         if (ctx == null) return top;
         java.util.ArrayList<HomeData.Item> all = itemsC;
-        viewHead(c, x, wd, top + 14, style);
+        if (!bare) viewHead(c, x, wd, top + 14, style);
         String modeTag = LockHome.activeModeTag(ctx, now);
         String am = ModeEngine.active(ctx);
         boolean pKill = PrivacyShield.socialKilled(ctx);
@@ -829,7 +834,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (pKill) pill.append(pill.length() > 0 ? " \u00b7 PRIV KILL" : "\u25cf PRIV KILL");
         String flightStrip = FlightRail.activeStrip(ctx, d);
         if (flightStrip != null) pill.append(pill.length() > 0 ? " \u00b7 " + flightStrip : flightStrip);
-        if (pill.length() > 0) {
+        if (pill.length() > 0 && !bare) {
             int pCol = am != null && !am.isEmpty() ? ModeEngine.colorOf(am) : pKill ? HomeData.RED : HomeData.ORANGE;
             String ps = pill.toString();
             p.setTypeface(mono); p.setTextSize(u(8.5f));
@@ -1059,12 +1064,12 @@ final class MetroLock implements HudRenderer.LockPainter {
         } else if (sg != null && sg.open != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(sg.open); ks.add(H_OPEN); ky.add(""); }
         else if (mgTap != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { MeetingGuard.joinAndQuiet(ctx, mgTap); } }); ks.add(H_OPEN); ky.add(""); }
         else if (next != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { lockHeroIdx = (lockHeroIdx + 1) % 3; } }); ks.add(H_NOW); ky.add("hero"); }
-        LockHome.drawSideBoxes(this, c, d, x, wd, cy, R, now, rs, op, ks, ky);
-        LockHome.drawCornerChips(this, c, d, x, wd, cy, R, all, now, rs, op, ks, ky);
+        if (!bare) LockHome.drawSideBoxes(this, c, d, x, wd, cy, R, now, rs, op, ks, ky);
+        if (!bare) LockHome.drawCornerChips(this, c, d, x, wd, cy, R, all, now, rs, op, ks, ky);
         float fpSafe = (c.getHeight() * LOCK_BOTTOM) / Math.max(0.01f, u(1f)) - 14f;
         float bot = cy + R + (sg != null ? (sg.kind == Stage.MUSIC ? 44 : 32) : 34);
         String eta = d != null ? LockHome.chargeEta(d.battery, d.charging, d.pwrW, d.fullInMs, now) : "";
-        if (!eta.isEmpty() && bot + 14 <= fpSafe) {
+        if (!bare && !eta.isEmpty() && bot + 14 <= fpSafe) {
             text(c, eta, cx, bot + 10, 10, mono, vHue, Paint.Align.CENTER, true);
             bot += 16;
         }
@@ -1079,6 +1084,7 @@ final class MetroLock implements HudRenderer.LockPainter {
      *  carry the notifications, the chats and the rest, then the ask> prompt. Both keep their taps. Returns its bottom. */
     float one(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now) {
         if (ctx == null) return top;
+        if (LockClean.on(ctx)) return LockClean.draw(this, c, d, x, wd, top, now);
         float rad = Prefs.bool(ctx, "lkHideClock", true) ? 94 : 84;
         float y = dial(c, d, x, wd, top, now, rad, "ONE");
         RectF[] r0 = homeR; Runnable[] o0 = homeOpen; int[] k0 = homeKind; String[] s0 = homeKeys;

@@ -195,7 +195,7 @@ final class HomeDial extends HomeView {
         super(ms.l);
         this.ms = ms;
         last = new java.lang.ref.WeakReference<HomeDial>(this);
-        dp = ms.dp; sd = ms.sd;
+        dp = ms.dp; sd = ms.sd; clean = HomeClean.on(ms.l);
         tp.setTypeface(MetroShade.mono(ms.l));
         setClickable(true);
         refresh(true);
@@ -205,12 +205,84 @@ final class HomeDial extends HomeView {
     float cy() { return 128 * dp; }
     float tw() { return 88 * dp; }
     float th() { return Math.max(40, 22 + 19 * 0.73f * sd / dp) * dp; }   // 40 dp, taller at large font sizes: the key and the value stack
-    float dialH() { return 256 * dp; }
+    float dialH() { return clean ? lineH() + (256 * dp - lineH()) * tall.v : 256 * dp; }
+
+    // ---- the clean home (HomeClean): one ring, no boxes, a line when nothing is near
+    static final float BIG = 1.35f;                               // the one ring is the day ring, drawn this much larger
+    static final long OPEN_MS = 45000, RINGS_MS = 6000;
+    final boolean clean;
+    final Spring tall = new Spring(1, 190, 21), grown = new Spring(BIG, 240, 20);   // 0 a line, 1 the whole dial; the drawing's scale
+    long openUntil, ringsUntil; private boolean sizedOnce; private float touchS = 1;
+    interface Sized { void by(int px); }                          // the dial grew by so many pixels
+    Sized sized;
+
+    float lineH() { return Math.max(52 * dp, 46 * sd); }
+
+    /** the one ring, not the three: they come for a while on a tap, and with a player or a timer in the dial */
+    boolean one() { return clean && prof.scrub && stage == null && android.os.SystemClock.uptimeMillis() >= Math.max(ringsUntil, DialPlayer.guideUntil); }
+
+    /** the whole dial is wanted: something is near, or being done with it */
+    boolean whole() {
+        if (!clean || !prof.scrub || stage != null || mode != 0 || zoom || scrubAt >= 0 || moving != null || Fork.on() || plans.leaveAt >= 0 || plans.beadEv != null || android.os.SystemClock.uptimeMillis() < Math.max(Math.max(openUntil, ringsUntil), Math.max(schedUntil, DialPlayer.guideUntil))) return true;
+        int n = 0; for (HomeData.Item e : events) if (!e.allDay) n++;
+        long[] at = new long[n], end = new long[n], lv = new long[leaveC.size()]; n = 0;
+        for (HomeData.Item e : events) if (!e.allDay) { at[n] = e.at; end[n++] = Math.max(e.end, e.at + 60000L); }
+        for (int i = 0; i < lv.length; i++) lv[i] = leaveC.get(i);
+        return HomeClean.near(System.currentTimeMillis(), at, end, lv);
+    }
+
+    private final Runnable size = new Runnable() { public void run() { size(); } };
+
+    /** towards the size wanted, a step a frame; the windows under the dial take or give the difference (Sized) */
+    void size() {
+        if (!clean) return;
+        removeCallbacks(size);
+        float to = whole() ? 1 : 0; int was = Math.round(dialH());
+        if (!sizedOnce || !Motion.on(ms.l) || !isShown()) tall.set(to); else tall.to(to, Motion.now());
+        sizedOnce = true; int by = Math.round(dialH()) - was;
+        if (by != 0) { requestLayout(); if (sized != null) sized.by(by); }
+        if (!tall.still(to)) { invalidate(); postOnAnimation(size); }
+        else { tall.set(to); if (to == 1 && isAttachedToWindow()) postDelayed(size, 5000); }              // still wanted?
+    }
+
+    void openUp(boolean rings) {
+        long up = android.os.SystemClock.uptimeMillis(); if (rings) ringsUntil = up + RINGS_MS;
+        openUntil = up + OPEN_MS; performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.cue(ms.l, MetroFx.UNFOLD);
+        size(); invalidate(); if (rings) postInvalidateDelayed(RINGS_MS + 30);
+    }
+
+    /** the closed dial: the time, and what comes next */
+    private void drawLine(Canvas c, float al) {
+        long now = System.currentTimeMillis(); HomeData.Item nx = null; for (HomeData.Item e : events) if (!e.allDay && e.at > now) { nx = e; break; }
+        String t = Day.hm(now), s = nx == null ? "nothing more today" : "next " + Day.hm(nx.at) + " " + nx.title; int a = Math.round(255 * al); float w = getWidth(), base = lineH() / 2 + 34 * sd * 0.365f;
+        heard = t + ". " + s;
+        tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.light); tp.setTextSize(34 * sd); tp.setColor(HomeTimeline.withA(Metro.TEXT, a)); c.drawText(t, 0, base, tp); float tw = tp.measureText(t);
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Metro.shrink(tp, s, w - tw - 20 * dp), w, base, tp);
+        postInvalidateDelayed(60000L - now % 60000L + 50);
+    }
+
+    /** the one ring: the hours left thin, their events on it, a dot at now */
+    private void drawOne(Canvas c, long now, float sweep) {
+        ring(c, 68 * dp, Metro.RULE, 0, 0, 2 * dp);
+        long night = HomeData.dayStart() + 22 * 3600000L; boolean scrubbed = scrubAt >= 0 || zoom;
+        if (!scrubbed) arcT(c, 68, 2, Metro.LINE, now, night, sweep);
+        for (HomeData.Item e : scrubbed ? ringEvents() : events) {
+            long lag = scrubbed ? 0 : plans.lag(e), end = Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L);
+            if (e.allDay || !scrubbed && end + lag <= now) continue;
+            int col = conflictIds.contains(e.id) ? HomeData.RED : e.col != 0 ? e.col : HomeData.ORANGE;
+            if (e == moving || !filter.isEmpty() && !(e.title + " " + e.sub).toLowerCase(Locale.getDefault()).contains(filter)) col = HomeTimeline.withA(col, 0x50);
+            arcT(c, 68, 5, col, scrubbed ? e.at : Math.max(now, e.at + lag), end + lag, sweep);
+        }
+        if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 60, 76, Metro.TEXT, 2, 360);
+        else if (moving == null) { float a = degAt(zoom ? zoomFrom : now); p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); if (a >= 0 && a <= sweep) c.drawCircle(px(a, 68 * dp), py(a, 68 * dp), 4.5f * dp, p); }
+        if (zoom) { tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM); for (long h = (zoomFrom / 3600000L + 1) * 3600000L; h < zoomFrom + ZOOM; h += 3600000L) { tickT(c, h, 72, 77, Metro.DIM, 1, 360); c.drawText(Day.hm(h).substring(0, 2), px(degAt(h), 57 * dp), py(degAt(h), 57 * dp) + 3 * dp, tp); } }
+    }
     int n() { return 4; }
 
     /** the view chips' positions: the four views in the corners, NOW and WORLD above, FOCUS and OPS below */
     void place() {
         float w = getWidth(), tw = tw();
+        if (clean) { for (int i = 0; i < 4; i++) tx[i] = ty[i] = -9999 * dp; return; }      // the views are words in the header
         tx[0] = 0; ty[0] = 4 * dp; tx[1] = w - tw; ty[1] = 4 * dp;
         tx[2] = 0; ty[2] = dialH() - th() - 4 * dp; tx[3] = w - tw; ty[3] = ty[2];
     }
@@ -239,7 +311,8 @@ final class HomeDial extends HomeView {
         if (sdN != null) b.append(sdN.sig());
         b.append(System.currentTimeMillis() / 60000).append(sel);
         String s = b.toString();
-        if (!force && s.equals(sig)) return;
+        if (clean) { try { stage = Stage.now(ms.l, d); } catch (Throwable t) { stage = null; } }   // (closed, the drawing doesn't ask)
+        if (!force && s.equals(sig)) { size(); return; }
         sig = s; prof = pr; events = E; lens = lv; left = lbN; side = sdN;
         if (Fork.on() || plans.lent()) plans.forkRows();
         layers = Prefs.of(ms.l).getBoolean("dlLayers", true); pulseOn = Prefs.of(ms.l).getBoolean("dlPulse", true);
@@ -275,7 +348,7 @@ final class HomeDial extends HomeView {
         chg.done();
         if (ch) Motion.chirp(ms.l);
         if (view != shownView) { if (shownView >= 0 && Motion.on(ms.l)) { wipeAt = Motion.now(); MetroFx.cue(ms.l, MetroFx.WIPE); } shownView = view; scrubAt = -1; }
-        requestLayout(); invalidate();
+        size(); requestLayout(); invalidate();
     }
 
     int shownSector() { return mode == 1 && point >= 0 ? point : sel; }
@@ -331,6 +404,21 @@ final class HomeDial extends HomeView {
 
     @Override protected void onDraw(Canvas c) {
         place();
+        if (clean) {                                                            // opening or closing: the line gives way to the dial
+            float v = Math.max(0, Math.min(1, tall.v)), dial = Math.max(0, Math.min(1, v * 1.8f - 0.8f));
+            if (v < 0.5f) drawLine(c, 1 - 2 * v);
+            if (dial <= 0) return;
+            float to = one() ? BIG : 1; if (Motion.on(ms.l)) grown.to(to, Motion.now()); else grown.set(to);
+            if (!grown.still(to)) postInvalidateOnAnimation();
+            int sc = dial < 1 ? c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * dial)) : c.save();
+            c.translate(0, dialH() / 2 - cy()); float s = grown.v * (0.6f + 0.4f * Math.min(1.05f, tall.v)); c.scale(s, s, cx(), cy());
+            drawDial(c); c.restoreToCount(sc); return;
+        }
+        drawDial(c);
+    }
+
+    private void drawDial(Canvas c) {
+        boolean one = one();
         if (Motion.booting() || chg.live() || ringE[0].moving() || ringE[1].moving() || ringE[2].moving()) postInvalidateOnAnimation();
         float cx = cx(), cy = cy(), w = getWidth();
         int pick = shownSector();
@@ -352,6 +440,7 @@ final class HomeDial extends HomeView {
         int curV = HomeViews.of(ms.l);
         long nowDraw = System.currentTimeMillis();
         float boot0 = Math.min(360 * wq, 360 * Motion.boot(0, 650));
+        if (!one) {
         // Outer ring (100 dp)
         if (st != null && (st.ring >= 0 || mode == 7)) {
             ring(c, 100 * dp, Metro.RULE, st.col, 360 * (mode == 7 && musicF >= 0 ? musicF : st.ring) * Motion.boot(0, 650), sw0);
@@ -379,7 +468,8 @@ final class HomeDial extends HomeView {
             ring(c, 68 * dp, Metro.RULE, f.ringCol[2], zoom ? 0 : Math.min(360 * wq, 360 * ringE[2].get(f.ring[2]) * Motion.boot(160, 650)), sw2);
         }
         ambient(c, curV, nowDraw);
-        if (wq < 1) {                                                              // the wipe's head: a bright arc running round, the new values filling in behind it
+        }
+        if (wq < 1 && !one) {                                                              // the wipe's head: a bright arc running round, the new values filling in behind it
             r.set(cx - 100 * dp, cy - 100 * dp, cx + 100 * dp, cy + 100 * dp);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(10 * dp);
             for (int k = 0; k < 4; k++) { p.setColor(HomeTimeline.withA(Metro.ACCENT, 0xFF - k * 0x40)); c.drawArc(r, wq * 360 - 90 - k * 6, 6, false, p); }
@@ -402,6 +492,7 @@ final class HomeDial extends HomeView {
         boolean stepRing1 = f.ringRead[1] != null && "STEPS".equals(f.ringRead[1][0]);
         if (st != null && st.ring >= 0) { cellRing = false; stepRing0 = false; }
         if (st != null && st.kind == Stage.MUSIC) stepRing1 = false;
+        if (one) cellRing = stepRing0 = stepRing1 = false;
         if (cellRing && emptyAtC > 0 && layers) {                                          // the cell ring: when it runs out, when to plug in by
             if (emptyBandC != null) {                                                      // as wide as the run-out is unsure, fading to its ends
                 for (int k = 0; k < 4; k++) arcT(c, 100, 8, HomeTimeline.withA(HomeData.RED, 0x20), emptyAtC - Math.round((emptyAtC - emptyBandC[0]) * (1 - k / 4.0)), emptyAtC + Math.round((emptyBandC[1] - emptyAtC) * (1 - k / 4.0)), sweep);
@@ -416,7 +507,7 @@ final class HomeDial extends HomeView {
             c.drawLine(px(a, rIn), py(a, rIn), px(a, rOut), py(a, rOut), p);
         }
         long legLeft = legendUntil - android.os.SystemClock.uptimeMillis();
-        if (legLeft > 0) {                                                                 // 2.5s 3-letter ring labels on view switch
+        if (legLeft > 0 && !one) {                                                                 // 2.5s 3-letter ring labels on view switch
             int la = Math.round(255 * Math.min(1f, legLeft / 500f));
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.CENTER);
             float[] rr = {100 * dp, 84 * dp, 68 * dp};
@@ -427,22 +518,23 @@ final class HomeDial extends HomeView {
             }
             postInvalidateOnAnimation();
         }
-        if (f.scrub && !zoom && scrubDay == 0 && layers) for (HomeData.Item e : tomorrow) {   // tomorrow morning, faint, outside the rings
+        if (one) drawOne(c, nowT, sweep);
+        if (!one && f.scrub && !zoom && scrubDay == 0 && layers) for (HomeData.Item e : tomorrow) {   // tomorrow morning, faint, outside the rings
             if (e.allDay || e.at >= HomeData.dayAt(1) + 12 * 3600000L) continue;
             float a0 = (e.at - HomeData.dayAt(1)) / 240000f;
             if (a0 > sweep) continue;
             arc(c, cx, cy, 111, 2, HomeTimeline.withA(HomeData.ORANGE, 0x66), a0, Math.max(3f, (e.end - e.at) / 240000f));
         }
-        if (f.scrub && (scrubDay == 0 || zoom) && layers && !plans.crowded()) dayExtras(c, cx, cy, sweep);
+        if (!one && f.scrub && (scrubDay == 0 || zoom) && layers && !plans.crowded()) dayExtras(c, cx, cy, sweep);
         if (HomeViews.of(ms.l) == HomeViews.WORLD && layers) sky(c, cx, cy, sweep);
         float bw = Budget.worst;                                                    // the fullest screen-time budget, inside the day ring
-        if (bw >= 0.25f && f.scrub && !zoom && scrubDay == 0) {
+        if (!one && bw >= 0.25f && f.scrub && !zoom && scrubDay == 0) {
             r.set(cx - 61 * dp, cy - 61 * dp, cx + 61 * dp, cy + 61 * dp);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp);
             p.setColor(bw >= 1 ? HomeData.RED : bw >= 0.8f ? HomeData.ORANGE : HomeTimeline.withA(Metro.SUB, 0x80));
             c.drawArc(r, -90, Math.min(1f, bw) * sweep, false, p);
         }
-        if (f.scrub) {
+        if (f.scrub && !one) {
             r.set(cx - 68 * dp, cy - 68 * dp, cx + 68 * dp, cy + 68 * dp);
             SolarTrack.draw(c, p, r, 2 * dp, sweep);
             ArrayList<HomeData.Item> shownEv = scrubAt >= 0 || zoom ? ringEvents() : events;
@@ -511,7 +603,7 @@ final class HomeDial extends HomeView {
         }
         // the hero in the centre
         tp.setTextAlign(Paint.Align.CENTER);
-        String label = f.label, big = f.big, sub = f.sub;
+        String label = f.label, big = f.big, sub = f.sub; boolean plainSub = false;
         if (plans.leaveAt >= 0) {
             long in = (plans.leaveAt - System.currentTimeMillis() + 30000L) / 60000L;
             label = in <= 0 ? "LEAVE NOW" : "LEAVE IN " + Depart.span(in); big = Day.hm(plans.leaveAt);
@@ -542,8 +634,9 @@ final class HomeDial extends HomeView {
             if (mg != null) {
                 label = mg.title; big = Day.hm(mg.at); sub = "TAP: JOIN + QUIET";
             } else if (heroIdx == 0 && (first == null || first.at - now0 > 30 * 60000L)) {   // nothing in the next half hour: the time now
-                label = "NOW"; big = Day.hm(now0);
-                sub = first == null ? "NOTHING NEXT" : "NEXT " + Day.hm(first.at) + " " + first.title.toUpperCase(Locale.getDefault());
+                label = one ? "" : "NOW"; big = Day.hm(now0);
+                sub = first == null ? "NOTHING NEXT" : (one ? "next " : "NEXT ") + Day.hm(first.at) + " " + (one ? first.title : first.title.toUpperCase(Locale.getDefault()));
+                plainSub = one && first != null;
             } else {
                 HomeData.Item e = up.get(Math.min(heroIdx, up.size() - 1));
                 long now = System.currentTimeMillis();
@@ -575,10 +668,10 @@ final class HomeDial extends HomeView {
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(labelCol);
         c.drawText(Metro.shrink(tp, label.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase - capB - 8 * dp, tp);
         tp.setColor(Metro.DIM); tp.setTextSize(10 * sd);             // the label may have shrunk the paint
-        c.drawText(Metro.shrink(tp, sub.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase + 8 * dp + small, tp);
+        c.drawText(Metro.shrink(tp, plainSub ? sub : sub.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase + 8 * dp + small, tp);
         if (!staged && HomeViews.of(ms.l) == HomeViews.WORLD && !reading) moon(c, cx, bigBase + 8 * dp + small + 14 * dp, 6 * dp);
         // the four view chips
-        for (int i = 0; i < n(); i++) {
+        if (!clean) for (int i = 0; i < n(); i++) {
             boolean on = i == pick;
             boolean pointed = mode == 1 && i == point && !cancelled;
             float bq = Motion.boot(220 + i * 70, 300), cq = chg.q("t" + i, 450);   // arriving; its value just changed
@@ -602,8 +695,7 @@ final class HomeDial extends HomeView {
             c.drawText(Metro.shrink(tp, val == null ? "--" : Motion.decode(val, Math.min(bq, cq)), tw() - 14 * dp), r.left + 9 * dp, r.bottom - 8 * dp, tp);   // the value sits 8 dp off the bottom
             c.restoreToCount(tsc);
         }
-        DialSide.drawSpend(this, c, cx, cy);
-        DialSide.drawSide(this, c, cx, cy);
+        if (!clean) { DialSide.drawSpend(this, c, cx, cy); DialSide.drawSide(this, c, cx, cy); }
         drawSchedPill(c, cx, cy);
         DialPlayer.drawGuide(this, c, cx, cy);
     }
@@ -654,7 +746,6 @@ final class HomeDial extends HomeView {
         } }).show();
     }
 
-    static final String[][] GUIDE = DialPlayer.GUIDE;
     static java.lang.ref.WeakReference<HomeDial> last;
     static void showGuide() { DialPlayer.showGuide(); }
 
@@ -906,21 +997,26 @@ final class HomeDial extends HomeView {
         if (Fork.on()) { tryIt(e.id, nb, ne); if (done != null) done.run(); return; }
         android.app.Dialog dg = new Glass(c, true, null).list((ne - nb == e.end - e.at ? "Move " : "Change ") + e.title, "MOVE", new String[]{"To " + Day.hm(nb) + "-" + Day.hm(ne), "Leave it at " + Day.hm(e.at), "Try it in day B first"}, -1, new Glass.Pick() { public void on(int w) {
             if (w == 2) { Fork.open(); tryIt(e.id, nb, ne); return; }
-            if (w != 0) return;
-            final long ob = e.at, oe = e.end;
-            String why = Cal.move(c, e.id, nb, ne);
-            HomeData.eventsChanged();
-            if (ms.homeView != null) ms.homeView.refresh(true);
-            if (why != null) { Metro.toast(c, why); return; }
-            Undo.offer(ms, e.title + " moved to " + Day.hm(nb), new Runnable() { public void run() {   // put it back where it was
-                String w2 = Cal.move(c, e.id, ob, oe);
-                if (w2 != null) Metro.toast(c, w2);
-                HomeData.eventsChanged();
-                if (ms.homeView != null) ms.homeView.refresh(true);
-            } });
+            if (w == 0) doMove(e, nb, ne);
         } });
         if (done != null) dg.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { done.run(); } });
         dg.show();
+    }
+
+    /** e to another time in the calendar, with an undo */
+    void doMove(final HomeData.Item e, long nb, long ne) {
+        final android.content.Context c = ms.l;
+        final long ob = e.at, oe = e.end;
+        String why = Cal.move(c, e.id, nb, ne);
+        HomeData.eventsChanged();
+        if (ms.homeView != null) ms.homeView.refresh(true);
+        if (why != null) { Metro.toast(c, why); return; }
+        Undo.offer(ms, e.title + " moved to " + Day.hm(nb), new Runnable() { public void run() {   // put it back where it was
+            String w2 = Cal.move(c, e.id, ob, oe);
+            if (w2 != null) Metro.toast(c, w2);
+            HomeData.eventsChanged();
+            if (ms.homeView != null) ms.homeView.refresh(true);
+        } });
     }
 
     // ================================================================ touch
@@ -964,11 +1060,26 @@ final class HomeDial extends HomeView {
 
     @Override protected void onDetachedFromWindow() { ms.homeBusy = false; super.onDetachedFromWindow(); }
 
+    private boolean shut;                                         // the finger went down on the closed dial
+    private final Runnable lineHold = new Runnable() { public void run() { centreLong = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); ms.l.startActivity(AskAct.open(ms.l, "listen", null)); } };
+
     void busy(boolean on) { ms.homeBusy = on; if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(on); }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         place();
         float x = e.getX(), y = e.getY(), slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+        if (clean) {
+            int act = e.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) { touchS = one() ? BIG : 1; shut = tall.v < 0.9f; }
+            if (shut) {                                                         // the line: a tap opens it, a hold listens
+                if (act == MotionEvent.ACTION_DOWN) { x0 = x; y0 = y; moved = false; centreLong = false; postDelayed(lineHold, ViewConfiguration.getLongPressTimeout()); }
+                else if (act == MotionEvent.ACTION_MOVE && Math.hypot(x - x0, y - y0) > slop) { moved = true; removeCallbacks(lineHold); }
+                else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) { removeCallbacks(lineHold); if (act == MotionEvent.ACTION_UP && !moved && !centreLong) openUp(false); }
+                return true;
+            }
+            x = cx() + (x - cx()) / touchS; y = cy() + (y - cy()) / touchS;              // the ring is drawn larger than it is reckoned
+            if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) { openUntil = android.os.SystemClock.uptimeMillis() + OPEN_MS; post(size); }
+        }
         // two fingers spread on the dial: the day ring zooms into the next six hours; pinched back: the whole day
         if (e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2 && prof.scrub) {
             removeCallbacks(centreHold); removeCallbacks(ringHold); removeCallbacks(dayHold);
@@ -1017,8 +1128,9 @@ final class HomeDial extends HomeView {
                 }
                 boolean worldScrub = HomeViews.of(ms.l) == HomeViews.WORLD;
                 if (ti >= 0) mode = 3;
+                else if (touchS > 1 && rad >= 76 * dp) mode = 13;                 // beside the one ring: a tap brings the three
                 else if (y < dialH() && rad >= (prof.scrub || worldScrub ? 76 : 56) * dp && rad <= 128 * dp) {
-                    mode = 1; ptr = angleOf(x, y); ringHit = ringAt(rad); point = ringHit >= 0 ? -1 : sectorAt(ptr); busy(true);
+                    mode = 1; ptr = angleOf(x, y); ringHit = ringAt(rad); point = ringHit >= 0 || clean ? -1 : sectorAt(ptr); busy(true);
                     if (ringHit >= 0) { touchRing = ringHit; touchUntil = android.os.SystemClock.uptimeMillis() + 2200L; postDelayed(ringHold, ViewConfiguration.getLongPressTimeout()); }
                 }
                 else if (y < dialH() && prof.scrub && rad >= 52 * dp && rad < 76 * dp) {
@@ -1078,7 +1190,7 @@ final class HomeDial extends HomeView {
                     ptr = angleOf(x, y);
                     float rad = (float) Math.hypot(x - cx(), y - cy());
                     cancelled = rad < (prof.scrub ? 52 : 40) * dp;                  // dragged into the centre: a cancel
-                    int pt = cancelled ? -1 : sectorAt(ptr);
+                    int pt = cancelled || clean ? -1 : sectorAt(ptr);
                     if (pt != point) { point = pt; if (pt >= 0) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
                     invalidate();
                 } else if (mode == 2 && zoom) {                                    // zoomed: five-minute steps through the next six hours
@@ -1132,12 +1244,13 @@ final class HomeDial extends HomeView {
                 if (m == 7) { busy(false); ms.homeBusy = false; Stage.seek(ms.l, musicF); musicF = -1; performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); invalidate(); return true; }
                 if (longDone) { busy(false); if (m == 2) { scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; } invalidate(); return true; }
                 float dx = x - x0, dy = y - y0;
-                if (m == 1) {
+                if (m == 13) { if (!moved) openUp(true); }
+                else if (m == 1) {
                     busy(false);
                     int pt = point; boolean can = cancelled; point = -1;
                     if (moved && !can && pt >= 0) pick(pt);
                     else if (!moved && ringHit >= 0) readout(ringHit);             // a tap on a ring: its reading
-                    else if (!moved) pick(sectorAt(ptr));                          // a tap beside the rings: the tile nearest it
+                    else if (!moved && !clean) pick(sectorAt(ptr));                          // a tap beside the rings: the tile nearest it
                     invalidate();
                 } else if (m == 12 && moved) {
                     plans.leaveEnd(); busy(false);
@@ -1149,6 +1262,7 @@ final class HomeDial extends HomeView {
                         String ck = cookAt(angleOf(x0, y0));
                         if (ck != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); Metro.toast(ms.l, ck); }
                         else if (ev != null && ev.open != null) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); ev.open.run(); }
+                        else if (touchS > 1) openUp(true);
                         else readout(2);
                     } else if (scrubAt >= 0) {                                      // lifted from a scrub: offer one-tap "+ AT HH:MM" pill for 4.5 s
                         touchRing = 2; touchUntil = android.os.SystemClock.uptimeMillis() + 2200L;

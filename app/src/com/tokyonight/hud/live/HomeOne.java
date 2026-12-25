@@ -33,6 +33,9 @@ final class HomeOne {
         LinearLayout box = new LinearLayout(ms.l);
         box.setOrientation(LinearLayout.VERTICAL);
         box.addView(dial, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final boolean clean = HomeClean.on(ms.l);
+        HomeClean.Rows facts = clean ? new HomeClean.Rows(ms, true) : null, needs = clean ? new HomeClean.Rows(ms, false) : null;
+        if (clean) box.addView(facts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         box.addView(deck, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(ms.l);                      // the timeline's window
@@ -63,10 +66,12 @@ final class HomeOne {
         tsv.addView(term, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, slp.height);
         tlp.topMargin = ms.px(6);
-        box.addView(tsv, 3, tlp);
+        box.addView(tsv, box.indexOfChild(sv) + 1, tlp);
         term.termWin = tsv; term.timeWin = sv;
         box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        term.setTerm(Prefs.of(ms.l).getBoolean("hmTerm", false));   // the timeline first, until the terminal is asked for
+        ms.term = term;
+        if (clean) { facts.term = needs.term = term; term.facts = facts; term.needs = needs; term.edge = rule; box.addView(needs, box.indexOfChild(rule), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)); }
+        term.setTerm(!clean && Prefs.of(ms.l).getBoolean("hmTerm", false));   // the timeline first, until the terminal is asked for
 
         // the window (the timeline's, or the terminal's) takes what the screen has left, so everything fits without scrolling
         final LinearLayout.LayoutParams wl = slp;
@@ -85,6 +90,9 @@ final class HomeOne {
             }
         } };
         box.addOnLayoutChangeListener(fit);
+        dial.sized = new HomeDial.Sized() { public void by(int px) {      // the dial opens or closes: the windows give or take the same, in the same pass
+            wl.height = Math.max(ms.px(120), wl.height - px); tlp.height = wl.height; sv.setLayoutParams(wl); tsv.setLayoutParams(tlp);
+        } };
         dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); }
             public void leave(Depart.In in, long at) { term.leave(in, at); }
             public void lend(String cmd, ArrayList<HomeData.Row> rows) { term.lend(cmd, rows); } };
@@ -292,7 +300,7 @@ final class HomeOne {
         if (w.equals("help") || w.equals("?")) {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
-            for (String[] g : HomeDial.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
+            for (String[] g : DialPlayer.guide(HomeDial.last == null ? null : HomeDial.last.get())) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
             b.append("sums     cell at 22:00   steps to 10000 / free   margin = next - now - way (a row)\n");
             b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  doctor  trim  db [stn]  food <q>  recipe [q]  cook <q>  syn <w>  etym <w>  wiki <q>  netinfo  light  dof  nd  sunpath  npf  tl  dns  travel  awake  sleep  focus  timer  alarm  tz  dl  float  cal +  claude  gem  daily  obs  mail  drive  wa  tg  routines  history  (pipe: cmd1 | cmd2)");
         } else if (w.equals("free")) {
