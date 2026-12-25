@@ -1728,3 +1728,6 @@ Trials: ask "does no phone after 22:00 help me sleep". 28 days, half with and ha
 
 613
 Music terrain (search for it): your library as a landscape. East is faster, neighbouring keys lie next to each other, hills are what you play most. Draw a path across it and that becomes the playlist. It needs your music analysed once.
+
+614
+The home on your PC: tools/tnhome in the repository shows the home rows live in a terminal over your own Wi-Fi. Off until you switch it on in Settings (Home on your PC); it works only at home, reads only, and is encrypted with a key you enter once.

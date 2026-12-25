@@ -716,6 +716,7 @@ public class ShadeService extends AccessibilityService {
         instance = null;
         Carry.sync();
         WatchServer.stop();
+        PcHome.stop();
         Devices.stop(this);
         Situ.watchSteps(this, false);
         Priv.listeners.remove(privL);

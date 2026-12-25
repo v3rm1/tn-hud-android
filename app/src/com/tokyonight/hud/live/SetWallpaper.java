@@ -168,6 +168,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         permissionsPage(host);
         aboutPage(host);
         keyboardCard();
+        pcHomeCard();
         feelCard();
         backupCard();
         diagnosticsCard();
@@ -1104,6 +1105,28 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             Bg.thread(new Runnable() { public void run() { Updates.install(SetWallpaper.this, in, upSay); } }).start();
         } }));
         cup.addView(rup);
+    }
+
+    private void pcHomeCard() {
+        LinearLayout pc = card("Home on your PC", "The home rows in a terminal on your computer (tools/tnhome in the repository), over your own Wi-Fi. Off until you switch it on; served only while the phone is at home, read only, and encrypted with the key below. Sign-in codes, the clipboard and messages' words stay on the phone.");
+        final TextView state = body("");
+        final Runnable paint = new Runnable() { public void run() {
+            String a = PcHome.address();
+            state.setText(!PcHome.on(SetWallpaper.this) ? "Off." : "Address: " + (a != null ? a : "opens within a minute at home on the Wi-Fi") + "\nKey: " + PcHome.shown(PcHome.key(SetWallpaper.this)) + (PcHome.askedAt > 0 ? "\nLast asked " + Day.hm(PcHome.askedAt) : ""));
+        } };
+        pc.addView(switchItem("Serve the home rows", "Opens a port on the phone's home Wi-Fi address that answers only someone with the key.", "pcHome", false, new Runnable() { public void run() {
+            Bg.run(new Runnable() { public void run() { PcHome.tick(SetWallpaper.this); runOnUiThread(paint); } });
+        } }));
+        pc.addView(state); paint.run();
+        LinearLayout r = row();
+        r.addView(button("Copy the key", 1, new View.OnClickListener() { public void onClick(View v) {
+            android.content.ClipData d = android.content.ClipData.newPlainText("key", PcHome.key(SetWallpaper.this));
+            if (Build.VERSION.SDK_INT >= 24) { android.os.PersistableBundle x = new android.os.PersistableBundle(); x.putBoolean("android.content.extra.IS_SENSITIVE", true); d.getDescription().setExtras(x); }
+            ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(d);
+            Metro.toast(SetWallpaper.this, "Copied: paste it into tnhome.py pair");
+        } }));
+        r.addView(button("New key", 1, new View.OnClickListener() { public void onClick(View v) { PcHome.newKey(SetWallpaper.this); Metro.toast(SetWallpaper.this, "The old key no longer works: pair again"); paint.run(); } }));
+        pc.addView(r);
     }
 
     private void keyboardCard() {

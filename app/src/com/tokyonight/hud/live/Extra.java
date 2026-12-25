@@ -78,6 +78,7 @@ final class Extra {
             Proof.tick(c);
             Depart.last = Depart.read(c, HudBus.data);
             Odds.tick(c);
+            PcHome.tick(c);
         } catch (Throwable e) { Incidents.fail(c, "extra tick", e); }
     }
 }
