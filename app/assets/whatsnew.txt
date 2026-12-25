@@ -1756,3 +1756,8 @@ Ask's model gives back its 2.7 GB of memory once the screen has been off for 5 m
 A clean home, made from your choices. One header line, one ring with what is left of the day, the day as plain rows. With nothing near, the ring closes to a line: tap it to open it. What is over folds away, and the next event is open with what you can do about it. Weather, charge and terminal rows show only when they matter.
 Tap beside the ring for all three rings. Tap the bright view's name for the terminal, hold it for the panel.
 The lock screen follows the same idea. Gone with the old look: the boxes round the dial, the framed cards, the level, the condition and the ticker in the header, the large lock clock, and their switches in Settings.
+
+621
+The pull-down panel and the status bar now look like the home. Notifications are plain rows: the first is open with its actions, the rest take one line each. Tap a time to open or fold one, tap the row for its app, swipe or hold it as before.
+The switches moved from the side to the bottom, by your thumb: Wi-Fi, Bluetooth, do not disturb, sound and torch, with the others under "more". Brightness is above them. The phone's readouts are under "phone". Hold the charge to stop at 80 %.
+The status bar shows plain words, and colour only when something needs you.

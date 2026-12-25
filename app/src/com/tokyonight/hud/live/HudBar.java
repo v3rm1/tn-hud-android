@@ -151,14 +151,9 @@ final class HudBar extends View {
         float[] orb = LockHome.orbitPx(System.currentTimeMillis(), dp);
         c.save(); c.translate(orb[0], orb[1]);
         android.graphics.Typeface mono = MetroShade.mono(getContext());
-        // left: a slim severity tick (red: something urgent, amber: normal, dim: quiet only), the same tick the settings
-        // cards carry, then the count
+        // left: the count, coloured only when something urgent waits
         int[] nt = notes();
-        int sev = nt[0] == 0 ? Metro.LINE : nt[1] >= 4 ? Metro.RED : nt[1] == 3 ? Metro.ORANGE : Metro.DIM;
-        float bw = 3 * dp, bh = 12 * dp, by = H / 2 - bh / 2;
-        p.setStyle(Paint.Style.FILL); p.setColor(sev);
-        c.drawRoundRect(pad, by, pad + bw, by + bh, 1.5f * dp, 1.5f * dp, p);
-        float cntW = text(c, nt[0] == 0 ? "0" : String.valueOf(nt[0]), pad + bw + 6 * dp, base + 1 * sd, 12, MetroShade.semi, nt[0] == 0 ? Metro.DIM : Metro.TEXT, false);
+        float cntW = nt[0] == 0 ? 0 : text(c, String.valueOf(nt[0]), pad, base + 1 * sd, 12, mono, nt[1] >= 4 ? Metro.RED : Metro.TEXT, false);
         // 3 dp camera/mic privacy dot beside notification count when sensing is active (soft breathing pulse)
         boolean camOn = Cyber.Netwatch.camActive, micOn = Cyber.Netwatch.micActive;
         if (camOn || micOn) {
@@ -166,7 +161,7 @@ final class HudBar extends View {
             int baseCol = camOn ? Metro.RED : Metro.GREEN;
             int alpha = Motion.on(getContext()) ? Math.round(255 * Motion.breath(1600L)) : 255;
             p.setColor((baseCol & 0x00FFFFFF) | (alpha << 24));
-            c.drawCircle(pad + bw + 6 * dp + cntW + 6 * dp, H / 2f, 2.5f * dp, p);
+            c.drawCircle(pad + cntW + 8 * dp, H / 2f, 2.5f * dp, p);
             if (Motion.on(getContext())) postInvalidateDelayed(80L);
         }
         // right, from the edge inwards: battery level, network, flags
@@ -174,26 +169,25 @@ final class HudBar extends View {
         int bc = charging ? Metro.GREEN : battery >= 0 && battery <= 15 ? Metro.RED : battery >= 0 && battery <= 30 ? Metro.ORANGE
                 : Layers.on(getContext()) && HudBus.data != null && Layers.shortOfBed(getContext(), HudBus.data) ? 0xFFE0AF68 : Metro.BRIGHT;
         String bt = android.os.SystemClock.uptimeMillis() < timeUntil ? batteryTime() : null;
-        if (bt != null) r -= text(c, bt, r, base, 10, mono, bc, true) + 10 * dp;
-        else r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + (charging ? "+" : ""), r, base + 1 * sd, 12, MetroShade.semi, bc, true) + 10 * dp;
-        r -= text(c, net, r, base, 10, mono, wifi ? Metro.ACCENT : Metro.SUB, true) + 9 * dp;
-        String apTag = apOn ? (apClients > 0 ? "AP\u00b7" + apClients : "AP") : null;
-        String[] flags = {roam ? "ROAM" : null, apTag, saver ? "SAVER" : metered ? "METERED" : null, vpn ? "VPN" : null, dnd ? "DND" : null, ringer == 0 ? "MUTE" : ringer == 1 ? "VIB" : null, call ? "CALL" : null};
-        int[] fc = {Metro.RED, HomeData.ORANGE, 0xFFE0AF68, Metro.PURPLE, Metro.ORANGE, Metro.DIM, Metro.GREEN};
+        if (bt != null) r -= text(c, bt.toLowerCase(Locale.ROOT).replace("w ", " W "), r, base, 10, mono, bc, true) + 10 * dp;
+        else r -= text(c, (battery < 0 ? "--" : String.valueOf(battery)) + (charging ? "+" : ""), r, base + 1 * sd, 12, mono, bc, true) + 10 * dp;
+        r -= text(c, net.toLowerCase(Locale.ROOT), r, base, 10, mono, "OFFLINE".equals(net) ? Metro.RED : Metro.DIM, true) + 9 * dp;
+        String apTag = apOn ? (apClients > 0 ? "ap " + apClients : "ap") : null;
+        String[] flags = {roam ? "roam" : null, apTag, saver ? "saver" : metered ? "metered" : null, vpn ? "vpn" : null, dnd ? "dnd" : null, ringer == 0 ? "mute" : ringer == 1 ? "vib" : null, call ? "call" : null};
+        int[] fc = {Metro.RED, Metro.DIM, Metro.DIM, Metro.DIM, Metro.DIM, Metro.DIM, Metro.GREEN};
         for (int i = 0; i < flags.length; i++) {
             if (flags[i] == null || r < W / 2 + 26 * dp) continue;
             r -= text(c, flags[i], r, base, 10, mono, fc[i], true) + 7 * dp;
         }
         // middle: what the moment is about, in one short line (a timer, the next turn, the next bus, the walk, the next
         // event, the headphones' battery), between the count and the flags
-        String now = live();
+        String now = live().toLowerCase(Locale.getDefault());
         if (!now.isEmpty()) {
-            p.setTypeface(MetroShade.semi); p.setTextSize(15 * sd);
-            float l0 = pad + bw + 7 * dp + p.measureText(nt[0] == 0 ? "0" : String.valueOf(nt[0])) + 14 * dp, room = r - 10 * dp - l0;
+            float l0 = pad + (cntW == 0 && !camOn && !micOn ? 0 : cntW + 16 * dp), room = r - 10 * dp - l0;
             if (room > 40 * dp) {
                 p.setTypeface(mono); p.setTextSize(10 * sd);
                 while (now.length() > 4 && p.measureText(now) > room) now = now.substring(0, now.length() - 2) + "\u2026";
-                text(c, now, l0, base, 10, mono, HudFrame.viewCol(HomeViews.of(getContext())), false);
+                text(c, now, l0, base, 10, mono, Metro.TEXT, false);
             }
         }
         c.restore();

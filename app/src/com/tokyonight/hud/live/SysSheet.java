@@ -46,8 +46,6 @@ final class SysSheet extends View {
     float sp(float v) { return v * sd; }
 
     void txt(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold, boolean glow) {
-        long age = SystemClock.uptimeMillis() - openedAt - (long) (y / Math.max(1, getHeight()) * 900);
-        if (age < 520 && Metro.glitch(l)) { s = Metro.scramble(s, age / 520f, SystemClock.uptimeMillis() / 45 + (long) y); postInvalidateOnAnimation(); }
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(sp(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
         tfit.fit(p, s, x, y, a, sp(size), Math.max(9 * dp, sp(size) * 0.75f), true); s = tfit.out;
         if (glow && ms.cyber()) p.setShadowLayer(2.5f * dp, 0, 0, (col & 0xFFFFFF) | 0x55000000);
@@ -164,15 +162,14 @@ final class SysSheet extends View {
     static String dur(long ms0) { return Ops.dur(ms0); }
 
     float line(Canvas c, float y, int kind, String key, String value, String right, int col) {
-        float W = getWidth(), base = y + 19 * dp, kw = 64 * dp;
-        if (!key.isEmpty()) txt(c, "\u203a " + key, 4 * dp, base, 12, l.mono, Metro.DIM, Paint.Align.LEFT, false, false);
+        float W = getWidth(), base = y + 19 * dp, kw = MetroShade.KEY * dp;
+        if (!key.isEmpty()) txt(c, key, 0, base, 12, l.mono, Metro.DIM, Paint.Align.LEFT, false, false);
         p.setTypeface(l.mono); p.setTextSize(sp(10));
         float rw = right == null || right.isEmpty() ? 0 : Math.min(p.measureText(right), W * 0.36f) + 10 * dp;
-        if (rw > 0) txt(c, right, W - 4 * dp, base, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
+        if (rw > 0) txt(c, right, W, base, 10, l.mono, Metro.SUB, Paint.Align.RIGHT, false, false);
         p.setTextSize(sp(12));
         String v = value; while (v.length() > 1 && p.measureText(v) > W - kw - rw - 8 * dp) v = v.substring(0, v.length() - 2) + "\u2026";
         txt(c, v, kw, base, 12, l.mono, col, Paint.Align.LEFT, false, false);
-        p.setColor(0xFF12141F); c.drawRect(0, y + 30 * dp - 1, W, y + 30 * dp, p);
         rowY.add(new float[]{y, y + 30 * dp, kind});
         return y + 30 * dp;
     }
@@ -180,11 +177,11 @@ final class SysSheet extends View {
     @Override protected void onDraw(Canvas c) {
         removeCallbacks(tick);
         float W = getWidth();
-        tfit.begin(4 * dp, W - 4 * dp);
+        tfit.begin(0, W);
         rowY.clear();
         HudRenderer.Data d = HudBus.data;
         float y = 6 * dp;
-        if (d == null) { txt(c, "waiting for the HUD\u2026", 4 * dp, y + 20 * dp, 12, l.mono, Metro.DIM, Paint.Align.LEFT, false, false); y += 30 * dp; }
+        if (d == null) { txt(c, "waiting for the HUD\u2026", 0, y + 20 * dp, 12, l.mono, Metro.DIM, Paint.Align.LEFT, false, false); y += 30 * dp; }
         else {
             int bc = d.charging ? Metro.GREEN : d.battery <= 15 ? Metro.RED : d.battery <= 30 ? Metro.ORANGE : Metro.TEXT;
             y = line(c, y, MetroStart.K_BATT, "batt", d.battery + "%" + (d.charging ? " charging" : ""), (Float.isNaN(d.tempC) ? "" : String.format(Locale.US, "%.0f\u00B0", d.tempC)) + (d.voltMv > 0 ? String.format(Locale.US, " \u00b7 %.2f V", d.voltMv / 1000f) : ""), bc);

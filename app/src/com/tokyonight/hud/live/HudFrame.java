@@ -22,26 +22,6 @@ final class HudFrame {
         return view >= 0 && view < VIEW_COL.length ? VIEW_COL[view] : Metro.ACCENT;
     }
 
-    /** draws crisp 4-corner accent brackets around r with zero background fill */
-    static void drawBrackets(Canvas c, Paint p, RectF r, float len, float sw, int col) {
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(Math.max(1f, sw));
-        p.setColor(col);
-        float l = Math.min(len, Math.min(r.width(), r.height()) * 0.25f);
-        // top-left
-        c.drawLine(r.left, r.top + l, r.left, r.top, p);
-        c.drawLine(r.left, r.top, r.left + l, r.top, p);
-        // top-right
-        c.drawLine(r.right - l, r.top, r.right, r.top, p);
-        c.drawLine(r.right, r.top, r.right, r.top + l, p);
-        // bottom-left
-        c.drawLine(r.left, r.bottom - l, r.left, r.bottom, p);
-        c.drawLine(r.left, r.bottom, r.left + l, r.bottom, p);
-        // bottom-right
-        c.drawLine(r.right - l, r.bottom, r.right, r.bottom, p);
-        c.drawLine(r.right, r.bottom - l, r.right, r.bottom, p);
-    }
-
     /** Tokyo Night hue for an AppGroups index (comms Green, work Blue, media Violet, tools Cyan, finance Yellow, etc.) */
     static final int[] GROUP_COLS = {
         HomeData.GREEN, HomeData.BLUE, HomeData.VIOLET, HomeData.CYAN,

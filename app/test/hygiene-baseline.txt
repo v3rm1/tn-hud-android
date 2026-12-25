@@ -144,7 +144,7 @@ Metro.java 4
 MetroFx.java 4
 MetroIcons.java 2
 MetroLock.java 3
-MetroShade.java 13
+MetroShade.java 12
 MetroStart.java 7
 Mind.java 5
 Mix.java 2
@@ -206,7 +206,7 @@ SettingLog.java 2
 SettingsPlaces.java 1
 SettingsSystem.java 2
 SettingsTree.java 1
-Shade.java 9
+Shade.java 2
 ShadeService.java 34
 ShareAct.java 1
 Shopping.java 2

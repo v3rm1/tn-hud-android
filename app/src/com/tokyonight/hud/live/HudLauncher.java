@@ -199,7 +199,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             root.addView(shadeBox.box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         if (Link.installed(this)) Link.send(this, "refresh", null, 0);
-        MetroShade.decUntil = android.os.SystemClock.uptimeMillis() + 700; MetroShade.decN = 0;   // decode in as it opens
+        shade.metro.opened();
         shade.fill();
         shadeBox.slideIn();
         ShadeService.panelShown(true);                              // the HUD status bar steps aside for the panel's own clock

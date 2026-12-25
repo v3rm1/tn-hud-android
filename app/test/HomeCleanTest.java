@@ -25,6 +25,9 @@ public class HomeCleanTest {
         is("rain, a low charge, chats", keys(HomeClean.pick(R, none, true, false)) + " / " + keys(HomeClean.pick(R, none, false, false)), "rain cell / chats sec light");
         is("half a value", HomeClean.brief("62% \u00b7 out 1 W") + " " + HomeClean.brief("dry"), "62% dry");
 
+        is("the phone, nothing to say", HomeClean.phone(61, 0.3f, "WIFI"), "");
+        is("the phone, all of it", HomeClean.phone(91, 0.04f, "OFFLINE"), "memory 91% \u00b7 storage 96% full \u00b7 offline");
+
         is("near: in an hour, not in two; on now; over", near(60, 30) + " " + near(120, 30) + " " + near(-10, 30) + " " + near(-40, 30), "true false true false");
         is("near: to leave for within 45 minutes", HomeClean.near(NOW, new long[0], new long[0], new long[]{NOW + 40 * M}) + " " + HomeClean.near(NOW, new long[0], new long[0], new long[]{NOW + 50 * M}), "true false");
 

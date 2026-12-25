@@ -57,6 +57,16 @@ final class HomeClean {
         return false;
     }
 
+    /** the phone itself, only what is out of the ordinary: memory or storage nearly full, no network */
+    static String phone(float ramPct, float freePart, String net) {
+        ArrayList<String> L = new ArrayList<String>();
+        if (ramPct > 85) L.add("memory " + Math.round(ramPct) + "%");
+        if (freePart < 0.1f) L.add("storage " + Math.round(100 - freePart * 100) + "% full");
+        if ("OFFLINE".equals(net)) L.add("offline");
+        StringBuilder b = new StringBuilder(); for (String s : L) b.append(b.length() == 0 ? "" : " \u00b7 ").append(s);
+        return b.toString();
+    }
+
     /** a value without its second half ("26% · out 1.2 W": "26%") */
     static String brief(String v) { int i = v.indexOf(" \u00b7 "); return i < 0 ? v : v.substring(0, i); }
 
