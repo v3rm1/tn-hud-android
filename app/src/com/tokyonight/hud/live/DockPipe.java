@@ -7,7 +7,7 @@ import android.content.Context;
 import java.util.Locale;
 
 /**
- * Terminal Dock Pipe Chains ("cmd1 | cmd2") and async network dock commands ("db [station]", "food <query|ean>").
+ * Pipes between typed commands ("cmd1 | cmd2") and the commands that fetch ("db [station]", "food <query|ean>").
  * Examples: "slots | wa Alex", "lastlink | claude", "db | daily", "food oats | copy".
  */
 final class DockPipe {
@@ -59,8 +59,8 @@ final class DockPipe {
         } catch (Throwable ignored) { }
     }
 
-    /** handles async dock commands ("db [station]", "food <query|ean>", "syn <w>", "etym <w>", "wiki <q>", "netinfo") */
-    static boolean runAsync(final HomeTerminal t, final String q, final String pipeRight) {
+    /** the commands that fetch ("db [station]", "food <query|ean>", "syn <w>", "etym <w>", "wiki <q>", "netinfo") */
+    static boolean runAsync(final MetroStart ms, final String q, final String pipeRight, final Typed.Out o) {
         final String w = q.trim().toLowerCase(Locale.ROOT);
         final boolean isDb = w.equals("db") || w.startsWith("db ");
         final boolean isFood = w.startsWith("food ") && w.length() > 5;
@@ -71,9 +71,7 @@ final class DockPipe {
         final boolean isLight = w.equals("light");
         final boolean isTrim = w.equals("trim");
         if (!isDb && !isFood && !isSyn && !isEtym && !isWiki && !isNet && !isLight && !isTrim) return false;
-        final int my = ++t.asking;
-        final String fullCmd = pipeRight == null ? q : q + " | " + pipeRight;
-        t.show(my, t.prompt + fullCmd + (isTrim ? "\ntrimming caches\u2026" : "\nfetching\u2026"));
+        o.say(isTrim ? "trimming caches\u2026" : "fetching\u2026", false);
         final String arg = isDb ? (w.length() > 2 ? q.trim().substring(3).trim() : "")
                 : isSyn ? q.trim().substring(4).trim()
                 : (isNet || isLight || isTrim) ? ""
@@ -87,22 +85,11 @@ final class DockPipe {
                         : isLight ? PhotoTools.lightForecast()
                         : isTrim ? Care.trimCaches()
                         : NetInfo.fetch();
-                t.ms.view.post(new Runnable() { public void run() {
-                    String out = pipeRight != null ? sink(t.ms, pipeRight, res) : res;
-                    t.show(my, t.prompt + fullCmd + "\n" + out + "\n\n# tap: close");
-                } });
+                ms.view.post(new Runnable() { public void run() { o.say(pipeRight != null ? sink(ms, pipeRight, res) : res, true); } });
             } else {
                 final FoodLookup.Item it = FoodLookup.fetch(arg);
                 final String res = it == null ? "Product not found: " + arg : it.summary();
-                t.ms.view.post(new Runnable() { public void run() {
-                    if (pipeRight != null) {
-                        String out = it == null ? res : sink(t.ms, pipeRight, res);
-                        t.show(my, t.prompt + fullCmd + "\n" + out + "\n\n# tap: close");
-                    } else {
-                        t.show(my, t.prompt + fullCmd + "\n" + res + "\n\n# tap: close");
-                        if (it != null) FoodLookup.showSheet(t.ms.l, it);
-                    }
-                } });
+                ms.view.post(new Runnable() { public void run() { o.say(pipeRight != null && it != null ? sink(ms, pipeRight, res) : res, true); } });
             }
         } }, "tnhud-dock-net").start();
         return true;

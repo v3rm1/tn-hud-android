@@ -206,7 +206,7 @@ public class AppInspectAct extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, Math.round(6 * dp), 0, Math.round(4 * dp));
-        TextView tk = tv(String.format(Locale.US, "%-13s", k), 11, Metro.DIM);
+        TextView tk = tv(k + "  ", 11, Metro.DIM);
         TextView tv0 = tv(v, 12, Metro.TEXT);
         row.addView(tk);
         row.addView(tv0);

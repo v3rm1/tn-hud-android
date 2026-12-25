@@ -1006,12 +1006,24 @@ public class AskAct extends Activity {
         Turn t = new Turn(); t.q = "stop"; t.a = "Sparring over."; t.done = true; turns.add(t); resetMsgs(); save(); redraw();
     }
 
+    /** a command or a sum: answered at once, without the model (Typed) */
+    private boolean typed(final String q) {
+        if (Typed.onHome(q) && MetroStart.self != null) {
+            startActivity(new Intent(this, HudLauncher.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); final MetroStart ms = MetroStart.self;
+            ms.view.postDelayed(new Runnable() { public void run() { HomeOne.command(ms, q); } }, 400); return true;
+        }
+        final Turn t = new Turn(); t.q = q;
+        if (!Typed.run(this, q, new Typed.Out() { public void say(final String s, final boolean done) { runOnUiThread(new Runnable() { public void run() { t.a = s; t.done = done; redraw(); if (done) save(); } }); } })) return false;
+        turns.add(t); redraw(); return true;
+    }
+
     void ask(final String q, boolean spoken) {
         if (liveVoice && q.trim().matches("(?i)stop|quit|exit|end live")) {
             liveVoice = false; Voice.hush(); refreshCtxBar();
             Turn st0 = new Turn(); st0.q = q; st0.a = "Live voice loop ended."; st0.done = true; turns.add(st0); redraw();
             return;
         }
+        if (!spoken && spar == null && Brain.quick(q) == null && typed(q)) return;
         rephrasedCheck(q);
         { android.content.SharedPreferences sp0 = Prefs.of(this); sp0.edit().putString("askQlog", AskSuggest.add(sp0.getString("askQlog", ""), q, System.currentTimeMillis())).apply(); }
         int cues = Brain.contextCues(q);                              // "summarise this page", "what did I copy": the screen or clipboard is attached without asking

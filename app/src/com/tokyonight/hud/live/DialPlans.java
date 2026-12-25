@@ -199,7 +199,7 @@ final class DialPlans {
     private void lend() {
         if (d.scrubL == null || beadIn == null) return;
         ArrayList<HomeData.Row> R = Backward.rows(beadIn, beadEv);
-        d.scrubL.lend("before " + beadEv.title.toLowerCase(Locale.getDefault()), new ArrayList<HomeData.Row>(R.subList(steps.size() - out, R.size())));
+        d.scrubL.lend(new ArrayList<HomeData.Row>(R.subList(steps.size() - out, R.size())));
     }
 
     void letGo() {
@@ -214,7 +214,7 @@ final class DialPlans {
     void done() {
         if (beadEv == null) return;
         tok++; beadEv = null; steps = null; beadIn = null; pulling = false; out = 0;
-        if (d.scrubL != null) d.scrubL.lend("", null);
+        if (d.scrubL != null) d.scrubL.lend(null);
         if (Fork.on()) forkRows();
         d.invalidate();
     }
@@ -257,12 +257,12 @@ final class DialPlans {
     private final HashMap<Long, Spring> places = new HashMap<Long, Spring>();   // where each event is drawn (minutes of the day), on its way to where it is
 
     void forkRows() {
-        if (!Fork.on()) { if (lent && beadEv == null && d.scrubL != null) d.scrubL.lend("", null); lent = false; return; }
+        if (!Fork.on()) { if (lent && beadEv == null && d.scrubL != null) d.scrubL.lend(null); lent = false; return; }
         final HudRenderer.Data hd = HudBus.data;
         Bg.run(new Runnable() { public void run() {
             final ArrayList<HomeData.Row> R;
             try { R = Fork.rows(d.ms, hd); } catch (Throwable t) { Incidents.fail(d.ms.l, "day b", t); return; }
-            d.post(new Runnable() { public void run() { if (Fork.on() && beadEv == null && d.scrubL != null) { lent = true; d.scrubL.lend("day-b", R); } } });
+            d.post(new Runnable() { public void run() { if (Fork.on() && beadEv == null && d.scrubL != null) { lent = true; d.scrubL.lend(R); } } });
         } });
     }
     boolean lent() { return lent; }

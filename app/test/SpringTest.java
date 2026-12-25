@@ -13,7 +13,7 @@ public class SpringTest {
         Spring s = new Spring(0, 320, 24); s.to(1, 0); s.to(1, 16); float v = s.v; s.to(1, 60000);
         is("a minute's pause is one step", s.v - v < 0.35f && s.v > v, true);
         s.set(5); is("set", s.v + " " + s.s, "5.0 0.0");
-        is("rows lean up to 14, more when near", HomeTerminal.lean(100, 110, 1) > HomeTerminal.lean(100, 300, 1) && HomeTerminal.lean(100, 110, 1) <= 14 && HomeTerminal.lean(300, 100, 1) < 0, true);
+        is("rows lean up to 14, more when near", HomeRows.lean(100, 110, 1) > HomeRows.lean(100, 300, 1) && HomeRows.lean(100, 110, 1) <= 14 && HomeRows.lean(300, 100, 1) < 0, true);
         System.out.println(fail == 0 ? "SpringTest ok" : "SpringTest " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

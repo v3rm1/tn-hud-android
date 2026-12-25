@@ -33,11 +33,9 @@ final class HomeTimeline extends HomeView {
     float nowY, total;
     String sig = "";
     float x0, y0;
-    // the one home (HomeOne): the timeline scrolls in its own window, follows the dial's scrub and dims what the dock's
-    // filter leaves out; its refresh refreshes the dial and the dock too
+    // the one home (HomeOne): the timeline scrolls in its own window, follows the dial's scrub; its refresh refreshes the dial and the dock too
     android.widget.ScrollView own;
     HomeView[] peers;
-    String filter = "";
     long marker = -1;                                             // the time the dial is scrubbed to (ms), drawn as a dashed line
     int scrubbedDay;
     // motion: what appeared since the last read pulses for a moment (not on a change of view or day)

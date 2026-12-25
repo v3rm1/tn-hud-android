@@ -162,7 +162,7 @@ final class SysSheet extends View {
     static String dur(long ms0) { return Ops.dur(ms0); }
 
     float line(Canvas c, float y, int kind, String key, String value, String right, int col) {
-        float W = getWidth(), base = y + 19 * dp, kw = MetroShade.KEY * dp;
+        float W = getWidth(), base = y + 19 * dp, kw = 76 * dp;
         if (!key.isEmpty()) txt(c, key, 0, base, 12, l.mono, Metro.DIM, Paint.Align.LEFT, false, false);
         p.setTypeface(l.mono); p.setTextSize(sp(10));
         float rw = right == null || right.isEmpty() ? 0 : Math.min(p.measureText(right), W * 0.36f) + 10 * dp;

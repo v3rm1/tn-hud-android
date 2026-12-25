@@ -675,7 +675,7 @@ public class TnKeyboard extends InputMethodService {
         TextView t = new TextView(this);
         if (hold != null) t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); hold.run(); return true; } });
         int c0 = SubAppChrome.nightTint(this, col);
-        t.setText(text); t.setTextColor(c0); t.setTypeface(MetroShade.mono(this)); t.setTextSize(12f);
+        t.setText(text); t.setTextColor(c0); t.setTypeface(MetroShade.code(this)); t.setTextSize(12f);
         t.setPadding(Math.round(10 * dp), Math.round(5 * dp), Math.round(10 * dp), Math.round(5 * dp));
         t.setGravity(android.view.Gravity.CENTER);
         t.setSingleLine(true);
@@ -1115,7 +1115,7 @@ public class TnKeyboard extends InputMethodService {
 
         KbView(Context c) {
             super(c);
-            tp.setTypeface(MetroShade.mono(c));
+            tp.setTypeface(MetroShade.code(c));
             tp.setTextAlign(Paint.Align.CENTER);
             build();
         }

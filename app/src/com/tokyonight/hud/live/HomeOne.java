@@ -11,31 +11,27 @@ import android.widget.ScrollView;
 import java.util.ArrayList;
 
 /**
- * The one home, the only home and the only lock: the dial's hero on top, the timeline in a window under it, the terminal as a dock at
- * the bottom, all on one clock.
- *   dial      the rings and the next thing (HomeDial, one mode), the four views as corner chips with one live number
- *             each; a chip, or dragging round the outer rings, switches the whole home's view; holding the centre starts
- *             Ask listening; dragging the day ring scrubs time.
- *   timeline  scrolls in its own window (HomeTimeline.own); while the dial is scrubbed it moves to that day and time,
- *             with a dashed line where the hand is; lifting brings it back to NOW.
- *   dock      the terminal's prompt and four rows (tap the prompt line for all of them); typing filters the rows and
- *             dims what doesn't match on the timeline and the dial's ring; a question is answered in the dock. While the
- *             dial is scrubbed the rows are that time's (rowsAt).
- * ms.homeView is the timeline; its refresh refreshes the dial and the dock (HomeTimeline.peers).
+ * The one home, hung on the day's thread (Threaded, DayThread), from the hour it is now at the top to bedtime at the foot:
+ *   HomeDial      the time; a tap opens the dial's rings, for scrubbing and planning
+ *   HomeNow       what is happening: a track, a charge that won't last, a route, someone who just wrote
+ *   facts         what is out of the ordinary, in one line
+ *   HomeTimeline  the rest of the day, in a window of its own; a tap on the bright view's name puts all the figures there (HomeRows)
+ *   needs         up to three figures that need you
+ * The thread parts beside what matters now. ms.homeView is the timeline; its refresh refreshes the others (HomeTimeline.peers).
+ * Also here: the short commands typed to Ask.
  */
 final class HomeOne {
     private HomeOne() { }
 
     static View make(final MetroStart ms) {
         final HomeDial dial = new HomeDial(ms);
-        final HomeDeck deck = new HomeDeck(ms);
+        final HomeNow now = new HomeNow(ms);
         final HomeTimeline tl = new HomeTimeline(ms);
-        LinearLayout box = new LinearLayout(ms.l);
-        box.setOrientation(LinearLayout.VERTICAL);
+        final Threaded box = new Threaded(ms.l);
         box.addView(dial, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.addView(now, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         HomeClean.Rows facts = new HomeClean.Rows(ms, true), needs = new HomeClean.Rows(ms, false);
         box.addView(facts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        box.addView(deck, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(ms.l);                      // the timeline's window
         sv.setVerticalScrollBarEnabled(false);
@@ -49,16 +45,7 @@ final class HomeOne {
         slp.topMargin = ms.px(6);
         box.addView(sv, slp);
 
-        View rule = new View(ms.l);                                // the dock's edge
-        rule.setBackgroundColor(HomeTimeline.withA(Metro.ACCENT, 0x5A));
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, ms.px(1)));
-        rlp.topMargin = ms.px(4); rlp.bottomMargin = ms.px(8);
-        box.addView(rule, rlp);
-
-        View dock = HomeTerminal.make(ms);
-        final HomeTerminal term = (HomeTerminal) ms.homeView;
-        term.tl = tl; term.dl = dial;
-        ((ViewGroup) term.getParent()).removeView(term);           // the terminal's rows live where the timeline is, in a window of their own
+        final HomeRows term = new HomeRows(ms); term.tl = tl; term.dl = dial; term.now = now;      // all the figures, in a window in the same place
         final ScrollView tsv = new ScrollView(ms.l);
         tsv.setVerticalScrollBarEnabled(false); tsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         tsv.setNestedScrollingEnabled(true); tsv.setVerticalFadingEdgeEnabled(true); tsv.setFadingEdgeLength(ms.px(28));
@@ -67,13 +54,12 @@ final class HomeOne {
         tlp.topMargin = ms.px(6);
         box.addView(tsv, box.indexOfChild(sv) + 1, tlp);
         term.termWin = tsv; term.timeWin = sv;
-        box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         ms.term = term;
-        facts.term = needs.term = term; term.facts = facts; term.needs = needs; term.edge = rule;
-        box.addView(needs, box.indexOfChild(rule), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        term.setTerm(false);   // the timeline first, until the terminal is asked for
+        facts.term = needs.term = term; term.facts = facts; term.needs = needs;
+        box.addView(needs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        term.setTerm(false);   // the timeline first, until the figures are asked for
 
-        // the window (the timeline's, or the terminal's) takes what the screen has left, so everything fits without scrolling
+        // the window (the day's, or the figures') takes what the screen has left, so everything fits without scrolling
         final LinearLayout.LayoutParams wl = slp;
         // measured from what the page overflows by (whatever else the page holds above or below), so nothing is left to scroll
         final boolean[] hooked = {false};
@@ -95,8 +81,14 @@ final class HomeOne {
         } };
         dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); }
             public void leave(Depart.In in, long at) { term.leave(in, at); }
-            public void lend(String cmd, ArrayList<HomeData.Row> rows) { term.lend(cmd, rows); } };
-        tl.peers = new HomeView[]{dial, deck, term};
+            public void lend(ArrayList<HomeData.Row> rows) { term.lend(rows); } };
+        box.beside = new Threaded.Beside() { public void read(DayThread.Marks m) {
+            now.now.beside(m, now.getTop(), now.getSd(), DayThread.hour(System.currentTimeMillis())); View win = term.termWin.getVisibility() == View.VISIBLE ? tsv : sv; DayThread.Marks in = new DayThread.Marks();
+            if (win == sv) tl.plain.beside(in, sv.getTop() - sv.getScrollY(), now.now.all.isEmpty()); else term.beside(in, tsv.getTop() - tsv.getScrollY());
+            for (float[] k : in.at) m.add(Math.max(win.getTop(), k[0]), Math.min(win.getBottom(), k[1]), k[2], k[3]);
+        } };
+        View.OnScrollChangeListener moved = new View.OnScrollChangeListener() { public void onScrollChange(View v, int x, int y, int ox, int oy) { box.invalidate(); } }; sv.setOnScrollChangeListener(moved); tsv.setOnScrollChangeListener(moved);
+        tl.peers = new HomeView[]{dial, now, term};
         ms.homeView = tl;
         return box;
     }
@@ -267,7 +259,7 @@ final class HomeOne {
         if (w.equals("help") || w.equals("?")) {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
-            for (String[] g : DialPlayer.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
+            for (String[] g : DialPlayer.GUIDE) b.append(g[0].isEmpty() ? "" : g[0] + ": ").append(g[1]).append('\n');
             b.append("sums     cell at 22:00   steps to 10000 / free   margin = next - now - way (a row)\n");
             b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  doctor  trim  db [stn]  food <q>  recipe [q]  cook <q>  syn <w>  etym <w>  wiki <q>  netinfo  light  dof  nd  sunpath  npf  tl  dns  travel  awake  sleep  focus  timer  alarm  tz  dl  float  cal +  claude  gem  daily  obs  mail  drive  wa  tg  routines  history  (pipe: cmd1 | cmd2)");
         } else if (w.equals("free")) {

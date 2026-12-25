@@ -85,7 +85,7 @@ final class MetroStart {
     final FrameLayout view;
     final StartScroll scroll;
     final TextView sub;
-    HomeTerminal term; android.widget.TextView[] words;           // the clean home: the terminal, the views as words
+    HomeRows term; android.widget.TextView[] words;           // all the figures, the views as words
     HomeView homeView;                                            // the home's content (null only if it failed to build)
     View homeBox;                                                 // what start's column holds for it
     boolean homeBusy;                                             // a thumb is circling the dial: the page leaves its touches alone
@@ -247,7 +247,7 @@ final class MetroStart {
         hint.setPadding(0, 0, 0, px(8));
         foot.addView(hint);
         hintText();
-        // the bottom edge: three short pill marks with names under them; tap the left one for shortcut A, the middle for the
+        // the bottom edge: five names; tap the left one for shortcut A, the middle for the
         // app list, the right one for shortcut B (hold a side to change it)
         tray = new Edge();
         foot.addView(tray, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(46)));
@@ -262,7 +262,7 @@ final class MetroStart {
         view.addView(netwatch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    /** the four views as words at the header's right: a tap goes there, a tap on the bright one swaps the day and the terminal, a hold opens the panel */
+    /** the four views as words at the header's right: a tap goes there, a tap on the bright one swaps the day and all the figures, a hold opens the panel */
     private void viewWords(LinearLayout row) {
         words = new TextView[HomeViews.NAMES.length];
         for (int i = 0; i < words.length; i++) {
@@ -279,7 +279,7 @@ final class MetroStart {
     }
 
     private void words() {
-        if (words != null) for (int i = 0; i < words.length; i++) { boolean on = HomeViews.of(l) == i; words[i].setTextColor(on ? Metro.ACCENT : Metro.DIM); words[i].setContentDescription(HomeViews.NAMES[i].toLowerCase(Locale.ROOT) + (on ? " view, shown; tap for the terminal" : " view")); }
+        if (words != null) for (int i = 0; i < words.length; i++) { boolean on = HomeViews.of(l) == i; words[i].setTextColor(on ? Metro.ACCENT : Metro.DIM); words[i].setContentDescription(HomeViews.NAMES[i].toLowerCase(Locale.ROOT) + (on ? " view, shown; tap for all its figures" : " view")); }
     }
 
     Edge tray;
@@ -334,26 +334,17 @@ final class MetroStart {
             HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
             return a == null ? "choose" : a.label.toLowerCase(java.util.Locale.getDefault());
         }
-        /** a shortcut's mark: the app's own colour; the right one steps to the next palette colour if both would match */
-        int sideColour(int z) {
-            HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
-            return a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName());
-        }
         @Override protected void onDraw(android.graphics.Canvas c) {
             float w = getWidth(), h = getHeight();
             float la = Math.max(0.8f, show);
             for (int z = 0; z < ZONES; z++) {
                 float cx = w * (z * 2 + 1) / (2f * ZONES);
-                q.setStyle(android.graphics.Paint.Style.FILL);
-                q.setColor(z == 1 ? Metro.ACCENT : z == 2 ? Metro.blend(Metro.ACCENT, 0xFF000000, 0.35f) : sideColour(z));
-                float half = (z == 2 ? 12 : 9) * dp;
-                c.drawRoundRect(cx - half, h * 0.32f, cx + half, h * 0.32f + 3 * dp, 1.5f * dp, 1.5f * dp, q);
                 if (la <= 0.01f) continue;
-                q.setTypeface(MetroShade.light); q.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
+                q.setTypeface(MetroShade.regular); q.setTextSize(13 * getResources().getDisplayMetrics().scaledDensity);
                 q.setTextAlign(android.graphics.Paint.Align.CENTER);
-                q.setColor(Metro.DIM); q.setAlpha(Math.round(255 * la));
+                q.setColor(z == 1 ? Metro.ACCENT : Metro.SUB); q.setAlpha(Math.round(255 * la));
                 String t = String.valueOf(android.text.TextUtils.ellipsize(name(z), new android.text.TextPaint(q), w / ZONES - 6 * dp, android.text.TextUtils.TruncateAt.END));
-                c.drawText(t, cx, h * 0.32f + 22 * dp, q);
+                c.drawText(t, cx, Metro.mid(q, h / 2), q);
                 q.setAlpha(255);
             }
         }
@@ -413,7 +404,7 @@ final class MetroStart {
     void hintText() {
         if (hint == null) return;
         hint.setVisibility(hintLearnt(l) ? View.GONE : View.VISIBLE);
-        hint.setText("\u2192 sys   \u21e3 panel");
+        hint.setText("swipe right for the phone's readouts, down for the panel");
     }
 
     /** the home read again: the accent, the readout, the tray, the condition and the view itself (the launcher calls it on

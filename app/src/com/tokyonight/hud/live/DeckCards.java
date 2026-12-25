@@ -25,7 +25,7 @@ final class DeckCards {
     /** the one empty, loading or waiting state: a card with a mono label over the message, at y */
     static float state(Canvas c, Paint q, float dp, float w, float y, String label, String body) {
         float m = 16 * dp, x0 = 8 * dp, x1 = w - 8 * dp;
-        q.setStyle(Paint.Style.FILL); q.setTypeface(mono()); q.setTextSize(10 * dp); q.setLetterSpacing(0.12f);
+        q.setStyle(Paint.Style.FILL); q.setTypeface(android.graphics.Typeface.DEFAULT); q.setTextSize(10 * dp); q.setLetterSpacing(0.12f);
         q.setColor(Metro.ACCENT); q.setTextAlign(Paint.Align.LEFT);
         c.drawText(label, m, y + 24 * dp, q);
         q.setLetterSpacing(0);
@@ -40,10 +40,6 @@ final class DeckCards {
         return ty + 10 * dp;
     }
 
-    private static android.graphics.Typeface mono() {
-        try { android.graphics.Typeface t = MetroShade.mono(null); if (t != null) return t; } catch (Throwable ignored) { }   // the screen has loaded the fonts already
-        return android.graphics.Typeface.MONOSPACE;
-    }
 
     /** one card round the whole screen, from top to bottom (a map or a dial that fills the screen sits inside it) */
     static void frame(Canvas c, float top, float bottom, float w, float m, float dp, Paint q) {

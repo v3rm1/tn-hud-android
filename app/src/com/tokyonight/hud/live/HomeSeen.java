@@ -44,10 +44,10 @@ final class HomeSeen {
         MetroStart ms = MetroStart.self;
         if (ms == null || ms.homeView == null) return;
         int view = HomeViews.of(c);
-        if (ms.homeView instanceof HomeTerminal) markRows(c, view, (HomeTerminal) ms.homeView);
+        if (ms.homeView instanceof HomeRows) markRows(c, view, (HomeRows) ms.homeView);
         else if (ms.homeView instanceof HomeTimeline) {
             HomeTimeline t = (HomeTimeline) ms.homeView;
-            if (t.peers != null) for (HomeView v : t.peers) if (v instanceof HomeTerminal) markRows(c, view, (HomeTerminal) v);   // the one home's dock
+            if (t.peers != null) for (HomeView v : t.peers) if (v instanceof HomeRows) markRows(c, view, (HomeRows) v);   // the one home's dock
             if (t.dayOff != 0) { t.dayOff = 0; t.refresh(true); return; }   // back to today for your return
             if (t.items == null || t.items.isEmpty()) return;
             StringBuilder b = new StringBuilder(); HashSet<String> m = new HashSet<String>();
@@ -57,7 +57,7 @@ final class HomeSeen {
         }
     }
 
-    static void markRows(Context c, int view, HomeTerminal t) {
+    static void markRows(Context c, int view, HomeRows t) {
         if (t.atT >= 0) return;                                   // scrubbed rows aren't what is there now
         ArrayList<HomeData.Row> R = t.all;
         if (R == null || R.isEmpty()) return;

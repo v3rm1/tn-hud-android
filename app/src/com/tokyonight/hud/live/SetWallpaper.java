@@ -252,7 +252,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         // ================================================================ launcher
         page(host, "Launcher", "Tile start, home app, app drawer, panel and gestures");
         // ---- the cards the launcher's switches are grouped into (TREE places them; the rows below pick their card)
-        home = card("Home", "The one home: the dial on top, the timeline under it (or the terminal, a tap on the prompt line away), and how it follows the moment.");
+        home = card("Home", "The one home, hung on the day's thread: the time, what is happening, the rest of the day; all the figures with a tap on the bright view's name.");
         home.addView(switchItem("Live module strip (HomeDeck)", "Compact swipeable MEDIA / TIMERS / RAIL / TASKS / MODE bar between the dial and timeline. Off by default for maximum timeline space.", "hmDeck", false, null));
         notes = card("Notes & screen time", "Phone notes into your Obsidian vault, and a daily budget for each kind of app.");
         motion = card("Motion", "How things move: the boot-in, decoding text, panels drawing their edge.");
@@ -390,7 +390,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ai.addView(chipItem("Learning", "The language for explain and the vocab cards.", "askLang", 0, new int[]{0, 1, 2, 3}, new String[]{"German", "Norwegian", "French", "Spanish"}));
         ai.addView(chipItem("Voice", "Speech recognition on the phone only (Android 12+); the language's model is downloaded by Android if missing.", "askVoice", 0, new int[]{0, 1, 2, 3}, new String[]{"Phone's", "English", "German", "Norwegian"}));
         ai.addView(assistantItem());
-        ai.addView(switchItem("Ask: questions for now", "On Ask's first page, the questions you usually ask around this hour and on this kind of day (asked at least twice, lately), one tap to ask. A cross hides one for good. The top one also shows as a row on the home terminal and the lock screen when nothing else is on.", "askSug", true, null));
+        ai.addView(switchItem("Ask: questions for now", "On Ask's first page, the questions you usually ask around this hour and on this kind of day (asked at least twice, lately), one tap to ask. A cross hides one for good. The top one also shows as a row on the home and the lock screen when nothing else is on.", "askSug", true, null));
         ai.addView(switchItem("Ask's persona", "GHOST: Ask answers as a dry, quick netrunner construct riding along in your phone, a little street slang at most, plain whenever it's serious (health, money, safety). Off: a plain, concise assistant.", "askPersona", true, null));
         ai.addView(switchItem("Speak the answers", "When you asked by voice, the answer is read out, a little slower than usual.", "askSpeak", true, null));
         ai.addView(switchItem("Digest in words", "The lock screen's quiet notifications in one sentence. Starts the model when needed (memory and battery); secret notifications are left out, private ones by title only.", "askDigest", false, null));
@@ -510,9 +510,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(switchItem("Prepared answers", "Between 04:00 and 07:30, once a day (over 40 % battery or charging), the phone's own model answers the questions you usually ask in the morning, so they are ready when you ask. Nothing leaves the phone.", "paOn", true, null));
         look.addView(switchItem("Morning card", "Once a day, 05:00 to 11:00: one row with today (events, when to leave, what to wear, the first free hour) for 15 minutes.", "mnOn", true, null));
         look.addView(switchItem("Event threads", "One row joins an event with the messages and tasks that share its words; 15 minutes before it starts it becomes a brief.", "thOn", true, null));
-        look.addView(switchItem("Unusual days", "A row on the home terminal when steps or screen time run far from your usual (after 14:00, from five days of history).", "smBase", true, null));
+        look.addView(switchItem("Unusual days", "A row on the home when steps or screen time run far from your usual (after 14:00, from five days of history).", "smBase", true, null));
         look.addView(switchItem("Clipboard chip", "What you just copied (a tracking number, link, address, date or phone number) gets one row with the action, for 30 seconds. Codes and passwords never do.", "smClip", true, null));
-        look.addView(switchItem("One accent", "Rows on the home terminal and lock screen use the accent colour; only red (needs you) and orange (changing) keep their own. Off: every row keeps its own hue.", "msOneAccent", true, null));
+        look.addView(switchItem("One accent", "Rows on the home and lock screen use the accent colour; only red (needs you) and orange (changing) keep their own. Off: every row keeps its own hue.", "msOneAccent", true, null));
         look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
         look.addView(switchItem("Neon glow", "The cyberpunk layer: big type glows softly, the sys sheet has a neon edge.", "msCyber", true, null));
         look.addView(chipItem("Clock size", "The clocks on the home screen, lock screen, pull-down and wallpaper. Small leaves the time to your watch; the screen saver keeps its large clock.",
@@ -522,7 +522,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", true, null));
         cm.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
         home.addView(switchItem("Views follow the situation", "The home and the lock show FOCUS in a busy calendar block or a focus session, OPS when the phone's condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes; it never changes under your finger.", "homeAuto", true, null));
-        home.addView(switchItem("What matters leads", "The terminal's rows put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row.", "hmRank", true, null));
+        home.addView(switchItem("What matters leads", "The home's figures put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row.", "hmRank", true, null));
         home.addView(switchItem("Moments on the timeline", "Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline. A tap opens its page.", "hmMoments", true, null));
         home.addView(switchItem("Odds", "Each event you have to get to shows how likely you are to be there in time: the rest of the day played a thousand times, with your trips' own spread. A row warns under 85 %.", "odOn", true, null));
         home.addView(switchItem("Dial: more on the day ring", "Daylight, the usual focus window, rain bands, your usual sleep, the alarm, leave-by ticks, notification dots, tomorrow morning outside the rings, and the cell's run-out and the steps' usual-by-now marks.", "dlLayers", true, null));
@@ -803,7 +803,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         cl.addView(dataStatus);
         onResumeHooks.add(new Runnable() { public void run() { dataStatus.setText(dataStatusText()); } });
 
-        LinearLayout ct = card("Layout", "The lock screen shows the one home: a smaller dial over the terminal's rows, in the view the home is in (a sideways swipe steps the view for two minutes). A tap on a row shows its detail here, or opens it after the unlock.");
+        LinearLayout ct = card("Layout", "The lock screen shows the one home beside the same thread, in the view the home is in (a sideways swipe steps the view for two minutes). A tap on a row shows its detail here, or opens it after the unlock.");
         final LinearLayout mBox = ct;
         mBox.addView(switchItem("Lyrics", "Under the playing track: the line being sung, typing itself out, and the next one, from LRCLIB (the track's title, artist, album and length are sent once per track).", "lkLyrics", true, null));
         mBox.addView(switchItem("What to wear", "Mornings, the weather beside the clock says what to wear for the rest of your day (the coldest it gets with the wind, rain and from when).", "lkWear", true, null));
@@ -945,7 +945,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             cm0.setPadding(px(16), px(4), px(16), px(8));
             plc.addView(switchItem("Commute", "TN-HUD learns the stop you leave from and when, per weekday. On those mornings the lock screen shows its next departures before you leave, and a notification warns when they run late.", "cmOn", true, null));
             plc.addView(cm0);
-            plc.addView(switchItem("Tomorrow card", "From 19:00 the home terminal and lock screen show tomorrow: the first event, when you usually leave, overlapping events, what to wear and rain when you leave, and the first free hour. Needs calendar access.", "tmOn", true, null));
+            plc.addView(switchItem("Tomorrow card", "From 19:00 the home and lock screen show tomorrow: the first event, when you usually leave, overlapping events, what to wear and rain when you leave, and the first free hour. Needs calendar access.", "tmOn", true, null));
             plc.addView(switchItem("Leave-by alert", "A notification \"Leave in 6 min\" for the next connection to your destination, at home and at work: the departure minus the walk to the stop. Needs a destination (below, or guessed from the time) in Norway or Baden-W\u00fcrttemberg.", "lbOn", true, null));
             final LinearLayout trd = new LinearLayout(this);
             trd.setOrientation(LinearLayout.VERTICAL);

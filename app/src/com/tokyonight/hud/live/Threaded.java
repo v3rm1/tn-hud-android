@@ -1,0 +1,23 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.widget.LinearLayout;
+
+/** A column that hangs on the day's thread (DayThread): the thread runs down its left, in the room the padding leaves. */
+class Threaded extends LinearLayout {
+    static final int ROOM = 32, AT = 10;                           // dp: what the thread takes, where it runs
+    interface Beside { void read(DayThread.Marks m); }             // what stands beside it now, in this view's pixels
+
+    final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final float dp; Beside beside; float first = -1, last = -1;   // the hours of its ends; below 0: now, and bedtime
+
+    Threaded(Context c) { super(c); setOrientation(VERTICAL); dp = c.getResources().getDisplayMetrics().density; setPadding(Math.round(ROOM * dp), 0, 0, 0); setClipChildren(false); setClipToPadding(false); }
+
+    @Override protected void dispatchDraw(Canvas c) {
+        DayThread.Marks m = new DayThread.Marks(); if (beside != null) beside.read(m); long now = System.currentTimeMillis();
+        if (thread.draw(c, p, AT * dp, 0, getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? 23 : last, Motion.on(getContext()), dp, Motion.now())) postInvalidateOnAnimation();
+        super.dispatchDraw(c);
+    }
+    @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) { thread.stir(); invalidate(); } }
+}

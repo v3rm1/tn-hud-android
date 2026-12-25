@@ -114,11 +114,10 @@ final class HomeDial extends HomeView {
     RectF[] musicBtn;                                            // the player's keys on the ring (null when the dial isn't the player)
     int btnIdx = -1, keyIdx = -1; long keyAt;                    // the key under the finger; the last pressed (it flashes)                                           // dragging the outer ring while a track plays: where it seeks to
     java.util.ArrayList<long[]> darkC = new java.util.ArrayList<long[]>(); long darkAt;   // WORLD: tonight's dark (sun below -18 degrees)
-    String filter = "";                                          // the dock's filter (one home): events not matching are dimmed
     interface Scrub {
         void at(long dayMs, int day);                            // the time scrubbed to (ms of the day, the day from today), or -1 on lifting
         void leave(Depart.In in, long at);                       // the leave marker at a time (in: null while it is read), or -1 when it is let go
-        void lend(String cmd, ArrayList<HomeData.Row> rows);     // rows in place of the usual ones (null: the usual again)
+        void lend(ArrayList<HomeData.Row> rows);                 // rows in place of the usual ones (null: the usual again)
     }
     Scrub scrubL;
     // the rings' own functions
@@ -198,19 +197,15 @@ final class HomeDial extends HomeView {
     interface Sized { void by(int px); }                          // the dial grew by so many pixels
     Sized sized;
 
-    float lineH() { return Math.max(52 * dp, 46 * sd); }
+    float lineH() { return Math.max(60 * dp, 56 * sd); }
 
     /** the one ring, not the three: they come for a while on a tap, and with a player or a timer in the dial */
     boolean one() { return prof.scrub && stage == null && android.os.SystemClock.uptimeMillis() >= Math.max(ringsUntil, DialPlayer.guideUntil); }
 
     /** the whole dial is wanted: something is near, or being done with it */
     boolean whole() {
-        if (!prof.scrub || stage != null || mode != 0 || zoom || scrubAt >= 0 || moving != null || Fork.on() || plans.leaveAt >= 0 || plans.beadEv != null || android.os.SystemClock.uptimeMillis() < Math.max(Math.max(openUntil, ringsUntil), Math.max(schedUntil, DialPlayer.guideUntil))) return true;
-        int n = 0; for (HomeData.Item e : events) if (!e.allDay) n++;
-        long[] at = new long[n], end = new long[n], lv = new long[leaveC.size()]; n = 0;
-        for (HomeData.Item e : events) if (!e.allDay) { at[n] = e.at; end[n++] = Math.max(e.end, e.at + 60000L); }
-        for (int i = 0; i < lv.length; i++) lv[i] = leaveC.get(i);
-        return HomeClean.near(System.currentTimeMillis(), at, end, lv);
+        if (mode != 0 || zoom || scrubAt >= 0 || moving != null || Fork.on() || plans.leaveAt >= 0 || plans.beadEv != null || android.os.SystemClock.uptimeMillis() < Math.max(Math.max(openUntil, ringsUntil), Math.max(schedUntil, DialPlayer.guideUntil))) return true;
+        return false;
     }
 
     private final Runnable size = new Runnable() { public void run() { size(); } };
@@ -232,13 +227,10 @@ final class HomeDial extends HomeView {
         size(); invalidate(); if (rings) postInvalidateDelayed(RINGS_MS + 30);
     }
 
-    /** the closed dial: the time, and what comes next */
+    /** the closed dial: the time */
     private void drawLine(Canvas c, float al) {
-        long now = System.currentTimeMillis(); HomeData.Item nx = null; for (HomeData.Item e : events) if (!e.allDay && e.at > now) { nx = e; break; }
-        String t = Day.hm(now), s = nx == null ? "nothing more today" : "next " + Day.hm(nx.at) + " " + nx.title; int a = Math.round(255 * al); float w = getWidth(), base = lineH() / 2 + 34 * sd * 0.365f;
-        heard = t + ". " + s;
-        tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.light); tp.setTextSize(34 * sd); tp.setColor(HomeTimeline.withA(Metro.TEXT, a)); c.drawText(t, 0, base, tp); float tw = tp.measureText(t);
-        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.RIGHT); tp.setTextSize(12 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Metro.shrink(tp, s, w - tw - 20 * dp), w, base, tp);
+        long now = System.currentTimeMillis(); String t = Day.hm(now); heard = t;
+        tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(MetroShade.light); tp.setTextSize(46 * sd); tp.setColor(HomeTimeline.withA(Metro.TEXT, Math.round(255 * al))); c.drawText(t, 0, lineH() / 2 + 46 * sd * 0.365f, tp);
         postInvalidateDelayed(60000L - now % 60000L + 50);
     }
 
@@ -251,7 +243,7 @@ final class HomeDial extends HomeView {
             long lag = scrubbed ? 0 : plans.lag(e), end = Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L);
             if (e.allDay || !scrubbed && end + lag <= now) continue;
             int col = conflictIds.contains(e.id) ? HomeData.RED : e.col != 0 ? e.col : HomeData.ORANGE;
-            if (e == moving || !filter.isEmpty() && !(e.title + " " + e.sub).toLowerCase(Locale.getDefault()).contains(filter)) col = HomeTimeline.withA(col, 0x50);
+            if (e == moving) col = HomeTimeline.withA(col, 0x50);
             arcT(c, 68, 5, col, scrubbed ? e.at : Math.max(now, e.at + lag), end + lag, sweep);
         }
         if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 60, 76, Metro.TEXT, 2, 360);
@@ -484,7 +476,6 @@ final class HomeDial extends HomeView {
                 if (e.allDay) continue;
                 boolean clash = conflictIds.contains(e.id);
                 int col = clash ? HomeData.RED : (e.col != 0 ? e.col : HomeData.ORANGE);
-                if (!filter.isEmpty() && !(e.title + " " + e.sub).toLowerCase(Locale.getDefault()).contains(filter)) col = HomeTimeline.withA(col, 0x40);   // the dock's filter
                 if (e == moving) col = HomeTimeline.withA(col, 0x55);
                 long lag = scrubAt >= 0 || zoom ? 0 : plans.lag(e);                     // in day B it runs to its new place
                 arcT(c, 68, clash ? 7 : 5, col, e.at + lag, lag + Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L), sweep);

@@ -1761,3 +1761,10 @@ The lock screen follows the same idea. Gone with the old look: the boxes round t
 The pull-down panel and the status bar now look like the home. Notifications are plain rows: the first is open with its actions, the rest take one line each. Tap a time to open or fold one, tap the row for its app, swipe or hold it as before.
 The switches moved from the side to the bottom, by your thumb: Wi-Fi, Bluetooth, do not disturb, sound and torch, with the others under "more". Brightness is above them. The phone's readouts are under "phone". Hold the charge to stop at 80 %.
 The status bar shows plain words, and colour only when something needs you.
+
+622
+The day as a thread. The home, the lock and the control centre now hang on one line down the left, coloured by the hour it stands for. Beside what matters now its strands part.
+On top: what is happening. A track shows its waves, a charge that won't last its slope; put a finger on the track's line to seek. Someone who just wrote stands there with their message. Below: the rest of the day, each with its time beside its name.
+In the control centre every notification hangs on the thread with the time it came; "more" opens one.
+Tap the bright view's name for all its figures. The command line is gone: type its commands, sums and pipes to Ask. Tap the time for the dial's rings.
+Gone with it: rings at rest, boxes, symbols, the swipe cards, and the mono letters outside the keyboard.

@@ -13,15 +13,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 
 /**
- * What the home shows: the date and the four views as words, one ring with what is left of
- * the day, a line of facts, the day as plain rows, and the terminal's rows that need you, else none.
- *
- *   ring     what is left of the day's events; a tap beside them brings the three rings back for a few seconds. With nothing
- *            near it closes to a line, the time and what comes next (HomeDial.size); a tap opens it
- *   facts    the weather, the charge, the network: only what is out of the ordinary
- *   day      HomeTimeline drawn by TimelinePlain
- *   needs    at most three rows; a tap does what the row does, a hold opens its menu. The whole terminal, with its command line,
- *            comes in place of the day with a tap on the bright view's name
+ * Which of the view's figures the home shows by itself: a line of facts that are out of the ordinary, and up to three that need you,
+ * without what is said on top already (NowPick). A tap does what the figure does, a hold opens its menu.
  */
 final class HomeClean {
     private HomeClean() { }
@@ -29,7 +22,6 @@ final class HomeClean {
     // ================================================================ what counts (no Android here: HomeCleanTest)
 
     static final int MOST = 3;
-    static final long SOON = 60 * 60000L, LEAVING = 45 * 60000L;
     /** rows that say how things stand, not what waits for you */
     static final HashSet<String> CONTEXT = new HashSet<String>(Arrays.asList("rain", "wx", "wind", "cloud", "sky", "aurora", "cell", "battery", "net", "mem", "storage", "steps"));
 
@@ -48,13 +40,6 @@ final class HomeClean {
             if (matters(x, pins.contains(x.key)) || lowCell && x.key.equals("cell")) out.add(x);
         }
         return out;
-    }
-
-    /** something on now, starting within the hour, or to leave for within three quarters of one */
-    static boolean near(long now, long[] at, long[] end, long[] leave) {
-        for (int i = 0; i < at.length; i++) if (end[i] > now && at[i] - now <= SOON) return true;
-        for (long l : leave) if (l > now - 5 * 60000L && l - now <= LEAVING) return true;
-        return false;
     }
 
     /** the phone itself, only what is out of the ordinary: memory or storage nearly full, no network */
@@ -102,24 +87,24 @@ final class HomeClean {
         final MetroStart ms; final boolean facts; private final float dp, sd;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         private ArrayList<HomeData.Row> rows = new ArrayList<HomeData.Row>(); private int more; private final Flow flow = new Flow();
-        private float[] right = {}; private float x0, y0; private boolean longDone; HomeTerminal term;
+        private float[] right = {}; private float x0, y0; private boolean longDone; HomeRows term;
 
         Rows(MetroStart ms, boolean facts) { super(ms.l); this.ms = ms; this.facts = facts; dp = ms.dp; sd = ms.sd; tp.setTypeface(MetroShade.mono(ms.l)); setClickable(true); }
 
-        @Override void refresh(boolean force) { }                    // the terminal feeds it (HomeTerminal.refresh)
+        @Override void refresh(boolean force) { }                    // the terminal feeds it (HomeRows.refresh)
 
-        void feed(ArrayList<HomeData.Row> all, boolean lowCell) {
-            ArrayList<HomeData.Row> L = pick(all, HomeMenu.set(Prefs.of(ms.l), "hmPin_" + HomeViews.of(ms.l)), facts, lowCell);
+        void feed(ArrayList<HomeData.Row> all, boolean lowCell, java.util.Set<String> told) {
+            ArrayList<HomeData.Row> L = pick(all, HomeMenu.set(Prefs.of(ms.l), "hmPin_" + HomeViews.of(ms.l)), facts, lowCell); for (int i = L.size() - 1; i >= 0; i--) if (told.contains(L.get(i).key) || L.get(i).stage) L.remove(i);
             int was = height(); more = facts ? 0 : Math.max(0, L.size() - MOST);
             rows = facts || more == 0 ? L : new ArrayList<HomeData.Row>(L.subList(0, MOST));
             StringBuilder b = new StringBuilder(); for (HomeData.Row x : rows) b.append(x.label()).append(' ').append(x.value).append(' ').append(x.right).append(". ");
-            setContentDescription(b.length() == 0 ? facts ? "all quiet" : "" : b.toString());
+            setContentDescription(b.toString());
             if (height() != was) requestLayout();
             invalidate();
         }
 
         private float row() { return 34 * dp * Math.max(1f, sd / dp); }
-        int height() { return Math.round(facts ? row() : rows.isEmpty() ? 0 : rows.size() * row() + 8 * dp); }
+        int height() { return Math.round(rows.isEmpty() ? 0 : facts ? row() : rows.size() * row() + 8 * dp); }
 
         @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), height()); }
 
@@ -127,8 +112,7 @@ final class HomeClean {
             float w = getWidth(), base = Metro.mid(tp, 0); ArrayList<String> keys = new ArrayList<String>(); right = new float[rows.size()];
             tp.setTextAlign(Paint.Align.LEFT);
             if (facts) {
-                tp.setTextSize(12 * sd); float y = Metro.mid(tp, row() / 2), x = 0;
-                if (rows.isEmpty()) { tp.setColor(Metro.DIM); c.drawText("all quiet", 0, y, tp); }
+                tp.setTextSize(13 * sd); float y = Metro.mid(tp, row() / 2), x = 0;
                 for (int i = 0; i < rows.size(); i++) {
                     HomeData.Row r = rows.get(i); String v = brief(r.value); float kw = tp.measureText(r.label() + " "), vw = tp.measureText(v);
                     if (x + kw + vw > w && i > 0) break;
@@ -138,14 +122,13 @@ final class HomeClean {
                     x += kw + vw + 18 * dp; right[i] = x;
                 }
             } else {
-                float kw = 76 * dp; tp.setTextSize(13 * sd); for (HomeData.Row r : rows) kw = Math.max(kw, Math.min(w * 0.36f, tp.measureText(r.label()) + 14 * dp));
                 for (int i = 0; i < rows.size(); i++) {
                     HomeData.Row r = rows.get(i); float[] f = flow.go(this, r.key, 6 * dp + i * row(), dp); keys.add(r.key); int a = Math.round(255 * f[1]);
                     tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + row() / 2);
                     String side = i == rows.size() - 1 && more > 0 ? more + " more" : r.right; tp.setTextSize(10 * sd); float rw = side.isEmpty() ? 0 : Math.min(w * 0.32f, tp.measureText(side)) + 10 * dp;
                     if (rw > 0) { tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Metro.shrink(tp, side, w * 0.32f), w, base, tp); tp.setTextAlign(Paint.Align.LEFT); }
-                    tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Metro.shrink(tp, r.label(), kw - 10 * dp), 0, base, tp);
-                    tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(colour(r), a)); String v = Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
+                    tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); String name = Metro.shrink(tp, r.label(), w * 0.36f); c.drawText(name, 0, base, tp); float kw = tp.measureText(name) + 12 * dp;
+                    tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(colour(r), a)); String v = Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
                     Sure.rule(c, p, kw, kw + tp.measureText(v), base + 6 * dp, HomeTimeline.withA(colour(r), a), Sure.of(r), dp);
                 }
             }
@@ -174,7 +157,7 @@ final class HomeClean {
                     int i = at(x0, y0); if (i < 0) return true;
                     HomeData.Row r = rows.get(i); MetroFx.both(this, MetroFx.TICK); HomeViews.tapped(ms.l, r.key);
                     boolean last = i == rows.size() - 1 && more > 0 && x0 > getWidth() * 0.7f;
-                    if (last || !r.detail.isEmpty()) { if (!last) term.open.add(r.key); term.setTerm(true); }     // its lines, in the terminal
+                    if (last || !r.detail.isEmpty()) { if (!last) term.open.add(r.key); term.setTerm(true); }     // its lines, among all the figures
                     else if (r.open != null) { Unfold.arm(this, 0, facts ? 0 : 6 * dp + i * row(), getWidth(), facts ? row() : 6 * dp + (i + 1) * row(), r.label(), r.value, colour(r)); r.open.run(); }
                     return true;
                 }

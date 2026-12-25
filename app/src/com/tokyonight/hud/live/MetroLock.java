@@ -26,21 +26,19 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     final Path path = new Path();
-    final RectF r = new RectF(), dialRing = new RectF(), dialOuter = new RectF();
+    final RectF r = new RectF();
     boolean ambientMode;
     { p.setFontFeatureSettings("tnum"); }
     Typeface light = Typeface.DEFAULT, regular = Typeface.DEFAULT, semi = Typeface.DEFAULT_BOLD, mono = Typeface.MONOSPACE;
     float k = 1, w, h;                                            // k = px per design unit (390 units across)
 
-    /** loads JetBrains Mono from the app's assets */
+    /** with the app's letters (MetroShade.fonts) */
     static MetroLock create(android.content.Context c) {
         MetroShade.fonts(c);
         MetroLock m = new MetroLock();
         m.ctx = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         m.prefs = Prefs.of(m.ctx);
-        Typeface mono = null;
-        try { mono = Typeface.createFromAsset(c.getAssets(), "JetBrainsMono-Regular.ttf"); } catch (Exception ignored) { }
-        m.setTypefaces(MetroShade.light, MetroShade.regular, MetroShade.semi, mono);
+        m.setTypefaces(MetroShade.light, MetroShade.regular, MetroShade.semi, MetroShade.regular);
         return m;
     }
 
@@ -324,10 +322,9 @@ final class MetroLock implements HudRenderer.LockPainter {
     /** nothing on the lock (and none of its touch layer) below this share of the height: the under-display fingerprint
      *  sensor sits at about 80 % on a Galaxy S24 Ultra, and a finger resting there must not tap a row (407) */
     static final float LOCK_BOTTOM = 0.70f;
-    static volatile long lockWipeAt, lockPingAt = -100000, tapeAt, bigAt; static volatile String tapeTitle, bigNow = "", bigWas;
-    static volatile int lockHeroIdx;                              // lock dial centre tap cycles next 3 upcoming events without unlocking
+    static volatile long lockPingAt = -100000;
     static java.util.HashSet<String> lockAlerts;                  // the rows that needed you last frame: a new one pings                               // what the phone is doing (Stage), read each frame
-    static volatile float[] ringScrub;                            // the stage ring a drag seeks on (music): {cx, cy, inner, outer} px                      // what a line does when tapped: open (after the unlock), or show its detail here
+    static volatile RectF track;                                  // the line of the track that plays, px: a finger along it seeks
     static volatile RectF[] homeR = new RectF[0];                 // the timeline's, terminal's or dial's tap areas, what each does, and its Runnable
     static volatile int[] homeKind = new int[0];
     static volatile boolean homeLayout;                           // the lock shows the timeline, the terminal or the dial (a sideways swipe steps the view)
@@ -343,7 +340,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         int cur = lockView >= 0 && android.os.SystemClock.uptimeMillis() - lockViewAt < 120000 ? lockView : HomeViews.of(c);
         int n = HomeViews.NAMES.length;
         lockView = ((cur + dir) % n + n) % n; lockViewAt = android.os.SystemClock.uptimeMillis();
-        lockWipeAt = lockViewAt;                                  // the new view wipes in round the dial
         MetroFx.cue(c, MetroFx.WIPE);
         peekRow = null;
         dataAt = 0;                                               // read again for that view
@@ -480,13 +476,13 @@ final class MetroLock implements HudRenderer.LockPainter {
         if (keys == null) java.util.Arrays.fill(homeKeys, "");
     }
 
-    /** The terminal on the lock: a prompt, then one line per thing (key, value, a note on the right and how it moved since
+    /** The figures that need you on the lock: a line for each (its name, value, a note on the right and how it moved since
      *  you last looked), alerts in red. A tapped line shows its detail lines under it. Returns its bottom. */
 
     java.util.ArrayList<HomeData.Row> only;                       // the rows LockClean gives to show
 
     /** rowsH: the height the rows may take; head: the prompt line on top (the one layout has the dial's head instead) */
-    float terminal(Canvas c, HudRenderer.Data d, float x, float wd, float top, float rowsH) {
+    float rows(Canvas c, HudRenderer.Data d, float x, float wd, float top, float rowsH) {
         if (ctx == null) return top;
         java.util.ArrayList<HomeData.Row> all = new java.util.ArrayList<HomeData.Row>();
         HomeData.Row nw = newRow(d);                               // a notification that just came in types itself in on top
@@ -500,7 +496,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         java.util.ArrayList<Integer> kinds = new java.util.ArrayList<Integer>(); java.util.ArrayList<String> keys = new java.util.ArrayList<String>();
         java.util.HashMap<String, String> was = seen();
         if (peekRow != null && android.os.SystemClock.uptimeMillis() - peekRowAt > 30000) peekRow = null;   // a peek closes by itself
-        float y = top + 14, kw = 64, limit = top + rowsH;
+        float y = top + 14, limit = top + rowsH;
         int ri = 0;
         for (HomeData.Row r : all) {
             if (y + 22 > limit) break;
@@ -509,7 +505,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             // and the playing track is in the deck under it
             if (r.key.equals("rain") || r.key.equals("log")) continue;   // the rain is beside the clock; the log's newest line is your own unlock
             String dl = r.stage || r == nw ? null : delta(was.get(r.key), r.value);
-            text(c, fit(r.label(), 12, mono, kw - 6), x, y, 12, mono, DIM, Paint.Align.LEFT, false);
+            String nm = fit(r.label(), 12, mono, wd * 0.34f); text(c, nm, x, y, 12, mono, DIM, Paint.Align.LEFT, false); p.setTypeface(mono); p.setTextSize(u(12)); float kw = p.measureText(nm) / k + 10;
             String right = (dl != null ? dl + (r.right.isEmpty() ? "" : "  ") : "") + r.right;
             p.setTypeface(mono); p.setTextSize(u(10));
             float kx = x + wd;                                      // buttons (music) at the right: they act at once, no unlock
@@ -556,7 +552,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             y += 22;
             if (hacks) {                                           // held: what to do with it, each after the unlock
                 for (Object[] dt : r.detail) {
-                    text(c, fit("\u2514 " + dt[0], 11, mono, wd - kw), x + kw - 12, y - 2, 11, mono, TEXT, Paint.Align.LEFT, false);
+                    text(c, fit((String) dt[0], 11, mono, wd - kw), x + kw - 12, y - 2, 11, mono, TEXT, Paint.Align.LEFT, false);
                     rs.add(new RectF(u(x), u(y - 16), u(x + wd), u(y + 4))); op.add((Runnable) dt[1]); kinds.add(H_OPEN); keys.add("");
                     y += 18;
                 }
@@ -565,7 +561,7 @@ final class MetroLock implements HudRenderer.LockPainter {
                 for (Object[] dt : r.detail) {
                     if (y + 18 > limit + 120) break;
                     Runnable act = dt.length > 1 ? (Runnable) dt[1] : null;
-                    text(c, fit("\u2514 " + dt[0], 11, mono, wd - kw), x + kw - 12, y - 2, 11, mono, act != null ? TEXT : SUB, Paint.Align.LEFT, false);
+                    text(c, fit((String) dt[0], 11, mono, wd - kw), x + kw - 12, y - 2, 11, mono, act != null ? TEXT : SUB, Paint.Align.LEFT, false);
                     if (act != null) { rs.add(new RectF(u(x), u(y - 16), u(x + wd), u(y + 4))); op.add(act); kinds.add(H_OPEN); keys.add(""); }
                     y += 18;
                 }
@@ -575,233 +571,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         lockChg.done();
         setHome(rs, op, kinds, keys);
         return y - 6;
-    }
-
-    /** The dial on the lock: the day as a 24-hour ring (midnight at the top), the timed events as arcs in their colour, the
-     *  other moments as ticks (sun, rain, tasks, when to leave), the hours behind you dim, a hand at NOW, the
-     *  notifications as dots where they came in, and in the middle the next thing and how long until it. A tap in the
-     *  middle opens the next thing (after the unlock); a tap on the ring shows the day's reading there (free time, events
-     *  left, the cell) for five seconds; a tap on a dot reads that notification there. Returns its bottom. */
-
-    float dial(Canvas c, HudRenderer.Data d, float x, float wd, float top, long now, float R) {
-        if (ctx == null) return top;
-        java.util.ArrayList<HomeData.Item> all = itemsC;
-        boolean small = R < 100;
-        float cx = x + wd / 2, cy = top + 30 + R + 8;
-        long a = HomeData.dayStart();
-        int vHue = HudFrame.viewCol(lockViewNow());
-        dialRing.set(u(cx - R), u(cy - R), u(cx + R), u(cy + R));
-        RectF ring = dialRing;
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
-        p.setStrokeWidth(u(5)); p.setColor(RULE); c.drawOval(ring, p);   // thinner day ring
-        SolarTrack.draw(c, p, ring, u(2f), 360f);
-        float wq = ambientMode ? 1f : wakeQ(0, 650);                  // after waking the day sweeps in and the hand turns to now
-        float nowDeg = (now - a) / 86400000f * 360f;
-        long upD = android.os.SystemClock.uptimeMillis();
-        float wq2 = fx() && !ambientMode ? Math.max(0, Math.min(1, (upD - lockWipeAt) / 450f)) : 1;   // a view switch: the day fills in behind a bright head
-        if (wq2 < 1) schedule(16);
-        p.setColor(alpha(vHue, 0.35f)); c.drawArc(ring, -90, nowDeg * Math.min(wq, wq2), false, p);   // behind you in active view hue
-        if (wq2 < 1) for (int k = 0; k < 4; k++) { p.setColor(alpha(vHue, 1f - k * 0.25f)); c.drawArc(ring, wq2 * 360 - 90 - k * 6, 6, false, p); }
-        if (upD - lockPingAt < 700 && fx()) {                     // a new alert: one ring outward
-            float pq = (upD - lockPingAt) / 700f, pe = 1 - (1 - pq) * (1 - pq) * (1 - pq);
-            p.setStrokeWidth(u(1.5f)); p.setColor(alpha(RED, 1 - pq));
-            c.drawCircle(u(cx), u(cy), u(16 + (R + 14) * pe), p);
-            p.setStrokeWidth(u(5)); schedule(16);
-        }
-        HomeData.Item next = null;
-        for (HomeData.Item it : all) {
-            float s0 = (it.at - a) / 86400000f * 360f;
-            if (s0 > 360 * wq) { /* not swept in yet */ }
-            else if (it.kind == HomeData.EVENT && !it.allDay && it.end > it.at) {   // an event: its arc
-                float sw = Math.max(2f, (it.end - it.at) / 86400000f * 360f);
-                p.setStrokeWidth(u(6)); p.setColor(it.end < now ? alpha(it.col, 0.4f) : it.col);
-                if (it.due) p.setColor(RED);
-                c.drawArc(ring, -90 + s0, sw, false, p);
-            } else {                                              // anything else: a tick outside the ring
-                double ang = Math.toRadians(s0 - 90);
-                float r0 = R + 9, r1 = R + (HomeData.slim(it.kind) ? 15 : 19);
-                p.setStrokeWidth(u(it.kind == HomeData.PLAN ? 1.2f : 2.2f)); p.setColor(it.at < now ? alpha(it.col, 0.4f) : it.col);
-                c.drawLine(u(cx + r0 * (float) Math.cos(ang)), u(cy + r0 * (float) Math.sin(ang)), u(cx + r1 * (float) Math.cos(ang)), u(cy + r1 * (float) Math.sin(ang)), p);
-            }
-            if (next == null && it.at >= now && it.kind != HomeData.SUN && it.kind != HomeData.PLAN) next = it;
-        }
-        for (int hh = 0; hh < 24; hh += 6) {                      // 00, 06, 12, 18
-            double ang = Math.toRadians(hh * 15 - 90);
-            float hq = wakeQ(150 + hh / 6 * 90L, 200);            // waking: the hours light up one after another
-            if (hq <= 0) continue;
-            text(c, Metro.d2(hh), cx + (R - 22) * (float) Math.cos(ang), cy + (R - 22) * (float) Math.sin(ang) + 4, 10, mono, hq < 1 ? alpha(Metro.ACCENT, hq) : DIM, Paint.Align.CENTER, false);
-        }
-        float hsp = fx() ? Math.max(0, Math.min(1, (upD - wakeAt) / 900f)) : 1;   // waking: the hand swings past now and settles
-        if (hsp < 1) schedule(16);
-        double na = Math.toRadians(nowDeg * Motion.spring(hsp) - 90);   // the hand in active view hue
-        p.setStrokeWidth(u(2)); p.setColor(vHue); p.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(u(cx + (R - 34) * (float) Math.cos(na)), u(cy + (R - 34) * (float) Math.sin(na)), u(cx + (R + 12) * (float) Math.cos(na)), u(cy + (R + 12) * (float) Math.sin(na)), p);
-        p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
-        // the notifications as dots inside the ring, where they came in; a tap reads one here
-        java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();
-        java.util.ArrayList<Integer> ks = new java.util.ArrayList<Integer>(); java.util.ArrayList<String> ky = new java.util.ArrayList<String>();
-        String pk = peekRow;
-        if (pk != null && android.os.SystemClock.uptimeMillis() - peekRowAt > (pk.equals("ring") ? 5000 : 30000)) { peekRow = pk = null; }
-        else if (pk != null) schedule(1000);
-        for (int i = 0; i < Link.nKey.length && i < Link.nWhen.length && i < 30; i++) {
-            if (Link.nWhen[i] < a || Link.nWhen[i] >= a + 86400000L || !HomeData.feedWorthy(i)) continue;
-            double ang = Math.toRadians((Link.nWhen[i] - a) / 86400000f * 360f * wq - 90);
-            float dx = cx + (R - 13) * (float) Math.cos(ang), dy = cy + (R - 13) * (float) Math.sin(ang);
-            boolean on = ("n:" + Link.nKey[i]).equals(pk);
-            p.setColor(on ? TEXT : Metro.ACCENT); c.drawCircle(u(dx), u(dy), u(on ? 3.2f : 2.2f), p);
-            final int ni = i; final android.content.Context cx0 = ctx;
-            Runnable openIt = on && cx0 != null && i < Link.nIntent.length && Link.nIntent[i] != null ? new Runnable() { public void run() {   // read here, a second tap opens it after the unlock
-                try { Shade.open(cx0, Shade.pkg(ni), Shade.clear(ni), Link.nIntent[ni]); } catch (Throwable ignored) { }
-            } } : null;
-            rs.add(new RectF(u(dx - 11), u(dy - 11), u(dx + 11), u(dy + 11))); op.add(openIt); ks.add(openIt != null ? H_OPEN : H_PEEK); ky.add("n:" + Link.nKey[i]);
-        }
-        int nj = -1;
-        if (pk != null && pk.startsWith("n:")) for (int i = 0; i < Link.nKey.length; i++) if (pk.equals("n:" + Link.nKey[i])) { nj = i; break; }
-        float ls = small ? 15 : 20;
-        Stage sg = stageNow;
-        ringScrub = null;
-        if (sg != null) {                                         // the stage's progress: a ring outside the day's ticks
-            float sr = R + 24;
-            dialOuter.set(u(cx - sr), u(cy - sr), u(cx + sr), u(cy + sr));
-            RectF so = dialOuter;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(u(4)); p.setColor(RULE); c.drawOval(so, p);
-            float f = sg.kind == Stage.MUSIC && scrubF >= 0 ? scrubF : sg.ring;
-            if (sg.kind == Stage.MUSIC && Link.mTitle != null && !Link.mTitle.equals(tapeTitle)) { if (tapeTitle != null && fx()) MetroFx.cue(ctx, MetroFx.TAPE); tapeTitle = Link.mTitle; tapeAt = upD; }
-            if (sg.kind == Stage.MUSIC && scrubF < 0 && fx() && upD - tapeAt < 600) { float lq = (upD - tapeAt) / 600f; f = f * (1 - (1 - lq) * (1 - lq) * (1 - lq)); schedule(16); }   // a new track: the tape counts up to where it is
-            if (sg.kind == Stage.MUSIC) {                         // the player: a tape lit to the position, a split playhead, keys in its bottom arc
-                p.setStrokeWidth(u(6)); p.setColor(0xFF000000); c.drawOval(so, p);
-                for (int i = 0; i < 72; i++) {
-                    float a0 = i * 5;
-                    if (a0 > 360 * wq) break;
-                    p.setColor(a0 / 360f < Math.max(0, f) ? alpha(sg.col, i % 6 == 0 ? 1f : 0.8f) : RULE);
-                    c.drawArc(so, a0 - 90 + 0.8f, 3.4f, false, p);
-                }
-                if (f >= 0) {
-                    double ha = Math.toRadians(f * 360 - 90), hr = Math.toRadians(f * 360 - 90 - 1.4), hc = Math.toRadians(f * 360 - 90 + 1.4);
-                    p.setStrokeWidth(u(1.6f));
-                    p.setColor(alpha(RED, 0.6f)); c.drawLine(u(cx + (sr - 7) * (float) Math.cos(hr)), u(cy + (sr - 7) * (float) Math.sin(hr)), u(cx + (sr + 7) * (float) Math.cos(hr)), u(cy + (sr + 7) * (float) Math.sin(hr)), p);
-                    p.setColor(alpha(HomeData.CYAN, 0.6f)); c.drawLine(u(cx + (sr - 7) * (float) Math.cos(hc)), u(cy + (sr - 7) * (float) Math.sin(hc)), u(cx + (sr + 7) * (float) Math.cos(hc)), u(cy + (sr + 7) * (float) Math.sin(hc)), p);
-                    p.setColor(TEXT); c.drawLine(u(cx + (sr - 8) * (float) Math.cos(ha)), u(cy + (sr - 8) * (float) Math.sin(ha)), u(cx + (sr + 8) * (float) Math.cos(ha)), u(cy + (sr + 8) * (float) Math.sin(ha)), p);
-                }
-                boolean playing = Link.mState == 3;
-                for (int q = 0; q < 3; q++) {                    // previous, play/pause, next: at once, no unlock
-                    double ka = Math.toRadians(Stage.KEY_DEG[q] - 90);
-                    float kx = cx + sr * (float) Math.cos(ka), kyy = cy + sr * (float) Math.sin(ka), kz = 24;
-                    Metro.ncShape(path, u(kx - kz / 2), u(kyy - kz / 2), u(kx + kz / 2), u(kyy + kz / 2), u(5), u(2), u(7));
-                    p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(q == 1 ? 1.5f : 1f))); p.setColor(q == 1 ? sg.col : LINE); c.drawPath(path, p);
-                    keyGlyph(c, q, kx, kyy, 5.5f, playing, q == 1 ? sg.col : TEXT);
-                    rs.add(new RectF(u(kx - kz / 2 - 5), u(kyy - kz / 2 - 5), u(kx + kz / 2 + 5), u(kyy + kz / 2 + 5))); op.add(Stage.media(ctx, Stage.KEY_CMD[q])); ks.add(H_NOW); ky.add("");
-                    p.setStyle(Paint.Style.STROKE);
-                }
-            } else if (f >= 0) { p.setColor(sg.col); c.drawArc(so, -90, 360 * f * wq, false, p); }
-            p.setStyle(Paint.Style.FILL);
-            if (sg.kind == Stage.MUSIC && Link.mDur > 0) ringScrub = new float[]{u(cx), u(cy), u(sr - 14), u(sr + 16)};   // drag it to seek
-            schedule(sg.kind == Stage.TIMER || sg.kind == Stage.MUSIC || sg.kind == Stage.MOVING ? (scrubF >= 0 ? 40 : 1000) : 5000);
-        }
-        if (sg != null && pk == null) {                           // what the phone is doing: its three lines in the middle
-            String bg = sg.kind == Stage.MUSIC && scrubF >= 0 ? Stage.mmss((long) (scrubF * Link.mDur)) : sg.big;
-            text(c, fit(sg.label.toUpperCase(Locale.getDefault()), small ? 9 : 10, mono, 2 * (R - 26)), cx, cy - (small ? 18 : 24), small ? 9 : 10, mono, sg.col, Paint.Align.CENTER, true);
-            float bs = bg.length() > 6 ? (small ? 24 : 30) : (small ? 30 : 38);
-            String fb = fit(bg, bs, light, 2 * (R - 22));
-            if (!fb.equals(bigNow)) { bigWas = bigNow; bigNow = fb; bigAt = upD; }
-            float oq = fx() ? Math.min(1, (upD - bigAt) / 260f) : 1;
-            if (oq < 1) {                                         // a counter's digits roll into place
-                p.setStyle(Paint.Style.FILL); p.setTypeface(light); p.setTextSize(u(bs)); p.setColor(TEXT); p.setTextAlign(Paint.Align.CENTER);
-                Motion.odometer(c, p, fb, bigWas, oq, u(cx), u(cy + bs * 0.36f));
-                schedule(16);
-            } else text(c, fb, cx, cy + bs * 0.36f, bs, light, TEXT, Paint.Align.CENTER, false);
-            text(c, fit(sg.sub.toUpperCase(Locale.getDefault()), 10, mono, 2 * (R - 24)), cx, cy + bs * 0.36f + 16, 10, mono, SUB, Paint.Align.CENTER, false);
-        } else if (nj >= 0) {                                     // a notification read on the lock (compact-safe)
-            boolean compact = ctx != null && Prefs.bool(ctx, "lkCompactNotes", true);
-            String appNm = nj < Link.nApp.length && Link.nApp[nj].length() > 0 ? Link.nApp[nj] : "NOTIFICATION";
-            if (compact) {
-                int cnt = 0;
-                String npkg = nj < Link.nPkg.length ? Link.nPkg[nj] : "";
-                for (int i = 0; i < Link.nPkg.length; i++) if (npkg.equals(Link.nPkg[i])) cnt++;
-                long ageM = nj < Link.nWhen.length && Link.nWhen[nj] > 0 ? Math.max(0, (now - Link.nWhen[nj]) / 60000L) : 0;
-                text(c, fit(appNm.toUpperCase(Locale.ROOT), 10, mono, 2 * (R - 28)), cx, cy - 8, 10, mono, vHue, Paint.Align.CENTER, true);
-                text(c, cnt + (cnt == 1 ? " NOTE" : " NOTES") + (ageM > 0 ? " \u00b7 " + ageM + "M AGO" : " \u00b7 NOW"), cx, cy + 12, 11, mono, TEXT, Paint.Align.CENTER, false);
-            } else {
-                String who = People.msgSender(nj);
-                String head = appNm + (who != null ? " \u00b7 " + who : "");
-                text(c, fit(head.toUpperCase(Locale.ROOT), 10, mono, 2 * (R - 30)), cx, cy - (small ? 22 : 34), 10, mono, Metro.ACCENT, Paint.Align.CENTER, true);
-                String body = (nj < Link.nTitle.length && who == null ? Link.nTitle[nj] + ": " : "") + (nj < Link.nText.length ? Link.nText[nj] : "");
-                ArrayList<String> L = wrap(body, small ? 11 : 13, light, small ? 2 * (R - 30) : 170, small ? 3 : 4);
-                for (int i = 0; i < L.size(); i++) text(c, L.get(i), cx, cy - (small ? 6 : 12) + i * (small ? 13 : 17), small ? 11 : 13, light, TEXT, Paint.Align.CENTER, false);
-            }
-        } else if ("ring".equals(pk)) {                           // the ring tapped: the day's reading
-            long free = 0, end = a + 22 * 3600000L; int left = 0;
-            java.util.ArrayList<HomeData.Item> timed = new java.util.ArrayList<HomeData.Item>();
-            for (HomeData.Item it : all) if (it.kind == HomeData.EVENT && !it.allDay) { timed.add(it); if (it.at > now) left++; }
-            if (now < end) for (long[] g : DayPlan.gaps(timed, now, end)) free += g[1] - g[0];
-            text(c, "TODAY", cx, cy - (small ? 16 : 22), small ? 9 : 10, mono, Metro.ACCENT, Paint.Align.CENTER, true);
-            text(c, Ops.dur(free) + " free", cx, cy + 4, small ? 15 : 19, light, TEXT, Paint.Align.CENTER, false);
-            String cellInfo = "cell " + d.battery + "%";
-            if (d.charging) {
-                StringBuilder cb = new StringBuilder();
-                if (!Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.2f) cb.append(String.format(Locale.US, "%.1fW", Math.abs(d.pwrW)));
-                if (d.fullInMs > 0) { if (cb.length() > 0) cb.append(" \u00b7 "); cb.append("FULL ").append(hm(d, now + d.fullInMs)); }
-                if (cb.length() > 0) cellInfo = cb.toString();
-            }
-            text(c, left + (left == 1 ? " event" : " events") + " left \u00b7 " + cellInfo, cx, cy + (small ? 20 : 26), small ? 9 : 10, mono, SUB, Paint.Align.CENTER, false);
-        } else if (next != null) {
-            final HomeData.Item mg = MeetingGuard.imminent(all, now);
-            ArrayList<HomeData.Item> up = new ArrayList<HomeData.Item>();
-            for (HomeData.Item it : all) if (it.kind == HomeData.EVENT && !it.allDay && it.end > now && up.size() < 3) up.add(it);
-            HomeData.Item shown = mg != null ? mg : up.isEmpty() ? next : up.get(Math.abs(lockHeroIdx) % up.size());
-            long in = shown.at - now;
-            String tag = mg != null ? "JOIN + QUIET" : (in <= 0 ? "ON NOW" : "IN " + Ops.dur(in).toUpperCase(Locale.ROOT));
-            if (mg == null && up.size() > 1) tag += " \u00b7 " + ((Math.abs(lockHeroIdx) % up.size()) + 1) + "/" + up.size();
-            boolean lkPriv = ctx != null && Prefs.bool(ctx, "lkPrivate", false);
-            String shownTitle = lkPriv ? "BUSY" : shown.title;
-            String preAlm = LockHome.preAlarmTag(d != null ? d.alarmAt : 0, now);
-            text(c, hm(d, now), cx, cy - 6, 30, light, TEXT, Paint.Align.CENTER, false);
-            text(c, !preAlm.isEmpty() ? preAlm : tag, cx, cy + 12, 10, mono, !preAlm.isEmpty() ? HomeData.ORANGE : mg != null ? GREEN : shown.due ? RED : vHue, Paint.Align.CENTER, true);
-            text(c, fit(shownTitle, 11, mono, 2 * (R - 28)), cx, cy + 26, 11, mono, SUB, Paint.Align.CENTER, false);
-        } else {
-            String idle = building ? "reading\u2026" : "nothing ahead";
-            if (!building && d.charging) {
-                StringBuilder cb = new StringBuilder();
-                if (!Float.isNaN(d.pwrW) && Math.abs(d.pwrW) >= 0.2f) cb.append(String.format(Locale.US, "%.1f W", Math.abs(d.pwrW)));
-                if (d.fullInMs > 0) { if (cb.length() > 0) cb.append(" \u00b7 "); cb.append("FULL ").append(hm(d, now + d.fullInMs)); }
-                if (cb.length() > 0) idle = cb.toString();
-            }
-            String preAlm = LockHome.preAlarmTag(d != null ? d.alarmAt : 0, now);
-            text(c, hm(d, now), cx, cy + 2, 32, light, TEXT, Paint.Align.CENTER, false);
-            text(c, !preAlm.isEmpty() ? preAlm : idle, cx, cy + 22, 10, mono, !preAlm.isEmpty() ? HomeData.ORANGE : d.charging ? Metro.ACCENT : DIM, Paint.Align.CENTER, false);
-        }
-        float cr = R - 26;                                        // the centre cycles the next 3 events without unlocking (or extends active Kitchen timer +5M / opens stage / joins imminent meeting)
-        final HomeData.Item mgTap = MeetingGuard.imminent(all, now);
-        java.util.ArrayList<String[]> kTimers = ctx != null && sg != null && sg.kind == Stage.TIMER ? Kitchen.timers(ctx) : null;
-        if (kTimers != null && !kTimers.isEmpty()) {
-            final int ktId = Integer.parseInt(kTimers.get(0)[0]);
-            text(c, "TAP +5M", cx, cy + 36, 10, mono, HomeData.GREEN, Paint.Align.CENTER, true);
-            rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr)));
-            op.add(new Runnable() { public void run() { Kitchen.extend(ctx, ktId, 5); Stage.cachedAt = 0; MetroLock.kickNow(); } });
-            ks.add(H_NOW); ky.add("kt5");
-        } else if (sg != null && sg.open != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(sg.open); ks.add(H_OPEN); ky.add(""); }
-        else if (mgTap != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { MeetingGuard.joinAndQuiet(ctx, mgTap); } }); ks.add(H_OPEN); ky.add(""); }
-        else if (next != null) { rs.add(new RectF(u(cx - cr), u(cy - cr), u(cx + cr), u(cy + cr))); op.add(new Runnable() { public void run() { lockHeroIdx = (lockHeroIdx + 1) % 3; } }); ks.add(H_NOW); ky.add("hero"); }
-        float fpSafe = (c.getHeight() * LOCK_BOTTOM) / Math.max(0.01f, u(1f)) - 14f;
-        float bot = cy + R + (sg != null ? (sg.kind == Stage.MUSIC ? 44 : 32) : 34);
-        bot = Math.min(bot, fpSafe);
-        rs.add(new RectF(u(cx - R - 20), u(cy - R - 20), u(cx + R + 20), u(cy + R + 20))); op.add(null); ks.add(H_PEEK); ky.add("ring");
-        setHome(rs, op, ks, ky);
-        schedule(60000 - now % 60000);
-        return bot;   // room for bottom corner chips, player keys, or charge ETA
-    }
-
-    /** a transport glyph centred on (x, y) in design units, g its half height: 0 previous, 1 play or pause, 2 next */
-    void keyGlyph(Canvas c, int kind, float x, float y, float g, boolean playing, int col) {
-        p.setStyle(Paint.Style.FILL); p.setColor(col);
-        Path t = new Path();
-        if (kind == 1 && playing) { c.drawRect(u(x - g * 0.8f), u(y - g), u(x - g * 0.25f), u(y + g), p); c.drawRect(u(x + g * 0.25f), u(y - g), u(x + g * 0.8f), u(y + g), p); return; }
-        if (kind == 1) { t.moveTo(u(x - g * 0.6f), u(y - g)); t.lineTo(u(x + g), u(y)); t.lineTo(u(x - g * 0.6f), u(y + g)); t.close(); c.drawPath(t, p); return; }
-        float dir = kind == 2 ? 1 : -1;
-        t.moveTo(u(x - dir * g * 0.7f), u(y - g)); t.lineTo(u(x + dir * g * 0.45f), u(y)); t.lineTo(u(x - dir * g * 0.7f), u(y + g)); t.close(); c.drawPath(t, p);
-        float bx = x + dir * g * 0.55f;
-        c.drawRect(u(Math.min(bx, bx + dir * g * 0.3f)), u(y - g), u(Math.max(bx, bx + dir * g * 0.3f)), u(y + g), p);
     }
 
     /** an app's label from the package manager (cached), else the last part of its package name */

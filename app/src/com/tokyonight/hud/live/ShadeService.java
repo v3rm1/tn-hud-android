@@ -70,7 +70,7 @@ public class ShadeService extends AccessibilityService {
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         sp = Prefs.of(this);
         dp = getResources().getDisplayMetrics().density;
-        try { mono = Typeface.createFromAsset(getAssets(), "JetBrainsMono-Regular.ttf"); } catch (Exception e) { mono = Typeface.MONOSPACE; }
+        mono = MetroShade.mono(this);
         sp.registerOnSharedPreferenceChangeListener(prefL);
         Link.listen(linkL, true);
         addStrip();
@@ -449,15 +449,13 @@ public class ShadeService extends AccessibilityService {
                     case MotionEvent.ACTION_DOWN: {
                         x0 = e.getRawX(); y0 = e.getRawY(); longed = false; seeking = false; ownDownAt = android.os.SystemClock.uptimeMillis(); keepAwake();
                         MetroFx.cue(ShadeService.this, MetroFx.TOUCH);
-                        float[] rsb = MetroLock.ringScrub;                // the track's ring around the dial: drag to seek
-                        int kh = hit(MetroLock.homeR, x0, y0); int[] kk = MetroLock.homeKind;
-                        boolean onKey = kh >= 0 && kh < kk.length && kk[kh] == MetroLock.H_NOW;   // the player's keys sit on the ring: a tap, not a seek
-                        if (rsb != null && !onKey) { float rad = (float) Math.hypot(x0 - rsb[0], y0 - rsb[1]); if (rad >= rsb[2] && rad <= rsb[3]) { seeking = true; MetroLock.scrubF = ringF(rsb, x0, y0); v.performHapticFeedback(1); MetroLock.kickNow(); break; } }
+                        android.graphics.RectF tr = MetroLock.track;                       // along the track's line: seek
+                        if (tr != null && tr.contains(x0, y0)) { seeking = true; MetroLock.scrubF = along(tr, x0); MetroLock.kickNow(); }
                         hh.postDelayed(hold, 550);
                         break;
                     }
                     case MotionEvent.ACTION_MOVE:
-                        if (seeking) { float[] rsb = MetroLock.ringScrub; if (rsb != null) { MetroLock.scrubF = ringF(rsb, e.getRawX(), e.getRawY());
+                        if (seeking) { android.graphics.RectF tr = MetroLock.track; if (tr != null) { MetroLock.scrubF = along(tr, e.getRawX());
                             int sg0 = (int) (MetroLock.scrubF * 72); if (sg0 != seekSeg) { seekSeg = sg0; MetroFx.seek(ShadeService.this, MetroLock.scrubF); }   // a tick per segment of tape
                             MetroLock.kickNow(); } break; }
                         if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) hh.removeCallbacks(hold);
@@ -618,11 +616,8 @@ public class ShadeService extends AccessibilityService {
     }
 
 
-    /** where on the track's ring a finger is: 0 at the top, clockwise */
-    static float ringF(float[] rsb, float x, float y) {
-        double a = Math.toDegrees(Math.atan2(x - rsb[0], -(y - rsb[1])));
-        return (float) ((a + 360) % 360 / 360);
-    }
+    /** how far along a line a finger is, 0..1 */
+    static float along(android.graphics.RectF r, float x) { return Math.max(0, Math.min(1, (x - r.left) / Math.max(1, r.width()))); }
 
     void onHold(float x, float y) {
         int hl = hit(MetroLock.homeR, x, y);                      // the new notification's row: mute, snooze, mark read

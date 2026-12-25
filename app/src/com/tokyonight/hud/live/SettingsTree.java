@@ -28,7 +28,7 @@ final class SettingsTree {
     // ------------------------------------------------------------------ the settings tree (v157)
     /** {title, summary, card titles...}: Samsung-style groups, text first */
     static final String[][] TREE = {
-            {"Home", "the dial, the timeline and the terminal, the header and map, motion, gestures", "Home", "Header & map", "Now", "Motion", "Gestures"},
+            {"Home", "the day on its thread, all the figures, the header and map, motion, gestures", "Home", "Header & map", "Now", "Motion", "Gestures"},
             {"Lock screen", "the one lock, situations, if it is lost", "Lock screen", "Layout"},
             {"Look", "accent and colour, tile shape, wallpaper, haptics and sounds", "Colour", "Tile look", "Wallpaper", "Display", "Haptics & sounds"},
             {"Apps & panel", "home app, the app list, the switcher, the status bar, the panel, keyboard", "Home app", "App drawer", "Switcher", "Status bar", "Panel everywhere", "Keyboard"},

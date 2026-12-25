@@ -23,7 +23,7 @@ final class DialPlayer {
         {"world", "inner ring: scrub 24h sky & tint"},
         {"rings", "tap: reading  \u00b7  hold: open"},
         {"beside", "tap: all three rings"},
-        {"view name", "tap the bright one: terminal"},
+        {"view name", "tap the bright one: all figures"},
         {"next up", "hold, drag: another time"},
     };
 
@@ -109,17 +109,15 @@ final class DialPlayer {
         d.postInvalidateDelayed(guideUntil - up);
         float dp = d.dp, sd = d.sd;
         Paint p = d.p; android.text.TextPaint tp = d.tp;
-        float h = (GUIDE.length * 20 + 44) * dp, top = cy - h / 2, l = 14 * dp, r = d.getWidth() - 14 * dp;
-        p.setStyle(Paint.Style.FILL); p.setColor(0xF0000000);
-        c.drawRect(l, top, r, top + h, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT);
+        float h = (GUIDE.length * 20 + 44) * dp, top = cy - h / 2, l = 0, r = d.getWidth();
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000);
         c.drawRect(l, top, r, top + h, p);
         tp.setTypeface(MetroShade.mono(d.ms.l)); tp.setTextAlign(Paint.Align.LEFT);
-        tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
-        c.drawText("// GESTURES  \u00b7  TAP TO CLOSE", l + 12 * dp, top + 22 * dp, tp);
+        tp.setTextSize(13 * sd); tp.setColor(Metro.ACCENT);
+        c.drawText("gestures, tap to close", l, top + 22 * dp, tp);
         tp.setTextSize(11 * sd);
         float kw = 0; for (String[] g : GUIDE) kw = Math.max(kw, tp.measureText(g[0]));
-        float kx = l + 12 * dp, vx = kx + kw + 10 * dp;
+        float kx = l, vx = kx + kw + 10 * dp;
         for (int i = 0; i < GUIDE.length; i++) {
             float y = top + (44 + i * 20) * dp;
             tp.setTextSize(11 * sd); tp.setColor(HomeData.ORANGE);

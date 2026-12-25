@@ -29,19 +29,17 @@ import java.util.Map;
  *
  *   header    the time, the date and the charge on one line; under it the phone's own state, only what is out of the ordinary
  *             (a tap unfolds SysSheet)
- *   list      notifications as plain rows: the app, the title, when. The first is open with what can be done about it, the rest
- *             fold to a line; a tap on the time opens or folds one
+ *   list      notifications as plain rows on the day's thread: the app, when it came, the title. The first is open with what can be
+ *             done about it and parts the thread, the rest fold to a line; "more" opens one
  *   bottom    within the thumb's reach: brightness, five switches as marks and names, the others with "more"
  */
 final class MetroShade {
     static final int FG = Metro.TEXT, DIM = Metro.DIM, SUB = Metro.SUB, LINE = Metro.LINE, RED = Metro.RED;
 
-    /** one font everywhere TN-HUD draws text (start, panel, sys sheet, lock, sheets, settings, data): JetBrains Mono, in four weights */
-    static Typeface light, regular, semi;
-    static Typeface condM, condS;
-    static Typeface monoTf;
-    /** data: JetBrains Mono Regular (the same font; digits are all one width) */
-    static Typeface mono(Context c) { if (monoTf == null) monoTf = font(c, "JetBrainsMono-Regular.ttf"); return monoTf; }                     // the same JetBrains Mono faces, by weight (Light, Medium, SemiBold)
+    /** the letters: the phone's plain face in four weights; JetBrains Mono (code) only in the keyboard's strip */
+    static Typeface light, regular, semi, condM, condS; private static Typeface code;
+    static Typeface mono(Context c) { fonts(c); return regular; }
+    static Typeface code(Context c) { if (code == null) code = font(c, "JetBrainsMono-Regular.ttf"); return code; }
 
     final Context c;
     final Shade.Host host;
@@ -60,7 +58,7 @@ final class MetroShade {
     final SharedPreferences sp;
     final Typeface mono;
     final float dp;
-    final LinearLayout view, notes;
+    final LinearLayout view; final Threaded notes;
     final QuickGrid quick;
     final TextView clock, date, charge, barVal, more;
     TextView nCount; LinearLayout nWords;                         // how many notifications, and the words at the right of that line
@@ -74,8 +72,8 @@ final class MetroShade {
 
     static void fonts(Context c) {
         if (light != null) return;
-        light = font(c, "JetBrainsMono-Light.ttf"); regular = font(c, "JetBrainsMono-Regular.ttf"); semi = font(c, "JetBrainsMono-SemiBold.ttf");
-        condM = font(c, "JetBrainsMono-Medium.ttf"); condS = font(c, "JetBrainsMono-SemiBold.ttf");
+        light = Typeface.create("sans-serif-light", Typeface.NORMAL); regular = Typeface.create("sans-serif", Typeface.NORMAL);
+        condM = semi = condS = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     }
 
     MetroShade(Context ctx, Shade.Host h, Typeface tf, boolean overlay, int topPad) {
@@ -124,7 +122,7 @@ final class MetroShade {
             LinearLayout shd = new LinearLayout(c);
             shd.setGravity(Gravity.CENTER_VERTICAL);
             sysHead = tv("phone", 12, DIM);
-            shd.addView(sysHead, new LinearLayout.LayoutParams(px(KEY), ViewGroup.LayoutParams.WRAP_CONTENT));
+            shd.addView(sysHead, new LinearLayout.LayoutParams(px(76), ViewGroup.LayoutParams.WRAP_CONTENT));
             sysLine = tv("", 12, FG);
             sysLine.setSingleLine(true); sysLine.setEllipsize(TextUtils.TruncateAt.END);
             shd.addView(sysLine, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -148,9 +146,9 @@ final class MetroShade {
         nh.addView(nWords);
         nh.setMinimumHeight(px(40));
         list.addView(nh);
-        notes = new LinearLayout(c);
-        notes.setOrientation(LinearLayout.VERTICAL);
-        notes.setPadding(0, 0, 0, px(16));
+        notes = new Threaded(c);
+        notes.setPadding(notes.getPaddingLeft(), 0, 0, px(16));
+        notes.beside = new Threaded.Beside() { public void read(DayThread.Marks m) { for (int i = 0; i < notes.getChildCount(); i++) { View v = notes.getChildAt(i); if (v.getTag() instanceof float[]) { float[] f = (float[]) v.getTag(); m.add(v.getTop(), v.getBottom(), f[1], f[0]); } } } };      // each where it came in the day, the open one apart
         list.addView(notes);
         ScrollView sv = new ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
@@ -210,7 +208,7 @@ final class MetroShade {
     void opened() { quick.open(false); openItem = null; }
 
     /** the first column, as in the home's rows */
-    static final int KEY = 76;
+    static final int KEY = 72;
 
     /** a word that does something: no box, a finger's height */
     TextView word(String label, int col, final Runnable r) {
@@ -591,16 +589,13 @@ final class MetroShade {
 
         notes.removeAllViews();
         if (Link.mediaActive() && Link.mTitle != null && !Link.mTitle.isEmpty()) {
-            LinearLayout body = row(notes, "playing", Metro.ACCENT);
+            LinearLayout body = row(notes, "playing", 0, Metro.ACCENT, true);
             body.addView(line(Link.mTitle, 15, FG, 1));
             if (Link.mArtist != null && !Link.mArtist.isEmpty()) body.addView(line(Link.mArtist, 12, DIM, 1));
             if (Link.mDur > 0) {
-                View pos = new View(c);
-                final float frac = Math.max(0f, Math.min(1f, Link.mPos / (float) Link.mDur));
-                pos.setBackground(new Progress(frac, Math.max(2, px(2))));
-                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(2, px(2)));
-                plp.topMargin = px(8);
-                body.addView(pos, plp);
+                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(34));
+                plp.topMargin = px(6);
+                body.addView(new Track(c), plp);
             }
             LinearLayout mr = new LinearLayout(c);
             mr.addView(chip(Link.mState == 3 ? "pause" : "play", new Runnable() { public void run() { Link.send(c, "media", "toggle", 0); refillSoon(); } }));
@@ -660,7 +655,7 @@ final class MetroShade {
             if (qc[0] > 0) qsb.append(qc[0]).append(" vip");
             if (qc[1] > 0) qsb.append(qsb.length() > 0 ? " \u00b7 " : "").append(qc[1]).append(qc[1] == 1 ? " chat" : " chats");
             if (qc[2] > 0) qsb.append(qsb.length() > 0 ? " \u00b7 " : "").append(qc[2]).append(" other");
-            LinearLayout body = row(notes, "quiet", Metro.ACCENT);
+            LinearLayout body = row(notes, "quiet", 0, Metro.ACCENT, false);
             body.addView(line("while quiet " + QuietDigest.minutes(c) + " min", 15, FG, 1));
             if (qsb.length() > 0) body.addView(line(qsb.toString(), 12, DIM, 1));
             LinearLayout qbtns = new LinearLayout(c);
@@ -721,9 +716,9 @@ final class MetroShade {
             if (thread) for (int i : idx) via.add(i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : Link.nPkg[i]);
             int col = MetroIcons.colour(c, thread ? Link.nPkg[first] : pkg), head = MetroIcons.lum(col) > 0.3f ? col : SUB;   // the app's icon colour
             boolean isVip = Vip.is(c, Moments.str(Link.nTitle, first));
-            String name = app.toLowerCase(Locale.getDefault()) + (idx.size() > 1 ? " " + idx.size() : "");
-            LinearLayout body = row(notes, name, isVip ? HomeData.ORANGE : SubAppChrome.nightTint(c, head));
-            if (thread) body.addView(line("in " + TextUtils.join(" and ", via), 11, DIM, 1));
+            String name = app.toLowerCase(Locale.getDefault());
+            int hue = isVip ? HomeData.ORANGE : SubAppChrome.nightTint(c, head); LinearLayout body = null;
+            if (thread) { body = row(notes, name, 0, hue, false); body.addView(line("in " + TextUtils.join(" and ", via), 11, DIM, 1)); name = ""; }
             if (idx.size() >= 4) {
                 final ArrayList<Integer> grpIdx = new ArrayList<Integer>(idx);
                 final String grpName = app;
@@ -745,16 +740,16 @@ final class MetroShade {
                     } }).show();
                     return true;
                 } });
-                body.addView(sumChip);
+                body = row(notes, name, 0, hue, false); name = ""; body.addView(sumChip);
             }
             int shown = expanded.contains(pkg) ? idx.size() : Math.min(3, idx.size());
-            for (int k = 0; k < shown; k++) body.addView(item(idx.get(k)));
+            for (int k = 0; k < shown; k++) { int i = idx.get(k); boolean op = opens(i); body = row(notes, k == 0 ? name : "", i < Link.nWhen.length ? Link.nWhen[i] : 0, hue, op); body.addView(item(i, op)); }
             if (shown < idx.size()) body.addView(chip(idx.size() - shown + " more", DIM, new Runnable() { public void run() { expanded.add(pkg); fill(); } }));
         }
         if (!noise.isEmpty()) {
             final boolean open = expanded.contains("\u0000noise");
             notes.addView(chip(noise.size() + " likely noise", open ? Metro.ACCENT : DIM, new Runnable() { public void run() { if (open) expanded.remove("\u0000noise"); else expanded.add("\u0000noise"); fill(); } }));
-            if (open) for (int i : noise) { LinearLayout body = row(notes, i < Link.nApp.length ? Link.nApp[i].toLowerCase(Locale.getDefault()) : "", DIM); body.addView(item(i)); }
+            if (open) for (int i : noise) { boolean op = opens(i); row(notes, i < Link.nApp.length ? Link.nApp[i].toLowerCase(Locale.getDefault()) : "", i < Link.nWhen.length ? Link.nWhen[i] : 0, DIM, op).addView(item(i, op)); }
         }
     }
 
@@ -764,16 +759,27 @@ final class MetroShade {
         nWords.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(40)));
     }
 
-    /** a row of the list as on the home: its key in the first column, the rest beside it; returns the rest, to be filled */
-    LinearLayout row(LinearLayout to, String key, int col) {
-        LinearLayout r = new LinearLayout(c), body = new LinearLayout(c);
-        TextView k = line(key, 12, col, 2);
-        k.setPadding(0, px(4), px(10), 0);
-        r.addView(k, new LinearLayout.LayoutParams(px(KEY), ViewGroup.LayoutParams.WRAP_CONTENT));
+    /** a row on the thread: the key and when it came in the first column, the rest beside it; returns the rest, to be filled */
+    LinearLayout row(LinearLayout to, String key, long at, int col, boolean open) {
+        LinearLayout r = new LinearLayout(c), body = new LinearLayout(c), left = new LinearLayout(c);
+        left.setOrientation(LinearLayout.VERTICAL); left.setPadding(0, px(3), px(10), 0);
+        if (!key.isEmpty()) left.addView(line(key, 12, col, 2));
+        if (at > 0) { TextView w = tv(came(at), 12, SUB); w.setFontFeatureSettings("tnum"); w.setContentDescription("came " + came(at)); left.addView(w); }
+        r.addView(left, new LinearLayout.LayoutParams(px(KEY), ViewGroup.LayoutParams.WRAP_CONTENT));
         body.setOrientation(LinearLayout.VERTICAL);
         r.addView(body, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.setTag(new float[]{at > 0 ? DayThread.hour(at) : -1, open ? 1 : 0});
         to.addView(r, lp(12));
         return body;
+    }
+
+    /** the time, with the day when it wasn't today */
+    static String came(long at) { return at >= HomeData.dayStart() ? Day.hm(at) : new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(at)); }
+
+    /** this one is shown open: the first, unless you chose another; one you are answering */
+    boolean opens(int i) {
+        String k = i < Link.nKey.length ? Link.nKey[i] : ""; if (firstItem == null) firstItem = k;
+        return k.equals(openItem == null ? firstItem : openItem) || k.equals(replyKey) || k.equals(sentKey) && android.os.SystemClock.uptimeMillis() - sentAt < 4000;
     }
 
     TextView line(String s, float sp_, int col, int most) {
@@ -783,18 +789,16 @@ final class MetroShade {
         return t;
     }
 
-    /** how far the track is: a thin line */
-    static final class Progress extends android.graphics.drawable.Drawable {
-        final android.graphics.Paint p = new android.graphics.Paint(); final float at; final int h;
-        Progress(float at, int h) { this.at = at; this.h = h; }
-        @Override public void draw(android.graphics.Canvas c) {
-            android.graphics.Rect b = getBounds();
-            p.setColor(LINE); c.drawRect(b.left, b.top, b.right, b.top + h, p);
-            p.setColor(Metro.ACCENT); c.drawRect(b.left, b.top, b.left + b.width() * at, b.top + h, p);
+    /** the track as the home draws it: its waves, bright as far as it has played; a finger on it seeks */
+    static final class Track extends View {
+        private final Strands line = new Strands(); private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); private final float dp;
+        Track(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setContentDescription("how far the track is"); }
+        @Override protected void onDraw(android.graphics.Canvas c) { if (line.draw(c, p, Strands.WAVE, getWidth(), getHeight(), 0, Link.mDur > 0 ? Math.max(0, Math.min(1, Stage.position() / (float) Link.mDur)) : 0, Link.mState == 3 ? 1 : 0.14f, HomeData.VIOLET, Motion.on(getContext()), dp, Motion.now())) postInvalidateDelayed(16); }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) { MetroFx.both(this, MetroFx.TICK); Stage.seek(getContext(), e.getX() / Math.max(1, getWidth())); }
+            return true;
         }
-        @Override public void setAlpha(int a) { }
-        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
-        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     /** who a conversation notification is from (its title, lower case, without "(3 messages)"), or null when it isn't one */
@@ -835,24 +839,21 @@ final class MetroShade {
         return true;
     }
 
-    /** one notification: its title and when, a line of its text; open, all of it and what can be done about it. A tap opens
+    /** one notification: its title, a line of its text; open, all of it and what can be done about it. A tap opens
      *  it in its app, a sideways swipe dismisses, a hold brings more */
-    View item(final int i) {
+    View item(final int i, final boolean open) {
         final LinearLayout item = new LinearLayout(c);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setBackgroundColor(0xFF000000);
         item.setPadding(0, 0, 0, px(8));
         final String iKey = i < Link.nKey.length ? Link.nKey[i] : "";
-        if (firstItem == null) firstItem = iKey;
-        final boolean open = iKey.equals(openItem == null ? firstItem : openItem) || iKey.equals(replyKey) || iKey.equals(sentKey) && android.os.SystemClock.uptimeMillis() - sentAt < 4000;
         String nPkg = i < Link.nPkg.length && Link.nPkg[i] != null ? Link.nPkg[i] : "";
         String nTi = i < Link.nTitle.length && Link.nTitle[i] != null ? Link.nTitle[i] : "";
         String nTx = i < Link.nText.length && Link.nText[i] != null ? Link.nText[i] : "";
         final boolean fixer = sp.getBoolean("msFixer", true);
         LinearLayout hd = new LinearLayout(c);
         hd.addView(line(nTi.isEmpty() ? nTx : nTi, 15, FG, open ? 3 : 1), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView when = tv(i < Link.nWhen.length && Link.nWhen[i] > 0 ? Day.hm(Link.nWhen[i]) : open ? "less" : "more", 11, open ? Metro.ACCENT : DIM);
-        when.setFontFeatureSettings("tnum");
+        TextView when = tv(open ? "less" : "more", 11, open ? Metro.ACCENT : DIM);
         when.setGravity(Gravity.END); when.setPadding(px(16), px(4), 0, 0);
         when.setContentDescription((open ? "fold, " : "open here, ") + nTi);
         when.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); openItem = open ? "" : iKey; if (open && iKey.equals(replyKey)) replyKey = null; fill(); } });

@@ -90,7 +90,7 @@ final class Fork {
         int n = count();
         HomeData.Row f = new HomeData.Row("day b"); f.value = n == 0 ? "hold an event on the dial and drag it" : n + (n == 1 ? " event moved" : " events moved"); f.col = HomeData.ORANGE; f.sure = Sure.MEASURED;
         final Runnable keep = new Runnable() { public void run() { keep(ms); } }, drop = new Runnable() { public void run() { end(ms, false); Metro.toast(c, "Day B dropped"); } };
-        f.keys = new String[]{"\u2715", "\u2713"}; f.keyRun = new Runnable[]{drop, keep};
+        f.keys = new String[]{"drop", "keep"}; f.keyRun = new Runnable[]{drop, keep};
         f.open = new Runnable() { public void run() { ms.l.glass().list("Day B", "KEEP IT?", new String[]{"Keep: move them in the calendar", "Drop it", "Go on trying"}, -1, new Glass.Pick() { public void on(int w) { if (w == 0) keep.run(); else if (w == 1) drop.run(); } }).show(); } };
         R.add(f);
         R.add(row("free", Depart.span(a.free / M), Depart.span(b.free / M), Long.compare(b.free / M, a.free / M), Sure.MEASURED));

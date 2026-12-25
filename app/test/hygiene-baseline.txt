@@ -91,7 +91,6 @@ GeotagAct.java 1
 GhostSkills.java 4
 Gigs.java 1
 Glances.java 2
-Glyphs.java 3
 Groups.java 2
 Guard.java 14
 Guests.java 2
@@ -101,7 +100,6 @@ Health.java 5
 Holidays.java 3
 HoloCall.java 3
 HomeData.java 22
-HomeDeck.java 2
 HomeDial.java 4
 HomeOne.java 7
 HomeViews.java 16

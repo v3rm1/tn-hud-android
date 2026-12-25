@@ -758,7 +758,6 @@ public class HouseTest {
             ok(tf1 != null && tf1[1].contains("LH123") && tf2 != null && tf2[0].contains("ICE 71"), "TrackLink find");
             ScheduleRule.Rule sr1 = ScheduleRule.parse("Deep work|540|690|focus|12345|1");
             ok(sr1 != null && ScheduleRule.matches(sr1, 1, 600) && !ScheduleRule.matches(sr1, 6, 600), "ScheduleRule match");
-            ok("focus".equals(HomeTerminal.cmdsForView(HomeViews.FOCUS)[0]) && "tz".equals(HomeTerminal.cmdsForView(HomeViews.WORLD)[0]), "HomeTerminal cmdsForView");
             ok("BUSY".equals(LockHome.maskRow("next", "Dentist", true)) && "LOCKED MESSAGES".equals(LockHome.maskRow("chats", "Anna: hi", true)) && "Dentist".equals(LockHome.maskRow("next", "Dentist", false)), "LockHome maskRow");
             ok(HudFrame.viewCol(HomeViews.FOCUS) == HomeData.VIOLET && HudFrame.cmdChipCol("claude hi") == HomeData.VIOLET && HudFrame.cmdChipCol("slots") == HomeData.ORANGE, "HudFrame hues");
             ok(CalColor.nearest(0xFF88CC44) == HomeData.GREEN && CalColor.nearest(0xFF4477EE) == HomeData.BLUE && CalColor.nearest(0) == HomeData.ORANGE, "CalColor nearest");
