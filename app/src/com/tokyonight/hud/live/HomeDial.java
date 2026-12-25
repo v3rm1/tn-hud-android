@@ -265,7 +265,21 @@ final class HomeDial extends HomeView {
         if (backEv == null) return;
         backTok++; backEv = null; backSteps = null;
         if (scrubL != null) scrubL.lend("", null);
+        if (Fork.on()) forkRows();
         invalidate();
+    }
+
+    // ---- day B (Fork): its events on the ring, the comparison in the rows
+    private boolean forkLent;
+
+    void forkRows() {
+        if (!Fork.on()) { if (forkLent && backEv == null && scrubL != null) scrubL.lend("", null); forkLent = false; return; }
+        final HudRenderer.Data d = HudBus.data;
+        Bg.run(new Runnable() { public void run() {
+            final ArrayList<HomeData.Row> R;
+            try { R = Fork.rows(ms, d); } catch (Throwable t) { Incidents.fail(ms.l, "day b", t); return; }
+            post(new Runnable() { public void run() { if (Fork.on() && backEv == null && scrubL != null) { forkLent = true; scrubL.lend("day-b", R); } } });
+        } });
     }
 
     void drawBack(Canvas c) {
@@ -337,7 +351,9 @@ final class HomeDial extends HomeView {
         int view = HomeViews.of(ms.l);
         HomeViews.Prof pr = HomeViews.prof(ms.l, ms, d, view);
         ArrayList<HomeData.Item> E = new ArrayList<HomeData.Item>(HomeData.events(ms.l));
+        if (Fork.on()) E = Fork.day(E);
         StringBuilder b = new StringBuilder();
+        b.append(Fork.on()).append(Fork.count());
         b.append(view).append('#').append(pr.big).append(pr.label).append(pr.sub);
         for (int i = 0; i < 5; i++) { b.append(pr.keys[i]).append(pr.vals[i]).append(pr.decks.get(i).size()); for (Object[] ln : pr.decks.get(i)) b.append(ln[0]); }
         for (int i = 0; i < 3; i++) b.append(Math.round(pr.ring[i] * 100));
@@ -354,6 +370,7 @@ final class HomeDial extends HomeView {
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; prof = pr; events = E; lens = lv; left = lbN; side = sdN;
+        if (Fork.on() || forkLent) forkRows();
         layers = Prefs.of(ms.l).getBoolean("dlLayers", true); pulseOn = Prefs.of(ms.l).getBoolean("dlPulse", true);
         if (view != shownView) { zoom = false; heroIdx = 0; }
         {                                                              // the cell ring's marks: run-out, plug in by
@@ -603,6 +620,7 @@ final class HomeDial extends HomeView {
         }
         drawLeave(c, cx, cy);
         drawBack(c);
+        if (Fork.on() && f.scrub && leaveAt < 0) for (HomeData.Item e : HomeData.events(ms.l)) if (Fork.has(e.id)) arcT(c, 60, 3, HomeTimeline.withA(Metro.DIM, 0xAA), e.at, e.end, sweep);   // where day A has it
         boolean reading = readIdx >= 0 && System.currentTimeMillis() < readUntil && scrubAt < 0 && moving == null && f.ringRead[readIdx] != null;
         if (reading) {                                                         // the ring being read: a thin bracket either side
             float rr = readIdx == 0 ? 100 : readIdx == 1 ? 84 : 68;
@@ -663,7 +681,9 @@ final class HomeDial extends HomeView {
                 sub = (e.at > now ? "IN " + Ops.dur(e.at - now).toUpperCase(Locale.ROOT) : "ON NOW") + (up.size() > 1 ? " \u00b7 " + (Math.min(heroIdx, up.size() - 1) + 1) + "/" + up.size() : "");
             }
         }
-        boolean staged = st != null && leaveAt < 0 && backEv == null && worldSnap == null && !(f.scrub && scrubAt >= 0) && moving == null && !reading;
+        boolean dayB = Fork.on() && f.scrub && leaveAt < 0 && backEv == null && scrubAt < 0 && moving == null && !reading && worldSnap == null;
+        if (dayB) { label = "DAY B"; big = Day.hm(System.currentTimeMillis()); int n = Fork.count(); sub = n == 0 ? "DRAG AN EVENT" : n + (n == 1 ? " EVENT MOVED" : " EVENTS MOVED"); }
+        boolean staged = st != null && !dayB && leaveAt < 0 && backEv == null && worldSnap == null && !(f.scrub && scrubAt >= 0) && moving == null && !reading;
         if (staged) {                                                          // what the phone is doing takes the centre
             label = st.label; big = st.kind == Stage.MUSIC && mode == 7 && musicF >= 0 ? Stage.mmss((long) (musicF * Link.mDur)) : st.big; sub = st.sub;
         } else if (f.scrub && leaveAt < 0 && backEv == null && scrubAt < 0 && moving == null && !reading && "NOTHING NEXT".equals(sub) && HomeData.topMoment != null) sub = HomeData.topMoment;   // the moment that fits now
@@ -998,12 +1018,19 @@ final class HomeDial extends HomeView {
     }
 
     /** lifting a moved event: ask, then move it */
+    void tryIt(long id, long at, long end) {
+        for (HomeData.Item a : HomeData.events(ms.l)) if (a.id == id) Fork.move(a, at, end);
+        refresh(true);
+    }
+
     void confirmMove() {
         final HomeData.Item e = moving; final long nb = moveBegin, ne = moveEnd;
         moving = null; moveBegin = moveEnd = -1; invalidate();
         if (nb == e.at && ne == e.end) return;
         final android.content.Context c = ms.l;
-        new Glass(c, true, null).list((ne - nb == e.end - e.at ? "Move " : "Change ") + e.title, "MOVE", new String[]{"To " + Day.hm(nb) + "-" + Day.hm(ne), "Leave it at " + Day.hm(e.at)}, -1, new Glass.Pick() { public void on(int w) {
+        if (Fork.on()) { tryIt(e.id, nb, ne); return; }                 // in day B a drag asks nothing
+        new Glass(c, true, null).list((ne - nb == e.end - e.at ? "Move " : "Change ") + e.title, "MOVE", new String[]{"To " + Day.hm(nb) + "-" + Day.hm(ne), "Leave it at " + Day.hm(e.at), "Try it in day B first"}, -1, new Glass.Pick() { public void on(int w) {
+            if (w == 2) { Fork.open(); tryIt(e.id, nb, ne); return; }
             if (w != 0) return;
             final long ob = e.at, oe = e.end;
             String why = Cal.move(c, e.id, nb, ne);

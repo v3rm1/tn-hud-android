@@ -99,6 +99,7 @@ final class Actions {
             new A(DO, "access", "Access audit", "apps that can read your screen or notifications, act as device admin or draw over apps", "security spyware stalkerware accessibility admin"),
             new A(DO, "yesterday", "Replay: yesterday", "where you were and what you used yesterday, in stretches (the replay, 14 days; ask \"what was I doing tuesday around 3\" for a moment)", "replay history timeline day what did i do"),
             new A(DO, "leaveat", "What if I leave\u2026", "which of today's events you would make or miss if you left in 20 minutes (ask \"what if I leave at 8:40\" for a time)", "what if planner leave late early miss make"),
+            new A(DO, "fork", "Fork the day", "day B: drag today's events on the dial and compare free time, clashes, rain and the way with the day as it is; keep it or drop it", "plan try out what if alternative day b compare rearrange schedule"),
             new A(DO, "workback", "Work back from the next event", "what has to happen before it and by when: wake up, eat, get ready, plug in, leave (ask \"work back from the dentist\"; on the dial, pull an event inward)", "plan prepare backwards countdown before get ready leave wake"),
             new A(DO, "topc", "Send clipboard to PC", "the clipboard as a line in the vault's phone/ToPC.md, synced by git (ask \"send <text> to my pc\" or \"note to pc: ...\")", "pc computer laptop handoff send clipboard link vault"),
             new A(DO, "whisper", "Whisper mode", "Ask answers with three faint taps and the first line instead of speaking; on by itself on vibrate or silent", "quiet silent public voice haptic"),
@@ -225,6 +226,7 @@ final class Actions {
             final MetroStart ms = MetroStart.self;
             switch (a.id) {
                 case "radio": Radio.now(c); return "TN-HUD FM, on air";
+                case "fork": return Fork.begin();
                 case "topc": return Handoff.answer(c, "send this to my pc");
                 case "whisper": { boolean on = !Prefs.of(c).getBoolean("askWhisper", false); Prefs.of(c).edit().putBoolean("askWhisper", on).apply(); return "Whisper mode " + (on ? "on" : "off"); }
                 case "focus": {

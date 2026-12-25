@@ -1711,3 +1711,6 @@ Standing pairs: after combining two rows, Keep as a row. It appears only when it
 608
 Work backwards: pull an event on the dial's day ring inward and it fills in what has to happen before it: wake up, eat, get ready, plug in, leave. What no longer fits is red. Or ask "work back from the dentist".
 Knock-on: when the train is late, you haven't left yet or an event moved, a line down the timeline joins every event it reaches and says which still hold.
+
+609
+Fork the day: a second version of today to try things in. Say or search "fork the day", or drag an event on the dial and choose day B. The rows compare both days; the tick moves the events in your calendar, the cross drops it.
