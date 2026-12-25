@@ -45,6 +45,7 @@ final class HomeTimeline extends HomeView {
     final java.util.HashMap<String, Long> newAt = new java.util.HashMap<String, Long>();                                              // the day the scrub moved the timeline to (back to today on lifting)
     boolean onNow;                                                // the thumb went down on the NOW line: a sideways swipe steps the day
     int swipeIdx = -1; float swipeX;                              // card being swiped right for a quick action (only when x0 >= 32 dp)
+    final TimelinePush push;                                      // a card dragged to another time, and what it pushes
     int zoomLvl;                                                  // 0 the day, 1 the week, 2 the month (a hold on the NOW line steps through them; a tap on the header of the week or month steps on; ZoomData)
     final RectF[] zoomHit = new RectF[42]; final int[] zoomHitDay = new int[42]; int zoomHits;   // where each day was drawn, for a tap
     int dayOff;                                                   // the day shown: 0 today, 1 tomorrow, -1 yesterday (up to a week either way)
@@ -126,6 +127,7 @@ final class HomeTimeline extends HomeView {
         dp = ms.dp; sd = ms.sd;
         tp.setTypeface(MetroShade.mono(ms.l));
         ghost = new android.graphics.DashPathEffect(new float[]{5 * dp, 4 * dp}, 0);
+        push = new TimelinePush(this);
         setClickable(true);
         refresh(true);
     }
@@ -212,6 +214,7 @@ final class HomeTimeline extends HomeView {
 
     /** read the day again; the view relays out only when something changed */
     void refresh(boolean force) {
+        if (push != null && push.busy()) return;                    // the cards hold still under a dragged one
         if (peers != null) for (HomeView v : peers) v.refresh(force);
         HudRenderer.Data d = HudBus.data;
         view = HomeViews.of(ms.l);
@@ -266,15 +269,17 @@ final class HomeTimeline extends HomeView {
         for (int i = 0; i < items.size(); i++) {
             HomeData.Item it = items.get(i);
             boolean past = it.at < now - 15 * 60000L;
-            float top = tops[i], h = hs[i];
-            int col = it.col;
+            float top = tops[i] + push.offset(i), h = hs[i];
+            Object[] says = push.says(i);
+            int col = says == null ? it.col : (Integer) says[1];
             int a = past ? 0x66 : 0xFF;
             boolean dim = !filter.isEmpty() && !(it.title + " " + it.sub).toLowerCase(Locale.getDefault()).contains(filter);
             float bq = Motion.boot(60 + Math.min(12, Math.abs(i - nowIdx)) * 40L, 320);   // the boot: cards slide in outwards from NOW
+            dim |= push.busy() && it.kind != HomeData.EVENT;
             int al = Math.round((dim ? 0x38 : 0xFF) * bq);                     // (the dock's filter leaves it dim)
             int sc = c.save();
             if (al < 255) c.saveLayerAlpha(0, top - 6 * dp, w, top + h + 6 * dp, al);
-            c.translate((1 - bq) * 28 * dp + Motion.jitter(bq, 3 * dp, i), 0);
+            c.translate((1 - bq) * 28 * dp + Motion.jitter(bq, 3 * dp, i) + push.shiver(i), 0);
             try {
             // the marker on the axis and the time, centred on the first line's centre (lc)
             float lc = lineC(it, top);
@@ -287,7 +292,7 @@ final class HomeTimeline extends HomeView {
             }
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT);   // always mono: the times line up in one column
             tp.setColor(withA(past ? Metro.DIM : col, past ? 0x99 : 0xFF));
-            c.drawText(Day.hm(it.at), ax - 10 * dp, Metro.mid(tp, lc), tp);
+            c.drawText(Day.hm(says == null ? it.at : (Long) says[2]), ax - 10 * dp, Metro.mid(tp, lc), tp);
             if (seenKeys != null && !past && it.kind < HomeData.HIST && !seenKeys.isEmpty() && !seenKeys.contains(HomeSeen.flat(HomeSeen.key(it)))) {   // new since you last looked
                 p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawCircle(w - 8 * dp, lc, 3 * dp, p);
             }
@@ -343,14 +348,16 @@ final class HomeTimeline extends HomeView {
             tp.setStrikeThruText(false);
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
             if (it.note != null && !past) tp.setColor(it.noteCol);
-            if (!it.line().isEmpty()) c.drawText(fit(it.line(), cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + (two ? 36 : 18) * dp * k()), tp);
-            Double odds = past || it.kind != HomeData.EVENT || dayOff != 0 ? null : Odds.today.get(it.id);
+            if (says != null) tp.setColor((Integer) says[1]);
+            String under = says == null ? it.line() : (String) says[0];
+            if (!under.isEmpty()) c.drawText(fit(under, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + (two ? 36 : 18) * dp * k()), tp);
+            Double odds = says != null || past || it.kind != HomeData.EVENT || dayOff != 0 ? null : Odds.today.get(it.id);
             if (odds != null) {                                                  // the odds of being there in time (Odds)
                 tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Odds.col(odds));
                 c.drawText(Odds.say(odds), cr - 12 * dp, top + h - 9 * dp, tp);
                 tp.setTextAlign(Paint.Align.LEFT);
             }
-            int gk = !past ? gapKind(i, it) : 0;
+            int gk = !past && says == null ? gapKind(i, it) : 0;
             if (gk > 0) {
                 String gTag = gk == 2 ? "OVERLAP" : "0m GAP";
                 int gCol = gk == 2 ? HomeData.RED : HomeData.ORANGE;
@@ -371,7 +378,8 @@ final class HomeTimeline extends HomeView {
         }
         int k0 = -1, k1 = -1;                                                 // the knock-on: a line down the axis through all it reaches
         for (int i = 0; i < items.size(); i++) if (items.get(i).note != null) { if (k0 < 0) k0 = i; k1 = i; }
-        if (k0 >= 0) for (int i = k0, last = -1; i <= k1; i++) {
+        push.springs(c, ax + dp / 2, p);
+        if (k0 >= 0 && !push.busy()) for (int i = k0, last = -1; i <= k1; i++) {
             if (items.get(i).note == null) continue;
             float yc = lineC(items.get(i), tops[i]);
             p.setStyle(Paint.Style.FILL); p.setColor(items.get(i).noteCol);
@@ -466,7 +474,8 @@ final class HomeTimeline extends HomeView {
         }
         if (i < 0 || i >= items.size()) return;
         held = true; performHapticFeedback(0);
-        HomeMenu.card(ms, HomeTimeline.this, items.get(i));
+        push.hold(i);                                              // let go: its menu; dragged: to another time (TimelinePush)
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
     } };
 
     /** the time at a height on the axis (the inverse of yAt): between the cards either side of it, in proportion; past the last card a minute for each dp */
@@ -502,6 +511,7 @@ final class HomeTimeline extends HomeView {
             case MotionEvent.ACTION_MOVE: {
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (Math.hypot(dx, dy) > slop) { removeCallbacks(hold); removeCallbacks(holdNow); }
+                if (push.from >= 0 && !push.asking) { if (!push.dragging && Math.abs(dy) > slop && push.can(push.from)) push.start(); if (push.dragging) push.to(dy); return true; }
                 // gesture-safe swipe right: never capture touches starting within 32 dp of either screen edge (system Back / EdgeSwipe)
                 if (!onNow && !held && swipeIdx < 0 && x0 >= 32 * dp && x0 <= getWidth() - 32 * dp && dx > slop && dx > 1.8f * Math.abs(dy)) {
                     int hi = hit(y0);
@@ -516,9 +526,14 @@ final class HomeTimeline extends HomeView {
                 }
                 return true;
             }
-            case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); removeCallbacks(holdNow); onNow = false; swipeIdx = -1; swipeX = 0; ms.homeBusy = false; invalidate(); return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); removeCallbacks(holdNow); onNow = false; swipeIdx = -1; swipeX = 0; ms.homeBusy = false; if (push.from >= 0 && !push.asking) push.end(); invalidate(); return true;
             case MotionEvent.ACTION_UP: {
                 removeCallbacks(hold); removeCallbacks(holdNow);
+                if (push.from >= 0 && !push.asking) {
+                    int c = push.from; swipeIdx = -1; swipeX = 0;
+                    if (push.dragging) push.drop(); else { push.from = -1; if (c < items.size() && Math.hypot(e.getX() - x0, e.getY() - y0) < 24 * dp) HomeMenu.card(ms, HomeTimeline.this, items.get(c)); }
+                    return true;
+                }
                 if (held) { swipeIdx = -1; swipeX = 0; return true; }
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (swipeIdx >= 0) {
@@ -543,6 +558,7 @@ final class HomeTimeline extends HomeView {
                     return true;
                 }
                 if (Math.hypot(dx, dy) > slop) return true;
+                if (i >= 0 && items.get(i).kind == HomeData.EVENT && dayOff == 0 && Odds.today.containsKey(items.get(i).id) && x0 > getWidth() - 64 * dp && y0 > tops[i] + hs[i] - 32 * dp) { performHapticFeedback(1); OddsView.show(items.get(i)); return true; }   // the odds: what they are made of
                 if (i >= 0 && items.get(i).open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); Unfold.arm(this, 0, tops[i], getWidth(), tops[i] + hs[i], items.get(i).title, items.get(i).sub, items.get(i).col); items.get(i).open.run(); }
                 return true;
             }

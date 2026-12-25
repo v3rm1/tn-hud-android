@@ -1744,3 +1744,7 @@ Carrying a row: it bends off the list, becomes a chip as it leaves, and lands on
 617
 The dial, by feel. The leave marker catches at each departure and snaps free, and the ring rings when you let it go. An event pulled inward comes on a string, and what has to happen before it comes out bead by bead: pull further for more. Fork the day and the ring comes apart, with threads from moved events to where they were.
 Fix: the rows no longer scramble while you drag on the dial.
+
+618
+The timeline pushes back: hold an event's card and drag it to another time, and it shoves the ones after it. The free time between is a spring; what it can't take makes the next one late. Let go to move it, leave it or try it in day B. A card's menu now opens when you let go.
+The odds taken apart: tap the percentage on a card and see the thousand plays behind it, a dot each, and slide to leave earlier or later.

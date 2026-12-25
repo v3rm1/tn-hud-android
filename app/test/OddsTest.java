@@ -27,6 +27,14 @@ public class OddsTest {
         StringBuilder b = new StringBuilder(); for (int i = 0; i < 7; i++) b.append("home>work:480:").append(27 + i).append(":1;");
         double[] s = Odds.spread(b.toString());
         is("your own", s.length + " " + s[0] + " " + s[3], "7 0.9 1.0");
+        Odds.Day d = new Odds.Day(); d.at = ms(60, 150); d.end = ms(120, 180); d.way = new int[]{30, 0}; d.leave = 25 * M; d.spread = Odds.USUAL; d.seed = 7;
+        double[] l0 = Odds.late(d, 0, 0), l5 = Odds.late(d, 0, 5), e5 = Odds.late(d, 0, -5); int ok0 = 0, ok5 = 0, oke = 0; double most = 0;
+        for (int k = 0; k < l0.length; k++) { if (l0[k] <= Odds.GRACE) ok0++; if (l5[k] <= Odds.GRACE) ok5++; if (e5[k] <= Odds.GRACE) oke++; most = Math.max(most, Math.abs(l5[k] - l0[k] - 5)); }
+        is("the dots are the odds", ok0 / 1000.0, p(ms(60), ms(120), new int[]{30}, 25)[0] > 0 ? Odds.play(d.at, d.end, d.way, d.leave, 0, d.spread, 7)[0] : -1);
+        is("five minutes later, each play five later", most < 1e-9, true);
+        is("later is worse, earlier better", ok5 < ok0 && ok0 < oke, true);
+        is("when you'd leave", d.leaveAt(0) / M + " " + d.leaveAt(1), "25 0");
+        is("the piles", OddsView.bin(-100) + " " + OddsView.bin(-0.5) + " " + OddsView.bin(0) + " " + OddsView.bin(500), "0 44 45 84");
         is("said", Odds.say(0.834) + ", " + Odds.say(1) + ", " + Odds.say(0), "83 %, 99 %, 1 %");
         System.out.println(fail == 0 ? "OddsTest ok" : "OddsTest " + fail + " failed");
         if (fail > 0) System.exit(1);

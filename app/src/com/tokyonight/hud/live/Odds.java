@@ -27,27 +27,45 @@ final class Odds {
     /** the share of plays each event is reached in time, -1 when nothing can delay it (no way known, nothing before it).
      *  at, end: the events in time order; way: minutes from the one before (the first: from here); leave: when you mean to set off for the first */
     static double[] play(long[] at, long[] end, int[] way, long leave, long now, double[] spread, long seed) {
-        int n = at.length; double[] p = new double[n]; int[] ok = new int[n]; boolean[] told = new boolean[n];
+        int n = at.length; double[] p = new double[n]; double[][] late = plays(at, end, way, leave, now, spread, seed, -1, 0);
+        for (int i = 0; i < n; i++) { if (late[i] == null) { p[i] = -1; continue; } int ok = 0; for (double l : late[i]) if (l <= GRACE) ok++; p[i] = ok / (double) PLAYS; }
+        return p;
+    }
+
+    /** every play: how many minutes late (negative: early) each event is reached; null for one nothing can delay. You set off for event
+     *  `moved` that many ms later than you would (negative: earlier); the same seed plays the same day, moved or not */
+    static double[][] plays(long[] at, long[] end, int[] way, long leave, long now, double[] spread, long seed, int moved, long by) {
+        int n = at.length; double[][] out = new double[n][];
         Random r = new Random(seed);
         for (int k = 0; k < PLAYS; k++) {
             double free = now;                                        // when the event before let go of you
             for (int i = 0; i < n; i++) {
-                double there = at[i];
+                double there = at[i], early = 0;
                 if (end[i] <= now) continue;
                 if (at[i] > now && (way[i] > 0 || i > 0 && end[i - 1] > now)) {
-                    long mean = i == 0 || end[i - 1] <= now ? leave > 0 ? leave : at[i] - (way[i] + 5) * M : at[i] - (way[i] + 5) * M;
-                    double go = Math.max(Math.max(now, mean) + SLIP[r.nextInt(SLIP.length)] * M, free);
-                    there = way[i] == 0 ? Math.max(at[i], free) : go + way[i] * spread[r.nextInt(spread.length)] * M;
-                    told[i] = true;
-                    if (there <= at[i] + GRACE * M) ok[i]++;
+                    long mean = (i == 0 || end[i - 1] <= now) && leave > 0 ? leave : at[i] - (way[i] + 5) * M;
+                    int slip = SLIP[r.nextInt(SLIP.length)];
+                    if (way[i] == 0) there = Math.max(at[i], free);
+                    else there = Math.max(Math.max(now, mean + (i == moved ? by : 0)) + slip * M, i == moved && by < 0 ? Math.max(now, free + by) : free) + way[i] * spread[r.nextInt(spread.length)] * M;
+                    if (out[i] == null) out[i] = new double[PLAYS];
+                    out[i][k] = (there - at[i]) / M;
                 }
                 double late = Math.max(0, there - at[i]);
                 free = Math.max(end[i], end[i] + late / 2) + LATE_END[r.nextInt(LATE_END.length)] * M;   // arriving late, half of it is made up
             }
         }
-        for (int i = 0; i < n; i++) p[i] = told[i] ? ok[i] / (double) PLAYS : -1;
-        return p;
+        return out;
     }
+
+    /** today as it was last played, to play again with another start (OddsView) */
+    static final class Day {
+        long[] id, at, end; int[] way; long leave, now, seed; double[] spread;
+        /** when you mean to set off for event i, 0 when that isn't yours to say */
+        long leaveAt(int i) { return way[i] == 0 ? 0 : (i == 0 || end[i - 1] <= now) && leave > 0 ? leave : at[i] - (way[i] + 5) * M; }
+    }
+    static volatile Day day;
+
+    static double[] late(Day d, int i, int minutes) { double[] l = plays(d.at, d.end, d.way, d.leave, d.now, d.spread, d.seed, i, minutes * M)[i]; return l == null ? new double[PLAYS] : l; }
 
     /** the odds of a way of `travel` minutes fitting with `spare` more to go, over every slip and spread: exact, for the leave marker */
     static double onTime(int travel, long spare, double[] spread) {
@@ -100,6 +118,8 @@ final class Odds {
         for (int i = 0; i < n; i++) { at[i] = ev.get(i).at; end[i] = ev.get(i).end; }
         Moments.Leave lv = Moments.leave(c, HudBus.data, false);
         if (lv != null) for (int i = 0; i < n; i++) if (at[i] == lv.start) { if (i == 0 || end[i - 1] <= now) leave = lv.by; way[i] = lv.min; }
+        Day dy = new Day(); dy.id = new long[n]; for (int i = 0; i < n; i++) dy.id[i] = ev.get(i).id;
+        dy.at = at; dy.end = end; dy.way = way; dy.leave = leave; dy.now = now; dy.seed = HomeData.dayStart(); dy.spread = spread; day = dy;
         double[] p = play(at, end, way, leave, now, spread, HomeData.dayStart());
         HashMap<Long, Double> m = new HashMap<Long, Double>();
         for (int i = 0; i < n; i++) if (p[i] >= 0 && at[i] > now) m.put(ev.get(i).id, p[i]);
@@ -112,7 +132,8 @@ final class Odds {
         HomeData.Row r = new HomeData.Row("odds");
         for (HomeData.Item x : events) {
             Double p = m.get(x.id); if (p == null) continue;
-            r.detail.add(new Object[]{Tomorrow.hm(x.at) + "  " + x.title + ": " + say(p) + " on time", x.open});
+            final HomeData.Item it = x;
+            r.detail.add(new Object[]{Tomorrow.hm(x.at) + "  " + x.title + ": " + say(p) + " on time", new Runnable() { public void run() { OddsView.show(it); } }});
             if (p < wp) { wp = p; w = x; }
         }
         if (w == null) return null;
