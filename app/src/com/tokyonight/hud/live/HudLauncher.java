@@ -2477,7 +2477,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     void applyLook() {
         Metro.loadAccent(sp);
         {
-            if (start != null && start.clean != HomeClean.on(this)) { start.sensors(false); root.removeView(start.view); start = null; }   // the other home was chosen in Settings
             if (start == null) {
                 start = new MetroStart(this);
                 root.addView(start.view, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

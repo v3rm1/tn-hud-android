@@ -151,7 +151,7 @@ final class FocusTimer {
 
     static boolean inBreak(Context c) { return until(c) > System.currentTimeMillis() && Prefs.bool(c, "ftInBreak", false); }
 
-    /** preset picker sheet (hold FOCUS SideBox or call from terminal) */
+    /** preset picker sheet (focus, in the terminal) */
     static void presets(final MetroStart ms) {
         final Context c = ms.l;
         final boolean on = running(c) || inBreak(c);

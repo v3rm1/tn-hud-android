@@ -266,7 +266,7 @@ final class Smart {
             rec(c, "smDone", donePermille(HomeData.events(c)), hr);
             HudRenderer.Data hd = HudBus.data;
             if (hd != null) { rec(c, "smRam", Math.round(hd.ramPct), hr); if (hd.total > 0) rec(c, "smDisk", Math.round(1000f * (1f - hd.free / (float) hd.total)), hr); }
-            long sm = LeftBox.screenMinToday(c);
+            long sm = Budget.screenMinToday(c);
             if (lastSteps >= 0 || sm > 0) Prefs.of(c).edit().putString("smHist", record(Prefs.str(c, "smHist", ""), day(), Math.max(0, lastSteps), sm)).apply();
         } catch (Throwable e) { Incidents.fail(c, "smart tick", e); }
     }
@@ -310,7 +310,7 @@ final class Smart {
             }
             if (Prefs.of(c).getBoolean("smBase", true)) {
                 String h = Prefs.str(c, "smHist", ""), today = day();
-                long sm = LeftBox.screenMinToday(c);
+                long sm = Budget.screenMinToday(c);
                 String a = lastSteps < 0 ? null : deviation("steps", column(h, 1, today), lastSteps, minuteOfDay(), true);
                 String b = sm <= 0 ? null : deviation("screen time", column(h, 2, today), sm, minuteOfDay(), false);
                 String s = a != null ? a : b;

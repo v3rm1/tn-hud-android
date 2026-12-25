@@ -33,9 +33,8 @@ final class HomeOne {
         LinearLayout box = new LinearLayout(ms.l);
         box.setOrientation(LinearLayout.VERTICAL);
         box.addView(dial, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final boolean clean = HomeClean.on(ms.l);
-        HomeClean.Rows facts = clean ? new HomeClean.Rows(ms, true) : null, needs = clean ? new HomeClean.Rows(ms, false) : null;
-        if (clean) box.addView(facts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        HomeClean.Rows facts = new HomeClean.Rows(ms, true), needs = new HomeClean.Rows(ms, false);
+        box.addView(facts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         box.addView(deck, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(ms.l);                      // the timeline's window
@@ -70,8 +69,9 @@ final class HomeOne {
         term.termWin = tsv; term.timeWin = sv;
         box.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         ms.term = term;
-        if (clean) { facts.term = needs.term = term; term.facts = facts; term.needs = needs; term.edge = rule; box.addView(needs, box.indexOfChild(rule), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)); }
-        term.setTerm(!clean && Prefs.of(ms.l).getBoolean("hmTerm", false));   // the timeline first, until the terminal is asked for
+        facts.term = needs.term = term; term.facts = facts; term.needs = needs; term.edge = rule;
+        box.addView(needs, box.indexOfChild(rule), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        term.setTerm(false);   // the timeline first, until the terminal is asked for
 
         // the window (the timeline's, or the terminal's) takes what the screen has left, so everything fits without scrolling
         final LinearLayout.LayoutParams wl = slp;
@@ -103,39 +103,6 @@ final class HomeOne {
 
     // ================================================================ the chips' numbers
 
-    /** one live number per view: events left today, the weather now, open tasks, what is waiting */
-    static volatile boolean[] lensAlert = new boolean[4];         // a chip's value in red: a geomagnetic storm or a flare (WORLD)
-
-    static String[] lensVals(Context c, MetroStart ms, HudRenderer.Data d) {
-        String[] v = new String[4];
-        boolean[] al = new boolean[4];
-        long now = System.currentTimeMillis();
-        try {
-            int left = 0;
-            for (HomeData.Item e : HomeData.events(c)) if (!e.allDay && e.at > now) left++;
-            v[HomeViews.NOW] = left == 0 ? "clear" : left + " left";
-        } catch (Throwable t) { v[HomeViews.NOW] = "--"; }
-        if (d != null && !Float.isNaN(d.wxTemp)) {
-            int pop = popAt(d, now);
-            v[HomeViews.WORLD] = Math.round(d.wxTemp) + "°" + (pop >= 20 ? " · rain " + pop + "%" : "");
-        } else v[HomeViews.WORLD] = "--";
-        if (d != null) {                                          // the sky beats the weather when it's doing something
-            if (!Double.isNaN(d.xrFlux) && d.xrFlux >= 1e-5) { v[HomeViews.WORLD] = (d.xrFlux >= 1e-4 ? "X" : "M") + String.format(java.util.Locale.US, "%.1f", d.xrFlux / (d.xrFlux >= 1e-4 ? 1e-4 : 1e-5)) + " flare"; al[HomeViews.WORLD] = true; }
-            else if (!Double.isNaN(d.kp) && !Double.isNaN(d.kpNeed) && d.kp >= d.kpNeed) { v[HomeViews.WORLD] = "kp " + Math.round(d.kp) + (Double.isNaN(d.bz) ? "" : String.format(java.util.Locale.US, " bz %.0f", d.bz)); al[HomeViews.WORLD] = true; }
-        }
-        lensAlert = al;
-        try {
-            int open = 0;
-            for (String[] g : Tasks.all(c)) if (!"1".equals(g[0])) open++;
-            v[HomeViews.FOCUS] = FocusTimer.running(c) ? "focus on" : open == 0 ? "no tasks" : open + (open == 1 ? " task" : " tasks");
-        } catch (Throwable t) { v[HomeViews.FOCUS] = "--"; }
-        try {
-            int w = Ops.waiting().size();
-            int sec = Ops.security(c, d).issues.size();
-            v[HomeViews.OPS] = w > 0 ? w + (w == 1 ? " chat" : " chats") : sec > 0 ? sec + (sec == 1 ? " issue" : " issues") : d != null ? d.battery + "%" : "--";
-        } catch (Throwable t) { v[HomeViews.OPS] = "--"; }
-        return v;
-    }
 
     /** the hourly forecast's index nearest t (within 45 minutes), or -1 */
     static int hourAt(HudRenderer.Data d, long t) {
@@ -300,7 +267,7 @@ final class HomeOne {
         if (w.equals("help") || w.equals("?")) {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
-            for (String[] g : DialPlayer.guide(HomeDial.last == null ? null : HomeDial.last.get())) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
+            for (String[] g : DialPlayer.GUIDE) b.append(String.format(java.util.Locale.ROOT, "%-9s", g[0])).append(g[1]).append('\n');
             b.append("sums     cell at 22:00   steps to 10000 / free   margin = next - now - way (a row)\n");
             b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  doctor  trim  db [stn]  food <q>  recipe [q]  cook <q>  syn <w>  etym <w>  wiki <q>  netinfo  light  dof  nd  sunpath  npf  tl  dns  travel  awake  sleep  focus  timer  alarm  tz  dl  float  cal +  claude  gem  daily  obs  mail  drive  wa  tg  routines  history  (pipe: cmd1 | cmd2)");
         } else if (w.equals("free")) {
@@ -323,7 +290,7 @@ final class HomeOne {
                 long e = emptyIn(c, d);
                 if (e > 0) {
                     b.append("\n~").append(Ops.dur(e)).append(" left at ").append(String.format(java.util.Locale.US, "%.1f W", d.pwrW)).append(" (flat around ").append(Day.hm(now + e)).append(')');
-                    if (now + e < TimelineFill.bedtime(c, a)) b.append("\nplug in by ").append(Day.hm(now + e - 30 * 60000L)).append(": it won't last to your usual bedtime");
+                    if (now + e < Learn.bedtime(c, a)) b.append("\nplug in by ").append(Day.hm(now + e - 30 * 60000L)).append(": it won't last to your usual bedtime");
                 }
             }
         } else if (w.equals("macros")) {

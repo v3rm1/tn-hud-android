@@ -95,29 +95,6 @@ final class Cyber {
 
     static float xp(Context c) { return c.getSharedPreferences("cyber", Context.MODE_PRIVATE).getFloat("xp", 0); }
     static int level(float xp) { return (int) Math.floor(Math.sqrt(xp / 40f)) + 1; }
-    static float levelFrac(float xp) {
-        int lv = level(xp);
-        float a = 40f * (lv - 1) * (lv - 1), b = 40f * lv * lv;
-        return Math.max(0, Math.min(1, (xp - a) / (b - a)));
-    }
-
-    /** street cred: "CRED 7" and a thin XP bar, top right of start */
-    static final class Cred extends View {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final float dp;
-        final HudLauncher l;
-        Cred(HudLauncher l) { super(l); this.l = l; dp = l.getResources().getDisplayMetrics().density; }
-        @Override protected void onDraw(Canvas c) {
-            float x = xp(getContext()), W = getWidth();
-            int lv = level(x);
-            p.setTypeface(l.mono); p.setTextSize(10 * dp); p.setTextAlign(Paint.Align.RIGHT);
-            p.setColor(Metro.ACCENT);
-            c.drawText("LEVEL " + lv, W, 10 * dp, p);
-            float bw = 72 * dp, y = 14 * dp;
-            p.setColor(0xFF15161E); c.drawRect(W - bw, y, W, y + 2 * dp, p);
-            p.setColor(Metro.ACCENT); c.drawRect(W - bw, y, W - bw + bw * levelFrac(x), y + 2 * dp, p);
-        }
-    }
 
     // ================================================================== netwatch: camera or microphone in use
     static final class Netwatch extends View {

@@ -160,7 +160,7 @@ final class DialRings {
         p.setColor(d.charging ? HomeData.GREEN : HudFrame.TEAL);
         c.drawArc(r, nowDeg - 90f, Math.min(sweep, runDeg), false, p);
         if (!d.charging) {
-            long bed = TimelineFill.bedtime(ctx, HomeData.dayStart());
+            long bed = Learn.bedtime(ctx, HomeData.dayStart());
             if (now + emptyMs < bed) {
                 float gapDeg = Math.min(360f - runDeg, ((bed - (now + emptyMs)) / 86400000f) * 360f);
                 if (gapDeg > 2f) {

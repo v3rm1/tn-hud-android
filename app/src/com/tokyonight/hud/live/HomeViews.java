@@ -313,7 +313,7 @@ final class HomeViews {
             else {
                 long e = HomeOne.emptyIn(c, d), now = System.currentTimeMillis();
                 sub = e > 0 ? "~" + Ops.dur(e).toUpperCase(Locale.ROOT) + " LEFT" : "ON BATTERY";
-                if (e > 0 && now + e < TimelineFill.bedtime(c, HomeData.dayStart())) sub = "PLUG IN BY " + Day.hm(now + e - 30 * 60000L);   // runs out before your usual bedtime
+                if (e > 0 && now + e < Learn.bedtime(c, HomeData.dayStart())) sub = "PLUG IN BY " + Day.hm(now + e - 30 * 60000L);   // runs out before your usual bedtime
             }
         }
         p.read(i, "CELL", d == null ? "--" : d.battery + "%", sub, new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } });

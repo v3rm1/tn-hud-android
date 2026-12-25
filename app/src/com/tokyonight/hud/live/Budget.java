@@ -117,4 +117,18 @@ final class Budget {
         r.open = new Runnable() { public void run() { Actions.run(ms != null ? ms.l : c, "insights"); } };
         return r;
     }
+
+    /** minutes of apps on screen today, 0 without usage access */
+    static long screenMinToday(Context c) {
+        try {
+            android.app.usage.UsageStatsManager usm = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+            if (usm == null) return 0;
+            long day0 = HomeData.dayStart(), now = System.currentTimeMillis();
+            java.util.List<android.app.usage.UsageStats> list = usm.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_DAILY, day0, now);
+            if (list == null) return 0;
+            long sum = 0;
+            for (android.app.usage.UsageStats u : list) if (u.getLastTimeUsed() >= day0) sum += u.getTotalTimeInForeground();
+            return sum / 60000L;
+        } catch (Throwable t) { return 0; }
+    }
 }

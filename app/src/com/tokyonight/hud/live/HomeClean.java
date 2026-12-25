@@ -1,6 +1,5 @@
 package com.tokyonight.hud.live;
 
-import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.HapticFeedbackConstants;
@@ -14,7 +13,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 
 /**
- * The clean home (Settings, Home: Clean home, on by default): the date and the four views as words, one ring with what is left of
+ * What the home shows: the date and the four views as words, one ring with what is left of
  * the day, a line of facts, the day as plain rows, and the terminal's rows that need you, else none.
  *
  *   ring     what is left of the day's events; a tap beside them brings the three rings back for a few seconds. With nothing
@@ -26,8 +25,6 @@ import java.util.HashSet;
  */
 final class HomeClean {
     private HomeClean() { }
-
-    static boolean on(Context c) { return Prefs.of(c).getBoolean("hmClean", true); }
 
     // ================================================================ what counts (no Android here: HomeCleanTest)
 

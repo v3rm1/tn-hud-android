@@ -28,7 +28,7 @@ public class HomeCleanTest {
         is("near: in an hour, not in two; on now; over", near(60, 30) + " " + near(120, 30) + " " + near(-10, 30) + " " + near(-40, 30), "true false true false");
         is("near: to leave for within 45 minutes", HomeClean.near(NOW, new long[0], new long[0], new long[]{NOW + 40 * M}) + " " + HomeClean.near(NOW, new long[0], new long[0], new long[]{NOW + 50 * M}), "true false");
 
-        ArrayList<HomeData.Item> D = new ArrayList<HomeData.Item>(Arrays.asList(item(HomeData.HIST, -200, 0, "walk"), item(HomeData.EVENT, -90, 30, "standup"), item(HomeData.TASK, -60, 0, "call"), item(HomeData.EVENT, -10, 30, "lunch"), item(HomeData.HOUR, 20, 0, "7"), item(HomeData.EVENT, 90, 30, "dentist")));
+        ArrayList<HomeData.Item> D = new ArrayList<HomeData.Item>(Arrays.asList(item(HomeData.EVENT, -90, 30, "standup"), item(HomeData.TASK, -60, 0, "call"), item(HomeData.EVENT, -10, 30, "lunch"), item(HomeData.EVENT, 90, 30, "dentist")));
         int[] n = new int[1]; ArrayList<HomeData.Item> P = TimelinePlain.pick(D, NOW, true, false, n);
         is("what is over folds", P.size() + " left, " + n[0] + " done, opens " + P.get(TimelinePlain.opens(P, NOW)).title, "2 left, 2 done, opens lunch");
         is("unfolded", TimelinePlain.pick(D, NOW, true, true, n).size() + " " + n[0], "4 2");

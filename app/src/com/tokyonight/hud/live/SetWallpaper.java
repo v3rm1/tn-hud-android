@@ -487,7 +487,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     private void homeCards() {
-        cm = card("Header & map", "What sits around the dial: the level bar and the ticker under the header, and the map behind it all.");
+        cm = card("Header & map", "The map behind the home, and what it shows.");
         LinearLayout swc = card("Switcher", "The app switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture. A stack of cards, the previous app as a key at the bottom; pull a card sideways to close it (4 s to undo), hold it for more.");
         look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
@@ -521,8 +521,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(chipItem("Accent", "The colour for the glow, the view bar, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
         look.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", true, null));
         cm.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
-        cm.addView(switchItem("Ticker line", "One line under the header, changing every five seconds: the next event, rain, chats waiting, the charge, the condition, the sky. A tap opens what it shows.", "msTicker", true, null));
-        home.addView(switchItem("Clean home", "One ring with what is left of the day, which closes to a line when nothing is near; the day as plain rows; facts and terminal rows only when they matter. Tap the ring for all three, tap the bright view's name for the terminal. Off: the dial with its boxes, the cards and the prompt.", "hmClean", true, null));
         home.addView(switchItem("Views follow the situation", "The home and the lock show FOCUS in a busy calendar block or a focus session, OPS when the phone's condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes; it never changes under your finger.", "homeAuto", true, null));
         home.addView(switchItem("What matters leads", "The terminal's rows put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row.", "hmRank", true, null));
         home.addView(switchItem("Moments on the timeline", "Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline. A tap opens its page.", "hmMoments", true, null));
@@ -599,7 +597,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             try { Termux.session(SetWallpaper.this, Guard.TOOLS); } catch (Throwable t) { Metro.toast(SetWallpaper.this, "Termux refused: allow-external-apps"); }
         } }));
         secu.addView(sr2);
-        cm.addView(switchItem("Level", "A level and XP bar at the top of start, earned from steps and time away from the screen.", "msCred", true, null));
         cards.addView(switchItem("Notification feed", "Notifications in the panel as cards: swipe right to open, left to dismiss.", "msFixer", true, null));
         cards.addView(switchItem("Gig lines", "With the fixer feed and the on-device model on, each card gets a one-line gig in the feed's netrunner voice (\u201ccourier run, package inbound, 14:00 drop\u201d), its facts kept. Secret and lock-hidden notifications are never read.", "askGigs", true, null));
         phone.addView(switchItem("Holo call screen", "Incoming calls full screen in the tile look, with answer and decline bars. Asks for phone, call log and answer-calls access; needs the TN-HUD pull-down service.", "hcOn", false,
@@ -812,13 +809,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         mBox.addView(switchItem("What to wear", "Mornings, the weather beside the clock says what to wear for the rest of your day (the coldest it gets with the wind, rain and from when).", "lkWear", true, null));
         mBox.addView(binItem());
         mBox.addView(switchItem("Hike summary", "After a hike (3 km or 100 m climbed today) the status line shows the day's distance, climb and time.", "lkHike", true, null));
-        mBox.addView(switchItem("Depth", "The day name, huge and faint behind the clock, and the \u201clocked\u201d word drift against each other as you tilt the phone (needs Motion alert, which runs the motion sensor on the lock screen).", "lkDepth", true, null));
         mBox.addView(chipItem("Keep the lock screen on", "One UI turns an untouched lock screen off after about 10 s, whatever the screen timeout is. With the TN-HUD pull-down service on, TN-HUD keeps it on this long after it wakes, and again after each touch.", "lkAwake", 30, new int[]{0, 15, 30, 60}, new String[]{"System", "15 s", "30 s", "60 s"}));
         mBox.addView(switchItem("Names on the lock", "Off: the chats row on the lock screen says only which apps have messages waiting and how many, not who wrote or what. The home itself still shows them after the unlock.", "lkNames", false, null));
         mBox.addView(text("What the phone is doing (navigating, a timer, at a stop, walking or running, a track playing) takes the dial's centre and ring and leads the rows. A track's row has previous, play and next, which work without unlocking, and dragging the ring round the dial seeks. A notification that just came in types itself into the first row; hold it to mute the app, snooze it or mark it read.", 13, onSurfaceVar, false));
         mBox.addView(switchItem("Raise to peek", "Picking the phone up types the newest notification into the first row again for five seconds.", "lkPeek", true, null));
-        mBox.addView(switchItem("Clean lock", "Like the clean home: the date and the views as words, one ring that closes to a line when nothing is near, today's rows still to come, and only the facts and rows that matter. Off: the dial with its chips and boxes over all the rows.", "lkClean", true, null));
-        mBox.addView(switchItem("Home-style lock (hide clock)", "Removes the large lock clock and date so the dial, corner view chips and side boxes sit centered like Home.", "lkHideClock", true, null));
         mBox.addView(switchItem("Privacy mask on lock", "Keeps the home-like lock dial, corner chips and side boxes while masking event titles and messages until unlocked.", "lkPrivate", false, null));
         mBox.addView(switchItem("Compact lock notifications", "Shows notification counts on the lock screen instead of full message previews.", "lkCompactNotes", true, null));
         mBox.addView(switchItem("Touch the lock screen", "Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock screen takes taps, swipes and holds on the dial, the rows and the music keys; the rest of the lock screen works as before.", "lkTouch", true, null));

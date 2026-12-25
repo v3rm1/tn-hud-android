@@ -59,13 +59,12 @@ final class HomeTerminal extends HomeView {
     boolean longFired;
     java.util.HashSet<String> alerts;
     int typedN;                                                  // the rows that have started typing in (one key sound each)                            // the rows that needed you at the last refresh
-    boolean termOn;                                               // the rows in place of the timeline (a tap on the prompt line switches; pref hmTerm)
+    boolean termOn;                                               // the rows in place of the timeline (a tap on the bright view's name, or the prompt line)
     EditText inputV; View termWin, timeWin, chipBar; LinearLayout chipRow;   // the ask> line, command chips, and windows
     /** show the terminal (its rows where the timeline was, and the ask> line), or the timeline again */
     void setTerm(boolean on) {
         boolean anim = termWin != null && timeWin != null && termOn != on && Motion.on(ms.l) && isAttachedToWindow();
         termOn = on;
-        Prefs.of(ms.l).edit().putBoolean("hmTerm", on).apply();
         if (anim) {                                                   // the one going folds down into the prompt line, the other unfolds out of it
             final View out = on ? timeWin : termWin, in = on ? termWin : timeWin;
             MetroFx.cue(ms.l, MetroFx.FOLD);
@@ -97,7 +96,6 @@ final class HomeTerminal extends HomeView {
 
     /** the clean home: the prompt and its line only while the terminal is open, the rows that need you only while it isn't */
     void clean() {
-        if (needs == null) return;
         if (headTv != null) headTv.setVisibility(termOn ? View.VISIBLE : View.GONE);
         if (edge != null) edge.setVisibility(termOn ? View.VISIBLE : View.GONE);
         needs.setVisibility(termOn ? View.GONE : View.VISIBLE);
@@ -698,8 +696,6 @@ final class HomeTerminal extends HomeView {
                 path.moveTo(r.left, r.top); path.lineTo(r.right - k, r.top); path.lineTo(r.right, r.top + k); path.lineTo(r.right, r.bottom); path.lineTo(r.left + k, r.bottom); path.lineTo(r.left, r.bottom - k); path.close();
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(x.alert ? HomeData.RED : Metro.ACCENT, 0xFF)); c.drawPath(path, p);
                 Metro.lit(c, path, x.alert ? HomeData.RED : Metro.ACCENT, dp, p);
-            } else if (needs == null) {
-                p.setStyle(Paint.Style.FILL); p.setColor(0xFF12141F); c.drawRect(0, top + h - dp, w, top + h, p);
             }
             float px0 = exp ? 12 * dp : 0;
             tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setTypeface(MetroShade.mono(ms.l));

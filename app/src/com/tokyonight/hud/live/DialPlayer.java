@@ -22,17 +22,10 @@ final class DialPlayer {
         {"", "hold gap: plan  \u00b7  spread: 6h zoom"},
         {"world", "inner ring: scrub 24h sky & tint"},
         {"rings", "tap: reading  \u00b7  hold: open"},
-        {"outer", "drag round: switch view"},
-        {"boxes", "drag: scrub  \u00b7  tap: open"},
-    };
-
-    /** the clean home has no boxes, and its views are words */
-    static final String[][] CLEAN = {GUIDE[0], GUIDE[1], GUIDE[2], GUIDE[3], GUIDE[4], GUIDE[5],
         {"beside", "tap: all three rings"},
         {"view name", "tap the bright one: terminal"},
         {"next up", "hold, drag: another time"},
     };
-    static String[][] guide(HomeDial d) { return d != null && d.clean ? CLEAN : GUIDE; }
 
     static void showGuide() {
         guideUntil = SystemClock.uptimeMillis() + 9000;
@@ -114,9 +107,9 @@ final class DialPlayer {
         if (guideUntil == 0 && !Prefs.bool(d.ms.l, "dlGuide", false)) { Prefs.of(d.ms.l).edit().putBoolean("dlGuide", true).apply(); showGuide(); }
         if (up >= guideUntil) return;
         d.postInvalidateDelayed(guideUntil - up);
-        float dp = d.dp, sd = d.sd; String[][] G = guide(d);
+        float dp = d.dp, sd = d.sd;
         Paint p = d.p; android.text.TextPaint tp = d.tp;
-        float h = (G.length * 20 + 44) * dp, top = cy - h / 2, l = 14 * dp, r = d.getWidth() - 14 * dp;
+        float h = (GUIDE.length * 20 + 44) * dp, top = cy - h / 2, l = 14 * dp, r = d.getWidth() - 14 * dp;
         p.setStyle(Paint.Style.FILL); p.setColor(0xF0000000);
         c.drawRect(l, top, r, top + h, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT);
@@ -125,14 +118,14 @@ final class DialPlayer {
         tp.setTextSize(10 * sd); tp.setColor(Metro.ACCENT);
         c.drawText("// GESTURES  \u00b7  TAP TO CLOSE", l + 12 * dp, top + 22 * dp, tp);
         tp.setTextSize(11 * sd);
-        float kw = 0; for (String[] g : G) kw = Math.max(kw, tp.measureText(g[0]));
+        float kw = 0; for (String[] g : GUIDE) kw = Math.max(kw, tp.measureText(g[0]));
         float kx = l + 12 * dp, vx = kx + kw + 10 * dp;
-        for (int i = 0; i < G.length; i++) {
+        for (int i = 0; i < GUIDE.length; i++) {
             float y = top + (44 + i * 20) * dp;
             tp.setTextSize(11 * sd); tp.setColor(HomeData.ORANGE);
-            c.drawText(G[i][0], kx, y, tp);
+            c.drawText(GUIDE[i][0], kx, y, tp);
             tp.setColor(Metro.TEXT);
-            c.drawText(Metro.shrink(tp, G[i][1], r - vx - 8 * dp), vx, y, tp);
+            c.drawText(Metro.shrink(tp, GUIDE[i][1], r - vx - 8 * dp), vx, y, tp);
         }
     }
 }

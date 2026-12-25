@@ -85,14 +85,10 @@ final class MetroStart {
     final FrameLayout view;
     final StartScroll scroll;
     final TextView sub;
-    TextView cond, ticker;                                        // the header's condition (right of the readout) and the ticker line under it
     HomeTerminal term; android.widget.TextView[] words;           // the clean home: the terminal, the views as words
-    final boolean clean;
-    SectorBar sector;                                             // the views, numbered, each with how many things want a look
     HomeView homeView;                                            // the home's content (null only if it failed to build)
     View homeBox;                                                 // what start's column holds for it
     boolean homeBusy;                                             // a thumb is circling the dial: the page leaves its touches alone
-    int[] homeBadge = new int[4];                                 // per view (NOW, WORLD, FOCUS, OPS): things that want a look
 
     /** the home shows another view, picked by hand (the bar, the ticker, a scene, a place): it holds for 30 minutes
      *  against autoView */
@@ -120,10 +116,8 @@ final class MetroStart {
         scroll.scrollTo(0, 0);
         homeView.refresh(true);
         bootFx();                                                 // the new view boots in
-        if (sector != null) sector.invalidate();
         words();
-        if (cond != null) hud(HudBus.data);                       // the header follows the view: the condition, and the ticker's items
-        if (ticker != null && !tickerOff) { view.removeCallbacks(tickerRun); view.post(tickerRun); }
+        hud(HudBus.data);                       // the header follows the view: the condition, and the ticker's items
         view.post(new Runnable() { public void run() { if (homeView != null) homeView.scrollToNow(); } });
     }
     TextView hint;
@@ -198,7 +192,7 @@ final class MetroStart {
     MetroStart(HudLauncher launcher) {
         self = this;
         l = launcher;
-        sp = l.sp; clean = HomeClean.on(l);
+        sp = l.sp;
         dp = l.dp;
         sd = l.getResources().getDisplayMetrics().scaledDensity;
         MetroShade.fonts(l);
@@ -209,9 +203,8 @@ final class MetroStart {
         mapView.setBackground(topoBg != null ? topoBg : (topoBg = new Topo.Home(l)));
         view.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.post(topoTick);                                      // the map's moving parts
-        view.post(tickerRun);
         view.getViewTreeObserver().addOnWindowVisibilityChangeListener(new android.view.ViewTreeObserver.OnWindowVisibilityChangeListener() {
-            public void onWindowVisibilityChanged(int v) { if (v == View.VISIBLE) { view.removeCallbacks(topoTick); view.post(topoTick); view.removeCallbacks(tickerRun); view.post(tickerRun); } }
+            public void onWindowVisibilityChanged(int v) { if (v == View.VISIBLE) { view.removeCallbacks(topoTick); view.post(topoTick); } }
         });
         view.setFitsSystemWindows(true);
 
@@ -223,25 +216,13 @@ final class MetroStart {
         col.setPadding(px(16), 0, px(16), px(128));                  // room for the footer (hint, app bar), set to its height once laid out
 
         sub = l.tv("", 11, Metro.DIM);
-        sub.setPadding(0, px(4), 0, px(4));
-        LinearLayout subRow = new LinearLayout(l);                 // the readout, and the phone's condition at its right end
+        sub.setPadding(0, px(4), 0, px(4)); sub.setTextSize(14); sub.setTextColor(Metro.TEXT); sub.setTypeface(MetroShade.mono(l));
+        LinearLayout subRow = new LinearLayout(l);                 // the date, and the views as words at its right
         subRow.setGravity(Gravity.CENTER_VERTICAL);
-        subRow.setPadding(0, px(26), 0, 0);                        // below the level bar
+        subRow.setPadding(0, px(6), 0, 0);
         subRow.addView(sub, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        cond = l.tv("", 11, Metro.DIM);
-        cond.setPadding(px(8), px(4), 0, px(4));
-        cond.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); showCondition(); } });
-        subRow.addView(cond);
-        if (clean) { subRow.setPadding(0, px(6), 0, 0); cond.setVisibility(View.GONE); sub.setTextSize(14); sub.setTextColor(Metro.TEXT); sub.setTypeface(MetroShade.mono(l)); viewWords(subRow); }
+        viewWords(subRow);
         col.addView(subRow);
-        ticker = l.tv("", 11, Metro.SUB);                          // one line cycling through what is next (the ticker)
-        ticker.setSingleLine(true); Metro.shrinkable(ticker); ticker.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        ticker.setPadding(0, 0, 0, px(4));
-        ticker.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tickerOpen(); } });
-        col.addView(ticker);
-        sector = new SectorBar(l);
-        col.addView(sector, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(26)));
-        if (clean) { sector.setVisibility(View.GONE); ticker.setVisibility(View.GONE); }
         try { homeBox = HomeOne.make(this); }                     // the one home: the dial, the timeline and the terminal's dock
         catch (Throwable t) { android.util.Log.w("tnhud", "home: the one home failed to build", t); homeBox = homeView = new HomeTimeline(this); }
         col.addView(homeBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -279,11 +260,6 @@ final class MetroStart {
         });
         netwatch = new Cyber.Netwatch(l);
         view.addView(netwatch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        cred = new Cyber.Cred(l);
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(px(120), px(18), Gravity.TOP | Gravity.END);
-        clp.rightMargin = px(16); clp.topMargin = px(2);
-        view.addView(cred, clp);
-        if (clean) cred.setVisibility(View.GONE);
     }
 
     /** the four views as words at the header's right: a tap goes there, a tap on the bright one swaps the day and the terminal, a hold opens the panel */
@@ -481,7 +457,6 @@ final class MetroStart {
         if (on) breach();
         if (!on && shard != null) { view.removeView(shard); shard = null; }
         if (netwatch != null) netwatch.watch(on && sp.getBoolean("msNetwatch", true));
-        if (cred != null) { cred.setVisibility(!clean && sp.getBoolean("msCred", true) ? View.VISIBLE : View.GONE); cred.invalidate(); }
     }
 
     HudLauncher.App byPkg(String... pkgs) {
@@ -501,7 +476,6 @@ final class MetroStart {
     boolean carNow() { for (Devices.D dv : Devices.connected()) if (dv.kind == Devices.K_CAR) return true; return false; }
 
     Cyber.Netwatch netwatch;
-    Cyber.Cred cred;
 
     void openNote(int i) {
         try {
@@ -603,9 +577,7 @@ final class MetroStart {
         else if (m == Situ.TRANSIT) { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); } }
     }
 
-
     static String dec(String s) { try { return s == null ? "" : java.net.URLDecoder.decode(s, "UTF-8"); } catch (Exception e) { return s == null ? "" : s; } }
-
 
     /** a to-do into the free slot: Google Calendar's new-event screen, filled in (it saves to your Google calendar) */
     void blockSlot(String what, long from, long to) { DayPlan.block(l, what, from, to); }
@@ -966,16 +938,11 @@ final class MetroStart {
 
     // ---- the header's condition, the ticker and the view bar (Condition, Incidents)
     long sectorAt;
-    int tickN, tickWhat;
-    boolean tickerOff;
-    final ArrayList<Object[]> tickItems = new ArrayList<Object[]>();
 
     /** the home's refresh: the date under the title, the header's condition and ticker, and the content itself */
     void homeRefresh(HudRenderer.Data d) {
-        String ds = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date()).toUpperCase(Locale.UK);
-        if (clean) { ds = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date()); if (!ds.contentEquals(sub.getText())) sub.setText(ds); fillTray(); hud(d); if (homeView != null) homeView.refresh(false); return; }
-        String gl = Glyphs.line(l, d);                            // do not disturb, focus, VPN, the alarm
-        sub.setText(ds + (d == null || d.wxCity == null ? "" : " \u00b7 " + d.wxCity.replace(" \u00B7 LIVE", "").toUpperCase(Locale.getDefault())) + (gl.isEmpty() ? "" : " \u00b7 " + gl));
+        String ds = new java.text.SimpleDateFormat("EEE d MMM", Locale.UK).format(new java.util.Date());
+        if (!ds.contentEquals(sub.getText())) sub.setText(ds);      // a setText relays out the row: only when it changed
         fillTray();
         hud(d);
         if (homeView != null) homeView.refresh(false);
@@ -983,22 +950,8 @@ final class MetroStart {
 
     /** the condition at the right of the readout, and the views' counts (at most every eight seconds) */
     void hud(HudRenderer.Data d) {
-        if (cond != null && !clean) {
-            Condition.State s = Condition.of(l, d);
-            String ct = "COND " + s.level + " \u00b7 " + Condition.WORD[s.level];
-            if (!ct.contentEquals(cond.getText())) { cond.setText(ct); cond.setTextColor(Condition.colour(s.level)); }    // a setText relays out the row: only when it changed
-            int cv = HomeViews.of(l) == HomeViews.OPS ? View.INVISIBLE : View.VISIBLE;   // the OPS dial's hero is the condition
-            if (cond.getVisibility() != cv) cond.setVisibility(cv);
-        }
-        if (ticker != null && tickerOff && !clean && sp.getBoolean("msTicker", true)) { view.removeCallbacks(tickerRun); view.post(tickerRun); }   // switched back on
         long now = SystemClock.uptimeMillis();
-        if (sector != null && now - sectorAt > 8000) {
-            sectorAt = now;
-            autoView(d);
-            int[] nb = new int[HomeViews.NAMES.length];
-            for (int i = 0; i < nb.length; i++) nb[i] = HomeViews.badge(l, d, i);
-            if (!java.util.Arrays.equals(nb, homeBadge)) { homeBadge = nb; sector.invalidate(); }
-        }
+        if (now - sectorAt > 8000) { sectorAt = now; autoView(d); }
     }
 
     /** Views follow the situation (pref homeAuto): FOCUS in a busy calendar block or a focus session, OPS when the phone's
@@ -1026,98 +979,8 @@ final class MetroStart {
         l.glass().list("condition " + s.level + " \u00b7 " + Condition.WORD[s.level].toLowerCase(Locale.ROOT), rows.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { } }).show();
     }
 
-    /** the ticker line: one thing at a time every five seconds, only while start is on screen */
-    final Runnable tickerRun = new Runnable() { public void run() {
-        if (view == null || ticker == null || view.getWindowVisibility() != View.VISIBLE) return;      // not on screen: stops until the window shows again
-        if (clean || !sp.getBoolean("msTicker", true)) { ticker.setVisibility(View.GONE); tickerOff = true; return; }
-        tickerOff = false;
-        tickerStep();
-        ticker.setVisibility(tickItems.isEmpty() ? View.GONE : View.VISIBLE);   // nothing the view doesn't show already: no line
-        view.postDelayed(this, 5000);
-    } };
-
     /** whether the home's view on show already says ticker item k (0 next event, 1 rain, 2 chats, 3 the cell, 5 the sky):
      *  the ticker carries only what is outside the view */
-
-    boolean inView(int k) {
-        int v = HomeViews.of(l);
-        switch (k) {
-            case 0: return v == HomeViews.NOW || v == HomeViews.FOCUS;
-            case 1: return v == HomeViews.NOW || v == HomeViews.WORLD;
-            case 2: return v == HomeViews.NOW || v == HomeViews.OPS || v == HomeViews.FOCUS;
-            case 3: return v == HomeViews.OPS || v == HomeViews.NOW;
-            case 5: return v == HomeViews.WORLD || v == HomeViews.NOW;
-            default: return false;
-        }
-    }
-
-    /** the ticker's next item; the condition is the header's own (COND), so it isn't here */
-    void tickerStep() {
-        HudRenderer.Data d = HudBus.data;
-        long now = System.currentTimeMillis();
-        tickItems.clear();
-        if (!inView(0) && d != null && d.calN > 0 && d.calB[0] > now) tickItems.add(new Object[]{"NEXT " + Day.hm(d.calB[0]) + " " + (d.calT[0] == null ? "" : d.calT[0]) + " \u00b7 IN " + Ops.dur(d.calB[0] - now).toUpperCase(Locale.ROOT), 0});
-        if (!inView(1) && Sky.rain != null && Sky.rain[0] > now) tickItems.add(new Object[]{"RAIN IN " + Ops.dur(Sky.rain[0] - now).toUpperCase(Locale.ROOT), 1});
-        int w = Ops.waiting().size();
-        if (!inView(2) && w > 0) tickItems.add(new Object[]{w + (w == 1 ? " CHAT WAITING" : " CHATS WAITING"), 2});
-        if (!inView(3) && d != null) {
-            if (d.charging) tickItems.add(new Object[]{"CHARGING " + d.battery + "%" + (d.fullInMs > 0 ? " \u00b7 FULL IN " + Ops.dur(d.fullInMs).toUpperCase(Locale.ROOT) : ""), 3});
-            else if (d.battery <= 40) tickItems.add(new Object[]{"CELL " + d.battery + "%", 3});
-        }
-        if (!inView(5) && d != null && d.wxCity != null && !Float.isNaN(d.wxTemp)) tickItems.add(new Object[]{"SKY " + Math.round(d.wxTemp) + "\u00b0 " + d.wxCity.replace(" \u00b7 LIVE", "").toUpperCase(Locale.getDefault()), 5});
-        if (tickItems.isEmpty()) return;
-        tickN = (tickN + 1) % tickItems.size();
-        Object[] it = tickItems.get(tickN);
-        tickWhat = (Integer) it[1];
-        Metro.decode(ticker, (String) it[0], 0);
-    }
-
-    /** the ticker tapped: what it shows, opened */
-    void tickerOpen() {
-        switch (tickWhat) {
-            case 0: startIntent(new Intent(Intent.ACTION_VIEW, android.provider.CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(String.valueOf(System.currentTimeMillis())).build())); break;
-            case 1: case 5: setHomeView(HomeViews.WORLD); break;
-            case 2: setHomeView(HomeViews.OPS); break;
-            case 3: openSys(); break;
-            case 4: showCondition(); break;
-            default: tickerStep();
-        }
-    }
-
-    /** the view bar: the home's views numbered ("01 NOW 02 WORLD 2"), the one showing bright, the count after a name being
-     *  the things in it that want a look (red on OPS and WORLD); a tap shows that view */
-    final class SectorBar extends View {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final ArrayList<float[]> zones = new ArrayList<float[]>();
-        SectorBar(Context c) { super(c); p.setTypeface(l.mono); }
-
-        @Override protected void onDraw(Canvas c) {
-            zones.clear();
-            p.setTextSize(10 * sd);
-            p.setStyle(Paint.Style.FILL);
-            float x = 0, y = getHeight() * 0.62f;
-            int cur = HomeViews.of(l);
-            for (int i = 0; i < HomeViews.NAMES.length; i++) {
-                String s = String.format(Locale.US, "%02d ", i + 1) + HomeViews.NAMES[i];
-                int n = i < homeBadge.length ? homeBadge[i] : 0;
-                float w = p.measureText(s), cw = n > 0 ? p.measureText(" " + n) : 0;
-                if (x + w + cw > getWidth()) break;
-                p.setColor(i == cur ? Metro.ACCENT : Metro.DIM); c.drawText(s, x, y, p);
-                if (n > 0) { p.setColor(i == HomeViews.OPS || i == HomeViews.WORLD ? Metro.RED : Metro.ACCENT); c.drawText(" " + n, x + w, y, p); }
-                if (i == cur) { p.setColor(Metro.ACCENT); c.drawRect(x, y + 4 * dp, x + w, y + 5 * dp, p); }
-                zones.add(new float[]{x, x + w + cw + 10 * dp, i});
-                x += w + cw + 18 * dp;
-            }
-        }
-
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() == MotionEvent.ACTION_UP) for (float[] z : zones) if (e.getX() >= z[0] && e.getX() < z[1]) {
-                performHapticFeedback(1);
-                setHomeView((int) z[2]);
-            }
-            return true;
-        }
-    }
 
     /** the sys sheet's LOG row tapped: the newest incidents and today's calls */
     void showLog() {
@@ -1125,7 +988,6 @@ final class MetroStart {
         if (L.isEmpty()) L.add("nothing logged yet");
         l.glass().list("incident log", L.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { } }).show();
     }
-
 
     /** a sys row tapped: what can be done about it on the spot (storage: clear caches; network: Private DNS, the panel, VPN settings;
      *  battery and power: battery saver, battery usage). Without Shizuku or the secure-settings grant, Android's own page opens. */
@@ -1252,7 +1114,6 @@ final class MetroStart {
         showShard(s);
         MetroFx.pattern(l, MetroFx.BREACH);
     }
-
 
     static String wmo(int code) {
         switch (code) {

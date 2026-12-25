@@ -203,7 +203,7 @@ final class Formula {
                 if (n.equals("due")) return new Val(Tasks.open(c).size(), 'n');
                 if (n.equals("way") || n.equals("leave")) { Depart.In in = Depart.last; if (in == null) throw new Bad("the way isn't known yet"); return n.equals("way") ? new Val(in.travel, 's', true) : new Val(next().at - (in.travel + 5) * 60000L, 't', true); }
                 if (n.equals("alarm")) { long a = Moments.nextAlarm(c); if (a <= now) throw new Bad("no alarm is set"); return new Val(a, 't'); }
-                if (n.equals("screen")) return new Val(LeftBox.screenMinToday(c), 's');
+                if (n.equals("screen")) return new Val(Budget.screenMinToday(c), 's');
                 if (n.equals("sunrise") || n.equals("sunset")) { long[] s = Ops.sun(d); if (s == null) throw new Bad("the sun's times aren't known yet"); return new Val(s[n.equals("sunrise") ? 0 : 1], 't'); }
                 if (d == null) throw new Bad("no readings yet");
                 if (n.equals("cell")) return val(d.battery, n);

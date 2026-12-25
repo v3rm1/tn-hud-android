@@ -491,4 +491,12 @@ final class Learn {
     }
 
     static String hm(int m) { m = ((m % 1440) + 1440) % 1440; return String.format(Locale.US, "%02d:%02d", m / 60, m % 60); }
+
+    /** the usual bedtime today as ms, or 23:00 when it isn't learnt yet */
+    static long bedtime(Context c, long a) {
+        int[] s = sleep(c, System.currentTimeMillis());
+        int bed = s == null ? 23 * 60 : s[0];
+        if (bed < 12 * 60) bed += 24 * 60;                           // after midnight
+        return a + bed * 60000L;
+    }
 }

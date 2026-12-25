@@ -94,18 +94,6 @@ public class HouseTest {
         ok(NoteAsk.pattern("what did I write about the sourdough starter").equals("sourdough|starter"), NoteAsk.pattern("what did I write about the sourdough starter"));
         ok(NoteAsk.pattern("the and of").isEmpty() && NoteAsk.pattern("Dentist; rm -rf").equals("dentist"), "note pattern is safe: " + NoteAsk.pattern("Dentist; rm -rf"));
         ok(NewEvent.quarter(1780000000000L + 6 * 60000L) % (15 * 60000L) == 0 && Math.abs(NewEvent.quarter(1780000000000L + 8 * 60000L) - (1780000000000L + 8 * 60000L)) <= 7.5 * 60000L, "new event rounds to the quarter hour");
-        {   // SideBox: which hours, which departures, where the ticks go
-            long sbNow = 1780000000000L, sbH = 3600000L;
-            long[] hr = new long[24]; for (int i = 0; i < 24; i++) hr[i] = sbNow - 30 * 60000L - 5 * sbH + i * sbH;
-            int[] sbw = SideBox.hours(hr, 24, sbNow, 12);
-            ok(sbw != null && sbw[0] == 5 && sbw[1] == 12, sbw == null ? "no hours" : "hours from " + sbw[0] + " n " + sbw[1]);
-            ok(SideBox.hours(hr, 8, sbNow, 12) == null && SideBox.hours(null, 0, sbNow, 12) == null, "too few hours");
-            long[] at = {sbNow - 5 * 60000L, sbNow + 3 * 60000L, sbNow + 20 * 60000L, sbNow + 50 * 60000L, sbNow - 90000L};
-            int[] sn = SideBox.soon(at, sbNow, 5);
-            ok(java.util.Arrays.equals(sn, new int[]{1, 2}) || java.util.Arrays.equals(sn, new int[]{1, 2, 4}), "soon " + java.util.Arrays.toString(sn));
-            ok(Math.abs(SideBox.along(sbNow + SideBox.AHEAD / 2, sbNow, 100f) - 50f) < 0.01f && SideBox.along(sbNow - 5, sbNow, 100f) == 0f && SideBox.along(sbNow + 2 * SideBox.AHEAD, sbNow, 100f) == 100f, "along");
-            ok(SideBox.nearest(new float[]{10, 50, 90}, 60) == 1 && SideBox.nearest(new float[0], 5) == -1, "nearest");
-        }
         {   // Setlist: the wheel, the tempo, the path
             ok(Setlist.keyCost("8B", "8B") == 0 && Setlist.keyCost("8B", "9B") == 1 && Setlist.keyCost("8B", "8A") == 1 && Setlist.keyCost("1A", "12A") == 1 && Setlist.keyCost("8B", "2B") == 6, "key cost");
             ok(Setlist.tempoCost(120, 120) < 0.01 && Setlist.tempoCost(120, 60) < 0.01 && Math.abs(Setlist.tempoCost(100, 106) - 1) < 0.05, "tempo cost");
@@ -716,7 +704,7 @@ public class HouseTest {
             ok(o2.contains("ALERT: changed in Termux: " + home.getPath() + "/.bashrc") && o2.split("ALERT").length == 2, "a real change flagged once: " + o2);
             ok(sh("bash -n -c \"$(cat <<'EOF'\n" + Guard.LAN + "\nEOF\n)\" && bash -n -c \"$(cat <<'EOF'\n" + Guard.CERTS + "\nEOF\n)\"") == 0, "LAN and CERTS parse");
         } catch (Exception e) { ok(false, "tamper shell: " + e); }
-        {                                                         // DialSky, KbTools date/tz math, KbSnip, SideBox power buffer, TimelineSwipe (437)
+        {                                                         // DialSky, KbTools date/tz math, KbSnip, TimelineSwipe (437)
             DialSky.Snap sn = DialSky.at(null, 1797163200000L);
             ok(sn != null && !sn.phase.isEmpty() && DialSky.phaseOf(-20, true).equals("NIGHT") && DialSky.phaseOf(-10, true).equals("DAWN")
                     && DialSky.phaseOf(-3, false).equals("BLUE HR") && DialSky.phaseOf(3, false).equals("GOLDEN") && DialSky.phaseOf(25, true).equals("DAY"), "DialSky phases");
@@ -730,9 +718,6 @@ public class HouseTest {
             KbTools.Hit s1 = KbSnip.match(cs, "hi ;mail", 1797163200000L);
             KbTools.Hit s2 = KbSnip.match(cs, ";shrug", 1797163200000L);
             ok(s1 != null && s1.replace == 5 && s1.text.equals("me@example.com") && s2 != null && s2.text.contains("\u30c4"), "KbSnip match");
-            SideBox.pwrN = 0;
-            SideBox.recordPower(3.2f, false, 100000L); SideBox.recordPower(4.1f, true, 200000L);
-            ok(SideBox.pwrN == 2 && SideBox.pwrBuf[0] > 3f && SideBox.pwrBuf[1] < -4f, "SideBox power buffer");
             HomeData.Item evSw = new HomeData.Item(); evSw.kind = HomeData.EVENT; evSw.loc = "https://meet.jit.si/demo";
             ok("JOIN".equals(TimelineSwipe.label(evSw, false)) && "https://meet.jit.si/demo".equals(TimelineSwipe.meetingUrl(evSw)), "TimelineSwipe join");
             HomeData.Item tk = new HomeData.Item(); tk.kind = HomeData.TASK;
@@ -756,8 +741,6 @@ public class HouseTest {
             ok("2.0 MB".equals(Downloads.humanSize(2 * 1024 * 1024L)) && "512 KB".equals(Downloads.humanSize(512 * 1024L)), "Downloads humanSize");
             ok(EventSheet.QUICK_ADD.matcher("Dentist 15:30").find() && EventSheet.QUICK_ADD.matcher("Lunch 12:00 45m").find(), "EventSheet quickAdd regex");
             ok("CAMERA".equals(AppInspectAct.shortPerm("android.permission.CAMERA")), "AppInspectAct shortPerm");
-            LeftBox.Data wlb = new LeftBox.Data(); wlb.kind = LeftBox.WORLD; wlb.wind = new float[]{4.6f};
-            ok("WIND 5 M/S".equals(DialSide.worldSub(wlb, -1)) && "RAIN CHANCE".equals(DialSide.worldSub(wlb, 0)), "DialSide worldSub: " + DialSide.worldSub(wlb, -1));
             ok("com.whatsapp".equals(PrivacySheet.parseCameraClient("Client package name: com.whatsapp")), "PrivacySheet parse");
             ok("482910".equals(OtpHelper.extract("Bank", "Your verification code is 482910")) && "123456".equals(OtpHelper.extract("OTP", "Use 123-456 to verify")) && OtpHelper.extract("Hello", "Meet at 1400") == null, "OtpHelper extract");
             ok("5 GHz".equals(WifiSheet.bandOf(5180)) && "6 GHz".equals(WifiSheet.bandOf(6115)) && "192.168.1.5".equals(WifiSheet.ipOf(0x0501A8C0)), "WifiSheet helpers");
@@ -805,7 +788,6 @@ public class HouseTest {
             ok(!ShadeExtras.hasDraft("k1"), "ShadeExtras clear");
             String eta1 = LockHome.chargeEta(50, true, 25.0f, 3600000L, 1780000000000L);
             ok(eta1.contains("25.0W") && eta1.contains("80%") && eta1.contains("100%"), "LockHome chargeEta");
-            ok(HomeTimeline.isZeroGap(100000L, 100000L) && !HomeTimeline.isZeroGap(100000L, 300000L), "HomeTimeline isZeroGap");
             ok(DnsSwitch.commandFor("adguard").contains("dns.adguard-dns.com") && DnsSwitch.commandFor("off").contains("off"), "DnsSwitch commandFor");
             ok(SPenSheet.isRemoteApp("com.sec.android.app.camera") && !SPenSheet.isRemoteApp("com.android.settings"), "SPenSheet isRemoteApp");
             ok("From Latin robustus.".equals(WordLookup.extractEtymology("English\nEtymology\nFrom Latin robustus.\n\nAdjective\nStrong.")), "WordLookup extractEtymology");

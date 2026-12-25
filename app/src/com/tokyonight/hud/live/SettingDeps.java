@@ -31,7 +31,6 @@ final class SettingDeps {
             {"tkPeek", "@shizuku", "Needs Shizuku, above"}, {"tkRecents", "@shizuku", "Needs Shizuku, above"}, {"tkSwipe", "@shizuku", "Needs Shizuku, above"},
             {"flFlip", "@shizuku", "Needs Shizuku (System \u203a One UI takeovers)"},
             {"clContext", "hcOn:0", "Needs Holo call screen, above"},
-            {"lkDepth", "lockMotion:1&!msCalm:0", "Needs Motion alert (Lock screen card), and Reduce motion off"},
             {"lkTouch", "@shade", "Needs the TN-HUD pull-down service"}, {"lkAwake", "@shade", "Needs the TN-HUD pull-down service"},
             {"lkSituTimer", "lkSitu:1", "Needs Situational lock"},
             {"dvCarry", "dvOn:1", "Needs Device batteries, above"},

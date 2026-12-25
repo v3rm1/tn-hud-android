@@ -35,25 +35,6 @@ final class Layers {
         return sun(Astro.pos(Astro.SUN, System.currentTimeMillis(), lat, lon)[0]);
     }
 
-    static volatile int loadCol; static volatile long loadAt;
-
-    /** today's calendar as a colour for the date: free, base, or busy */
-    static int load(Context c, int base) {
-        long now = System.currentTimeMillis();
-        if (now - loadAt > 5 * 60000L) {
-            loadAt = now;
-            Life.Load L = null;
-            try { L = Life.load(c); } catch (Throwable ignored) { }
-            loadCol = L == null ? 0 : L.events == 0 ? FREE : L.hours >= 3 || L.backToBack >= 2 ? BUSY : 0;
-        }
-        return loadCol == 0 ? base : loadCol;
-    }
-
-    /** the temperature as a colour: -5 and under ice, to 5 cold, to 15 base, to 25 warm, above hot */
-    static int temp(float t, int base) {
-        if (Float.isNaN(t)) return base;
-        return t <= -5 ? ICE : t <= 5 ? COLD : t <= 15 ? base : t <= 25 ? WARM : HOT;
-    }
 
     /** true when, at the learnt drain, the battery runs out before tonight's bedtime (learnt, else 23:00) */
     static volatile boolean shortWas; static volatile long shortAt;

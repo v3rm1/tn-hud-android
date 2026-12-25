@@ -9,15 +9,13 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * The clean lock (Settings, Lock screen: Clean lock, on by default), the clean home's sister (HomeClean), drawn for MetroLock:
+ * What the lock shows, the home's sister (HomeClean), drawn for MetroLock:
  * the date and the views as words, the day as one ring that closes to a line, the time and what comes next, when nothing is near,
  * the facts that are out of the ordinary, what is still to come today as plain rows, and the terminal's rows that need you. While
  * the phone is doing something (a track, a timer, a route) MetroLock's own dial shows it. Nothing reaches the fingerprint sensor.
  */
 final class LockClean {
     private LockClean() { }
-
-    static boolean on(Context c) { return Prefs.of(c).getBoolean("lkClean", true); }
 
     static final Spring tall = new Spring(-1, 190, 21);             // 0 a line, 1 the ring; -1 not drawn yet
     static volatile long openUntil;
@@ -41,7 +39,7 @@ final class LockClean {
 
     /** returns its bottom, in the lock's units */
     static float draw(final MetroLock m, Canvas c, HudRenderer.Data d, float x, float wd, float top, long now) {
-        final Context cx = m.ctx; Taps T = new Taps(); int view = m.lockViewNow(); boolean priv = Prefs.bool(cx, "lkPrivate", false), clock = Prefs.bool(cx, "lkHideClock", true);
+        final Context cx = m.ctx; Taps T = new Taps(); int view = m.lockViewNow(); boolean priv = Prefs.bool(cx, "lkPrivate", false);
         float limit = m.h / m.k * MetroLock.LOCK_BOTTOM - 6, y = top + 14, xr = x + wd;
         // the date, and the views as words
         m.text(c, MetroLock.datef("EEE d MMM").format(new java.util.Date(now)), x, y, 13, m.mono, MetroLock.TEXT, Paint.Align.LEFT, false);
@@ -55,7 +53,7 @@ final class LockClean {
         ArrayList<HomeData.Item> all = MetroLock.itemsC; int[] done = new int[1]; boolean fold = view == HomeViews.NOW || view == HomeViews.FOCUS;
         ArrayList<HomeData.Item> day = TimelinePlain.pick(all, now, fold, false, done);
         if (m.stageNow != null) {                                      // what the phone is doing has the dial
-            m.bare = true; float b = m.dial(c, d, x, wd, y - 22, now, RING, ""); m.bare = false;
+            float b = m.dial(c, d, x, wd, y - 22, now, RING);
             for (int i = 0; i < MetroLock.homeR.length; i++) { T.r.add(MetroLock.homeR[i]); T.op.add(MetroLock.homeOpen[i]); T.kind.add(MetroLock.homeKind[i]); T.key.add(MetroLock.homeKeys[i]); }
             y = b;
         } else {
@@ -65,8 +63,8 @@ final class LockClean {
             if (!tall.still(to)) m.schedule(16); else if (up < openUntil) m.schedule(openUntil - up + 20);
             float v = Math.max(0, Math.min(1.05f, tall.v)), h = LINE + (2 * RING + 34 - LINE) * v;
             HomeData.Item next = null; for (HomeData.Item e : day) if (e.kind == HomeData.EVENT && !e.allDay && e.at > now) { next = e; break; }
-            if (v < 0.5f) line(m, c, d, x, wd, y, now, next, 1 - 2 * v, priv, clock);
-            float q = Math.max(0, Math.min(1, v * 1.8f - 0.8f)); if (q > 0) ring(m, c, d, x + wd / 2, y + h / 2, RING * (0.6f + 0.4f * v), all, now, q, priv, clock);
+            if (v < 0.5f) line(m, c, d, x, wd, y, now, next, 1 - 2 * v, priv);
+            float q = Math.max(0, Math.min(1, v * 1.8f - 0.8f)); if (q > 0) ring(m, c, d, x + wd / 2, y + h / 2, RING * (0.6f + 0.4f * v), all, now, q, priv);
             final HomeData.Item join = MeetingGuard.imminent(all, now); final boolean closed = to == 0;
             T.add(new RectF(m.u(x), m.u(y), m.u(x + wd), m.u(y + h)), new Runnable() { public void run() { if (join != null) MeetingGuard.joinAndQuiet(cx, join); else openUntil = closed ? android.os.SystemClock.uptimeMillis() + 20000 : 0; MetroLock.kickNow(); } }, join != null ? MetroLock.H_OPEN : MetroLock.H_NOW);
             y += h;
@@ -101,7 +99,7 @@ final class LockClean {
         }
         // the rows that need you, drawn by the lock's terminal (it peeks, masks and pings)
         m.only = need(pins, Math.max(1, (int) ((limit - y) / 22)));
-        float bottom = m.terminal(c, d, x, wd, y, Math.max(30, limit - y), false); m.only = null;
+        float bottom = m.terminal(c, d, x, wd, y, Math.max(30, limit - y));
         for (int i = 0; i < MetroLock.homeR.length; i++) { T.r.add(MetroLock.homeR[i]); T.op.add(MetroLock.homeOpen[i]); T.kind.add(MetroLock.homeKind[i]); T.key.add(MetroLock.homeKeys[i]); }
         m.setHome(T.r, T.op, T.kind, T.key); m.schedule(60000 - now % 60000);
         return Math.max(bottom, y);
@@ -114,13 +112,13 @@ final class LockClean {
         return R;
     }
 
-    private static void line(MetroLock m, Canvas c, HudRenderer.Data d, float x, float wd, float y, long now, HomeData.Item next, float al, boolean priv, boolean clock) {
+    private static void line(MetroLock m, Canvas c, HudRenderer.Data d, float x, float wd, float y, long now, HomeData.Item next, float al, boolean priv) {
         String s = next == null ? "nothing more today" : "next " + m.hm(d, next.at) + " " + (priv ? "busy" : next.title), t = m.hm(d, now); int a = Math.round(255 * al); float tw = 0;
-        if (clock) { m.text(c, t, x, y + 40, 40, m.light, HomeTimeline.withA(MetroLock.TEXT, a), Paint.Align.LEFT, false); m.p.setTypeface(m.light); m.p.setTextSize(m.u(40)); tw = m.p.measureText(t) / m.k + 14; }
-        m.text(c, m.fit(s, 12, m.mono, wd - tw), clock ? x + wd : x, y + 38, 12, m.mono, HomeTimeline.withA(MetroLock.DIM, a), clock ? Paint.Align.RIGHT : Paint.Align.LEFT, false);
+        m.text(c, t, x, y + 40, 40, m.light, HomeTimeline.withA(MetroLock.TEXT, a), Paint.Align.LEFT, false); m.p.setTypeface(m.light); m.p.setTextSize(m.u(40)); tw = m.p.measureText(t) / m.k + 14;
+        m.text(c, m.fit(s, 12, m.mono, wd - tw), x + wd, y + 38, 12, m.mono, HomeTimeline.withA(MetroLock.DIM, a), Paint.Align.RIGHT, false);
     }
 
-    private static void ring(MetroLock m, Canvas c, HudRenderer.Data d, float cx, float cy, float R, ArrayList<HomeData.Item> all, long now, float al, boolean priv, boolean clock) {
+    private static void ring(MetroLock m, Canvas c, HudRenderer.Data d, float cx, float cy, float R, ArrayList<HomeData.Item> all, long now, float al, boolean priv) {
         Paint p = m.p; long a0 = HomeData.dayStart(); int a = Math.round(255 * al); float deg = 360f / 86400000f, sweep = 360 * m.wakeQ(0, 650);
         RectF r = new RectF(m.u(cx - R), m.u(cy - R), m.u(cx + R), m.u(cy + R));
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeWidth(m.u(2.4f)); p.setColor(HomeTimeline.withA(MetroLock.RULE, a)); c.drawOval(r, p);
@@ -133,7 +131,7 @@ final class LockClean {
             p.setColor(HomeTimeline.withA(e.due ? HomeData.RED : e.col != 0 ? e.col : HomeData.ORANGE, a)); if (s1 > s0) c.drawArc(r, s0 - 90, s1 - s0, false, p);
         }
         double q = Math.toRadians(Math.min(n, sweep) - 90); p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, a)); c.drawCircle(m.u(cx + R * (float) Math.cos(q)), m.u(cy + R * (float) Math.sin(q)), m.u(5), p);
-        boolean join = MeetingGuard.imminent(all, now) != null; HomeData.Item e = on != null ? on : next; String t = clock || e == null ? m.hm(d, now) : m.hm(d, e.at);
+        boolean join = MeetingGuard.imminent(all, now) != null; HomeData.Item e = on != null ? on : next; String t = m.hm(d, now);
         m.text(c, t, cx, cy + 12, 46, m.light, HomeTimeline.withA(MetroLock.TEXT, a), Paint.Align.CENTER, false);
         String s = join ? "tap: join, quiet" : on != null ? "until " + m.hm(d, on.end) : next != null ? "next " + m.hm(d, next.at) : "nothing more today";
         m.text(c, s, cx, cy + 34, 12, m.mono, HomeTimeline.withA(join ? HomeData.GREEN : MetroLock.DIM, a), Paint.Align.CENTER, false);

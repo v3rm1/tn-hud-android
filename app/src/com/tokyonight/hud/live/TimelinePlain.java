@@ -21,11 +21,10 @@ final class TimelinePlain {
 
     static boolean over(HomeData.Item e, long now) { return (e.end > e.at ? e.end : e.at + 15 * 60000L) <= now; }
 
-    /** what the rows leave out: the hours, your habits and the log of the day; what is over, unless unfolded */
+    /** the rows without what is over, unless unfolded; done[0]: how many that is */
     static ArrayList<HomeData.Item> pick(ArrayList<HomeData.Item> L, long now, boolean fold, boolean unfolded, int[] done) {
         ArrayList<HomeData.Item> R = new ArrayList<HomeData.Item>(); done[0] = 0;
         for (HomeData.Item e : L) {
-            if (e.kind == HomeData.HOUR || e.kind == HomeData.HIST || e.kind == HomeData.RHYTHM) continue;
             if (fold && !e.allDay && over(e, now)) { if (!HomeData.slim(e.kind)) done[0]++; if (!unfolded || HomeData.slim(e.kind)) continue; }
             R.add(e);
         }
@@ -104,6 +103,7 @@ final class TimelinePlain {
             tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(slim ? mono : MetroShade.semi); tp.setTextSize((o ? 18 : slim ? 12 : 15) * sd);
             tp.setColor(slim ? e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB : e.kind == HomeData.PLAN ? Metro.SUB : Metro.TEXT); tp.setStrikeThruText(e.done);
             c.drawText(Metro.shrink(tp, e.title, w - tx - rw - 12 * dp), tx, Metro.mid(tp, mid), tp); tp.setStrikeThruText(false);
+            if (t.seenKeys != null && !t.seenKeys.isEmpty() && !past && !slim && !t.seenKeys.contains(HomeSeen.flat(key))) { p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawCircle(tx - 8 * dp, mid, 2.5f * dp, p); }   // new since you last looked
             if (says == null && (o || under(e)) && !e.line().isEmpty()) {
                 tp.setTypeface(mono); tp.setTextSize(11 * sd); tp.setColor(e.note != null ? e.noteCol : bad ? HomeData.RED : Metro.DIM);
                 c.drawText(Metro.shrink(tp, e.line(), w - tx), tx, Metro.mid(tp, mid + (o ? 21 : 19) * dp * k), tp);

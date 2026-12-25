@@ -1755,4 +1755,4 @@ Ask's model gives back its 2.7 GB of memory once the screen has been off for 5 m
 620
 A clean home, made from your choices. One header line, one ring with what is left of the day, the day as plain rows. With nothing near, the ring closes to a line: tap it to open it. What is over folds away, and the next event is open with what you can do about it. Weather, charge and terminal rows show only when they matter.
 Tap beside the ring for all three rings. Tap the bright view's name for the terminal, hold it for the panel.
-The lock screen follows the same idea. Both can be switched off in Settings: Clean home, Clean lock.
+The lock screen follows the same idea. Gone with the old look: the boxes round the dial, the framed cards, the level, the condition and the ticker in the header, the large lock clock, and their switches in Settings.
