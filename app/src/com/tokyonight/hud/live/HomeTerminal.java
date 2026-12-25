@@ -32,7 +32,7 @@ import java.util.Locale;
  * action); anything that needs a DO IT goes to Ask. Tap the output to close it, hold it to carry on in Ask. free, next,
  * leave and cell are answered at once from the phone's own figures; mix <mood> makes a mix from your music.
  * Hold a row and drag it onto another for what the two mean together (Combine). A broken line under a value is a forecast,
- * fading dots a guess (Sure); the charge has a cone, as wide as its run-out is unsure.
+ * fading dots a guess (Sure); dragged out of the top it is carried over other apps (Carry); the charge has a cone, as wide as its run-out is unsure.
  * Values that moved since you last looked carry the change in the accent colour (HomeSeen).
  *
  * In the one home (HomeOne) it is the dock under the timeline: four rows until its prompt line is tapped (then all of
@@ -108,14 +108,17 @@ final class HomeTerminal extends HomeView {
     HomeData.Row held; boolean dragging; float hx, hy;              // the row under the finger, and where the finger is
     final Runnable creep = new Runnable() { public void run() {         // near the window's edge the rows move under the finger
         if (!dragging || !(termWin instanceof android.widget.ScrollView)) return;
-        float in = hy - termWin.getScrollY(), edge = 40 * dp; int by = in < edge ? -1 : in > termWin.getHeight() - edge ? 1 : 0;
+        float in = hy - termWin.getScrollY(), edge = 40 * dp; int by = out() ? 0 : in < edge ? -1 : in > termWin.getHeight() - edge ? 1 : 0;
         if (by != 0) { int s0 = termWin.getScrollY(); termWin.scrollBy(0, Math.round(by * 5 * dp)); hy += termWin.getScrollY() - s0; invalidate(); }
         postOnAnimation(this);
     } };
 
+    /** dragged out of the window's top: to be carried over other apps (Carry) */
+    boolean out() { return dragging && termWin != null && hy - termWin.getScrollY() < -28 * dp; }
+
     /** the row the held one hangs over, or null */
     HomeData.Row over() {
-        int i = dragging ? rowAt(hy) : -1;
+        int i = dragging && !out() ? rowAt(hy) : -1;
         return i < 0 || shown.get(i) == held ? null : shown.get(i);
     }
 
@@ -129,13 +132,14 @@ final class HomeTerminal extends HomeView {
             r.set(dp, tops[i] + dp, w - dp, tops[i] + h - dp); cut(r, 9 * dp);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.5f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
         }
-        float top = Math.max(0, Math.min(getHeight() - h, hy - h * 1.15f));     // just above the finger
+        float seen = termWin == null ? 0 : termWin.getScrollY();
+        float top = Math.max(seen, Math.min(getHeight() - h, hy - h * 1.15f));     // just above the finger, never out of the window
         r.set(12 * dp, top, w - 12 * dp, top + h); cut(r, 9 * dp);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
         Metro.lit(c, path, Metro.ACCENT, dp, p);
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setColor(Metro.ACCENT);
-        String s = on == null ? held.label() + "  " + held.value : held.label() + " + " + on.label() + "  " + Combine.hint(Combine.topic(held.key), Combine.topic(on.key));
+        String s = out() ? held.label() + "  \u2191 let go: over your apps" : on == null ? held.label() + "  " + held.value : held.label() + " + " + on.label() + "  " + Combine.hint(Combine.topic(held.key), Combine.topic(on.key));
         c.drawText(Metro.shrink(tp, s, w - 48 * dp), 24 * dp, Metro.mid(tp, top + h / 2), tp);
     }
 
@@ -727,10 +731,10 @@ final class HomeTerminal extends HomeView {
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (held != null) {
-                    HomeData.Row was = over();
+                    HomeData.Row was = over(); boolean wasOut = out();
                     hx = e.getX(); hy = e.getY();
                     if (!dragging && Math.hypot(hx - x0, hy - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) { dragging = true; postOnAnimation(creep); }
-                    if (over() != was && over() != null) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    if (over() != was && over() != null || out() != wasOut) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
                     invalidate();
                     return true;
                 }
@@ -740,9 +744,10 @@ final class HomeTerminal extends HomeView {
             case MotionEvent.ACTION_UP: {
                 removeCallbacks(longPress);
                 if (held != null) {
-                    HomeData.Row a = held, b = over(); boolean moved = dragging;
+                    HomeData.Row a = held, b = over(); boolean moved = dragging, out = out();
                     letGo();
                     if (!moved) HomeMenu.row(ms, this, a, HomeViews.of(ms.l));   // why it is here, pin, hide, snooze
+                    else if (out) { performHapticFeedback(1); MetroFx.cue(ms.l, MetroFx.UNFOLD); Carry.add(ms.l, HomeViews.of(ms.l), a); }
                     else if (b != null) { performHapticFeedback(1); MetroFx.cue(ms.l, MetroFx.HACK); Combine.show(ms, a, b); }
                     return true;
                 }

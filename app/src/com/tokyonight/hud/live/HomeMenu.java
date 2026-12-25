@@ -115,6 +115,9 @@ final class HomeMenu {
             owner.refresh(true);
         } });
         items.add("snooze\u2026"); does.add(new Runnable() { public void run() { snoozeMenu(ms, owner, x.key, x.value, x.key); } });
+        final boolean carried = Carry.has(ms.l, view, x.key);
+        items.add(carried ? "stop carrying it over apps" : "carry it over your apps");
+        does.add(new Runnable() { public void run() { if (carried) Carry.drop(ms.l, view + ":" + x.key); else Carry.add(ms.l, view, x); } });
         if (nHid > 0) { items.add("hidden rows (" + nHid + ")\u2026"); does.add(new Runnable() { public void run() { hiddenMenu(ms, owner, view); } }); }
         if (record != null) {
             items.add("its forecasts: " + record);

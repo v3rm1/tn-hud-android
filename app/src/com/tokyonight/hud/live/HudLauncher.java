@@ -346,7 +346,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             Care.prewarm(this);
         }
         super.onResume();
-        resumed = true;
+        resumed = true; Carry.home = true; Carry.sync();
         Unfold.back(this);                                         // a page that grew out of a row folds back into it
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
         command("tnhud.launcher", 0, 0, 1);
@@ -379,7 +379,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     void hold(App a) { holdApp = a; }
 
     @Override protected void onPause() {
-        resumed = false;
+        resumed = false; Carry.home = false; Carry.sync();
         try { HomeSeen.mark(this); } catch (Throwable ignored) { }   // what the home shows now is what you have seen
         if (start != null) start.sensors(false);
         command("tnhud.launcher", 0, 0, 0);

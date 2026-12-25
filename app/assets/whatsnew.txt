@@ -1714,3 +1714,6 @@ Knock-on: when the train is late, you haven't left yet or an event moved, a line
 
 609
 Fork the day: a second version of today to try things in. Say or search "fork the day", or drag an event on the dial and choose day B. The rows compare both days; the tick moves the events in your calendar, the cross drops it.
+
+610
+Carry a row: hold a terminal row and drag it up out of the list (or use its menu), and it stays over your apps as a small live chip: a timer, a departure, the battery. Drag to place it, flick to be rid of it, tap for the home.

@@ -77,6 +77,7 @@ public class ShadeService extends AccessibilityService {
         android.content.IntentFilter f = new android.content.IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(screenRx, f);
+        Carry.sync();
         Ask.start(this);                                          // the model loaded while the phone is in use
         Care.installCrashLog(this);                               // a crash is kept for Diagnostics
         Senses.startPocket(this);
@@ -209,7 +210,7 @@ public class ShadeService extends AccessibilityService {
 
     /** the bar steps aside while an app is fullscreen and while a HUD panel is open (the panel has its own clock and status) */
     static volatile boolean panelUp;
-    void barVis() { if (bar != null) bar.setVisibility(fullscreen || panelUp || win != null ? View.GONE : View.VISIBLE); }
+    void barVis() { Carry.sync(); if (bar != null) bar.setVisibility(fullscreen || panelUp || win != null ? View.GONE : View.VISIBLE); }
     static void panelShown(boolean up) { panelUp = up; ShadeService s = instance; if (s != null) s.barVis(); }
 
     // ---- app switcher (Switcher): over any app; from a sideways swipe on the pull-down strip or a launcher gesture
@@ -231,7 +232,7 @@ public class ShadeService extends AccessibilityService {
         return false;
     }
 
-    static volatile String fgPkg = "";
+    static volatile String fgPkg = "";                          // the last app in front
 
     void showSwitcher() {
         if (switcher != null) return;
@@ -404,8 +405,8 @@ public class ShadeService extends AccessibilityService {
                     if (km != null && km.isKeyguardLocked()) Glances.on(ShadeService.this);
                 }
             } catch (Throwable ignored) { }
-            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Ask.screenOn(true); MetroLock.markSeen(ShadeService.this); MetroLock.lockView = -1; MetroLock.peekRow = null; Incidents.log(ShadeService.this, "UNLOCK", ""); Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { Ask.screenOff(); layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Ask.screenOn(true); Carry.sync(); MetroLock.markSeen(ShadeService.this); MetroLock.lockView = -1; MetroLock.peekRow = null; Incidents.log(ShadeService.this, "UNLOCK", ""); Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { Ask.screenOff(); Carry.sync(); layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; Ask.screenOn(false); timeTouch(false); Senses.startPocket(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
         }
@@ -713,6 +714,7 @@ public class ShadeService extends AccessibilityService {
 
     @Override public void onDestroy() {
         instance = null;
+        Carry.sync();
         WatchServer.stop();
         Devices.stop(this);
         Situ.watchSteps(this, false);
