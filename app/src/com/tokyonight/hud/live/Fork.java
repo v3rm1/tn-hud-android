@@ -71,11 +71,8 @@ final class Fork {
     private static Score score(Context c, HudRenderer.Data d, List<HomeData.Item> L, long now) {
         ArrayList<HomeData.Item> E = new ArrayList<HomeData.Item>();
         for (HomeData.Item x : L) if (!x.allDay && x.end > x.at) E.add(x);
-        int n = E.size(); long[][] ev = new long[n][]; int[] way = new int[n], pop = new int[n];
-        for (int i = 0; i < n; i++) {
-            HomeData.Item x = E.get(i); ev[i] = new long[]{x.at, x.end}; pop[i] = HomeOne.popAt(d, x.at);
-            if (i > 0 && Moments.placeLike(E.get(i - 1).loc) && Moments.placeLike(x.loc)) way[i] = Math.max(0, DayPlan.travel(Moments.geocode(c, E.get(i - 1).loc.trim()), Moments.geocode(c, x.loc.trim()), x.at));
-        }
+        int n = E.size(); long[][] ev = new long[n][]; int[] way = Knock.ways(c, E), pop = new int[n];
+        for (int i = 0; i < n; i++) { ev[i] = new long[]{E.get(i).at, E.get(i).end}; pop[i] = HomeOne.popAt(d, E.get(i).at); }
         return score(ev, way, pop, now, HomeData.dayStart() + 22 * 3600000L);
     }
 

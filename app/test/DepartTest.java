@@ -15,11 +15,11 @@ public class DepartTest {
     public static void main(String[] a) {
         Depart.Out o = Depart.at(train(), NOW, NOW);
         is("now: the first connection", line(o, "take"), "5 at |wait 5 min|1");
-        is("both events made", line(o, "make"), "standup|15 min spare|1");
+        is("both events made", line(o, "make"), "standup|15 min spare \u00b7 98 %|1");
         o = Depart.at(train(), NOW + 6 * M, NOW);
         is("six minutes later it is gone", line(o, "take"), "4 at |wait 29 min|1");
-        is("and the standup missed", line(o, "miss"), "standup|by 15 min|1");
-        is("the review still made", line(o, "make"), "review|30 min spare|1");
+        is("and the standup missed", line(o, "miss"), "standup|by 15 min \u00b7 1 %|1");
+        is("the review still made", line(o, "make"), "review|30 min spare \u00b7 99 %|1");
         o = Depart.at(train(), NOW + 50 * M, NOW);
         is("past the last one known: as long as it took", (o.arrive - o.leave) / M + " " + line(o, "take"), "25 none");
 

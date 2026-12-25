@@ -1717,3 +1717,7 @@ Fork the day: a second version of today to try things in. Say or search "fork th
 
 610
 Carry a row: hold a terminal row and drag it up out of the list (or use its menu), and it stays over your apps as a small live chip: a timer, a departure, the battery. Drag to place it, flick to be rid of it, tap for the home.
+
+611
+Odds: every event you have to get to shows how likely you are to be there in time, from a thousand plays of the rest of the day with your own trips' spread. The leave marker shows them too.
+Formula rows: type cell at 22:00, steps to 10000 / free or next - now - way into the terminal. Write margin = next - now - way to keep it as a row, margin = to take it away.

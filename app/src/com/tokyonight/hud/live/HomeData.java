@@ -469,6 +469,7 @@ final class HomeData {
         for (String ln : lg) log.detail.add(new Object[]{ln, null});
         R.add(log);
 
+        { Row od = Odds.row(ev); if (od != null) R.add(0, od); }            // an event you may well be late for
         { Row kn = Knock.row(ev); if (kn != null) R.add(0, kn); }          // a late train, a moved event: what it does to the rest
         try { Row nxt = Learn.nextRow(c, ms); if (nxt != null) R.add(nxt); } catch (Throwable ignored) { }
         try { Row pr = Parcels.row(c, ms); if (pr != null) R.add(pr); } catch (Throwable ignored) { }

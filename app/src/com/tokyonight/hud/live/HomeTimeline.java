@@ -226,7 +226,7 @@ final class HomeTimeline extends HomeView {
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
         StringBuilder b = new StringBuilder();
-        for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.line()).append('|').append(it.done).append(';');
+        for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.line()).append('|').append(Odds.today.get(it.id)).append('|').append(it.done).append(';');
         b.append(glance);
         b.append(now / 60000).append('#').append(view).append('#').append(dayOff);
         String s = b.toString();
@@ -344,6 +344,12 @@ final class HomeTimeline extends HomeView {
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
             if (it.note != null && !past) tp.setColor(it.noteCol);
             if (!it.line().isEmpty()) c.drawText(fit(it.line(), cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + (two ? 36 : 18) * dp * k()), tp);
+            Double odds = past || it.kind != HomeData.EVENT || dayOff != 0 ? null : Odds.today.get(it.id);
+            if (odds != null) {                                                  // the odds of being there in time (Odds)
+                tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Odds.col(odds));
+                c.drawText(Odds.say(odds), cr - 12 * dp, top + h - 9 * dp, tp);
+                tp.setTextAlign(Paint.Align.LEFT);
+            }
             int gk = !past ? gapKind(i, it) : 0;
             if (gk > 0) {
                 String gTag = gk == 2 ? "OVERLAP" : "0m GAP";

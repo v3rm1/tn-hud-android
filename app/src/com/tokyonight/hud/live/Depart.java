@@ -29,6 +29,8 @@ final class Depart {
         Line(String key, String value, String right, int col, int sure) { this.key = key; this.value = value; this.right = right; this.col = col; this.sure = sure; }
     }
 
+    static volatile In last;                                         // read each minute (Extra.tick), for the formula rows
+
     static final class Out { long leave, arrive; final ArrayList<Line> lines = new ArrayList<Line>(); }
 
     static Out at(In in, long leave, long now) {
@@ -37,7 +39,7 @@ final class Depart {
         for (int i = 0; i < in.depAt.length && dep < 0; i++) if (in.depArr[i] > 0 && in.depAt[i] >= leave + in.walk * 60000L) dep = i;
         // past the timetable's last connection the way takes as long as its last one did
         int n = in.depAt.length, sure = dep >= 0 ? Sure.FORECAST : in.sure;
-        int travel = dep >= 0 || n == 0 || in.depArr[n - 1] <= 0 ? in.travel : in.walk + (int) ((in.depArr[n - 1] - in.depAt[n - 1]) / 60000L);
+        int travel = dep >= 0 ? (int) ((in.depArr[dep] - in.depAt[dep]) / 60000L) : n == 0 || in.depArr[n - 1] <= 0 ? in.travel : in.walk + (int) ((in.depArr[n - 1] - in.depAt[n - 1]) / 60000L);
         o.arrive = dep >= 0 ? in.depArr[dep] : leave + travel * 60000L;
         o.lines.add(new Line("there", Tomorrow.hm(o.arrive) + (in.dest.isEmpty() ? "" : " " + in.dest), (o.arrive - leave) / 60000L + " min", HomeData.CYAN, sure));
         if (dep >= 0) o.lines.add(new Line("take", in.depLine[dep] + " at " + Tomorrow.hm(in.depAt[dep]), "wait " + Math.max(0, (in.depAt[dep] - leave) / 60000L - in.walk) + " min", HomeData.BLUE, Sure.FORECAST));
@@ -45,7 +47,7 @@ final class Depart {
         for (int i = 0; i < in.evAt.length && shown < 2; i++) {
             if (in.evAt[i] < now) continue;
             long spare = (in.evAt[i] - o.arrive) / 60000L;
-            o.lines.add(new Line(spare >= 0 ? "make" : "miss", Tomorrow.hm(in.evAt[i]) + " " + in.evTitle[i], spare >= 0 ? span(spare) + " spare" : "by " + span(-spare), spare >= 0 ? HomeData.GREEN : HomeData.RED, sure));
+            o.lines.add(new Line(spare >= 0 ? "make" : "miss", Tomorrow.hm(in.evAt[i]) + " " + in.evTitle[i], (spare >= 0 ? span(spare) + " spare" : "by " + span(-spare)) + " \u00b7 " + Odds.say(Odds.onTime(travel, spare, Odds.spread)), spare >= 0 ? HomeData.GREEN : HomeData.RED, sure));
             shown++;
         }
         int pop = rain(in, leave, o.arrive);

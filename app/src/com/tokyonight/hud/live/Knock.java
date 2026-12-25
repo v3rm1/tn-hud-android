@@ -36,6 +36,16 @@ final class Knock {
 
     // ---------------------------------------------------------------------------------------------- on the phone
 
+    /** the minutes from each event to the one after, 0 when a place isn't known (the first: 0) */
+    static int[] ways(Context c, ArrayList<HomeData.Item> ev) {
+        int[] w = new int[ev.size()];
+        for (int i = 1; i < w.length; i++) {
+            HomeData.Item a = ev.get(i - 1), b = ev.get(i);
+            if (Moments.placeLike(a.loc) && Moments.placeLike(b.loc)) w[i] = Math.max(0, DayPlan.travel(Moments.geocode(c, a.loc.trim()), Moments.geocode(c, b.loc.trim()), b.at));
+        }
+        return w;
+    }
+
     private static HashMap<Long, long[]> seen; private static long seenDay;   // the events' times at the last look
     private static long movedId = -1, movedAt;                                 // the event last moved, and when that was seen
     static volatile String why;                                                // what set it off, or null when nothing is
@@ -54,11 +64,8 @@ final class Knock {
         }
         seen = is; seenDay = HomeData.dayStart();
         int n = ev.size(), first = -1; long late = 0; String w = null;
-        long[] at = new long[n], end = new long[n]; int[] travel = new int[n];
-        for (int i = 0; i < n; i++) {
-            HomeData.Item it = ev.get(i); at[i] = it.at; end[i] = it.end;
-            if (i > 0 && Moments.placeLike(ev.get(i - 1).loc) && Moments.placeLike(it.loc)) travel[i] = Math.max(0, DayPlan.travel(Moments.geocode(c, ev.get(i - 1).loc.trim()), Moments.geocode(c, it.loc.trim()), it.at));
-        }
+        long[] at = new long[n], end = new long[n]; int[] travel = ways(c, ev);
+        for (int i = 0; i < n; i++) { at[i] = ev.get(i).at; end[i] = ev.get(i).end; }
         Moments.Leave lv = Moments.leave(c, d, false);
         if (lv != null) for (int i = 0; i < n; i++) if (at[i] == lv.start) {
             if (now > lv.by + 2 * M) { first = i; late = now + lv.min * M - lv.start; w = "not left for " + lv.title + " yet"; }

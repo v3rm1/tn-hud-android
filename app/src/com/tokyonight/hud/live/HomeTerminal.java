@@ -301,6 +301,8 @@ final class HomeTerminal extends HomeView {
     boolean submit(String q) {
         if (q.isEmpty()) return false;
         rememberCmd(q);
+        String sum = outTv == null ? null : Formula.line(ms.l, q);
+        if (sum != null) { outTv.setTag(q); show(++asking, prompt + q + "\n" + sum + "\n\n# tap: close"); refresh(true); return true; }
         if (outTv != null) {                                                     // the dock's own commands: free, next, leave, cell, macros, mix <mood>, db, food, pipes
             String[] pipe = DockPipe.splitPipe(q);
             if (pipe != null) {
