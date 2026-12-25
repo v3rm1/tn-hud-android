@@ -1183,7 +1183,7 @@ final class HomeDial extends HomeView {
                 if (mode == 7) {
                     musicF = angleOf(x, y) / 360f;
                     int sg0 = (int) (musicF * 72);                                    // a tick for each segment of tape passed
-                    if (sg0 != seekSeg) { seekSeg = sg0; MetroFx.cue(ms.l, MetroFx.SEEK); }
+                    if (sg0 != seekSeg) { seekSeg = sg0; MetroFx.seek(ms.l, musicF); }
                     invalidate(); return true;
                 }
                 if (mode == 6) {                                                    // moving an event

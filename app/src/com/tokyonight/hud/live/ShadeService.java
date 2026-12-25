@@ -458,7 +458,7 @@ public class ShadeService extends AccessibilityService {
                     }
                     case MotionEvent.ACTION_MOVE:
                         if (seeking) { float[] rsb = MetroLock.ringScrub; if (rsb != null) { MetroLock.scrubF = ringF(rsb, e.getRawX(), e.getRawY());
-                            int sg0 = (int) (MetroLock.scrubF * 72); if (sg0 != seekSeg) { seekSeg = sg0; MetroFx.cue(ShadeService.this, MetroFx.SEEK); }   // a tick per segment of tape
+                            int sg0 = (int) (MetroLock.scrubF * 72); if (sg0 != seekSeg) { seekSeg = sg0; MetroFx.seek(ShadeService.this, MetroLock.scrubF); }   // a tick per segment of tape
                             MetroLock.kickNow(); } break; }
                         if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > 16 * dp) hh.removeCallbacks(hold);
                         break;

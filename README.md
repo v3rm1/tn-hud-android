@@ -214,7 +214,9 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 
 **Notification link** (`TN-HUD-Link.apk`): holds notification access so the main app doesn't have to; badges, media, the panel's actions, card pop-ups and the caller's name for the holo call screen. Talks only to TN-HUD through a signature permission; no internet permission
 
-**Ringtone**: *TN-HUD Breach*, a cello-led dynamic-combat loop written in Tidal Cycles (`tones/tidal`)
+**Tones** (Settings › Haptics & sounds › Tone Studio; `tones/make-tones.py`): three ringtones (*Breach*, *Blackwall*, *Netrunner*), four message tones (*Shard*, *Signal* for someone who matters, *Drift*, *Relay*) and an alarm (*Dawn*, quiet notes first). Original compositions, recorded cello (VSCO-2 CE, CC0) with synthesised glass, bass and drums; stereo, levelled alike and voiced for a phone's speakers, the ringtones' tails running over the loop. The first forms of the ringtones are in Tidal Cycles (`tones/tidal`)
+
+**Interface sounds** (Sfx, off by default): glass, wood and air in one key, D minor pentatonic, the ringtones' own; each levelled by what a small speaker lets through and as long as the motion it goes with; taps vary a little from one to the next, and seeking climbs a scale through the track
 
 ### Settings
 
@@ -478,6 +480,7 @@ app/
     MetroLock.java       tile lock screen, drawn by HudRenderer through its LockPainter hook
     MetroWidgets.java    Android app widgets as tiles
     MetroFx.java         synthesised UI sounds and haptic signatures
+    Sfx.java             the interface's sounds: glass, wood and air in one key
     Cyber.java           actions, diagnostics, replay, privacy alerts, level
     ShardView.java       notification card (start, over apps through ShadeService)
     HoloCall.java        holo call screen

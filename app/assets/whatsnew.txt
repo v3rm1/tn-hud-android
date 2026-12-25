@@ -1731,3 +1731,8 @@ Music terrain (search for it): your library as a landscape. East is faster, neig
 
 614
 The home on your PC: tools/tnhome in the repository shows the home rows live in a terminal over your own Wi-Fi. Off until you switch it on in Settings (Home on your PC); it works only at home, reads only, and is encrypted with a key you enter once.
+
+615
+New sound throughout. The interface's sounds are one family now, glass, wood and air in the ringtones' key, evenly loud, never quite the same twice, and made off the drawing thread. Seeking climbs a scale through the track.
+Tones: Breach and Shard made anew in stereo for a phone's speakers, and six more: Blackwall and Netrunner (ringtones), Signal, Drift and Relay (messages), Dawn (alarm). Set them in Settings, Haptics & sounds, Tone Studio; set Breach again to get its new version.
+TN-HUD's own alarm comes up over half a minute instead of starting at full.

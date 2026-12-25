@@ -633,7 +633,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         motion.addView(switchItem("Motion", "Command-centre motion: the home boots in when you come back to it (rings sweep, text decodes, cards and rows arrive in turn), values that change decode, new cards pulse, panels and sheets draw their edge and fold to a line on closing, and brackets close on an app as it opens. The lock does the same as it wakes. Never with reduce motion.", "fxMotion", true, null));
         motion.addView(switchItem("Morning boot", "The first unlock of the day opens start behind a second and a half of boot lines with the day's numbers: sleep, alarm, battery, weather, messages, the first event. A tap skips it; never with reduce motion.", "msBoot", true, null));
         feel.addView(switchItem("Haptics", "A light tick when you press a tile or row, a firmer one on a pull to refresh.", "msHaptics", true, null));
-        feel.addView(switchItem("Sounds", "Short synthesised UI sounds; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
+        feel.addView(switchItem("Sounds", "Short sounds of glass, wood and air, all in the ringtones' key; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
         String[] sndHelp = {"A tile, row or button press.", "A pull to refresh at the top of start.", "The sys sheet, actions, diagnostics or replay opening."};
         for (int e = 0; e < MetroFx.EVENTS.length; e++)             // each event: its own sound or off; picking one plays it
             feel.addView(pickItem("Sound: " + MetroFx.EVENTS[e].toLowerCase(Locale.getDefault()) + " \u00b7 " + sndHelp[e], "msSnd" + e, MetroFx.DEFAULTS[e], MetroFx.SOUNDS));
@@ -641,7 +641,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         feel.addView(button("Hear the motion sounds", 1, new View.OnClickListener() { public void onClick(View v) {
             glass().list("Motion sounds", "HAPTICS & SOUNDS", MetroFx.CUES, -1, new Glass.Pick() { public void on(int w) { MetroFx.previewCue(SetWallpaper.this, w); } }).show();
         } }));
-        feel.addView(button("Tone Studio (CP2077 ringtones & pings)", 1, new View.OnClickListener() { public void onClick(View v) {
+        feel.addView(button("Tone Studio: ringtones, messages, alarm", 1, new View.OnClickListener() { public void onClick(View v) {
             ToneStudio.open(SetWallpaper.this);
         } }));
         if (sndPreview == null) {

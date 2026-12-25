@@ -16,13 +16,11 @@ import android.provider.Settings;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
 
 /**
- * Built-in Cyberpunk 2077 Tone Studio:
- *   - Discovers bundled Opus cues in app/assets/tones/*.ogg (Breach, Shard, Blackwall, Netrunner, ...).
- *   - Plays/stops in-app previews directly from APK assets via MediaPlayer.
- *   - 1-tap installs any cue into MediaStore and sets it as System Ringtone, Notification, or Alarm.
+ * The tones that come with TN-HUD (app/assets/tones, made by tones/make-tones.py): three ringtones, four message tones and an
+ * alarm, previewed here and set as the phone's ringtone, notification or alarm sound with a tap. Setting one again replaces its
+ * earlier copy in the phone's sounds, so an improved tone doesn't leave the old one beside it.
  */
 final class ToneStudio {
     private ToneStudio() { }
@@ -33,33 +31,34 @@ final class ToneStudio {
     static final class Cue {
         final String file;
         final String title;
-        final String desc;
-        Cue(String file, String title, String desc) { this.file = file; this.title = title; this.desc = desc; }
+        final String desc; final int type;
+        Cue(String file, String title, int type, String desc) { this.file = file; this.title = title; this.type = type; this.desc = desc; }
     }
+
+    /** what each tone is for (a RingtoneManager type) and what it sounds like, in the order they are listed */
+    static final Object[][] TONES = {
+        {"TN-HUD Breach", RingtoneManager.TYPE_RINGTONE, "128 BPM, D minor \u00b7 driving cello, industrial bass"},
+        {"TN-HUD Blackwall", RingtoneManager.TYPE_RINGTONE, "116 BPM, F# Phrygian \u00b7 a low drone, a heartbeat, torn data"},
+        {"TN-HUD Netrunner", RingtoneManager.TYPE_RINGTONE, "122 BPM, C minor \u00b7 glass arpeggio and cello"},
+        {"TN-HUD Shard", RingtoneManager.TYPE_NOTIFICATION, "a data chirp, bright and short"},
+        {"TN-HUD Signal", RingtoneManager.TYPE_NOTIFICATION, "plucked cello and glass, for someone who matters"},
+        {"TN-HUD Drift", RingtoneManager.TYPE_NOTIFICATION, "two soft falling notes"},
+        {"TN-HUD Relay", RingtoneManager.TYPE_NOTIFICATION, "a wooden double knock and an answer"},
+        {"TN-HUD Dawn", RingtoneManager.TYPE_ALARM, "84 BPM, D minor \u00b7 quiet notes first, then the cellos"},
+    };
+
+    static String kind(int type) { return type == RingtoneManager.TYPE_RINGTONE ? "ringtone" : type == RingtoneManager.TYPE_ALARM ? "alarm" : "message"; }
 
     static ArrayList<Cue> list(Context c) {
         ArrayList<Cue> out = new ArrayList<Cue>();
-        try {
-            String[] names = c.getAssets().list("tones");
-            if (names == null) return out;
-            Arrays.sort(names);
-            for (String f : names) {
-                if (!f.endsWith(".ogg") && !f.endsWith(".wav")) continue;
-                String title = f.substring(0, f.lastIndexOf('.'));
-                String desc = describe(title);
-                out.add(new Cue(f, title, desc));
-            }
-        } catch (Throwable ignored) { }
+        for (Object[] t : TONES) out.add(new Cue(t[0] + ".ogg", (String) t[0], (Integer) t[1], (String) t[2]));
         return out;
     }
 
-    private static String describe(String title) {
-        String lo = title.toLowerCase(java.util.Locale.ROOT);
-        if (lo.contains("breach")) return "128 BPM · D minor · Cello & industrial combat ringtone";
-        if (lo.contains("blackwall")) return "116 BPM · F# Phrygian · Rogue-AI breach alarm";
-        if (lo.contains("netrunner")) return "122 BPM · C minor · Tokyo Night synth-arp + cello";
-        if (lo.contains("shard")) return "Neural shard data-chirp notification ping";
-        return "TN-HUD Cyberpunk audio cue";
+    /** the title of the tone the phone uses for a type now, or "" */
+    static String now(Context c, int type) {
+        try { Uri u = RingtoneManager.getActualDefaultRingtoneUri(c, type); android.media.Ringtone r = u == null ? null : RingtoneManager.getRingtone(c, u); return r == null ? "" : String.valueOf(r.getTitle(c)); }
+        catch (RuntimeException e) { return ""; }
     }
 
     static synchronized void stopPreview() {
@@ -101,17 +100,13 @@ final class ToneStudio {
     /** Opens Tone Studio picker sheet (preview or install as Ringtone / Notification / Alarm) */
     static void open(final Activity a) {
         final ArrayList<Cue> cues = list(a);
-        if (cues.isEmpty()) {
-            Metro.toast(a, "No tones bundled in assets/tones/");
-            return;
-        }
         String[] labels = new String[cues.size() + 1];
         for (int i = 0; i < cues.size(); i++) {
             Cue q = cues.get(i);
-            labels[i] = q.title + " \u00b7 " + q.desc;
+            labels[i] = q.title.substring(7) + " \u00b7 " + kind(q.type) + (now(a, q.type).startsWith(q.title) ? ", in use" : "") + "\n" + q.desc;
         }
         labels[cues.size()] = "Stop playback";
-        new Glass(a, true, null).list("Tone Studio", "CP2077 AUDIO CUES", labels, -1, new Glass.Pick() {
+        new Glass(a, true, null).list("Tone Studio", "RINGTONES, MESSAGES, ALARM", labels, -1, new Glass.Pick() {
             public void on(int w) {
                 if (w < 0) return;
                 if (w == cues.size()) { stopPreview(); Metro.toast(a, "Stopped"); return; }
@@ -122,24 +117,17 @@ final class ToneStudio {
 
     private static void openCueActions(final Activity a, final Cue cue) {
         boolean isPlaying = cue.file.equals(playingFile);
-        String[] opts = {
-            isPlaying ? "Stop preview" : "Preview cue",
-            "Set as Ringtone",
-            "Set as Notification sound",
-            "Set as Alarm sound"
-        };
+        final int[] types = {RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION, RingtoneManager.TYPE_ALARM};
+        final String[] names = {"Ringtone", "Notification sound", "Alarm sound"};
+        for (int i = 1; i < 3; i++) if (types[i] == cue.type) { int t = types[0]; types[0] = types[i]; types[i] = t; String n = names[0]; names[0] = names[i]; names[i] = n; }   // what it was made for comes first
+        String[] opts = {isPlaying ? "Stop" : "Listen", "Set as " + names[0].toLowerCase(java.util.Locale.ROOT), "Set as " + names[1].toLowerCase(java.util.Locale.ROOT), "Set as " + names[2].toLowerCase(java.util.Locale.ROOT)};
         new Glass(a, true, null).list(cue.title, cue.desc, opts, -1, new Glass.Pick() {
             public void on(int w) {
                 if (w == 0) {
                     boolean now = togglePreview(a, cue);
                     Metro.toast(a, now ? ("Playing " + cue.title) : "Stopped");
-                } else if (w == 1) {
-                    install(a, cue, RingtoneManager.TYPE_RINGTONE, "Ringtone");
-                } else if (w == 2) {
-                    install(a, cue, RingtoneManager.TYPE_NOTIFICATION, "Notification");
-                } else if (w == 3) {
-                    install(a, cue, RingtoneManager.TYPE_ALARM, "Alarm");
-                }
+                    if (now) openCueActions(a, cue);                    // still here to set it, or stop it
+                } else if (w > 0) { stopPreview(); install(a, cue, types[w - 1], names[w - 1]); }
             }
         }).show();
     }
@@ -179,6 +167,8 @@ final class ToneStudio {
             if (Build.VERSION.SDK_INT >= 29) {
                 cv.put(MediaStore.MediaColumns.RELATIVE_PATH, dir + "/TN-HUD");
             }
+            if (Build.VERSION.SDK_INT >= 29)                            // this app's earlier copies of it
+                c.getContentResolver().delete(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.TITLE + "=?", new String[]{dir + "/TN-HUD/", cue.title});
             Uri uri = c.getContentResolver().insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cv);
             if (uri == null) return "Could not register tone in MediaStore";
             InputStream in = c.getAssets().open("tones/" + cue.file);

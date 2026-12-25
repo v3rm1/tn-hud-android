@@ -44,9 +44,19 @@ public class AlarmAct extends Activity {
             mp.setDataSource(this, u);
             mp.setLooping(true);
             mp.prepare();
+            mp.setVolume(0.12f, 0.12f);
             mp.start();
+            rise(0);
         } catch (Throwable ignored) { }
         MetroFx.wave(this, new long[]{0, 600, 400, 600, 400, 600, 400, 600, 400, 600}, new int[]{0, 255, 0, 255, 0, 255, 0, 255, 0, 255});
+    }
+
+    /** the alarm comes up over half a minute instead of starting at full */
+    void rise(final int step) {
+        if (mp == null) return;
+        float v = Math.min(1f, 0.12f + 0.88f * step * step / 900f);
+        mp.setVolume(v, v);
+        if (step < 30) h.postDelayed(new Runnable() { public void run() { rise(step + 1); } }, 1000);
     }
 
     void stop() {

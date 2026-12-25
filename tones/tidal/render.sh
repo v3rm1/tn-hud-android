@@ -85,7 +85,5 @@ sleep 1
 ffmpeg -y -loglevel error -i "$wav" -af "silenceremove=start_periods=1:start_threshold=-50dB,atrim=0:${secs},afade=t=in:d=0.012,afade=t=out:st=${fade_out_st}:d=0.012,loudnorm=I=-14:TP=-1" \
     -ac 1 -c:a libopus -b:a 128k -metadata title="$title" -metadata artist=TN-HUD "$out.ogg"
 rm -f "$here/.boot.scd"
-if [[ -d "$here/../../app/assets/tones" ]]; then
-    cp "$out.ogg" "$here/../../app/assets/tones/"
-fi
+# the app's tones come from tones/make-tones.py; this renders the scores' first form, to compare
 echo "$out.ogg"
