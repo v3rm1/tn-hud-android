@@ -86,7 +86,8 @@ final class HomeOne {
         } };
         box.addOnLayoutChangeListener(fit);
         dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); }
-            public void leave(Depart.In in, long at) { term.leave(in, at); } };
+            public void leave(Depart.In in, long at) { term.leave(in, at); }
+            public void lend(String cmd, ArrayList<HomeData.Row> rows) { term.lend(cmd, rows); } };
         tl.peers = new HomeView[]{dial, deck, term};
         ms.homeView = tl;
         return box;

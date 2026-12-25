@@ -149,6 +149,16 @@ final class HomeTerminal extends HomeView {
         refresh(true);
     }
 
+    // ---- rows lent for a while (an event worked back from, a day tried out), in place of the usual ones
+    ArrayList<HomeData.Row> lent; String lentCmd = "";
+
+    void lend(String cmd, ArrayList<HomeData.Row> rows) {
+        boolean was = lent != null;
+        lent = rows; lentCmd = cmd;
+        if (was != (rows != null) && !termOn && termWin != null && timeWin != null) { termWin.setVisibility(rows != null ? View.VISIBLE : View.GONE); timeWin.setVisibility(rows != null ? View.GONE : View.VISIBLE); }
+        refresh(true);
+    }
+
     HomeTerminal(MetroStart ms) {
         super(ms.l);
         this.ms = ms;
@@ -514,6 +524,9 @@ final class HomeTerminal extends HomeView {
         if (departAt >= 0) {
             L = Depart.rows(depart, departAt);
             if (headTv != null) { headTv.setText(prompt + "now --leave " + Day.hm(departAt)); headTv.setTextColor(HomeData.ORANGE); }
+        } else if (lent != null) {
+            L = lent;
+            if (headTv != null) { headTv.setText(prompt + "now --" + lentCmd); headTv.setTextColor(HomeData.ORANGE); }
         } else if (atT >= 0) {                                                    // the dial is scrubbed: that time's rows
             long t = HomeData.dayAt(atDay) + atT;
             L = HomeOne.rowsAt(ms.l, ms, HudBus.data, t, atDay);
@@ -531,14 +544,14 @@ final class HomeTerminal extends HomeView {
             if (x.keys != null) for (String g : x.keys) b.append(g);
             if (x.spark != null && x.spark.length > 0) b.append(Math.round(x.spark[x.spark.length - 1] * 10));
         }
-        b.append(termOn).append(atT).append(departAt);
+        b.append(termOn).append(atT).append(departAt).append(lentCmd).append(lent != null);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; all = L;
         java.util.HashSet<String> al = new java.util.HashSet<String>();      // a row that newly needs you: the dial pings
         for (HomeData.Row x : L) if (x.alert) al.add(x.key);
-        if (alerts != null && dl != null && departAt < 0) for (String k : al) if (!alerts.contains(k)) { dl.ping(HomeData.RED); break; }
-        if (atT < 0 && departAt < 0) alerts = al;
+        if (alerts != null && dl != null && departAt < 0 && lent == null) for (String k : al) if (!alerts.contains(k)) { dl.ping(HomeData.RED); break; }
+        if (atT < 0 && departAt < 0 && lent == null) alerts = al;
         boolean ch = false;
         for (HomeData.Row x : L) ch |= chg.see(x.key, x.value);
         chg.done();

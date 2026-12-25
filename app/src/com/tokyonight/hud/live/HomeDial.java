@@ -127,6 +127,7 @@ final class HomeDial extends HomeView {
     interface Scrub {
         void at(long dayMs, int day);                            // the time scrubbed to (ms of the day, the day from today), or -1 on lifting
         void leave(Depart.In in, long at);                       // the leave marker at a time (in: null while it is read), or -1 when it is let go
+        void lend(String cmd, ArrayList<HomeData.Row> rows);     // rows in place of the usual ones (null: the usual again)
     }
     Scrub scrubL;
     // the rings' own functions
@@ -237,6 +238,44 @@ final class HomeDial extends HomeView {
             for (float a = 0; a < span; a += guess ? 3 : 5) arc(c, cx, cy, 76, 5, HomeTimeline.withA(HomeData.CYAN, guess ? Math.round(200 * (1 - a / span)) + 40 : 0xFF), a0 + a, Math.min(span - a, guess ? 1 : 3));
         }
         triangle(c, grab + turn, 81, 91, Metro.ACCENT);
+    }
+
+    // ---- an event pulled inward: worked back from (Backward)
+    HomeData.Item backEv; ArrayList<Backward.Step> backSteps; private int backTok;
+
+    void workBack(final HomeData.Item e) {
+        backEv = e; backSteps = null;
+        final int tok = ++backTok; final HudRenderer.Data d = HudBus.data;
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); MetroFx.cue(ms.l, MetroFx.UNFOLD);
+        Bg.run(new Runnable() { public void run() {
+            final Backward.In in;
+            try { in = Backward.read(ms.l, d, e); } catch (Throwable t) { Incidents.fail(ms.l, "work back", t); return; }
+            post(new Runnable() { public void run() {
+                if (tok != backTok || backEv == null) return;
+                backSteps = Backward.steps(in);
+                if (scrubL != null) scrubL.lend("before " + e.title.toLowerCase(Locale.getDefault()), Backward.rows(in, e));
+                invalidate();
+            } });
+        } });
+        postDelayed(new Runnable() { public void run() { if (tok == backTok) backDone(); } }, 25000);
+        invalidate();
+    }
+
+    void backDone() {
+        if (backEv == null) return;
+        backTok++; backEv = null; backSteps = null;
+        if (scrubL != null) scrubL.lend("", null);
+        invalidate();
+    }
+
+    void drawBack(Canvas c) {
+        if (backEv == null) return;
+        tickT(c, backEv.at, 52, 80, HomeData.ORANGE, 2.5f, 360);
+        if (backSteps != null) for (Backward.Step s : backSteps) {
+            boolean plug = s.name.equals("plug in"); int col = s.wrong != null ? HomeData.RED : plug ? HomeData.GREEN : HomeData.CYAN;
+            arcT(c, plug ? 53 : 59, 4, HomeTimeline.withA(col, 0x90), s.at, s.end, 360);
+            tickT(c, s.at, plug ? 50 : 55, plug ? 56 : 63, col, 2, 360);
+        }
     }
 
     final Runnable dayHold = new Runnable() { public void run() {
@@ -563,6 +602,7 @@ final class HomeDial extends HomeView {
             arcT(c, 68, 12, HomeTimeline.withA(Metro.ACCENT, 0x90), moveBegin, moveEnd, 360);
         }
         drawLeave(c, cx, cy);
+        drawBack(c);
         boolean reading = readIdx >= 0 && System.currentTimeMillis() < readUntil && scrubAt < 0 && moving == null && f.ringRead[readIdx] != null;
         if (reading) {                                                         // the ring being read: a thin bracket either side
             float rr = readIdx == 0 ? 100 : readIdx == 1 ? 84 : 68;
@@ -588,6 +628,10 @@ final class HomeDial extends HomeView {
             long in = (leaveAt - System.currentTimeMillis() + 30000L) / 60000L;
             label = in <= 0 ? "LEAVE NOW" : "LEAVE IN " + Depart.span(in); big = Day.hm(leaveAt);
             sub = dep == null ? "\u2026" : "THERE " + Day.hm(Depart.at(dep, leaveAt, System.currentTimeMillis()).arrive);
+        } else if (backEv != null) {
+            boolean wrong = false; if (backSteps != null) for (Backward.Step s : backSteps) wrong |= s.wrong != null;
+            label = backSteps == null ? "WORKING BACK" : backSteps.isEmpty() ? "NOTHING BEFORE" : wrong ? "DOESN'T FIT" : backSteps.get(0).name.toUpperCase(Locale.ROOT) + " BY";
+            big = Day.hm(backSteps == null || backSteps.isEmpty() ? backEv.at : backSteps.get(0).at); sub = "FOR " + backEv.title.toUpperCase(Locale.getDefault());
         } else if (worldSnap != null) {
             label = worldSnap.phase; big = Day.hm(worldSnap.at); sub = worldSnap.detail();
         } else if (f.scrub && scrubAt >= 0) {
@@ -619,12 +663,12 @@ final class HomeDial extends HomeView {
                 sub = (e.at > now ? "IN " + Ops.dur(e.at - now).toUpperCase(Locale.ROOT) : "ON NOW") + (up.size() > 1 ? " \u00b7 " + (Math.min(heroIdx, up.size() - 1) + 1) + "/" + up.size() : "");
             }
         }
-        boolean staged = st != null && leaveAt < 0 && worldSnap == null && !(f.scrub && scrubAt >= 0) && moving == null && !reading;
+        boolean staged = st != null && leaveAt < 0 && backEv == null && worldSnap == null && !(f.scrub && scrubAt >= 0) && moving == null && !reading;
         if (staged) {                                                          // what the phone is doing takes the centre
             label = st.label; big = st.kind == Stage.MUSIC && mode == 7 && musicF >= 0 ? Stage.mmss((long) (musicF * Link.mDur)) : st.big; sub = st.sub;
-        } else if (f.scrub && leaveAt < 0 && scrubAt < 0 && moving == null && !reading && "NOTHING NEXT".equals(sub) && HomeData.topMoment != null) sub = HomeData.topMoment;   // the moment that fits now
+        } else if (f.scrub && leaveAt < 0 && backEv == null && scrubAt < 0 && moving == null && !reading && "NOTHING NEXT".equals(sub) && HomeData.topMoment != null) sub = HomeData.topMoment;   // the moment that fits now
         heard = (label + ". " + big + ". " + sub).toLowerCase(Locale.getDefault());   // what TalkBack reads for the centre
-        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(worldSnap != null ? worldSnap.tint : staged ? st.col : reading || leaveAt >= 0 || moving != null || (scrubAt >= 0 && f.scrub) ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
+        tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(worldSnap != null ? worldSnap.tint : staged ? st.col : reading || leaveAt >= 0 || backEv != null || moving != null || (scrubAt >= 0 && f.scrub) ? Metro.ACCENT : f.scrub ? HomeData.ORANGE : f.ringCol[0]);
         // the centre's three lines, stacked on the big one's capitals so they stay centred at any text size
         int labelCol = tp.getColor();
         boolean deck = staged && st.kind == Stage.MUSIC;                         // the player's time: mono, a counter
@@ -637,7 +681,7 @@ final class HomeDial extends HomeView {
             float oq = Motion.clamp((Motion.now() - bigAt) / 260f);
             if (oq < 1) postInvalidateOnAnimation();
             Motion.odometer(c, tp, big, bigWas, oq, cx, bigBase);
-        } else c.drawText(scrubAt >= 0 || leaveAt >= 0 ? big : Motion.decode(big, Motion.boot(120, 520)), cx, bigBase, tp);
+        } else c.drawText(scrubAt >= 0 || leaveAt >= 0 || backEv != null ? big : Motion.decode(big, Motion.boot(120, 520)), cx, bigBase, tp);
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(labelCol);
         c.drawText(Metro.shrink(tp, label.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase - capB - 8 * dp, tp);
         tp.setColor(Metro.DIM); tp.setTextSize(10 * sd);             // the label may have shrunk the paint
@@ -1048,6 +1092,7 @@ final class HomeDial extends HomeView {
                     openSchedAt(t0); invalidate(); return true;
                 }
                 schedAt = -1; schedUntil = 0;
+                backDone();
                 if (scrubAt >= 0 && mode == 0) {                                    // a scrub that Ask put there (Show): a touch ends it, as lifting from a scrub does
                     showTok++; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; if (scrubL != null) scrubL.at(-1, 0);
                 }
@@ -1097,6 +1142,15 @@ final class HomeDial extends HomeView {
                     return true;
                 }
                 if (mode == 11) { updateWorldScrub(angleOf(x, y)); return true; }
+                if (mode == 2 && moved && Math.hypot(x - cx(), y - cy()) < 46 * dp && Math.hypot(x0 - cx(), y0 - cy()) - Math.hypot(x - cx(), y - cy()) > 14 * dp) {   // pulled inward from an event
+                    HomeData.Item ev = eventAt(angleOf(x0, y0)); float da = Math.abs(angleOf(x, y) - angleOf(x0, y0)); if (da > 180) da = 360 - da;
+                    if (ev != null && ev.at > System.currentTimeMillis() && scrubDay == 0 && da < 40) {
+                        mode = 0; longDone = true; scrubAt = -1; lastQ = -1; offEvents = null;
+                        if (scrubL != null) scrubL.at(-1, 0);
+                        workBack(ev);
+                        return true;
+                    }
+                }
                 if (mode == 12) { if (moved) leaveTo(angleOf(x, y)); return true; }
                 if (mode == 1 && moved && ringHit >= 0) { ringHit = -1; }          // a drag from a ring picks a view as before
                 if (mode == 7) {

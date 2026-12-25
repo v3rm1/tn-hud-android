@@ -1707,3 +1707,7 @@ Fix: Adaptive density and the timeline's Density shared one setting, which could
 607
 Earned certainty: TN-HUD checks its own forecasts (battery, rain, your usual app, when you leave) against what happened. One that keeps coming true gets a firmer line, one that is wrong half the time turns to dots; hold a row for its record.
 Standing pairs: after combining two rows, Keep as a row. It appears only when its answer matters.
+
+608
+Work backwards: pull an event on the dial's day ring inward and it fills in what has to happen before it: wake up, eat, get ready, plug in, leave. What no longer fits is red. Or ask "work back from the dentist".
+Knock-on: when the train is late, you haven't left yet or an event moved, a line down the timeline joins every event it reaches and says which still hold.

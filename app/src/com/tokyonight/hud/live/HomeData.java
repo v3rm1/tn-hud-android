@@ -41,6 +41,8 @@ final class HomeData {
         long at; int kind; String title = "", sub = ""; int col; boolean done, due;
         long end, deadline; String loc; boolean allDay;           // an event's end, place and all-day flag; a task's deadline (0: none)
         long id;                                                  // an event's calendar id (0: not an event)
+        String note; int noteCol;                                 // what a delay or a move does to it (Knock), or null
+        String line() { return note == null ? sub : note + (sub.isEmpty() ? "" : " \u00b7 " + sub); }
         Runnable open, clear;
     }
 
@@ -296,6 +298,7 @@ final class HomeData {
                 }
             } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         }
+        try { Knock.apply(c, d, L); } catch (Throwable e) { Incidents.fail(c, "knock-on", e); }
         try { DayPlan.apply(c, d, L); } catch (Throwable ignored) { }   // can't-make-it gaps, leave by, the tasks fitted into free time
         if (Prefs.of(c).getBoolean("hmMoments", true)) try { L.addAll(moments(c, ms, d)); } catch (Throwable ignored) { }
         Collections.sort(L, new Comparator<Item>() { public int compare(Item x, Item y) { return Long.compare(x.at, y.at); } });
@@ -466,6 +469,7 @@ final class HomeData {
         for (String ln : lg) log.detail.add(new Object[]{ln, null});
         R.add(log);
 
+        { Row kn = Knock.row(ev); if (kn != null) R.add(0, kn); }          // a late train, a moved event: what it does to the rest
         try { Row nxt = Learn.nextRow(c, ms); if (nxt != null) R.add(nxt); } catch (Throwable ignored) { }
         try { Row pr = Parcels.row(c, ms); if (pr != null) R.add(pr); } catch (Throwable ignored) { }
         try { Row sc = Budget.row(c, ms); if (sc != null) R.add(sc); } catch (Throwable ignored) { }

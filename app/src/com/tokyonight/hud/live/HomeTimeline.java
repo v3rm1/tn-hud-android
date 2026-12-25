@@ -226,7 +226,7 @@ final class HomeTimeline extends HomeView {
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
         StringBuilder b = new StringBuilder();
-        for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.sub).append('|').append(it.done).append(';');
+        for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.line()).append('|').append(it.done).append(';');
         b.append(glance);
         b.append(now / 60000).append('#').append(view).append('#').append(dayOff);
         String s = b.toString();
@@ -342,7 +342,8 @@ final class HomeTimeline extends HomeView {
             } else c.drawText(fit(it.title, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc), tp);
             tp.setStrikeThruText(false);
             tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(it.due && !past && it.kind == HomeData.EVENT ? HomeData.RED : Metro.DIM);   // can't make it: says why
-            if (!it.sub.isEmpty()) c.drawText(fit(it.sub, cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + (two ? 36 : 18) * dp * k()), tp);
+            if (it.note != null && !past) tp.setColor(it.noteCol);
+            if (!it.line().isEmpty()) c.drawText(fit(it.line(), cr - cl - 24 * dp), cl + 12 * dp, Metro.mid(tp, lc + (two ? 36 : 18) * dp * k()), tp);
             int gk = !past ? gapKind(i, it) : 0;
             if (gk > 0) {
                 String gTag = gk == 2 ? "OVERLAP" : "0m GAP";
@@ -361,6 +362,16 @@ final class HomeTimeline extends HomeView {
                 }
             }
             } finally { c.restoreToCount(sc); }
+        }
+        int k0 = -1, k1 = -1;                                                 // the knock-on: a line down the axis through all it reaches
+        for (int i = 0; i < items.size(); i++) if (items.get(i).note != null) { if (k0 < 0) k0 = i; k1 = i; }
+        if (k0 >= 0) for (int i = k0, last = -1; i <= k1; i++) {
+            if (items.get(i).note == null) continue;
+            float yc = lineC(items.get(i), tops[i]);
+            p.setStyle(Paint.Style.FILL); p.setColor(items.get(i).noteCol);
+            if (last >= 0) c.drawRect(ax - dp, lineC(items.get(last), tops[last]) + 6 * dp, ax + 2 * dp, yc - 6 * dp, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.5f * dp)); c.drawCircle(ax + dp / 2, yc, 6.5f * dp, p);
+            last = i;
         }
         if (marker >= 0) {                                                      // the dial's hand, scrubbed: a dashed line at that time
             float my = yAt(marker);

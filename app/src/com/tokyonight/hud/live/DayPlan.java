@@ -67,7 +67,7 @@ final class DayPlan {
             long gap = (b.at - a.end) / 60000;
             if (need > 0 && need > gap) {
                 b.due = true; b.col = HomeData.RED;
-                b.sub = "can't make it: ~" + need + " min from " + a.title + ", " + Math.max(0, gap) + " min between \u00b7 " + b.sub;
+                if (!b.sub.startsWith("can't make it")) b.sub = "can't make it: ~" + need + " min from " + a.title + ", " + Math.max(0, gap) + " min between \u00b7 " + b.sub;
             }
         }
         // ---- leave by
