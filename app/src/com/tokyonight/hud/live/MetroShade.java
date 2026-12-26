@@ -842,7 +842,7 @@ final class MetroShade {
         return true;
     }
 
-    /** an open notification hangs off the thread by one leaf, from under its app and time to what it says (DayThread.Tree) */
+    /** an open notification hangs off the thread by one leaf, from under its app and time to the first thing below its text: an earlier message, or what can be done (DayThread.Tree) */
     private void hang(DayThread.Marks m, ViewGroup r, float hour) {
         if (r.getChildCount() < 2 || !(r.getChildAt(1) instanceof ViewGroup)) return; ViewGroup body = (ViewGroup) r.getChildAt(1); float from = r.getTop() + r.getChildAt(0).getTop() + ((ViewGroup) r.getChildAt(0)).getChildAt(((ViewGroup) r.getChildAt(0)).getChildCount() - 1).getBottom();
         DayThread.Tree t = new DayThread.Tree(from, (Threaded.ROOM + Threaded.LANE) * dp, notes.getPaddingLeft() + body.getLeft() - 8 * dp, hour < 0 ? Stage.trackCol(c) : DayThread.ink(hour));
