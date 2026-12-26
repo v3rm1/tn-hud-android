@@ -1964,3 +1964,7 @@ Hold an app you found for its menu. Type "hidden" to see the apps you hid and sh
 666
 Fixed: swipe up. The old swipe up never reached the home. Now a swipe up that starts on the shortcuts under the home brings the apps, and Settings, Gestures can give it something else to do.
 Removed: the old HUD behind the home and its widget slot, which nothing could open any more.
+
+667
+The volume has the look of the rest: a piece of the thread at the right edge, lit up to how loud it is. No frame and no bars.
+Slide along it to set it. Tap the words for music, ringing, alarm, call and Ask, a line each; tap a name to silence that one.

@@ -2,10 +2,10 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.RectF;
+import android.graphics.Shader;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,17 +13,19 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 
 /**
- * TN-HUD Volume Rail (pref "tkVol"): intercepts hardware volume keys in ShadeService to draw a slim
- * Tokyo Night vertical chamfered volume rail on the right edge (Media, Ring, Alarm, Call + mute toggle
- * + active Bluetooth device name) instead of One UI's rounded volume pill.
+ * The volume on the thread (pref tkVol), in place of One UI's: the volume keys bring a piece of the thread at the right edge, lit up to
+ * how loud it is, a leaf at that height with the number, what it is and where it plays. A finger along it sets it; a tap on the words
+ * brings every volume there is, a line each, and a tap on one of those names silences it or brings it back.
  */
 final class VolumeRail extends View {
     static final int ASSISTANT = 11;                               // AudioManager.STREAM_ASSISTANT: Android 17 gave the assistant's voice its own volume
     static final int[] STREAMS = streams(android.os.Build.VERSION.SDK_INT);
-    static final String[] LABELS = {"MED", "RNG", "ALM", "CAL", "ASK"};
+    static final String[] NAMES = {"music", "ringing", "alarm", "call", "ask"};
+    private static final int WIDE = 150, TALL = 280, ROW = 56, ALL_WIDE = 280, EDGE = 14, TOP = 26;   // dp
 
     /** the volumes this Android has (pure) */
     static int[] streams(int sdk) {
@@ -31,236 +33,117 @@ final class VolumeRail extends View {
         return sdk >= 37 ? s : java.util.Arrays.copyOf(s, 4);
     }
 
-
-    final WindowManager wm;
-    final AudioManager am;
-    final Handler h = new Handler(Looper.getMainLooper());
-    final float dp, sd;
-    final android.text.TextPaint p = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
-    final Path path = new Path();
-    final RectF r = new RectF();
-    boolean shown, expanded;
-    int activeStream = AudioManager.STREAM_MUSIC;
-    int repeatDir;
-    final Runnable autoHide = new Runnable() { public void run() { hide(); } };
-    final Runnable repeatRun = new Runnable() { public void run() {
-        if (repeatDir == 0) return;
-        nudge(repeatDir);
-        h.postDelayed(this, 105L);
-    } };
+    private final android.graphics.PathEffect round;
+    private final WindowManager wm; private final AudioManager am; private final Handler h = new Handler(Looper.getMainLooper()); private final float dp, sd;
+    private final android.text.TextPaint p = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG); private final android.graphics.Path way = new android.graphics.Path();
+    private boolean shown, all, moved; private int now = AudioManager.STREAM_MUSIC, held, on = -1; private float x0, y0;
+    private final int[] was = new int[STREAMS.length];              // how loud each was before it was silenced here
+    private final Runnable away = new Runnable() { public void run() { hide(); } };
+    private final Runnable again = new Runnable() { public void run() { if (held == 0) return; nudge(held); h.postDelayed(this, 105L); } };
 
     VolumeRail(Context c, WindowManager wm) {
-        super(c);
-        this.wm = wm;
-        this.am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-        dp = c.getResources().getDisplayMetrics().density;
-        sd = c.getResources().getDisplayMetrics().scaledDensity;
-        p.setFontFeatureSettings("tnum");
+        super(c); this.wm = wm; am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE); dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity; MetroShade.fonts(c); round = new android.graphics.CornerPathEffect(6 * dp); p.setFontFeatureSettings("tnum");
     }
 
-    /** handles VOLUME_UP / VOLUME_DOWN with hold-to-repeat; returns true when consumed */
-    boolean onVolumeKey(int keyCode, int action) {
-        if (am == null) return false;
-        int dir = keyCode == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1;
-        if (action == KeyEvent.ACTION_DOWN) {
-            if (repeatDir != dir) {
-                h.removeCallbacks(repeatRun);
-                repeatDir = dir;
-                activeStream = pickStream();
-                nudge(dir);
-                h.postDelayed(repeatRun, 360L);
-            }
-        } else if (action == KeyEvent.ACTION_UP) {
-            repeatDir = 0;
-            h.removeCallbacks(repeatRun);
-        }
+    // ---- the keys
+
+    /** the volume keys, a hold repeats; true when taken */
+    boolean onVolumeKey(int key, int action) {
+        if (am == null) return false; int dir = key == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1;
+        if (action == KeyEvent.ACTION_DOWN && held != dir) { h.removeCallbacks(again); held = dir; now = pick(); nudge(dir); h.postDelayed(again, 360L); }
+        else if (action == KeyEvent.ACTION_UP) { held = 0; h.removeCallbacks(again); }
         return true;
     }
+    private int pick() {
+        int m = am.getMode(); if (m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION) return AudioManager.STREAM_VOICE_CALL;
+        return STREAMS.length > 4 && Voice.speaking() ? ASSISTANT : AudioManager.STREAM_MUSIC;      // while Ask speaks the keys are its own
+    }
+    private void nudge(int dir) { set(now, nextIndex(am.getStreamVolume(now), Math.max(1, am.getStreamMaxVolume(now)), dir)); show(); }
 
-    /** steps volume cleanly: exact 5% jumps when max >= 20, else +-1 hardware step */
+    /** a step: 5 % where the volume has twenty steps or more, else one of its own */
     static int nextIndex(int cur, int max, int dir) {
-        if (max <= 0) return 0;
-        if (max >= 20) {
-            int curPct = Math.round(cur * 20f / max) * 5;
-            int wantPct = Math.max(0, Math.min(100, curPct + dir * 5));
-            int want = Math.round(wantPct * max / 100f);
-            if (want == cur) want = Math.max(0, Math.min(max, cur + dir));
-            return want;
-        }
-        return Math.max(0, Math.min(max, cur + dir));
+        if (max <= 0) return 0; if (max < 20) return Math.max(0, Math.min(max, cur + dir));
+        int want = Math.round(Math.max(0, Math.min(100, Math.round(cur * 20f / max) * 5 + dir * 5)) * max / 100f); return want == cur ? Math.max(0, Math.min(max, cur + dir)) : want;
     }
+    static int displayPct5(int cur, int max) { return cur <= 0 || max <= 0 ? 0 : cur >= max ? 100 : Math.max(5, Math.min(95, Math.round(cur * 20f / max) * 5)); }
 
-    static int displayPct5(int cur, int max) {
-        if (cur <= 0 || max <= 0) return 0;
-        if (cur >= max) return 100;
-        return Math.max(5, Math.min(95, Math.round(cur * 20f / max) * 5));
+    private void set(int stream, int v) {
+        if (v == am.getStreamVolume(stream)) return;
+        try { am.setStreamVolume(stream, v, 0); } catch (SecurityException no) { Metro.toast(getContext(), "Do Not Disturb keeps that volume"); }   // ringing to or from silence needs its access
+        invalidate();
     }
+    private void mute(int i) { int v = am.getStreamVolume(STREAMS[i]), mx = Math.max(1, am.getStreamMaxVolume(STREAMS[i])); if (v > 0) was[i] = v; set(STREAMS[i], v > 0 ? 0 : was[i] > 0 ? was[i] : Math.max(1, mx / 3)); }
 
-    void nudge(int dir) {
-        if (am == null) return;
-        try {
-            int max = Math.max(1, am.getStreamMaxVolume(activeStream));
-            int cur = am.getStreamVolume(activeStream);
-            int want = nextIndex(cur, max, dir);
-            am.setStreamVolume(activeStream, want, 0);
-        } catch (Throwable ignored) { }
-        show();
+    // ---- there and gone
+
+    private int wide() { return Math.round((all ? ALL_WIDE : WIDE) * dp); }
+    private int tall() { return Math.round((all ? STREAMS.length * ROW * Math.max(1, sd / dp) + 24 : TALL) * dp); }
+    private void stay() { h.removeCallbacks(away); h.postDelayed(away, all ? 4500L : 2600L); }
+
+    private void show() {
+        stay(); animate().cancel(); setTranslationX(0); setAlpha(1);
+        if (shown) { WindowManager.LayoutParams lp = (WindowManager.LayoutParams) getLayoutParams(); if (lp.width != wide()) { lp.width = wide(); lp.height = tall(); wm.updateViewLayout(this, lp); } invalidate(); return; }
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(wide(), tall(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        try { wm.addView(this, lp); shown = true; } catch (RuntimeException t) { Incidents.fail(getContext(), "the volume", t); return; }
+        if (Motion.on(getContext())) { setTranslationX(24 * dp); setAlpha(0); animate().alpha(1).translationX(0).setDuration(140); }
     }
-
-    int pickStream() {
-        if (am == null) return AudioManager.STREAM_MUSIC;
-        int mode = am.getMode();
-        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION) return AudioManager.STREAM_VOICE_CALL;
-        if (STREAMS.length > 4 && Voice.speaking()) return ASSISTANT;   // while Ask speaks the keys are its own
-        return AudioManager.STREAM_MUSIC;
-    }
-
-    void show() {
-        h.removeCallbacks(autoHide);
-        h.postDelayed(autoHide, expanded ? 4500L : 2600L);
-        animate().cancel();
-        if (!shown) {
-            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                    Math.round((expanded ? 12 + 46 * STREAMS.length : 58) * dp), Math.round(230 * dp),
-                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                    PixelFormat.TRANSLUCENT);
-            lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-            lp.x = Math.round(10 * dp);
-            setAlpha(0f);
-            setTranslationX(12 * dp);
-            try { wm.addView(this, lp); shown = true; } catch (Throwable ignored) { }
-            if (shown) animate().alpha(1f).translationX(0f).setDuration(110L).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-        } else {
-            setAlpha(1f);
-            setTranslationX(0f);
-            updateSize();
-            invalidate();
-        }
-    }
-
-    void updateSize() {
-        if (!shown) return;
-        try {
-            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) getLayoutParams();
-            int wantW = Math.round((expanded ? 12 + 46 * STREAMS.length : 58) * dp);
-            if (lp.width != wantW) { lp.width = wantW; wm.updateViewLayout(this, lp); }
-        } catch (Throwable ignored) { }
-    }
-
     void hide() {
-        repeatDir = 0;
-        h.removeCallbacks(repeatRun);
-        h.removeCallbacks(autoHide);
-        expanded = false;
-        if (shown) {
-            animate().cancel();
-            animate().alpha(0f).translationX(10 * dp).setDuration(110L).withEndAction(new Runnable() {
-                public void run() {
-                    if (shown) {
-                        shown = false;
-                        try { wm.removeView(VolumeRail.this); } catch (Throwable ignored) { }
-                    }
-                }
-            }).start();
-        }
+        held = 0; h.removeCallbacks(again); h.removeCallbacks(away); if (!shown) return; animate().cancel();
+        animate().alpha(0).translationX(24 * dp).setDuration(140).withEndAction(new Runnable() { public void run() { if (!shown) return; shown = all = false; wm.removeView(VolumeRail.this); } });
     }
+
+    // ---- what it looks like
+
+    private float foot() { return getHeight() - TOP * dp; }
+    private static int colour(int i) { return new int[]{HomeData.VIOLET, HomeData.CYAN, HomeData.ORANGE, HomeData.GREEN, HomeData.BLUE}[i]; }
+    private static int at(int stream) { for (int i = 0; i < STREAMS.length; i++) if (STREAMS[i] == stream) return i; return 0; }
+    private float part(int stream) { return Math.max(0, Math.min(1, am.getStreamVolume(stream) / (float) Math.max(1, am.getStreamMaxVolume(stream)))); }
+    private String says(int stream) { int v = am.getStreamVolume(stream); return v == 0 ? "off" : String.valueOf(displayPct5(v, am.getStreamMaxVolume(stream))); }
+
+    private void line(Canvas c, float xa, float ya, float xb, float yb, int col, float w) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(w * dp); p.setColor(col); c.drawLine(xa, ya, xb, yb, p); p.setStyle(Paint.Style.FILL); }
+    private void word(Canvas c, String s, float x, float y, float size, int col, android.graphics.Typeface f, Paint.Align a) { p.setTypeface(f); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); c.drawText(s, x, Metro.mid(p, y), p); }
 
     @Override protected void onDraw(Canvas c) {
-        if (am == null) return;
-        float W = getWidth(), H = getHeight();
-        r.set(dp, dp, W - dp, H - dp);
-        cut(r, 10 * dp);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFA000000); c.drawPath(path, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.3f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
-
-        int count = expanded ? STREAMS.length : 1;
-        float colW = (W - 12 * dp) / count;
-        float top = 34 * dp, bot = H - 36 * dp;
-        for (int i = 0; i < count; i++) {
-            int st = expanded ? STREAMS[i] : activeStream;
-            String lbl = expanded ? LABELS[i] : labelOf(st);
-            int max = Math.max(1, am.getStreamMaxVolume(st));
-            int cur = am.getStreamVolume(st);
-            float f = Math.max(0f, Math.min(1f, cur / (float) max));
-            float cx = 6 * dp + i * colW + colW / 2f;
-            float bw = Math.min(16 * dp, colW * 0.44f);
-            // label + active stream underline tick
-            p.setStyle(Paint.Style.FILL); p.setTypeface(MetroShade.mono(getContext())); p.setTextAlign(Paint.Align.CENTER);
-            p.setTextSize(10 * sd); p.setColor(st == activeStream ? Metro.ACCENT : Metro.DIM);
-            c.drawText(Calm.say(lbl), cx, 22 * dp, p);
-            if (st == activeStream) {
-                p.setColor(Metro.ACCENT);
-                c.drawRect(cx - bw * 0.45f, 26 * dp, cx + bw * 0.45f, 27.5f * dp, p);
-            }
-            // track
-            p.setColor(Metro.RULE);
-            c.drawRect(cx - bw / 2, top, cx + bw / 2, bot, p);
-            // fill
-            float fh = (bot - top) * f;
-            p.setColor(cur == 0 ? HomeData.RED : st == activeStream ? Metro.ACCENT : HomeData.BLUE);
-            c.drawRect(cx - bw / 2, bot - fh, cx + bw / 2, bot, p);
-            // 25% / 50% / 75% scale ticks
-            p.setColor(0xFF000000);
-            for (int q = 1; q <= 3; q++) {
-                float ty = bot - (bot - top) * (q * 0.25f);
-                c.drawRect(cx - bw / 2, ty - 0.6f * dp, cx + bw / 2, ty + 0.6f * dp, p);
-            }
-            // percentage / mute (clean multiples of 5, tabular figures)
-            p.setTextSize(10 * sd); p.setColor(cur == 0 ? HomeData.RED : Metro.TEXT);
-            c.drawText(Calm.say(cur == 0 ? "MUTE" : String.valueOf(displayPct5(cur, max))), cx, H - 14 * dp, p);
+        float W = getWidth(), H = getHeight(), X = W - EDGE * dp;
+        p.setStyle(Paint.Style.FILL); p.setShader(new LinearGradient(0, 0, all ? 34 * dp : W * 0.5f, 0, 0, 0xFF000000, Shader.TileMode.CLAMP)); c.drawRect(0, 0, W, H, p); p.setShader(null);      // black that fades into the app
+        if (all) { every(c, X); return; }
+        int i = at(now), col = colour(i); float top = TOP * dp, y = foot() - (foot() - top) * part(now), end = X - 30 * dp;
+        line(c, X, top, X, foot(), 0xFF2A2E42, 1.5f); if (y < foot()) line(c, X, y, X, foot(), col, 3);
+        float ly = Math.max(top + 14 * dp, Math.min(foot() - 34 * sd, y)); way.reset(); way.moveTo(X, y); way.lineTo(X - 15 * dp, y); way.lineTo(X - 15 * dp, ly); way.lineTo(end, ly); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(col); p.setPathEffect(round); c.drawPath(way, p); p.setPathEffect(null); p.setStyle(Paint.Style.FILL);
+        word(c, says(now), end - 10 * dp, ly, 30, col, MetroShade.light, Paint.Align.RIGHT); word(c, NAMES[i], end - 10 * dp, ly + 24 * sd, 13, Metro.SUB, MetroShade.regular, Paint.Align.RIGHT);
+        String b = where(); if (!b.isEmpty()) { p.setTextSize(13 * sd); word(c, Metro.shrink(p, b, end - 14 * dp), end - 10 * dp, ly + 42 * sd, 13, Metro.DIM, MetroShade.regular, Paint.Align.RIGHT); }
+    }
+    /** a row each: its name against the thread, how loud at the left, the line under both */
+    private void every(Canvas c, float X) {
+        float step = (getHeight() - 24 * dp) / STREAMS.length, a = 40 * dp, b = X - 30 * dp; line(c, X, 8 * dp, X, getHeight() - 8 * dp, 0xFF565F89, 1.5f);
+        for (int i = 0; i < STREAMS.length; i++) {
+            float y = 12 * dp + i * step, ny = y + step * 0.36f, ly = y + step * 0.76f; boolean off = am.getStreamVolume(STREAMS[i]) == 0; int col = colour(i);
+            line(c, X, ny, b + 8 * dp, ny, col, 1.5f); word(c, NAMES[i], b, ny, 16, off ? Metro.DIM : Metro.TEXT, MetroShade.regular, Paint.Align.RIGHT); word(c, says(STREAMS[i]), a, ny, 16, off ? Metro.DIM : col, MetroShade.light, Paint.Align.LEFT);
+            line(c, a, ly, b, ly, 0xFF2A2E42, 1.5f); if (!off) line(c, a, ly, a + (b - a) * part(STREAMS[i]), ly, col, 3);
         }
-        // top-left expand/collapse dot hint
-        p.setTextSize(10 * sd); p.setColor(Metro.DIM); p.setTextAlign(Paint.Align.CENTER);
-        String bt = btName();
-        if (!expanded && !bt.isEmpty()) c.drawText(Calm.say(Metro.shrink(p, bt, W - 8 * dp)), W / 2f, H - 4 * dp, p);
     }
+    private String where() { for (Devices.D d : Devices.connected()) if (Devices.ears(d)) return Devices.shortName(d.name).toLowerCase(java.util.Locale.getDefault()); return ""; }
 
-    static String labelOf(int st) {
-        for (int i = 0; i < STREAMS.length; i++) if (STREAMS[i] == st) return LABELS[i];
-        return "MED";
-    }
-
-    String btName() {
-        try {
-            for (Devices.D dv : Devices.connected()) if (Devices.ears(dv)) return Devices.shortName(dv.name);
-        } catch (Throwable ignored) { }
-        return "";
-    }
-
-    void cut(RectF q, float k) { Metro.cutRect(path, q, k); }
+    // ---- a finger
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (am == null) return true;
-        h.removeCallbacks(autoHide);
-        h.postDelayed(autoHide, expanded ? 4500L : 2600L);
-        float x = e.getX(), y = e.getY(), W = getWidth(), H = getHeight();
-        float top = 34 * dp, bot = H - 36 * dp;
-        int act = e.getActionMasked();
-        if (act == MotionEvent.ACTION_DOWN && y < top) {
-            expanded = !expanded;
-            updateSize();
-            invalidate();
-            return true;
+        stay(); float x = e.getX(), y = e.getY();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: x0 = x; y0 = y; moved = false; on = all ? Math.max(0, Math.min(STREAMS.length - 1, (int) ((y - 12 * dp) / ((getHeight() - 24 * dp) / STREAMS.length)))) : -1; return true;
+            case MotionEvent.ACTION_MOVE:
+                if (!moved && Math.hypot(x - x0, y - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true;
+                if (moved) slide(x, y); return true;
+            case MotionEvent.ACTION_UP:
+                if (moved) return true;
+                if (all) { float a = 40 * dp, b = getWidth() - (EDGE + 30) * dp, step = (getHeight() - 24 * dp) / STREAMS.length; if (y - 12 * dp - on * step > step * 0.58f && x > a - 8 * dp && x < b + 8 * dp) slide(x, y); else mute(on); }
+                else if (x > getWidth() - 40 * dp) slide(x, y); else { all = true; show(); }
+                return true;
+            default: return true;
         }
-        int count = expanded ? STREAMS.length : 1;
-        int col = Math.max(0, Math.min(count - 1, (int) ((x - 6 * dp) / ((W - 12 * dp) / count))));
-        int st = expanded ? STREAMS[col] : activeStream;
-        if (act == MotionEvent.ACTION_DOWN && y > bot) {
-            int cur = am.getStreamVolume(st), max = Math.max(1, am.getStreamMaxVolume(st));
-            try { am.setStreamVolume(st, cur == 0 ? Math.max(1, max / 3) : 0, 0); } catch (Throwable ignored) { }
-            invalidate();
-            return true;
-        }
-        if ((act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_MOVE) && y >= top && y <= bot) {
-            float f = Math.max(0f, Math.min(1f, (bot - y) / (bot - top)));
-            int max = Math.max(1, am.getStreamMaxVolume(st));
-            int want = Math.round(f * max);
-            if (want != am.getStreamVolume(st)) {
-                try { am.setStreamVolume(st, want, 0); } catch (Throwable ignored) { }
-                invalidate();
-            }
-        }
-        return true;
+    }
+    private void slide(float x, float y) {
+        int s = all ? STREAMS[on] : now; float a = 40 * dp, b = getWidth() - (EDGE + 30) * dp, q = all ? (x - a) / (b - a) : (foot() - y) / (foot() - TOP * dp);
+        set(s, Math.round(Math.max(0, Math.min(1, q)) * Math.max(1, am.getStreamMaxVolume(s))));
     }
 }
