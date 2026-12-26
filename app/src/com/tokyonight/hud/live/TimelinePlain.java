@@ -126,8 +126,8 @@ final class TimelinePlain {
         }
     }
 
-    /** a title all in capitals, said quietly (pure) */
-    static String calm(String s) { return s.length() < 5 || !s.equals(s.toUpperCase(java.util.Locale.ROOT)) || s.equals(s.toLowerCase(java.util.Locale.ROOT)) ? s : s.substring(0, 1) + s.substring(1).toLowerCase(java.util.Locale.ROOT); }
+    /** a title all in capitals, said quietly, also when only its head is ("APP UPDATED  Maps") (pure) */
+    static String calm(String s) { int cut = s.indexOf("  "); return cut > 0 ? calm(s.substring(0, cut)) + ": " + s.substring(cut).trim() : s.length() < 5 || !s.equals(s.toUpperCase(java.util.Locale.ROOT)) || s.equals(s.toLowerCase(java.util.Locale.ROOT)) ? s : s.substring(0, 1) + s.substring(1).toLowerCase(java.util.Locale.ROOT); }
 
     /** ", free until 11:00" when nothing is on */
     private String free(long now) {

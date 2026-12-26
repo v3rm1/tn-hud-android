@@ -36,7 +36,7 @@ public class HomeCleanTest {
         is("how long until", TimelinePlain.when(P.get(1), NOW) + ", " + TimelinePlain.when(D.get(1), NOW), "1 h 30, done");
         HomeData.Item e = P.get(1); is("what can be done", TimelinePlain.acts(e, NOW, false), "[2]"); e.loc = "Main St 1"; is("with a place and odds", TimelinePlain.acts(e, NOW, true), "[1, 2, 3]"); e.loc = "https://meet.example/x"; is("a meeting", TimelinePlain.acts(e, NOW, false), "[0, 2]"); is("on now: not to be moved", TimelinePlain.acts(P.get(0), NOW, false), "[]");
         is("the lock keeps room for what needs you", LockClean.room(200, 25, 3, 9) + " " + LockClean.room(60, 25, 3, 9) + " " + LockClean.room(200, 25, 0, 2), "5 0 2");
-        is("no shouting", TimelinePlain.calm("PRIVATE DNS OFF") + " " + TimelinePlain.calm("Dentist") + " " + TimelinePlain.calm("DHL"), "Private dns off Dentist DHL");
+        is("no shouting", TimelinePlain.calm("PRIVATE DNS OFF") + " " + TimelinePlain.calm("Dentist") + " " + TimelinePlain.calm("DHL") + " " + TimelinePlain.calm("APP UPDATED  StoryGraph"), "Private dns off Dentist DHL App updated: StoryGraph");
         System.out.println(fail == 0 ? "HomeCleanTest ok" : "HomeCleanTest " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

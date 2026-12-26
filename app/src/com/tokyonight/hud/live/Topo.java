@@ -463,15 +463,13 @@ final class Topo {
         // fog in the valleys
         int code = d == null ? -1 : d.wxCode;
         if ((code == 45 || code == 48) && m.fog != null) { p.setAlpha(Math.round(220 * alpha)); cv.drawBitmap(m.fog, null, dst, p); }
-        overlay(c, cv, m, W, H, accent, alpha);
+        overlay(c, cv, m, W, H, accent, alpha, true, true, 0);
         cv.restoreToCount(sv);
     }
 
 
-    /** paths of the week, the one recording (live), home and work, and you */
-    static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha) { overlay(c, cv, m, W, H, accent, alpha, true, true); }
-
-    static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha, boolean still, boolean live) {
+    /** paths of the week, the one recording (live), home and work, and you; words: how clearly your height is written beside you (0 behind other text, 1 with the map alone on the screen) */
+    static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha, boolean still, boolean live, float words) {
         float dp = c.getResources().getDisplayMetrics().density;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
         p.setStrokeWidth(LINE_DP * dp); p.setColor((accent & 0x00FFFFFF) | (Math.round(0xB0 * alpha) << 24));
@@ -496,11 +494,12 @@ final class Topo {
         float x = px(m, f.getLongitude(), W), y = py(m, f.getLatitude(), H);
         accent = YOU_COL;                                             // you apart from the map: violet over its one grey
         p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24)); cv.drawCircle(x, y, 3.5f * dp, p);
+        if (words <= 0) return;
         float g = groundAt(m, x / W * m.w, y / H * m.h);              // "YOU · 98 M" beside the dot, the ground's height under it
         if (Float.isNaN(g)) return;
         String t = "YOU \u00b7 " + Math.round(g) + " M";
         p.setStyle(Paint.Style.FILL); p.setTypeface(MetroShade.mono(c)); p.setTextSize(10 * dp);
-        p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24));
+        p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha * words) << 24));
         boolean left = x + 12 * dp + p.measureText(t) > W;
         p.setTextAlign(left ? Paint.Align.RIGHT : Paint.Align.LEFT);
         cv.drawText(Calm.say(t), left ? x - 12 * dp : x + 12 * dp, y + 4 * dp, p);
@@ -578,7 +577,7 @@ final class Topo {
                     sc.drawBitmap(m.bmp, null, dst, bp);
                     HudRenderer.Data d = HudBus.data;
                     if (d != null && (d.wxCode == 45 || d.wxCode == 48) && m.fog != null) { bp.setAlpha(220); sc.drawBitmap(m.fog, null, dst, bp); }
-                    overlay(c, sc, m, W, H, acc, 1f, true, false);
+                    overlay(c, sc, m, W, H, acc, 1f, true, false, 0);
                     stillFor = m; stillKey = k;
                 } catch (Throwable t) { still = null; Topo.draw(c, cv, m, W, H, Metro.ACCENT, a, true); return; }
             }
@@ -590,7 +589,7 @@ final class Topo {
             Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
             p.setAlpha(Math.round(255 * a));
             cv.drawBitmap(still, 0, 0, p);
-            overlay(c, cv, m, W, H, Metro.ACCENT, a, false, true);   // the walk going on now, and you
+            overlay(c, cv, m, W, H, Metro.ACCENT, a, false, true, reveal);   // the walk going on now, and you
             cv.restoreToCount(sv);
         }
         @Override public void setAlpha(int a) { }

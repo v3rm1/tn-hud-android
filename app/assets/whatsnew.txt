@@ -1778,3 +1778,7 @@ New rules: the thread parts wider the nearer the next event is. A route has the 
 Calmer lines. A track, a charge and a timer have one straight line under them, bright as far as they have come; the waves, the slope and the fine strands are gone. The day's thread is a single line, a little brighter beside what matters now, and rests unless you touch it.
 The charge shows on top only when it is worth it: at 30 % or less, or flat within three hours.
 Rows scrolled out of sight no longer draw over the figures at the foot of the home.
+
+625
+Your height on the map behind the home shows only while you hold the map up, and not on the lock, so it no longer runs into the rows. The map itself stays.
+The system's own events in the day read in plain letters: "App updated: Maps".
