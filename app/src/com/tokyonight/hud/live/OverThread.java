@@ -81,17 +81,21 @@ final class OverThread {
 
     /** what fits the screen, the likeliest first; blocking */
     static ArrayList<Row> things(final Context c, final String text, String pkg) {
-        ArrayList<Row> L = new ArrayList<Row>(); final long now = System.currentTimeMillis();
-        for (final Seen x : Seen.in(text, now)) {
+        ArrayList<Row> L = new ArrayList<Row>(); final long now = System.currentTimeMillis(); ArrayList<Seen> S = Seen.in(text, now); final ArrayList<String[]> named = Named.in(c, text); behind(S, Seen.PLACE, Named.pick(named, Named.PLACE)); behind(S, Seen.PHONE, Named.pick(named, Named.PHONE));
+        for (final Seen x : S) {
             if (x.kind == Seen.CODE) L.add(new Row("copy", x.what, "the code", HomeData.GREEN, new Runnable() { public void run() { OtpHelper.copySensitive(c, x.what); } }).out(x.what));
             if (x.kind == Seen.TIME) { String clash = clash(HomeData.eventsOn(c, Said.start(x.at)), x.at, x.at + 3600000L); final String what = x.line.length() > 60 ? x.line.substring(0, 59) + "\u2026" : x.line; L.add(new Row(Day.hm(x.at), clash == null ? "free then" : "then: " + clash, "put it in the calendar, " + new java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.UK).format(new java.util.Date(x.at)), clash == null ? HomeData.GREEN : HomeData.ORANGE, new Runnable() { public void run() { DayPlan.block(c, what, x.at, x.at + 3600000L); } })); }
             if (x.kind == Seen.PLACE) L.add(new Row("route", x.what, "the way there", HomeData.BLUE, go(c, new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(x.what))))).out(x.what));
             if (x.kind == Seen.PHONE) L.add(new Row("call", x.what, "the number", HomeData.CYAN, go(c, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(x.what))))).out(x.what));
             if (x.kind == Seen.LINK) L.add(new Row("open", x.what.replaceFirst("^https?://(www\\.)?", ""), "the link", HomeData.CYAN, go(c, new Intent(Intent.ACTION_VIEW, Uri.parse(x.what)))).out(x.what));
         }
+        final String fly = Named.pick(named, Named.FLIGHT), mail = Named.pick(named, Named.MAIL);
+        if (fly != null) L.add(new Row("flight", fly, "where it is now", HomeData.BLUE, go(c, Named.flight(fly))).out(fly)); if (mail != null && L.size() < 5) L.add(new Row("write", mail, "the mail address", HomeData.CYAN, go(c, Named.mail(mail))).out(mail));
         int n = 0; for (final String r : KbContext.smartReplies(c, Prefs.of(c), pkg)) { if (n++ == 2 || L.size() > 4) break; L.add(new Row("say", r, "written into the field, you send it", HomeData.VIOLET, new Runnable() { public void run() { Ask.Main.H.postDelayed(new Runnable() { public void run() { if (!ShadeService.write(r)) { Options.copy(c, r).run(); } } }, 250); } }).out(r)); }
         if (L.size() < 5 && text.trim().length() > 40 && Ask.on(c)) L.add(new Row("ask", "about this screen", "", Metro.SUB, go(c, AskAct.open(c, "explain", text)))); if (L.size() < 5 && text.trim().length() > 40) L.add(new Row("copy", "all of its text", "", Metro.SUB, new Runnable() { public void run() { Options.copy(c, text).run(); } })); return L;
     }
+    /** what Android recognised, where TN-HUD's own patterns found none of the kind (pure) */
+    static void behind(ArrayList<Seen> S, int kind, String what) { if (what == null) return; for (Seen x : S) if (x.kind == kind) return; S.add(new Seen(kind, what, what, 0)); }
     /** what is on in a stretch of the day, or null (pure) */
     static String clash(ArrayList<HomeData.Item> L, long a, long b) { for (HomeData.Item e : L) if (!e.allDay && e.kind == HomeData.EVENT && e.at < b && Math.max(e.end, e.at + 60000L) > a) return e.title; return null; }
 

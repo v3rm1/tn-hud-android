@@ -51,9 +51,11 @@ final class Options {
         }
         if (replies) o.add("reply", new Runnable() { public void run() { int j = index(key); if (j >= 0) HomeOne.replySheet(ms, j); } });
         final Mind.Info mi = Mind.of(i); if (mi != null && mi.plan != null) o.add(Mind.planLabel(mi).toLowerCase(Locale.getDefault()), new Runnable() { public void run() { Mind.addPlan(c, mi); } });
-        final Object[] q = Quadrate.find(c, all); final String addr = q == null ? NoteExtract.findAddress(all) : null;
+        final Object[] q = Quadrate.find(c, all); final ArrayList<String[]> named = Named.in(c, all); final String own = q == null ? NoteExtract.findAddress(all) : null, addr = q == null && own == null ? Named.pick(named, Named.PLACE) : own;
         if (q != null) o.add("map " + q[0], new Runnable() { public void run() { go(c, Quadrate.mapIntent(q)); } }); else if (addr != null) o.add("route", view(c, "geo:0,0?q=" + Uri.encode(addr)));
         final String[] link = LinkExtract.find(title, text); if (link != null) o.add(link[0].toLowerCase(Locale.ROOT), view(c, link[1]));
+        final String tel = k == CODE || k == MISSED ? null : Named.pick(named, Named.PHONE), fly = Named.pick(named, Named.FLIGHT), mail = replies ? null : Named.pick(named, Named.MAIL);
+        if (tel != null) o.add("call " + tel, dial(c, tel)); if (fly != null) o.add("flight " + fly, go1(c, Named.flight(fly))); if (mail != null) o.add("write to " + mail, go1(c, Named.mail(mail)));
         if (i < Link.nActT.length) for (int a = 0; a < Link.nActT[i].length; a++) {       // the app's own buttons
             final android.app.PendingIntent pi = a < Link.nActI[i].length ? Link.nActI[i][a] : null; final boolean read = MetroShade.markRead(Link.nActT[i][a]); if (pi == null) continue;
             o.add(Link.nActT[i][a].toLowerCase(Locale.getDefault()), new Runnable() { public void run() {

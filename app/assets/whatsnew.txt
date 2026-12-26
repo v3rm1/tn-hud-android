@@ -1920,3 +1920,7 @@ TN-HUD Link 16.5 is needed: update it as well. Android's "Enhanced notifications
 655
 TN-HUD now also learns from Android's own panel and lock screen which notifications you open and which you swipe away. Before, it knew only its own panel.
 Apps you open rise in the panel. Apps you nearly always swipe away stop popping up after a week; hold one of their notifications to make it loud again.
+
+656
+Addresses outside Germany and England are now recognised, and phone numbers, flights and mail addresses in messages: "route", "call", "flight" and "write to" stand on the row.
+The same in the thread over an app and in Ask, for what is on the screen. It is Android's own recognition and works on the phone, without the network.

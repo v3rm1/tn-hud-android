@@ -44,6 +44,7 @@ final class NoteExtract {
             String hay = (p[2] + " " + p[3]).trim();
             Object[] qd = Quadrate.find(c, hay);
             String addr = qd != null ? String.valueOf(qd[0]) : findAddress(hay);
+            if (addr == null) addr = Named.pick(Named.in(c, hay), Named.PLACE);
             if (addr != null) {
                 copy(c, "address", addr);
                 try {
