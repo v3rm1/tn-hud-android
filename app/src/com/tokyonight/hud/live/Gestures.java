@@ -6,15 +6,15 @@ import android.content.SharedPreferences;
 final class Gestures {
     static final int NONE = 0, DRAWER = 1, NOTIFICATIONS = 2, QUICK_SETTINGS = 3, TORCH = 4, CAMERA = 5, NEXT_TAB = 6, HUD_SETTINGS = 7, OPEN_APP = 8,
             HUD_NOTIFICATIONS = 9, COMMAND_LINE = 10, CALL_PROMPT = 11, SWITCHER = 12, INSIGHTS = 13, PATHS = 14, MAP = 15, TN_ACTION = 16;
-    static final String[] ACTION_NAMES = {"Nothing", "App drawer", "Notifications", "Quick settings", "Torch on / off", "Camera", "Next tab",
-            "HUD settings", "Open an app…", "HUD notification panel", "Launcher pop-up (apps, $ Termux, = maths)", "Phone (contacts)", "App switcher", "Insights", "Paths", "Show the map (a touch brings the tiles back)", "TN-HUD page or action…"};
+    static final String[] ACTION_NAMES = {"Nothing", "Apps, by letter", "Notifications", "Quick settings", "Torch on / off", "Camera", "Next tab",
+            "HUD settings", "Open an app…", "HUD notification panel", "Search bar (apps, people, $ Termux, = maths)", "Phone (contacts)", "App switcher", "Insights", "Paths", "Show the map (a touch brings the tiles back)", "TN-HUD page or action…"};
 
     static final String SWIPE_UP = "up", DOWN_LEFT = "downL", DOWN_RIGHT = "downR", TWO_DOWN = "two", DOUBLE_TAP = "dbl", HOME_PRESS = "home";
     static final String[] KEYS = {SWIPE_UP, DOWN_LEFT, DOWN_RIGHT, TWO_DOWN, DOUBLE_TAP, HOME_PRESS};
     static final String[] NAMES = {"Swipe up", "Swipe down, left side", "Swipe down, right side", "Two-finger swipe down", "Double tap",
             "Home button while home"};
     static final String[] HINTS = {null, null, "The right 40 % of the screen.", null,
-            "Taps still reach the HUD; the second tap of a double tap doesn't.", "When the drawer is closed; with it open, home closes it."};
+            "Taps still reach the HUD; the second tap of a double tap doesn't.", "With the apps out, home puts them away first."};
 
     static int def(SharedPreferences sp, String g) {
         int legacy = sp.getInt("lnSwipeDown", 0);            // v32 split / notifications / quick settings

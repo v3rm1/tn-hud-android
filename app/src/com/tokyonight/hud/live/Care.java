@@ -163,7 +163,7 @@ final class Care {
 
     static volatile boolean prewarmed;
 
-    /** async boot pre-warm: calendar events cache + top-20 app icons so first drawer open is instant */
+    /** async boot pre-warm: the calendar events read before they are asked for */
     static void prewarm(final HudLauncher l) {
         if (prewarmed || l == null) return;
         prewarmed = true;
@@ -178,20 +178,6 @@ final class Care {
                     compactLogs(app);
                 }
             } catch (Throwable ignored) { }
-            l.h.post(new Runnable() { public void run() {
-                try {
-                    ArrayList<HudLauncher.App> top = new ArrayList<HudLauncher.App>(l.apps);
-                    final long now = System.currentTimeMillis();
-                    java.util.Collections.sort(top, new java.util.Comparator<HudLauncher.App>() {
-                        public int compare(HudLauncher.App a, HudLauncher.App b) { return Float.compare(b.now(now), a.now(now)); }
-                    });
-                    int n = Math.min(20, top.size());
-                    for (int i = 0; i < n; i++) {
-                        HudLauncher.App a = top.get(i);
-                        if (!l.hidden(a) && l.icons.get(a.key) == null) l.loadIcon(a, null);
-                    }
-                } catch (Throwable ignored) { }
-            } });
         } }, "tnhud-prewarm").start();
     }
 

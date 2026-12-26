@@ -244,22 +244,6 @@ final class Metro {
         return b.length() == 0 ? "?" : b.toString();
     }
 
-    /** a drawer section header: the frequent row ("\u2605 FREQ") or a single letter / "#" */
-    static boolean isSection(String s) { return s.length() == 1 || s.startsWith("\u2605") || s.startsWith("\u00a7"); }
-
-    /** jump-grid key of a drawer section header: "\u2605 FREQ" -> "\u2605", a letter -> lower case, the rest -> "#" */
-    static String jumpKey(String header) {
-        if (header.startsWith("\u2605")) return "\u2605";
-        if (header.length() == 1 && Character.isLetter(header.charAt(0))) {
-            String l = header.toLowerCase(Locale.ROOT);
-            char c = l.charAt(0);
-            return c >= 'a' && c <= 'z' ? l : "#";
-        }
-        return "#";
-    }
-
-    static final String[] JUMP = {"\u2605", "#", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
-            "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "\u2318"};
 
     /** a square with its top-right corner cut off, filled or outlined */
     static final class Cut extends Drawable {
@@ -369,7 +353,6 @@ final class Metro {
         @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
-
 
     interface BarListener { void onBar(float v, boolean done); }
 

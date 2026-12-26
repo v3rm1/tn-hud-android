@@ -121,7 +121,6 @@ final class AppCap {
             if (w < 0 || w >= PRESETS.length) return;
             set(l, a.key, pkg, PRESETS[w]);
             Metro.toast(l, PRESETS[w] == 0 ? "Daily limit cleared" : a.label + " capped at " + PRESETS[w] + " min/day");
-            l.filter();
         } }).show();
     }
 }

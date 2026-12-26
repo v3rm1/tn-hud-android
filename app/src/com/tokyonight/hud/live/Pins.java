@@ -58,7 +58,7 @@ final class Pins {
             for (ShortcutInfo s : of(l, pkg, a.user)) ids.add(s.getId());
             l.la.pinShortcuts(pkg, without(ids, a.pin.getId()), a.user);
             android.content.SharedPreferences.Editor e = l.sp.edit();
-            for (String k : new String[]{"ln_", "lh_", "lo_", "lc_", "lf_", "lt_", "gt_"}) e.remove(k + a.key);
+            for (String k : new String[]{"ln_", "lh_", "lc_", "lf_", "lt_", "gt_"}) e.remove(k + a.key);
             for (String k : MetroStart.TRAY) if (a.key.equals(l.sp.getString(k, ""))) e.remove(k);   // its place under the home goes back to the usual app
             e.apply();
         } catch (Throwable t) { Incidents.fail(l, "removing a pinned shortcut", t); l.toast("It could not be removed"); }
@@ -70,7 +70,7 @@ final class Pins {
         l.glass().list(a.label, "from " + a.info.getLabel(), new String[]{"Open", "Rename", hid ? "Unhide" : "Hide from the list", "Remove"}, -1, new Glass.Pick() { public void on(int w) {
             if (w == 0) l.launch(a);
             else if (w == 1) l.rename(a);
-            else if (w == 2) { l.sp.edit().putBoolean("lh_" + a.key, !hid).apply(); l.filter(); }
+            else if (w == 2) { l.sp.edit().putBoolean("lh_" + a.key, !hid).apply(); }
             else remove(l, a);
         } }).show();
     }

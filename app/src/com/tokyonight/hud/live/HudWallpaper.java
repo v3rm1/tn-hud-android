@@ -189,7 +189,7 @@ public class HudWallpaper extends WallpaperService {
 
         long pageAt = -100000, tapAt = -100000, lastTapUp, pendAt, pendArg;
         int lastTapX, lastTapY, pendAct = -1;
-        boolean cmdTap, launcherMode, launcherDrawer, launcherCovered; long launcherAt;
+        boolean cmdTap, launcherMode, launcherCovered; long launcherAt;
 
         int offPages = 1, offPage, vPage;
         float tdx, tdy; long tdt;

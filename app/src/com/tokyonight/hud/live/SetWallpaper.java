@@ -107,7 +107,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         outline = dark ? 0xFF9AA0B8 : 0xFF5C5F68; outlineVar = dark ? 0xFF2A2C38 : 0xFFCCCCCC;
     }
 
-
     int sys(String n) throws Exception {
         int id = getResources().getIdentifier("system_" + n, "color", "android");
         if (id == 0) throw new Exception(n);
@@ -158,7 +157,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         homeCards();
         pagerCard();
         homeAppCard();
-        drawerCard();
         panelCard();
         gesturesCard();
         lockPage(host);
@@ -491,7 +489,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         cm = card("Header & map", "The map behind the home, and what it shows.");
         LinearLayout swc = card("Switcher", "The thread at the right edge is the app switcher too: pull it, or swipe sideways along the status bar, swipe up and hold, or map it to a launcher gesture. The open apps, the last one first; tap one to go there, pull it sideways to close it (4 s to take that back), hold it for more.");
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
-        look.addView(chipItem("Icon style", "Line-art: thin outlines in each icon's Tokyo Night colour. Blueprint: wireframe with drafting grid and corner crosshairs. Duotone: tinted silhouette on a cut-corner plate.", "lnIconMode", 0, new int[]{0, 1, 2}, IconStyle.NAMES));
         look.addView(button("Sync Material You accent (Shizuku)", 0, new View.OnClickListener() { public void onClick(View v) {
             Bg.thread(new Runnable() { public void run() {
                 final String res = ThemeSync.syncMonet(SetWallpaper.this);
@@ -657,7 +654,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     private void homeAppCard() {
-        LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up opens the app drawer with search, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
+        LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up brings the apps, by their letters, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
         final TextView lnState = text("", 14, onSurfaceVar, true);
         cln.addView(lnState);
         onResumeHooks.add(new Runnable() { public void run() {
@@ -673,52 +670,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
         } }));
         cln.addView(rln);
-    }
-
-    private void drawerCard() {
-        // ---- app drawer
-        LinearLayout cdr = card("App drawer", "Swipe up (by default). Choose between the Split-Pane Cyberdeck (left 12-sector rail with NEW/HUD/COMMS/BANK/SAMSUNG/A-Z, right 2-col chamfered cards) or the classic Metro list. Typing in search always searches everything.");
-        cdr.addView(switchItem("Split-Pane Cyberdeck Drawer", "Left vertical sector rail with large 40 dp 2-column app cards (also toggleable via DECK / LIST in the drawer header).", "lnTape", true, null));
-        cdr.addView(switchItem("Keyboard when it opens", "Off: the drawer opens for the thumb, the keyboard comes up when you tap the search field.", "lnKeyboard", false, null));
-        cdr.addView(chipItem("Order", "A\u2013Z under letters, or by group (Samsung, social & chat, camera & photos, work, music & video, maps & travel, money, games, news & reading, tools), A\u2013Z inside each. Hold an app \u203a Move to group\u2026 when a guess is wrong; hold a group's header to move it up or down, or hide it.", "lnOrder", 0, new int[]{0, 1}, new String[]{"A\u2013Z", "By group"}));
-        cdr.addView(switchItem("Apps with news", "Apps with something new (a badge) float into one section at the top of the drawer; tap a badge to see what is new.", "lnNews", true, null));
-        cdr.addView(switchItem("Frequent apps", "Top 5 at the start of the drawer, counted on this phone.", "lnFrequent", true, null));
-        cdr.addView(switchItem("Search finds hidden apps", null, "lnSearchHidden", true, null));
-        cdr.addView(switchItem("App list: icons only", "The app list shows the apps' own icons in a grid of five, no names (searching still lists names).", "msDrawerIcons", false, null));
-        cdr.addView(switchItem("Item rarity", "The app list tints apps by how much you use them: common, uncommon, rare, epic, legendary.", "lnRarity", true, null));
-        cdr.addView(switchItem("Badges", "Unread counts in the app drawer and on the shortcut row.", "lkBadges", true, null));
-        LinearLayout rln2 = row();
-        rln2.addView(button("Unhide all apps", 2, new View.OnClickListener() { public void onClick(View v) {
-            SharedPreferences.Editor e = sp.edit();
-            for (String k : sp.getAll().keySet()) if (k.startsWith("lh_")) e.remove(k);
-            e.apply();
-        } }));
-        cdr.addView(rln2);
-        divider(cdr);
-        final TextView packState = text("", 14, onSurfaceVar, false);
-        packState.setPadding(0, px(8), 0, px(4));
-        cdr.addView(packState);
-        final Runnable packPaint = new Runnable() { public void run() {
-            String pk = sp.getString("lnIconPack", ""), name = null;
-            for (String[] p : IconPacks.list(SetWallpaper.this)) if (p[1].equals(pk)) name = p[0];
-            packState.setText("Icon pack: " + (pk.isEmpty() ? "none (apps' own icons)" : name == null ? pk + " (not installed)" : name)
-                    + ". Frame and colour apply on top; long-press an app for \u201cIcon: keep the original\u201d.");
-        } };
-        onResumeHooks.add(packPaint);
-        LinearLayout rpk = row();
-        rpk.addView(button("Choose icon pack", 1, new View.OnClickListener() { public void onClick(View v) {
-            final java.util.List<String[]> L = IconPacks.list(SetWallpaper.this);
-            String[] names = new String[L.size() + 1];
-            names[0] = "None";
-            int cur = 0;
-            String pk = sp.getString("lnIconPack", "");
-            for (int i = 0; i < L.size(); i++) { names[i + 1] = L.get(i)[0]; if (L.get(i)[1].equals(pk)) cur = i + 1; }
-            glass().list("Icon pack", names, cur, new Glass.Pick() { public void on(int w) {
-                sp.edit().putString("lnIconPack", w == 0 ? "" : L.get(w - 1)[1]).apply();
-                packPaint.run();
-            } }).show();
-        } }));
-        cdr.addView(rpk);
     }
 
     private void panelCard() {
@@ -1252,7 +1203,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     static final String[] CMOD_SUB = {"", "", "Battery, RAM, storage, diagnostics", "Star map, Moon, planets", "24 h dial, sensor lab",
             "Day / week / month", "Google search bar", "", "Samsung Notes and Keep shortcuts", "Media controls", "Hosted app widget (launcher only)"};
 
-
     static int[] ints(String csv) {
         if (csv == null || csv.isEmpty()) return null;
         String[] p = csv.split(",");
@@ -1266,7 +1216,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         for (int i = 0; i < a.length; i++) { if (i > 0) b.append(','); b.append(a[i]); }
         return b.toString();
     }
-
 
     /** list row: [text][optional switch][drag handle]; tag = item id */
     View dragRow(String title, String sub, boolean enabled, String switchKey, int id) {
@@ -1363,8 +1312,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         if (ys < edge) p.scrollBy(0, -px(12));
         else if (ys > p.getHeight() - edge) p.scrollBy(0, px(12));
     }
-
-
 
     // ------------------------------------------------------------------ pages + navigation bar
     final ArrayList<View> pageViews = new ArrayList<View>();
@@ -1552,9 +1499,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         if (k == 0 && tree0.search != null) { tree0.search.setText(""); tree0.search.clearFocus(); }
     }
 
-
-
-
     // ------------------------------------------------------------------ shortcuts (v30)
     void fillShortcuts(final LinearLayout list, final LinearLayout acts) {
         list.removeAllViews(); acts.removeAllViews();
@@ -1637,8 +1581,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         } });
         dlg[0].show();
     }
-
-
 
     /** launcher gesture row: name, current action; tap to pick an action (and an app for "Open an app…") */
     View gestureItem(final int gi) {
@@ -1740,7 +1682,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         deps.reg(key, box, box);
         return box;
     }
-
 
     // ------------------------------------------------------------------ backup + diagnostics (v31 -> SettingsSystem)
     static final int RC_EXPORT = 9101, RC_IMPORT = 9102, RC_EXPORT_ENC = 9103, RC_PAGER = 9104;

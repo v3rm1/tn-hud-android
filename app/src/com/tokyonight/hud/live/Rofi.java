@@ -23,14 +23,13 @@ import java.util.Collections;
 import java.util.Comparator;
 
 /**
- * Rofi-style launcher pop-up: a frosted-glass prompt over the HUD with up to eight live results.
- *   empty            -> most-used apps
- *   text             -> apps by name
- *   = expr / arithmetic -> calculator (result copied on Enter)
- *   $ command        -> runs in Termux, output shown in the pop-up
- * Plain text also finds app shortcuts and Android settings pages, after the apps.
- * Enter or a tap runs the highlighted (top) row; with no match, Enter searches the web.
- * Opened by the launcher gesture set to the command line.
+ * The search bar: a line to type in at the foot of the home, just above the keyboard, and nothing else until something is typed. What is
+ * found hangs off the thread over it, the best next to the bar.
+ *   text                 apps by name, people, events, pages, shortcuts, Android's settings, the web
+ *   hidden               the apps you hid; held, one can be shown again
+ *   = expr / arithmetic  calculator (result copied on Enter)
+ *   $ command            runs in Termux, output shown over the bar
+ * Enter or a tap runs the best one; an app held brings its menu. Rofi is what it began as, a launcher of that name.
  */
 final class Rofi {
     static final int MAX = 8;
@@ -64,74 +63,54 @@ final class Rofi {
     String termFor;
 
     final HudLauncher l;
-    final Glass g;
+    private final float dp;
     final Dialog d;
     final EditText in;
     final LinearLayout res;
     final ArrayList<Object> rows = new ArrayList<Object>();
 
     Rofi(HudLauncher launcher, String initial) {
-        l = launcher;
-        g = l.glass();
-        LinearLayout box = new LinearLayout(l);
-        box.setOrientation(LinearLayout.VERTICAL);
-
-        LinearLayout prompt = new LinearLayout(l);
-        prompt.setGravity(Gravity.CENTER_VERTICAL);
-        prompt.setPadding(g.px(18), g.px(4), g.px(18), g.px(6));
-        TextView ps = g.text("❯", 18, g.ok);
-        ps.setPadding(0, 0, g.px(10), 0);
-        prompt.addView(ps);
+        l = launcher; dp = l.getResources().getDisplayMetrics().density; MetroShade.fonts(l);
+        android.widget.FrameLayout all = new android.widget.FrameLayout(l); all.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
+        res = new LinearLayout(l); res.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.ScrollView sv = new android.widget.ScrollView(l); sv.setVerticalScrollBarEnabled(false); sv.addView(res);
+        res.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { public void onLayoutChange(View v, int a, int b, int c, int e, int a0, int b0, int c0, int e0) { if (e != e0) sv.post(new Runnable() { public void run() { sv.scrollTo(0, res.getHeight()); } }); } });   // the best in sight
+        final Threaded box = new Threaded(l); box.setBackgroundColor(0xFF000000); box.setClickable(true); box.setPadding(px(LEFT), px(10), px(20), px(10));
+        box.beside = new Threaded.Beside() { public void read(DayThread.Marks m) {   // a leaf to each thing found
+            if (termOut != null || rows.isEmpty()) return;
+            DayThread.Tree t = new DayThread.Tree(0, 30 * dp, (LEFT - 8) * dp, Metro.SUB); t.top = sv.getTop(); t.foot = sv.getBottom();
+            for (int i = 0; i < res.getChildCount(); i++) { View v = res.getChildAt(i); if (v.getHeight() > 0) t.at.add(sv.getTop() + (v.getTop() + v.getBottom()) / 2f - sv.getScrollY()); }
+            if (t.at.isEmpty()) return; t.from = t.at.get(0) - 20 * dp; m.trees.add(t);
+        } };
+        box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));   // (it gives way to the bar when there is little room)
         in = new EditText(l);
-        in.setTypeface(l.mono); in.setTextColor(g.fg); in.setHintTextColor(g.dim);
-        in.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        in.setHint("run · > for commands");
+        in.setTypeface(MetroShade.light); in.setTextColor(Metro.TEXT); in.setHintTextColor(Metro.DIM);
+        in.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        in.setHint("search");
         in.setSingleLine(true); Metro.shrinkable(in);
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_FILTER);
         in.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        in.setBackground(null);
-        in.setPadding(0, g.px(8), 0, g.px(8));
-        prompt.addView(in, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView clr = g.text("\u00d7", 18, g.dim);
-        clr.setGravity(Gravity.CENTER);
-        clr.setPadding(g.px(10), g.px(4), g.px(4), g.px(4));
-        clr.setVisibility(View.GONE);
-        clr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { in.setText(""); in.requestFocus(); } });
-        prompt.addView(clr);
-        box.addView(prompt);
-        View rule = new View(l); rule.setBackgroundColor(g.rule);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, g.px(0.75f)));
-        rl.setMargins(g.px(18), 0, g.px(18), g.px(4));
-        box.addView(rule, rl);
-        res = new LinearLayout(l);
-        res.setOrientation(LinearLayout.VERTICAL);
-        res.setPadding(g.px(8), 0, g.px(8), 0);
-        android.widget.ScrollView sv = new android.widget.ScrollView(l) {
-            @Override protected void onMeasure(int w, int h) {
-                int maxH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.42f);
-                super.onMeasure(w, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST));
-            }
-        };
-        sv.setVerticalScrollBarEnabled(false);
-        sv.addView(res);
-        box.addView(sv);
+        in.setBackground(new Motion.Rule(Metro.ACCENT, Math.max(1, px(1)))); in.setPadding(0, px(8), 0, px(8)); in.setMinHeight(px(52));
+        box.addView(in, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        all.addView(box, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
 
-        d = g.sheet("cmd://palette", box, null, null);
-        if (d.getWindow() != null) {
-            WindowManager.LayoutParams lp = d.getWindow().getAttributes();
-            lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;   // high on the screen, clear of the keyboard
-            lp.y = Math.round(l.getResources().getDisplayMetrics().heightPixels * 0.12f);
-            d.getWindow().setAttributes(lp);
-            d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        d = new Dialog(l, android.R.style.Theme_Translucent_NoTitleBar); d.setContentView(all); android.view.Window w = d.getWindow();
+        w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT); w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); w.setDimAmount(0.7f);
+        w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {              // the bar's black goes down behind the gesture bar, the bar itself stands on the keyboard
+            w.setDecorFitsSystemWindows(false);
+            all.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets i) {
+                android.graphics.Insets b = i.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime()); v.setPadding(0, b.top, 0, 0); box.setPadding(px(LEFT), px(10), px(20), px(10) + b.bottom); return i;
+            } });
         }
         d.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            public void onDismiss(DialogInterface x) { if (l.rofi == Rofi.this) l.rofi = null; }
+            public void onDismiss(DialogInterface x) { if (l.rofi == Rofi.this) l.rofi = null; l.splitFrom = null; }
         });
 
         in.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(Editable s) { clr.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE); refresh(); }
+            public void afterTextChanged(Editable s) { refresh(); }
         });
         in.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
@@ -144,6 +123,12 @@ final class Rofi {
         in.setSelection(in.length());
     }
 
+    private static final int LEFT = 60;                            // dp: the names' left edge, the room of the thread and its leaves
+    private int px(float v) { return Math.round(v * dp); }
+
+    /** for picking the app to open beside this one */
+    Rofi beside(String app) { in.setHint("beside " + app); return this; }
+
     void show() {
         l.rofi = this;
         d.show();
@@ -153,7 +138,6 @@ final class Rofi {
 
     String raw() { return in.getText().toString(); }
 
-    /** run the "$ command" line straight away (from the drawer's search field) */
     void runTerm() {
         for (Object o : rows) if (o instanceof Row && ((Row) o).kind == Row.TERM) { pickRow((Row) o); return; }
     }
@@ -162,6 +146,7 @@ final class Rofi {
         rows.clear();
         String raw = raw().trim();
         if (termOut != null && !raw.equals(termFor)) termOut = null;
+        if (raw.isEmpty()) { render(); return; }
         if (raw.startsWith("$")) { term(raw.substring(1).trim()); render(); return; }
         if (raw.startsWith("=")) { calc(raw.substring(1), true); render(); return; }
         if (Calc.looksLike(raw)) calc(raw, false);
@@ -226,8 +211,8 @@ final class Rofi {
         ArrayList<HudLauncher.App> m = new ArrayList<HudLauncher.App>();
         final java.util.HashMap<HudLauncher.App, Integer> sc = new java.util.HashMap<HudLauncher.App, Integer>();
         for (HudLauncher.App a : l.apps) {
-            if (l.hidden(a)) continue;
-            int s = q.isEmpty() ? (a.now(now) > 0.05f ? 1 : 0) : HudLauncher.score(a.label, q);
+            boolean hid = l.hidden(a); if (hid != q.equals("hidden")) continue;
+            int s = hid ? 1 : HudLauncher.score(a.label, q);
             if (s > 0) { m.add(a); sc.put(a, s); }
         }
         Collections.sort(m, new Comparator<HudLauncher.App>() {
@@ -236,78 +221,32 @@ final class Rofi {
                 return c != 0 ? c : Float.compare(y.now(now), x.now(now));
             }
         });
-        rows.addAll(m.subList(0, Math.min(q.isEmpty() ? MAX : 5, m.size())));
+        rows.addAll(m.subList(0, Math.min(q.equals("hidden") ? MAX : 5, m.size())));
     }
 
     void render() {
         res.removeAllViews();
         if (termOut != null) {
-            for (String line : termOut) {
-                TextView t = g.text(line, 12, line.startsWith("!") ? 0xFFF7768E : g.fg);
-                t.setPadding(g.px(14), 0, g.px(14), 0);
-                t.setTextIsSelectable(true);
-                res.addView(t);
-            }
-            res.addView(spacer());
+            for (String s : termOut) { TextView t = line(s, 13, s.startsWith("!") ? HomeData.RED : Metro.TEXT); t.setTypeface(MetroShade.mono(l)); t.setTextIsSelectable(true); res.addView(t); }
             return;
         }
-        if (rows.isEmpty()) {
-            String raw = raw().trim();
-            TextView t = g.text("no recent apps yet", 13, g.dim);
-            t.setPadding(g.px(14), g.px(12), g.px(14), g.px(14));
-            res.addView(t);
-            return;
-        }
-        for (int i = 0; i < rows.size(); i++) {
-            final Object o = rows.get(i);
-            TextView t = g.text(label(o, i == 0), 16, i == 0 ? g.accent : g.fg);
-            t.setSingleLine(true); Metro.shrinkable(t); t.setEllipsize(TextUtils.TruncateAt.END);
-            t.setPadding(g.px(14), g.px(11), g.px(14), g.px(11));
-            t.setMinHeight(g.px(44)); t.setGravity(Gravity.CENTER_VERTICAL);
-            t.setBackground(i == 0 ? g.selBg() : g.pressBg(0));
+        for (int i = rows.size() - 1; i >= 0; i--) {              // the best stands next to the bar
+            final Object o = rows.get(i); final boolean app = o instanceof HudLauncher.App;
+            TextView t = line(words(o), 17, i == 0 ? Metro.ACCENT : o instanceof Row && ((Row) o).kind == Row.INFO ? Metro.SUB : Metro.TEXT);
+            t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setMinHeight(px(48)); t.setGravity(Gravity.CENTER_VERTICAL);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick(o); } });
+            if (app) t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { d.dismiss(); l.appMenu((HudLauncher.App) o); return true; } });
             res.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        res.addView(spacer());
     }
+    private TextView line(CharSequence s, float sp, int col) { TextView t = new TextView(l); t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.regular); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); return t; }
 
-    View spacer() { View v = new View(l); v.setMinimumHeight(g.px(6)); return v; }
-
-    CharSequence label(Object o, boolean top) {
-        if (o instanceof Row) {
-            Row r = (Row) o;
-            String tag; int tCol;
-            switch (r.kind) {
-                case Row.CALC: case Row.CONVERT: tag = "CALC "; tCol = HomeData.VIOLET; break;
-                case Row.TERM: case Row.SNIPPET: case Row.ALLOW_TERMUX: tag = "CMD  "; tCol = HomeData.GREEN; break;
-                case Row.SETTING: tag = "SET  "; tCol = HomeData.YELLOW; break;
-                case Row.SHORTCUT: tag = "CUT  "; tCol = HomeData.CYAN; break;
-                case Row.WEB: tag = "WEB  "; tCol = HomeData.BLUE; break;
-                case Row.CONTACT: tag = "WHO  "; tCol = HomeData.VIOLET; break;
-                case Row.EVENT: tag = "CAL  "; tCol = HomeData.ORANGE; break;
-                case Row.PAGE: tag = "PAGE "; tCol = HomeData.CYAN; break;
-                case Row.ACTION: tag = "ACT  "; tCol = HomeData.GREEN; break;
-                default: tag = "INFO "; tCol = g.dim; break;
-            }
-            String tail = r.sub == null ? "" : "   " + r.sub;
-            android.text.SpannableString ss = new android.text.SpannableString(tag + r.label + tail);
-            ss.setSpan(new android.text.style.ForegroundColorSpan(tCol), 0, tag.length(), 0);
-            ss.setSpan(new android.text.style.RelativeSizeSpan(0.76f), 0, tag.length(), 0);
-            if (!tail.isEmpty()) {
-                int s0 = tag.length() + r.label.length();
-                ss.setSpan(new android.text.style.ForegroundColorSpan(g.dim), s0, ss.length(), 0);
-                ss.setSpan(new android.text.style.RelativeSizeSpan(0.8f), s0, ss.length(), 0);
-            }
-            return ss;
-        }
-        if (o instanceof HudLauncher.App) {
-            String tag = "APP  ", nm = ((HudLauncher.App) o).label;
-            android.text.SpannableString ss = new android.text.SpannableString(tag + nm);
-            ss.setSpan(new android.text.style.ForegroundColorSpan(HomeData.CYAN), 0, tag.length(), 0);
-            ss.setSpan(new android.text.style.RelativeSizeSpan(0.76f), 0, tag.length(), 0);
-            return ss;
-        }
-        return String.valueOf(o);
+    /** its name, and smaller what it is */
+    private static CharSequence words(Object o) {
+        if (o instanceof HudLauncher.App) { HudLauncher.App a = (HudLauncher.App) o; return a.work ? words(new Row(Row.INFO, a.label, "work", null, null)) : a.label; }
+        Row r = (Row) o; if (r.sub == null || r.sub.isEmpty()) return r.label;
+        android.text.SpannableString s = new android.text.SpannableString(r.label + "   " + r.sub); int a = r.label.length();
+        s.setSpan(new android.text.style.ForegroundColorSpan(Metro.DIM), a, s.length(), 0); s.setSpan(new android.text.style.RelativeSizeSpan(0.8f), a, s.length(), 0); return s;
     }
 
     void pickRow(final Row r) {
@@ -374,6 +313,6 @@ final class Rofi {
 
     void pick(Object o) {
         if (o instanceof Row) { pickRow((Row) o); return; }
-        if (o instanceof HudLauncher.App) { d.dismiss(); l.launch((HudLauncher.App) o); }
+        if (o instanceof HudLauncher.App) { l.typed = HudLauncher.norm(raw().trim()); d.dismiss(); l.launch((HudLauncher.App) o); }
     }
 }

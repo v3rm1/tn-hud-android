@@ -323,7 +323,7 @@ public class RoutinesAct extends Activity {
         addSection("PER-APP RULES");
         String arRaw = Prefs.str(this, AppRules.LIST, "").trim();
         if (arRaw.isEmpty()) {
-            addDim("No per-app rules. Long-press any app in the drawer > App rules.");
+            addDim("No per-app rules. Hold an app's name, \"settings of this app\", App rules.");
         } else {
             PackageManager pm = getPackageManager();
             for (String pkg : arRaw.split(",")) {

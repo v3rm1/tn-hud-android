@@ -727,9 +727,6 @@ public class HouseTest {
             KbTools.Hit pct1 = KbTools.hit("=240 - 15%"), pct2 = KbTools.hit("=86 + 10%"), sp1 = KbTools.hit("=120 / 4 each");
             ok(pct1 != null && "204".equals(pct1.text) && pct2 != null && "94.6".equals(pct2.text) && sp1 != null && "30 each".equals(sp1.text), "KbTools pct/split: " + (pct1 == null ? null : pct1.text) + " / " + (pct2 == null ? null : pct2.text) + " / " + (sp1 == null ? null : sp1.text));
             ok(AppCap.bar(15, 30).contains("15/30 MIN") && AppCap.bar(45, 30).startsWith("[\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588]"), "AppCap bar: " + AppCap.bar(15, 30));
-            ok("TN".equals(IconStyle.monogram("Tokyo Night")) && "SP".equals(IconStyle.monogram("Spotify")), "IconStyle monogram");
-            ok(LiveIcons.kindOf("com.google.android.calendar") == LiveIcons.CALENDAR && LiveIcons.kindOf("com.sec.android.app.clockpackage") == LiveIcons.CLOCK
-                    && LiveIcons.kindOf("com.android.settings") == LiveIcons.SETTINGS && LiveIcons.kindOf("com.whatsapp") == LiveIcons.NONE, "LiveIcons kindOf");
             AppRules.Rule r1 = AppRules.parse("60,1,40");
             ok(r1.hz == 60 && r1.rot == 1 && r1.vol == 40 && "60,1,40,0".equals(r1.encode()) && AppRules.summary(r1).contains("60 Hz"), "AppRules parse/summary: " + AppRules.summary(r1));
             ok("MED".equals(VolumeRail.labelOf(android.media.AudioManager.STREAM_MUSIC)) && "ALM".equals(VolumeRail.labelOf(android.media.AudioManager.STREAM_ALARM)), "VolumeRail labels");
@@ -776,7 +773,6 @@ public class HouseTest {
             ok(dp1 != null && "slots".equals(dp1[0]) && "wa Alex".equals(dp1[1]) && DockPipe.splitPipe("slots") == null, "DockPipe split");
             float[] orb0 = LockHome.orbitPx(0L, 1f), orb1 = LockHome.orbitPx(15 * 60000L, 1f);
             ok(Math.abs(orb1[0]) <= 2f && Math.abs(orb1[1]) <= 2f && (orb0[0] != orb1[0] || orb0[1] != orb1[1]), "LockHome orbitPx");
-            ok(LiveIcons.readable(0xFF1A1E28, LiveIcons.CLOCK) == HomeData.CYAN && LiveIcons.readable(0xFF22252A, LiveIcons.SETTINGS) == Metro.ACCENT, "LiveIcons readable contrast");
             String[] dm1 = KbSmart.domainChips(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
             ok(dm1 != null && "https://".equals(dm1[0]) && KbSmart.lastTwoWords("guten morgen ")[1].equals("morgen"), "KbSmart helpers");
             ShadeExtras.saveDraft("k1", "on my way");

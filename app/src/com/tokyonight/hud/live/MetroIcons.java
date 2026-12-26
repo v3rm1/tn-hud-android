@@ -45,7 +45,7 @@ final class MetroIcons {
             Drawable d = c.getPackageManager().getApplicationIcon(pkg);
             Bitmap b = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(b);
-            if (!HudLauncher.drawFullBleed(d, cv, new RectF(0, 0, 48, 48), new Paint(Paint.FILTER_BITMAP_FLAG))) { d.setBounds(0, 0, 48, 48); d.draw(cv); }
+            if (!drawFullBleed(d, cv, new RectF(0, 0, 48, 48), new Paint(Paint.FILTER_BITMAP_FLAG))) { d.setBounds(0, 0, 48, 48); d.draw(cv); }
             col = dominant(b);
             b.recycle();
         } catch (Throwable e) { col = Metro.colourFor(pkg); }
@@ -82,6 +82,22 @@ final class MetroIcons {
         if (bins[best] < 25 || bins[best] < 0.08f * total) return 0;
         float t = bins[best];
         return 0xFF000000 | (Math.round(sum[best][0] / t) << 16) | (Math.round(sum[best][1] / t) << 8) | Math.round(sum[best][2] / t);
+    }
+
+    static boolean drawFullBleed(Drawable d, Canvas c, RectF r, Paint p) {
+        if (d == null || !"android.graphics.drawable.AdaptiveIconDrawable".equals(d.getClass().getName())) return false;
+        try {
+            Drawable bg = ((android.graphics.drawable.AdaptiveIconDrawable) d).getBackground();
+            Drawable fg = ((android.graphics.drawable.AdaptiveIconDrawable) d).getForeground();
+            float pad = r.width() * 0.21f;                          // optical safe-zone crop: uniform glyph weight without clipping wide logos
+            int l = Math.round(r.left - pad), t = Math.round(r.top - pad), rr = Math.round(r.right + pad), bb = Math.round(r.bottom + pad);
+            int n = c.saveLayer(r, p, Canvas.ALL_SAVE_FLAG);
+            c.clipRect(r);
+            if (bg != null) { bg.setBounds(l, t, rr, bb); bg.draw(c); }
+            if (fg != null) { fg.setBounds(l, t, rr, bb); fg.draw(c); }
+            c.restoreToCount(n);
+            return true;
+        } catch (Throwable e) { return false; }
     }
 
     /** an app's colour for a line or a word on black: its icon's, as the Tokyo Night colour of that hue */

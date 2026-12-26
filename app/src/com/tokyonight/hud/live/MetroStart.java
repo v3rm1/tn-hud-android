@@ -385,7 +385,7 @@ final class MetroStart {
         void go(int z) {
             MetroFx.both(this, MetroFx.TICK);
             if (z == 1) { askHere(); return; }
-            if (z == 2) { HomeThread th = HomeThread.of(MetroStart.this); if (th == null) l.openDrawerUp(""); else th.apps(!th.listing()); return; }
+            if (z == 2) { HomeThread th = HomeThread.of(MetroStart.this); if (th == null) l.showApps(); else th.apps(!th.listing()); return; }
             HudLauncher.App a = app(tray(slot(z)));
             if (a == null) pickTray(slot(z)); else { Morph.record(l, "a:" + a.key); l.launch(a); }
         }

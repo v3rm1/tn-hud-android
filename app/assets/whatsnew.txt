@@ -1955,3 +1955,8 @@ A line TN-HUD can't read is reported and changes nothing. If both sides changed 
 New: workspaces in the app switcher. Open apps you use together stand on one branch with its name at the left.
 Tap the name to close them all or to keep them under a name. A kept workspace stays in the list when its apps are closed; a tap opens them again.
 Hold an app to put it into a kept workspace or take it out.
+
+665
+Searching for an app now brings up only a search bar, just above the keyboard. What is found hangs off the thread over it, the best next to the bar. Enter opens that one.
+The old app drawer is gone, with its icons, icon packs, groups and badges. Swipe up, or "apps" under the home, brings the letters along the thread.
+Hold an app you found for its menu. Type "hidden" to see the apps you hid and show them again.

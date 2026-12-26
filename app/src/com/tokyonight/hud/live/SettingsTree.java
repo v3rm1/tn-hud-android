@@ -31,7 +31,7 @@ final class SettingsTree {
             {"Home", "the day on its thread, all the figures, the header and map, motion, gestures", "Home", "Header & map", "Now", "Motion", "Gestures"},
             {"Lock screen", "the one lock, situations, if it is lost", "Lock screen", "Layout"},
             {"Look", "accent and colour, wallpaper, haptics and sounds", "Colour", "Behaviour", "Wallpaper", "Display", "Haptics & sounds"},
-            {"Apps & panel", "home app, the app list, the switcher, the status bar, the panel, keyboard", "Home app", "App drawer", "Switcher", "Status bar", "Panel everywhere", "Keyboard"},
+            {"Apps & panel", "home app, the switcher, the status bar, the panel, keyboard", "Home app", "Switcher", "Status bar", "Panel everywhere", "Keyboard"},
             {"Notifications", "cards and pop-ups, busy and quiet, sky alerts, haptics and history", "Cards & pop-ups", "Busy & quiet", "Alerts", "Feel and history"},
             {"Ask & learning", "the on-device model, what TN-HUD learnt", "On-device model", "Learning"},
             {"Days & notes", "plans, errands and money, notes in Obsidian, integrations, kitchen, music and games", "Days & plans", "Everyday", "Notes & screen time", "Integrations", "Kitchen, music & games"},
@@ -193,7 +193,6 @@ final class SettingsTree {
                 int gCol = a.onSurfaceVar;
                 if (gi + 1 == group("System")) { st = shOk ? "SHIZUKU OK" : Priv.available() ? "NOT ALLOWED" : "NO SHIZUKU"; gCol = shOk ? a.primary : a.error; }
                 else if (gi + 1 == group("Security & permissions")) { st = lnkOk ? "LINK ON" : "NO LINK"; gCol = lnkOk ? a.primary : a.error; }
-                else if (gi + 1 == group("Apps & panel")) { st = Prefs.bool(a.sp, "lnTape", true) ? "TAPE" : "LIST"; gCol = HomeData.CYAN; }
                 else if (gi + 1 == group("Ask & learning")) { st = AskSetup.modelReady(a) ? "GHOST READY" : "SETUP"; gCol = AskSetup.modelReady(a) ? HomeData.GREEN : a.onSurfaceVar; }
                 else if (gi + 1 == group("Days & notes")) { st = Vault.on(a) ? "VAULT ON" : "LOCAL"; gCol = Vault.on(a) ? HomeData.GREEN : a.onSurfaceVar; }
                 else if (gi + 1 == group("Home")) { String am = ModeEngine.active(a); if (am != null && !am.isEmpty()) { st = am; gCol = ModeEngine.colorOf(am); } }

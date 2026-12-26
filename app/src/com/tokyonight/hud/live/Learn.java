@@ -317,7 +317,6 @@ final class Learn {
     /** an app whose notifications you nearly always swipe away (eight or more, under 15 % opened): no pop-ups */
     static boolean quietSender(Context c, String pkg) {
         SharedPreferences p = sp(c);
-        if (pkg != null && p.getLong("lnNmu_" + pkg, 0) > System.currentTimeMillis()) return true;   // muted for a day
         if (pkg == null || p.getBoolean("lnNk_" + pkg, false)) return false;   // you said: not quiet
         if (p.getBoolean("lnNq_" + pkg, false)) return true;                    // you said: quiet
         if (!p.getBoolean("lnNoteLearn", true)) return false;
@@ -329,10 +328,8 @@ final class Learn {
     /** muted: said quiet, or muted for a day from the app list's news; its badge stays out of the drawer */
     static boolean muted(Context c, String pkg) {
         SharedPreferences p = sp(c);
-        return pkg != null && (p.getBoolean("lnNq_" + pkg, false) || p.getLong("lnNmu_" + pkg, 0) > System.currentTimeMillis());
+        return pkg != null && p.getBoolean("lnNq_" + pkg, false);
     }
-
-    static void muteDay(Context c, String pkg) { sp(c).edit().putLong("lnNmu_" + pkg, System.currentTimeMillis() + 86400000L).apply(); }
 
     /** hold a notification in the panel: quiet (true) or loud again (false); undoes what was learnt */
     static void setQuiet(Context c, String pkg, boolean quiet) {
@@ -397,20 +394,6 @@ final class Learn {
     static int hand(Context c) {
         if (taps == 0) { tapX = sp(c).getFloat("lnTapX", 0.5f); taps = 1; }
         return tapX > 0.56f ? 1 : tapX < 0.44f ? -1 : 0;
-    }
-
-    /** a ranked list laid out in rows of n: the best row lowest (nearest the thumb), the best of a row on the thumb's side */
-    static <T> ArrayList<T> thumbOrder(Context c, ArrayList<T> L, int n) {
-        int hd = hand(c);
-        if (hd == 0 || L.size() <= n) {
-            if (hd >= 0 || L.size() == 0) return L;
-        }
-        ArrayList<ArrayList<T>> rows = new ArrayList<ArrayList<T>>();
-        for (int i = 0; i < L.size(); i += n) rows.add(new ArrayList<T>(L.subList(i, Math.min(L.size(), i + n))));
-        if (rows.size() > 1 && rows.get(rows.size() - 1).size() == n) java.util.Collections.reverse(rows);   // best row at the bottom
-        ArrayList<T> out = new ArrayList<T>();
-        for (ArrayList<T> r : rows) { if (hd > 0) java.util.Collections.reverse(r); out.addAll(r); }
-        return out;
     }
 
     // ================================================================ search memory

@@ -53,7 +53,7 @@ final class HomeApps {
     private int first() { return pages() == 1 ? 0 : page * (fits() - 1); }
     /** names on this page, and one line more: "search" before a letter, "n more" when they don't fit */
     private int shown() { return pages() == 1 ? names().size() : Math.min(fits() - 1, names().size() - first()); }
-    private String last() { return letter == null ? "search, all the apps" : pages() > 1 ? page + 1 < pages() ? names().size() - first() - shown() + " more" : "back to the first" : null; }
+    private String last() { return letter == null ? "search" : pages() > 1 ? page + 1 < pages() ? names().size() - first() - shown() + " more" : "back to the first" : null; }
     private int lines() { return shown() + (last() == null ? 0 : 1); }
     private float letterY(int i) { return y0 + (i + 0.5f) * (y1 - y0) / Math.max(1, letters.length); }
     private float hang() { int i = java.util.Arrays.asList(letters).indexOf(letter); return i < 0 ? y0 : letterY(i); }
@@ -128,7 +128,7 @@ final class HomeApps {
                 if (open != null) { if (moved) return; for (Object[] h : hits) if (((RectF) h[0]).contains(x, y)) { MetroFx.sound(ms.l, MetroFx.TICK); ((Runnable) h[1]).run(); return; } if (slot >= 0) th.apps(false); else { open = null; outAt = Motion.now(); say(); th.invalidate(); } return; }
                 int p = pick; pick = -1; th.invalidate();
                 if (p >= 0 && p < shown()) { MetroFx.sound(ms.l, MetroFx.TICK); launch(names().get(first() + p)).run(); }
-                else if (p >= 0 && letter == null) { th.apps(false); ms.l.openDrawerUp(""); }
+                else if (p >= 0 && letter == null) { th.apps(false); new Rofi(ms.l, "").show(); }
                 else if (p >= 0) { page = (page + 1) % pages(); outAt = Motion.now(); say(); }
                 else if (!moved && !column) th.apps(false); else say();
         }

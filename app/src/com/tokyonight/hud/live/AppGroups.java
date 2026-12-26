@@ -4,69 +4,17 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 
 /**
- * The app list by group instead of A–Z (pref lnOrder = 1): Samsung, social and chat, camera and photos, work, music and
- * video, maps and travel, money, shopping and post, health and food, games, news and learning, AI and Google, tools, other; A–Z inside each group.
- * An app's group comes from, in order: your own choice (hold an app › Move to group…, pref lg_<package>), the work
- * profile, known packages and words in the package name, Samsung's own packages, the category the app declares
- * (ApplicationInfo.category), and system apps as tools. Nothing leaves the phone.
- * Hold a group's header to move it up or down (lgOrder) or hide it (lgHidden); a hidden group's apps go under "show hidden".
+ * What kind of app one is: chat, camera and photos, work, music and video, maps and travel, money and so on; names a workspace (Spaces).
+ * It comes from, in order: the work profile, known packages and words in the package name, Samsung's own packages, the category the app
+ * declares (ApplicationInfo.category), and system apps as tools. Nothing leaves the phone.
  */
 final class AppGroups {
     private AppGroups() { }
 
     static final String[] NAMES = {"samsung", "social & chat", "camera & photos", "work", "music & video", "maps & travel",
             "money", "shopping & post", "health & food", "games", "news & learning", "ai & google", "tools", "other", "tnhud"};
-    /** for the strip down the app list's edge */
-    static final String[] SHORT = {"SAM", "SOC", "CAM", "WRK", "MED", "MAP", "MON", "SHP", "FIT", "GAM", "NWS", "AI", "TLS", "OTH", "HUD"};
     static final int SAMSUNG = 0, SOCIAL = 1, CAMERA = 2, WORK = 3, MEDIA = 4, MAPS = 5, MONEY = 6, SHOP = 7, HEALTH = 8, GAMES = 9,
             NEWS = 10, AI = 11, TOOLS = 12, OTHER = 13, TNHUD = 14;
-
-    /** a header row in the app list: "§", the group's number and its name (Metro.isSection knows it) */
-    static String header(int g, boolean hidden) { return "\u00a7" + g + "\t" + NAMES[g] + (hidden ? " \u00b7 hidden" : ""); }
-    static int groupOf(String header) { try { return Integer.parseInt(header.substring(1, header.indexOf('\t'))); } catch (Throwable t) { return -1; } }
-    static String title(String header) { int i = header.indexOf('\t'); return i < 0 ? header.substring(1) : header.substring(i + 1); }
-
-    /** your order of the groups (pref lgOrder, "3,0,1,…"); groups missing from it follow in their usual place */
-    static int[] order(Context c) {
-        java.util.ArrayList<Integer> L = new java.util.ArrayList<Integer>();
-        for (String s : Prefs.of(c).getString("lgOrder", "").split(",")) {
-            try { int g = Integer.parseInt(s.trim()); if (g >= 0 && g < NAMES.length && !L.contains(g)) L.add(g); } catch (NumberFormatException ignored) { }
-        }
-        for (int g = 0; g < NAMES.length; g++) {
-            if (L.contains(g)) continue;
-            if (g == TNHUD) {
-                int si = L.indexOf(SAMSUNG);
-                if (si >= 0) L.add(si, TNHUD); else L.add(0, TNHUD);
-            } else {
-                L.add(g);
-            }
-        }
-        int[] o = new int[L.size()]; for (int i = 0; i < o.length; i++) o[i] = L.get(i);
-        return o;
-    }
-
-    /** move a group one place up (-1) or down (+1) among the groups shown */
-    static void move(Context c, int g, int dir, java.util.List<Integer> shown) {
-        int[] o = order(c);
-        int i = shown.indexOf(g), j = i + dir;
-        if (i < 0 || j < 0 || j >= shown.size()) return;
-        int other = shown.get(j), a = -1, b = -1;
-        for (int k = 0; k < o.length; k++) { if (o[k] == g) a = k; if (o[k] == other) b = k; }
-        o[a] = other; o[b] = g;
-        StringBuilder sb = new StringBuilder();
-        for (int x : o) { if (sb.length() > 0) sb.append(','); sb.append(x); }
-        Prefs.of(c).edit().putString("lgOrder", sb.toString()).apply();
-    }
-
-    /** hidden groups (pref lgHidden, ",4,9,"): their apps go under "show hidden", like hidden apps */
-    static boolean hidden(Context c, int g) { return Prefs.of(c).getString("lgHidden", "").contains("," + g + ","); }
-    static void setHidden(Context c, int g, boolean h) {
-        String s = Prefs.of(c).getString("lgHidden", ""), k = "," + g + ",";
-        if (h && !s.contains(k)) s = (s.isEmpty() ? "," : s) + g + ",";
-        else if (!h) s = s.replace(k, ",");
-        if (s.equals(",")) s = "";
-        Prefs.of(c).edit().putString("lgHidden", s).apply();
-    }
 
     // package prefixes or words in a package name, per group (checked before Samsung's own, so Samsung's camera and
     // messages land with the camera and chat apps)
@@ -114,11 +62,8 @@ final class AppGroups {
     static int of(Context c, HudLauncher.App a) {
         String pk = a.cn.getPackageName();
         if (pk.startsWith("com.tokyonight.")) {
-            int compOwn = Prefs.of(c).getInt("lg_" + a.cn.flattenToShortString(), -1);
-            return (compOwn >= 0 && compOwn < NAMES.length) ? compOwn : TNHUD;
+            return TNHUD;
         }
-        int own = Prefs.of(c).getInt("lg_" + pk, -1);
-        if (own >= 0 && own < NAMES.length) return own;
         if (a.work) return WORK;
         String lp = pk.toLowerCase(java.util.Locale.ROOT);
         for (int g = 0; g < KNOWN.length; g++)
