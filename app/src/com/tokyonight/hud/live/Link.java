@@ -50,7 +50,17 @@ final class Link {
     // Link 22+: what is snoozed, when it comes back (0: not known) and what opens it; the next songs of the player's queue
     static String[] zKey = new String[0], zPkg = zKey, zApp = zKey, zTitle = zKey, zText = zKey, qTitle = zKey; static long[] zAt = new long[0], qId = new long[0]; static PendingIntent[] zIntent = new PendingIntent[0];
 
+    /** what Android suggests doing with notifications: the key it is for, the words, what it does (Link 16.5+) */
+    static String[] sgKey = new String[0], sgWord = sgKey; static PendingIntent[] sgDoes = new PendingIntent[0];
+
+    private static void suggested(Intent i) {
+        String[] k = orEmpty(i.getStringArrayExtra("sgKey")), t = orEmpty(i.getStringArrayExtra("sgT")); Parcelable[] o = i.getParcelableArrayExtra("sgI");
+        int n = o != null && o.length == k.length && t.length == k.length ? k.length : 0; PendingIntent[] pi = new PendingIntent[n]; for (int j = 0; j < n; j++) pi[j] = (PendingIntent) o[j];
+        sgKey = n == 0 ? new String[0] : k; sgWord = t; sgDoes = pi;
+    }
+
     private static void later(Intent i) {
+        suggested(i);
         String[] k = orEmpty(i.getStringArrayExtra("zKey")), p = orEmpty(i.getStringArrayExtra("zPkg")), a = orEmpty(i.getStringArrayExtra("zApp")), t = orEmpty(i.getStringArrayExtra("zTitle")), x = orEmpty(i.getStringArrayExtra("zText"));
         long[] w = i.getLongArrayExtra("zAt"); Parcelable[] o = i.getParcelableArrayExtra("zIntent"); int n = k.length;
         if (w == null || o == null || p.length != n || a.length != n || t.length != n || x.length != n || w.length != n || o.length != n) { k = p = a = t = x = new String[0]; w = new long[0]; n = 0; }

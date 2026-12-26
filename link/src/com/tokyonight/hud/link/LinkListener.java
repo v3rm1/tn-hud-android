@@ -171,6 +171,17 @@ public class LinkListener extends NotificationListenerService {
     @Override public void onNotificationRemoved(StatusBarNotification sbn) { rung.remove(sbn.getKey()); alerted.remove(sbn.getKey()); schedule(); }
     @Override public void onInterruptionFilterChanged(int f) { schedule(); }
 
+    /** what Android itself suggests doing with a notification (the way to an address in it, a call), two at most */
+    private static void suggested(String key, Ranking rk, ArrayList<String> k, ArrayList<String> t, ArrayList<Parcelable> i) {
+        if (android.os.Build.VERSION.SDK_INT < 29) return;
+        int n = 0;
+        for (Notification.Action a : rk.getSmartActions()) {
+            if (n == 2) return;
+            if (a == null || a.actionIntent == null || a.title == null || a.getRemoteInputs() != null && a.getRemoteInputs().length > 0) continue;
+            k.add(key); t.add(clip(a.title.toString(), 32)); i.add(a.actionIntent); n++;
+        }
+    }
+
     /** prefer pinned session, else the playing session, else the first one */
     void pickSession(List<MediaController> l) {
         allSessions.clear();
@@ -242,6 +253,7 @@ public class LinkListener extends NotificationListenerService {
         ArrayList<String> sub = new ArrayList<String>();             // the sub text: navigation puts "12 min · 4.2 km · 18:32" there
         ArrayList<Boolean> conv = new ArrayList<Boolean>(); ArrayList<Integer> rank = new ArrayList<Integer>();   // Android's own: a conversation, its rank
         ArrayList<Integer> smN = new ArrayList<Integer>(), thN = new ArrayList<Integer>();   // suggested replies; the conversation's last messages
+        ArrayList<String> sgK = new ArrayList<String>(), sgT = new ArrayList<String>(); ArrayList<Parcelable> sgI = new ArrayList<Parcelable>();
         ArrayList<String> smT = new ArrayList<String>(), thT = new ArrayList<String>();
         ArrayList<Integer> actN = new ArrayList<Integer>();         // each notification's own buttons: count, then titles and intents flat
         ArrayList<String> actT = new ArrayList<String>();
@@ -332,7 +344,7 @@ public class LinkListener extends NotificationListenerService {
                     Object o = Ranking.class.getMethod("getSmartReplies").invoke(rk);
                     if (o instanceof java.util.List) for (Object q : (java.util.List<?>) o) if (q != null && sm.size() < 3) sm.add(clip(q.toString(), 40));
                 } catch (Throwable ignored) { }
-                smN.add(sm.size()); smT.addAll(sm);
+                smN.add(sm.size()); smT.addAll(sm); suggested(s.getKey(), rk, sgK, sgT, sgI);
                 int nt = 0;
                 try {
                     Parcelable[] ms = x == null ? null : x.getParcelableArray("android.messages");
@@ -371,6 +383,7 @@ public class LinkListener extends NotificationListenerService {
         i.putExtra("nSmN", sn).putExtra("nSmT", smT.toArray(new String[0])).putExtra("nThN", tn).putExtra("nThT", thT.toArray(new String[0]));
         i.putExtra("nActN", an).putExtra("nActT", actT.toArray(new String[0])).putExtra("nActI", actI.toArray(new Parcelable[0]));
         snoozed(i, labels); queue(i);
+        i.putExtra("sgKey", sgK.toArray(new String[0])).putExtra("sgT", sgT.toArray(new String[0])).putExtra("sgI", sgI.toArray(new Parcelable[0]));
         i.putExtra("nWhen", w).putExtra("nClear", cl).putExtra("nReply", rp).putExtra("nIntent", intent.toArray(new Parcelable[0]));
         // media (active session + all active session packages for player switching)
         ArrayList<String> mAllPkg = new ArrayList<String>(), mAllApp = new ArrayList<String>();

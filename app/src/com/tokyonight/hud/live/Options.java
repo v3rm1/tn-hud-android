@@ -61,6 +61,10 @@ final class Options {
                 soon(ms);
             } });
         }
+        for (int a = 0; a < Link.sgKey.length; a++) if (Link.sgKey[a].equals(key)) {      // what Android suggests
+            final android.app.PendingIntent pi = Link.sgDoes[a];
+            o.add(Link.sgWord[a].toLowerCase(Locale.getDefault()), new Runnable() { public void run() { try { Shade.sendPending(c, pi); } catch (Throwable t) { Metro.toast(c, "That suggestion no longer works"); } soon(ms); } });
+        }
         if (k != TALK) o.add("open", new Runnable() { public void run() { int j = index(key); if (j >= 0) ms.openNote(j); } });
         o.add("later", new Runnable() { public void run() { later(ms, key, who); } });
         if (clear) o.add(k == TALK ? "clear" : "dismiss", new Runnable() { public void run() { Link.send(c, "dismiss", key, 0); soon(ms); } });

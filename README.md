@@ -41,6 +41,7 @@ One look, everywhere (since 622 and 623): the day as a thread. Every screen has 
 - On Android 17 Ask's voice has its own volume, apart from the music: the volume keys change it while Ask speaks, and the volume rail shows it as ASK
 - "Add to home screen" in a browser, a chat or a player works with TN-HUD as the home app: the shortcut stands among the apps under its own name, and can take one of the three places under the home; hold it there to rename, hide or remove it
 - While TN-HUD is the phone app, a number can be blocked: on the ringing screen (a stranger only, two taps), by holding a call in the dialler, or among the options of a call on the thread. It is Android's own list, so it also counts in other phone apps; Settings, Phone, Blocked numbers unblocks
+- What Android itself suggests doing with a notification (the way to an address in it, a call, a link) stands among the options of its row, after the app's own buttons (needs TN-HUD Link 16.5)
 - Below the ring the home has the thread or the terminal (all the view's figures as rows): a tap on the bright view's name swaps them and it stays so, also Settings › Home › Terminal below the ring. The lock has the ring, what plays and the terminal (LockClean).
 - What runs its course has one straight line under it, bright as far as it has come: a track (a finger along it seeks), a charge, a timer.
 - A charge that would run out before bed is said on top only at 30 % or less, or when it would be flat within three hours.

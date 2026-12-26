@@ -1912,3 +1912,7 @@ It stands in the app list under its own name. Hold it for remove, rename or hide
 A number can be blocked. When a stranger rings: BLOCK, twice. Later: hold the call in the dialler, or open it on the thread.
 Android turns blocked calls away before the phone rings, and their text messages too.
 Settings, Phone, Blocked numbers shows the list. A tap unblocks.
+
+654
+Android's own suggestions for a notification, such as opening an address in Maps, now hang off its row with the app's buttons. Two at most.
+TN-HUD Link 16.5 is needed: update it as well. Android's "Enhanced notifications" must be on (Settings, Notifications, Advanced).
