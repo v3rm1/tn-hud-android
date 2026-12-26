@@ -1898,3 +1898,7 @@ Ask now lies over the app you are in when you hold the side key, and knows that 
 It gets the screen from Android only when you call it, and never that of banking and password apps.
 To switch it on: Settings, Default apps, Digital assistant app: choose TN-HUD, or, if it is chosen already, another app and then TN-HUD again.
 Until then Ask opens as its own page, as before.
+
+651
+Ask's voice has its own volume (Android 17). The music can be loud and Ask quiet, or the other way round.
+While Ask speaks, the volume keys change its voice. The volume rail, opened wide, has a fifth bar for it: ASK.

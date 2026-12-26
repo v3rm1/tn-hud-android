@@ -21,8 +21,16 @@ import android.view.WindowManager;
  * + active Bluetooth device name) instead of One UI's rounded volume pill.
  */
 final class VolumeRail extends View {
-    static final int[] STREAMS = {AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING, AudioManager.STREAM_ALARM, AudioManager.STREAM_VOICE_CALL};
-    static final String[] LABELS = {"MED", "RNG", "ALM", "CAL"};
+    static final int ASSISTANT = 11;                               // AudioManager.STREAM_ASSISTANT: Android 17 gave the assistant's voice its own volume
+    static final int[] STREAMS = streams(android.os.Build.VERSION.SDK_INT);
+    static final String[] LABELS = {"MED", "RNG", "ALM", "CAL", "ASK"};
+
+    /** the volumes this Android has (pure) */
+    static int[] streams(int sdk) {
+        int[] s = {AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING, AudioManager.STREAM_ALARM, AudioManager.STREAM_VOICE_CALL, ASSISTANT};
+        return sdk >= 37 ? s : java.util.Arrays.copyOf(s, 4);
+    }
+
 
     final WindowManager wm;
     final AudioManager am;
@@ -103,7 +111,7 @@ final class VolumeRail extends View {
         if (am == null) return AudioManager.STREAM_MUSIC;
         int mode = am.getMode();
         if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION) return AudioManager.STREAM_VOICE_CALL;
-        if (am.isMusicActive()) return AudioManager.STREAM_MUSIC;
+        if (STREAMS.length > 4 && Voice.speaking()) return ASSISTANT;   // while Ask speaks the keys are its own
         return AudioManager.STREAM_MUSIC;
     }
 
@@ -113,7 +121,7 @@ final class VolumeRail extends View {
         animate().cancel();
         if (!shown) {
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                    Math.round((expanded ? 196 : 58) * dp), Math.round(230 * dp),
+                    Math.round((expanded ? 12 + 46 * STREAMS.length : 58) * dp), Math.round(230 * dp),
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                     PixelFormat.TRANSLUCENT);
@@ -135,7 +143,7 @@ final class VolumeRail extends View {
         if (!shown) return;
         try {
             WindowManager.LayoutParams lp = (WindowManager.LayoutParams) getLayoutParams();
-            int wantW = Math.round((expanded ? 196 : 58) * dp);
+            int wantW = Math.round((expanded ? 12 + 46 * STREAMS.length : 58) * dp);
             if (lp.width != wantW) { lp.width = wantW; wm.updateViewLayout(this, lp); }
         } catch (Throwable ignored) { }
     }

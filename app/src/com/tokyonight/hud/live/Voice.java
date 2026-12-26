@@ -125,13 +125,21 @@ final class Voice {
         final float rate = 0.85f;                                     // a little slower than the engine's default
         if (tts == null) {
             tts = new android.speech.tts.TextToSpeech(c.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
-                public void onInit(int st) { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) say(s, rate, onDone); }
+                public void onInit(int st) { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) { ownVolume(); say(s, rate, onDone); } else if (onDone != null) onDone.run(); }
             });
             return;
         }
         if (ttsReady) say(s, rate, onDone);
         else if (onDone != null) onDone.run();
     }
+
+    /** Ask speaks as an assistant: Android 17 gives that its own volume, before that it goes with the media's */
+    private static void ownVolume() {
+        tts.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+    }
+
+    static boolean speaking() { try { return tts != null && tts.isSpeaking(); } catch (Throwable gone) { return false; } }
 
     static void say(String s, float rate, final Runnable onDone) {
         if (onDone != null) {
