@@ -536,6 +536,12 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             Vault.syncAt = 0; Vault.sync(SetWallpaper.this); Metro.toast(SetWallpaper.this, "Syncing");
             vst.postDelayed(new Runnable() { public void run() { vst.setText(Vault.statusLine(SetWallpaper.this)); } }, 8000);
         } }));
+        notes.addView(switchItem("Rules in the vault", "Your \u201cwhen\u2026\u201d rules and the app rules as lines in phone/Rules.md. What you change there, on any computer, holds on the phone after the next sync, and the other way round. A line TN-HUD can't read is reported and changes nothing.", "rfOn", false, new Runnable() { public void run() {
+            if (RulesFile.on(SetWallpaper.this) && !Vault.on(SetWallpaper.this)) { Metro.toast(SetWallpaper.this, "Needs Termux, with TN-HUD allowed to run commands"); return; }
+            RulesFile.sync(SetWallpaper.this);
+        } }));
+        final TextView rst = text(RulesFile.say(this), 13, onSurfaceVar, false); rst.setPadding(px(16), px(4), px(16), px(4)); notes.addView(rst);
+        onResumeHooks.add(new Runnable() { public void run() { rst.setText(RulesFile.say(SetWallpaper.this)); } });
         subhead(notes, "Screen time budgets");
         notes.addView(text("A daily budget for each kind of app, from the category each app declares to Android (messaging apps count as chat). Once one is 80 % used, the dock shows a screen row with what you used and a 30-minute focus, and the dial draws it as an arc inside the day ring.", 13, onSurfaceVar, false));
         for (int bi = 0; bi < Budget.CATS.length; bi++)

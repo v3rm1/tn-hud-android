@@ -1946,3 +1946,7 @@ Switch it on under Settings, Scripts, then tap Set up in Termux. "tnhud help" li
 662
 New: pick a region of any screen. Draw a box, then copy its text, translate it, ask about it, or copy or share the picture. Hold the box to drag it into the app below. Touch instead of drawing to take a colour.
 It is in search as "Pick a region", can be put on a gesture, and stands in the thread over an app.
+
+663
+New: your rules as a text file. Switch on "Rules in the vault" and phone/Rules.md in Obsidian holds your "when..." rules and app rules, one to a line. Edit it on the PC and the phone follows after the next sync, and the other way round.
+A line TN-HUD can't read is reported and changes nothing. If both sides changed the same app's rule, the file wins.

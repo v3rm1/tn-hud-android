@@ -146,12 +146,14 @@ final class Vault {
 
     /** after an unlock: pull and push what changed (at most every 2 minutes) */
     static void sync(Context c) {
+        final Context app = c.getApplicationContext();
         if (!on(c) || System.currentTimeMillis() - syncAt < 120000L) return;
         syncAt = System.currentTimeMillis();
         flush(c);
         try { Termux.run(c, "[ -x ~/bin/obsync ] && ~/bin/obsync; cat ~/.obsync/status 2>/dev/null", new Termux.Result() { public void on(String out, String err, int exit, String e) {
             if (out != null && !out.trim().isEmpty()) { status = out.trim(); statusAt = System.currentTimeMillis(); }
             todosAt = 0;
+            RulesFile.sync(app);
         } }); } catch (Throwable ex) { Incidents.fail(c, "vault", ex); }
     }
 

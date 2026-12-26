@@ -35,66 +35,59 @@ final class Trigger {
 
     static final int MAX = 12;
 
+    /** why words name no rule, said to you */
+    static final class No extends Exception { No(String why) { super(why); } }
+
     /** adds a rule; returns "" when it is in, else why not */
     static synchronized String add(Context c, String event, String actionName) {
-        if (event.startsWith("app?:") || event.startsWith("appoff?:")) {            // an app in front: its package, found now
-            boolean off = event.startsWith("appoff?:");
-            String[] ap = NetCut.app(c, event.substring(event.indexOf(':') + 1));
-            if (ap == null) return "No app called \u201c" + event.substring(event.indexOf(':') + 1) + "\u201d.";
-            event = (off ? "appoff:" : "app:") + ap[0].toLowerCase(Locale.ROOT);
-        }
-        java.util.regex.Matcher nm = Pattern.compile("^(block|cut off|cut|unblock|allow)(?: the)? (.{2,30}?)(?:'s)?(?: network| internet| data)?$").matcher(actionName.trim());
-        if (nm.find()) {                                           // an app's network off or on (NetCut)
-            String[] ap = NetCut.app(c, nm.group(2));
-            if (ap == null) return "No app called \u201c" + nm.group(2) + "\u201d.";
-            if (!NetCut.safe(ap[0])) return "TN-HUD won't block " + ap[1] + ".";
-            String id = (nm.group(1).startsWith("un") || nm.group(1).equals("allow") ? "net-on:" : "net-off:") + ap[0];
-            ArrayList<String[]> R = rules(c);
-            for (String[] f : R) if (f[0].equals(event) && f[1].equals(id)) return "That rule is already there.";
-            if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
-            R.add(new String[]{event, id});
-            save(c, R);
+        try {
+            String[] r = {happening(c, event), action(c, actionName)};
+            ArrayList<String[]> L = rules(c);
+            for (String[] f : L) if (f[0].equals(r[0]) && f[1].equals(r[1])) return "That rule is already there.";
+            if (L.size() >= MAX) return "Twelve rules is the most; remove one first.";
+            L.add(r);
+            save(c, L);
             return "";
+        } catch (No why) { return why.getMessage(); }
+    }
+
+    /** an event as a rule keeps it: an app that is only named becomes its package */
+    static String happening(Context c, String event) throws No {
+        if (!event.startsWith("app?:") && !event.startsWith("appoff?:")) return event;
+        String name = event.substring(event.indexOf(':') + 1);
+        return (event.startsWith("appoff?:") ? "appoff:" : "app:") + app(c, name)[0].toLowerCase(Locale.ROOT);
+    }
+
+    private static String[] app(Context c, String name) throws No {
+        String[] ap = NetCut.app(c, name);
+        if (ap == null) throw new No("No app called \u201c" + name + "\u201d.");
+        return ap;
+    }
+
+    /** the id of the action some words name: an app's network (NetCut), a recorded macro, a mix that fits something (KeyLib), text size
+     *  and the like (Display), or an entry of the registry that does something */
+    static String action(Context c, String words) throws No {
+        String w = words.trim(), l = w.toLowerCase(Locale.ROOT);
+        Matcher m = Pattern.compile("^(block|cut off|cut|unblock|allow)(?: the)? (.{2,30}?)(?:'s)?(?: network| internet| data)?$").matcher(w);
+        if (m.find()) {
+            String[] ap = app(c, m.group(2));
+            if (!NetCut.safe(ap[0])) throw new No("TN-HUD won't block " + ap[1] + ".");
+            return (m.group(1).startsWith("un") || m.group(1).equals("allow") ? "net-on:" : "net-off:") + ap[0];
         }
-        java.util.regex.Matcher mc = Pattern.compile("^(?:run |play )?macro (.{1,30})$").matcher(actionName.trim().toLowerCase(Locale.ROOT));
-        if (mc.find()) {                                           // a recorded macro (Macro)
-            String name = Macro.clean(mc.group(1));
-            if (!Macro.names(c).contains(name)) return "No macro called \u201c" + name + "\u201d. Say \u201cmacros\u201d for the list.";
-            ArrayList<String[]> R = rules(c);
-            for (String[] f : R) if (f[0].equals(event) && f[1].equals("macro:" + name)) return "That rule is already there.";
-            if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
-            R.add(new String[]{event, "macro:" + name});
-            save(c, R);
-            return "";
+        m = Pattern.compile("^(?:run |play )?macro (.{1,30})$").matcher(l);
+        if (m.find()) {
+            String name = Macro.clean(m.group(1));
+            if (!Macro.names(c).contains(name)) throw new No("No macro called \u201c" + name + "\u201d. Say \u201cmacros\u201d for the list.");
+            return "macro:" + name;
         }
-        java.util.regex.Matcher mm = Pattern.compile("^(walk|walking|run|dinner|cooking) mix$").matcher(actionName.trim().toLowerCase(Locale.ROOT));
-        if (mm.find()) {                                           // a mix that fits something (KeyLib)
-            String id = mm.group(1).startsWith("din") || mm.group(1).startsWith("cook") ? "mix:dinner" : "mix:walk";
-            ArrayList<String[]> R = rules(c);
-            for (String[] f : R) if (f[0].equals(event) && f[1].equals(id)) return "That rule is already there.";
-            if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
-            R.add(new String[]{event, id});
-            save(c, R);
-            return "";
-        }
-        String dp = Display.profile(actionName);
-        if (dp != null) {                                          // text size and animations (Display)
-            ArrayList<String[]> R = rules(c);
-            for (String[] f : R) if (f[0].equals(event) && f[1].equals("display:" + dp)) return "That rule is already there.";
-            if (R.size() >= MAX) return "Twelve rules is the most; remove one first.";
-            R.add(new String[]{event, "display:" + dp});
-            save(c, R);
-            return "";
-        }
-        Actions.A a = Actions.match(actionName);
-        if (a == null) return "No action called “" + actionName + "”. Ask “what can you do” for the list.";
-        if (a.kind != Actions.DO) return a.title + " is a page; a rule can only do things (a page can't open from the background).";
-        ArrayList<String[]> L = rules(c);
-        for (String[] f : L) if (f[0].equals(event) && f[1].equals(a.id)) return "That rule is already there.";
-        if (L.size() >= MAX) return "Twelve rules is the most; remove one first.";
-        L.add(new String[]{event, a.id});
-        save(c, L);
-        return "";
+        m = Pattern.compile("^(walk|walking|run|dinner|cooking) mix$").matcher(l);
+        if (m.find()) return m.group(1).startsWith("din") || m.group(1).startsWith("cook") ? "mix:dinner" : "mix:walk";
+        String dp = Display.profile(w);
+        if (dp != null) return "display:" + dp;
+        Actions.A a = Actions.match(w);
+        if (a == null) throw new No("No action called \u201c" + words + "\u201d. Ask \u201cwhat can you do\u201d for the list.");
+        if (a.kind != Actions.DO) throw new No(a.title + " is a page; a rule can only do things (a page can't open from the background).");
+        return a.id;
     }
 
     /** removes rule n (from 1, as listed); false when there is none */
