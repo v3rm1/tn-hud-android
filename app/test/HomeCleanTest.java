@@ -36,7 +36,6 @@ public class HomeCleanTest {
         ArrayList<HomeData.Item> O = new ArrayList<HomeData.Item>(Arrays.asList(item(HomeData.LOG, -200, 0, "unlock"), item(HomeData.LOG, -60, 0, "charger in"), item(HomeData.LOG, -2, 0, "unlock"))); String ops = "";
         for (boolean open : new boolean[]{false, true}) ops += TimelinePlain.pick(O, NOW, true, open, true, n).size() + "/" + n[0] + " "; is("ops: what the phone logged folds, and unfolds", ops + TimelinePlain.pick(O, NOW, true, true, false, n).size() + "/" + n[0], "1/2 3/2 1/0");
         is("how long until", TimelinePlain.when(P.get(1), NOW) + ", " + TimelinePlain.when(D.get(1), NOW), "1 h 30, done");
-        HomeData.Item e = P.get(1); is("what can be done", TimelinePlain.acts(e, NOW, false), "[2]"); e.loc = "Main St 1"; is("with a place and odds", TimelinePlain.acts(e, NOW, true), "[1, 2, 3]"); e.loc = "https://meet.example/x"; is("a meeting", TimelinePlain.acts(e, NOW, false), "[0, 2]"); is("on now: not to be moved", TimelinePlain.acts(P.get(0), NOW, false), "[]");
 HomeData.Row blank = row("trail", "", 1); ArrayList<HomeData.Row> K = new ArrayList<HomeData.Row>(Arrays.asList(row("cell", "62%", 1), row("music", "x", 1), blank, row("steps", "6,400", 1), sec));
         is("the lock's terminal: what needs you first, as many as fit", keys(LockClean.terminal(K, 9)) + " / " + keys(LockClean.terminal(K, 2)), "sec cell steps / sec cell");
         is("the lock's ring says what is on or next", LockClean.next(D, NOW).title, "lunch");

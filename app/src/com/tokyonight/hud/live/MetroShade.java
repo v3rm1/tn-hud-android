@@ -929,6 +929,7 @@ final class MetroShade {
                 } }));
             }
         }
+        if (open) acts.addView(chip("options", DIM, new Runnable() { public void run() { item.performLongClick(); } }));      // later, at a place, explain, quiet: what a hold brings
         if (acts.getChildCount() > 0) item.addView(slide(acts));
         if (replies && iKey.equals(replyKey)) item.addView(replyBox(i));
         // "open" or "dismiss" shows only while the row is dragged, drawn over it

@@ -334,17 +334,21 @@ final class MetroStart {
             HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
             return a == null ? "choose" : a.label.toLowerCase(java.util.Locale.getDefault());
         }
+        /** a shortcut's mark: the app's own colour */
+        int sideColour(int z) { HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z)))); return a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName()); }
         @Override protected void onDraw(android.graphics.Canvas c) {
             float w = getWidth(), h = getHeight();
             float la = Math.max(0.8f, show);
             for (int z = 0; z < ZONES; z++) {
                 float cx = w * (z * 2 + 1) / (2f * ZONES);
+                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(z == 1 ? Metro.ACCENT : z == 2 ? Metro.blend(Metro.ACCENT, 0xFF000000, 0.35f) : sideColour(z));
+                float half = (z == 2 ? 12 : 9) * dp, bar = h * 0.24f; c.drawRoundRect(cx - half, bar, cx + half, bar + 3 * dp, 1.5f * dp, 1.5f * dp, q);
                 if (la <= 0.01f) continue;
                 q.setTypeface(MetroShade.regular); q.setTextSize(13 * getResources().getDisplayMetrics().scaledDensity);
                 q.setTextAlign(android.graphics.Paint.Align.CENTER);
                 q.setColor(z == 1 ? Metro.ACCENT : Metro.SUB); q.setAlpha(Math.round(255 * la));
                 String t = String.valueOf(android.text.TextUtils.ellipsize(name(z), new android.text.TextPaint(q), w / ZONES - 6 * dp, android.text.TextUtils.TruncateAt.END));
-                c.drawText(t, cx, Metro.mid(q, h / 2), q);
+                c.drawText(t, cx, bar + 23 * dp, q);
                 q.setAlpha(255);
             }
         }

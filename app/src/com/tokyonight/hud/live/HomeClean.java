@@ -97,6 +97,7 @@ final class HomeClean {
             ArrayList<HomeData.Row> L = pick(all, HomeMenu.set(Prefs.of(ms.l), "hmPin_" + HomeViews.of(ms.l)), facts, lowCell); for (int i = L.size() - 1; i >= 0; i--) if (told.contains(L.get(i).key) || L.get(i).stage) L.remove(i);
             int was = height(); more = facts ? 0 : Math.max(0, L.size() - MOST);
             rows = facts || more == 0 ? L : new ArrayList<HomeData.Row>(L.subList(0, MOST));
+            if (chosen != null) { HomeData.Row at = null; for (HomeData.Row x : rows) if (x.key.equals(chosen)) at = x; if (at == null) { chosen = null; opts = null; } else opts = Options.row(ms, term, at); }
             StringBuilder b = new StringBuilder(); for (HomeData.Row x : rows) b.append(x.label()).append(' ').append(x.value).append(' ').append(x.right).append(". ");
             setContentDescription(b.toString());
             if (height() != was) requestLayout();
@@ -104,7 +105,14 @@ final class HomeClean {
         }
 
         private float row() { return 38 * dp * Math.max(1f, sd / dp); }
-        int height() { return Math.round(rows.isEmpty() ? 0 : facts ? row() : rows.size() * row() + 8 * dp); }
+        // ---- one unfolded in its place: its lines, and what can be done (Options)
+        private static final int LINES = 3; private String chosen; private Options.Opts opts; private final ArrayList<Object[]> hits = new ArrayList<Object[]>();
+        private int lines(HomeData.Row r) { return Math.min(LINES, r.detail.size()); }
+        private float high(HomeData.Row r) { return row() + (r.key.equals(chosen) ? (lines(r) * 26 + 40) * row() / 38 : 0); }
+        private float topOf(int i) { float y = 6 * dp; for (int k = 0; k < i; k++) y += high(rows.get(k)); return y; }
+        private void choose(HomeData.Row r) { chosen = r == null || r.key.equals(chosen) ? null : r.key; opts = chosen == null ? null : Options.row(ms, term, r); requestLayout(); invalidate(); }
+
+        int height() { return Math.round(rows.isEmpty() ? 0 : facts ? row() : topOf(rows.size()) + 2 * dp); }
 
         @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), height()); }
 
@@ -122,14 +130,20 @@ final class HomeClean {
                     x += kw + vw + 18 * dp; right[i] = x;
                 }
             } else {
+                hits.clear();
                 for (int i = 0; i < rows.size(); i++) {
-                    HomeData.Row r = rows.get(i); float[] f = flow.go(this, r.key, 6 * dp + i * row(), dp); keys.add(r.key); int a = Math.round(255 * f[1]);
+                    HomeData.Row r = rows.get(i); float[] f = flow.go(this, r.key, topOf(i), dp); keys.add(r.key); int a = Math.round(255 * f[1]);
                     tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + row() / 2);
                     String side = i == rows.size() - 1 && more > 0 ? more + " more" : r.right; tp.setTextSize(10 * sd); float rw = side.isEmpty() ? 0 : Math.min(w * 0.32f, tp.measureText(side)) + 10 * dp;
                     if (rw > 0) { tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Metro.shrink(tp, side, w * 0.32f), w, base, tp); tp.setTextAlign(Paint.Align.LEFT); }
                     tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); String name = Metro.shrink(tp, r.label(), w * 0.36f); c.drawText(name, 0, base, tp); float kw = tp.measureText(name) + 12 * dp;
                     tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(colour(r), a)); String v = Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
                     Sure.rule(c, p, kw, kw + tp.measureText(v), base + 6 * dp, HomeTimeline.withA(colour(r), a), Sure.of(r), dp);
+                    if (r.key.equals(chosen) && opts != null) {
+                        float k = row() / 38, y = f[0] + row();
+                        for (int q = 0; q < lines(r); q++, y += 26 * k) { Object[] o = r.detail.get(q); tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB, a)); c.drawText(Metro.shrink(tp, String.valueOf(o[0]).trim(), w), 0, Metro.mid(tp, y + 13 * k), tp); hits.add(new Object[]{new android.graphics.RectF(0, y, w, y + 26 * k), o.length > 1 ? o[1] : null}); }
+                        Options.draw(c, tp, ms, r.label(), opts, 0, Metro.mid(tp, y + 18 * k), w, 14 * sd, Metro.ACCENT, Metro.SUB, a, dp, hits); tp.setTypeface(MetroShade.mono(ms.l));
+                    }
                 }
             }
             flow.drawn(keys);
@@ -137,7 +151,7 @@ final class HomeClean {
 
         private int at(float x, float y) {
             if (facts) { for (int i = 0; i < right.length; i++) if (x < right[i]) return i; return -1; }
-            int i = (int) ((y - 6 * dp) / row()); return i < 0 || i >= rows.size() ? -1 : i;
+            for (int i = 0; i < rows.size(); i++) if (y >= topOf(i) && y < topOf(i) + high(rows.get(i))) return i; return -1;
         }
 
         private final Runnable hold = new Runnable() { public void run() {
@@ -157,7 +171,9 @@ final class HomeClean {
                     int i = at(x0, y0); if (i < 0) return true;
                     HomeData.Row r = rows.get(i); MetroFx.both(this, MetroFx.TICK); HomeViews.tapped(ms.l, r.key);
                     boolean last = i == rows.size() - 1 && more > 0 && x0 > getWidth() * 0.7f;
-                    if (last || !r.detail.isEmpty()) { if (!last) term.open.add(r.key); term.setTerm(true); }     // its lines, among all the figures
+                    if (!facts) for (Object[] o : hits) if (((android.graphics.RectF) o[0]).contains(x0, y0)) { if (o[1] != null) ((Runnable) o[1]).run(); return true; }
+                    if (last) term.setTerm(true);                                                                  // all the figures
+                    else if (!facts) choose(r);
                     else if (r.open != null) { Unfold.arm(this, 0, facts ? 0 : 6 * dp + i * row(), getWidth(), facts ? row() : 6 * dp + (i + 1) * row(), r.label(), r.value, colour(r)); r.open.run(); }
                     return true;
                 }

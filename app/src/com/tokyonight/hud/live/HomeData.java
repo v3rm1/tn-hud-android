@@ -43,6 +43,7 @@ final class HomeData {
         String note; int noteCol;                                 // what a delay or a move does to it (Knock), or null
         String line() { return note == null ? sub : note + (sub.isEmpty() ? "" : " \u00b7 " + sub); }
         Runnable open, clear;
+        String note0;                                             // a conversation's notification key
     }
 
     /** a row of the terminal: key, value, right-hand note, a sparkline, and detail lines {text, Runnable or null} */
@@ -268,7 +269,7 @@ final class HomeData {
         for (int i = 0; i < Link.nKey.length; i++) {                      // the conversations waiting, where they arrived
             if (!feedWorthy(i) || !comms(i)) continue;
             final String key = Link.nKey[i];
-            Item it = new Item(); it.kind = CHAT; it.col = CYAN;
+            Item it = new Item(); it.kind = CHAT; it.col = CYAN; it.note0 = key;
             it.at = Math.max(a, i < Link.nWhen.length ? Link.nWhen[i] : now);
             String who = People.msgSender(i);
             it.title = who != null ? who : i < Link.nTitle.length ? Link.nTitle[i] : "";
@@ -289,7 +290,7 @@ final class HomeData {
                 while (q != null && q.moveToNext()) {
                     int ty = q.getInt(1);
                     String who = q.getString(2) != null && !q.getString(2).isEmpty() ? q.getString(2) : q.getString(3);
-                    Item it = new Item(); it.kind = CALL; it.at = q.getLong(0);
+                    Item it = new Item(); it.kind = CALL; it.at = q.getLong(0); it.loc = q.getString(3);
                     it.title = (ty == CallLog.Calls.MISSED_TYPE ? "missed call" : ty == CallLog.Calls.OUTGOING_TYPE ? "you called" : "call") + " " + (who == null ? "" : who);
                     it.col = ty == CallLog.Calls.MISSED_TYPE ? RED : VIOLET;
                     it.open = new Runnable() { public void run() { try { c.startActivity(new Intent(c, DialerAct.class).putExtra("tab", "recent").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };

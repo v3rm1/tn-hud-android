@@ -12,10 +12,10 @@ import java.util.ArrayList;
  * next, is open: its place and what can be done about it. HomeTimeline keeps the touch, the scrub and the drag (TimelinePush).
  */
 final class TimelinePlain {
-    static final String[] WORD = {"join", "route", "move", "odds"};
     final HomeTimeline t; final HomeClean.Flow flow = new HomeClean.Flow();
     int done; boolean unfolded; int open = -1; private String where = "";
-    final ArrayList<Object[]> acts = new ArrayList<Object[]>();            // {RectF, which word} of the open one, as drawn
+    final ArrayList<Object[]> acts = new ArrayList<Object[]>();            // {RectF, Runnable, false}: the open one's words, as drawn (Options)
+    private String chosen; private Options.Opts opts = new Options.Opts(); private String optsOf = "";
 
     TimelinePlain(HomeTimeline t) { this.t = t; }
 
@@ -45,21 +45,14 @@ final class TimelinePlain {
         return e.end > now ? "until " + Day.hm(e.end) : "now";
     }
 
-    /** the words of the open event's actions (indices into WORD) */
-    static ArrayList<Integer> acts(HomeData.Item e, long now, boolean odds) {
-        ArrayList<Integer> A = new ArrayList<Integer>();
-        if (TimelineSwipe.meetingUrl(e) != null) A.add(0); else if (e.loc != null && !e.loc.trim().isEmpty()) A.add(1);
-        if (e.id != 0 && e.at > now) A.add(2);
-        if (odds) A.add(3);
-        return A;
-    }
 
     ArrayList<HomeData.Item> items(ArrayList<HomeData.Item> L) {
         boolean ops = t.view == HomeViews.OPS, fold = t.dayOff == 0 && t.view != HomeViews.WORLD; int[] n = new int[1]; long now = System.currentTimeMillis();
-        String w = t.view + "#" + t.dayOff; if (!w.equals(where)) { where = w; unfolded = false; flow.restart(); }
+        String w = t.view + "#" + t.dayOff; if (!w.equals(where)) { where = w; unfolded = false; chosen = null; flow.restart(); }
         ArrayList<HomeData.Item> R = pick(L, now, fold, unfolded, ops, n);
         if (t.ms.term != null && t.ms.term.now != null) for (NowPick.Subject q : t.ms.term.now.now.all) if (q.key.equals("chat")) for (int i = R.size() - 1; i >= 0; i--) if (R.get(i).kind == HomeData.CHAT && R.get(i).title.equals(q.title)) R.remove(i);      // said on top already
-        done = n[0]; open = fold && !ops ? opens(R, now) : -1;
+        done = n[0]; open = fold && !ops ? opens(R, now) : -1; if (chosen != null) { int k = -1; for (int i = 0; i < R.size(); i++) if (HomeSeen.key(R.get(i)).equals(chosen)) k = i; if (chosen.isEmpty()) open = -1; else if (k >= 0) open = k; else chosen = null; }
+        String of = open < 0 ? "" : HomeSeen.key(R.get(open)) + now / 60000L + R.get(open).done; if (!of.equals(optsOf)) { optsOf = of; opts = open < 0 ? new Options.Opts() : Options.item(t.ms, t, R.get(open)); }
         return R;
     }
 
@@ -70,7 +63,7 @@ final class TimelinePlain {
         t.nowY = t.stripH() + 16 * dp * k;
         for (int i = 0; i < n; i++) {
             HomeData.Item e = t.items.get(i); boolean o = i == open;
-            t.tops[i] = y; t.hs[i] = (o ? 46 + (e.line().isEmpty() ? 0 : 20) + 36 : under(e) ? 54 : 36) * dp * k; y += t.hs[i] + 2 * dp * t.dens;
+            t.tops[i] = y; t.hs[i] = (o ? 46 + (e.line().isEmpty() ? 0 : 20) + (opts.size() > 0 ? 36 : 0) : under(e) ? 54 : 36) * dp * k; y += t.hs[i] + 2 * dp * t.dens;
         }
         return y + 28 * dp;
     }
@@ -110,12 +103,7 @@ final class TimelinePlain {
                 c.drawText(Metro.shrink(tp, e.line(), w), 0, Metro.mid(tp, mid + (o ? 25 : 19) * dp * k), tp);
             }
             if (o && says == null) {
-                Double od = Odds.today.get(e.id); float ay = top + t.hs[i] - 20 * dp * k, ax = 0; tp.setTypeface(mono);
-                for (int a : acts(e, now, od != null)) {
-                    tp.setTextSize(14 * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(a == 3 ? Odds.col(od) : Metro.ACCENT); String s = a == 3 ? "odds " + Odds.say(od) : WORD[a]; float aw = tp.measureText(s);
-                    c.drawText(s, ax, Metro.mid(tp, ay), tp);
-                    acts.add(new Object[]{new RectF(ax - 10 * dp, t.tops[i] + t.hs[i] - 38 * dp * k, ax + aw + 12 * dp, t.tops[i] + t.hs[i] + 6 * dp), a}); ax += aw + 24 * dp;
-                }
+                Options.draw(c, tp, t.ms, e.title, opts, 0, Metro.mid(tp, top + t.hs[i] - 20 * dp * k), w, 14 * sd, Metro.ACCENT, Metro.SUB, 255, dp, acts);
             }
             c.restoreToCount(sc);
         }
@@ -143,21 +131,24 @@ final class TimelinePlain {
 
     /** where the rows stand, for the day's thread: the open one parts it, the more the nearer it is */
     void beside(DayThread.Marks m, float top) {
-        for (int i = 0; i < t.items.size() && i < t.tops.length; i++) { HomeData.Item e = t.items.get(i); float y = top + t.tops[i]; m.add(y, y + t.hs[i] - 6 * t.dp, i == open ? DayThread.pull(untilNext()) : 0, e.allDay || t.dayOff != 0 ? -1 : DayThread.hour(e.at)); }
+        for (int i = 0; i < t.items.size() && i < t.tops.length; i++) { HomeData.Item e = t.items.get(i); float y = top + t.tops[i]; m.add(y, y + t.hs[i] - 6 * t.dp, i == open ? chosen != null ? 0.9f : DayThread.pull(untilNext()) : 0, e.allDay || t.dayOff != 0 ? -1 : DayThread.hour(e.at)); }
     }
 
-    /** a tap on one of the open event's actions */
+    /** a tap on one of the open row's words */
     boolean tap(float x, float y) {
-        if (open < 0 || open >= t.items.size()) return false;
-        for (Object[] a : acts) if (((RectF) a[0]).contains(x, y)) {
-            final HomeData.Item e = t.items.get(open); int w = (Integer) a[1]; t.performHapticFeedback(1); MetroFx.sound(t.getContext(), MetroFx.TICK);
-            if (w <= 1) TimelineSwipe.run(t.ms, t, e, false); else if (w == 3) OddsView.show(e); else move(e);
-            return true;
-        }
+        for (Object[] a : acts) if (((RectF) a[0]).contains(x, y)) { t.performHapticFeedback(1); MetroFx.sound(t.getContext(), MetroFx.TICK); ((Runnable) a[1]).run(); return true; }
         return false;
     }
 
-    private void move(final HomeData.Item e) {
+    /** a tap on row i: it unfolds with what can be done; the open one, or one that can only be opened, opens */
+    void row(int i) {
+        HomeData.Item e = t.items.get(i); t.performHapticFeedback(1); MetroFx.sound(t.getContext(), MetroFx.TICK);
+        if (i != open && (Options.item(t.ms, t, e).size() > 1 || e.open == null)) { chosen = HomeSeen.key(e); t.refresh(true); return; }
+        if (e.kind == HomeData.TASK) { chosen = ""; t.refresh(true); return; }                 // (opening a task would tick it off: that is a word)
+        if (e.open != null) { Unfold.arm(t, 0, t.tops[i], t.getWidth(), t.tops[i] + t.hs[i], e.title, e.sub, e.col); e.open.run(); }
+    }
+
+    void move(final HomeData.Item e) {
         final int[] by = {15, 30, 60, 120, -15, -30}; final ArrayList<Integer> can = new ArrayList<Integer>(); ArrayList<String> s = new ArrayList<String>();
         for (int m : by) if (e.at + m * 60000L > System.currentTimeMillis()) { can.add(m); s.add(Depart.span(Math.abs(m)) + (m > 0 ? " later" : " earlier") + ", to " + Day.hm(e.at + m * 60000L)); }
         final HomeDial dl = HomeDial.last == null ? null : HomeDial.last.get(); if (dl == null) return;

@@ -1795,3 +1795,9 @@ World lists the hours that differ ("warmer, 12°") in place of every third one. 
 The lock has the ring too, with the time and what is next inside; below it only what plays (its words, and a line to seek along) and the terminal: all the view's figures that fit, those that need you first.
 The home's thread answers a finger. Slide along it: the ring goes to the time there. Pull it aside and let go: something new at that time (event, task or alarm). A tap shows the time for a moment; a hold plans the free time there or opens the event.
 Below the home's ring: the thread or the terminal. A tap on the bright view's name swaps them and the choice stays (Settings, Home, "Terminal below the ring").
+
+629
+Options on the home's thread. A tap unfolds a row in its place, with what can be done as words, the likeliest first and the rest behind "more"; a second tap on its name opens it.
+Messages go by what they say: a code to copy, a missed call to call or text back, an address or link to open, the app's own buttons, else reply, later, clear, a task, an hour's quiet. Events: join, route, move, an alarm before, focus till then, 15 minutes longer while on. Tasks, bills, calls, timers, departures and the figures that need you have theirs, and so has the charge.
+In the control centre an open notification has the word "options" for what a hold brings.
+The dock has its pill bars back, in the apps' colours.

@@ -45,7 +45,7 @@ final class NowBlocks {
                 say(c, s.line.substring(0, n).trim(), 0, yy, 14 * sd, reg, Metro.SUB, a, w, false); if (!s.run) { yy += 20 * sd; if (n < s.line.length()) say(c, s.line.substring(n).trim(), 0, yy, 14 * sd, reg, Metro.SUB, a, w, false); }
             }
             if (s.words.length > 0) {
-                yy += 28 * sd; float x = 0; for (int k = 0; k < s.words.length; k++) { float ww = say(c, s.words[k], x, yy, 14 * sd, reg, k == 0 ? s.col : Metro.SUB, a, w - x, false); hits.add(new Object[]{new RectF(x - 10 * dp, yy - 26 * sd, x + ww + 11 * dp, yy + 14 * sd), s.does[k], false}); x += ww + 22 * dp; }
+                yy += 28 * sd; Options.Opts o = new Options.Opts(); for (int k = 0; k < s.words.length; k++) o.add(s.words[k], s.does[k]); Options.draw(c, tp, MetroStart.self, s.title, o, 0, yy, w, 14 * sd, s.col, Metro.SUB, a, dp, hits);
             }
             c.restore();
             if (s.run) {
