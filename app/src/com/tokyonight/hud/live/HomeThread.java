@@ -84,6 +84,7 @@ final class HomeThread extends Threaded {
     void spread(float by) { zTo = Math.max(0, Math.min(1, z0 + by / (150 * dp))); invalidate(); }
     void spreadEnd() { apart(zTo > (z0 > 0.5f ? 0.75f : 0.3f)); busy(false); }
     void apart(boolean on) { zTo = on ? 1 : 0; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); dial.follow(on ? mid : -1, on ? "pulled apart" : null); invalidate(); }
+    @Override boolean moving() { return mode != NONE || !aV.still(aTo) || !z.still(zTo); }
     @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v != VISIBLE && aTo > 0) { aTo = 0; aV.set(0); told(null); } if (v != VISIBLE && zTo > 0) { zTo = 0; z.set(0); dial.follow(-1, null); for (int i = 0; i < getChildCount(); i++) getChildAt(i).setAlpha(1); } }
     /** one finger on it while apart: along it the time goes by, a tap opens what is there or closes it */
     private boolean slide(MotionEvent e) {

@@ -1924,3 +1924,6 @@ Apps you open rise in the panel. Apps you nearly always swipe away stop popping 
 656
 Addresses outside Germany and England are now recognised, and phone numbers, flights and mail addresses in messages: "route", "call", "flight" and "write to" stand on the row.
 The same in the thread over an app and in Ask, for what is on the screen. It is Android's own recognition and works on the phone, without the network.
+
+657
+While nothing but the thread's slow light moves, the display is asked for 30 frames a second instead of up to 120. Touch and quick movements keep the full rate.

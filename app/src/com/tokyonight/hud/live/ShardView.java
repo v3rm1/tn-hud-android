@@ -122,7 +122,7 @@ final class ShardView extends View {
                 hits.add(new Object[]{new RectF(x - gap / 2, y - 2 * u, x + sw + gap / 2, y + WORDS * u + 6 * u), o == null ? more : act(o)}); x += sw + gap;
             }
         }
-        c.restoreToCount(save); if (out < 1) postInvalidateOnAnimation(); else if (more) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
+        c.restoreToCount(save); if (out < 1) { Motion.pace(this, 0); postInvalidateOnAnimation(); } else if (more) { Motion.pace(this, thread.quiet ? Motion.BREATH : 0); if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
     }
 
     private boolean held; private final Runnable hold = new Runnable() { public void run() { held = true; performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); host.settings(ShardView.this); leave(0, -1); } };

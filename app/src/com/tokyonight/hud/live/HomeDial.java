@@ -254,6 +254,7 @@ final class HomeDial extends HomeView {
         c.restore();
         if (zoom) { tp.setTypeface(MetroShade.regular); tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(12 * sd); tp.setColor(Metro.DIM); for (long h = (zoomFrom / 3600000L + 1) * 3600000L; h < zoomFrom + ZOOM; h += 3600000L) c.drawText(Day.hm(h).substring(0, 2), px(degAt(h), 58 * grown.v * dp), py(degAt(h), 58 * grown.v * dp) + 4 * dp, tp); }
         drawCentre(c, cx, cy, now);
+        Motion.pace(this, mode == 0 && !glowing && pingAt < 0 && grown.still(to) && !Motion.booting() ? Motion.RUN : 0);
         postInvalidateDelayed(60000L - now % 60000L + 50);
     }
 

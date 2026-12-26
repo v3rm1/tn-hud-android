@@ -23,9 +23,13 @@ class Threaded extends LinearLayout {
     @Override protected void dispatchDraw(Canvas c) {
         if (bare && !shows) { super.dispatchDraw(c); return; }
         thread.rest = LastUntil.rests(getContext(), LastUntil.MOVE); long t0 = System.nanoTime(); DayThread.Marks m = new DayThread.Marks(); marks(m); long now = System.currentTimeMillis();
-        if (thread.draw(c, p, AT * dp, under == null ? 0 : under.getBottom(), getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? Math.max(23, Math.min(24, DayThread.hour(now) + 0.5f)) : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); } for (DayThread.Tree t : m.trees) if (t.grow < 1) postInvalidateOnAnimation(); Cost.bit(getContext(), LastUntil.MOVE, System.nanoTime() - t0);
+        boolean growing = false;
+        if (thread.draw(c, p, AT * dp, under == null ? 0 : under.getBottom(), getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? Math.max(23, Math.min(24, DayThread.hour(now) + 0.5f)) : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); } for (DayThread.Tree t : m.trees) if (t.grow < 1) { postInvalidateOnAnimation(); growing = true; } Motion.pace(this, thread.quiet && !growing && !moving() ? Motion.BREATH : 0); Cost.bit(getContext(), LastUntil.MOVE, System.nanoTime() - t0);
         super.dispatchDraw(c);
     }
+    /** something of its own moves quickly */
+    boolean moving() { return false; }
+
     /** without the thread and the room it takes */
     void bare(boolean on) { if (bare == on) return; bare = on; setPadding(on ? 0 : Math.round(ROOM * dp), 0, 0, 0); if (!on) thread.grow(); invalidate(); }
     boolean bare() { return bare; }

@@ -134,7 +134,7 @@ final class OverThread {
             }
             c.restore(); tp.setTextAlign(Paint.Align.RIGHT); tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); tp.setColor(Metro.DIM);
             if (!atHome && read && up.isEmpty()) c.drawText(shut ? "this app's screen is never read" : "nothing here to act on", X, y0 - 34 * dp, tp); if (listed && apps.isEmpty()) c.drawText(may ? "no other app is open" : "tap: usage access, to see the open apps", X, y0 + 44 * dp, tp);
-            if (q < 1 || read && r < 1 || listed && a2 < 1) postInvalidateOnAnimation(); else if (more) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
+            if (q < 1 || read && r < 1 || listed && a2 < 1) { Motion.pace(this, 0); postInvalidateOnAnimation(); } else if (more) { Motion.pace(this, thread.quiet && !slid ? Motion.BREATH : 0); if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
         }
         private void ends(DayThread.Tree t, float grow) { t.from = t.at.get(0) - 26 * dp; t.grow = Math.max(0.01f, grow); }
         /** a name, what stands before it, a line under it, right against the thread */

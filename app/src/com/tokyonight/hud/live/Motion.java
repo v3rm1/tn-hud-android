@@ -33,6 +33,15 @@ import android.view.animation.DecelerateInterpolator;
 final class Motion {
     private Motion() { }
 
+    /** how many frames a second a view's slow light needs, so the display can rest between them (Android 15+); 0: as many as Android likes,
+     *  for anything that follows a finger or moves quickly. It counts from the view's next frame on */
+    static void pace(View v, float fps) {
+        if (android.os.Build.VERSION.SDK_INT < 35) return;
+        float want = fps > 0 ? fps : View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT;
+        if (Float.compare(v.getRequestedFrameRate(), want) != 0) v.setRequestedFrameRate(want);
+    }
+    static final float BREATH = 30, RUN = 40, WAVE = 60;          // the thread's slow light; the light round the ring; the playing song's line
+
     static volatile boolean onC; static volatile long onAt;
 
     /** motion allowed: read from the settings at most once a second (it is asked on every frame) */
