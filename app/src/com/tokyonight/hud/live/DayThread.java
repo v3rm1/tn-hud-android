@@ -65,6 +65,7 @@ final class DayThread {
     /** the rows beside it scrolled by so many pixels: a light goes with them */
     void tug(float by, float dp) { if (!made) return; woke = -1; by = Math.max(-30 * dp, Math.min(30 * dp, by)); for (int i = 1; i < N - 1; i++) v[i] += 2.2f * by * (float) Math.sin(Math.PI * i / (N - 1)); }
 
+    private ThreadLight chip;                                     // the graphics chip draws the light, where it can
     private boolean growing; private long from, woke = -1; private float top, foot;
     static final long LIVES = 45000;                              // ms it stays lively after the last touch
     boolean near, quiet;                                          // near: something is due now; quiet: only swaying, a slower beat will do
@@ -130,18 +131,25 @@ final class DayThread {
             for (int i = 1; i < N - 1; i++) off[i] += v[i] * dt / 4;
             if (holdY >= 0) { int i = Math.max(1, Math.min(N - 2, Math.round((holdY - top) / (foot - top) * (N - 1)))); off[i] = holdX; v[i] = 0; }
         } else { java.util.Arrays.fill(off, 0); java.util.Arrays.fill(v, 0); }
+        chip = ThreadLight.on(c, chip, N);
         for (int i = 0; i < N; i++) {
             float y = yOf(i), g = part(m.at, y); if (holdY >= 0) { float q = (y - holdY) / (40 * dp); g = Math.max(g, (float) Math.exp(-q * q)); } if (fx && made) { lit[i] += (g - lit[i]) * (1 - (float) Math.exp(-dt * 9)); move = Math.max(move, 6 * dp * Math.abs(g - lit[i])); } else lit[i] = g;
             move = Math.max(move, Math.abs(v[i])); float u = i / (float) (N - 1), b = bright(off[i], dp);
-            if (i > 0) {
-                float my = (py + y) / 2; int al = Math.max(70, Math.min(255, Math.round(140 + 115 * lit[i] + (live > 0 ? 110 * deep * live * sway(u, now) * (1 - lit[i]) : 0)))); for (float[] k : m.at) if (k[4] >= 0 && my >= k[0] && my <= k[1]) al = (my - k[0]) / (k[1] - k[0]) < k[4] ? 46 : 255;
-                float halo = Math.max(b, 0.45f * lit[i]); if (halo > 0.12f) { p.setStrokeWidth(7 * dp); p.setAlpha(Math.round(46 * halo)); c.drawLine(x, py, x, y, p); p.setStrokeWidth(2 * dp); }      // a glow round what is bright
+            if (i > 0 || chip != null) {
+                float my = chip != null ? y : (py + y) / 2; int al = Math.max(70, Math.min(255, Math.round(140 + 115 * lit[i] + (live > 0 ? 110 * deep * live * sway(u, now) * (1 - lit[i]) : 0)))); for (float[] k : m.at) if (k[4] >= 0 && my >= k[0] && my <= k[1]) al = (my - k[0]) / (k[1] - k[0]) < k[4] ? 46 : 255;
+                float halo = Math.max(b, 0.45f * lit[i]);
+                if (chip != null) {
+                    int col = 0; for (Light l : lights) { float at = l.from + (l.to - l.from) * (now - l.at) / l.dur, q = (my - at) / (26 * dp), core = (my - at) / (8 * dp); col = ThreadLight.lay(ThreadLight.lay(col, l.col, (float) Math.exp(-q * q)), 0xFFFFFFFF, 0.86f * (float) Math.exp(-core * core)); }
+                    float q = (my - ly) / (34 * dp), run = light >= 0 ? la / 255 * (float) Math.exp(-q * q) : 0; chip.set(i, al / 255f, halo, 1 - (1 - 0.84f * b) * (1 - run), col); continue;
+                }
+                if (halo > 0.12f) { p.setStrokeWidth(7 * dp); p.setAlpha(Math.round(46 * halo)); c.drawLine(x, py, x, y, p); p.setStrokeWidth(2 * dp); }      // a glow round what is bright
                 p.setAlpha(al); c.drawLine(x, py, x, y, p); if (b > 0.03f) over(c, p, x, py, x, y, 0xFFFFFFFF, Math.round(215 * b));
                 for (Light l : lights) { float at = l.from + (l.to - l.from) * (now - l.at) / l.dur, q = (my - at) / (26 * dp), core = (my - at) / (8 * dp); over(c, p, x, py, x, y, l.col, Math.round(255 * (float) Math.exp(-q * q))); over(c, p, x, py, x, y, 0xFFFFFFFF, Math.round(220 * (float) Math.exp(-core * core))); }
                 if (light >= 0) { float q = (my - ly) / (34 * dp); over(c, p, x, py, x, y, 0xFFFFFFFF, Math.round(la * (float) Math.exp(-q * q))); }
             }
             py = y;
         }
+        if (chip != null) chip.draw(c, shade, x, y0, y1, dp);
         trees(c, p, m, y0 + (y1 - y0) * down + 2 * dp, dp); p.setStrokeWidth(2 * dp);
         made = true; c.restore(); p.setShader(null); p.setAlpha(255); quiet = !growing && holdY < 0 && lights.isEmpty() && move < 6 * dp; for (Runnable r : done) r.run();
         return fx && (growing || holdY >= 0 || !lights.isEmpty() || move > 0.6f * dp || live > 0);

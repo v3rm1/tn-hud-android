@@ -1884,3 +1884,6 @@ Update TN-HUD Link to 16.4 for both.
 Kitchen timers, a focus session and the way to your next event now count down in Android's Live Updates: Samsung's Now Bar and the status bar. A focus session can be ended from there.
 The way to an event comes half an hour before you have to leave and goes once you are there. Settings, "Live Updates" switches it off.
 Under TN-HUD's own status bar and lock screen Samsung's aren't seen; there TN-HUD shows these itself.
+
+648
+The light along the thread is softer: its glow fades evenly instead of in a band. The graphics chip draws it in one step per frame, where it took a few hundred short lines.
