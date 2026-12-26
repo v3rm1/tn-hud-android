@@ -976,6 +976,12 @@ final class MetroShade {
                 Metro.toast(c, "Back when you arrive at " + pl);
                 refillSoon();
             } }));
+            final String all = Moments.str(Link.nText, i);
+            if (!all.isEmpty()) {                                  // pressed and pulled: its text goes with the finger into the app under the panel
+                final TextView dg = chip("drag out", new Runnable() { public void run() { Metro.toast(c, "Hold it and pull it into the app"); } });
+                dg.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View q) { if (Takeout.start(q, all, Metro.ACCENT)) q.postDelayed(new Runnable() { public void run() { host.closeShade(); } }, 120); return true; } });
+                row.addView(dg);
+            }
             if (Ask.on(c)) row.addView(chip("explain", new Runnable() { public void run() {   // translate and explain it, on this phone
                 final String txt = (Moments.str(Link.nTitle, i) + "\n" + Moments.str(Link.nText, i)).trim();
                 host.closeShade();

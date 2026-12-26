@@ -75,20 +75,21 @@ final class OverThread {
         try { s.wm.addView(p, lp); } catch (Throwable t) { panel = null; Incidents.fail(s, "thread over apps", t); return; } App.backOn(p, new Runnable() { public void run() { close(s); } });
     }
 
-    static final class Row { final String at, name, says; final int col; final Runnable does; Row(String at, String name, String says, int col, Runnable does) { this.at = at; this.name = name; this.says = says; this.col = col; this.does = does; } }
+    static final class Row { final String at, name, says; final int col; final Runnable does; Row(String at, String name, String says, int col, Runnable does) { this.at = at; this.name = name; this.says = says; this.col = col; this.does = does; }
+        String out; Row out(String s) { out = s; return this; } }     // what a hold takes along into the app
     private static Runnable go(final Context c, final Intent i) { return new Runnable() { public void run() { Options.go(c, i); } }; }
 
     /** what fits the screen, the likeliest first; blocking */
     static ArrayList<Row> things(final Context c, final String text, String pkg) {
         ArrayList<Row> L = new ArrayList<Row>(); final long now = System.currentTimeMillis();
         for (final Seen x : Seen.in(text, now)) {
-            if (x.kind == Seen.CODE) L.add(new Row("copy", x.what, "the code", HomeData.GREEN, new Runnable() { public void run() { OtpHelper.copySensitive(c, x.what); } }));
+            if (x.kind == Seen.CODE) L.add(new Row("copy", x.what, "the code", HomeData.GREEN, new Runnable() { public void run() { OtpHelper.copySensitive(c, x.what); } }).out(x.what));
             if (x.kind == Seen.TIME) { String clash = clash(HomeData.eventsOn(c, Said.start(x.at)), x.at, x.at + 3600000L); final String what = x.line.length() > 60 ? x.line.substring(0, 59) + "\u2026" : x.line; L.add(new Row(Day.hm(x.at), clash == null ? "free then" : "then: " + clash, "put it in the calendar, " + new java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.UK).format(new java.util.Date(x.at)), clash == null ? HomeData.GREEN : HomeData.ORANGE, new Runnable() { public void run() { DayPlan.block(c, what, x.at, x.at + 3600000L); } })); }
-            if (x.kind == Seen.PLACE) L.add(new Row("route", x.what, "the way there", HomeData.BLUE, go(c, new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(x.what))))));
-            if (x.kind == Seen.PHONE) L.add(new Row("call", x.what, "the number", HomeData.CYAN, go(c, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(x.what))))));
-            if (x.kind == Seen.LINK) L.add(new Row("open", x.what.replaceFirst("^https?://(www\\.)?", ""), "the link", HomeData.CYAN, go(c, new Intent(Intent.ACTION_VIEW, Uri.parse(x.what)))));
+            if (x.kind == Seen.PLACE) L.add(new Row("route", x.what, "the way there", HomeData.BLUE, go(c, new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(x.what))))).out(x.what));
+            if (x.kind == Seen.PHONE) L.add(new Row("call", x.what, "the number", HomeData.CYAN, go(c, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(x.what))))).out(x.what));
+            if (x.kind == Seen.LINK) L.add(new Row("open", x.what.replaceFirst("^https?://(www\\.)?", ""), "the link", HomeData.CYAN, go(c, new Intent(Intent.ACTION_VIEW, Uri.parse(x.what)))).out(x.what));
         }
-        int n = 0; for (final String r : KbContext.smartReplies(c, Prefs.of(c), pkg)) { if (n++ == 2 || L.size() > 4) break; L.add(new Row("say", r, "written into the field, you send it", HomeData.VIOLET, new Runnable() { public void run() { Ask.Main.H.postDelayed(new Runnable() { public void run() { if (!ShadeService.write(r)) { Options.copy(c, r).run(); } } }, 250); } })); }
+        int n = 0; for (final String r : KbContext.smartReplies(c, Prefs.of(c), pkg)) { if (n++ == 2 || L.size() > 4) break; L.add(new Row("say", r, "written into the field, you send it", HomeData.VIOLET, new Runnable() { public void run() { Ask.Main.H.postDelayed(new Runnable() { public void run() { if (!ShadeService.write(r)) { Options.copy(c, r).run(); } } }, 250); } }).out(r)); }
         if (L.size() < 5 && text.trim().length() > 40 && Ask.on(c)) L.add(new Row("ask", "about this screen", "", Metro.SUB, go(c, AskAct.open(c, "explain", text)))); if (L.size() < 5 && text.trim().length() > 40) L.add(new Row("copy", "all of its text", "", Metro.SUB, new Runnable() { public void run() { Options.copy(c, text).run(); } })); return L;
     }
     /** what is on in a stretch of the day, or null (pure) */
@@ -166,7 +167,14 @@ final class OverThread {
         }
 
         private float x0, yy0, s0; private int mode; private boolean held; private static final int SIDE = 1, SCROLL = 2;
-        private final Runnable hold = new Runnable() { public void run() { int i = pick - up.size(); if (menu != null || i < 0 || i >= apps.size() || shutting.containsKey(apps.get(i))) return; held = true; pick = -1; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); more(apps.get(i)); } };
+        private final Runnable hold = new Runnable() { public void run() { int i = pick - up.size(); if (menu == null && pick >= 0 && i < 0) { take(up.get(pick)); return; } if (menu != null || i < 0 || i >= apps.size() || shutting.containsKey(apps.get(i))) return; held = true; pick = -1; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); more(apps.get(i)); } };
+        /** out of the panel into the app under it: the panel is gone from sight while the finger goes on, and closes when it lets go */
+        private void take(Row r) {
+            if (r.out == null || !(taken = Takeout.start(this, r.out, r.col))) return;
+            held = true; pick = -1; setVisibility(GONE); Ask.Main.H.postDelayed(over, 30000);
+        }
+        private boolean taken; private final Runnable over = new Runnable() { public void run() { if (panel == Panel.this) done(); } };
+        @Override public boolean onDragEvent(android.view.DragEvent e) { if (e.getAction() == android.view.DragEvent.ACTION_DRAG_ENDED && taken) { taken = false; Ask.Main.H.removeCallbacks(over); Ask.Main.H.post(over); } return e.getAction() == android.view.DragEvent.ACTION_DRAG_STARTED && taken; }
         @Override public boolean onTouchEvent(MotionEvent e) {
             float x = e.getX(), y = e.getY(), dx = x - x0, d = y - yy0; int act = e.getActionMasked();
             if (act == MotionEvent.ACTION_DOWN) { x0 = x; yy0 = y; s0 = scroll; mode = 0; held = false; pick = SystemClock.uptimeMillis() < deaf ? -2 : at(y); if (pick >= 0) Ask.Main.H.postDelayed(hold, ViewConfiguration.getLongPressTimeout()); invalidate(); return true; }

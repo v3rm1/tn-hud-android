@@ -293,6 +293,10 @@ final class HomeTimeline extends HomeView {
             case MotionEvent.ACTION_MOVE: {
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (Math.hypot(dx, dy) > slop) { removeCallbacks(hold); removeCallbacks(holdNow); }
+                if (push.from >= 0 && !push.asking && !push.dragging && Math.abs(dx) > 1.5f * slop && Math.abs(dx) > Math.abs(dy) && push.from < items.size()) {   // held, then sideways: out of the thread, into another app
+                    HomeData.Item it = items.get(push.from); if (Takeout.start(this, Takeout.of(it), it.note0 != null ? HomeThread.colourOf(getContext(), it) : DayThread.ink(DayThread.hour(it.at)))) { push.from = -1; invalidate(); }
+                    return true;
+                }
                 if (push.from >= 0 && !push.asking) { if (!push.dragging && Math.abs(dy) > slop && push.can(push.from)) push.start(); if (push.dragging) push.to(dy); return true; }
                 // gesture-safe swipe right: never capture touches starting within 32 dp of either screen edge (system Back / EdgeSwipe)
                 if (!onNow && !held && swipeIdx < 0 && x0 >= 32 * dp && x0 <= getWidth() - 32 * dp && dx > slop && dx > 1.8f * Math.abs(dy)) {

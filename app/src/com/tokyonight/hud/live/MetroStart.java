@@ -375,6 +375,14 @@ final class MetroStart {
             }
             return true;
         }
+        /** something taken out of the thread waits over an app: it opens, and the finger goes on into it */
+        private int over = -1; private final Runnable open = new Runnable() { public void run() { int z = over; over = -1; if (z >= 0 && z != 1 && z != 2 && app(sp.getString(pref(z), defaultTray(slot(z)))) != null) go(z); } };
+        @Override public boolean onDragEvent(android.view.DragEvent e) {
+            int a = e.getAction(), z = a == android.view.DragEvent.ACTION_DRAG_ENTERED || a == android.view.DragEvent.ACTION_DRAG_LOCATION ? zone(e.getX()) : -1;
+            if (a == android.view.DragEvent.ACTION_DRAG_ENTERED) return true;     // where in it, the next event says
+            if (z != over) { removeCallbacks(open); over = z; if (z >= 0 && z != 1 && z != 2) { performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); postDelayed(open, Takeout.WAIT); } }
+            return a == android.view.DragEvent.ACTION_DRAG_STARTED || a == android.view.DragEvent.ACTION_DRAG_LOCATION;
+        }
         void go(int z) {
             MetroFx.both(this, MetroFx.TICK);
             if (z == 1) { askHere(); return; }

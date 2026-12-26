@@ -42,13 +42,21 @@ final class HomeNow extends HomeView {
 
     private void busy(boolean on) { ms.homeBusy = on; if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(on); }
 
+    /** a held message is taken out, to be dropped into another app */
+    private boolean out;
+    private final Runnable hold = new Runnable() { public void run() {
+        NowPick.Subject s = now.subject(y0, sd); int i = s == null || s.note == null ? -1 : Options.index(s.note);
+        if (i >= 0) out = Takeout.start(HomeNow.this, Moments.str(Link.nText, i), s.col);
+    } };
+    @Override public boolean onDragEvent(android.view.DragEvent e) { if (e.getAction() == android.view.DragEvent.ACTION_DRAG_ENDED) out = false; return e.getAction() == android.view.DragEvent.ACTION_DRAG_STARTED && out; }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); seeking = now.track != null && Link.mDur > 0 && now.track.contains(x0, y0); if (seeking) busy(true); return true;
-            case MotionEvent.ACTION_MOVE: return true;
-            case MotionEvent.ACTION_CANCEL: busy(false); return true;
+            case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); seeking = now.track != null && Link.mDur > 0 && now.track.contains(x0, y0); if (seeking) busy(true); else postDelayed(hold, ViewConfiguration.getLongPressTimeout()); return true;
+            case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(hold); return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); busy(false); return true;
             case MotionEvent.ACTION_UP: {
-                busy(false); float dx = e.getX() - x0; boolean still = Math.hypot(dx, e.getY() - y0) <= ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                removeCallbacks(hold); if (out) { out = false; return true; } busy(false); float dx = e.getX() - x0; boolean still = Math.hypot(dx, e.getY() - y0) <= ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (seeking) { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); Stage.seek(ms.l, Math.max(0, Math.min(1, (e.getX() - now.track.left) / Math.max(1, now.track.width())))); postDelayed(tick, 500); return true; }
                 Object[] o = still ? now.at(x0, y0) : null; if (o != null) { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); MetroFx.sound(ms.l, MetroFx.TICK); ((Runnable) o[1]).run(); postDelayed(tick, 500); }
                 return true;

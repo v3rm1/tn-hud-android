@@ -1887,3 +1887,8 @@ Under TN-HUD's own status bar and lock screen Samsung's aren't seen; there TN-HU
 
 648
 The light along the thread is softer: its glow fades evenly instead of in a band. The graphics chip draws it in one step per frame, where it took a few hundred short lines.
+
+649
+Hold a row of the thread and pull it sideways, or hold the message on top: its text goes with your finger. Wait over one of the apps at the bottom, it opens, and you drop the text there.
+The same from the thread at the right edge: hold a code, an address or a number and drop it into the app. In the control centre: hold a notification, then hold "drag out" and pull.
+Pulling a held event up or down still moves it to another time.

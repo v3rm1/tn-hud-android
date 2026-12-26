@@ -27,6 +27,8 @@ final class NowBlocks {
     static final long OUT = 260; NowPick.Subject gone; private long goneAt;
     /** one that is still on its way down the thread shows from then on */
     void hold(String note, long until) { for (NowPick.Subject s : all) if (note.equals(s.note)) since.put(s.id(), until); }
+    /** the one at a height, or null */
+    NowPick.Subject subject(float at, float sd) { float y = 0; for (int i = 0; i < all.size(); i++) { float h = tall(all.get(i), i == 0) * sd; if (at >= y && at < y + h) return all.get(i); y += h; } return null; }
     /** the middle of its first line, from the top of these, or -1 */
     float lineOf(NowPick.Subject q, float sd) { float y = 0; for (int i = 0; i < all.size(); i++) { if (all.get(i) == q) return y + 20 * sd; y += tall(all.get(i), i == 0) * sd; } return -1; }
     float lineOf(String note, float sd) { for (NowPick.Subject s : all) if (note.equals(s.note)) return lineOf(s, sd); return -1; }
