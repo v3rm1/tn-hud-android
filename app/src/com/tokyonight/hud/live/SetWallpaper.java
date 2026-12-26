@@ -722,10 +722,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { }
         } }));
         csh.addView(rsh);
-        csh.addView(switchItem("Status bar tap", "Tap the status bar in any app to open the HUD panel; swiping down still opens One UI's shade. Needs \u201cTN-HUD pull-down\u201d switched on in accessibility settings; it reads no screen content.", "shOn", true, null));
+        csh.addView(switchItem("Status bar tap", "Tap the status bar in any app to open the HUD panel; swiping down still opens One UI's shade. Needs \u201cTN-HUD pull-down\u201d switched on in accessibility settings.", "shOn", true, null));
         csh.addView(chipItem("Panel size", "One panel, sliding in from the left: the clock and battery, SYS (the readouts, folded to a line until you open it), quick actions and your notifications, on the home and over any app. Pull it from the status bar; on the home, swipe right or hold the prompt line. Wide leaves a strip of the screen to tap closed; full covers it.", "msSysSize", 1, new int[]{0, 1, 2}, new String[]{"Half", "Wide", "Full"}));
         csh.addView(chipItem("Tap area", "Part of the status bar that opens the HUD panel.", "shEdge", 0, new int[]{0, 1, 2}, new String[]{"Left half", "Whole top", "Right half"}));
         csh.addView(switchItem("Show the tap area", "Tints it cyan, to check where it sits.", "shShow", false, null));
+        csh.addView(switchItem("Thread over apps", "A hair of the thread at the right edge of every app. Tap or pull it: what fits the screen (a time, an address, a code, an answer) and your last apps; slide along and let go to pick. The screen is read once for each pull, on the phone, never by itself, and not in password or banking apps.", "otOn", true, null));
         divider(csh);
         final TextView wsState = text("", 14, onSurfaceVar, false);
         wsState.setPadding(0, px(8), 0, px(4));

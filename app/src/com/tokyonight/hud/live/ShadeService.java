@@ -20,7 +20,7 @@ import android.widget.FrameLayout;
  * the status bar (TYPE_ACCESSIBILITY_OVERLAY); it puts a thin, invisible strip over part of the status bar and,
  * on a tap there, shows the HUD panel (Shade) as a full-screen overlay. A swipe down still opens Android's own
  * shade: One UI's status bar watches that gesture itself and takes it over (the strip only sees a cancel), so the
- * tap is the trigger; a downward drag counts too where the system leaves it alone (e.g. with its shade open). The service reads no screen content and reacts to no accessibility events.
+ * tap is the trigger; a downward drag counts too where the system leaves it alone (e.g. with its shade open). The service reads a screen only when asked to: the thread pulled out over an app (OverThread), Ask about a screen, a demonstration being recorded.
  *
  * Prefs: shOn (strip on), shEdge (0 left half, 1 full width, 2 right half), shShow (tint the strip to see where it is).
  *
@@ -50,6 +50,7 @@ public class ShadeService extends AccessibilityService {
             if ("wtTouch".equals(k) && !Watch.touchOn(s)) timeTouch(false);
             if ("flFlip".equals(k)) { if (s.getBoolean("flFlip", true)) Flow.startFlip(ShadeService.this); else Flow.stopFlip(ShadeService.this); }
             if ("deskGlance".equals(k)) DeskGlance.sync(ShadeService.this);
+            if ("otOn".equals(k)) Carry.sync();
             if (k != null && (k.startsWith("tk") || "shOn".equals(k))) { Priv.takeovers(ShadeService.this); edgeSwipe(); if ("tkShade".equals(k)) addStrip(); }
         }
     };
@@ -1003,6 +1004,16 @@ public class ShadeService extends AccessibilityService {
             c.recycle();
         }
         return null;
+    }
+
+    /** writes into the field of the app in front, the one with the focus or the first; false when there is none */
+    static boolean write(String text) {
+        ShadeService s = instance; android.view.accessibility.AccessibilityNodeInfo root = s == null ? null : s.getRootInActiveWindow(); if (root == null) return false;
+        android.view.accessibility.AccessibilityNodeInfo f = root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT); if (f == null || !f.isEditable()) f = field(root, 0); if (f == null || f.isPassword()) return false;
+        android.os.Bundle b = new android.os.Bundle(); b.putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text); return f.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+    }
+    private static android.view.accessibility.AccessibilityNodeInfo field(android.view.accessibility.AccessibilityNodeInfo n, int depth) {
+        if (n == null || depth > 20) return null; if (n.isEditable()) return n; for (int i = 0; i < n.getChildCount(); i++) { android.view.accessibility.AccessibilityNodeInfo r = field(n.getChild(i), depth + 1); if (r != null) return r; } return null;
     }
 
     private static boolean scrollNode(android.view.accessibility.AccessibilityNodeInfo n, boolean down) {

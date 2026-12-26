@@ -81,13 +81,12 @@ final class Carry {
 
     private static final Runnable SYNC = new Runnable() { public void run() {
         ShadeService s = ShadeService.instance;
-        if (s == null || s.wm == null) { chips.clear(); Main.H.removeCallbacks(TICK); return; }
+        if (s == null || s.wm == null) { OverThread.gone(); chips.clear(); Main.H.removeCallbacks(TICK); return; }
         ArrayList<String> want = list(Prefs.str(s, "crKeys", ""));
-        if (!want.isEmpty()) {
-            android.app.KeyguardManager km = (android.app.KeyguardManager) s.getSystemService(Context.KEYGUARD_SERVICE);
-            android.os.PowerManager pm = (android.os.PowerManager) s.getSystemService(Context.POWER_SERVICE);
-            if (home || s.fullscreen || ShadeService.panelUp || s.win != null || s.switcher != null || km != null && km.isKeyguardLocked() || pm != null && !pm.isInteractive()) want.clear();
-        }
+        android.app.KeyguardManager km = (android.app.KeyguardManager) s.getSystemService(Context.KEYGUARD_SERVICE);
+        android.os.PowerManager pm = (android.os.PowerManager) s.getSystemService(Context.POWER_SERVICE);
+        boolean may = !(home || s.fullscreen || ShadeService.panelUp || s.win != null || s.switcher != null || km != null && km.isKeyguardLocked() || pm != null && !pm.isInteractive());
+        if (!may) want.clear(); OverThread.sync(s, may);              // the thread at the edge of the app keeps the same rules
         for (Iterator<Chip> i = chips.values().iterator(); i.hasNext(); ) {
             Chip x = i.next();
             if (want.contains(x.id)) continue;

@@ -26,6 +26,7 @@ final class SettingDeps {
             {"popFull", "popShards:1&@shade", "Needs Cards replace pop-ups and the pull-down service"},
             {"msSnd0", "msSound:0", "Needs Sounds, above"}, {"msSnd1", "msSound:0", "Needs Sounds, above"}, {"msSnd2", "msSound:0", "Needs Sounds, above"},
             {"shEdge", "shOn:1&@shade", "Needs Status bar tap and the pull-down service"},
+            {"otOn", "@shade", "Needs the pull-down service"},
             {"shShow", "shOn:1&@shade", "Needs Status bar tap and the pull-down service"},
             {"tkBar", "@shizuku", "Needs Shizuku, above"}, {"tkShade", "@shizuku&@shade", "Needs Shizuku and the pull-down service"},
             {"tkPeek", "@shizuku", "Needs Shizuku, above"}, {"tkRecents", "@shizuku", "Needs Shizuku, above"}, {"tkSwipe", "@shizuku", "Needs Shizuku, above"},
