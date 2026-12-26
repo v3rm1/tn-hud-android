@@ -1816,3 +1816,7 @@ Options and messages now hang off the thread like a version tree: a line leaves 
 Tap a row, or "more", and each option gets a line of its own to tap, in place, instead of a list popping up.
 Pull the thread aside and a new line comes out of it to your finger.
 The control centre's open notification and the player hang off its thread the same way.
+
+632
+Tap "apps" and the thread becomes the app list: slide down the letters and let go to open; move across to pick another name; or tap a letter. Search and the full list are the last line, or a swipe up as before.
+Hold a name there, or a shortcut at the foot of the home, and it opens in its place: newest messages, the app's own shortcuts, how long you used it today, and what you usually open after it. "another app here" changes the shortcut.

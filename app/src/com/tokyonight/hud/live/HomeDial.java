@@ -276,6 +276,7 @@ final class HomeDial extends HomeView {
             label = moveEdge == 0 ? "move" : moveEdge < 0 ? "start" : "end"; big = Day.hm(moveEdge > 0 ? moveEnd : moveBegin);
             sub = (moveEdge > 0 ? "from " + Day.hm(moveBegin) : "until " + Day.hm(moveEnd)) + ", " + moving.title;
         } else if (Fork.on() && day()) { int n = Fork.count(); label = "day B"; sub = n == 0 ? "drag an event" : n + (n == 1 ? " event moved" : " events moved"); }
+        else if (told != null) sub = told;
         else if (shiftAt > 0) sub = shiftName + " " + Day.hm(shiftAt);
         else { busy = false; sub = zoom ? "the next six hours" : says(now); }
         heard = (label.isEmpty() ? "" : label + ". ") + big + ". " + sub;                // what TalkBack reads for the centre
@@ -293,6 +294,8 @@ final class HomeDial extends HomeView {
         final HomeData.Item mg = MeetingGuard.imminent(events, System.currentTimeMillis()); if (mg != null) return new Runnable() { public void run() { MeetingGuard.joinAndQuiet(ms.l, mg); } };
         ArrayList<HomeData.Item> up = upcoming(); return up.isEmpty() ? null : up.get(Math.min(heroIdx, up.size() - 1)).open;
     }
+
+    String told;                                                  // the line while something else has the thread (HomeApps), or null
 
     /** the view's line, at rest */
     private String says(long now) {

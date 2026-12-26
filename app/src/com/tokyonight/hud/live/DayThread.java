@@ -18,8 +18,8 @@ final class DayThread {
     /** what stands beside it: from, to (px), how bright the thread is there (0..1), the hour it stands for (-1: none), and how much of it is over (0..1; -1: it isn't running) */
     static final class Marks { final ArrayList<float[]> at = new ArrayList<float[]>(); final ArrayList<Tree> trees = new ArrayList<Tree>(); void add(float from, float to, float part, float hour) { add(from, to, part, hour, -1); } void add(float from, float to, float part, float hour, float gone) { if (to > from) at.add(new float[]{from, to, part, hour, gone}); } }
 
-    /** what belongs to a thing beside it: a line leaves the thread at from, runs down lane beside its nodes and is back in the thread at to. grow: how much of it is out; top, foot: the window it shows in */
-    static final class Tree { float from, to, lane, stub, grow = 1, top = -1e6f, foot = 1e6f; int col; final ArrayList<Float> at = new ArrayList<Float>(); Tree(float from, float to, float lane, float stub, int col) { this.from = from; this.to = to; this.lane = lane; this.stub = stub; this.col = col; } }
+    /** what belongs to a thing beside it: a line leaves the thread at from, runs down lane beside its nodes and is back in the thread at to. grow: how much of it is out; top, foot: the window it shows in; side: it comes from there (a letter beside the thread) at from, and does not go back */
+    static final class Tree { float from, to, lane, stub, grow = 1, top = -1e6f, foot = 1e6f, side = -1; int col; final ArrayList<Float> at = new ArrayList<Float>(); Tree(float from, float to, float lane, float stub, int col) { this.from = from; this.to = to; this.lane = lane; this.stub = stub; this.col = col; } }
     private static final float[] HOUR = {0, 5, 8, 12, 16, 19, 22, 24}; private static final int[] COL = {0xFF3D59A1, 0xFF7AA2F7, 0xFFE0AF68, 0xFFFF9E64, 0xFFF7768E, 0xFFBB9AF7, 0xFF7AA2F7, 0xFF3D59A1};
     private final float[] off = new float[N], v = new float[N], lit = new float[N]; private long at = -1; private boolean made; private LinearGradient shade; private String shadeOf = "";
 
@@ -79,6 +79,11 @@ final class DayThread {
         p.setShader(null); p.setStrokeWidth(1.6f * dp); p.setStrokeJoin(Paint.Join.ROUND);
         for (Tree t : m.trees) {
             if (t.at.isEmpty() || t.grow <= 0) continue; float n0 = t.at.get(0), n1 = t.at.get(t.at.size() - 1), r = 7 * dp, x0 = xAt(t.from), x1 = xAt(t.to), a = n0 - r, b = n1 + 2 * dp;
+            if (t.side >= 0) {
+                float a0 = Math.min(t.from, n0 < t.from - 1 ? n0 + r : t.from), b0 = Math.max(t.from, n1 > t.from + 1 ? n1 - r : t.from), mid = t.from; p.setColor(t.col); way.reset(); way.moveTo(t.side, mid); way.lineTo(t.lane, mid); way.moveTo(t.lane, mid - (mid - a0) * t.grow); way.lineTo(t.lane, mid + (b0 - mid) * t.grow);
+                for (float y : t.at) { if (Math.abs(y - mid) > Math.max(mid - n0, n1 - mid) * t.grow + dp) continue; if (Math.abs(y - mid) <= 1) way.moveTo(t.lane, y); else { way.moveTo(t.lane, y < mid ? y + r : y - r); way.quadTo(t.lane, y, t.lane + r, y); } way.lineTo(t.stub, y); }
+                c.drawPath(way, p); continue;
+            }
             c.save(); c.clipRect(0, Math.max(t.top, top), 4000 * dp, Math.min(Math.min(t.foot, down), t.from + (t.to - t.from) * t.grow + dp)); p.setColor(t.col);
             way.reset(); way.moveTo(x0, t.from); way.cubicTo(x0, (t.from + a) / 2, t.lane, (t.from + a) / 2, t.lane, a); way.lineTo(t.lane, b); way.cubicTo(t.lane, (b + t.to) / 2, x1, (b + t.to) / 2, x1, t.to);
             for (float y : t.at) { way.moveTo(t.lane, y - r); way.quadTo(t.lane, y, t.lane + r, y); way.lineTo(t.stub, y); }

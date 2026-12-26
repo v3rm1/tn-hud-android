@@ -404,6 +404,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE && letter != null) { letter = null; filter(); }
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
+        else if (start != null && HomeThread.of(start) != null && HomeThread.of(start).listing()) HomeThread.of(start).apps(false);
         else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
         else if (start != null && start.sysOpen()) start.closeSys();
@@ -429,6 +430,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         else if (jump != null && jump.getVisibility() == View.VISIBLE) closeJump();
         else if (drawer.getVisibility() == View.VISIBLE && letter != null) { letter = null; filter(); }
         else if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
+        else if (start != null && HomeThread.of(start) != null && HomeThread.of(start).listing()) HomeThread.of(start).apps(false);
         else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
         else if (start != null && start.sysOpen()) start.closeSys();

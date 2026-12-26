@@ -323,11 +323,11 @@ final class MetroStart {
             int z = zone(x0);
             held = true; performHapticFeedback(0);
             if (z == 1 || z == 2) return;                         // ask and the app list are fixed
-            pickTray(slot(z));
+            HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z)))); HomeThread th = HomeThread.of(MetroStart.this); if (a == null || th == null) pickTray(slot(z)); else th.app(a, slot(z));      // it opens in its place, on the thread
         } };
         Edge() {
             super(l);
-            setContentDescription("Dialler, ask, all apps, mail and messages. Hold the dialler, mail or messages key to change it.");
+            setContentDescription("Dialler, ask, all apps, mail and messages. Hold the dialler, mail or messages key for what can be done in it.");
         }
         static final int ZONES = 5;
         int zone(float x) { return Math.max(0, Math.min(ZONES - 1, (int) (x / Math.max(1f, getWidth()) * ZONES))); }
@@ -378,7 +378,7 @@ final class MetroStart {
         void go(int z) {
             MetroFx.both(this, MetroFx.TICK);
             if (z == 1) { askHere(); return; }
-            if (z == 2) { l.openDrawerUp(""); return; }
+            if (z == 2) { HomeThread th = HomeThread.of(MetroStart.this); if (th == null) l.openDrawerUp(""); else th.apps(!th.listing()); return; }
             HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
             if (a == null) pickTray(slot(z)); else { Morph.record(l, "a:" + a.key); l.launch(a); }
         }

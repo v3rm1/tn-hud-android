@@ -18,7 +18,7 @@ final class HomeThread extends Threaded {
     private static final float ENOUGH = 64;                        // dp pulled aside before letting go does something
     private final MetroStart ms; private final HomeDial dial; HomeTimeline day; private final float dp; private float x0, y0; private int mode, quarter = -1; private boolean spent, ready;
 
-    HomeThread(MetroStart ms, HomeDial dial) { super(ms.l); this.ms = ms; this.dial = dial; under = dial; dp = ms.dp; }
+    HomeThread(MetroStart ms, HomeDial dial) { super(ms.l); this.ms = ms; this.dial = dial; under = dial; dp = ms.dp; apps = new HomeApps(ms, this); }
 
     static HomeThread of(MetroStart ms) { return ms.homeBox instanceof HomeThread ? (HomeThread) ms.homeBox : null; }
     static int colourOf(android.content.Context c, HomeData.Item e) { int i = Options.index(e.note0); return i < 0 ? HomeData.GREEN : MetroIcons.app(c, Link.nPkg[i]); }
@@ -44,13 +44,26 @@ final class HomeThread extends Threaded {
     float beatFrom = -1;                                           // the track's height, below 0 without one
 
     @Override protected void dispatchDraw(android.graphics.Canvas c) {
-        if (!bare()) pulse(); super.dispatchDraw(c); if (z.v <= 0.01f && zTo == 0) return;
+        if (Motion.on(getContext())) aV.to(aTo, Motion.now()); else aV.set(aTo); boolean listed = aTo > 0 || aV.v > 0.01f; shows = listed; if (!aV.still(aTo)) postInvalidateOnAnimation();
+        if (!bare() && !listed) pulse(); super.dispatchDraw(c); if (listed || faded) { float v = Math.max(0, Math.min(1, aV.v)); faded = listed; for (int i = 0; i < getChildCount(); i++) if (getChildAt(i) != dial) getChildAt(i).setAlpha(1 - v); if (v > 0.01f) apps.draw(c, dial.getBottom(), getHeight(), getWidth(), Math.max(ms.sd, dp), v); return; }
+        if (z.v <= 0.01f && zTo == 0) return;
         if (Motion.on(getContext())) z.to(zTo, Motion.now()); else z.set(zTo); if (!z.still(zTo)) postInvalidateOnAnimation(); float v = Math.max(0, Math.min(1, z.v)); for (int i = 0; i < getChildCount(); i++) if (getChildAt(i) != dial) getChildAt(i).setAlpha(1 - v);
         if (v > 0.01f) apart.draw(c, moments, mid, System.currentTimeMillis(), ROOM * dp, dial.getBottom(), getWidth(), getHeight(), (AT + 4) * dp, v, dp, Math.max(ms.sd, dp));
     }
 
+    // ---- the thread as the app list (HomeApps)
+    final HomeApps apps; private final Spring aV = new Spring(0, 230, 26); private float aTo; private boolean faded;
+    boolean listing() { return aTo > 0; }
+    void apps(boolean on) { if (on) apps.show(null, -1); list(on); }
+    /** one app's name opened in its place; slot: the shortcut under the home it is, or -1 */
+    void app(HudLauncher.App a, int slot) { apps.show(a, slot); list(true); told(a.label); }
+    private void list(boolean on) { if (on && isApart()) apart(false); aTo = on ? 1 : 0; told(on ? "apps" : null); if (bare()) requestLayout(); performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); thread.grow(); invalidate(); }
+    void told(String s) { dial.told = s; dial.invalidate(); }
+    @Override void marks(DayThread.Marks m) { if (shows) apps.marks(m, Math.max(0, Math.min(1, aV.v))); else super.marks(m); }
+
     /** the rows go into the thread, the nearest the finger first, then in runs */
     void away(final Runnable in) {
+        if (listing()) { apps(false); in.run(); return; }
         int k = 0; for (int i = 0; i < getChildCount(); i++) { View v = getChildAt(i); if (v == dial || v.getVisibility() != VISIBLE) continue; v.animate().cancel(); v.animate().translationX(-30 * dp).alpha(0).setStartDelay(30L * k++).setDuration(150).setInterpolator(new android.view.animation.AccelerateInterpolator()).start(); }
         removeCallbacks(coming); coming = new Runnable() { public void run() { for (int i = 0; i < getChildCount(); i++) { View v = getChildAt(i); if (v == dial) continue; v.animate().cancel(); v.animate().setStartDelay(0); v.setTranslationX(0); v.setAlpha(1); } in.run(); } }; postDelayed(coming, 230);
     }
@@ -61,7 +74,7 @@ final class HomeThread extends Threaded {
     boolean isApart() { return zTo > 0.5f; }
     /** two fingers, both on the thread's part of the home: it takes them */
     boolean takes(MotionEvent e) {
-        if (bare() || day == null || day.dayOff != 0 || day.zoomLvl > 0 || e.getPointerCount() < 2) return false; int[] b = new int[2]; getLocationOnScreen(b); float d = e.getRawY() - e.getY(), y0 = e.getY(0) + d - b[1], y1 = e.getY(1) + d - b[1]; if (Math.min(y0, y1) < dial.getBottom()) return false;
+        if (listing() || bare() || day == null || day.dayOff != 0 || day.zoomLvl > 0 || e.getPointerCount() < 2) return false; int[] b = new int[2]; getLocationOnScreen(b); float d = e.getRawY() - e.getY(), y0 = e.getY(0) + d - b[1], y1 = e.getY(1) + d - b[1]; if (Math.min(y0, y1) < dial.getBottom()) return false;
         if (!isApart()) { mid = Math.max(System.currentTimeMillis(), time((y0 + y1) / 2)); moments = moments(); } z0 = zTo; busy(true); thread.pluck((y0 + y1) / 2, dp); performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); return true;
     }
     private java.util.List<HomeData.Item> moments() {
@@ -71,7 +84,7 @@ final class HomeThread extends Threaded {
     void spread(float by) { zTo = Math.max(0, Math.min(1, z0 + by / (150 * dp))); invalidate(); }
     void spreadEnd() { apart(zTo > (z0 > 0.5f ? 0.75f : 0.3f)); busy(false); }
     void apart(boolean on) { zTo = on ? 1 : 0; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); dial.follow(on ? mid : -1, on ? "pulled apart" : null); invalidate(); }
-    @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v != VISIBLE && zTo > 0) { zTo = 0; z.set(0); dial.follow(-1, null); for (int i = 0; i < getChildCount(); i++) getChildAt(i).setAlpha(1); } }
+    @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v != VISIBLE && aTo > 0) { aTo = 0; aV.set(0); told(null); } if (v != VISIBLE && zTo > 0) { zTo = 0; z.set(0); dial.follow(-1, null); for (int i = 0; i < getChildCount(); i++) getChildAt(i).setAlpha(1); } }
     /** one finger on it while apart: along it the time goes by, a tap opens what is there or closes it */
     private boolean slide(MotionEvent e) {
         float y = e.getY(), dy = y - y0; int act = e.getActionMasked(); if (act == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = y; mid0 = mid; spent = false; busy(true); return true; }
@@ -81,7 +94,7 @@ final class HomeThread extends Threaded {
         }
         busy(false); if (act == MotionEvent.ACTION_UP && !spent) { for (Object[] h : apart.hits) if (((android.graphics.RectF) h[0]).contains(e.getX(), y)) { ((Runnable) h[1]).run(); return true; } apart(false); } return true;
     }
-    private boolean sliding;
+    private boolean sliding, onApps, lost;                         // lost: the finger closed the app list, the rest of it is spent
 
     /** today's time at a height, to five minutes */
     private long time(float y) { return HomeData.dayStart() + Math.round(thread.hourAt(y) * 12) * 300000L; }
@@ -95,11 +108,13 @@ final class HomeThread extends Threaded {
     private void busy(boolean on) { ms.homeBusy = on; if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(on); }
 
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { onApps = listing() && e.getY() > dial.getBottom(); if (listing() && !onApps) { apps(false); onApps = true; lost = true; } else lost = false; } if (onApps) return true;
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) sliding = isApart() && e.getY() > dial.getBottom(); if (sliding) return true;
         return e.getActionMasked() == MotionEvent.ACTION_DOWN && !bare() && e.getX() < (ROOM - 4) * dp && e.getY() > dial.getBottom() && (day == null || day.dayOff == 0) || super.onInterceptTouchEvent(e);
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (onApps) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) busy(true); if (!lost) apps.touch(e); if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) busy(false); return true; }
         if (sliding) return slide(e);
         float x = e.getX(), y = Math.max(dial.getBottom() + 1, Math.min(getHeight() - 1, e.getY())), dx = x - x0, dy = e.getY() - y0;
         switch (e.getActionMasked()) {
@@ -139,6 +154,6 @@ final class HomeThread extends Threaded {
     /** the system's back swipe leaves the thread alone, as far as it allows (200 dp of an edge) */
     @Override protected void onLayout(boolean ch, int l, int t, int r, int b) {
         super.onLayout(ch, l, t, r, b); if (android.os.Build.VERSION.SDK_INT < 29) return;
-        int y = dial.getBottom(); setSystemGestureExclusionRects(bare() ? java.util.Collections.<Rect>emptyList() : java.util.Collections.singletonList(new Rect(Math.round(-16 * dp), y, Math.round(ROOM * dp), Math.min(getHeight(), Math.round(y + 200 * dp)))));
+        int y = dial.getBottom(); setSystemGestureExclusionRects(bare() && !listing() ? java.util.Collections.<Rect>emptyList() : java.util.Collections.singletonList(new Rect(Math.round(-16 * dp), y, Math.round(ROOM * dp), Math.min(getHeight(), Math.round(y + 200 * dp)))));
     }
 }
