@@ -14,7 +14,7 @@ import java.util.HashMap;
 final class Recents {
     private Recents() { }
 
-    static final class Item { String pkg, pkg2, label, state; long last, today; int col; Object task; }      // task: one of TN-HUD's own windows, its ActivityManager.AppTask
+    static final class Item { String pkg, pkg2, label, state; long last, today; int col; Object task; Spaces.Space space; boolean closed; }      // task: one of TN-HUD's own windows, its ActivityManager.AppTask; space: the workspace it is in; closed: no app, a kept workspace with none open
 
     static boolean usageAllowed(Context c) {
         try {
@@ -216,6 +216,11 @@ final class Recents {
         launch(c, it.pkg); if (it.pkg2 != null) beside(c, it.pkg2, 700);
     }
     private static void launch(Context c, String pkg) { Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg); if (i != null) Options.go(c, i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)); }
+    /** one after another, the first of them last: that one is in front then */
+    static void all(Context c0, java.util.List<String> pkgs) {
+        final Context c = c0.getApplicationContext(); int n = 0;
+        for (int i = pkgs.size() - 1; i >= 0; i--) { final String p = pkgs.get(i); Ask.Main.H.postDelayed(new Runnable() { public void run() { launch(c, p); } }, 600L * n++); }
+    }
     /** next to the app in front (launch-adjacent) */
     static void beside(Context c, String pkg, long wait) {
         final Context app = c.getApplicationContext(); final Intent b = app.getPackageManager().getLaunchIntentForPackage(pkg); if (b == null) return;

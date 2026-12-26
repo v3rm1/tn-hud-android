@@ -11,13 +11,14 @@ import java.util.Map;
 
 /**
  * Which apps belong together: what you usually open straight after an app, and what you used during a stretch of time. From Android's
- * own record of what was in front (usage access; it keeps about ten days), read on a worker thread twice a day at most; only the few
+ * own record of what was in front (usage access; it keeps about ten days), read on a worker thread every three hours at most, when asked; only the few
  * names that recur are kept in memory. pairs() is pure (KinTest).
  */
 final class Kin {
     private Kin() { }
     private static final long SOON = 5 * 60000L; private static final int OFTEN = 3, MOST = 3;
     private static volatile HashMap<String, String[]> after = new HashMap<String, String[]>(); private static volatile long at; private static volatile boolean busy;
+    private static volatile HashMap<String, Float> ties = new HashMap<String, Float>();
 
     /** for each app, those opened within five minutes after it at least three times, the most often first. pkg, t: what came to the front and when, oldest first */
     static HashMap<String, String[]> pairs(ArrayList<String> pkg, ArrayList<Long> t) {
@@ -39,10 +40,13 @@ final class Kin {
     /** what usually follows this app; empty until it has been read once, or without usage access */
     static String[] after(Context c, String pkg) { read(c); String[] s = after.get(pkg); return s == null ? new String[0] : s; }
 
+    /** how close two apps are (Spaces.ties); empty until it has been read once */
+    static HashMap<String, Float> ties(Context c) { read(c); return ties; }
+
     private static void read(Context c) {
-        long now = System.currentTimeMillis(); if (busy || now - at < 12 * 3600000L) return; busy = true; at = now; final Context ac = c.getApplicationContext();
+        long now = System.currentTimeMillis(); if (busy || now - at < 3 * 3600000L) return; busy = true; at = now; final Context ac = c.getApplicationContext();
         Bg.thread(new Runnable() { public void run() {
-            try { ArrayList<String> p = new ArrayList<String>(); ArrayList<Long> t = new ArrayList<Long>(); front(ac, System.currentTimeMillis() - 10 * 86400000L, System.currentTimeMillis(), p, t); after = pairs(p, t); }
+            try { ArrayList<String> p = new ArrayList<String>(); ArrayList<Long> t = new ArrayList<Long>(); front(ac, System.currentTimeMillis() - 10 * 86400000L, System.currentTimeMillis(), p, t); after = pairs(p, t); ties = Spaces.ties(p, t); }
             catch (Throwable e) { Incidents.fail(ac, "kin", e); } finally { busy = false; }
         } }, "tnhud-kin").start();
     }

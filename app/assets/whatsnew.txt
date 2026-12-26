@@ -1950,3 +1950,8 @@ It is in search as "Pick a region", can be put on a gesture, and stands in the t
 663
 New: your rules as a text file. Switch on "Rules in the vault" and phone/Rules.md in Obsidian holds your "when..." rules and app rules, one to a line. Edit it on the PC and the phone follows after the next sync, and the other way round.
 A line TN-HUD can't read is reported and changes nothing. If both sides changed the same app's rule, the file wins.
+
+664
+New: workspaces in the app switcher. Open apps you use together stand on one branch with its name at the left.
+Tap the name to close them all or to keep them under a name. A kept workspace stays in the list when its apps are closed; a tap opens them again.
+Hold an app to put it into a kept workspace or take it out.
